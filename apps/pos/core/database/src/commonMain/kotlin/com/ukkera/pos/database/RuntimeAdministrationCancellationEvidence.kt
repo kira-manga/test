@@ -120,10 +120,7 @@ internal fun administrationCancellationRequirement(scope: BranchScope, operator:
 
 internal object RuntimeAdministrationCancellationEvidenceCodec {
     private const val MAX_BYTES: Int = 16 * 1024
-    private val json = Json {
-        encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false
-        coerceInputValues = false; allowSpecialFloatingPointValues = false; allowStructuredMapKeys = false; prettyPrint = false
-    }
+    private val json = CanonicalDatabaseJson
     private val prefix = ("{\"schema\":\"" + RuntimeAdministrationCancellationEvidenceV1.PROFILE + "\",").encodeToByteArray()
     fun hasProfile(bytes: ByteArray): Boolean = bytes.size in prefix.size..MAX_BYTES && prefix.indices.all { bytes[it] == prefix[it] }
     fun encode(value: RuntimeAdministrationCancellationEvidenceV1): ByteArray = guarded {

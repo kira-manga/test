@@ -60,6 +60,7 @@ public enum class CatalogCsvRowIssueCode {
     PRODUCT_IDENTITY_CONFLICT,
     ARCHIVED_PRODUCT_TARGET,
     ENGINEERING_BOUND_EXCEEDED,
+    INVALID_BOOLEAN,
 }
 
 public data class CatalogCsvRowIssue(
@@ -106,6 +107,7 @@ public enum class CatalogCsvImportApplyFailure {
     PREVIEW_HAS_ISSUES,
     EMPTY_IMPORT,
     CONFLICTING_IMPORT_IDENTITY,
+    MISSING_TAX_CATEGORY,
 }
 
 /** Durable checkpoint persisted atomically with the catalog activation so retries are idempotent. */
@@ -119,6 +121,8 @@ public data class CatalogCsvImportCheckpoint(
     public val appliedSkuIds: List<DomainId>,
     public val unaffectedExistingSkuCount: Int,
     public val committedAt: UtcInstant,
+    public val createdSkuIds: List<DomainId> = emptyList(),
+    public val updatedSkuIds: List<DomainId> = emptyList(),
 )
 
 public sealed interface CatalogCsvImportApplyResult {
@@ -140,14 +144,30 @@ public sealed interface CatalogCsvImportApplyResult {
 }
 
 public object CatalogCsvImporter {
+    private class CsvParseException(
+        val rowNumber: Int,
+        message: String,
+    ) : IllegalArgumentException(message)
+
+    private fun parseCsvBoolean(raw: String): Boolean? = when (raw) {
+        "", "false", "0", "no" -> false
+        "true", "1", "yes" -> true
+        else -> null
+    }
+
     /**
      * Parses RFC-4180 CSV text without altering leading zeros or stripping significant internal characters.
+     * Throws [IllegalArgumentException] on unterminated quotes at EOF, mid-field unescaped quotes,
+     * or trailing characters after a closing quote.
      */
     public fun parseCsvTable(csvText: String): List<List<String>> {
         val rows = mutableListOf<List<String>>()
         val currentRow = mutableListOf<String>()
         val field = StringBuilder()
+        var rowNumber = 1
         var inQuotes = false
+        var fieldStart = true
+        var afterClosingQuote = false
         var i = 0
         val n = csvText.length
         while (i < n) {
@@ -160,34 +180,98 @@ public object CatalogCsvImporter {
                         continue
                     } else {
                         inQuotes = false
+                        afterClosingQuote = true
                     }
                 } else {
                     field.append(ch)
                 }
-            } else {
+            } else if (afterClosingQuote) {
                 when (ch) {
-                    '"' -> inQuotes = true
                     ',' -> {
                         currentRow += field.toString()
                         field.setLength(0)
+                        fieldStart = true
+                        afterClosingQuote = false
                     }
                     '\r' -> {
                         if (i + 1 < n && csvText[i + 1] == '\n') i++
                         currentRow += field.toString()
                         field.setLength(0)
-                        if (currentRow.any { it.isNotEmpty() }) rows += currentRow.toList()
+                        if (currentRow.any { it.isNotEmpty() }) {
+                            rows += currentRow.toList()
+                            rowNumber++
+                        }
                         currentRow.clear()
+                        fieldStart = true
+                        afterClosingQuote = false
                     }
                     '\n' -> {
                         currentRow += field.toString()
                         field.setLength(0)
-                        if (currentRow.any { it.isNotEmpty() }) rows += currentRow.toList()
+                        if (currentRow.any { it.isNotEmpty() }) {
+                            rows += currentRow.toList()
+                            rowNumber++
+                        }
                         currentRow.clear()
+                        fieldStart = true
+                        afterClosingQuote = false
                     }
-                    else -> field.append(ch)
+                    else -> throw CsvParseException(
+                        rowNumber,
+                        "Unexpected character '$ch' after closing quote in CSV row $rowNumber",
+                    )
+                }
+            } else {
+                when (ch) {
+                    '"' -> {
+                        if (!fieldStart) {
+                            throw CsvParseException(
+                                rowNumber,
+                                "Unescaped quote inside unquoted field in CSV row $rowNumber",
+                            )
+                        }
+                        inQuotes = true
+                        fieldStart = false
+                    }
+                    ',' -> {
+                        currentRow += field.toString()
+                        field.setLength(0)
+                        fieldStart = true
+                    }
+                    '\r' -> {
+                        if (i + 1 < n && csvText[i + 1] == '\n') i++
+                        currentRow += field.toString()
+                        field.setLength(0)
+                        if (currentRow.any { it.isNotEmpty() }) {
+                            rows += currentRow.toList()
+                            rowNumber++
+                        }
+                        currentRow.clear()
+                        fieldStart = true
+                    }
+                    '\n' -> {
+                        currentRow += field.toString()
+                        field.setLength(0)
+                        if (currentRow.any { it.isNotEmpty() }) {
+                            rows += currentRow.toList()
+                            rowNumber++
+                        }
+                        currentRow.clear()
+                        fieldStart = true
+                    }
+                    else -> {
+                        field.append(ch)
+                        fieldStart = false
+                    }
                 }
             }
             i++
+        }
+        if (inQuotes) {
+            throw CsvParseException(
+                rowNumber,
+                "Unterminated quoted field at end of CSV in row $rowNumber",
+            )
         }
         if (field.isNotEmpty() || currentRow.isNotEmpty()) {
             currentRow += field.toString()
@@ -231,7 +315,21 @@ public object CatalogCsvImporter {
             appendField(csvText)
         }
         val contentDigest = sha256(digestInput.encodeToByteArray())
-        val table = parseCsvTable(csvText)
+        val table = try {
+            parseCsvTable(csvText)
+        } catch (e: CsvParseException) {
+            return CatalogCsvImportPreview(
+                importId, def.scope, def.revision, contentDigest, 0, emptyList(),
+                listOf(
+                    CatalogCsvRowIssue(
+                        rowNumber = e.rowNumber,
+                        code = CatalogCsvRowIssueCode.MALFORMED_CSV_ROW,
+                        detail = e.message ?: "Malformed CSV syntax",
+                    ),
+                ),
+                def.skus.size,
+            )
+        }
         if (table.size < 2) {
             return CatalogCsvImportPreview(
                 importId, def.scope, def.revision, contentDigest, 0, emptyList(),
@@ -324,8 +422,22 @@ public object CatalogCsvImporter {
                 fail(CatalogCsvRowIssueCode.INVALID_PRICE, mapping.unitPriceColumn, "Invalid EGP price '$priceRaw'"); null
             }
 
-            val measured = measuredRaw == "true" || measuredRaw == "1" || measuredRaw == "yes"
-            val requiresExpiry = expiryRaw == "true" || expiryRaw == "1" || expiryRaw == "yes"
+            val measured = parseCsvBoolean(measuredRaw)
+            if (measured == null) {
+                fail(
+                    CatalogCsvRowIssueCode.INVALID_BOOLEAN,
+                    mapping.measuredColumn,
+                    "Invalid boolean '$measuredRaw' (expected true/false, 1/0, yes/no, or blank)",
+                )
+            }
+            val requiresExpiry = parseCsvBoolean(expiryRaw)
+            if (requiresExpiry == null) {
+                fail(
+                    CatalogCsvRowIssueCode.INVALID_BOOLEAN,
+                    mapping.requiresExpiryColumn,
+                    "Invalid boolean '$expiryRaw' (expected true/false, 1/0, yes/no, or blank)",
+                )
+            }
 
             var nsId: DomainId? = null
             var parsedBarcode: Barcode? = null
@@ -345,7 +457,8 @@ public object CatalogCsvImporter {
                 }
             }
             if (rowInvalid || skuId == null || productId == null || skuKey == null || productName == null ||
-                unit == null || scale == null || tracking == null || fulfillment == null || unitPrice == null) continue
+                unit == null || scale == null || tracking == null || fulfillment == null || unitPrice == null ||
+                measured == null || requiresExpiry == null) continue
 
             if (tracking == StockTracking.SERIAL && (scale > 0 || measured)) {
                 fail(
@@ -451,17 +564,43 @@ public object CatalogCsvImporter {
         if (preview.company != def.scope) {
             return CatalogCsvImportApplyResult.Rejected(CatalogCsvImportApplyFailure.WRONG_COMPANY, "Import preview belongs to another company")
         }
-        if (existingCheckpoint != null && existingCheckpoint.importId == preview.importId) {
-            if (existingCheckpoint.contentDigest != preview.contentDigest || existingCheckpoint.company != preview.company) {
+        if (existingCheckpoint != null) {
+            if (existingCheckpoint.importId != preview.importId ||
+                existingCheckpoint.contentDigest != preview.contentDigest ||
+                existingCheckpoint.company != preview.company
+            ) {
+                val detail = if (existingCheckpoint.importId != preview.importId) {
+                    "Existing checkpoint import ID ${existingCheckpoint.importId} does not match preview import ID ${preview.importId}"
+                } else {
+                    "Import ID ${preview.importId} was already committed with a different CSV payload digest"
+                }
                 return CatalogCsvImportApplyResult.Rejected(
                     CatalogCsvImportApplyFailure.CONFLICTING_IMPORT_IDENTITY,
-                    "Import ID ${preview.importId} was already committed with a different CSV payload digest",
+                    detail,
                 )
+            }
+            val replayCreatedIds = when {
+                existingCheckpoint.createdSkuIds.isNotEmpty() || existingCheckpoint.updatedSkuIds.isNotEmpty() ->
+                    existingCheckpoint.createdSkuIds
+                existingCheckpoint.appliedSkuIds.isNotEmpty() -> {
+                    val appliedSet = existingCheckpoint.appliedSkuIds.toSet()
+                    preview.acceptedRows.filter { !it.updatesExistingSku && it.skuId in appliedSet }.map { it.skuId }
+                }
+                else -> emptyList()
+            }
+            val replayUpdatedIds = when {
+                existingCheckpoint.createdSkuIds.isNotEmpty() || existingCheckpoint.updatedSkuIds.isNotEmpty() ->
+                    existingCheckpoint.updatedSkuIds
+                existingCheckpoint.appliedSkuIds.isNotEmpty() -> {
+                    val appliedSet = existingCheckpoint.appliedSkuIds.toSet()
+                    preview.acceptedRows.filter { it.updatesExistingSku && it.skuId in appliedSet }.map { it.skuId }
+                }
+                else -> emptyList()
             }
             return CatalogCsvImportApplyResult.Applied(
                 checkpoint = existingCheckpoint,
-                createdSkuIds = emptyList(),
-                updatedSkuIds = emptyList(),
+                createdSkuIds = replayCreatedIds,
+                updatedSkuIds = replayUpdatedIds,
                 resultingSkus = def.skus,
                 resultingBarcodes = def.barcodes,
                 idempotentReplay = true,
@@ -485,11 +624,18 @@ public object CatalogCsvImporter {
             return CatalogCsvImportApplyResult.Rejected(CatalogCsvImportApplyFailure.EMPTY_IMPORT, "No accepted rows to import")
         }
 
+        val resolvedTaxCategoryId = defaultTaxCategoryId ?: def.taxCategories.firstOrNull()?.id
+        if (resolvedTaxCategoryId == null || resolvedTaxCategoryId !in catalog.index.taxCategories) {
+            return CatalogCsvImportApplyResult.Rejected(
+                CatalogCsvImportApplyFailure.MISSING_TAX_CATEGORY,
+                "Cannot apply CSV import prices without a valid company tax category",
+            )
+        }
+
         val productsById = def.products.associateBy { it.id }.toMutableMap()
         val skusById = def.skus.associateBy { it.id }.toMutableMap()
         val barcodes = def.barcodes.toMutableList()
         val prices = def.priceRules.toMutableList()
-        val resolvedTaxCategoryId = defaultTaxCategoryId ?: def.taxCategories.firstOrNull()?.id
         val createdIds = mutableListOf<DomainId>()
         val updatedIds = mutableListOf<DomainId>()
 
@@ -521,7 +667,7 @@ public object CatalogCsvImporter {
             if (existing != null) {
                 skusById[row.skuId] = CatalogSku(
                     id = existing.id,
-                    revision = Revision(existing.revision.value + 1),
+                    revision = existing.revision.next(),
                     productId = existing.productId,
                     key = row.skuKey,
                     baseUnitId = row.baseUnitId,
@@ -549,35 +695,33 @@ public object CatalogCsvImporter {
                 )
                 createdIds += row.skuId
             }
-            if (resolvedTaxCategoryId != null) {
-                val existingPriceIdx = prices.indexOfFirst {
-                    it.context == def.policy.standardContext &&
-                        it.target == CatalogPriceTarget.Sku(row.skuId) &&
-                        it.channel == null &&
-                        it.quantityRange.minimum.scaled == 0L &&
-                        it.quantityRange.maximumExclusive == null
-                }
-                if (existingPriceIdx >= 0) {
-                    val prevPrice = prices[existingPriceIdx]
-                    prices[existingPriceIdx] = prevPrice.copy(
-                        revision = Revision(prevPrice.revision.value + 1),
-                        quantityRange = CatalogPriceQuantityRange(Quantity(row.baseUnitId, 0L, row.quantityScale)),
-                        period = CatalogEffectivePeriod(at),
-                        terms = prevPrice.terms.copy(unitPrice = row.unitPrice),
-                    )
-                } else {
-                    prices += CompanyPriceRule(
-                        id = priceRuleIdAllocator(row.rowNumber, row.skuId),
-                        revision = Revision(1),
-                        context = def.policy.standardContext,
-                        target = CatalogPriceTarget.Sku(row.skuId),
-                        priority = 100,
-                        channel = null,
-                        quantityRange = CatalogPriceQuantityRange(Quantity(row.baseUnitId, 0L, row.quantityScale)),
-                        period = CatalogEffectivePeriod(at),
-                        terms = CatalogPriceTerms(row.unitPrice, defaultTaxInclusion, resolvedTaxCategoryId),
-                    )
-                }
+            val existingPriceIdx = prices.indexOfFirst {
+                it.context == def.policy.standardContext &&
+                    it.target == CatalogPriceTarget.Sku(row.skuId) &&
+                    it.channel == null &&
+                    it.quantityRange.minimum.scaled == 0L &&
+                    it.quantityRange.maximumExclusive == null
+            }
+            if (existingPriceIdx >= 0) {
+                val prevPrice = prices[existingPriceIdx]
+                prices[existingPriceIdx] = prevPrice.copy(
+                    revision = prevPrice.revision.next(),
+                    quantityRange = CatalogPriceQuantityRange(Quantity(row.baseUnitId, 0L, row.quantityScale)),
+                    period = CatalogEffectivePeriod(at),
+                    terms = prevPrice.terms.copy(unitPrice = row.unitPrice),
+                )
+            } else {
+                prices += CompanyPriceRule(
+                    id = priceRuleIdAllocator(row.rowNumber, row.skuId),
+                    revision = Revision(1),
+                    context = def.policy.standardContext,
+                    target = CatalogPriceTarget.Sku(row.skuId),
+                    priority = 100,
+                    channel = null,
+                    quantityRange = CatalogPriceQuantityRange(Quantity(row.baseUnitId, 0L, row.quantityScale)),
+                    period = CatalogEffectivePeriod(at),
+                    terms = CatalogPriceTerms(row.unitPrice, defaultTaxInclusion, resolvedTaxCategoryId),
+                )
             }
             if (row.barcodeNamespaceId != null && row.barcode != null) {
                 val existingBindingIndex = barcodes.indexOfFirst {
@@ -596,7 +740,7 @@ public object CatalogCsvImporter {
                 }
             }
         }
-        val nextRevision = Revision(def.revision.value + 1)
+        val nextRevision = def.revision.next()
         val checkpoint = CatalogCsvImportCheckpoint(
             importId = preview.importId,
             operationId = operationId,
@@ -607,6 +751,8 @@ public object CatalogCsvImporter {
             appliedSkuIds = createdIds + updatedIds,
             unaffectedExistingSkuCount = preview.unaffectedExistingSkuCount,
             committedAt = at,
+            createdSkuIds = createdIds,
+            updatedSkuIds = updatedIds,
         )
         return CatalogCsvImportApplyResult.Applied(
             checkpoint = checkpoint,

@@ -118,13 +118,14 @@ public object LocalSalesHandlers {
 
     public fun reads(stock: LocalStockRepository, foodRecipes: TransactionFoodRecipeSourceV1? = null,
         tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1,
-        originalSources: LocalFinancialOriginalSourceServices? = null): List<MasterReadHandler> =
+        originalSources: LocalFinancialOriginalSourceServices? = null,
+        catalogPublications: CatalogPublicationSummaryPort = UnavailableCatalogPublicationSummaryPort): List<MasterReadHandler> =
         listOf(LocalCashReadHandler(), LocalCashCloseReadHandler(), LocalCashCountReadHandler(), LocalCashCloseNotesReadHandler(), LocalSafeFloatReadHandler(), LocalOrderReadHandler(), LocalOrderReadHandler.withStockProfile(), LocalManagerOrderReviewReadHandler(), LocalManagerOriginalQuoteReadHandler(), LocalManagerReassignmentReadHandler(), LocalCollectionReadHandler(stock), LocalReturnReadHandler(),
             LocalHistoricalFinancialReadHandler(), LocalCollectionStockReadHandler(stock), LocalReturnStockReadHandler(stock), LocalReturnCaseReadHandler(),
             LocalRetailCustomerReceiptReadHandler(), LocalBranchReportReadHandler(stock, foodRecipes), LocalBranchReportExportReadHandler(),
             LocalPaymentCorrectionReadHandler(stock, tenderPolicies), LocalDepositReadHandler(), LocalTipReadHandler(),
             LocalAccountingExportReadHandler(), LocalDestinationQueueReadHandler(),
-            LocalImmutableDocumentReadHandler(), LocalDocumentReprintReadHandler(),
+            LocalImmutableDocumentReadHandler(catalogPublications), LocalDocumentReprintReadHandler(),
             LocalFulfillmentReadHandler(), LocalSuppliedUnpaidReadHandler(),
             LocalOperationalAlertReadHandler(), LocalBranchFreshnessReadHandler(), LocalBranchSummaryReadHandler(foodRecipes),
             LocalKitchenRoutingReadHandler(), LocalFloorTableOpsReadHandler(),

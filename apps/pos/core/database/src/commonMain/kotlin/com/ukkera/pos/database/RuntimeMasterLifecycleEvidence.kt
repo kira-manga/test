@@ -52,11 +52,7 @@ internal data class RuntimeMasterLifecycleEvidenceV1(
 }
 
 internal object RuntimeMasterLifecycleEvidenceCodec {
-    private val json = Json {
-        encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false
-        coerceInputValues = false; allowSpecialFloatingPointValues = false
-        allowStructuredMapKeys = false; prettyPrint = false
-    }
+    private val json = CanonicalDatabaseJson
     fun encode(value: RuntimeMasterLifecycleEvidenceV1): ByteArray {
         value.validate()
         return json.encodeToString(RuntimeMasterLifecycleEvidenceV1.serializer(), value)

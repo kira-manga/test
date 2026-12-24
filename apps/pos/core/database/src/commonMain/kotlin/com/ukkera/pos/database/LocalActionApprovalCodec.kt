@@ -21,11 +21,7 @@ internal object LocalActionApprovalCodec {
     private const val V3 = "ukkera.local-action-approval/v3"
     private val v2Prefix = ("{\"schema\":\"$V2\",").encodeToByteArray()
     private val v3Prefix = ("{\"schema\":\"$V3\",").encodeToByteArray()
-    private val json = Json {
-        encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false
-        isLenient = false; coerceInputValues = false; allowSpecialFloatingPointValues = false
-        allowStructuredMapKeys = false; prettyPrint = false
-    }
+    private val json = CanonicalDatabaseJson
 
     fun encode(value: ProtectedLocalActionApproval): ByteArray = guarded {
         if (!value.hasReplacementOrigin) return@guarded encodeV2(value)

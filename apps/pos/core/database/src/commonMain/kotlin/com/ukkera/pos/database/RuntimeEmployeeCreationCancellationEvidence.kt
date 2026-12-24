@@ -133,10 +133,7 @@ internal class RuntimeEmployeeCreationCancellationCapture private constructor(
 }
 
 internal object RuntimeEmployeeCreationCancellationWireV1 {
-    private val json = Json {
-        encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false
-        coerceInputValues = false; allowSpecialFloatingPointValues = false; allowStructuredMapKeys = false; prettyPrint = false
-    }
+    private val json = CanonicalDatabaseJson
     private val prefix = ("{\"schema\":\"" + RuntimeEmployeeCreationCancellationEvidenceV1.PROFILE + "\",").encodeToByteArray()
     fun hasProfile(bytes: ByteArray): Boolean = bytes.size in prefix.size..RuntimeHistoryProfileV2.MAX_CAPSULE_BYTES &&
         prefix.indices.all { bytes[it] == prefix[it] }

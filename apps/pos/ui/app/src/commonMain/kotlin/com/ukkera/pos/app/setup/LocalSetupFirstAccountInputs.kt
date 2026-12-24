@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.BrandContainerBorder
@@ -47,6 +48,7 @@ import com.ukkera.pos.app.ui.Outline
 import com.ukkera.pos.app.ui.PosCard
 import com.ukkera.pos.app.ui.PosIcon
 import com.ukkera.pos.app.ui.PosPrimaryButton
+import com.ukkera.pos.app.ui.PosTestTags
 import com.ukkera.pos.app.ui.PrimaryEmerald
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.SectionHeading
@@ -91,7 +93,6 @@ internal fun LocalSetupFirstAccountInputs(
     val scope = remember(native.installationId) { BranchScope(native.organizationId, native.companyId, native.branchId) }
     var epoch by remember(native.installationId) { mutableStateOf("0") }
     var invalidEpoch by remember(native.installationId) { mutableStateOf(false) }
-    val arabic = LocalAppLanguage.current == AppLanguage.ARABIC
 
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -303,7 +304,7 @@ internal fun LocalSetupAccountDefinitionInputs(
                 }
             },
             enabled = enabled && consent && validLogin,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_REVIEW_FIRST_ACCOUNT_BUTTON),
         )
     }
 }

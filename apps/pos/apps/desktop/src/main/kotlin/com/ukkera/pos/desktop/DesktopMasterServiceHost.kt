@@ -164,8 +164,43 @@ internal class DesktopMasterServiceHost private constructor(
     private val endpoint: (LocalTrainingCompositionSlot?) -> DesktopSetupIpcEndpoint,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private class Console(val coordinator: LocalSetupCoordinator, val server: DesktopSetupIpcServer)
+    private class Console(
+        val slot: LocalTrainingCompositionSlot?,
+        val coordinator: LocalSetupCoordinator,
+        val server: DesktopSetupIpcServer,
+    )
+    private val consolesLock = Any()
     private val consoles = mutableListOf<Console>()
+
+    private fun observeConsoleRetirement(
+        slot: LocalTrainingCompositionSlot?,
+        coordinator: LocalSetupCoordinator,
+        serverRef: AtomicReference<DesktopSetupIpcServer?>,
+        completion: Deferred<Unit>,
+    ) {
+        val label = slot?.name ?: "LIVE"
+        com.ukkera.pos.diagnostics.PosDiag.info(
+            component = "desktop.service",
+            event = "console_retiring",
+            fields = mapOf("slot" to label),
+        )
+        completion.invokeOnCompletion { failure ->
+            val srv = serverRef.get()
+            if (srv != null) {
+                runCatching { srv.close() }
+                scope.launch(Dispatchers.IO) { runCatching { srv.closeAndJoin() } }
+            }
+            if (failure == null) {
+                synchronized(consolesLock) {
+                    consoles.removeAll { it.coordinator === coordinator }
+                }
+            } else {
+                DesktopSelfOwnedMasterDiagnostics.warn(
+                    "Desktop setup console retirement unconfirmed for $label: ${failure::class.simpleName}",
+                )
+            }
+        }
+    }
 
     private fun startConsole(slot: LocalTrainingCompositionSlot?): Console {
         val documents = DesktopSetupIpcDocuments()
@@ -208,13 +243,16 @@ internal class DesktopMasterServiceHost private constructor(
                 DesktopMasterBackups.open(custody)
             },
         ), slot, headCustody)
+        val serverRef = AtomicReference<DesktopSetupIpcServer?>(null)
         val coordinator = LocalSetupCoordinator(
             services = services,
             employeeSetupIntents = LocalEmployeeSetupIntents(storages.employee),
             launchRecord = LocalMasterLaunchRecord(storages.launch),
             lanLaunchRecord = LocalLanLaunchRecord(storages.lanLaunch),
             execution = DesktopLocalSetupExecution(),
-            beforeRetirement = { _, _ -> },
+            beforeRetirement = { retiringCoordinator, completion ->
+                observeConsoleRetirement(slot, retiringCoordinator, serverRef, completion)
+            },
             beforeClientHosting = {},
             deviceAdmissionIntents = LocalDeviceAdmissionIntents(storages.deviceAdmission),
             freshDevicePairingIntents = LocalFreshDevicePairingIntents(storages.freshTarget, storages.freshMaster),
@@ -232,6 +270,7 @@ internal class DesktopMasterServiceHost private constructor(
                 DesktopSelfOwnedMasterDiagnostics.warn("Desktop setup IPC session failed: ${failure::class.simpleName}")
             },
         )
+        serverRef.set(server)
         val listener = endpoint(slot)
         // An authenticated peer reaches the training endpoint only after explicitly
         // selecting this slot. Trigger its existing-only reopen on that connection.
@@ -242,11 +281,13 @@ internal class DesktopMasterServiceHost private constructor(
             }
         }
         server.serve(selected)
-        return Console(coordinator, server).also { consoles += it }
+        return Console(slot, coordinator, server).also { console ->
+            synchronized(consolesLock) { consoles += console }
+        }
     }
 
     @Synchronized fun start() {
-        check(consoles.isEmpty())
+        check(synchronized(consolesLock) { consoles.isEmpty() })
         val live = startConsole(null)
         live.coordinator.reopenRetainedMaster()
         for (slot in LocalTrainingCompositionSlot.entries) {
@@ -258,9 +299,10 @@ internal class DesktopMasterServiceHost private constructor(
         scope.launch {
             while (isActive) {
                 delay(SCHEDULE_CHECK_MILLIS)
-                runCatching { live.coordinator.runScheduledMasterBackup() }
+                val currentLive = synchronized(consolesLock) { consoles.firstOrNull { it.slot == null } } ?: break
+                runCatching { currentLive.coordinator.runScheduledMasterBackup() }
                     .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
-                runCatching { live.coordinator.runScheduledStorageMaintenance() }
+                runCatching { currentLive.coordinator.runScheduledStorageMaintenance() }
                     .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             }
         }
@@ -269,7 +311,8 @@ internal class DesktopMasterServiceHost private constructor(
     /** Ordinary service stop: unintentional retirement (never an authenticated product STOP). */
     @Synchronized fun stop(timeoutMillis: Long = 25_000L): DesktopMasterStopOutcome {
         return try {
-            val targets = consoles.map { console ->
+            val activeConsoles = synchronized(consolesLock) { consoles.toList() }
+            val targets = activeConsoles.map { console ->
                 DesktopStopConsoleTarget(
                     lockPresentation = { console.coordinator.lockPresentation() },
                     closeAndJoinIpc = { console.server.closeAndJoin() },

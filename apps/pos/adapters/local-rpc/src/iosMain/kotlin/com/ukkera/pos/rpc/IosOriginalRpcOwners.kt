@@ -29,8 +29,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -140,33 +140,75 @@ public class IosOriginalRpcHostOwner(
         val trust = rpcTrust ?: return
         if (trustRefreshJob != null) return
         trustRefreshJob = hostScope.launch {
-            trust.hostClientInvalidations.conflate().collect {
-                if (closed) return@collect
-                var attempt = 0
-                while (!closed) {
-                    try {
-                        activeHost.reloadTrustFromStore()
-                        PosDiag.info(
-                            component = "ios.rpc.host",
-                            event = "trust_reloaded",
-                        )
-                        break
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (failure: Throwable) {
-                        attempt++
-                        PosDiag.warn(
-                            component = "ios.rpc.host",
-                            event = "trust_refresh_retry",
-                            fields = mapOf("attempt" to attempt.toString()),
-                            error = failure,
-                        )
-                        if (attempt >= 3) break
-                        delay(300L * attempt)
+            val wakeups = Channel<Unit>(Channel.CONFLATED)
+            val collector = hostScope.launch {
+                try {
+                    trust.hostClientInvalidations.collect {
+                        wakeups.trySend(Unit)
                     }
+                } finally {
+                    wakeups.close()
+                }
+            }
+            try {
+                while (true) {
+                    if (wakeups.receiveCatching().isClosed) break
+                    if (closed) break
+                    var attempt = 0
+                    while (!closed) {
+                        val reloaded = try {
+                            activeHost.reloadTrustFromStore()
+                            PosDiag.info(
+                                component = "ios.rpc.host",
+                                event = "trust_reloaded",
+                            )
+                            true
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Throwable) {
+                            attempt++
+                            val backoffMs = trustRefreshBackoffMillis(attempt)
+                            PosDiag.warn(
+                                component = "ios.rpc.host",
+                                event = "trust_refresh_retry",
+                                fields = mapOf(
+                                    "attempt" to attempt.toString(),
+                                    "nextDelayMs" to backoffMs.toString(),
+                                ),
+                                error = failure,
+                            )
+                            false
+                        }
+                        if (reloaded || closed) break
+                        // Bounded exponential convergence backoff (immediate burst retries, then
+                        // 5s -> 15s -> 30s) so revoked peers cannot remain trusted indefinitely.
+                        // Wakes immediately on newer invalidation or host close cancellation.
+                        val backoffMs = trustRefreshBackoffMillis(attempt)
+                        val wakeupResult = withTimeoutOrNull(backoffMs) {
+                            wakeups.receiveCatching()
+                        }
+                        if (wakeupResult != null) {
+                            if (wakeupResult.isClosed) {
+                                delay(backoffMs)
+                            } else {
+                                attempt = 0
+                            }
+                        }
+                    }
+                }
+            } finally {
+                withContext(NonCancellable) {
+                    collector.cancelAndJoin()
                 }
             }
         }
+    }
+
+    private fun trustRefreshBackoffMillis(attempt: Int): Long = when {
+        attempt < 3 -> 300L * attempt
+        attempt == 3 -> 5_000L
+        attempt == 4 -> 15_000L
+        else -> 30_000L
     }
 
     public suspend fun endpoint(): RpcEndpoint = gate.withLock {
@@ -237,7 +279,7 @@ public class IosOriginalRpcHostOwner(
             allowedPurposes = setOf(RpcTrustPurpose.HostClients),
             fingerprintsProvider = trustedClientsProvider,
         )
-        return RpcHost.create(RpcPlatform.ios(), scope) {
+        return RpcHost.create(RpcPlatform.ios(), hostScope) {
             this.appId = this@IosOriginalRpcHostOwner.appId
             this.deviceName = this@IosOriginalRpcHostOwner.deviceName
             this.lan = this@IosOriginalRpcHostOwner.lan

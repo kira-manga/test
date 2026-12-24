@@ -72,7 +72,6 @@ internal data class CatalogReleaseEditor(
 
 @Composable
 private fun CatalogReleaseMember(member: LocalCatalogReleaseMemberInput, position: Int) {
-    val language = LocalAppLanguage.current
     Text(posText(Res.string.pos_admin_member_sku_revision_en, Res.string.pos_admin_member_sku_revision_ar, position, member.skuId.value, member.skuRevision.value))
     Text(posText(Res.string.pos_admin_sku_publication_en, Res.string.pos_admin_sku_publication_ar, member.publicationId.value))
     Text(posText(Res.string.pos_admin_exact_sku_canonical_content_sha_256_en, Res.string.pos_admin_exact_sku_canonical_content_sha_256_ar, member.contentDigest.value))
@@ -107,7 +106,8 @@ private fun CompanyBusinessPublicationPhase.releaseLabel(): LocalText = when (th
 internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: NavigationToken,
     drafts: LocalCatalogReleaseEntryDrafts, parentReady: Boolean, mayStartNew: Boolean,
     guardChanged: (draft: Boolean, working: Boolean) -> Unit, employeeAccessDenied: () -> Unit,
-    activationStaged: (NavigationToken) -> Unit) {
+    activationStaged: (NavigationToken) -> Unit,
+    workHost: PublicationCardWorkHost? = null) {
     val session = runtime.localSessionFor(token) ?: return
     val presentation by runtime.presentation.collectAsState()
     val attachment = presentation.localAttachment
@@ -118,7 +118,10 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
         Notice(posResolvedText(language, Res.string.pos_admin_native_company_catalog_release_autho_en, Res.string.pos_admin_native_company_catalog_release_autho_ar), caution = true)
         return
     }
-    val scope = rememberCoroutineScope()
+    val fallbackScope = rememberCoroutineScope()
+    val effectiveWorkHost = workHost ?: remember(fallbackScope) { PublicationCardWorkHost(fallbackScope) }
+    val cardWorkKey = "catalog-release"
+    val hostWorking by effectiveWorkHost.isWorking(cardWorkKey).collectAsState()
     val latestToken by rememberUpdatedState(token)
     val latestParent by rememberUpdatedState(parentReady)
     val latestMayStart by rememberUpdatedState(mayStartNew)
@@ -127,7 +130,8 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
     val latestStaged by rememberUpdatedState(activationStaged)
     var alive by remember(session, token.entryId, attachment, identity) { mutableStateOf(true) }
     var generation by remember(session, token.entryId, attachment, identity) { mutableStateOf(0L) }
-    var working by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
+    var localWorking by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
+    val working = localWorking || hostWorking
     var work by remember(session, token.entryId, attachment, identity) { mutableStateOf<Job?>(null) }
     var status by remember(session, token.entryId, attachment, identity) { mutableStateOf<LocalCatalogReleasePublicationStatus?>(null) }
     var statusRequested by remember(session, token.entryId, attachment, identity) { mutableStateOf(drafts.lifetime.accessDenied) }
@@ -206,23 +210,33 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
     fun runAction(secret: CharArray? = null, body: suspend () -> Unit): Boolean {
         if (!ready()) { secret?.fill('\u0000'); return false }
         val ticket = ++generation
-        problem = null; working = true; syncGuard()
-        val job = scope.launch(start = CoroutineStart.LAZY) {
-            try { body() }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { if (owns() && ticket == generation) unavailable(LocalServiceProblem.UNAVAILABLE) }
-            finally {
-                secret?.fill('\u0000')
+        problem = null; localWorking = true; syncGuard()
+        val launched = effectiveWorkHost.launch(
+            cardKey = cardWorkKey,
+            secret = secret,
+            onFinally = {
                 if (owns() && ticket == generation) {
                     headSecret = ""
                     if (secret != null) headLogin = ""
-                    working = false; work = null; syncGuard()
+                    localWorking = false; work = null; syncGuard()
                     if (refreshPending) { refreshPending = false; latestStaged(runtime.navigator.token()) }
+                } else if (!alive && drafts.lifetime.isCurrent(identity) &&
+                    runtime.ownsLocalAttachment(session, latestToken, attachment)
+                ) {
+                    localWorking = false; work = null
+                    latestGuard(drafts.hasDraft, false)
                 }
-            }
+            },
+        ) {
+            try { body() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { if (owns() && ticket == generation) unavailable(LocalServiceProblem.UNAVAILABLE) }
         }
-        job.invokeOnCompletion { secret?.fill('\u0000') }
-        work = job; job.start()
+        if (launched == null) {
+            localWorking = false; syncGuard()
+            return false
+        }
+        work = launched
         return true
     }
     fun readStatus(catalogId: DomainId? = null, bindEditor: Boolean = false) {
@@ -261,16 +275,29 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
         alive = false; generation++
         val job = work; work = null
         headSecret = ""; headLogin = ""; exactApproved = false
-        review = null; completed = null; status = null; refreshPending = false; working = false
+        review = null; completed = null; status = null; refreshPending = false; localWorking = false
+        effectiveWorkHost.cancel(cardWorkKey)
         job?.cancel()
     }
+    fun detachOnScroll() {
+        alive = false; generation++
+        headSecret = ""; headLogin = ""; exactApproved = false
+        review = null; completed = null; status = null; refreshPending = false; localWorking = false
+    }
     DisposableEffect(session, token.entryId, attachment, identity) {
+        alive = true
         val release = drafts.lifetime.attach(identity, ::retire)
         syncGuard()
         onDispose {
             val wasCurrent = owns()
-            release(); retire()
-            if (wasCurrent) latestGuard(drafts.hasDraft, false)
+            release()
+            if (workHost != null) {
+                detachOnScroll()
+                if (wasCurrent) latestGuard(drafts.hasDraft, effectiveWorkHost.isWorkingNow(cardWorkKey))
+            } else {
+                retire()
+                if (wasCurrent) latestGuard(drafts.hasDraft, false)
+            }
         }
     }
     LaunchedEffect(session, token.entryId, attachment, identity, parentReady) {

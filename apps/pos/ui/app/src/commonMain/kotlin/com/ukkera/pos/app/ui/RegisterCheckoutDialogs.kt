@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
@@ -288,7 +289,7 @@ internal fun RegisterPaymentConfirmationDialog(
                 },
                 enabled = cashSufficient && externalReady,
                 glyph = Glyph.CHECK,
-                modifier = Modifier.heightIn(min = 52.dp),
+                modifier = Modifier.heightIn(min = 52.dp).testTag(PosTestTags.REGISTER_CONFIRM_PAYMENT_BUTTON),
             )
         },
         dismissButton = {

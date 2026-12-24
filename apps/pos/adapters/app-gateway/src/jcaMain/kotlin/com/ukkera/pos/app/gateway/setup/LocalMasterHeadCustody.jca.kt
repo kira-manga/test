@@ -2,6 +2,9 @@ package com.ukkera.pos.app.gateway.setup
 
 import com.ukkera.pos.app.setup.LocalBusinessType
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.CharBuffer
+import java.nio.charset.CodingErrorAction
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -17,6 +20,9 @@ import java.security.SecureRandom
 import java.util.Base64
 import java.util.EnumSet
 import java.util.UUID
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
 private const val SECRET_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
 private val secureRandom = SecureRandom()
@@ -33,8 +39,10 @@ internal actual fun generateRandomInternalSecret(length: Int): CharArray {
 
 /**
  * File-backed owner-only (`0600` on POSIX, owner-only DACL on Windows NTFS) Master head custody.
- * Creates the staging file with restrictive owner-only permissions BEFORE writing secret bytes
- * (zero TOCTOU window) and atomically replaces the target file.
+ * Encrypts the v2 payload at rest with AES-256-GCM (binding the custody filename via AAD and
+ * protecting the sibling 256-bit key file with Windows DPAPI where available plus strict owner-only
+ * filesystem permissions). Transparently reads legacy v1 plaintext files and upgrades to v2.
+ * Fails closed if owner-only ACL/chmod enforcement cannot be applied.
  */
 public class FileLocalMasterHeadCustody(
     private val file: File,
@@ -53,43 +61,30 @@ public class FileLocalMasterHeadCustody(
         profile: LocalMasterQuickBranchProfile,
     ) {
         withSetupLock(lock) {
-            val targetPath = file.toPath().toAbsolutePath().normalize()
-            val parent = targetPath.parent
-            if (parent != null) {
-                ensureOwnerOnlyDirectory(parent)
-            }
-            val secretBytes = String(headSecret).encodeToByteArray()
-            val encodedSecret = try {
-                Base64.getEncoder().encodeToString(secretBytes)
-            } finally {
-                secretBytes.fill(0)
-            }
-            val lines = listOf(
-                FORMAT_V1,
-                sanitize(headLogin),
-                encodedSecret,
-                sanitize(profile.branchName),
-                profile.businessType.name,
-                sanitize(profile.currencyCode),
-                sanitize(profile.taxRatePercent),
-                sanitize(profile.ownerLogin),
-                sanitize(profile.ownerDisplayName),
-            )
-            val bytes = lines.joinToString("\n", postfix = "\n").encodeToByteArray()
-            val tmpPath = (parent ?: targetPath.toAbsolutePath().parent)
-                .resolve(".${targetPath.fileName}.${UUID.randomUUID()}.tmp")
-            try {
-                createOwnerOnlyFile(tmpPath)
-                Files.write(tmpPath, bytes, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)
-                try {
-                    Files.move(tmpPath, targetPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-                } catch (_: Exception) {
-                    Files.move(tmpPath, targetPath, StandardCopyOption.REPLACE_EXISTING)
-                }
-            } finally {
-                bytes.fill(0)
-                runCatching { Files.deleteIfExists(tmpPath) }
-            }
+            saveHeadCustodyLocked(headLogin, headSecret, profile)
+        }
+    }
+
+    private fun saveHeadCustodyLocked(
+        headLogin: String,
+        headSecret: CharArray,
+        profile: LocalMasterQuickBranchProfile,
+    ) {
+        val targetPath = file.toPath().toAbsolutePath().normalize()
+        val parent = targetPath.parent
+        if (parent != null) {
+            ensureOwnerOnlyDirectory(parent)
+        }
+        val plainBytes = encodePayloadBytes(headLogin, headSecret, profile)
+        val sealedBytes = try {
+            sealPayload(plainBytes, targetPath)
+        } finally {
+            plainBytes.fill(0)
+        }
+        try {
+            writeOwnerOnlyAtomic(targetPath, sealedBytes)
+        } finally {
+            sealedBytes.fill(0)
         }
     }
 
@@ -111,17 +106,21 @@ public class FileLocalMasterHeadCustody(
 
     override fun clear() {
         withSetupLock(lock) {
-            runCatching { Files.deleteIfExists(file.toPath()) }
+            val targetPath = file.toPath().toAbsolutePath().normalize()
+            runCatching { Files.deleteIfExists(targetPath) }
+            runCatching { Files.deleteIfExists(keyFilePath(targetPath)) }
         }
     }
 
     private fun isPosixSupported(): Boolean =
-        runCatching { FileSystems.getDefault().supportedFileAttributeViews().contains("posix") }.getOrDefault(false)
+        FileSystems.getDefault().supportedFileAttributeViews().contains("posix")
 
     private fun ensureOwnerOnlyDirectory(dir: Path) {
         if (Files.exists(dir, LinkOption.NOFOLLOW_LINKS)) return
         if (isPosixSupported()) {
-            Files.createDirectories(dir, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")))
+            val perms = PosixFilePermissions.fromString("rwx------")
+            Files.createDirectories(dir, PosixFilePermissions.asFileAttribute(perms))
+            Files.setPosixFilePermissions(dir, perms)
         } else {
             Files.createDirectories(dir)
             applyWindowsOwnerOnlyAcl(dir)
@@ -130,7 +129,9 @@ public class FileLocalMasterHeadCustody(
 
     private fun createOwnerOnlyFile(path: Path) {
         if (isPosixSupported()) {
-            Files.createFile(path, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
+            val perms = PosixFilePermissions.fromString("rw-------")
+            Files.createFile(path, PosixFilePermissions.asFileAttribute(perms))
+            Files.setPosixFilePermissions(path, perms)
         } else {
             Files.createFile(path)
             applyWindowsOwnerOnlyAcl(path)
@@ -138,16 +139,30 @@ public class FileLocalMasterHeadCustody(
     }
 
     private fun applyWindowsOwnerOnlyAcl(path: Path) {
-        runCatching {
-            val view = Files.getFileAttributeView(path, AclFileAttributeView::class.java, LinkOption.NOFOLLOW_LINKS)
-                ?: return
-            val owner = view.owner
-            val ownerEntry = AclEntry.newBuilder()
-                .setType(AclEntryType.ALLOW)
-                .setPrincipal(owner)
-                .setPermissions(EnumSet.allOf(AclEntryPermission::class.java))
-                .build()
-            view.acl = listOf(ownerEntry)
+        val view = Files.getFileAttributeView(path, AclFileAttributeView::class.java, LinkOption.NOFOLLOW_LINKS)
+            ?: throw IllegalStateException("Owner-only ACL enforcement is unavailable for $path")
+        val owner = view.owner
+        val ownerEntry = AclEntry.newBuilder()
+            .setType(AclEntryType.ALLOW)
+            .setPrincipal(owner)
+            .setPermissions(EnumSet.allOf(AclEntryPermission::class.java))
+            .build()
+        view.acl = listOf(ownerEntry)
+    }
+
+    private fun writeOwnerOnlyAtomic(targetPath: Path, data: ByteArray) {
+        val parent = targetPath.parent ?: targetPath.toAbsolutePath().parent
+        val tmpPath = parent.resolve(".${targetPath.fileName}.${UUID.randomUUID()}.tmp")
+        try {
+            createOwnerOnlyFile(tmpPath)
+            Files.write(tmpPath, data, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)
+            try {
+                Files.move(tmpPath, targetPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } catch (_: Exception) {
+                Files.move(tmpPath, targetPath, StandardCopyOption.REPLACE_EXISTING)
+            }
+        } finally {
+            runCatching { Files.deleteIfExists(tmpPath) }
         }
     }
 
@@ -158,31 +173,30 @@ public class FileLocalMasterHeadCustody(
     )
 
     private fun readPayloadLocked(): Payload? {
-        val path = file.toPath()
-        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) return null
-        val bytes = runCatching { Files.readAllBytes(path) }.getOrNull() ?: return null
+        val targetPath = file.toPath().toAbsolutePath().normalize()
+        if (!Files.isRegularFile(targetPath, LinkOption.NOFOLLOW_LINKS)) return null
+        val bytes = runCatching { Files.readAllBytes(targetPath) }.getOrNull() ?: return null
         return try {
-            val lines = bytes.decodeToString(throwOnInvalidSequence = true).trimEnd('\n').split('\n')
-            if (lines.size < 9 || lines[0] != FORMAT_V1) return null
-            val decodedBytes = Base64.getDecoder().decode(lines[2])
-            val secretChars = try {
-                decodedBytes.decodeToString(throwOnInvalidSequence = true).toCharArray()
-            } finally {
-                decodedBytes.fill(0)
+            if (isSealedV2(bytes)) {
+                val plain = openPayload(bytes, targetPath) ?: return null
+                try {
+                    parsePlain(plain, expectedHeader = FORMAT_V2)
+                } finally {
+                    plain.fill(0)
+                }
+            } else {
+                // Transparent legacy v1 plaintext read with best-effort upgrade to v2 on disk.
+                val parsed = parsePlain(bytes, expectedHeader = FORMAT_V1) ?: return null
+                runCatching {
+                    val copy = parsed.secret.copyOf()
+                    try {
+                        saveHeadCustodyLocked(parsed.headLogin, copy, parsed.profile)
+                    } finally {
+                        copy.fill('\u0000')
+                    }
+                }
+                parsed
             }
-            val type = LocalBusinessType.entries.firstOrNull { it.name == lines[4] } ?: LocalBusinessType.RETAIL
-            Payload(
-                headLogin = lines[1],
-                secret = secretChars,
-                profile = LocalMasterQuickBranchProfile(
-                    branchName = lines[3],
-                    businessType = type,
-                    currencyCode = lines[5].ifBlank { "EGP" },
-                    taxRatePercent = lines[6].ifBlank { "0" },
-                    ownerLogin = lines[7],
-                    ownerDisplayName = lines[8],
-                ),
-            )
         } catch (_: Exception) {
             null
         } finally {
@@ -190,11 +204,276 @@ public class FileLocalMasterHeadCustody(
         }
     }
 
+    private fun encodePayloadBytes(
+        headLogin: String,
+        headSecret: CharArray,
+        profile: LocalMasterQuickBranchProfile,
+    ): ByteArray {
+        val secretBytes = encodeCharsToUtf8(headSecret)
+        val encodedSecretBytes = try {
+            Base64.getEncoder().encode(secretBytes)
+        } finally {
+            secretBytes.fill(0)
+        }
+        try {
+            val parts = arrayOf(
+                FORMAT_V2.encodeToByteArray(),
+                sanitize(headLogin).encodeToByteArray(),
+                encodedSecretBytes,
+                sanitize(profile.branchName).encodeToByteArray(),
+                profile.businessType.name.encodeToByteArray(),
+                sanitize(profile.currencyCode).encodeToByteArray(),
+                sanitize(profile.taxRatePercent).encodeToByteArray(),
+                sanitize(profile.ownerLogin).encodeToByteArray(),
+                sanitize(profile.ownerDisplayName).encodeToByteArray(),
+            )
+            var totalSize = 0
+            for (part in parts) totalSize += part.size + 1
+            val out = ByteArray(totalSize)
+            var offset = 0
+            for (part in parts) {
+                part.copyInto(out, offset)
+                offset += part.size
+                out[offset++] = '\n'.code.toByte()
+            }
+            return out
+        } finally {
+            encodedSecretBytes.fill(0)
+        }
+    }
+
+    private fun parsePlain(bytes: ByteArray, expectedHeader: String): Payload? {
+        val ranges = splitByteLines(bytes)
+        if (ranges.size < 9) return null
+        fun decodeMeta(index: Int): String {
+            val (start, end) = ranges[index]
+            return String(bytes, start, end - start, Charsets.UTF_8)
+        }
+        if (decodeMeta(0) != expectedHeader) return null
+        val (secretStart, secretEnd) = ranges[2]
+        val encodedSlice = bytes.copyOfRange(secretStart, secretEnd)
+        val decodedBytes = try {
+            Base64.getDecoder().decode(encodedSlice)
+        } finally {
+            encodedSlice.fill(0)
+        }
+        val secretChars = try {
+            decodeUtf8ToChars(decodedBytes)
+        } finally {
+            decodedBytes.fill(0)
+        }
+        val type = LocalBusinessType.entries.firstOrNull { it.name == decodeMeta(4) } ?: LocalBusinessType.RETAIL
+        return Payload(
+            headLogin = decodeMeta(1),
+            secret = secretChars,
+            profile = LocalMasterQuickBranchProfile(
+                branchName = decodeMeta(3),
+                businessType = type,
+                currencyCode = decodeMeta(5).ifBlank { "EGP" },
+                taxRatePercent = decodeMeta(6).ifBlank { "0" },
+                ownerLogin = decodeMeta(7),
+                ownerDisplayName = decodeMeta(8),
+            ),
+        )
+    }
+
+    private fun splitByteLines(bytes: ByteArray): List<Pair<Int, Int>> {
+        var effectiveEnd = bytes.size
+        while (effectiveEnd > 0 && bytes[effectiveEnd - 1] == '\n'.code.toByte()) {
+            effectiveEnd--
+        }
+        val lines = ArrayList<Pair<Int, Int>>(10)
+        var start = 0
+        for (i in 0 until effectiveEnd) {
+            if (bytes[i] == '\n'.code.toByte()) {
+                lines.add(start to i)
+                start = i + 1
+            }
+        }
+        lines.add(start to effectiveEnd)
+        return lines
+    }
+
+    private fun encodeCharsToUtf8(chars: CharArray): ByteArray {
+        val byteBuffer = Charsets.UTF_8.newEncoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+            .encode(CharBuffer.wrap(chars))
+        val out = ByteArray(byteBuffer.remaining())
+        byteBuffer.get(out)
+        if (byteBuffer.hasArray()) {
+            byteBuffer.array().fill(0)
+        }
+        return out
+    }
+
+    private fun decodeUtf8ToChars(bytes: ByteArray): CharArray {
+        val charBuffer = Charsets.UTF_8.newDecoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+            .decode(ByteBuffer.wrap(bytes))
+        val out = CharArray(charBuffer.remaining())
+        charBuffer.get(out)
+        if (charBuffer.hasArray()) {
+            charBuffer.array().fill('\u0000')
+        }
+        return out
+    }
+
+    private fun isSealedV2(bytes: ByteArray): Boolean {
+        if (bytes.size <= SEAL_HEADER_BYTES + GCM_IV_BYTES + GCM_TAG_BYTES) return false
+        for (i in SEAL_MAGIC.indices) {
+            if (bytes[i] != SEAL_MAGIC[i]) return false
+        }
+        return bytes[SEAL_MAGIC.size] == SEAL_VERSION
+    }
+
+    private fun aad(targetPath: Path): ByteArray =
+        "$FORMAT_V2|${targetPath.fileName}".encodeToByteArray()
+
+    private fun keyFilePath(targetPath: Path): Path {
+        val parent = targetPath.parent ?: targetPath.toAbsolutePath().parent
+        return parent.resolve(".${targetPath.fileName}.key")
+    }
+
+    private fun loadOrCreateKeyBytes(targetPath: Path): ByteArray {
+        val keyPath = keyFilePath(targetPath)
+        if (Files.isRegularFile(keyPath, LinkOption.NOFOLLOW_LINKS)) {
+            return loadExistingKeyBytes(keyPath)
+                ?: throw IllegalStateException("Master head custody key file is unreadable or corrupt")
+        }
+        val keyBytes = ByteArray(AES_KEY_BYTES).also(secureRandom::nextBytes)
+        val dpapiWrapped = dpapiProtectOrNull(keyBytes)
+        val keyEnvelope = try {
+            val mode: Byte
+            val body: ByteArray
+            if (dpapiWrapped != null) {
+                mode = KEY_MODE_DPAPI
+                body = dpapiWrapped
+            } else {
+                mode = KEY_MODE_RAW
+                body = keyBytes
+            }
+            ByteArray(KEY_FILE_MAGIC.size + 1 + body.size).also { out ->
+                KEY_FILE_MAGIC.copyInto(out, 0)
+                out[KEY_FILE_MAGIC.size] = mode
+                body.copyInto(out, KEY_FILE_MAGIC.size + 1)
+            }
+        } finally {
+            dpapiWrapped?.fill(0)
+        }
+        try {
+            writeOwnerOnlyAtomic(keyPath, keyEnvelope)
+        } catch (failure: Throwable) {
+            keyBytes.fill(0)
+            throw failure
+        } finally {
+            keyEnvelope.fill(0)
+        }
+        return keyBytes
+    }
+
+    private fun loadExistingKeyBytes(keyPath: Path): ByteArray? {
+        if (!Files.isRegularFile(keyPath, LinkOption.NOFOLLOW_LINKS)) return null
+        val raw = runCatching { Files.readAllBytes(keyPath) }.getOrNull() ?: return null
+        return try {
+            if (raw.size <= KEY_FILE_MAGIC.size + 1) return null
+            for (i in KEY_FILE_MAGIC.indices) {
+                if (raw[i] != KEY_FILE_MAGIC[i]) return null
+            }
+            val mode = raw[KEY_FILE_MAGIC.size]
+            val body = raw.copyOfRange(KEY_FILE_MAGIC.size + 1, raw.size)
+            try {
+                when (mode) {
+                    KEY_MODE_RAW -> if (body.size == AES_KEY_BYTES) body.copyOf() else null
+                    KEY_MODE_DPAPI -> {
+                        val unwrapped = dpapiUnprotect(body)
+                        if (unwrapped.size == AES_KEY_BYTES) {
+                            unwrapped
+                        } else {
+                            unwrapped.fill(0)
+                            null
+                        }
+                    }
+                    else -> null
+                }
+            } finally {
+                body.fill(0)
+            }
+        } catch (_: Exception) {
+            null
+        } finally {
+            raw.fill(0)
+        }
+    }
+
+    private fun sealPayload(plain: ByteArray, targetPath: Path): ByteArray {
+        val keyBytes = loadOrCreateKeyBytes(targetPath)
+        try {
+            val iv = ByteArray(GCM_IV_BYTES).also(secureRandom::nextBytes)
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(GCM_TAG_BYTES * 8, iv))
+            cipher.updateAAD(aad(targetPath))
+            val ciphertext = cipher.doFinal(plain)
+            val out = ByteArray(SEAL_HEADER_BYTES + iv.size + ciphertext.size)
+            SEAL_MAGIC.copyInto(out, 0)
+            out[SEAL_MAGIC.size] = SEAL_VERSION
+            iv.copyInto(out, SEAL_HEADER_BYTES)
+            ciphertext.copyInto(out, SEAL_HEADER_BYTES + iv.size)
+            return out
+        } finally {
+            keyBytes.fill(0)
+        }
+    }
+
+    private fun openPayload(sealed: ByteArray, targetPath: Path): ByteArray? {
+        if (!isSealedV2(sealed)) return null
+        val keyBytes = loadExistingKeyBytes(keyFilePath(targetPath)) ?: return null
+        return try {
+            val iv = sealed.copyOfRange(SEAL_HEADER_BYTES, SEAL_HEADER_BYTES + GCM_IV_BYTES)
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(GCM_TAG_BYTES * 8, iv))
+            cipher.updateAAD(aad(targetPath))
+            cipher.doFinal(sealed, SEAL_HEADER_BYTES + GCM_IV_BYTES, sealed.size - SEAL_HEADER_BYTES - GCM_IV_BYTES)
+        } finally {
+            keyBytes.fill(0)
+        }
+    }
+
+    private fun isWindows(): Boolean =
+        System.getProperty("os.name")?.startsWith("Windows", ignoreCase = true) == true
+
+    private fun dpapiProtectOrNull(plain: ByteArray): ByteArray? {
+        if (!isWindows()) return null
+        return runCatching {
+            val clazz = Class.forName("com.sun.jna.platform.win32.Crypt32Util")
+            val method = clazz.getMethod("cryptProtectData", ByteArray::class.java)
+            method.invoke(null, plain) as ByteArray
+        }.getOrNull()
+    }
+
+    private fun dpapiUnprotect(protectedBytes: ByteArray): ByteArray {
+        val clazz = Class.forName("com.sun.jna.platform.win32.Crypt32Util")
+        val method = clazz.getMethod("cryptUnprotectData", ByteArray::class.java)
+        return method.invoke(null, protectedBytes) as ByteArray
+    }
+
     private fun sanitize(value: String): String =
         value.replace('\n', ' ').replace('\r', ' ').trim()
 
     private companion object {
+        const val TRANSFORMATION = "AES/GCM/NoPadding"
+        const val AES_KEY_BYTES = 32
+        const val GCM_IV_BYTES = 12
+        const val GCM_TAG_BYTES = 16
+        const val SEAL_VERSION: Byte = 2
+        const val KEY_MODE_RAW: Byte = 1
+        const val KEY_MODE_DPAPI: Byte = 2
         const val FORMAT_V1 = "ukkera.master-head-custody/v1"
+        const val FORMAT_V2 = "ukkera.master-head-custody/v2"
+        val SEAL_MAGIC: ByteArray = byteArrayOf('U'.code.toByte(), 'K'.code.toByte(), 'H'.code.toByte(), 'C'.code.toByte())
+        val KEY_FILE_MAGIC: ByteArray = byteArrayOf('U'.code.toByte(), 'K'.code.toByte(), 'H'.code.toByte(), 'K'.code.toByte())
+        const val SEAL_HEADER_BYTES = 5
     }
 }
 

@@ -219,10 +219,7 @@ private data class RuntimeDelegatedEmployeeCreationDependenciesV1(
 )
 
 internal object RuntimeDelegatedEmployeeCreationWireV1 {
-    private val json = Json {
-        encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false
-        coerceInputValues = false; allowSpecialFloatingPointValues = false; allowStructuredMapKeys = false; prettyPrint = false
-    }
+    private val json = CanonicalDatabaseJson
 
     private val prefix = ("{\"schema\":\"" + RuntimeDelegatedEmployeeCreationEvidenceV1.PROFILE + "\",").encodeToByteArray()
 

@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.CanvasBg
@@ -47,6 +48,7 @@ import com.ukkera.pos.app.ui.PosActionRow
 import com.ukkera.pos.app.ui.PosCard
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.PosSecondaryButton
+import com.ukkera.pos.app.ui.PosTestTags
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.PosWizardStepper
 import com.ukkera.pos.app.ui.ScopeDetails
@@ -243,7 +245,7 @@ public fun LocalSetupScreen(
                         if (!progressing || !lanPermissionGranted && view.localClientConnected) when (view.phase) {
                             LocalSetupPhase.CHOOSE_ROUTE -> PosCard {
                                 if (!clientOnlyMode) PosPrimaryButton(posText(Res.string.pos_setup_create_store_btn_en, Res.string.pos_setup_create_store_btn_ar),
-                                    controller::chooseNewLocalCompany, Modifier.fillMaxWidth(), editable && !interrupted)
+                                    controller::chooseNewLocalCompany, Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_CREATE_STORE_BUTTON), editable && !interrupted)
                                 if (!masterOnlyMode && controller.compositionProfile != null) {
                                     SetupAction(posText(Res.string.pos_setup_register_device_en, Res.string.pos_setup_register_device_ar), editable && !interrupted) {
                                         pairing.reset()
@@ -322,7 +324,7 @@ public fun LocalSetupScreen(
                                             text = posText(Res.string.pos_setup_open_counter_checkout_en, Res.string.pos_setup_open_counter_checkout_ar),
                                             onClick = onOpenRegister,
                                             glyph = Glyph.BAG,
-                                            modifier = Modifier.fillMaxWidth(),
+                                            modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_OPEN_REGISTER_BUTTON),
                                             enabled = editable,
                                         )
                                     }
@@ -332,7 +334,7 @@ public fun LocalSetupScreen(
                                                 text = posText(Res.string.pos_setup_open_master_admin_en, Res.string.pos_setup_open_master_admin_ar),
                                                 onClick = onOpenMasterAdmin,
                                                 glyph = Glyph.SHIELD,
-                                                modifier = Modifier.fillMaxWidth(),
+                                                modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_OPEN_MASTER_ADMIN_BUTTON),
                                                 enabled = editable,
                                             )
                                         } else {
@@ -340,7 +342,7 @@ public fun LocalSetupScreen(
                                                 text = posText(Res.string.pos_setup_open_master_admin_en, Res.string.pos_setup_open_master_admin_ar),
                                                 onClick = onOpenMasterAdmin,
                                                 glyph = Glyph.SHIELD,
-                                                modifier = Modifier.fillMaxWidth(),
+                                                modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_OPEN_MASTER_ADMIN_BUTTON),
                                                 enabled = editable,
                                             )
                                         }

@@ -136,25 +136,13 @@ internal class LocalRpcOriginalClientOwner private constructor(
     private var directoryBridge: LocalMasterClientRpcBridgeV1? = null
     private class DirectoryLifetime(val client: LocalRpcRemoteDirectoryClient, val factory: LocalRpcFactoryOwner)
     private val directoryLifetime = MutableStateFlow<DirectoryLifetime?>(null)
-    private val directoryOperations = mutableSetOf<DirectoryOperation<*>>()
-    private val directoryWorkers = mutableSetOf<Job>()
-    private class DirectoryOperation<T : Any>(
-        val credentials: LocalGatewayCredentials,
-        val access: LocalMasterRpcBusinessAccess?,
-        val call: suspend (LocalMasterClientRpcBridgeV1, LocalGatewayCredentials, DomainId) -> T,
-    ) {
-        lateinit var worker: Job
-        val completed = CompletableDeferred<Unit>()
-        var awaiting = true
-        var result: Result<T>? = null
-    }
+    private val directoryQueue = RetainedRpcOperationQueue(gate, scope, MAXIMUM_DIRECTORY_EXCHANGES)
     private class AuthenticationLifetime(
         val service: LocalRpcRemoteAuthenticationService,
         val factory: LocalRpcFactoryOwner,
     )
     private val authenticationLifetime = MutableStateFlow<AuthenticationLifetime?>(null)
-    private val authenticationOperations = mutableSetOf<AuthenticationOperation<*>>()
-    private val authenticationWorkers = mutableSetOf<Job>()
+    private val authenticationQueue = RetainedRpcOperationQueue(gate, scope, MAXIMUM_AUTHENTICATION_EXCHANGES)
     private var selectedMasterTrustStore: LocalRpcSelectedMasterTrustStore? = null
     private var selectedMasterReadback: LocalRpcSelectedMasterClientReadback? = null
     private var checkedFactoryIdentity: RpcLocalIdentity? = null
@@ -162,22 +150,6 @@ internal class LocalRpcOriginalClientOwner private constructor(
     private var factoryEntered = false
     private var holderReleased = false
     private val retired = CompletableDeferred<Unit>()
-
-    private class AuthenticationOperation<T : Any>(
-        val request: LocalRpcAuthenticationRequest,
-        val consume: (LocalRpcAuthenticationResponse?) -> T,
-        val destroy: (T) -> Unit,
-    ) {
-        lateinit var worker: Job
-        val completed = CompletableDeferred<Unit>()
-        var awaiting = true
-        var result: Result<T>? = null
-
-        fun destroyResult() {
-            result?.getOrNull()?.let(destroy)
-            result = null
-        }
-    }
 
     init {
         applicationScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -247,7 +219,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
                 val oldDiscovery = discoveryStarting
                 val oldObserver = discoveryObserver
                 val oldConnection = connection
-                val workers = authenticationWorkers.toList() + directoryWorkers.toList()
+                val workers = authenticationQueue.snapshotWorkersLocked() + directoryQueue.snapshotWorkersLocked()
                 transportRecovery = null
                 state.value = LocalRpcFactoryPhase.UNCERTAIN
                 denyTransportLocked()
@@ -302,10 +274,8 @@ internal class LocalRpcOriginalClientOwner private constructor(
             remoteAuthentication = null
             remoteDirectory = null
             directoryBridge = null
-            directoryOperations.clear()
-            directoryWorkers.clear()
-            authenticationOperations.clear()
-            authenticationWorkers.clear()
+            directoryQueue.clearLocked()
+            authenticationQueue.clearLocked()
             checkedFactoryIdentity = null
             recoveryClosedForReselection = true
         }
@@ -356,7 +326,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
                     oldDiscovery = discoveryStarting
                     oldObserver = discoveryObserver
                     oldConnection = connection
-                    workers = authenticationWorkers.toList() + directoryWorkers.toList()
+                    workers = authenticationQueue.snapshotWorkersLocked() + directoryQueue.snapshotWorkersLocked()
                     state.value = LocalRpcFactoryPhase.UNCERTAIN
                     denyTransportLocked()
                 }
@@ -461,8 +431,8 @@ internal class LocalRpcOriginalClientOwner private constructor(
         directoryBridge?.deny()
         remoteDirectory?.deny()
         discoveryData.value = emptyList()
-        directoryOperations.forEach { operation -> operation.awaiting = false; operation.result = null }
-        authenticationOperations.forEach { operation -> operation.awaiting = false; operation.destroyResult() }
+        directoryQueue.denyAllLocked()
+        authenticationQueue.denyAllLocked()
     }
 
     private suspend fun transportUnavailable() {
@@ -842,63 +812,62 @@ internal class LocalRpcOriginalClientOwner private constructor(
     }
 
     /** Actual owner retains admitted work and its result until exact one-shot adoption or abandonment. */
-    internal suspend fun <T : Any> directoryExchange(client: LocalRpcRemoteDirectoryClient,
-        credentials: LocalGatewayCredentials, access: LocalMasterRpcBusinessAccess?,
-        unavailable: () -> T, busy: () -> T,
-        call: suspend (LocalMasterClientRpcBridgeV1, LocalGatewayCredentials, DomainId) -> T): T {
-        currentCoroutineContext().ensureActive()
-        var saturated = false
-        val operation = gate.withLock {
-            if (!directoryClientCurrent(client) || credentials.connectionId != client.connectionId ||
-                access != null && access.profile != client.profile) return@withLock null
-            directoryWorkers.removeAll { it.isCompleted }
-            if (directoryOperations.size >= 8 || directoryWorkers.size >= 8) { saturated = true; return@withLock null }
-            val owned = LocalGatewayCredentials(credentials.connectionId, credentials.bearer.useBytes(::OpaqueCredential))
-            try {
-                val retainedFactory = checkNotNull(factory)
-                val bridge = checkNotNull(directoryBridge)
-                DirectoryOperation(owned, access, call).also { admitted ->
-                    admitted.worker = scope.launch(start = CoroutineStart.LAZY) { directoryOwned(client, retainedFactory, bridge, admitted) }
-                    directoryOperations.add(admitted)
-                    directoryWorkers.add(admitted.worker)
-                    if (!admitted.worker.start()) {
-                        directoryOperations.remove(admitted); directoryWorkers.remove(admitted.worker)
-                        error("Selected original Client is retired")
+    internal suspend fun <T : Any> directoryExchange(
+        client: LocalRpcRemoteDirectoryClient,
+        credentials: LocalGatewayCredentials,
+        access: LocalMasterRpcBusinessAccess?,
+        unavailable: () -> T,
+        busy: () -> T,
+        call: suspend (LocalMasterClientRpcBridgeV1, LocalGatewayCredentials, DomainId) -> T,
+    ): T {
+        class DirectoryInput(
+            val ownedCredentials: LocalGatewayCredentials,
+            val retainedFactory: LocalRpcFactoryOwner,
+            val bridge: LocalMasterClientRpcBridgeV1,
+        )
+        return directoryQueue.execute(
+            isCurrentLocked = { directoryClientCurrent(client) },
+            prepareInputLocked = {
+                if (credentials.connectionId != client.connectionId ||
+                    (access != null && access.profile != client.profile)
+                ) {
+                    null
+                } else {
+                    val owned = LocalGatewayCredentials(credentials.connectionId, credentials.bearer.useBytes(::OpaqueCredential))
+                    try {
+                        DirectoryInput(owned, checkNotNull(factory), checkNotNull(directoryBridge))
+                    } catch (failure: Throwable) {
+                        owned.bearer.destroy()
+                        throw failure
                     }
                 }
-            } catch (failure: Throwable) { owned.bearer.destroy(); throw failure }
-        } ?: return if (saturated) busy() else unavailable()
-        try {
-            operation.completed.await()
-            currentCoroutineContext().ensureActive()
-            return gate.withLock {
-                currentCoroutineContext().ensureActive()
-                if (!directoryClientCurrent(client) || !operation.awaiting)
-                    factory?.reportSelectedClientFailure(operation.result?.exceptionOrNull())
-                check(directoryClientCurrent(client) && operation.awaiting) { "Selected original Client is retired" }
-                val result = checkNotNull(operation.result)
-                operation.result = null; operation.awaiting = false; directoryOperations.remove(operation)
-                result.getOrThrow()
-            }
-        } catch (failure: Throwable) {
-            withContext(NonCancellable) {
-                gate.withLock {
-                    operation.awaiting = false; operation.result = null
-                    if (operation.completed.isCompleted) directoryOperations.remove(operation)
-                }
-            }
-            throw failure
+            },
+            destroyInput = { it.ownedCredentials.bearer.destroy() },
+            destroyResult = {},
+            unavailable = unavailable,
+            busy = busy,
+            onRetiredWaiterLocked = { failure -> factory?.reportSelectedClientFailure(failure) },
+        ) { input, operation ->
+            directoryOwned(client, input.retainedFactory, input.bridge, input.ownedCredentials, access, call, operation)
         }
     }
 
-    private suspend fun <T : Any> directoryOwned(client: LocalRpcRemoteDirectoryClient,
-        retainedFactory: LocalRpcFactoryOwner, bridge: LocalMasterClientRpcBridgeV1, operation: DirectoryOperation<T>) {
-        var result: Result<T>? = null
+    private suspend fun <T : Any> directoryOwned(
+        client: LocalRpcRemoteDirectoryClient,
+        retainedFactory: LocalRpcFactoryOwner,
+        bridge: LocalMasterClientRpcBridgeV1,
+        ownedCredentials: LocalGatewayCredentials,
+        access: LocalMasterRpcBusinessAccess?,
+        call: suspend (LocalMasterClientRpcBridgeV1, LocalGatewayCredentials, DomainId) -> T,
+        operation: RetainedRpcOperationQueue.Operation<T>,
+    ) {
+        var value: T? = null
+        var failure: Throwable? = null
         try {
             gate.withLock { check(directoryClientCurrent(client) && factory === retainedFactory && directoryBridge === bridge) }
             // The existing identity-only route freshly checks this bearer on its exact
             // physical binding. A read probe does not allocate an issuing-auth exchange.
-            val identityRequest = operation.credentials.bearer.useBytes { LocalRpcCurrentIdentityRequest(it.copyOf()) }
+            val identityRequest = ownedCredentials.bearer.useBytes { LocalRpcCurrentIdentityRequest(it.copyOf()) }
             val current = retainedFactory.callSelectedClientIdentity(identityRequest)
                 ?: error("Directory session is unavailable")
             val approved = checkNotNull(approvedMasterData.value)
@@ -909,28 +878,27 @@ internal class LocalRpcOriginalClientOwner private constructor(
             SessionGeneration(current.sessionGeneration)
             Revision(current.admissionRevision)
             check(scope == approved.scope && device == approved.targetDeviceId)
-            if (operation.access is LocalMasterRpcBusinessAccess.Lookup)
-                check(operation.access.identity.originalActorId == actor)
+            if (access is LocalMasterRpcBusinessAccess.Lookup) {
+                check(access.identity.originalActorId == actor)
+            }
             gate.withLock { check(directoryClientCurrent(client) && factory === retainedFactory && directoryBridge === bridge) }
-            val value = retainedFactory.withDirectoryBridge(bridge) {
-                operation.call(it, operation.credentials, actor)
+            value = retainedFactory.withDirectoryBridge(bridge) {
+                call(it, ownedCredentials, actor)
             }
-            result = Result.success(value)
-        } catch (failure: Throwable) {
-            retainedFactory.reportSelectedClientFailure(failure)
-            result = Result.failure(failure)
-        }
-        finally {
-            operation.credentials.bearer.destroy()
-            withContext(NonCancellable) {
-                gate.withLock {
-                    operation.result = if (operation.awaiting && directoryClientCurrent(client) &&
-                        factory === retainedFactory && directoryBridge === bridge) result
-                        else Result.failure(IllegalStateException("Selected original Client is retired"))
-                    if (!operation.awaiting) { operation.result = null; directoryOperations.remove(operation) }
-                    operation.completed.complete(Unit)
-                }
-            }
+        } catch (caught: Throwable) {
+            retainedFactory.reportSelectedClientFailure(caught)
+            failure = caught
+        } finally {
+            ownedCredentials.bearer.destroy()
+            directoryQueue.completeWorker(
+                operation = operation,
+                value = value,
+                failure = failure,
+                isStillCurrentLocked = {
+                    directoryClientCurrent(client) && factory === retainedFactory && directoryBridge === bridge
+                },
+                preserveFailureWhenRetired = false,
+            )
         }
     }
 
@@ -958,64 +926,35 @@ internal class LocalRpcOriginalClientOwner private constructor(
         busy: () -> T,
         destroy: (T) -> Unit,
     ): T {
-        currentCoroutineContext().ensureActive()
-        var saturated = false
-        val operation = gate.withLock {
-            if (!authenticationCurrent(service, connectionId)) return@withLock null
-            authenticationWorkers.removeAll { it.isCompleted }
-            if (authenticationOperations.size >= MAXIMUM_AUTHENTICATION_EXCHANGES ||
-                authenticationWorkers.size >= MAXIMUM_AUTHENTICATION_EXCHANGES) {
-                saturated = true
-                return@withLock null
-            }
-            val request = snapshot() ?: return@withLock null
-            if (!request.validateShape()) {
-                request.destroy()
-                return@withLock null
-            }
-            try {
-                val retainedFactory = checkNotNull(factory)
-                AuthenticationOperation(request, consume, destroy).also { admitted ->
-                    admitted.worker = scope.launch(start = CoroutineStart.LAZY) {
-                        authenticationOwned(service, connectionId, retainedFactory, admitted)
-                    }
-                    authenticationOperations.add(admitted)
-                    authenticationWorkers.add(admitted.worker)
-                    if (!admitted.worker.start()) {
-                        authenticationOperations.remove(admitted)
-                        authenticationWorkers.remove(admitted.worker)
-                        error("Selected original Client is retired")
+        class AuthenticationInput(
+            val request: LocalRpcAuthenticationRequest,
+            val retainedFactory: LocalRpcFactoryOwner,
+        )
+        return authenticationQueue.execute(
+            isCurrentLocked = { authenticationCurrent(service, connectionId) },
+            prepareInputLocked = {
+                val request = snapshot()
+                if (request == null) {
+                    null
+                } else if (!request.validateShape()) {
+                    request.destroy()
+                    null
+                } else {
+                    try {
+                        AuthenticationInput(request, checkNotNull(factory))
+                    } catch (failure: Throwable) {
+                        request.destroy()
+                        throw failure
                     }
                 }
-            } catch (failure: Throwable) {
-                request.destroy()
-                throw failure
-            }
-        } ?: return if (saturated) busy() else unavailable()
-
-        try {
-            operation.completed.await()
-            currentCoroutineContext().ensureActive()
-            return gate.withLock {
-                currentCoroutineContext().ensureActive()
-                check(authenticationCurrent(service, connectionId) && operation.awaiting) {
-                    "Selected original Client is retired"
-                }
-                val result = checkNotNull(operation.result) { "Authentication exchange is unavailable" }
-                operation.result = null
-                operation.awaiting = false
-                authenticationOperations.remove(operation)
-                result.getOrThrow()
-            }
-        } catch (failure: Throwable) {
-            withContext(NonCancellable) {
-                gate.withLock {
-                    operation.awaiting = false
-                    operation.destroyResult()
-                    if (operation.completed.isCompleted) authenticationOperations.remove(operation)
-                }
-            }
-            throw failure
+            },
+            destroyInput = { it.request.destroy() },
+            destroyResult = destroy,
+            unavailable = unavailable,
+            busy = busy,
+            missingResultMessage = "Authentication exchange is unavailable",
+        ) { input, operation ->
+            authenticationOwned(service, connectionId, input.retainedFactory, input.request, consume, operation)
         }
     }
 
@@ -1023,7 +962,9 @@ internal class LocalRpcOriginalClientOwner private constructor(
         service: LocalRpcRemoteAuthenticationService,
         connectionId: DomainId,
         retainedFactory: LocalRpcFactoryOwner,
-        operation: AuthenticationOperation<T>,
+        request: LocalRpcAuthenticationRequest,
+        consume: (LocalRpcAuthenticationResponse?) -> T,
+        operation: RetainedRpcOperationQueue.Operation<T>,
     ) {
         var response: LocalRpcAuthenticationResponse? = null
         var value: T? = null
@@ -1034,14 +975,14 @@ internal class LocalRpcOriginalClientOwner private constructor(
                     "Selected original Client is retired"
                 }
             }
-            response = retainedFactory.callSelectedClientAuthentication(operation.request)
+            response = retainedFactory.callSelectedClientAuthentication(request)
             gate.withLock {
                 check(authenticationCurrent(service, connectionId) && factory === retainedFactory) {
                     "Selected original Client is retired"
                 }
                 if (operation.awaiting) {
-                    value = operation.consume(response)
-                    validateAuthenticationOutput(operation.request, checkNotNull(value))
+                    value = consume(response)
+                    validateAuthenticationOutput(request, checkNotNull(value))
                 }
             }
         } catch (caught: Throwable) {
@@ -1049,27 +990,14 @@ internal class LocalRpcOriginalClientOwner private constructor(
             failure = caught
         } finally {
             response?.destroy()
-            operation.request.destroy()
-            withContext(NonCancellable) {
-                gate.withLock {
-                    val owned = value
-                    if (operation.awaiting && authenticationCurrent(service, connectionId) &&
-                        failure == null && owned != null) {
-                        operation.result = Result.success(owned)
-                        value = null
-                    } else {
-                        owned?.let(operation.destroy)
-                        value = null
-                        operation.result = Result.failure(failure ?:
-                            IllegalStateException("Selected original Client is retired"))
-                    }
-                    if (!operation.awaiting) {
-                        operation.destroyResult()
-                        authenticationOperations.remove(operation)
-                    }
-                    operation.completed.complete(Unit)
-                }
-            }
+            request.destroy()
+            authenticationQueue.completeWorker(
+                operation = operation,
+                value = value,
+                failure = failure,
+                isStillCurrentLocked = { authenticationCurrent(service, connectionId) },
+                preserveFailureWhenRetired = true,
+            )
         }
     }
 
@@ -1230,7 +1158,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
     }
 
     private suspend fun beginClose(): Deferred<Unit> = gate.withLock {
-        val workersToDrain = authenticationWorkers.toList() + directoryWorkers.toList()
+        val workersToDrain = authenticationQueue.snapshotWorkersLocked() + directoryQueue.snapshotWorkersLocked()
         closing ?: scope.async<Unit>(start = CoroutineStart.LAZY) {
             gate.withLock { reselectionRetirement }?.join()
             gate.withLock { transportRecovery }?.join()
@@ -1255,10 +1183,8 @@ internal class LocalRpcOriginalClientOwner private constructor(
                     remoteAuthentication = null
                     remoteDirectory = null
                     directoryBridge = null
-                    directoryOperations.clear()
-                    directoryWorkers.clear()
-                    authenticationOperations.clear()
-                    authenticationWorkers.clear()
+                    directoryQueue.clearLocked()
+                    authenticationQueue.clearLocked()
                     discoveryEntries = emptyMap()
                     discoveryData.value = emptyList()
                     state.value = LocalRpcFactoryPhase.CLOSED
@@ -1278,6 +1204,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
 
     companion object {
         private const val MAXIMUM_DISCOVERED_MASTERS = 64
+        private const val MAXIMUM_DIRECTORY_EXCHANGES = 8
         private const val MAXIMUM_AUTHENTICATION_EXCHANGES = 8
 
         /** Validate before a native holder claims the caller's existing target. */

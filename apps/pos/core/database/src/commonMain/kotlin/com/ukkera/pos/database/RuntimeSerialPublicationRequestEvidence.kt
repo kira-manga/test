@@ -236,10 +236,7 @@ internal fun runtimeSerialPublicationEvent(request: NativeSerialPrivatePublicati
 
 internal object RuntimeSerialPublicationRequestEvidenceCodec {
     private const val MAX_BYTES: Int = 128 * 1024
-    private val json = Json {
-        encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false
-        coerceInputValues = false; allowSpecialFloatingPointValues = false; allowStructuredMapKeys = false; prettyPrint = false
-    }
+    private val json = CanonicalDatabaseJson
     private val prefix = ("{\"schema\":\"" + RuntimeSerialPublicationRequestEvidenceV1.PROFILE + "\",").encodeToByteArray()
 
     fun hasProfile(bytes: ByteArray): Boolean = bytes.size in prefix.size..MAX_BYTES &&

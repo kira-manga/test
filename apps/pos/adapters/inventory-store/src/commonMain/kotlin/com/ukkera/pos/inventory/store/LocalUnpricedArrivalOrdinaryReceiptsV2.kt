@@ -21,29 +21,20 @@ internal suspend fun observeArrivalOrdinaryReceiptsV2(stock: LocalStockRepositor
     require(identities.isNotEmpty())
     val rows = mutableListOf<StockReceiptWire>()
     val resources = linkedSetOf<RecoveryResourceKey>()
-    var after: DomainId? = null
     var bytes = 0L
-    do {
-        val page = view.aggregateKeys(LocalStockStoreProfile.RECEIPT_DOCUMENT, after, 32)
-        check(page.keys.size <= 32 && page.keys.distinct().size == page.keys.size &&
-            page.keys.all { it.kind == LocalStockStoreProfile.RECEIPT_DOCUMENT } &&
-            page.keys == page.keys.sortedBy { it.id.value } &&
-            (after == null || page.keys.all { it.id.value > checkNotNull(after).value }) &&
-            (page.nextAfter == null || page.nextAfter == page.keys.lastOrNull()?.id))
-        for (key in page.keys) {
-            if (rows.size >= MAX_ARRIVAL_RECEIPT_CENSUS_V2) throw ArrivalHydrationCapacityUnavailableV2()
-            val receipt = checkNotNull(stock.record(view, key, StockReceiptWire.serializer())) { "Receipt census lost a member" }
-            bytes += receipt.row.payload.size
-            if (bytes > MAX_ARRIVAL_RECEIPT_BYTES_V2) throw ArrivalHydrationCapacityUnavailableV2()
-            requireArrivalReceiptIdentityV2(key, receipt.value)
-            check(view.claim(LocalStockStoreProfile.documentClaim(key.id)) == key.id)
-            for (line in receipt.value.lines)
-                check(view.claim(LocalStockStoreProfile.receiptLineClaim(line.request.sourceId)) == key.id)
-            rows += receipt.value
-            resources += arrivalOrdinaryReceiptResourcesV2(receipt.value)
-        }
-        after = page.nextAfter
-    } while (after != null)
+    StoreCursorPaginator.scanAggregateKeys(view, LocalStockStoreProfile.RECEIPT_DOCUMENT, pageSize = 32) { key ->
+        if (rows.size >= MAX_ARRIVAL_RECEIPT_CENSUS_V2) throw ArrivalHydrationCapacityUnavailableV2()
+        val receipt = checkNotNull(stock.record(view, key, StockReceiptWire.serializer())) { "Receipt census lost a member" }
+        bytes += receipt.row.payload.size
+        if (bytes > MAX_ARRIVAL_RECEIPT_BYTES_V2) throw ArrivalHydrationCapacityUnavailableV2()
+        requireArrivalReceiptIdentityV2(key, receipt.value)
+        check(view.claim(LocalStockStoreProfile.documentClaim(key.id)) == key.id)
+        for (line in receipt.value.lines)
+            check(view.claim(LocalStockStoreProfile.receiptLineClaim(line.request.sourceId)) == key.id)
+        rows += receipt.value
+        resources += arrivalOrdinaryReceiptResourcesV2(receipt.value)
+        true
+    }
     for (identity in identities) {
         val owner = view.claim(LocalStockStoreProfile.receiptLineClaim(identity.sourceId))
         check(owner == null || rows.singleOrNull { it.receiptId == owner }?.lines?.any {

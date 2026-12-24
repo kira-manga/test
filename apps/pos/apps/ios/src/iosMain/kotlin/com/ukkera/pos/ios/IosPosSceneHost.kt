@@ -86,6 +86,7 @@ public class IosPosSceneHost private constructor(
     public val trainingLocalClient: LocalClientPublication,
     private val trainingAppHost: IosAppHost,
     private val trainingServicesFactory: ((LocalTrainingCompositionSlot) -> IosLocalSetupNativeServices)?,
+    hostRef: HostRef?,
 ) {
     private enum class SceneRoute { CHOICE, SETUP, TRAINING_SETUP, EMPLOYEE, TRAINING_EMPLOYEE }
 
@@ -112,6 +113,7 @@ public class IosPosSceneHost private constructor(
     public var onHostingStateChanged: ((String) -> Unit)? = null
 
     private var pairedClient: IosPairedClientInstallation? = null
+    private var activeViewController: UIViewController? = null
     @kotlin.concurrent.Volatile
     private var sceneForeground: Boolean = false
     private val closeState = AtomicInt(0) // 0 = open, 1 = closing/closed
@@ -160,9 +162,11 @@ public class IosPosSceneHost private constructor(
         trainingLocalClient = wiring.trainingLocalClient,
         trainingAppHost = wiring.trainingAppHost,
         trainingServicesFactory = wiring.trainingServicesFactory,
+        hostRef = wiring.hostRef,
     )
 
     init {
+        hostRef?.host = this
         PosDiag.configure(role = "ios-app")
         PosDiag.info("ios.scene", "scene_host_init", fields = mapOf("hasCoordinator" to (setupCoordinator != null).toString()))
         startHostingObserver()
@@ -315,6 +319,7 @@ public class IosPosSceneHost private constructor(
             }
             LocalMasterOperatingNotice(hosting, language, iosForegroundOnly = true)
         }.also { controller ->
+            activeViewController = controller
             trainingAppHost.bindViewController(controller)
         }
     }
@@ -371,12 +376,18 @@ public class IosPosSceneHost private constructor(
 
     public fun releaseViewController(retiring: UIViewController) {
         check(NSThread.isMainThread) { "releaseViewController must run on Main" }
-        sceneForeground = false
-        setupServices?.setSceneForeground(false)
-        setupCoordinator?.lockPresentation()
-        withTrainingLock { trainingOwners.values.toList() }.forEach { owner ->
-            owner.services.setSceneForeground(false)
-            owner.coordinator.lockPresentation()
+        val wasActiveController = activeViewController == null || activeViewController === retiring
+        if (activeViewController === retiring) {
+            activeViewController = null
+        }
+        if (wasActiveController) {
+            sceneForeground = false
+            setupServices?.setSceneForeground(false)
+            setupCoordinator?.lockPresentation()
+            withTrainingLock { trainingOwners.values.toList() }.forEach { owner ->
+                owner.services.setSceneForeground(false)
+                owner.coordinator.lockPresentation()
+            }
         }
         var firstError: Throwable? = null
         fun record(t: Throwable) {
@@ -412,6 +423,7 @@ public class IosPosSceneHost private constructor(
     /** Confirmed async close of paired Client, setup coordinator / Master Room, training owners, and UI hosts. */
     public suspend fun closeConfirmed() = withContext(NonCancellable) {
         if (!closeState.compareAndSet(0, 1)) return@withContext
+        clearSharedHostIfMatches(this@IosPosSceneHost)
         sceneForeground = false
         setupServices?.setSceneForeground(false)
         hostingObserverJob?.cancel()
@@ -472,16 +484,19 @@ public class IosPosSceneHost private constructor(
     /**
      * Non-blocking teardown entry point for Swift `deinit` / scene disposal: never blocks UIKit
      * Main Thread with `runBlocking` (avoiding Main-thread deadlocks and iOS watchdog kills),
-     * while keeping Main-confined [IosAppHost] / [UkkeraRuntime] teardown strictly on Main.
+     * while awaiting coordinator/training retirement BEFORE closing Main-confined [IosAppHost] /
+     * [UkkeraRuntime] and cancelling [observerScope] (matching [closeConfirmed]'s safe drain order).
      */
     public fun closeAsync() {
         if (!closeState.compareAndSet(0, 1)) return
+        clearSharedHostIfMatches(this)
         sceneForeground = false
         setupServices?.setSceneForeground(false)
         hostingObserverJob?.cancel()
         hostingObserverJob = null
-        maintenanceObserverJob?.cancel()
+        val maintenanceJob = maintenanceObserverJob
         maintenanceObserverJob = null
+        maintenanceJob?.cancel()
         val clientToClose = pairedClient
         pairedClient = null
         setupServices?.setPairedClientArchivePruner(null)
@@ -494,47 +509,33 @@ public class IosPosSceneHost private constructor(
                 }
             }
         }
-        if (NSThread.isMainThread) {
-            activeTrainingOwner = null
-            activeTrainingSlot = null
-            trainingSwitching = false
-            runCatching { trainingAppHost.close() }
-            runCatching { appHost.close() }
-            hostingStateFlow.value = IosForegroundHostingState.INACTIVE
-            onHostingStateChanged?.invoke(IosForegroundHostingState.INACTIVE.name)
-            observerScope.cancel()
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                runCatching { clientToClose?.close() }
-                runCatching { coordinator?.requestRetirement()?.await() }
-                trainingToClose.forEach { owner ->
-                    if (runCatching { owner.coordinator.requestRetirement().await() }.isSuccess) {
-                        withTrainingLock {
-                            if (trainingOwners[owner.slot] === owner) trainingOwners.remove(owner.slot)
+        val teardownScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        teardownScope.launch {
+            try {
+                withContext(NonCancellable) {
+                    runCatching { maintenanceJob?.cancelAndJoin() }
+                    runCatching { clientToClose?.close() }
+                    runCatching { coordinator?.requestRetirement()?.await() }
+                    trainingToClose.forEach { owner ->
+                        if (runCatching { owner.coordinator.requestRetirement().await() }.isSuccess) {
+                            withTrainingLock {
+                                if (trainingOwners[owner.slot] === owner) trainingOwners.remove(owner.slot)
+                            }
                         }
                     }
-                }
-            }
-        } else {
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                runCatching { clientToClose?.close() }
-                runCatching { coordinator?.requestRetirement()?.await() }
-                trainingToClose.forEach { owner ->
-                    if (runCatching { owner.coordinator.requestRetirement().await() }.isSuccess) {
-                        withTrainingLock {
-                            if (trainingOwners[owner.slot] === owner) trainingOwners.remove(owner.slot)
-                        }
+                    withContext(Dispatchers.Main.immediate) {
+                        activeTrainingOwner = null
+                        activeTrainingSlot = null
+                        trainingSwitching = false
+                        runCatching { trainingAppHost.close() }
+                        runCatching { appHost.close() }
+                        hostingStateFlow.value = IosForegroundHostingState.INACTIVE
+                        onHostingStateChanged?.invoke(IosForegroundHostingState.INACTIVE.name)
+                        observerScope.cancel()
                     }
                 }
-                withContext(Dispatchers.Main.immediate) {
-                    activeTrainingOwner = null
-                    activeTrainingSlot = null
-                    trainingSwitching = false
-                    runCatching { trainingAppHost.close() }
-                    runCatching { appHost.close() }
-                    hostingStateFlow.value = IosForegroundHostingState.INACTIVE
-                    onHostingStateChanged?.invoke(IosForegroundHostingState.INACTIVE.name)
-                    observerScope.cancel()
-                }
+            } finally {
+                teardownScope.cancel()
             }
         }
     }
@@ -590,6 +591,27 @@ public class IosPosSceneHost private constructor(
                 try { coordinator.runScheduledStorageMaintenance() }
                 catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
             }
+        }
+    }
+
+    private fun observeLiveRetirement(
+        coordinator: LocalSetupCoordinator,
+        completion: kotlinx.coroutines.Deferred<Unit>,
+    ) {
+        if (setupCoordinator !== coordinator) return
+        PosDiag.info("ios.scene", "live_coordinator_retiring")
+        maintenanceObserverJob?.cancel()
+        maintenanceObserverJob = null
+        runCatching { refreshHostingProjection() }
+        completion.invokeOnCompletion { failure ->
+            if (failure != null) {
+                PosDiag.warn("ios.scene", "live_coordinator_retirement_unconfirmed", error = failure)
+            }
+            runCatching {
+                setupServices?.refreshHostingState()
+                refreshHostingProjection()
+            }
+            PosDiag.flushNow()
         }
     }
 
@@ -770,6 +792,11 @@ public class IosPosSceneHost private constructor(
         route = next
     }
 
+    private class HostRef {
+        @kotlin.concurrent.Volatile
+        var host: IosPosSceneHost? = null
+    }
+
     private class Wiring(
         val localClient: LocalClientPublication,
         val setupServices: IosLocalSetupNativeServices?,
@@ -778,12 +805,67 @@ public class IosPosSceneHost private constructor(
         val trainingLocalClient: LocalClientPublication,
         val trainingAppHost: IosAppHost,
         val trainingServicesFactory: ((LocalTrainingCompositionSlot) -> IosLocalSetupNativeServices)?,
+        val hostRef: HostRef,
     )
 
     public companion object {
         private const val SCHEDULE_CHECK_MILLIS = 15L * 60 * 1000L
         private const val SIMULATOR_QUALIFICATION_BUNDLE_ID = "com.ukkera.pos.local"
         private const val SIMULATOR_QUALIFICATION_APP_ID_GROUP = "TEAM123456.com.ukkera.pos.local"
+        private val sharedHostLock = NSRecursiveLock()
+        private var sharedProductionHost: IosPosSceneHost? = null
+        private var sharedSimulatorQualificationHost: IosPosSceneHost? = null
+        private var sharedSimulatorQualificationBase: String? = null
+
+        private inline fun <T> withSharedHostLock(block: () -> T): T {
+            sharedHostLock.lock()
+            return try {
+                block()
+            } finally {
+                sharedHostLock.unlock()
+            }
+        }
+
+        private fun clearSharedHostIfMatches(host: IosPosSceneHost) {
+            withSharedHostLock {
+                if (sharedProductionHost === host) {
+                    sharedProductionHost = null
+                }
+                if (sharedSimulatorQualificationHost === host) {
+                    sharedSimulatorQualificationHost = null
+                    sharedSimulatorQualificationBase = null
+                }
+            }
+        }
+
+        /**
+         * Process-wide shared production [IosPosSceneHost] owner so iPadOS multi-scene (Split View /
+         * Stage Manager) never spawns competing Master Room DB / Keychain / LAN Host instances.
+         */
+        public fun sharedProduction(): IosPosSceneHost = withSharedHostLock {
+            val existing = sharedProductionHost
+            if (existing != null && !existing.isClosedOrClosing) {
+                existing
+            } else {
+                IosPosSceneHost().also { sharedProductionHost = it }
+            }
+        }
+
+        /**
+         * Process-wide shared simulator-qualification [IosPosSceneHost] owner matching
+         * [sharedProduction] single-owner semantics for iPadOS multi-scene runs.
+         */
+        public fun sharedSimulatorQualification(containerBase: String): IosPosSceneHost = withSharedHostLock {
+            val existing = sharedSimulatorQualificationHost
+            if (existing != null && !existing.isClosedOrClosing && sharedSimulatorQualificationBase == containerBase) {
+                existing
+            } else {
+                forSimulatorQualification(containerBase).also {
+                    sharedSimulatorQualificationHost = it
+                    sharedSimulatorQualificationBase = containerBase
+                }
+            }
+        }
 
         private fun defaultDeviceLanguage(): AppLanguage {
             val preferred = (NSLocale.preferredLanguages.firstOrNull() as? String).orEmpty()
@@ -837,7 +919,22 @@ public class IosPosSceneHost private constructor(
                     localClient = localClient,
                 )
             }
-            val coordinator = services?.createCoordinator()
+            val hostRef = HostRef()
+            val coordinator = services?.createCoordinator(
+                onBeforeRetirement = { retiringCoordinator, completion ->
+                    val currentHost = hostRef.host
+                    if (currentHost != null) {
+                        currentHost.observeLiveRetirement(retiringCoordinator, completion)
+                    } else {
+                        completion.invokeOnCompletion {
+                            runCatching { services.refreshHostingState() }
+                        }
+                    }
+                },
+                onBeforeClientHosting = {
+                    hostRef.host?.refreshHostingProjection() ?: services.refreshHostingState()
+                },
+            )
             val trainingServicesFactory: ((LocalTrainingCompositionSlot) -> IosLocalSetupNativeServices)? = expectedTarget?.let { target ->
                 { slot ->
                     IosLocalSetupNativeServices.production(
@@ -855,6 +952,7 @@ public class IosPosSceneHost private constructor(
                 trainingLocalClient = trainingLocalClient,
                 trainingAppHost = trainingAppHost,
                 trainingServicesFactory = trainingServicesFactory,
+                hostRef = hostRef,
             )
         }
 
@@ -922,7 +1020,22 @@ public class IosPosSceneHost private constructor(
                     localClient = localClient,
                 )
             }
-            val coordinator = services?.createCoordinator()
+            val hostRef = HostRef()
+            val coordinator = services?.createCoordinator(
+                onBeforeRetirement = { retiringCoordinator, completion ->
+                    val currentHost = hostRef.host
+                    if (currentHost != null) {
+                        currentHost.observeLiveRetirement(retiringCoordinator, completion)
+                    } else {
+                        completion.invokeOnCompletion {
+                            runCatching { services.refreshHostingState() }
+                        }
+                    }
+                },
+                onBeforeClientHosting = {
+                    hostRef.host?.refreshHostingProjection() ?: services.refreshHostingState()
+                },
+            )
             val trainingServicesFactory: ((LocalTrainingCompositionSlot) -> IosLocalSetupNativeServices)? = containerBase?.let { base ->
                 { slot ->
                     IosLocalSetupNativeServices.forSimulatorFixture(
@@ -942,6 +1055,7 @@ public class IosPosSceneHost private constructor(
                 trainingLocalClient = trainingLocalClient,
                 trainingAppHost = trainingAppHost,
                 trainingServicesFactory = trainingServicesFactory,
+                hostRef = hostRef,
             )
         }
     }

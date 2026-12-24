@@ -156,15 +156,20 @@ internal suspend fun loadDesktopBootstrap(
     },
 ): DesktopBootstrapResult = withContext(dispatcher) {
     val composition = observeComposition()
-    val livePeripherals = createPeripherals()
-    val dependencies = AppDependencies(
-        platform = PlatformCapabilities(PlatformFamily.DESKTOP),
-        peripherals = livePeripherals,
-    )
-    DesktopBootstrapResult(
-        dependencies = composition?.let { dependencies.copy(branchGateway = it.localClient) } ?: dependencies,
-        composition = composition,
-    )
+    try {
+        val livePeripherals = createPeripherals()
+        val dependencies = AppDependencies(
+            platform = PlatformCapabilities(PlatformFamily.DESKTOP),
+            peripherals = livePeripherals,
+        )
+        DesktopBootstrapResult(
+            dependencies = composition?.let { dependencies.copy(branchGateway = it.localClient) } ?: dependencies,
+            composition = composition,
+        )
+    } catch (failure: Throwable) {
+        composition?.requestRetirement()
+        throw failure
+    }
 }
 
 private enum class DesktopEntryRoute { CHOICE, SETUP, MASTER, EMPLOYEE }
@@ -220,6 +225,8 @@ private fun runUkkeraDesktopShell(
             val loaded = loadBootstrap()
             if (!closingBeforeReady) {
                 bootstrap = loaded
+            } else {
+                loaded.composition?.requestRetirement()
             }
         }
     }

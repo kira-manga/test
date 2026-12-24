@@ -118,6 +118,8 @@ public data class LocalStockStreamResult(
 /** Installed complete commerce verifier. It must account for ALL nonstock effects and originals. */
 public interface LocalStockRelationalCompositeVerifier {
     public val commands: Set<CommandKey>
+    /** Whether the stock repository must run standard stock-transition verification before [requireComplete]. */
+    public val requiresStandardStockTransitions: Boolean get() = true
     public suspend fun requireComplete(original: RetainedStreamedCommand, stock: LocalStockRelationalInspection)
     /**
      * Exact nonstock direct producer, after the repository proves the actual literal write and

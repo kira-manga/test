@@ -21,6 +21,9 @@ include(":adapters:catalog-store", ":adapters:recovery-store")
 include(":adapters:app-gateway")
 include(":adapters:local-rpc")
 include(":adapters:local-master-host")
-include(":adapters:android-native-files")
-include(":ui:design-system", ":ui:app", ":apps:desktop", ":apps:android", ":apps:ios")
-include(":apps:android-runtime-tests")
+include(":ui:design-system", ":ui:app", ":apps:desktop", ":apps:ios")
+val includeAndroid = providers.gradleProperty("pos.includeAndroid")
+    .orNull?.equals("false", ignoreCase = true) != true
+if (includeAndroid) {
+    include(":adapters:android-native-files", ":apps:android", ":apps:android-runtime-tests")
+}

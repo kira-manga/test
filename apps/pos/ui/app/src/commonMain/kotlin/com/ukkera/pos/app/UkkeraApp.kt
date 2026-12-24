@@ -228,7 +228,6 @@ fun UkkeraApp(
                         )
                     }
                     if (stationHardwareOpen && stationHardwareAvailable) {
-                        val language = LocalAppLanguage.current
                         AlertDialog(
                             onDismissRequest = { stationHardwareOpen = false },
                             shape = RoundedCornerShape(20.dp),

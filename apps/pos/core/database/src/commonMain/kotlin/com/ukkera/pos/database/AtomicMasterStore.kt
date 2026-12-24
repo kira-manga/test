@@ -92,13 +92,13 @@ public class AtomicMasterStore internal constructor(
      * below; it never grants authority, a proof or a read. */
     internal val retailCashierPreview: Boolean
         get() = (runtimeHistoryOwner ?: database.runtimeHistoryOwner)?.retailCashierPreview == true
-    private fun readTransactionType(): Transactor.SQLiteTransactionType =
+    internal fun readTransactionType(): Transactor.SQLiteTransactionType =
         if (database.runtimeHistoryOwner != null) Transactor.SQLiteTransactionType.IMMEDIATE
         else Transactor.SQLiteTransactionType.DEFERRED
 
     /** Preview command admission: fixed rooted commit-phase command set, no approval, no RPC
      * audience and the installed handler's typed opt-in. Evaluated before any effect. */
-    private fun admitsRetailCashierPreviewCommand(handler: MasterCommandHandler, command: CommandKey,
+    internal fun admitsRetailCashierPreviewCommand(handler: MasterCommandHandler, command: CommandKey,
         normalized: StoredBytes, actionApprovalId: Any?, rpcAudience: RoomLocalDisplayRpcAudience?): Boolean =
         command in ROOTED_COMMIT_PHASE_COMMANDS && handler.key == command && actionApprovalId == null &&
             rpcAudience == null && try { handler.supportsSettledCheckpointRetailCashierPreview(normalized) }
@@ -113,15 +113,10 @@ public class AtomicMasterStore internal constructor(
     }.orEmpty()
     private val dao: MasterDao = database.facts()
     internal val retainedOriginalFrames = stockProjection?.let { RetainedOriginalReader.OwnerFrameMemo() }
-    private val physicalService = PhysicalRecordingServiceLatch(physicalInstructionRegistry)
-    private val physicalStoreIncarnation = DomainId.random()
-    private val physicalServiceIncarnation = DomainId.random()
-    private val physicalEndpoint = MutableStateFlow<LocalMasterEndpoint?>(null)
     private val localDisplayDelivery = MutableStateFlow<RoomLocalDisplayDeliveryOwner?>(null)
-    private val physicalRegistration = Any()
-    private val physicalKinds: Set<String>
-    private val physicalClaims: Set<String>
-    private val physicalAuthorizers: Map<CommandKey, MasterPhysicalInteractiveAuthorizer>
+    private val physicalCoordinator: AtomicMasterPhysicalRecordingCoordinator
+    private val changefeedReader: AtomicMasterChangefeedReader
+    private val rpcBusinessAuthorizer: AtomicMasterRpcBusinessAuthorizer
     private val nativeOriginalImports: Map<NativeOriginalDomain, NativeOriginalImportInterpreter>
     private val nativeOriginalIngress = MutableStateFlow<NativeOriginalIntake?>(null)
     private val nativeOriginalInstalled = MutableStateFlow(false)
@@ -143,7 +138,7 @@ public class AtomicMasterStore internal constructor(
         }
         this.handlers = handlers.associateBy { it.key }
         permanence = BusinessPermanencePerimeterV1(handlers)
-        physicalAuthorizers = handlers.mapNotNull { handler -> handler.physicalInteractiveAuthorizer?.let { authorizer ->
+        val physicalAuthorizers = handlers.mapNotNull { handler -> handler.physicalInteractiveAuthorizer?.let { authorizer ->
             check(authorizer.command == handler.key)
             requireProtocolName(authorizer.domainProfile)
             handler.key to authorizer
@@ -156,14 +151,57 @@ public class AtomicMasterStore internal constructor(
         // Closed first-release raw facts/fences are ALWAYS protected, including when every
         // handler declaration is accidentally empty. Legacy NEW reservation starts refuse;
         // positive recovery and source-proven historical Record/Apply stay distinct.
-        physicalKinds = PhysicalRecordingProtectedEffects.kinds + handlers.flatMap { it.physicalRecordingKinds }
-        physicalClaims = PhysicalRecordingProtectedEffects.claims + handlers.flatMap { it.physicalRecordingClaimNamespaces }
+        val physicalKinds = PhysicalRecordingProtectedEffects.kinds + handlers.flatMap { it.physicalRecordingKinds }
+        val physicalClaims = PhysicalRecordingProtectedEffects.claims + handlers.flatMap { it.physicalRecordingClaimNamespaces }
         require(readHandlers.size <= 256 && readHandlers.map { it.key }.toSet().size == readHandlers.size)
         this.readHandlers = readHandlers.associateBy { it.key }
         require(nativeOriginalImports.size <= NativeOriginalDomain.entries.size &&
             nativeOriginalImports.map { it.domain }.distinct().size == nativeOriginalImports.size)
         require(nativeOriginalImports.all { it.domain.command in this.handlers })
         this.nativeOriginalImports = nativeOriginalImports.associateBy { it.domain }
+        physicalCoordinator = AtomicMasterPhysicalRecordingCoordinator(
+            store = this,
+            database = database,
+            dao = dao,
+            scope = scope,
+            authority = authority,
+            handlers = this.handlers,
+            authorizationSource = authorizationSource,
+            runtimeVerifier = runtimeVerifier,
+            clock = clock,
+            physicalRecordingGate = physicalRecordingGate,
+            physicalInstructionRegistry = physicalInstructionRegistry,
+            runtimeHistoryOwner = runtimeHistoryOwner,
+            physicalKinds = physicalKinds,
+            physicalClaims = physicalClaims,
+            physicalAuthorizers = physicalAuthorizers,
+        )
+        changefeedReader = AtomicMasterChangefeedReader(
+            store = this,
+            database = database,
+            dao = dao,
+            scope = scope,
+            authority = authority,
+            readHandlers = this.readHandlers,
+            authorizationSource = authorizationSource,
+            runtimeVerifier = runtimeVerifier,
+            clock = clock,
+            physicalService = physicalCoordinator.serviceLatch,
+        )
+        rpcBusinessAuthorizer = AtomicMasterRpcBusinessAuthorizer(
+            store = this,
+            database = database,
+            dao = dao,
+            scope = scope,
+            authority = authority,
+            handlers = this.handlers,
+            readHandlers = this.readHandlers,
+            authorizationSource = authorizationSource,
+            runtimeVerifier = runtimeVerifier,
+            clock = clock,
+            physicalService = physicalCoordinator.serviceLatch,
+            changefeed = changefeedReader,
+        )
     }
 
     public fun close() {
@@ -180,11 +218,8 @@ public class AtomicMasterStore internal constructor(
     /** One grouped endpoint only. A caller cannot supply or replace the registered owner. */
     internal fun allowsOperationalIngress(): Boolean = runtimeHistoryOwner?.operational ?: true
 
-    internal fun registerPhysicalEndpoint(endpoint: LocalMasterEndpoint): Any {
-        check(physicalEndpoint.compareAndSet(null, endpoint)) { "Physical ingress already owned" }
-        runtimeHistoryOwner?.bindEndpoint(endpoint)
-        return physicalRegistration
-    }
+    internal fun registerPhysicalEndpoint(endpoint: LocalMasterEndpoint): Any =
+        physicalCoordinator.registerPhysicalEndpoint(endpoint)
 
     /** Actual self-owned local composition only; ordinary builders and installation do not bind. */
     internal fun bindLocalDisplayDelivery(
@@ -201,7 +236,7 @@ public class AtomicMasterStore internal constructor(
                 history.originalScope == scope && history.originalAuthority == authority
         }
         check(historyBound && history.database === database && history.operational &&
-            physicalEndpoint.value === endpoint && endpoint.health.value == LocalMasterEndpointHealth.ACTIVE &&
+            physicalCoordinator.endpointFlow.value === endpoint && endpoint.health.value == LocalMasterEndpointHealth.ACTIVE &&
             authorizationSource is RoomCurrentLocalAuthorizationSource && physicalInstructionRegistry != null &&
             peer.scope == scope && peer.deviceId == authority.deviceId && peer.isCurrent())
         val owned = RoomLocalDisplayDeliveryOwner(this, database, history, endpoint, peer, reader)
@@ -219,78 +254,54 @@ public class AtomicMasterStore internal constructor(
         }
         return localDisplayDelivery.value === owner && owner.store === this && owner.database === database &&
             historyBound &&
-            readHandlers[MASTER_LOCAL_DISPLAY_READ] === owner.reader && physicalEndpoint.value === owner.endpoint &&
+            readHandlers[MASTER_LOCAL_DISPLAY_READ] === owner.reader && physicalCoordinator.endpointFlow.value === owner.endpoint &&
             owner.endpoint.health.value == LocalMasterEndpointHealth.ACTIVE && owner.history.operational &&
-            physicalService.current()
+            physicalCoordinator.serviceLatch.current()
     }
 
     /** Called at the actual fresh worker before authentication/Room, never by a request/provider. */
     internal fun capturePhysicalWorker(endpoint: LocalMasterEndpoint, registration: Any,
-                                       context: CoroutineContext): PhysicalRecordingOwnedIngress {
-        check(physicalEndpoint.value === endpoint && registration === physicalRegistration)
-        return PhysicalRecordingOwnedIngress(this, endpoint, registration, context)
-    }
+                                       context: CoroutineContext): PhysicalRecordingOwnedIngress =
+        physicalCoordinator.capturePhysicalWorker(endpoint, registration, context)
 
     internal fun denyPhysicalRecording() {
-        physicalService.deny()
+        physicalCoordinator.denyService()
         nativeOriginalCalls.value.forEach { it.invocation.deny() }
     }
 
     /** Pure installed typed classification; no principal, native custody or mutation. */
-    internal fun remotePhysicalAction(request: MutationRequest): PhysicalRecordingAction? {
-        if (request.actionApprovalId != null || !LocalMasterLanBusinessRpcKeysV1.accepts(request.command)) return null
-        val handler = handlers[request.command] ?: return null
-        return try {
-            if (handler.normalize(request.payload) != request.payload) null
-            else handler.physicalRecordingAction(request.payload)?.takeIf {
-                it.isStart() || it == PhysicalRecordingAction.RETAIN_RESOLUTION
-            }
-        } catch (_: Exception) { null }
-    }
+    internal fun remotePhysicalAction(request: MutationRequest): PhysicalRecordingAction? =
+        physicalCoordinator.remotePhysicalAction(request)
 
     internal fun physicalActionsFor(endpoint: LocalMasterEndpoint): LocalMasterPhysicalActions? =
-        if (physicalEndpoint.value === endpoint && physicalInstructionRegistry != null && physicalAuthorizers.isNotEmpty() &&
-            physicalRecordingGate is PhysicalRecordingInteractiveGate && physicalService.current()) LocalMasterPhysicalActions(endpoint, this)
-        else null
+        physicalCoordinator.physicalActionsFor(endpoint)
 
     /** SAME configured gate, never supplied by a transport/client or reconstructed from DATA. */
     internal fun physicalRemoteGateFor(endpoint: LocalMasterEndpoint): PhysicalRecordingRemoteGate? =
-        (physicalRecordingGate as? PhysicalRecordingRemoteGate)?.takeIf {
-            physicalEndpoint.value === endpoint && physicalInstructionRegistry != null && physicalService.current()
-        }
+        physicalCoordinator.physicalRemoteGateFor(endpoint)
 
     /** Reference-only native affinity check. The Android service lifetime and this kernel's
      * physical lifetime are distinct; neither caller IDs nor equality between them prove ownership. */
     internal fun ownsPhysicalInvocation(endpoint: LocalMasterEndpoint, gate: PhysicalRecordingExecutionGate,
         binding: PhysicalRecordingInvocationBinding): Boolean =
-        physicalEndpoint.value === endpoint && physicalRecordingGate === gate && physicalService.current() &&
-            binding.storeOwner === this && binding.storeIncarnationId == physicalStoreIncarnation &&
-            binding.serviceIncarnationId == physicalServiceIncarnation && binding.scope == scope &&
-            binding.authority == authority && handlers[binding.command] === binding.handlerOwner
+        physicalCoordinator.ownsPhysicalInvocation(endpoint, gate, binding)
 
     internal fun ownsPhysicalInstruction(endpoint: LocalMasterEndpoint, gate: PhysicalRecordingExecutionGate,
         binding: PhysicalInstructionNativeBinding): Boolean =
-        physicalEndpoint.value === endpoint && physicalRecordingGate === gate && binding.gate === gate && physicalService.current() &&
-            binding.origin.storeOwner === this && binding.storeIncarnationId == physicalStoreIncarnation &&
-            binding.serviceIncarnationId == physicalServiceIncarnation && binding.scope == scope && binding.authority == authority &&
-            binding.ingress.storeOwner === this && binding.ingress.endpointOwner === endpoint &&
-            binding.ingress.registration === physicalRegistration && handlers[binding.committedStart.command] === binding.origin.handlerOwner
+        physicalCoordinator.ownsPhysicalInstruction(endpoint, gate, binding)
 
-    internal fun newPhysicalRequestLifetime(endpoint: LocalMasterEndpoint): PhysicalInteractiveRequestLifetime {
-        check(physicalEndpoint.value === endpoint && physicalRecordingGate is PhysicalRecordingInteractiveGate)
-        return checkNotNull(physicalInstructionRegistry).newLifetime(this, endpoint)
-    }
+    internal fun newPhysicalRequestLifetime(endpoint: LocalMasterEndpoint): PhysicalInteractiveRequestLifetime =
+        physicalCoordinator.newPhysicalRequestLifetime(endpoint)
 
     private fun physicalWorkerCurrent(ingress: PhysicalRecordingOwnedIngress, context: CoroutineContext): Boolean =
-        ingress.storeOwner === this && ingress.endpointOwner === physicalEndpoint.value &&
-            ingress.registration === physicalRegistration && ingress.inWorker(context)
+        physicalCoordinator.physicalWorkerCurrent(ingress, context)
 
     /** No supplied owner/status flag can create this companion. Missing genuine D2-W stays HELD. */
     internal fun nativeOriginalIntakeFor(endpoint: LocalMasterEndpoint): NativeOriginalIntake? {
-        if (physicalEndpoint.value !== endpoint || runtimeHistoryOwner == null || physicalInstructionRegistry == null ||
+        if (physicalCoordinator.endpointFlow.value !== endpoint || runtimeHistoryOwner == null || physicalInstructionRegistry == null ||
             physicalRecordingGate !is NativeOriginalIntakeSource || physicalRecordingGate !is PhysicalRecordingInteractiveGate ||
-            !physicalService.current() || nativeOriginalImports.keys != NativeOriginalDomain.entries.toSet() ||
-            NativeOriginalDomain.entries.any { physicalAuthorizers[it.command]?.domainProfile != it.domainProfile }) return null
+            !physicalCoordinator.serviceLatch.current() || nativeOriginalImports.keys != NativeOriginalDomain.entries.toSet() ||
+            NativeOriginalDomain.entries.any { physicalCoordinator.physicalAuthorizers[it.command]?.domainProfile != it.domainProfile }) return null
         val intake = NativeOriginalIntake(endpoint, physicalRecordingGate)
         check(nativeOriginalIngress.compareAndSet(null, intake)) { "Native original ingress already owned" }
         return intake
@@ -300,8 +311,8 @@ public class AtomicMasterStore internal constructor(
      * Matching the association alone never admits enqueue/import: those also require the
      * completed history/source installation below. */
     internal fun ownsNativeOriginalIntake(endpoint: LocalMasterEndpoint, intake: NativeOriginalIntake): Boolean =
-        physicalEndpoint.value === endpoint && nativeOriginalIngress.value === intake &&
-            intake.registeredSource === physicalRecordingGate && physicalService.current()
+        physicalCoordinator.endpointFlow.value === endpoint && nativeOriginalIngress.value === intake &&
+            intake.registeredSource === physicalRecordingGate && physicalCoordinator.serviceLatch.current()
 
     internal fun acceptsNativeOriginal(endpoint: LocalMasterEndpoint, intake: NativeOriginalIntake): Boolean =
         nativeOriginalInstalled.value && ownsNativeOriginalIntake(endpoint, intake)
@@ -310,7 +321,7 @@ public class AtomicMasterStore internal constructor(
     internal suspend fun enqueueRetainedNativeOriginals(intake: NativeOriginalIntake,
         ingress: PhysicalRecordingOwnedIngress): NativeOriginalWorkerResult {
         if (!physicalWorkerCurrent(ingress, currentCoroutineContext()) || nativeOriginalIngress.value !== intake ||
-            intake.registeredSource !== physicalRecordingGate || !physicalService.current()) return NativeOriginalWorkerResult.HELD
+            intake.registeredSource !== physicalRecordingGate || !physicalCoordinator.serviceLatch.current()) return NativeOriginalWorkerResult.HELD
         val owner = runtimeHistoryOwner ?: return NativeOriginalWorkerResult.HELD
         if (!nativeOriginalInstalled.value) {
             // Concrete original owner registration only, never a callback/VERIFIED substitute.
@@ -321,7 +332,7 @@ public class AtomicMasterStore internal constructor(
         }
         intake.registeredSource.enqueueRetainedOriginals()
         currentCoroutineContext().ensureActive()
-        return if (physicalWorkerCurrent(ingress, currentCoroutineContext()) && physicalService.current())
+        return if (physicalWorkerCurrent(ingress, currentCoroutineContext()) && physicalCoordinator.serviceLatch.current())
             NativeOriginalWorkerResult.SETTLED else NativeOriginalWorkerResult.HELD
     }
 
@@ -338,7 +349,7 @@ public class AtomicMasterStore internal constructor(
         val owner = runtimeHistoryOwner ?: return NativeOriginalWorkerResult.HELD
         val source = intake.registeredSource
         val invocation = NativeOriginalIntakeInvocation(this, ingress.endpointOwner, source, locator, scope,
-            physicalStoreIncarnation, physicalServiceIncarnation, DomainId.random())
+            physicalCoordinator.storeIncarnation, physicalCoordinator.serviceIncarnation, DomainId.random())
         var call: NativeOriginalCall? = null
         var disposition: NativeOriginalIntakeDisposition? = null
         var pendingWitness: NativeOriginalImportSettlementWitness? = null
@@ -379,7 +390,7 @@ public class AtomicMasterStore internal constructor(
                             currentCoroutineContext().ensureActive()
                             if (!physicalWorkerCurrent(ingress, currentCoroutineContext())) {
                                 result = NativeOriginalWorkerResult.STORAGE_UNCERTAIN
-                            } else if (invocation.denied || !physicalService.current()) {
+                            } else if (invocation.denied || !physicalCoordinator.serviceLatch.current()) {
                                 // Still a known no-SQL path, not inference from an exception.
                                 disposition = NativeOriginalIntakeDisposition(invocation, NativeOriginalIntakeDisposition.State.DISPOSED)
                             } else {
@@ -416,7 +427,7 @@ public class AtomicMasterStore internal constructor(
                                                 }
                                                 recheck == PhysicalRecordingNativeCheck.HELD &&
                                                     ingress.endpointOwner.health.value == LocalMasterEndpointHealth.STOPPING &&
-                                                    !physicalService.current() -> {
+                                                    !physicalCoordinator.serviceLatch.current() -> {
                                                     // Actual outer settlement is known. Closing can deny use of
                                                     // this lease before the delivery recheck. Release only the
                                                     // temporary lease and keep the original for exact replay.
@@ -466,7 +477,7 @@ public class AtomicMasterStore internal constructor(
         }
         if (!cleanupUncertain && releaseConfirmed && result == NativeOriginalWorkerResult.SETTLED &&
             source.retailImportSettlementWitnessOptIn &&
-            physicalWorkerCurrent(ingress, currentCoroutineContext()) && physicalService.current()) {
+            physicalWorkerCurrent(ingress, currentCoroutineContext()) && physicalCoordinator.serviceLatch.current()) {
             pendingWitness?.let { witness ->
                 try {
                     source.observeImportSettlementWitness(witness)
@@ -489,7 +500,7 @@ public class AtomicMasterStore internal constructor(
      */
     internal suspend fun importNativeOriginalInFrame(frame: RoomRuntimeHistoryFrame,
         invocation: NativeOriginalIntakeInvocation, lease: NativeOriginalRetainedLease): NativeOriginalHistoryBodyResult {
-        check(invocation.store === this && invocation.endpoint === physicalEndpoint.value &&
+        check(invocation.store === this && invocation.endpoint === physicalCoordinator.endpointFlow.value &&
             invocation.source === physicalRecordingGate && lease.invocation === invocation &&
             nativeOriginalCalls.value.singleOrNull { it.invocation === invocation }?.lease === lease)
         val view = TransactionView.forNativeOriginal(scope, dao, frame, this, invocation, lease)
@@ -606,13 +617,13 @@ public class AtomicMasterStore internal constructor(
         // This detached historical source reader belongs to distributed acquisition.
         if (retailCashierPreview) return null
         fun sameAssociation(): Boolean = invocation.store === this &&
-            invocation.endpoint === physicalEndpoint.value && source === physicalRecordingGate &&
+            invocation.endpoint === physicalCoordinator.endpointFlow.value && source === physicalRecordingGate &&
             invocation.source === source && invocation.scope == scope &&
-            invocation.storeIncarnationId == physicalStoreIncarnation &&
-            invocation.serviceIncarnationId == physicalServiceIncarnation && nativeOriginalInstalled.value &&
+            invocation.storeIncarnationId == physicalCoordinator.storeIncarnation &&
+            invocation.serviceIncarnationId == physicalCoordinator.serviceIncarnation && nativeOriginalInstalled.value &&
             nativeOriginalIngress.value?.let { it.registeredSource === source &&
                 ownsNativeOriginalIntake(invocation.endpoint, it) } == true
-        if (!sameAssociation() || !physicalService.current() || !invocation.claimHistoricalSources(source) ||
+        if (!sameAssociation() || !physicalCoordinator.serviceLatch.current() || !invocation.claimHistoricalSources(source) ||
             requirement.size !in 1..PhysicalCommittedStartProjectionV1.MAX_REQUIREMENT_BYTES ||
             encodedCertificate.size !in 1..PhysicalCommittedStartProjectionV1.MAX_BYTES) return null
         return try {
@@ -667,7 +678,7 @@ public class AtomicMasterStore internal constructor(
             if (restored == null) {
                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.PHYSICAL_ORIGINAL_SOURCE_UNAVAILABLE, null)
                 null
-            } else if (!invocation.historicalSourcesPending() || !physicalService.current() || !sameAssociation()) {
+            } else if (!invocation.historicalSourcesPending() || !physicalCoordinator.serviceLatch.current() || !sameAssociation()) {
                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.PHYSICAL_ORIGINAL_SOURCE_WINDOW_CLOSED, null)
                 null
             } else restored.takeIf { invocation.retainHistoricalSources(it) }
@@ -748,7 +759,8 @@ public class AtomicMasterStore internal constructor(
         val commitment = try { sha256(binding) } finally { binding.fill(0) }
         return NativeOriginalJournalProvenanceV1(scope, nativeOriginalHistoricalStart(start, projection),
             nativeOriginalFacts(native, projection, digest), NativeOriginalJournalProvenanceV1.CurrentWriter(
-                frame.originalInstallationId, frame.originalAuthority.deviceId, physicalStoreIncarnation, physicalServiceIncarnation,
+                frame.originalInstallationId, frame.originalAuthority.deviceId,
+                physicalCoordinator.storeIncarnation, physicalCoordinator.serviceIncarnation,
                 invocation.invocationId, authority.assignmentId, authority.epoch, SelfOwnedNativeHistoryWireV2.PROFILE, commitment),
             NativeOriginalJournalProvenanceV1.RuntimeParent(JournalSequence(frame.originalParent.historySequence), frame.originalParent.historyDigest))
     }
@@ -846,431 +858,36 @@ public class AtomicMasterStore internal constructor(
             ActionApprovalBusinessAttributionSupport.PRESERVE_ORIGINAL_REQUESTER
         else ActionApprovalBusinessAttributionSupport.UNSUPPORTED
 
-    /** One request-owned capture; provisional fields never escape the complete outer read. */
-    private class ChangesRead(
-        val profile: LocalMasterRpcWorkflowProfile,
-        val previous: LocalMasterChangeCursorV1?,
-        val strictCut: Boolean,
-    ) {
-        var cursor: LocalMasterChangeCursorV1? = null
-        var unchanged: Boolean = false
-        var refusal: LocalMasterChangesFailureV1? = null
-    }
-
     public suspend fun snapshot(principal: AuthenticatedPrincipal?, profile: LocalMasterRpcWorkflowProfile,
         selection: ReadRequest, expectedCut: LocalMasterChangeCursorV1? = null): LocalMasterChangesReplyV1 =
-        changesRead(principal, selection, ChangesRead(profile, expectedCut, true), null)
+        changefeedReader.snapshot(principal, profile, selection, expectedCut)
 
     public suspend fun pull(principal: AuthenticatedPrincipal?, profile: LocalMasterRpcWorkflowProfile,
         selection: ReadRequest, cursor: LocalMasterChangeCursorV1): LocalMasterChangesReplyV1 =
-        changesRead(principal, selection, ChangesRead(profile, cursor, false), null)
+        changefeedReader.pull(principal, profile, selection, cursor)
 
     internal suspend fun snapshotRpcBusiness(principal: AuthenticatedPrincipal?, profile: LocalMasterRpcWorkflowProfile,
         selection: ReadRequest, expectedCut: LocalMasterChangeCursorV1?, audience: RoomLocalDisplayRpcAudience): LocalMasterChangesReplyV1 =
-        changesRead(principal, selection, ChangesRead(profile, expectedCut, true), audience)
+        changefeedReader.snapshotRpcBusiness(principal, profile, selection, expectedCut, audience)
 
     internal suspend fun pullRpcBusiness(principal: AuthenticatedPrincipal?, profile: LocalMasterRpcWorkflowProfile,
         selection: ReadRequest, cursor: LocalMasterChangeCursorV1, audience: RoomLocalDisplayRpcAudience): LocalMasterChangesReplyV1 =
-        changesRead(principal, selection, ChangesRead(profile, cursor, false), audience)
+        changefeedReader.pullRpcBusiness(principal, profile, selection, cursor, audience)
 
     internal suspend fun snapshotRpcOriginal(credentials: LocalGatewayCredentials, profile: LocalMasterRpcWorkflowProfile,
         selection: ReadRequest, expectedCut: LocalMasterChangeCursorV1?, resource: LocalMasterRpcResourceSession,
-        verifier: RoomLocalAccessPrincipalVerifier): LocalMasterChangesReplyV1 {
-        if ((profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS && profile != LocalMasterRpcWorkflowProfile.WAREHOUSES) ||
-            !verifier.belongsTo(database, authorizationSource))
-            return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-        return changesRead(null, selection, ChangesRead(profile, expectedCut, true), null,
-            OriginalReadAuthentication(credentials, resource, verifier))
-    }
+        verifier: RoomLocalAccessPrincipalVerifier): LocalMasterChangesReplyV1 =
+        changefeedReader.snapshotRpcOriginal(credentials, profile, selection, expectedCut, resource, verifier)
 
     internal suspend fun pullRpcOriginal(credentials: LocalGatewayCredentials, profile: LocalMasterRpcWorkflowProfile,
         selection: ReadRequest, cursor: LocalMasterChangeCursorV1, resource: LocalMasterRpcResourceSession,
-        verifier: RoomLocalAccessPrincipalVerifier): LocalMasterChangesReplyV1 {
-        if ((profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS && profile != LocalMasterRpcWorkflowProfile.WAREHOUSES) ||
-            !verifier.belongsTo(database, authorizationSource))
-            return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-        return changesRead(null, selection, ChangesRead(profile, cursor, false), null,
-            OriginalReadAuthentication(credentials, resource, verifier))
-    }
-
-    private suspend fun changesRead(principal: AuthenticatedPrincipal?, selection: ReadRequest, capture: ChangesRead,
-        audience: RoomLocalDisplayRpcAudience?, authentication: OriginalReadAuthentication? = null): LocalMasterChangesReplyV1 {
-        if (capture.profile == LocalMasterRpcWorkflowProfile.KITCHEN) {
-            val access = audience?.access as? LocalMasterRpcBusinessAccess.Read
-            if (access == null || access.profile != capture.profile || access.request.query != selection.query ||
-                access.request.payload != selection.payload)
-                return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-        } else if (audience != null) {
-            return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-        }
-        return when (val reply = readInternal(principal, selection, audience, capture, authentication)) {
-            is ReadReply.Unavailable -> LocalMasterChangesReplyV1.Unavailable(
-                // A later authorization/finalization/storage failure always wins over a
-                // provisional cursor refusal. Only the exact clean refusal is publishable.
-                if (reply.reason == ReadFailure.MALFORMED_REQUEST) capture.refusal ?: changesFailure(reply.reason)
-                else changesFailure(reply.reason))
-            is ReadReply.Data -> {
-                val cursor = capture.cursor
-                    ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN)
-                if (capture.unchanged) LocalMasterChangesReplyV1.Unchanged(cursor, reply.observedAt)
-                else LocalMasterChangesReplyV1.Snapshot(reply, cursor)
-            }
-        }
-    }
-
-    private fun changesKeyAccepted(profile: LocalMasterRpcWorkflowProfile, key: ReadKey): Boolean = when (profile) {
-        LocalMasterRpcWorkflowProfile.SUPPLIERS, LocalMasterRpcWorkflowProfile.WAREHOUSES -> true
-        LocalMasterRpcWorkflowProfile.REPORTS -> LocalMasterReportRpcKeysV1.accepts(key)
-        LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS -> LocalMasterStockTransferRpcKeysV1.accepts(key)
-        LocalMasterRpcWorkflowProfile.KITCHEN -> LocalMasterKitchenRpcKeysV1.accepts(key)
-        LocalMasterRpcWorkflowProfile.RETAIL_ORDERS -> LocalMasterRetailOrderRpcKeysV1.accepts(key)
-        LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS -> LocalMasterPaymentCorrectionRpcKeysV1.accepts(key)
-        LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS -> LocalMasterCustomerReceiptRpcKeysV1.accepts(key)
-        LocalMasterRpcWorkflowProfile.FOOD_CHECKS -> LocalMasterFoodCheckRpcKeysV1.accepts(key)
-        LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL -> LocalMasterFoodCashFinancialRpcKeysV1.accepts(key)
-        LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS -> LocalMasterFoodTableAssignmentRpcKeysV1.accepts(key)
-        LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE -> LocalMasterInvoiceCaptureRpcKeysV1.accepts(key)
-        LocalMasterRpcWorkflowProfile.INVOICE_MATCHING -> LocalMasterInvoiceMatchingRpcKeysV1.accepts(key)
-        LocalMasterRpcWorkflowProfile.LAN_BUSINESS -> LocalMasterLanBusinessRpcKeysV1.accepts(key)
-    }
-
-    private fun changeCursor(principal: LocalEmployeePrincipal, branch: BranchRow, profile: LocalMasterRpcWorkflowProfile,
-        digest: PayloadDigest, projectionDigest: PayloadDigest, grants: List<AuthorizedAction>): LocalMasterChangeCursorV1 {
-        val policy = grants.first().policyRevision
-        check(grants.all { it.actorId == principal.actorId && it.authenticationId == principal.sessionId &&
-            it.generation == principal.sessionGeneration && it.policyRevision == policy })
-        return LocalMasterChangeCursorV1(scope, authority, Revision(branch.revision), JournalSequence(branch.sequence),
-            PayloadDigest(branch.journalHash), principal.actorId, principal.deviceId, principal.sessionId,
-            principal.sessionGeneration, principal.admissionRevision, policy, profile, digest, projectionDigest)
-    }
-
-    private fun sameChangeBinding(left: LocalMasterChangeCursorV1, right: LocalMasterChangeCursorV1): Boolean =
-        left.scope == right.scope && left.authority == right.authority && left.actorId == right.actorId &&
-            left.deviceId == right.deviceId && left.sessionId == right.sessionId &&
-            left.sessionGeneration == right.sessionGeneration && left.admissionRevision == right.admissionRevision &&
-            left.policyRevision == right.policyRevision && left.profile == right.profile
-
-    private fun sameChangeCut(left: LocalMasterChangeCursorV1, right: LocalMasterChangeCursorV1): Boolean =
-        left.branchRevision == right.branchRevision && left.sequence == right.sequence && left.journalHash == right.journalHash
-
-    private fun checkedChangeMetadata(row: ChangeJournalMetadata): ChangeJournalMetadata {
-        check(row.storageValid && row.byteCount in 1L..MAX_RETAINED_ENVELOPE_BYTES.toLong() && row.sequence >= 1 &&
-            row.epoch == authority.epoch.value && DomainId(checkNotNull(row.assignmentId)) == authority.assignmentId)
-        OperationId(checkNotNull(row.operationId))
-        PayloadDigest(checkNotNull(row.previousHash))
-        PayloadDigest(checkNotNull(row.hash))
-        return row
-    }
-
-    /** Validates actual retained envelope bytes; these values never become an RPC projection. */
-    private suspend fun checkChangeEnvelope(metadata: ChangeJournalMetadata) {
-        val row = checkNotNull(dao.changeJournalEnvelope(scope.storageKey(), metadata.epoch, metadata.sequence))
-        check(row.scope == scope.storageKey() && row.operationId == metadata.operationId &&
-            row.assignmentId == metadata.assignmentId && row.epoch == metadata.epoch && row.sequence == metadata.sequence &&
-            row.previousHash == metadata.previousHash && row.hash == metadata.hash && row.envelope.size.toLong() == metadata.byteCount)
-        var operation: OperationRow? = null
-        try {
-            check(sha256(row.envelope) == PayloadDigest(checkNotNull(metadata.hash)))
-            val operationId = OperationId(checkNotNull(metadata.operationId))
-            val bounds = checkNotNull(dao.retainedOperationMetadata(scope.storageKey(), operationId.value))
-            check(bounds.storageValid && bounds.byteCount in 0L..MAX_STORED_BYTES.toLong())
-            val original = checkNotNull(dao.operation(scope.storageKey(), operationId.value)).also { operation = it }
-            if (RetainedCommandFramesV2.isRoot(row.envelope)) {
-                val root = RetainedCommandFramesV2.decodeRoot(row.envelope).identity
-                check(root.scope == scope && root.assignmentId == authority.assignmentId && root.authorityEpoch == authority.epoch &&
-                    root.sequence.value == metadata.sequence && root.producer.operationId == operationId &&
-                    root.previousJournalHash.value == metadata.previousHash && original.scope == scope.storageKey() &&
-                    original.operationId == operationId.value && original.epoch == metadata.epoch &&
-                    original.sequence == metadata.sequence && original.actorId == root.producer.originalActorId.value &&
-                    original.command == root.producer.command.name && original.commandVersion == root.producer.command.version &&
-                    original.digest == root.producer.semanticDigest.value && original.outcome == "committed" &&
-                    original.authenticationId == root.authenticationId.value && original.policyRevision == root.policyRevision.value &&
-                    original.committedAt == root.recordedAt.toString() && original.resultHash == root.resultHash.value &&
-                    sha256(original.result) == root.resultHash)
-            } else {
-                val legacy = checkNotNull(decodeRetainedCommand(scope, operationId, original, row))
-                check(legacy.assignmentId == authority.assignmentId && legacy.authorityEpoch == authority.epoch &&
-                    legacy.sequence.value == metadata.sequence && legacy.previousJournalHash.value == metadata.previousHash)
-            }
-        } finally {
-            row.envelope.fill(0)
-            operation?.result?.fill(0)
-        }
-    }
-
-    private suspend fun currentChangeHead(cursor: LocalMasterChangeCursorV1): ChangeJournalMetadata? {
-        if (cursor.sequence.value == 0L) {
-            check(dao.changeJournalWindow(scope.storageKey(), authority.epoch.value, 0, 1).isEmpty())
-            return null
-        }
-        val rows = dao.changeJournalWindow(scope.storageKey(), authority.epoch.value, cursor.sequence.value - 1, 2)
-        check(rows.size == 1)
-        val head = checkedChangeMetadata(rows.single())
-        check(head.sequence == cursor.sequence.value && head.hash == cursor.journalHash.value)
-        checkChangeEnvelope(head)
-        return head
-    }
-
-    private suspend fun validateChangeCursor(capture: ChangesRead, current: LocalMasterChangeCursorV1): LocalMasterChangesFailureV1? {
-        val head = currentChangeHead(current)
-        val previous = capture.previous ?: return null
-        if (!sameChangeBinding(previous, current) || (!capture.strictCut && previous.selectorDigest != current.selectorDigest))
-            return LocalMasterChangesFailureV1.CURSOR_EXPIRED
-        if (previous.sequence > current.sequence || previous.branchRevision > current.branchRevision)
-            return LocalMasterChangesFailureV1.MALFORMED_REQUEST
-        if (previous.sequence == current.sequence) {
-            if (!sameChangeCut(previous, current)) return LocalMasterChangesFailureV1.MALFORMED_REQUEST
-            return null
-        }
-        if (previous.branchRevision >= current.branchRevision) return LocalMasterChangesFailureV1.MALFORMED_REQUEST
-        if (capture.strictCut) return LocalMasterChangesFailureV1.CURSOR_EXPIRED
-        val lag = current.sequence.value - previous.sequence.value
-        if (lag > LOCAL_MASTER_CHANGES_MAX_CURSOR_LAG_V1) return LocalMasterChangesFailureV1.CURSOR_EXPIRED
-        val includesSaved = previous.sequence.value > 0
-        val count = lag.toInt() + if (includesSaved) 1 else 0
-        val rows = dao.changeJournalWindow(scope.storageKey(), authority.epoch.value,
-            if (includesSaved) previous.sequence.value - 1 else 0, count + 1)
-        check(rows.size == count)
-        var sequence = if (includesSaved) previous.sequence.value else 1L
-        var hash: String? = null
-        var bytes = 0L
-        for (item in rows) {
-            val row = checkedChangeMetadata(item)
-            check(row.sequence == sequence && (hash == null || row.previousHash == hash))
-            if (sequence != current.sequence.value) sequence++
-            hash = row.hash
-            bytes += row.byteCount // <=4097 validated envelopes of at most 4MiB: cannot overflow Long.
-        }
-        check(rows.last().sequence == current.sequence.value && hash == current.journalHash.value && head == rows.last())
-        // Validate all scalar identities, continuity and hash shapes before legitimate expiry.
-        // No body allocation occurs for the range until this bounded total has been checked.
-        if (bytes > LOCAL_MASTER_CHANGES_MAX_CATCH_UP_BYTES_V1) return LocalMasterChangesFailureV1.CURSOR_EXPIRED
-        rows.forEach { if (it.sequence != current.sequence.value) checkChangeEnvelope(it) }
-        val savedHash = if (includesSaved) rows.first().hash else rows.first().previousHash
-        if (savedHash != previous.journalHash.value) return LocalMasterChangesFailureV1.MALFORMED_REQUEST
-        return null
-    }
-
-    private class BatchReadSelection(val handler: MasterReadHandler, val request: ReadRequest,
-        val normalized: StoredBytes)
-
-    private class OriginalReadAuthentication(val credentials: LocalGatewayCredentials,
-        val resource: LocalMasterRpcResourceSession?, val verifier: RoomLocalAccessPrincipalVerifier)
-
-    private suspend fun authenticateOriginalRead(connection: Transactor, authentication: OriginalReadAuthentication,
-        requestContext: CoroutineContext, captureInitialCommandCut: Boolean = false): RoomLocalAccessPrincipalVerifier.ReadVerification? {
-        if (!authentication.verifier.belongsTo(database, authorizationSource)) return null
-        if (authentication.resource != null && !authentication.resource.current()) return null
-        val verified = authentication.verifier.authenticateAtReadWriter(database, connection,
-            authentication.credentials, requestContext, captureInitialCommandCut = captureInitialCommandCut) ?: return null
-        val principal = verified.principal
-        if (principal.scope != scope) return null
-        val resource = authentication.resource ?: return verified
-        return verified.takeIf { principal.authenticationPurpose == AuthenticationPurpose.INTERACTIVE &&
-            resource.matchesOriginal(principal) }
-    }
-
-    private sealed interface AuthorizedReadPreparation {
-        class Ready(val prepared: PreparedRead, val grants: List<AuthorizedAction>) : AuthorizedReadPreparation
-        data object Denied : AuthorizedReadPreparation
-        data object CapacityExceeded : AuthorizedReadPreparation
-    }
-
-    /** Shared typed requirements path; no batch can replace it with an identity-only grant. */
-    private suspend fun prepareAuthorizedRead(principal: LocalEmployeePrincipal, request: ReadRequest,
-        handler: MasterReadHandler, normalized: StoredBytes, digest: PayloadDigest,
-        view: TransactionView, policy: AuthorizationPolicy, remainingRequirements: Int = 256): AuthorizedReadPreparation {
-        val prepared = handler.prepare(normalized, view, ReadContext(scope, principal.actorId, request.query, digest))
-        val requirements = prepared.requirements.toList()
-        check(requirements.size in 1..256) { "Query must declare bounded authorization requirements" }
-        if (requirements.size > remainingRequirements) return AuthorizedReadPreparation.CapacityExceeded
-        val grants = requirements.map { requirement ->
-            check(requirement.scope == scope) { "Query returned cross-scope requirement" }
-            requirement.binding?.let {
-                check(it.operationId == null && it.payloadDigest == digest) {
-                    "Query authorization is not bound to normalized input"
-                }
-            }
-            when (val authorization = policy.authorize(principal, requirement)) {
-                is AuthorizationDecision.Allowed -> authorization.authorization
-                is AuthorizationDecision.Denied -> return AuthorizedReadPreparation.Denied
-            }
-        }
-        return AuthorizedReadPreparation.Ready(prepared, grants)
-    }
+        verifier: RoomLocalAccessPrincipalVerifier): LocalMasterChangesReplyV1 =
+        changefeedReader.pullRpcOriginal(credentials, profile, selection, cursor, resource, verifier)
 
     /** Whole visible-view replacement; no partial result survives any refusal/finalizer failure. */
     public suspend fun snapshotBatch(principal: AuthenticatedPrincipal?, profile: LocalMasterRpcWorkflowProfile,
         selections: List<ReadRequest>): LocalMasterChangesBatchReplyV1 =
-        snapshotBatchInternal(principal, profile, selections, null)
-
-    private suspend fun snapshotBatchInternal(requestPrincipal: AuthenticatedPrincipal?, profile: LocalMasterRpcWorkflowProfile,
-        selections: List<ReadRequest>, authentication: OriginalReadAuthentication?): LocalMasterChangesBatchReplyV1 {
-        fun refused(reason: LocalMasterChangesFailureV1): LocalMasterChangesBatchReplyV1 {
-            if (reason == LocalMasterChangesFailureV1.STORAGE_UNCERTAIN) physicalService.deny()
-            return LocalMasterChangesBatchReplyV1.Unavailable(reason)
-        }
-        if (retailCashierPreview) return refused(LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED)
-        if ((authentication == null && requestPrincipal !is LocalEmployeePrincipal) ||
-            (profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS && profile != LocalMasterRpcWorkflowProfile.WAREHOUSES))
-            return refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-        if (profile == LocalMasterRpcWorkflowProfile.WAREHOUSES && selections.size != 1)
-            return refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-        if (requestPrincipal != null && requestPrincipal.scope != scope) return refused(LocalMasterChangesFailureV1.WRONG_SCOPE)
-        if (selections.size !in 1..LOCAL_MASTER_CHANGES_BATCH_MAX_SELECTORS_V1 ||
-            selections.sumOf { it.payload.size.toLong() } > LOCAL_MASTER_CHANGES_BATCH_MAX_SELECTION_BYTES_V1)
-            return refused(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
-        val normalizedSelections = mutableListOf<BatchReadSelection>()
-        val distinct = mutableSetOf<Pair<ReadKey, StoredBytes>>()
-        for (selection in selections) {
-            val handler = readHandlers[selection.query] ?: return refused(LocalMasterChangesFailureV1.UNKNOWN_QUERY)
-            val normalized = try {
-                handler.normalize(selection.payload)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: IllegalArgumentException) {
-                return refused(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
-            } catch (_: CharacterCodingException) {
-                return refused(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
-            }
-            if (!distinct.add(selection.query to normalized)) return refused(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
-            if (!changesKeyAccepted(profile, selection.query) ||
-                !handler.supportsRpcWorkflow(localMasterRpcHandlerProfile(profile, selection.query, normalized, handler), normalized) ||
-                (handler as? MasterLocalDisplayReadHandler)?.requiresDelivery(normalized) == true)
-                return refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-            normalizedSelections += BatchReadSelection(handler, selection, normalized)
-        }
-        return try {
-            val requestContext = currentCoroutineContext()
-            var readVerification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
-            val result = database.runtimeConcurrentReaderConnection { connection ->
-                requireDurableWriter(connection)
-                connection.withTransaction(readTransactionType()) {
-                    database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
-                    val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
-                        val verified = authenticateOriginalRead(connection, authentication, requestContext,
-                            captureInitialCommandCut = database.runtimeHistoryOwner != null)
-                            ?: rollback(refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED))
-                        readVerification = verified
-                        verified.principal
-                    }
-                    val view = transactionView(connection, principal)
-                    try {
-                        val reply = run batchBody@ {
-                            // This snapshot is confined to this exact original writer/view.
-                            // Every requirement is evaluated separately; the original final
-                            // protected reread/current sample still qualifies the whole reply.
-                            val borrowed = readVerification
-                            val source = authorizationSource
-                            val current = if (borrowed != null && source is RoomCurrentLocalAuthorizationSource &&
-                                database.runtimeHistoryOwner != null) {
-                                view.currentLocalAuthorization(source, principal, borrowed)
-                            } else {
-                                authorizationSource.current(principal, view)
-                            }
-                            val policy = AuthorizationPolicy(CurrentAuthorizationProvider { selected ->
-                                if (selected === principal) current else null
-                            })
-                            if (policy.currentIdentityDenial(principal) != null)
-                                return@batchBody refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-                            val branch = dao.branch(scope.storageKey())
-                                ?: return@batchBody refused(LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED)
-                            val recovery = recoveryState(branch)
-                            val observed = observe(branch, recovery)
-                            if (!branch.writable || observed.authority != authority ||
-                                runtimeVerifier.writer(observed) != RuntimeVerification.VERIFIED)
-                                return@batchBody refused(LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED)
-                            view.bindStockPreparationCheckpoint()
-                            view.bindBusinessPointCheckpoint()
-                            val ordinaryLanBusinessBatch = !retailCashierPreview &&
-                                profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
-                                recovery.holds.isEmpty() &&
-                                principal.authenticationPurpose == AuthenticationPurpose.INTERACTIVE
-                            var remaining = LOCAL_MASTER_CHANGES_BATCH_MAX_REQUIREMENTS_V1
-                            val prepared = mutableListOf<AuthorizedReadPreparation.Ready>()
-                            val batchError = view.withLiteralRevalidationBatch {
-                                for (selection in normalizedSelections) {
-                                    val query = selection.request.query
-                                    val ready = view.withBatchReadSelectionCut(
-                                        selectedCheckoutRead = CheckoutReadScope.STOCK_RESERVATION.takeIf {
-                                            ordinaryLanBusinessBatch &&
-                                                (query == RETAIL_CHECKOUT_STOCK_READ || query in STOCK_QUANTITY_CHECKOUT_READS)
-                                        },
-                                        cashierRecordedPayment = ordinaryLanBusinessBatch && query in ORDINARY_RECORDED_PAYMENT_READS,
-                                        acceptedReturnActor = principal.actorId.takeIf {
-                                            ordinaryLanBusinessBatch && query == RETAIL_ACCEPTED_RETURN_READ &&
-                                                selection.handler.supportsRecordedAcceptedReturnRead(selection.normalized)
-                                        },
-                                    ) {
-                                        prepareAuthorizedRead(principal, selection.request, selection.handler,
-                                            selection.normalized, queryDigest(scope, principal.actorId, query, selection.normalized),
-                                            view, policy, remaining)
-                                    }
-                                    when (ready) {
-                                        AuthorizedReadPreparation.Denied ->
-                                            return@withLiteralRevalidationBatch LocalMasterChangesFailureV1.AUTHORIZATION_DENIED
-                                        AuthorizedReadPreparation.CapacityExceeded ->
-                                            return@withLiteralRevalidationBatch LocalMasterChangesFailureV1.CAPACITY_EXCEEDED
-                                        is AuthorizedReadPreparation.Ready -> {
-                                            remaining -= ready.grants.size
-                                            prepared += ready
-                                        }
-                                    }
-                                }
-                                null
-                            }
-                            if (batchError != null) return@batchBody refused(batchError)
-                            val now = clock.now().also(::requireEvidenceV1Time)
-                            view.armLocalDisplaySupport()
-                            val snapshots = mutableListOf<LocalMasterChangesReplyV1.Snapshot>()
-                            var bytes = 0L
-                            for ((index, ready) in prepared.withIndex()) {
-                                val payload = ready.prepared.project(ready.grants, now)
-                                bytes += payload.size
-                                if (bytes > LOCAL_MASTER_CHANGES_BATCH_MAX_PROJECTION_BYTES_V1)
-                                    return@batchBody refused(LocalMasterChangesFailureV1.CAPACITY_EXCEEDED)
-                                val selection = normalizedSelections[index]
-                                val cursor = changeCursor(principal, branch, profile,
-                                    queryDigest(scope, principal.actorId, selection.request.query, selection.normalized),
-                                    sha256(payload.bytes()), ready.grants)
-                                if (index == 0) currentChangeHead(cursor)
-                                else check(sameChangeBinding(snapshots.first().cursor, cursor) &&
-                                    sameChangeCut(snapshots.first().cursor, cursor))
-                                snapshots += LocalMasterChangesReplyV1.Snapshot(ReadReply.Data(payload,
-                                    Revision(branch.revision), now), cursor)
-                            }
-                            LocalMasterChangesBatchReplyV1.Snapshot(snapshots)
-                        }
-                        view.finishPreparationCheckpoints()
-                        view.prepareNormalReturn()
-                        view.finishNow()
-                        reply
-                    } catch (_: MasterLocalDisplayDeliveryUnavailable) {
-                        rollback(refused(LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED))
-                    } catch (_: RoomCurrentLocalAuthorizationDenied) {
-                        rollback(refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED))
-                    } catch (_: MasterReadAuthorizationDenied) {
-                        rollback(refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED))
-                    } catch (_: MasterReadInvalidSelection) {
-                        rollback(refused(LocalMasterChangesFailureV1.MALFORMED_REQUEST))
-                    } finally { view.close() }
-                }
-            }
-            currentCoroutineContext().ensureActive()
-            if (readVerification?.currentAfterRelease() == false || authentication?.resource?.current() == false)
-                refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-            else result
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: RoomCurrentLocalAuthorizationDenied) {
-            refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-        } catch (_: NativeRoomWorkBusyBeforeSubmission) {
-            refused(LocalMasterChangesFailureV1.SERVICE_BUSY)
-        } catch (failure: Exception) {
-            reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
-            refused(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN)
-        }
-    }
+        changefeedReader.snapshotBatch(principal, profile, selections)
 
     /**
      * Exact fresh READ authorization for an immutable selector family at RPC authorization,
@@ -1280,34 +897,15 @@ public class AtomicMasterStore internal constructor(
      */
     internal suspend fun authorizeChangesBusiness(principal: AuthenticatedPrincipal?,
         profile: LocalMasterRpcWorkflowProfile, selections: List<ReadRequest>): LocalMasterChangesRpcAuthorizationV1 =
-        changesAuthorization(snapshotBatch(principal, profile, selections))
+        changefeedReader.authorizeChangesBusiness(principal, profile, selections)
 
     /** Exact native operational composition supplies its SAME verifier/store/source. Token
      * authentication and the FULL typed query share one actual writer transaction; every
      * existing current/final reread and native outer-release check still precedes disclosure. */
     internal suspend fun authorizeChangesBusinessAtWriter(credentials: LocalGatewayCredentials,
         profile: LocalMasterRpcWorkflowProfile, selections: List<ReadRequest>, resource: LocalMasterRpcResourceSession,
-        verifier: RoomLocalAccessPrincipalVerifier): LocalMasterChangesRpcAuthorizationV1 {
-        if (!verifier.belongsTo(database, authorizationSource))
-            return LocalMasterChangesRpcAuthorizationV1(LocalMasterChangesRpcAccessResultV1.DENIED, null)
-        return changesAuthorization(snapshotBatchInternal(null, profile, selections,
-            OriginalReadAuthentication(credentials, resource, verifier)))
-    }
-
-    private fun changesAuthorization(reply: LocalMasterChangesBatchReplyV1): LocalMasterChangesRpcAuthorizationV1 =
-        when (reply) {
-            is LocalMasterChangesBatchReplyV1.Snapshot -> LocalMasterChangesRpcAuthorizationV1(
-                LocalMasterChangesRpcAccessResultV1.ALLOWED, LocalMasterChangesBindingV1.digest(reply.snapshots.map { it.cursor }),
-                reply.snapshots.singleOrNull()?.cursor?.let(LocalMasterChangesBindingV1::readProjectionDigest))
-            is LocalMasterChangesBatchReplyV1.Unavailable -> LocalMasterChangesRpcAuthorizationV1(when (reply.reason) {
-                LocalMasterChangesFailureV1.AUTHORIZATION_DENIED, LocalMasterChangesFailureV1.WRONG_SCOPE,
-                LocalMasterChangesFailureV1.UNKNOWN_QUERY -> LocalMasterChangesRpcAccessResultV1.DENIED
-                LocalMasterChangesFailureV1.MALFORMED_REQUEST -> LocalMasterChangesRpcAccessResultV1.MALFORMED_ONLY
-                LocalMasterChangesFailureV1.CAPACITY_EXCEEDED -> LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
-                LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED, LocalMasterChangesFailureV1.STORAGE_UNCERTAIN,
-                LocalMasterChangesFailureV1.SERVICE_BUSY, LocalMasterChangesFailureV1.CURSOR_EXPIRED -> LocalMasterChangesRpcAccessResultV1.UNAVAILABLE
-            }, null)
-        }
+        verifier: RoomLocalAccessPrincipalVerifier): LocalMasterChangesRpcAuthorizationV1 =
+        changefeedReader.authorizeChangesBusinessAtWriter(credentials, profile, selections, resource, verifier)
 
     /**
      * Fresh protected identity for an immutable NO-DATA capacity-refusal RPC scope only.
@@ -1317,88 +915,12 @@ public class AtomicMasterStore internal constructor(
      */
     internal suspend fun authorizeChangesCapacity(principal: AuthenticatedPrincipal?,
         profile: LocalMasterRpcWorkflowProfile): LocalMasterChangesRpcAuthorizationV1 =
-        authorizeChangesCapacityInternal(principal, profile, null)
+        changefeedReader.authorizeChangesCapacity(principal, profile)
 
     internal suspend fun authorizeChangesCapacityAtWriter(credentials: LocalGatewayCredentials,
         profile: LocalMasterRpcWorkflowProfile, resource: LocalMasterRpcResourceSession,
-        verifier: RoomLocalAccessPrincipalVerifier): LocalMasterChangesRpcAuthorizationV1 {
-        if ((profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS && profile != LocalMasterRpcWorkflowProfile.WAREHOUSES) ||
-            !verifier.belongsTo(database, authorizationSource))
-            return LocalMasterChangesRpcAuthorizationV1(LocalMasterChangesRpcAccessResultV1.DENIED, null)
-        return authorizeChangesCapacityInternal(null, profile, OriginalReadAuthentication(credentials, resource, verifier))
-    }
-
-    private suspend fun authorizeChangesCapacityInternal(requestPrincipal: AuthenticatedPrincipal?,
-        profile: LocalMasterRpcWorkflowProfile, authentication: OriginalReadAuthentication?): LocalMasterChangesRpcAuthorizationV1 {
-        // Explicit fixed routes only: a future profile must be reviewed here as well.
-        when (profile) {
-            LocalMasterRpcWorkflowProfile.SUPPLIERS, LocalMasterRpcWorkflowProfile.WAREHOUSES,
-            LocalMasterRpcWorkflowProfile.REPORTS, LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS,
-            LocalMasterRpcWorkflowProfile.KITCHEN, LocalMasterRpcWorkflowProfile.RETAIL_ORDERS,
-            LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS, LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS,
-            LocalMasterRpcWorkflowProfile.FOOD_CHECKS, LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS,
-            LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL, LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE,
-            LocalMasterRpcWorkflowProfile.INVOICE_MATCHING, LocalMasterRpcWorkflowProfile.LAN_BUSINESS -> Unit
-        }
-        if (retailCashierPreview) return LocalMasterChangesRpcAuthorizationV1(LocalMasterChangesRpcAccessResultV1.UNAVAILABLE, null)
-        if (authentication == null && (requestPrincipal !is LocalEmployeePrincipal || requestPrincipal.scope != scope))
-            return LocalMasterChangesRpcAuthorizationV1(LocalMasterChangesRpcAccessResultV1.DENIED, null)
-        return try {
-            val requestContext = currentCoroutineContext()
-            var readVerification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
-            val result = database.runtimeConcurrentReaderConnection { connection ->
-                requireDurableWriter(connection)
-                connection.withTransaction(readTransactionType()) {
-                    database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
-                    val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
-                        val verified = authenticateOriginalRead(connection, authentication, requestContext,
-                            captureInitialCommandCut = database.runtimeHistoryOwner != null)
-                            ?: rollback(LocalMasterChangesRpcAccessResultV1.DENIED)
-                        readVerification = verified
-                        verified.principal
-                    }
-                    val view = transactionView(connection, principal)
-                    try {
-                        val allowed = run identityBody@ {
-                            var initialRead = readVerification
-                            val policy = AuthorizationPolicy(CurrentAuthorizationProvider { actor ->
-                                val borrowed = initialRead
-                                initialRead = null
-                                val source = authorizationSource
-                                if (borrowed != null && source is RoomCurrentLocalAuthorizationSource &&
-                                    database.runtimeHistoryOwner != null) {
-                                    view.currentLocalAuthorization(source, actor, borrowed)
-                                } else {
-                                    source.current(actor, view)
-                                }
-                            })
-                            if (policy.currentIdentityDenial(principal) != null) return@identityBody false
-                            val branch = dao.branch(scope.storageKey()) ?: return@identityBody false
-                            val observed = observe(branch, recoveryState(branch))
-                            branch.writable && observed.authority == authority &&
-                                runtimeVerifier.writer(observed) == RuntimeVerification.VERIFIED
-                        }
-                        view.prepareNormalReturn()
-                        view.finishNow()
-                        if (allowed) LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY else LocalMasterChangesRpcAccessResultV1.DENIED
-                    } catch (_: RoomCurrentLocalAuthorizationDenied) {
-                        rollback(LocalMasterChangesRpcAccessResultV1.DENIED)
-                    } finally { view.close() }
-                }
-            }
-            currentCoroutineContext().ensureActive()
-            LocalMasterChangesRpcAuthorizationV1(
-                if (readVerification?.currentAfterRelease() == false || authentication?.resource?.current() == false)
-                    LocalMasterChangesRpcAccessResultV1.DENIED else result, null)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: RoomCurrentLocalAuthorizationDenied) {
-            LocalMasterChangesRpcAuthorizationV1(LocalMasterChangesRpcAccessResultV1.DENIED, null)
-        } catch (_: Exception) {
-            physicalService.deny()
-            LocalMasterChangesRpcAuthorizationV1(LocalMasterChangesRpcAccessResultV1.UNAVAILABLE, null)
-        }
-    }
+        verifier: RoomLocalAccessPrincipalVerifier): LocalMasterChangesRpcAuthorizationV1 =
+        changefeedReader.authorizeChangesCapacityAtWriter(credentials, profile, resource, verifier)
 
     /**
      * Current authorized domain read, not raw DAO exposure or an outcome lookup. Like execute,
@@ -1428,13 +950,13 @@ public class AtomicMasterStore internal constructor(
         return readInternal(principal, request, audience)
     }
 
-    private suspend fun readInternal(requestPrincipal: AuthenticatedPrincipal?, request: ReadRequest,
+    internal suspend fun readInternal(requestPrincipal: AuthenticatedPrincipal?, request: ReadRequest,
         rpcAudience: RoomLocalDisplayRpcAudience?, changes: ChangesRead? = null,
         authentication: OriginalReadAuthentication? = null): ReadReply {
         fun refused(reason: ReadFailure): ReadReply {
             if (reason == ReadFailure.AUTHORIZATION_DENIED)
                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.AUTHORIZATION_CURRENT, IllegalStateException())
-            if (reason == ReadFailure.STORAGE_UNCERTAIN) physicalService.deny()
+            if (reason == ReadFailure.STORAGE_UNCERTAIN) physicalCoordinator.denyService()
             return ReadReply.Unavailable(reason)
         }
         if (authentication == null) {
@@ -1462,7 +984,7 @@ public class AtomicMasterStore internal constructor(
         if (rpcAudience != null && (!LocalMasterKitchenRpcKeysV1.accepts(request.query) ||
             !handler.supportsRpcWorkflow(LocalMasterRpcWorkflowProfile.KITCHEN, normalized)))
             return refused(ReadFailure.AUTHORIZATION_DENIED)
-        if (changes != null && (!changesKeyAccepted(changes.profile, request.query) ||
+        if (changes != null && (!RpcWorkflowProfileMatcher.acceptsRead(changes.profile, request.query) ||
             !handler.supportsRpcWorkflow(localMasterRpcHandlerProfile(changes.profile, request.query, normalized, handler), normalized)))
             return refused(ReadFailure.AUTHORIZATION_DENIED)
         val displayRead = (handler as? MasterLocalDisplayReadHandler)?.takeIf { it.requiresDelivery(normalized) }
@@ -1474,7 +996,7 @@ public class AtomicMasterStore internal constructor(
                 connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
-                        val verified = authenticateOriginalRead(connection, authentication, callerContext,
+                        val verified = changefeedReader.authenticateOriginalRead(connection, authentication, callerContext,
                             captureInitialCommandCut = database.runtimeHistoryOwner != null)
                             ?: rollback(refused(ReadFailure.AUTHORIZATION_DENIED))
                         verification = verified
@@ -1531,7 +1053,7 @@ public class AtomicMasterStore internal constructor(
                                 handler.supportsRecordedAcceptedReturnRead(normalized))
                                 view.bindAcceptedReturnPaymentRead(principal.actorId)
                             val ready = when (val result = view.withLiteralRevalidationBatch {
-                                prepareAuthorizedRead(principal, request, handler, normalized, digest, view, policy)
+                                changefeedReader.prepareAuthorizedRead(principal, request, handler, normalized, digest, view, policy)
                             }) {
                                 is AuthorizedReadPreparation.Ready -> result
                                 AuthorizedReadPreparation.Denied -> return@queryBody refused(ReadFailure.AUTHORIZATION_DENIED)
@@ -1542,16 +1064,16 @@ public class AtomicMasterStore internal constructor(
                             view.armLocalDisplaySupport()
                             val projection = ready.prepared.project(ready.grants, now)
                             if (changes != null) {
-                                val cursor = changeCursor(principal, branch, changes.profile, digest,
+                                val cursor = changefeedReader.changeCursor(principal, branch, changes.profile, digest,
                                     sha256(projection.bytes()), ready.grants)
-                                val refusal = validateChangeCursor(changes, cursor)
+                                val refusal = changefeedReader.validateChangeCursor(changes, cursor)
                                 if (refusal != null) {
                                     changes.refusal = refusal
                                     return@queryBody refused(ReadFailure.MALFORMED_REQUEST)
                                 }
                                 changes.cursor = cursor
                                 changes.unchanged = !changes.strictCut && changes.previous?.let {
-                                    sameChangeCut(it, cursor) && it.projectionDigest == cursor.projectionDigest
+                                    changefeedReader.sameChangeCut(it, cursor) && it.projectionDigest == cursor.projectionDigest
                                 } == true
                             }
                             ReadReply.Data(projection, Revision(branch.revision), now)
@@ -1635,287 +1157,16 @@ public class AtomicMasterStore internal constructor(
     /** Only this dedicated actual endpoint path may attach a fresh Start offer to its request. */
     internal suspend fun startPhysicalFromOwnedIngress(principal: AuthenticatedPrincipal?, request: MutationRequest,
         lifetime: PhysicalInteractiveRequestLifetime, ingress: PhysicalRecordingOwnedIngress): PhysicalFreshStartReply =
-        startPhysical(principal, request, lifetime, ingress)
+        physicalCoordinator.startPhysical(principal, request, lifetime, ingress)
 
     internal suspend fun startRetailPaymentAtWriter(credentials: LocalGatewayCredentials, request: MutationRequest,
         lifetime: PhysicalInteractiveRequestLifetime, ingress: PhysicalRecordingOwnedIngress,
-        verifier: RoomLocalAccessPrincipalVerifier): PhysicalFreshStartReply? {
-        if (request.command != NativeOriginalDomain.RETAIL_PAYMENT_V3.command || request.actionApprovalId != null ||
-            !permitsBorrowedLocalLookup(verifier)) return null
-        val registry = physicalInstructionRegistry ?: return null
-        if (!ownsInteractiveStart(lifetime, ingress, registry, currentCoroutineContext())) return null
-        val handler = handlers[request.command] ?: return null
-        if (physicalAuthorizers[request.command] == null) return null
-        val selected = try {
-            val normalized = handler.normalize(request.payload)
-            admitsRetailCashierPreviewCommand(handler, request.command, normalized, null, null) &&
-                handler.physicalRecordingAction(normalized)?.isStart() == true
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { false }
-        if (!selected) return null
-        return startPhysical(null, request, lifetime, ingress,
-            CommandExecutionCaller.AtWriter(credentials, verifier, lifetime))
-    }
-
-    private fun ownsInteractiveStart(lifetime: PhysicalInteractiveRequestLifetime, ingress: PhysicalRecordingOwnedIngress,
-        registry: PhysicalInstructionPublicationRegistry, context: CoroutineContext): Boolean =
-        lifetime.registry === registry && lifetime.store === this && lifetime.endpoint === ingress.endpointOwner &&
-            physicalWorkerCurrent(ingress, context) && physicalService.current() &&
-            physicalRecordingGate is PhysicalRecordingInteractiveGate
-
-    private suspend fun startPhysical(principal: AuthenticatedPrincipal?, request: MutationRequest,
-        lifetime: PhysicalInteractiveRequestLifetime, ingress: PhysicalRecordingOwnedIngress,
-        writerCaller: CommandExecutionCaller.AtWriter? = null): PhysicalFreshStartReply {
-        var transferred = false
-        var start: PhysicalRecordingCommittedStart? = null
-        fun held(reason: DeferredReason): PhysicalFreshStartReply =
-            PhysicalFreshStartReply(MutationReply.Deferred(request.operationId, reason), null)
-        try {
-            val registry = physicalInstructionRegistry ?: return held(DeferredReason.PHYSICAL_RECORDING_HELD)
-            val employee = principal as? LocalEmployeePrincipal
-            if (writerCaller == null && (employee == null || employee.authenticationPurpose != AuthenticationPurpose.INTERACTIVE ||
-                employee.scope != scope)) return held(DeferredReason.AUTHORIZATION_DENIED)
-            if (!ownsInteractiveStart(lifetime, ingress, registry, currentCoroutineContext()))
-                return held(DeferredReason.PHYSICAL_RECORDING_HELD)
-            val handler = handlers[request.command] ?: return held(DeferredReason.UNKNOWN_COMMAND)
-            if (physicalAuthorizers[request.command] == null || request.actionApprovalId != null)
-                return held(DeferredReason.PHYSICAL_RECORDING_HELD)
-            val normalized = try { handler.normalize(request.payload) }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: IllegalArgumentException) { return held(DeferredReason.MALFORMED_REQUEST) }
-            catch (_: CharacterCodingException) { return held(DeferredReason.MALFORMED_REQUEST) }
-            if (retailCashierPreview && (request.command != NativeOriginalDomain.RETAIL_PAYMENT_V3.command ||
-                    !admitsRetailCashierPreviewCommand(handler, request.command, normalized, request.actionApprovalId, null)))
-                return held(DeferredReason.HISTORY_INCOMPLETE)
-            if (handler.physicalRecordingAction(normalized)?.isStart() != true ||
-                (writerCaller == null && !registry.beginStart(lifetime, checkNotNull(employee), request)))
-                return held(DeferredReason.PHYSICAL_RECORDING_HELD)
-            val result = executeInternal(employee, request, ingress, lifetime, writerCaller = writerCaller)
-            start = (result as? MutationReply.Recorded)?.physicalStart
-            currentCoroutineContext().ensureActive()
-            val exactStart = start
-            val offer = if (exactStart != null && physicalWorkerCurrent(ingress, currentCoroutineContext()) && exactStart.deliveryCurrent())
-                registry.offer(lifetime, exactStart) else null
-            transferred = offer != null
-            // Replay/deferred/Held may retain genuine historical metadata, never an offer.
-            return PhysicalFreshStartReply(result, offer)
-        } finally {
-            if (!transferred) { lifetime.deny(); start?.denyDelivery() }
-        }
-    }
-
-    /** Exact installed native call ownership, not a caller lease or a public accepting ticket. */
-    private class InteractiveNativeTicket(
-        val binding: PhysicalInstructionNativeBinding,
-        val lease: PhysicalNativeInstructionLease,
-    ) {
-        init { check(lease.binding === binding && lease.canonicalRequirement == binding.canonicalRequirement) }
-    }
+        verifier: RoomLocalAccessPrincipalVerifier): PhysicalFreshStartReply? =
+        physicalCoordinator.startRetailPaymentAtWriter(credentials, request, lifetime, ingress, verifier)
 
     internal suspend fun publishPhysicalFromOwnedIngress(principal: AuthenticatedPrincipal?, offer: PhysicalInstructionOffer,
-        lifetime: PhysicalInteractiveRequestLifetime, ingress: PhysicalRecordingOwnedIngress): PhysicalInstructionReply {
-        var transferred = false
-        reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_INSTRUCTION_CORE_ENTERED)
-        try {
-            val registry = physicalInstructionRegistry ?: return PhysicalInstructionReply.Held
-            val gate = physicalRecordingGate as? PhysicalRecordingInteractiveGate ?: return PhysicalInstructionReply.Held
-            val start = offer.committedStart
-            val origin = start.interactiveOrigin
-            if (principal !is LocalEmployeePrincipal || !origin.matches(principal) || origin.storeOwner !== this ||
-                origin.storeIncarnationId != physicalStoreIncarnation || origin.serviceIncarnationId != physicalServiceIncarnation ||
-                start.authority != authority || lifetime.registry !== registry || lifetime.store !== this ||
-                lifetime.endpoint !== ingress.endpointOwner || !physicalService.current() || !start.deliveryCurrent())
-                return PhysicalInstructionReply.Held
-            if (!physicalWorkerCurrent(ingress, currentCoroutineContext())) return PhysicalInstructionReply.StorageUncertain
-            val handler = handlers[start.command] ?: return PhysicalInstructionReply.Held
-            if (retailCashierPreview && start.command != NativeOriginalDomain.RETAIL_PAYMENT_V3.command)
-                return PhysicalInstructionReply.Held
-            val authorizer = physicalAuthorizers[start.command] ?: return PhysicalInstructionReply.Held
-            if (handler !== origin.handlerOwner || authorizer.domainProfile != start.domainProfile) return PhysicalInstructionReply.Held
-            val binding = registry.claimPreparation(offer, lifetime, ingress, gate) ?: return PhysicalInstructionReply.Held
-            var nativeLease: PhysicalNativeInstructionLease? = null
-            var cleanupUncertain = false
-            var authorized = false
-            var authorizingResult: InteractiveAuthorization = InteractiveAuthorization.HELD
-            try {
-                reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_INSTRUCTION_NATIVE_PREPARE_ENTERED)
-                val prepared = gate.prepareInstruction(binding)
-                reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_INSTRUCTION_NATIVE_PREPARE_RETURNED)
-                // Immediately take an actually returned SAME-binding lease, before cancellation
-                // may throw. A provider retains responsibility for delivery that never resumes.
-                if (prepared is PhysicalNativeInstructionPreparation.Prepared) {
-                    check(prepared.lease.binding === binding)
-                    nativeLease = prepared.lease
-                }
-                currentCoroutineContext().ensureActive()
-                authorizingResult = when (prepared) {
-                    PhysicalNativeInstructionPreparation.Held -> InteractiveAuthorization.HELD
-                    PhysicalNativeInstructionPreparation.StorageUncertain -> InteractiveAuthorization.STORAGE_UNCERTAIN
-                    is PhysicalNativeInstructionPreparation.Prepared -> {
-                        if (!physicalWorkerCurrent(ingress, currentCoroutineContext())) InteractiveAuthorization.STORAGE_UNCERTAIN
-                        else if (binding.denial.denied || !start.deliveryCurrent()) InteractiveAuthorization.HELD
-                        else {
-                            reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_INSTRUCTION_AUTHORIZATION_ENTERED)
-                            val authorization = authorizeRetainedPhysical(principal, handler, authorizer, registry,
-                                InteractiveNativeTicket(binding, prepared.lease))
-                            reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_INSTRUCTION_AUTHORIZATION_RETURNED)
-                            authorization
-                        }
-                    }
-                }
-                authorized = authorizingResult == InteractiveAuthorization.AUTHORIZED &&
-                    physicalWorkerCurrent(ingress, currentCoroutineContext()) && !binding.denial.denied
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                reportPhysicalRecordingFailure(failure)
-                authorizingResult = InteractiveAuthorization.STORAGE_UNCERTAIN
-            } finally {
-                // Distinct instruction/event custody was pre-reserved by prepareInstruction.
-                // Normal release frees ONLY temporary leases, not the independent continuation.
-                if (!authorized) lifetime.deny()
-                nativeLease?.let { lease ->
-                    try {
-                        if (!ingress.sameWorkerContext(currentCoroutineContext())) cleanupUncertain = true
-                        else {
-                            reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_INSTRUCTION_RELEASE_ENTERED)
-                            val released = withContext(NonCancellable) { gate.releaseInstruction(lease) }
-                            reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_INSTRUCTION_RELEASE_RETURNED)
-                            cleanupUncertain = released != PhysicalRecordingNativeRelease.RELEASED
-                        }
-                    } catch (_: Exception) { cleanupUncertain = true }
-                }
-                if (cleanupUncertain || authorizingResult == InteractiveAuthorization.STORAGE_UNCERTAIN) {
-                    lifetime.deny()
-                    physicalService.deny()
-                }
-            }
-            if (cleanupUncertain || authorizingResult == InteractiveAuthorization.STORAGE_UNCERTAIN)
-                return PhysicalInstructionReply.StorageUncertain
-            currentCoroutineContext().ensureActive()
-            if (!authorized || binding.denial.denied || !start.deliveryCurrent()) return PhysicalInstructionReply.Held
-            if (!physicalWorkerCurrent(ingress, currentCoroutineContext())) {
-                physicalService.deny()
-                return PhysicalInstructionReply.StorageUncertain
-            }
-            // NO native or other open callback after this separate owned post-loan clock phase.
-            val publication = registry.publishAfterNormalReturn(binding, currentCoroutineContext()) ?: return PhysicalInstructionReply.Held
-            transferred = true
-            return PhysicalInstructionReply.Published(publication)
-        } finally {
-            if (!transferred) { offer.deny(); lifetime.deny() }
-        }
-    }
-
-    private enum class InteractiveAuthorization { AUTHORIZED, HELD, STORAGE_UNCERTAIN }
-
-    /** Read-only current authorization under the SAME real writer, not Start prepare/evaluate. */
-    private suspend fun authorizeRetainedPhysical(principal: LocalEmployeePrincipal, handler: MasterCommandHandler,
-        authorizer: MasterPhysicalInteractiveAuthorizer, registry: PhysicalInstructionPublicationRegistry,
-        ticket: InteractiveNativeTicket): InteractiveAuthorization = try {
-        val binding = ticket.binding
-        val start = binding.committedStart
-        val origin = binding.origin
-        val result = database.runtimeReadOnlyWriterConnection { connection ->
-            requireDurableWriter(connection)
-            connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
-                    database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
-                val view = transactionView(connection, principal, PhysicalInstructionReadTrace(permanence))
-                try {
-                    val prepared = run authorize@ {
-                        if (!origin.matches(principal) || binding.denial.denied) return@authorize false
-                        val policy = AuthorizationPolicy(CurrentAuthorizationProvider { authorizationSource.current(it, view) })
-                        if (policy.currentIdentityDenial(principal) != null) return@authorize false
-                        val branch = dao.branch(scope.storageKey()) ?: return@authorize false
-                        val recovery = recoveryState(branch)
-                        val observed = observe(branch, recovery)
-                        if (!branch.writable || observed.authority != authority || start.authority != authority ||
-                            runtimeVerifier.writer(observed) != RuntimeVerification.VERIFIED) return@authorize false
-                        val retailPaymentStart = start.command == NativeOriginalDomain.RETAIL_PAYMENT_V3.command &&
-                            start.startKind == PhysicalRecordingStartKind.PAYMENT
-                        val retailRefundStart = start.command == NativeOriginalDomain.RETAIL_REFUND_V3.command &&
-                            start.startKind == PhysicalRecordingStartKind.REFUND
-                        if (retailPaymentStart) view.bindCheckoutRead(CheckoutReadScope.STOCK_RESERVATION)
-                        if (retailPaymentStart || retailRefundStart || database.runtimeHistoryOwner?.rootedBusinessReads == true) {
-                            view.bindStockPreparationCheckpoint()
-                            view.bindBusinessPointCheckpoint()
-                        }
-                        reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_INSTRUCTION_RETAINED_READ_ENTERED)
-                        val retained = view.retainedCommand(start.operationId)
-                        reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_INSTRUCTION_RETAINED_READ_RETURNED)
-                        if (retained == null) return@authorize false
-                        if (!retained.committed || retained.scope != scope || retained.operationId != start.operationId ||
-                            retained.originalActorId != start.originalActorId || retained.authenticationId != origin.authenticationId ||
-                            retained.command != start.command || retained.normalized != origin.normalized ||
-                            retained.semanticDigest != start.semanticDigest || retained.resultHash != start.resultDigest ||
-                            retained.recordedAt != start.recordedAt || retained.sequence != start.sequence ||
-                            retained.journalHash != start.journalHash || retained.assignmentId != authority.assignmentId ||
-                            retained.authorityEpoch != authority.epoch) return@authorize false
-                        val action = handler.physicalRecordingAction(origin.normalized)
-                        if (handler !== origin.handlerOwner || authorizer !== physicalAuthorizers[start.command] ||
-                            authorizer.command != start.command || authorizer.domainProfile != start.domainProfile ||
-                            action == null || !action.isStart() || action.startKind() != start.startKind) return@authorize false
-                        val now = clock.now()
-                        requireEvidenceV1Time(now)
-                        val context = CommandContext(scope, start.originalActorId, start.operationId, start.command, start.semanticDigest,
-                            physicalParticipants = PhysicalRecordingParticipants(authority, origin.deviceId, start.originalActorId))
-                        reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_INSTRUCTION_DOMAIN_PREPARE_ENTERED)
-                        if (retailPaymentStart || retailRefundStart) view.bindRecordedInteractiveRetailStart(start)
-                        val requirement = view.withLiteralRevalidationBatch {
-                            authorizer.prepareRetainedStartAuthorization(
-                                view, PhysicalRetainedStartContext(context, start, now),
-                            )
-                        }
-                        view.finishPreparationCheckpoints()
-                        reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_INSTRUCTION_DOMAIN_PREPARE_RETURNED)
-                        if (requirement == null) return@authorize false
-                        val authorization = requirement.authorization
-                        val bound = authorization.binding
-                        val originalDomain = NativeOriginalDomain.entries.singleOrNull { domain ->
-                            domain.command == start.command && domain.domainProfile == start.domainProfile && domain.startKind == start.startKind
-                        } ?: return@authorize false
-                        val expectedAction = when (originalDomain) {
-                            NativeOriginalDomain.RETAIL_PAYMENT_V3, NativeOriginalDomain.FOOD_PAYMENT_V1 -> SecurityAction.COLLECTION_ATTEST
-                            NativeOriginalDomain.RETAIL_REFUND_V3, NativeOriginalDomain.FOOD_REFUND_V1 -> SecurityAction.REFUND_RECORD
-                            NativeOriginalDomain.SUPPLIER_CASH_V1 -> SecurityAction.SUPPLIER_CASH_SETTLE
-                        }
-                        if (requirement.canonicalRequirement != start.requirementBytes || authorization.scope != scope ||
-                            bound == null || bound.operationId != start.operationId || bound.payloadDigest != start.semanticDigest ||
-                            authorization.permission.verb != PermissionVerb.PERFORM || authorization.permission.action != expectedAction ||
-                            (authorization.owner as? OwnerConstraint.OwnerPrivate)?.ownerId != start.originalActorId) return@authorize false
-                        when (val decision = policy.authorize(principal, authorization)) {
-                            is AuthorizationDecision.Denied -> return@authorize false
-                            is AuthorizationDecision.Allowed -> check(decision.authorization.isBoundTo(authorization, principal.actorId))
-                        }
-                        val resources = requirement.affectedResources
-                        if (RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, principal.actorId) !in resources ||
-                            RecoveryAdmissionPolicy.evaluate(recovery, scope.branchId, resources, requirement.recoveryHoldBarrierKinds) !=
-                            ResourceAdmissionDecision.ADMITTED) return@authorize false
-                        view.armLocalDisplaySupport()
-                        view.attachPhysicalAuthorization(registry, binding, resources, requirement.businessDeadlineExclusive)
-                        true
-                    }
-                    view.prepareNormalReturn()
-                    view.finishNow() // Last callback is the SAME protected environment observation.
-                    prepared
-                } catch (_: MasterLocalDisplayDeliveryUnavailable) {
-                    rollback(false)
-                } catch (_: PhysicalRecordingFinalDenied) {
-                    rollback(false)
-                } catch (_: RoomCurrentLocalAuthorizationDenied) {
-                    rollback(false)
-                } finally {
-                    view.close()
-                }
-            }
-        }
-        currentCoroutineContext().ensureActive()
-        if (result) InteractiveAuthorization.AUTHORIZED else InteractiveAuthorization.HELD
-    } catch (cancelled: CancellationException) { throw cancelled }
-    catch (failure: Exception) {
-        reportPhysicalRecordingFailure(failure)
-        InteractiveAuthorization.STORAGE_UNCERTAIN
-    }
+        lifetime: PhysicalInteractiveRequestLifetime, ingress: PhysicalRecordingOwnedIngress): PhysicalInstructionReply =
+        physicalCoordinator.publishPhysicalFromOwnedIngress(principal, offer, lifetime, ingress)
 
     /**
      * End-only hook for EVERY actual protected business write, before approval consumption or
@@ -1924,9 +1175,8 @@ public class AtomicMasterStore internal constructor(
      * Branch authority/recovery/custody replacement must instead retire/deny the whole service.
      */
     internal fun invalidatePhysicalBeforeWrite(operationId: OperationId, aggregates: Set<AggregateKey>,
-        claims: Set<ClaimKey>, preparedResources: Set<RecoveryResourceKey>) {
-        physicalInstructionRegistry?.denyBusinessWrite(scope, operationId, aggregates, claims, preparedResources)
-    }
+        claims: Set<ClaimKey>, preparedResources: Set<RecoveryResourceKey>) =
+        physicalCoordinator.invalidatePhysicalBeforeWrite(operationId, aggregates, claims, preparedResources)
 
     internal suspend fun executeRpcBusiness(principal: AuthenticatedPrincipal?, request: MutationRequest,
         audience: RoomLocalDisplayRpcAudience, ingress: PhysicalRecordingOwnedIngress? = null): MutationReply {
@@ -1940,7 +1190,7 @@ public class AtomicMasterStore internal constructor(
             MutationReply.Deferred(request.operationId, DeferredReason.AUTHORIZATION_DENIED) else result
     }
 
-    private suspend fun executeInternal(authenticated: AuthenticatedPrincipal?, request: MutationRequest,
+    internal suspend fun executeInternal(authenticated: AuthenticatedPrincipal?, request: MutationRequest,
                                          ingress: PhysicalRecordingOwnedIngress?,
                                          interactiveLifetime: PhysicalInteractiveRequestLifetime? = null,
                                          rpcAudience: RoomLocalDisplayRpcAudience? = null,
@@ -1950,7 +1200,7 @@ public class AtomicMasterStore internal constructor(
                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.PHYSICAL_CLIENT_NATIVE_ACQUIRE, IllegalStateException())
             // Withdraw physical continuations immediately, before cleanup or endpoint delivery.
             // Endpoint supervision separately retires the actual database/service on uncertainty.
-            if (reason == DeferredReason.STORAGE_UNCERTAIN) physicalService.deny()
+            if (reason == DeferredReason.STORAGE_UNCERTAIN) physicalCoordinator.denyService()
             return MutationReply.Deferred(request.operationId, reason)
         }
         if (writerCaller == null && authenticated !is LocalEmployeePrincipal) return deferred(DeferredReason.AUTHORIZATION_DENIED)
@@ -1993,176 +1243,32 @@ public class AtomicMasterStore internal constructor(
         val first = executeTransaction(caller, request, handler, normalized, physicalAction, true, null)
         if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_PREFLIGHT_RETURNED)
         if (first !is KernelReply.PhysicalAdmission) return publish(first, request.operationId)
-        if (ingress == null || !physicalWorkerCurrent(ingress, currentCoroutineContext()) || !physicalService.current()) {
+        if (ingress == null || !physicalWorkerCurrent(ingress, currentCoroutineContext()) || !physicalCoordinator.serviceLatch.current()) {
             return deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
         }
-        val actualCaller = first.caller
-        val binding = PhysicalRecordingInvocationBinding(this, handler, actualCaller.principal, physicalStoreIncarnation,
-            physicalServiceIncarnation, DomainId.random(), authority, request.operationId, request.command,
-            actualCaller.digest, normalized, first.admission, PhysicalRecordingNativeLatch(physicalService), interactiveLifetime)
-        var issuedStart: PhysicalRecordingCommittedStart? = null
-        var replyForTransfer: MutationReply.Recorded? = null
-        var startEligibleForTransfer = false
-        var startTransferred = false
-        try {
-            var nativeLease: PhysicalRecordingNativeLease? = null
-            var cleanupUncertain = false
-            val result = try {
-                if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_NATIVE_ACQUIRE_ENTERED)
-                val acquired = physicalRecordingGate.acquire(binding)
-                if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_NATIVE_ACQUIRE_RETURNED)
-                // Claim an actually returned SAME-binding lease before any cancellation check can
-                // throw. A provider owns handles whose delivery never resumes this continuation.
-                if (acquired is PhysicalRecordingAcquire.Ready) {
-                    check(acquired.lease.binding === binding) { "Physical acquisition owner mismatch" }
-                    nativeLease = acquired.lease
-                }
-                currentCoroutineContext().ensureActive()
-                when (acquired) {
-                    PhysicalRecordingAcquire.Held -> deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
-                    PhysicalRecordingAcquire.Busy -> deferred(DeferredReason.SERVICE_BUSY)
-                    PhysicalRecordingAcquire.StorageUncertain -> deferred(DeferredReason.STORAGE_UNCERTAIN)
-                    is PhysicalRecordingAcquire.Ready -> {
-                        // Context uncertainty is not an ordinary withdrawn capacity. Never enter
-                        // another Room/native phase from an unproved inherited connection context.
-                        if (!physicalWorkerCurrent(ingress, currentCoroutineContext())) {
-                            deferred(DeferredReason.STORAGE_UNCERTAIN)
-                        } else {
-                            val ticket = PhysicalRecordingTicket(binding, acquired.lease)
-                            // The actual writer rechecks positive history BEFORE ticket/latch checks.
-                            // A concurrent winner yields nonarming replay even after withdrawal and
-                            // keeps surplus allocation; no native/current latch precheck masks it.
-                            if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_COMMIT_ENTERED)
-                            val stored = executeTransaction(actualCaller, request, handler, normalized,
-                                physicalAction, false, ticket)
-                            if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_COMMIT_RETURNED)
-                            if (physicalAction.isStart() && stored is KernelReply.Deferred &&
-                                stored.reason == DeferredReason.STORAGE_UNCERTAIN)
-                                reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_COMMIT_STORAGE_UNCERTAIN)
-                            if (stored !is KernelReply.Recorded || stored.replayed ||
-                                stored.physicalOutcome !is PhysicalRecordingOutcome.Start) {
-                                publish(stored, request.operationId)
-                            } else if (!physicalWorkerCurrent(ingress, currentCoroutineContext())) {
-                                deferred(DeferredReason.STORAGE_UNCERTAIN)
-                            } else if (!binding.latch.current()) {
-                                deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
-                            } else {
-                                // Real native validation occurs AFTER Room has returned its actual
-                                // outer COMMIT. SQL committed + no certificate stays original recovery.
-                                if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_RECHECK_ENTERED)
-                                val nativeRecheck = physicalRecordingGate.recheck(acquired.lease)
-                                if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_RECHECK_RETURNED)
-                                when (nativeRecheck) {
-                                    PhysicalRecordingNativeCheck.HELD -> deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
-                                    PhysicalRecordingNativeCheck.STORAGE_UNCERTAIN -> deferred(DeferredReason.STORAGE_UNCERTAIN)
-                                    PhysicalRecordingNativeCheck.VERIFIED -> {
-                                        currentCoroutineContext().ensureActive()
-                                        if (!physicalWorkerCurrent(ingress, currentCoroutineContext())) {
-                                            deferred(DeferredReason.STORAGE_UNCERTAIN)
-                                        } else if (!binding.latch.current()) {
-                                            deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
-                                        } else {
-                                            val start = PhysicalRecordingCommittedStart(binding, stored.physicalOutcome.kind,
-                                                JournalSequence(stored.row.sequence), checkNotNull(stored.journalHash),
-                                                PayloadDigest(stored.row.resultHash), UtcInstant.parseCanonical(stored.row.committedAt),
-                                                acquired.lease.sourceChanges)
-                                            // Retain ownership BEFORE passing this object to open/suspending native code.
-                                            issuedStart = start
-                                            if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_PERSIST_ENTERED)
-                                            val nativePersist = physicalRecordingGate.persistStart(acquired.lease, start)
-                                            if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_PERSIST_RETURNED)
-                                            when (nativePersist) {
-                                                PhysicalRecordingNativeCheck.HELD -> deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
-                                                PhysicalRecordingNativeCheck.STORAGE_UNCERTAIN -> deferred(DeferredReason.STORAGE_UNCERTAIN)
-                                                PhysicalRecordingNativeCheck.VERIFIED -> {
-                                                    currentCoroutineContext().ensureActive()
-                                                    if (!physicalWorkerCurrent(ingress, currentCoroutineContext()))
-                                                        deferred(DeferredReason.STORAGE_UNCERTAIN)
-                                                    else if (binding.latch.current())
-                                                        recorded(stored.row, false, start).also { replyForTransfer = it }
-                                                    else deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            } catch (cancelled: CancellationException) {
-                // Accepted endpoint work is independent of caller cancellation. A service/native
-                // cancellation still keeps original evidence and never makes a fresh action permit.
-                throw cancelled
-            } catch (failure: Exception) {
-                if (physicalAction.isStart()) reportPhysicalRecordingFailure(failure)
-                deferred(DeferredReason.STORAGE_UNCERTAIN)
-            } finally {
-                // A selected response is only a transfer candidate. Capture actual current
-                // worker and invocation eligibility BEFORE normal invocation withdrawal.
-                // Cleanup may run in NonCancellable, but it must not keep an already
-                // ineligible, untransferred certificate alive across open native release.
-                startEligibleForTransfer = issuedStart != null &&
-                    replyForTransfer?.physicalStart === issuedStart &&
-                    physicalWorkerCurrent(ingress, currentCoroutineContext()) &&
-                    binding.latch.current()
-                if (!startEligibleForTransfer) issuedStart?.denyDelivery()
-                binding.latch.deny()
-                nativeLease?.let { lease ->
-                    try {
-                        // This derives only from the proven clean worker context, AFTER Room fully
-                        // returned. The Job may be cancelled; exact context identity must remain.
-                        // Otherwise retain native ownership for retirement instead of borrowing a
-                        // potentially inherited Room context even for cleanup. Never erase files.
-                        if (!ingress.sameWorkerContext(currentCoroutineContext())) {
-                            cleanupUncertain = true
-                        } else {
-                            if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_RELEASE_ENTERED)
-                            val released = withContext(NonCancellable) { physicalRecordingGate.release(lease) }
-                            if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_RELEASE_RETURNED)
-                            cleanupUncertain = released != PhysicalRecordingNativeRelease.RELEASED
-                            if (physicalAction.isStart() && cleanupUncertain)
-                                reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_RELEASE_STORAGE_UNCERTAIN)
-                        }
-                    } catch (failure: Exception) {
-                        if (physicalAction.isStart()) reportPhysicalRecordingFailure(failure)
-                        cleanupUncertain = true
-                    }
-                }
-                if (cleanupUncertain) {
-                    issuedStart?.denyDelivery()
-                    physicalService.deny()
-                }
-            }
-            if (cleanupUncertain) return deferred(DeferredReason.STORAGE_UNCERTAIN)
-            // Cancellation after native persistence/release still belongs to this kernel, not
-            // an endpoint response it never received. Successful normal release is not denial.
-            currentCoroutineContext().ensureActive()
-            // Preserve all original Deferred reasons (especially storage uncertainty).
-            // A previously selected but withdrawn carrier cannot be transferred.
-            if (issuedStart != null && result === replyForTransfer && !startEligibleForTransfer)
-                return deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
-            startTransferred = startEligibleForTransfer && result === replyForTransfer &&
-                (result as? MutationReply.Recorded)?.physicalStart === issuedStart
-            return result
-        } finally {
-            // Covers every exception/Throwable/cancellation, cleanup failure, and ordinary
-            // Deferred/replay path. Only the exact successful response carrier takes custody.
-            if (!startTransferred) issuedStart?.denyDelivery()
-        }
+        return physicalCoordinator.executePhysicalCommand(
+            request = request,
+            handler = handler,
+            normalized = normalized,
+            physicalAction = physicalAction,
+            first = first,
+            ingress = ingress,
+            interactiveLifetime = interactiveLifetime,
+            deferred = ::deferred,
+        )
     }
 
-    private fun publish(reply: KernelReply, operationId: OperationId): MutationReply = when (reply) {
+    internal fun publish(reply: KernelReply, operationId: OperationId): MutationReply = when (reply) {
         is KernelReply.Recorded -> recorded(reply.row, reply.replayed)
         is KernelReply.Deferred -> {
-            if (reply.reason == DeferredReason.STORAGE_UNCERTAIN) physicalService.deny()
+            if (reply.reason == DeferredReason.STORAGE_UNCERTAIN) physicalCoordinator.denyService()
             MutationReply.Deferred(operationId, reply.reason)
         }
         KernelReply.Conflict -> MutationReply.IdentityConflict(operationId)
         is KernelReply.PhysicalAdmission -> error("Physical preflight is not a public result")
     }
 
-    private suspend fun transactionView(connection: Transactor, principal: LocalEmployeePrincipal,
+    internal suspend fun transactionView(connection: Transactor, principal: LocalEmployeePrincipal,
         physicalTrace: PhysicalInstructionReadTrace? = null): TransactionView =
         TransactionView.forWriter(scope, dao, database, connection, currentCoroutineContext(), principal, physicalTrace).also {
             it.bindSerialRegistrationClock(this, database, clock)
@@ -2193,7 +1299,7 @@ public class AtomicMasterStore internal constructor(
             ?: return KernelReply.Deferred(DeferredReason.WRITER_NOT_QUALIFIED)
         val streamingHandler = handler as? MasterStreamingCommandHandler ?: stockSqlUnavailableV2()
         val guard = StreamedPlanGuard(this, streamingHandler, prepared, context, normalized, authorization, now,
-            recovery, physicalKinds, physicalClaims, approval?.additionalResources.orEmpty())
+            recovery, physicalCoordinator.physicalKinds, physicalCoordinator.physicalClaims, approval?.additionalResources.orEmpty())
         guard.requireNonphysical()
         reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.STREAMED_SPOOL_CREATE_ENTER)
         val spool = TransactionPlanSpool.create(view.stockRelationalAccess(), context, recovery.holds.isNotEmpty())
@@ -2296,16 +1402,7 @@ public class AtomicMasterStore internal constructor(
         return row to rootHash
     }
 
-    private sealed interface CommandExecutionCaller {
-        class Existing(val principal: LocalEmployeePrincipal, val digest: PayloadDigest,
-            val identity: OperationIdentity) : CommandExecutionCaller
-        class AtWriter(val credentials: LocalGatewayCredentials,
-            val verifier: RoomLocalAccessPrincipalVerifier,
-            val interactiveStart: PhysicalInteractiveRequestLifetime? = null,
-            val stagedIdentity: OperationIdentity? = null) : CommandExecutionCaller
-    }
-
-    private suspend fun executeTransaction(
+    internal suspend fun executeTransaction(
         caller: CommandExecutionCaller, request: MutationRequest, handler: MasterCommandHandler,
         normalized: StoredBytes,
         physicalAction: PhysicalRecordingAction?, preflight: Boolean, ticket: PhysicalRecordingTicket?,
@@ -2431,7 +1528,7 @@ public class AtomicMasterStore internal constructor(
                                     if (rpcAudience != null) {
                                         val original = settledOriginal
                                             ?: return KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
-                                        val requirements = kitchenRpcRetainedResultRequirements(original, request.operationId,
+                                        val requirements = rpcBusinessAuthorizer.kitchenRpcRetainedResultRequirements(original, request.operationId,
                                             principal.actorId, digest, normalized)
                                             ?: return KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
                                         if (recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope, principal.actorId,
@@ -2635,13 +1732,14 @@ public class AtomicMasterStore internal constructor(
                                 view.finishPreparationCheckpoints(rootedCommitPhase)
                                 val physicalOutcome = if (physicalAction != null) {
                                     val interpreted = handler.physicalRecordingOutcome(normalized, effective, commandContext)
-                                    if (ticket == null || !ticket.validate(effective, interpreted, handler, physicalKinds, physicalClaims)) {
+                                    if (ticket == null || !ticket.validate(effective, interpreted, handler,
+                                            physicalCoordinator.physicalKinds, physicalCoordinator.physicalClaims)) {
                                         return KernelReply.Deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
                                     }
                                     interpreted
                                 } else {
-                                    if (effective is ProposedOutcome.Apply && (effective.changes.any { it.key.kind in physicalKinds } ||
-                                        effective.claims.any { it.key.namespace in physicalClaims })) {
+                                    if (effective is ProposedOutcome.Apply && (effective.changes.any { it.key.kind in physicalCoordinator.physicalKinds } ||
+                                        effective.claims.any { it.key.namespace in physicalCoordinator.physicalClaims })) {
                                         return KernelReply.Deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
                                     }
                                     null
@@ -2787,7 +1885,7 @@ public class AtomicMasterStore internal constructor(
     private suspend fun lookupInternal(requestPrincipal: AuthenticatedPrincipal?, identity: OperationIdentity,
         rpcAudience: RoomLocalDisplayRpcAudience?, authentication: LookupAuthentication? = null): LookupReply {
         fun deferred(reason: DeferredReason): LookupReply {
-            if (reason == DeferredReason.STORAGE_UNCERTAIN) physicalService.deny()
+            if (reason == DeferredReason.STORAGE_UNCERTAIN) physicalCoordinator.denyService()
             return LookupReply.Deferred(identity.operationId, reason)
         }
         if (retailCashierPreview && rpcAudience != null) return deferred(DeferredReason.HISTORY_INCOMPLETE)
@@ -2838,7 +1936,7 @@ public class AtomicMasterStore internal constructor(
                                     return@transactionBody deferred(DeferredReason.AUTHORIZATION_DENIED)
                                 val original = view.settledOriginalForKernel(identity.operationId)
                                 if (original != null) {
-                                    val requirements = kitchenRpcRetainedResultRequirements(original, identity.operationId,
+                                    val requirements = rpcBusinessAuthorizer.kitchenRpcRetainedResultRequirements(original, identity.operationId,
                                         identity.originalActorId, PayloadDigest(identity.semanticSha256))
                                         ?: return@transactionBody deferred(DeferredReason.AUTHORIZATION_DENIED)
                                     if (requirements.any { AuthorizationPolicy(provider).authorize(principal, it) !is AuthorizationDecision.Allowed })
@@ -2925,973 +2023,17 @@ public class AtomicMasterStore internal constructor(
     internal suspend fun authorizeRpcBusiness(principal: AuthenticatedPrincipal?,
         access: LocalMasterRpcBusinessAccess, requireRecovery: Boolean,
         rpcAudience: RoomLocalDisplayRpcAudience? = null): LocalMasterRpcAccessResult =
-        authorizeRpcBusinessInternal(principal, access, requireRecovery, rpcAudience, null)
+        rpcBusinessAuthorizer.authorizeRpcBusiness(principal, access, requireRecovery, rpcAudience)
 
     internal suspend fun authorizeRpcBusinessAtWriter(credentials: LocalGatewayCredentials,
         access: LocalMasterRpcBusinessAccess, requireRecovery: Boolean, resource: LocalMasterRpcResourceSession,
-        verifier: RoomLocalAccessPrincipalVerifier): LocalMasterRpcAccessResult {
-        if ((access.profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS && access.profile != LocalMasterRpcWorkflowProfile.WAREHOUSES) ||
-            !verifier.belongsTo(database, authorizationSource))
-            return LocalMasterRpcAccessResult.DENIED
-        return authorizeRpcBusinessInternal(null, access, requireRecovery, null,
-            OriginalReadAuthentication(credentials, resource, verifier))
-    }
+        verifier: RoomLocalAccessPrincipalVerifier): LocalMasterRpcAccessResult =
+        rpcBusinessAuthorizer.authorizeRpcBusinessAtWriter(credentials, access, requireRecovery, resource, verifier)
 
-    private suspend fun authorizeRpcBusinessInternal(requestPrincipal: AuthenticatedPrincipal?,
-        access: LocalMasterRpcBusinessAccess, requireRecovery: Boolean, rpcAudience: RoomLocalDisplayRpcAudience?,
-        authentication: OriginalReadAuthentication?): LocalMasterRpcAccessResult {
-        if (retailCashierPreview) return LocalMasterRpcAccessResult.UNAVAILABLE
-        if (authentication == null && (requestPrincipal !is LocalEmployeePrincipal || requestPrincipal.scope != scope ||
-            requestPrincipal.authenticationPurpose != AuthenticationPurpose.INTERACTIVE)) return LocalMasterRpcAccessResult.DENIED
-        // Decode untrusted request bodies before entering the writer. A malformed typed
-        // request is denied; it must not retire unrelated endpoint/native business work.
-        val profile = access.profile
-        fun refusedAccess(): Boolean {
-            if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
-                reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_AUTHORIZATION, IllegalStateException())
-            return false
-        }
-        if (profile == LocalMasterRpcWorkflowProfile.KITCHEN &&
-            (rpcAudience == null || rpcAudience.access !== access)) return LocalMasterRpcAccessResult.DENIED
-        val selectedNormalized = try {
-            when (access) {
-                is LocalMasterRpcBusinessAccess.Read -> {
-                    if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
-                        !LocalMasterLanBusinessRpcKeysV1.accepts(access.request.query) ||
-                        profile == LocalMasterRpcWorkflowProfile.REPORTS &&
-                        !LocalMasterReportRpcKeysV1.accepts(access.request.query) ||
-                        profile == LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS &&
-                        !LocalMasterStockTransferRpcKeysV1.accepts(access.request.query) ||
-                        profile == LocalMasterRpcWorkflowProfile.KITCHEN &&
-                        !LocalMasterKitchenRpcKeysV1.accepts(access.request.query) ||
-                        profile == LocalMasterRpcWorkflowProfile.RETAIL_ORDERS &&
-                        !LocalMasterRetailOrderRpcKeysV1.accepts(access.request.query) ||
-                        profile == LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS &&
-                        !LocalMasterPaymentCorrectionRpcKeysV1.accepts(access.request.query) ||
-                        profile == LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS &&
-                        !LocalMasterCustomerReceiptRpcKeysV1.accepts(access.request.query) ||
-                        profile == LocalMasterRpcWorkflowProfile.FOOD_CHECKS &&
-                        !LocalMasterFoodCheckRpcKeysV1.accepts(access.request.query) ||
-                        profile == LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL &&
-                        !LocalMasterFoodCashFinancialRpcKeysV1.accepts(access.request.query) ||
-                        profile == LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS &&
-                        !LocalMasterFoodTableAssignmentRpcKeysV1.accepts(access.request.query) ||
-                        profile == LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE &&
-                        !LocalMasterInvoiceCaptureRpcKeysV1.accepts(access.request.query) ||
-                        profile == LocalMasterRpcWorkflowProfile.INVOICE_MATCHING &&
-                        !LocalMasterInvoiceMatchingRpcKeysV1.accepts(access.request.query)) return LocalMasterRpcAccessResult.DENIED
-                    val handler = readHandlers[access.request.query] ?: return LocalMasterRpcAccessResult.DENIED
-                    handler.normalize(access.request.payload).also {
-                        if (!handler.supportsRpcWorkflow(localMasterRpcHandlerProfile(profile, access.request.query, it, handler), it))
-                            return LocalMasterRpcAccessResult.DENIED
-                    }
-                }
-                is LocalMasterRpcBusinessAccess.Execute -> {
-                    if (access.request.actionApprovalId != null) return LocalMasterRpcAccessResult.DENIED
-                    if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
-                        !LocalMasterLanBusinessRpcKeysV1.accepts(access.request.command) ||
-                        profile == LocalMasterRpcWorkflowProfile.REPORTS &&
-                        !LocalMasterReportRpcKeysV1.accepts(access.request.command) ||
-                        profile == LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS &&
-                        !LocalMasterStockTransferRpcKeysV1.accepts(access.request.command) ||
-                        profile == LocalMasterRpcWorkflowProfile.KITCHEN &&
-                        !LocalMasterKitchenRpcKeysV1.accepts(access.request.command) ||
-                        profile == LocalMasterRpcWorkflowProfile.RETAIL_ORDERS &&
-                        !LocalMasterRetailOrderRpcKeysV1.accepts(access.request.command) ||
-                        profile == LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS &&
-                        !LocalMasterPaymentCorrectionRpcKeysV1.accepts(access.request.command) ||
-                        profile == LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS &&
-                        !LocalMasterCustomerReceiptRpcKeysV1.accepts(access.request.command) ||
-                        profile == LocalMasterRpcWorkflowProfile.FOOD_CHECKS &&
-                        !LocalMasterFoodCheckRpcKeysV1.accepts(access.request.command) ||
-                        profile == LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL &&
-                        !LocalMasterFoodCashFinancialRpcKeysV1.accepts(access.request.command) ||
-                        profile == LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS &&
-                        !LocalMasterFoodTableAssignmentRpcKeysV1.accepts(access.request.command) ||
-                        profile == LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE &&
-                        !LocalMasterInvoiceCaptureRpcKeysV1.accepts(access.request.command) ||
-                        profile == LocalMasterRpcWorkflowProfile.INVOICE_MATCHING &&
-                        !LocalMasterInvoiceMatchingRpcKeysV1.accepts(access.request.command)) return LocalMasterRpcAccessResult.DENIED
-                    val handler = handlers[access.request.command] ?: return LocalMasterRpcAccessResult.DENIED
-                    if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
-                        handler !is LocalMasterRpcRetainedOriginalAccessProvider &&
-                        handler !is LocalMasterRpcRetainedResultSourceAccessProvider &&
-                        handler !is LocalMasterRpcRetainedResultAccessProvider) return LocalMasterRpcAccessResult.DENIED
-                    handler.normalize(access.request.payload).also {
-                        if (!handler.supportsRpcWorkflow(localMasterRpcHandlerProfile(profile, access.request.command, it, handler), it))
-                            return LocalMasterRpcAccessResult.DENIED
-                        if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
-                            handler.physicalRecordingAction(it) != null) return LocalMasterRpcAccessResult.DENIED
-                    }
-                }
-                is LocalMasterRpcBusinessAccess.Lookup -> null
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: IllegalArgumentException) {
-            return LocalMasterRpcAccessResult.DENIED
-        } catch (_: CharacterCodingException) {
-            return LocalMasterRpcAccessResult.DENIED
-        }
-        return try {
-            val requestContext = currentCoroutineContext()
-            var readVerification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
-            val result = database.runtimeConcurrentReaderConnection { connection ->
-                requireDurableWriter(connection)
-                connection.withTransaction(readTransactionType()) {
-                    database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
-                    val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
-                        val verified = authenticateOriginalRead(connection, authentication, requestContext,
-                            captureInitialCommandCut = database.runtimeHistoryOwner != null)
-                            ?: rollback(LocalMasterRpcAccessResult.DENIED)
-                        readVerification = verified
-                        verified.principal
-                    }
-                    val view = transactionView(connection, principal)
-                    try {
-                        rpcAudience?.let { view.bindLocalDisplayRpcAudience(it) }
-                        val allowed = run checkAccess@ {
-                            var initialRead = readVerification
-                            val provider = CurrentAuthorizationProvider { actor ->
-                                val borrowed = initialRead
-                                initialRead = null
-                                val source = authorizationSource
-                                if (borrowed != null && source is RoomCurrentLocalAuthorizationSource &&
-                                    database.runtimeHistoryOwner != null) {
-                                    view.currentLocalAuthorization(source, actor, borrowed)
-                                } else {
-                                    source.current(actor, view)
-                                }
-                            }
-                            val policy = AuthorizationPolicy(provider)
-                            if (policy.currentIdentityDenial(principal) != null) return@checkAccess refusedAccess()
-                            val branch = dao.branch(scope.storageKey()) ?: return@checkAccess refusedAccess()
-                            val recovery = recoveryState(branch)
-                            val observed = observe(branch, recovery)
-                            if (!branch.writable || observed.authority != authority ||
-                                runtimeVerifier.writer(observed) != RuntimeVerification.VERIFIED) return@checkAccess refusedAccess()
-                            view.bindBusinessPointCheckpoint()
-                            val ordinaryLanBusiness = !retailCashierPreview &&
-                                profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
-                                rpcAudience == null &&
-                                recovery.holds.isEmpty() &&
-                                principal.authenticationPurpose == AuthenticationPurpose.INTERACTIVE
-                            val requirements: List<AuthorizationRequirement> = when (access) {
-                                is LocalMasterRpcBusinessAccess.Read -> {
-                                    view.bindStockPreparationCheckpoint()
-                                    val request = access.request
-                                    val handler = readHandlers[request.query] ?: return@checkAccess refusedAccess()
-                                    val normalized = checkNotNull(selectedNormalized)
-                                    if (ordinaryLanBusiness &&
-                                        (request.query == RETAIL_CHECKOUT_STOCK_READ || request.query in STOCK_QUANTITY_CHECKOUT_READS)) {
-                                        view.bindCheckoutRead(CheckoutReadScope.STOCK_RESERVATION)
-                                    }
-                                    if (ordinaryLanBusiness && request.query in ORDINARY_RECORDED_PAYMENT_READS) {
-                                        view.bindCashierRecordedPaymentRead()
-                                    }
-                                    if (ordinaryLanBusiness && request.query == RETAIL_ACCEPTED_RETURN_READ &&
-                                        handler.supportsRecordedAcceptedReturnRead(normalized)) {
-                                        view.bindAcceptedReturnPaymentRead(principal.actorId)
-                                    }
-                                    val digest = queryDigest(scope, principal.actorId, request.query, normalized)
-                                    val ready = when (val prepared = view.withLiteralRevalidationBatch {
-                                        prepareAuthorizedRead(principal, request, handler, normalized, digest, view, policy)
-                                    }) {
-                                        is AuthorizedReadPreparation.Ready -> prepared
-                                        AuthorizedReadPreparation.Denied -> return@checkAccess refusedAccess()
-                                        AuthorizedReadPreparation.CapacityExceeded -> error("Single-query requirement budget unavailable")
-                                    }
-                                    val now = clock.now()
-                                    requireEvidenceV1Time(now)
-                                    view.armLocalDisplaySupport()
-                                    // Some dedicated owner selectors deliberately refuse ANY_OWNER
-                                    // grants in project(). Requirements alone cannot authorize an
-                                    // already encoded response after its current source has changed.
-                                    ready.prepared.project(ready.grants, now)
-                                    return@checkAccess true
-                                }
-                                is LocalMasterRpcBusinessAccess.Execute -> {
-                                    val request = access.request
-                                    if (request.actionApprovalId != null) return@checkAccess refusedAccess()
-                                    val handler = handlers[request.command] ?: return@checkAccess refusedAccess()
-                                    val normalized = checkNotNull(selectedNormalized)
-                                    val digest = semanticDigest(scope, principal.actorId, request.command, normalized)
-                                    if (requireRecovery && recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope,
-                                            principal.actorId, request.operationId) !is ResultRecoveryDecision.Allowed) return@checkAccess refusedAccess()
-                                    val retained = if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS ||
-                                        profile == LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS && requireRecovery ||
-                                        profile == LocalMasterRpcWorkflowProfile.KITCHEN ||
-                                        profile == LocalMasterRpcWorkflowProfile.RETAIL_ORDERS ||
-                                        profile == LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS ||
-                                        profile == LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS ||
-                                        profile == LocalMasterRpcWorkflowProfile.FOOD_CHECKS ||
-                                        profile == LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL ||
-                                        profile == LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS ||
-                                        profile == LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE ||
-                                        profile == LocalMasterRpcWorkflowProfile.INVOICE_MATCHING) view.settledOriginalForKernel(request.operationId) else null
-                                    if (retained != null) {
-                                        view.bindStockPreparationCheckpoint()
-                                        // A retained original uses its current typed disclosure rights;
-                                        // the original mutation is never prepared again for disclosure.
-                                        if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
-                                            if (!requireRecovery && recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope,
-                                                principal.actorId, request.operationId) !is ResultRecoveryDecision.Allowed) return@checkAccess refusedAccess()
-                                            if (ordinaryLanBusiness) view.bindCashierRecordedPaymentRead()
-                                            view.withLiteralRevalidationBatch {
-                                                lanBusinessRpcExecuteResultRequirements(retained, request.operationId,
-                                                    principal.actorId, digest, view, request.command, normalized)
-                                            } ?: return@checkAccess refusedAccess()
-                                        } else if (profile == LocalMasterRpcWorkflowProfile.KITCHEN) {
-                                            if (recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope,
-                                                principal.actorId, request.operationId) !is ResultRecoveryDecision.Allowed) return@checkAccess refusedAccess()
-                                            kitchenRpcRetainedResultRequirements(retained, request.operationId,
-                                                principal.actorId, digest, normalized) ?: return@checkAccess refusedAccess()
-                                        } else if (profile == LocalMasterRpcWorkflowProfile.RETAIL_ORDERS) {
-                                            if (!requireRecovery && recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope,
-                                                principal.actorId, request.operationId) !is ResultRecoveryDecision.Allowed) return@checkAccess refusedAccess()
-                                            retailOrderRpcRetainedResultRequirements(retained, request.operationId,
-                                                principal.actorId, digest, request.command, normalized) ?: return@checkAccess refusedAccess()
-                                        } else if (profile == LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS) {
-                                            paymentCorrectionRpcRetainedResultRequirements(retained, request.operationId,
-                                                principal.actorId, digest, request.command, normalized) ?: return@checkAccess refusedAccess()
-                                        } else if (profile == LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS) {
-                                            if (!requireRecovery && recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope,
-                                                principal.actorId, request.operationId) !is ResultRecoveryDecision.Allowed) return@checkAccess refusedAccess()
-                                            customerReceiptRpcRetainedResultRequirements(retained, request.operationId,
-                                                principal.actorId, digest, view, request.command, normalized) ?: return@checkAccess refusedAccess()
-                                        } else if (profile == LocalMasterRpcWorkflowProfile.FOOD_CHECKS) {
-                                            if (!requireRecovery && recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope,
-                                                principal.actorId, request.operationId) !is ResultRecoveryDecision.Allowed) return@checkAccess refusedAccess()
-                                            foodCheckRpcRetainedResultRequirements(retained, request.operationId,
-                                                principal.actorId, digest, view, normalized) ?: return@checkAccess refusedAccess()
-                                        } else if (profile == LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL) {
-                                            if (!requireRecovery && recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope,
-                                                principal.actorId, request.operationId) !is ResultRecoveryDecision.Allowed) return@checkAccess refusedAccess()
-                                            foodCashFinancialRpcRetainedResultRequirements(retained, request.operationId,
-                                                principal.actorId, digest, view, request.command, normalized) ?: return@checkAccess refusedAccess()
-                                        } else if (profile == LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS) {
-                                            if (!requireRecovery && recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope,
-                                                principal.actorId, request.operationId) !is ResultRecoveryDecision.Allowed) return@checkAccess refusedAccess()
-                                            foodTableAssignmentRpcRetainedResultRequirements(retained, request.operationId,
-                                                principal.actorId, digest, view, request.command, normalized) ?: return@checkAccess refusedAccess()
-                                        } else if (profile == LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE) {
-                                            if (!requireRecovery && recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope,
-                                                principal.actorId, request.operationId) !is ResultRecoveryDecision.Allowed) return@checkAccess refusedAccess()
-                                            invoiceCaptureRpcRetainedResultRequirements(retained, request.operationId,
-                                                principal.actorId, digest, request.command, normalized) ?: return@checkAccess refusedAccess()
-                                        } else if (profile == LocalMasterRpcWorkflowProfile.INVOICE_MATCHING) {
-                                            if (!requireRecovery && recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope,
-                                                principal.actorId, request.operationId) !is ResultRecoveryDecision.Allowed) return@checkAccess refusedAccess()
-                                            invoiceMatchingRpcRetainedResultRequirements(retained, request.operationId,
-                                                principal.actorId, digest, view, request.command, normalized) ?: return@checkAccess refusedAccess()
-                                        } else stockRpcRetainedResultRequirements(retained, request.operationId,
-                                            principal.actorId, digest, normalized) ?: return@checkAccess refusedAccess()
-                                    } else {
-                                        if (handler is MasterStreamingCommandHandler &&
-                                            (request.command == StockStreamingCommandsV2.STOCK ||
-                                                request.command == StockStreamingCommandsV2.COLLECTION)) {
-                                            view.bindStockPlanCheckpoint()
-                                        } else {
-                                            view.bindStockPreparationCheckpoint()
-                                        }
-                                        val commandContext = CommandContext(scope, principal.actorId, request.operationId, request.command, digest)
-                                        view.bindStockCommand(commandContext)
-                                        val physicalAction = handler.physicalRecordingAction(normalized)
-                                        if (request.command == NativeOriginalDomain.RETAIL_PAYMENT_V3.command) {
-                                            if (physicalAction == null) {
-                                                view.bindCheckoutRead(CheckoutReadScope.PAYMENT_COLLECTION)
-                                            } else if (physicalAction.isStart() &&
-                                                physicalAction.startKind() == PhysicalRecordingStartKind.PAYMENT) {
-                                                view.bindCheckoutRead(CheckoutReadScope.STOCK_RESERVATION)
-                                            }
-                                        }
-                                        val prepared = view.withLiteralRevalidationBatch {
-                                            handler.prepare(normalized, view, commandContext)
-                                        }
-                                        (listOf(prepared.requirement) + prepared.additionalRequirements).also { allReqs ->
-                                            allReqs.forEach { req ->
-                                                check(req.scope == scope)
-                                                val bound = checkNotNull(req.binding)
-                                                check(bound.operationId == request.operationId && bound.payloadDigest == digest)
-                                            }
-                                        }
-                                    }
-                                }
-                                is LocalMasterRpcBusinessAccess.Lookup -> {
-                                    view.bindStockPreparationCheckpoint()
-                                    val identity = access.identity
-                                    if (identity.branchId != scope.branchId || identity.originalActorId != principal.actorId ||
-                                        identity.semanticDigestVersion != 1) return@checkAccess refusedAccess()
-                                    if (recoveryPolicy(provider).authorizeWithCurrentGrant(principal, scope, identity.originalActorId,
-                                            identity.operationId) !is ResultRecoveryDecision.Allowed) return@checkAccess refusedAccess()
-                                    if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
-                                        val original = view.settledOriginalForKernel(identity.operationId)
-                                            ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
-                                        if (ordinaryLanBusiness) view.bindCashierRecordedPaymentRead()
-                                        val requirements = view.withLiteralRevalidationBatch {
-                                            lanBusinessRpcRetainedResultRequirements(original, identity.operationId,
-                                                identity.originalActorId, PayloadDigest(identity.semanticSha256), view)
-                                        } ?: return@checkAccess refusedAccess()
-                                        return@checkAccess requirements.all { policy.authorize(principal, it) is AuthorizationDecision.Allowed }.also { if (!it) refusedAccess() }
-                                    }
-                                    if (profile == LocalMasterRpcWorkflowProfile.KITCHEN) {
-                                        val original = view.settledOriginalForKernel(identity.operationId)
-                                            ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
-                                        val requirements = kitchenRpcRetainedResultRequirements(original, identity.operationId,
-                                            identity.originalActorId, PayloadDigest(identity.semanticSha256)) ?: return@checkAccess refusedAccess()
-                                        return@checkAccess requirements.all { policy.authorize(principal, it) is AuthorizationDecision.Allowed }.also { if (!it) refusedAccess() }
-                                    }
-                                    if (profile == LocalMasterRpcWorkflowProfile.RETAIL_ORDERS) {
-                                        // Both original storage profiles use the same authentic reader. A
-                                        // progressed order/catalog cannot become a fresh edit prerequisite.
-                                        val original = view.settledOriginalForKernel(identity.operationId)
-                                            ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
-                                        val requirements = retailOrderRpcRetainedResultRequirements(original, identity.operationId,
-                                            identity.originalActorId, PayloadDigest(identity.semanticSha256)) ?: return@checkAccess refusedAccess()
-                                        return@checkAccess requirements.all { policy.authorize(principal, it) is AuthorizationDecision.Allowed }.also { if (!it) refusedAccess() }
-                                    }
-                                    if (profile == LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS) {
-                                        // Disclosure uses the exact authenticated retained legacy original.
-                                        // Later sale/tender/close state cannot reprepare the correction.
-                                        val original = view.settledOriginalForKernel(identity.operationId)
-                                            ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
-                                        val requirements = paymentCorrectionRpcRetainedResultRequirements(original,
-                                            identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256))
-                                            ?: return@checkAccess refusedAccess()
-                                        return@checkAccess requirements.all { policy.authorize(principal, it) is AuthorizationDecision.Allowed }.also { if (!it) refusedAccess() }
-                                    }
-                                    if (profile == LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS) {
-                                        // Original recovery remains separate from the explicit RETURN_LOOKUP
-                                        // read route. Current Record rights rejoin the genuine original collector.
-                                        val original = view.settledOriginalForKernel(identity.operationId)
-                                            ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
-                                        val requirements = customerReceiptRpcRetainedResultRequirements(original,
-                                            identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256), view)
-                                            ?: return@checkAccess refusedAccess()
-                                        return@checkAccess requirements.all { policy.authorize(principal, it) is AuthorizationDecision.Allowed }.also { if (!it) refusedAccess() }
-                                    }
-                                    if (profile == LocalMasterRpcWorkflowProfile.FOOD_CHECKS) {
-                                        // Both committed streamed and explicitly qualified scalar refusals
-                                        // use their exact original source, never a fresh Draft/Add preparation.
-                                        val original = view.settledOriginalForKernel(identity.operationId)
-                                            ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
-                                        val requirements = foodCheckRpcRetainedResultRequirements(original,
-                                            identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256), view)
-                                            ?: return@checkAccess refusedAccess()
-                                        return@checkAccess requirements.all { policy.authorize(principal, it) is AuthorizationDecision.Allowed }.also { if (!it) refusedAccess() }
-                                    }
-                                    if (profile == LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL) {
-                                        // Financial recovery uses immutable original business/native sources;
-                                        // it neither prepares another mutation nor recreates a physical Start.
-                                        val original = view.settledOriginalForKernel(identity.operationId)
-                                            ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
-                                        val requirements = foodCashFinancialRpcRetainedResultRequirements(original,
-                                            identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256), view)
-                                            ?: return@checkAccess refusedAccess()
-                                        return@checkAccess requirements.all { policy.authorize(principal, it) is AuthorizationDecision.Allowed }.also { if (!it) refusedAccess() }
-                                    }
-                                    if (profile == LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS) {
-                                        // The exact immutable association original supplies disclosure sources;
-                                        // later directory/check state cannot reprepare the assignment.
-                                        val original = view.settledOriginalForKernel(identity.operationId)
-                                            ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
-                                        val requirements = foodTableAssignmentRpcRetainedResultRequirements(original,
-                                            identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256), view)
-                                            ?: return@checkAccess refusedAccess()
-                                        return@checkAccess requirements.all { policy.authorize(principal, it) is AuthorizationDecision.Allowed }.also { if (!it) refusedAccess() }
-                                    }
-                                    if (profile == LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE) {
-                                        // A completed claim retains its exact canonical original. Today's
-                                        // PO/catalog state cannot become a new capture prerequisite.
-                                        val original = view.settledOriginalForKernel(identity.operationId)
-                                            ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
-                                        val requirements = invoiceCaptureRpcRetainedResultRequirements(original,
-                                            identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256))
-                                            ?: return@checkAccess refusedAccess()
-                                        return@checkAccess requirements.all { policy.authorize(principal, it) is AuthorizationDecision.Allowed }.also { if (!it) refusedAccess() }
-                                    }
-                                    if (profile == LocalMasterRpcWorkflowProfile.INVOICE_MATCHING) {
-                                        // Disclosure uses the immutable captured claim for its full monetary
-                                        // boundary, never today's selected quantity or a fresh match proposal.
-                                        val original = view.settledOriginalForKernel(identity.operationId)
-                                            ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
-                                        val requirements = invoiceMatchingRpcRetainedResultRequirements(original,
-                                            identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256), view)
-                                            ?: return@checkAccess refusedAccess()
-                                        return@checkAccess requirements.all { policy.authorize(principal, it) is AuthorizationDecision.Allowed }.also { if (!it) refusedAccess() }
-                                    }
-                                    if (profile == LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS) {
-                                        // The stock command has a streamed original. The legacy-only reader
-                                        // cannot establish its presence or authoritative absence.
-                                        val original = view.settledOriginalForKernel(identity.operationId)
-                                            ?: return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
-                                        val resultRequirements = stockRpcRetainedResultRequirements(original,
-                                            identity.operationId, identity.originalActorId, PayloadDigest(identity.semanticSha256))
-                                            ?: return@checkAccess refusedAccess()
-                                        return@checkAccess resultRequirements.all {
-                                            policy.authorize(principal, it) is AuthorizationDecision.Allowed
-                                        }
-                                    }
-                                    val original = view.settledOriginalForKernel(identity.operationId)
-                                    val retained = when (original) {
-                                        null -> null
-                                        is RetainedOriginalV2.Legacy -> original.evidence
-                                        is RetainedOriginalV2.Streamed -> return@checkAccess refusedAccess()
-                                    }
-                                    if (retained == null) {
-                                        // Genuine owned absence carries no body/profile authority. The actual
-                                        // execution lane still classifies and authorizes its complete body.
-                                        // Report audit absence also needs current EXPORT, bound only to the
-                                        // real branch and original operation/digest, not an invented export.
-                                        if (profile == LocalMasterRpcWorkflowProfile.REPORTS) {
-                                            val requirement = AuthorizationRequirement(
-                                                Permission(SecurityAction.BRANCH_REPORT, PermissionVerb.EXPORT), scope,
-                                                ActionBinding(scope.branchId, Revision(0), PayloadDigest(identity.semanticSha256),
-                                                    identity.operationId, "report.export.audit"))
-                                            if (policy.authorize(principal, requirement) !is AuthorizationDecision.Allowed)
-                                                return@checkAccess refusedAccess()
-                                        }
-                                        return@checkAccess runtimeVerifier.absentOperation(observed, identity) == RuntimeVerification.VERIFIED
-                                    }
-                                    if (retained.nativeOriginalProvenance != null || retained.scope != scope ||
-                                        retained.originalActorId != identity.originalActorId ||
-                                        retained.semanticDigest.value != identity.semanticSha256) return@checkAccess refusedAccess()
-                                    if (profile == LocalMasterRpcWorkflowProfile.REPORTS &&
-                                        !LocalMasterReportRpcKeysV1.accepts(retained.command)) return@checkAccess refusedAccess()
-                                    val handler = handlers[retained.command] ?: return@checkAccess refusedAccess()
-                                    val normalized = handler.normalize(retained.normalized)
-                                    if (normalized != retained.normalized || !handler.supportsRpcWorkflow(profile, normalized) ||
-                                        semanticDigest(scope, retained.originalActorId, retained.command, normalized) != retained.semanticDigest)
-                                        return@checkAccess refusedAccess()
-                                    if (profile == LocalMasterRpcWorkflowProfile.REPORTS) {
-                                        // Auth-only preparation resolves the actual current export audit
-                                        // resource with the original command identity. Never evaluate a
-                                        // candidate, reinvoke Begin/Finish or refresh the stored source cut.
-                                        val prepared = handler.prepare(normalized, view,
-                                            CommandContext(scope, retained.originalActorId, identity.operationId,
-                                                retained.command, retained.semanticDigest))
-                                        (listOf(prepared.requirement) + prepared.additionalRequirements).also { allReqs ->
-                                            allReqs.forEach { req ->
-                                                check(req.scope == scope)
-                                                val bound = checkNotNull(req.binding)
-                                                check(bound.operationId == identity.operationId && bound.payloadDigest == retained.semanticDigest)
-                                            }
-                                        }
-                                    } else {
-                                        // Directory recovery remains a distinct current recovery grant,
-                                        // even after configuration administration was removed.
-                                        emptyList()
-                                    }
-                                }
-                            }
-                            requirements.all { policy.authorize(principal, it) is AuthorizationDecision.Allowed }.also { if (!it) refusedAccess() }
-                        }
-                        view.finishPreparationCheckpoints()
-                        view.prepareNormalReturn()
-                        view.finishNow()
-                        if (allowed) LocalMasterRpcAccessResult.ALLOWED else LocalMasterRpcAccessResult.DENIED
-                    } catch (_: MasterLocalDisplayDeliveryUnavailable) {
-                        rollback(LocalMasterRpcAccessResult.DENIED)
-                    } catch (_: RoomCurrentLocalAuthorizationDenied) {
-                        rollback(LocalMasterRpcAccessResult.DENIED)
-                    } catch (_: MasterReadAuthorizationDenied) {
-                        rollback(LocalMasterRpcAccessResult.DENIED)
-                    } catch (_: MasterReadInvalidSelection) {
-                        rollback(LocalMasterRpcAccessResult.DENIED)
-                    } finally { view.close() }
-                }
-            }
-            currentCoroutineContext().ensureActive()
-            if (readVerification?.currentAfterRelease() == false || authentication?.resource?.current() == false ||
-                result == LocalMasterRpcAccessResult.ALLOWED && rpcAudience != null && !rpcDisplayCurrent(rpcAudience))
-                LocalMasterRpcAccessResult.DENIED else result
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: RoomCurrentLocalAuthorizationDenied) {
-            LocalMasterRpcAccessResult.DENIED
-        } catch (failure: Exception) {
-            reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_AUTHORIZATION, failure)
-            physicalService.deny()
-            LocalMasterRpcAccessResult.UNAVAILABLE
-        }
-    }
-
-    /** Exact original identity plus an explicit typed disclosure provider; never fresh preparation. */
-    /** A changed body on an owned immutable ordinary original can return only the kernel's
-     * identity conflict. Authorize through that original's complete current typed disclosure
-     * proof, never the changed body's proposed effects. The immutable request still reaches
-     * the kernel, which checks the original identity before preparing any mutation.
-     * Foreign actors/keys, native imports and physical actions cannot use this branch. */
-    private suspend fun lanBusinessRpcExecuteResultRequirements(original: RetainedOriginalV2, operationId: OperationId,
-        actorId: DomainId, requestedDigest: PayloadDigest, view: CommandReadView, key: CommandKey,
-        requested: StoredBytes): List<AuthorizationRequirement>? {
-        lanBusinessRpcRetainedResultRequirements(original, operationId, actorId, requestedDigest, view, key, requested)
-            ?.let { return it }
-        val storedKey: CommandKey
-        val storedBody: StoredBytes
-        val storedDigest: PayloadDigest
-        when (original) {
-            is RetainedOriginalV2.Legacy -> with(original.evidence) {
-                if (nativeOriginalProvenance != null || originalActorId != actorId) return null
-                storedKey = command; storedBody = normalized; storedDigest = semanticDigest
-            }
-            is RetainedOriginalV2.Streamed -> with(original.evidence) {
-                if (identity.producer.originalActorId != actorId) return null
-                storedKey = identity.producer.command; storedBody = normalized; storedDigest = identity.producer.semanticDigest
-            }
-        }
-        if (storedKey != key || storedBody == requested || handlers[storedKey]?.physicalRecordingAction(storedBody) != null)
-            return null
-        return lanBusinessRpcRetainedResultRequirements(original, operationId, actorId, storedDigest, view, storedKey, storedBody)
-    }
-
-    private suspend fun lanBusinessRpcRetainedResultRequirements(original: RetainedOriginalV2, operationId: OperationId,
-        originalActorId: DomainId, digest: PayloadDigest, view: CommandReadView, expectedKey: CommandKey? = null,
-        expectedNormalized: StoredBytes? = null): List<AuthorizationRequirement>? {
-        fun unavailableRequirements(): List<AuthorizationRequirement>? {
-            reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_AUTHORIZATION, IllegalStateException())
-            return null
-        }
-        if (view.scope != scope) return unavailableRequirements()
-        val key: CommandKey
-        val body: StoredBytes
-        val streamed = original is RetainedOriginalV2.Streamed
-        when (original) {
-            is RetainedOriginalV2.Legacy -> with(original.evidence) {
-                if (nativeOriginalProvenance != null || scope != this@AtomicMasterStore.scope ||
-                    this.operationId != operationId || this.originalActorId != originalActorId || semanticDigest != digest) return unavailableRequirements()
-                key = command; body = normalized
-            }
-            is RetainedOriginalV2.Streamed -> with(original.evidence) {
-                val producer = identity.producer
-                if (identity.scope != scope || producer.operationId != operationId ||
-                    producer.originalActorId != originalActorId || producer.semanticDigest != digest) return unavailableRequirements()
-                key = producer.command; body = normalized
-            }
-        }
-        if (!LocalMasterLanBusinessRpcKeysV1.accepts(key) || expectedKey != null && key != expectedKey) return unavailableRequirements()
-        val handler = handlers[key] ?: return unavailableRequirements()
-        val streamingKey = key in StockStreamingCommandsV2.all
-        if ((handler is MasterStreamingCommandHandler) != streamingKey || streamed && !streamingKey) return unavailableRequirements()
-        if (!streamed && streamingKey) {
-            // A streamed proposal's actual scalar rejection is recorded in the legacy
-            // terminal format after its spool is discarded. It needs an explicit source
-            // proof; an ordinary request-only access provider cannot admit this exception.
-            val rejected = (original as? RetainedOriginalV2.Legacy)?.evidence ?: return unavailableRequirements()
-            if (rejected.committed || rejected.aggregateWrites.isNotEmpty() || rejected.claimChanges.isNotEmpty() ||
-                rejected.jobs.isNotEmpty() || handler !is LocalMasterRpcRetainedOriginalAccessProvider &&
-                handler !is LocalMasterRpcRetainedResultSourceAccessProvider) return unavailableRequirements()
-        }
-        val normalized = handler.normalize(body)
-        val handlerProfile = localMasterRpcHandlerProfile(LocalMasterRpcWorkflowProfile.LAN_BUSINESS, key, normalized, handler)
-        val physicalRecovery = (handler as? LocalMasterRpcPhysicalRetainedResultAccessProvider)
-            ?.supportsRpcPhysicalRetainedResult(handlerProfile, normalized) == true
-        if (normalized != body || expectedNormalized != null && normalized != expectedNormalized ||
-            (!physicalRecovery && !handler.supportsRpcWorkflow(handlerProfile, normalized)) ||
-            handler.physicalRecordingAction(normalized) != null && !physicalRecovery ||
-            semanticDigest(scope, originalActorId, key, normalized) != digest) return unavailableRequirements()
-        val context = CommandContext(scope, originalActorId, operationId, key, digest)
-        val requirements = when (handler) {
-            is LocalMasterRpcRetainedOriginalAccessProvider -> handler.rpcRetainedOriginalRequirements(
-                handlerProfile, normalized, original, view, context)?.toList() ?: return unavailableRequirements()
-            is LocalMasterRpcRetainedResultSourceAccessProvider -> handler.rpcRetainedResultRequirements(
-                handlerProfile, normalized, view, context)?.toList() ?: return unavailableRequirements()
-            is LocalMasterRpcRetainedResultAccessProvider -> handler.rpcRetainedResultRequirements(
-                handlerProfile, normalized, context).toList()
-            else -> return unavailableRequirements()
-        }
-        check(requirements.size in 1..256)
-        requirements.forEach { requirement ->
-            check(requirement.scope == scope)
-            val binding = checkNotNull(requirement.binding)
-            check(binding.operationId == operationId && binding.payloadDigest == digest)
-        }
-        return requirements
-    }
-
-    /** An original matching result needs current financial authority over its whole immutable claim.
-     * Reading its already captured source does not prepare/evaluate or repeat the matching action. */
-    private suspend fun invoiceMatchingRpcRetainedResultRequirements(original: RetainedOriginalV2, operationId: OperationId,
-        originalActorId: DomainId, digest: PayloadDigest, view: CommandReadView, expectedKey: CommandKey? = null,
-        expectedNormalized: StoredBytes? = null): List<AuthorizationRequirement>? {
-        val retained = (original as? RetainedOriginalV2.Legacy)?.evidence ?: return null
-        if (retained.nativeOriginalProvenance != null || retained.scope != scope ||
-            retained.operationId != operationId || retained.originalActorId != originalActorId ||
-            retained.semanticDigest != digest || !LocalMasterInvoiceMatchingRpcKeysV1.accepts(retained.command) ||
-            expectedKey != null && retained.command != expectedKey) return null
-        val handler = handlers[retained.command] ?: return null
-        if (handler is MasterStreamingCommandHandler || retained.command in StockStreamingCommandsV2.all) return null
-        val normalized = handler.normalize(retained.normalized)
-        if (normalized != retained.normalized || expectedNormalized != null && normalized != expectedNormalized ||
-            !handler.supportsRpcWorkflow(LocalMasterRpcWorkflowProfile.INVOICE_MATCHING, normalized) ||
-            semanticDigest(scope, originalActorId, retained.command, normalized) != digest) return null
-        val provider = handler as? LocalMasterRpcRetainedResultSourceAccessProvider ?: return null
-        val requirements = provider.rpcRetainedResultRequirements(LocalMasterRpcWorkflowProfile.INVOICE_MATCHING, normalized,
-            view, CommandContext(scope, originalActorId, operationId, retained.command, digest))?.toList() ?: return null
-        check(requirements.size == 1)
-        val requirement = requirements.single()
-        val money = requirement.limitUse as? LimitUse.Monetary ?: return null
-        check(requirement.scope == scope && requirement.owner == OwnerConstraint.Unrestricted &&
-            requirement.permission == Permission(SecurityAction.PURCHASING_INVOICE_MATCH_RECOGNIZE, PermissionVerb.PERFORM) &&
-            money.amount.currency == com.ukkera.pos.types.Currency.EGP && money.amount.minor >= 0)
-        val binding = checkNotNull(requirement.binding)
-        check(binding.operationId == operationId && binding.payloadDigest == digest && binding.revision.value >= 1)
-        return requirements
-    }
-
-    /** Exact capture V2 original only; disclosure never prepares or evaluates the mutation. */
-    private fun invoiceCaptureRpcRetainedResultRequirements(original: RetainedOriginalV2, operationId: OperationId,
-        originalActorId: DomainId, digest: PayloadDigest, expectedKey: CommandKey? = null,
-        expectedNormalized: StoredBytes? = null): List<AuthorizationRequirement>? {
-        val retained = (original as? RetainedOriginalV2.Legacy)?.evidence ?: return null
-        if (retained.nativeOriginalProvenance != null || retained.scope != scope ||
-            retained.operationId != operationId || retained.originalActorId != originalActorId ||
-            retained.semanticDigest != digest || !LocalMasterInvoiceCaptureRpcKeysV1.accepts(retained.command) ||
-            expectedKey != null && retained.command != expectedKey) return null
-        val handler = handlers[retained.command] ?: return null
-        if (handler is MasterStreamingCommandHandler || retained.command in StockStreamingCommandsV2.all) return null
-        val normalized = handler.normalize(retained.normalized)
-        if (normalized != retained.normalized || expectedNormalized != null && normalized != expectedNormalized ||
-            !handler.supportsRpcWorkflow(LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE, normalized) ||
-            semanticDigest(scope, originalActorId, retained.command, normalized) != digest) return null
-        val provider = handler as? LocalMasterRpcRetainedResultAccessProvider ?: return null
-        return provider.rpcRetainedResultRequirements(LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE, normalized,
-            CommandContext(scope, originalActorId, operationId, retained.command, digest)).toList().also { requirements ->
-            check(requirements.size == 1)
-            val requirement = requirements.single()
-            check(requirement.scope == scope &&
-                requirement.permission == Permission(SecurityAction.PURCHASING_INVOICE_CAPTURE, PermissionVerb.PERFORM) &&
-                requirement.owner == OwnerConstraint.Unrestricted && requirement.limitUse == LimitUse.NotApplicable)
-            val binding = checkNotNull(requirement.binding)
-            check(binding.operationId == operationId && binding.payloadDigest == digest && binding.revision == Revision(0))
-        }
-    }
-
-    /** Exact already-retained streamed identity and typed disclosure only; never a proposal. */
-    private fun stockRpcRetainedResultRequirements(
-        original: RetainedOriginalV2,
-        operationId: OperationId,
-        originalActorId: DomainId,
-        digest: PayloadDigest,
-        expectedNormalized: StoredBytes? = null,
-    ): List<AuthorizationRequirement>? {
-        val retained = (original as? RetainedOriginalV2.Streamed)?.evidence ?: return null
-        val identity = retained.identity
-        val producer = identity.producer
-        if (identity.scope != scope || producer.operationId != operationId ||
-            producer.originalActorId != originalActorId || producer.semanticDigest != digest ||
-            !LocalMasterStockTransferRpcKeysV1.accepts(producer.command)) return null
-        val handler = handlers[producer.command] ?: return null
-        val normalized = handler.normalize(retained.normalized)
-        if (normalized != retained.normalized || expectedNormalized != null && normalized != expectedNormalized ||
-            !handler.supportsRpcWorkflow(LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS, normalized) ||
-            semanticDigest(scope, originalActorId, producer.command, normalized) != digest) return null
-        val resultAccess = handler as? LocalMasterRpcRetainedResultAccessProvider ?: return null
-        val context = CommandContext(scope, originalActorId, operationId, producer.command, digest)
-        return resultAccess.rpcRetainedResultRequirements(LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS,
-            normalized, context).toList().also { requirements ->
-            check(requirements.size in 1..256)
-            requirements.forEach { requirement ->
-                check(requirement.scope == scope &&
-                    requirement.permission == Permission(SecurityAction.INVENTORY_QUANTITY_READ, PermissionVerb.PERFORM))
-                val bound = checkNotNull(requirement.binding)
-                check(bound.operationId == operationId && bound.payloadDigest == digest)
-            }
-        }
-    }
-
-    /** Both unchanged legacy and streamed Station originals, never fresh transition preparation. */
-    private fun kitchenRpcRetainedResultRequirements(original: RetainedOriginalV2, operationId: OperationId,
-        originalActorId: DomainId, digest: PayloadDigest, expectedNormalized: StoredBytes? = null): List<AuthorizationRequirement>? {
-        val key: CommandKey
-        val body: StoredBytes
-        when (original) {
-            is RetainedOriginalV2.Legacy -> with(original.evidence) {
-                if (nativeOriginalProvenance != null || scope != this@AtomicMasterStore.scope ||
-                    this.operationId != operationId || this.originalActorId != originalActorId || semanticDigest != digest) return null
-                key = command; body = normalized
-            }
-            is RetainedOriginalV2.Streamed -> with(original.evidence) {
-                val producer = identity.producer
-                if (identity.scope != scope || producer.operationId != operationId ||
-                    producer.originalActorId != originalActorId || producer.semanticDigest != digest) return null
-                key = producer.command; body = normalized
-            }
-        }
-        if (!LocalMasterKitchenRpcKeysV1.accepts(key)) return null
-        val handler = handlers[key] ?: return null
-        val normalized = handler.normalize(body)
-        if (normalized != body || expectedNormalized != null && normalized != expectedNormalized ||
-            !handler.supportsRpcWorkflow(LocalMasterRpcWorkflowProfile.KITCHEN, normalized) ||
-            semanticDigest(scope, originalActorId, key, normalized) != digest) return null
-        val provider = handler as? LocalMasterRpcRetainedResultAccessProvider ?: return null
-        return provider.rpcRetainedResultRequirements(LocalMasterRpcWorkflowProfile.KITCHEN, normalized,
-            CommandContext(scope, originalActorId, operationId, key, digest)).toList().also { requirements ->
-            check(requirements.size in 1..256)
-            requirements.forEach { requirement ->
-                check(requirement.scope == scope &&
-                    requirement.permission == Permission(SecurityAction.KITCHEN_TASK, PermissionVerb.PERFORM))
-                val binding = checkNotNull(requirement.binding)
-                check(binding.operationId == operationId && binding.payloadDigest == digest)
-            }
-        }
-    }
-
-    /** Exact Create/Replace originals only; disclosure never calls preparation or quote sources. */
-    private fun retailOrderRpcRetainedResultRequirements(original: RetainedOriginalV2, operationId: OperationId,
-        originalActorId: DomainId, digest: PayloadDigest, expectedKey: CommandKey? = null,
-        expectedNormalized: StoredBytes? = null): List<AuthorizationRequirement>? {
-        val key: CommandKey
-        val body: StoredBytes
-        val streamed = original is RetainedOriginalV2.Streamed
-        when (original) {
-            is RetainedOriginalV2.Legacy -> with(original.evidence) {
-                if (nativeOriginalProvenance != null || scope != this@AtomicMasterStore.scope ||
-                    this.operationId != operationId || this.originalActorId != originalActorId || semanticDigest != digest) return null
-                key = command; body = normalized
-            }
-            is RetainedOriginalV2.Streamed -> with(original.evidence) {
-                val producer = identity.producer
-                if (identity.scope != scope || producer.operationId != operationId ||
-                    producer.originalActorId != originalActorId || producer.semanticDigest != digest) return null
-                key = producer.command; body = normalized
-            }
-        }
-        if (!LocalMasterRetailOrderRpcKeysV1.accepts(key) || expectedKey != null && key != expectedKey ||
-            streamed != (key in StockStreamingCommandsV2.all)) return null
-        val handler = handlers[key] ?: return null
-        if ((handler is MasterStreamingCommandHandler) != streamed) return null
-        val normalized = handler.normalize(body)
-        if (normalized != body || expectedNormalized != null && normalized != expectedNormalized ||
-            !handler.supportsRpcWorkflow(LocalMasterRpcWorkflowProfile.RETAIL_ORDERS, normalized) ||
-            semanticDigest(scope, originalActorId, key, normalized) != digest) return null
-        val provider = handler as? LocalMasterRpcRetainedResultAccessProvider ?: return null
-        return provider.rpcRetainedResultRequirements(LocalMasterRpcWorkflowProfile.RETAIL_ORDERS, normalized,
-            CommandContext(scope, originalActorId, operationId, key, digest)).toList().also { requirements ->
-            check(requirements.size == 1)
-            requirements.forEach { requirement ->
-                check(requirement.scope == scope &&
-                    requirement.permission == Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM) &&
-                    requirement.owner == OwnerConstraint.OwnerPrivate(originalActorId))
-                val binding = checkNotNull(requirement.binding)
-                check(binding.operationId == operationId && binding.payloadDigest == digest)
-            }
-        }
-    }
-
-    /** Canonical authenticated correction originals only; disclosure never prepares the mutation. */
-    private fun paymentCorrectionRpcRetainedResultRequirements(original: RetainedOriginalV2, operationId: OperationId,
-        originalActorId: DomainId, digest: PayloadDigest, expectedKey: CommandKey? = null,
-        expectedNormalized: StoredBytes? = null): List<AuthorizationRequirement>? {
-        val retained = (original as? RetainedOriginalV2.Legacy)?.evidence ?: return null
-        if (retained.nativeOriginalProvenance != null || retained.scope != scope ||
-            retained.operationId != operationId || retained.originalActorId != originalActorId ||
-            retained.semanticDigest != digest || !LocalMasterPaymentCorrectionRpcKeysV1.accepts(retained.command) ||
-            expectedKey != null && retained.command != expectedKey) return null
-        val handler = handlers[retained.command] ?: return null
-        if (handler is MasterStreamingCommandHandler || retained.command in StockStreamingCommandsV2.all) return null
-        val normalized = handler.normalize(retained.normalized)
-        if (normalized != retained.normalized || expectedNormalized != null && normalized != expectedNormalized ||
-            !handler.supportsRpcWorkflow(LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS, normalized) ||
-            semanticDigest(scope, originalActorId, retained.command, normalized) != digest) return null
-        val provider = handler as? LocalMasterRpcRetainedResultAccessProvider ?: return null
-        // The installed typed provider derives sale, original expected session revision and
-        // positive expected amount from these exact canonical original bytes, without sources.
-        return provider.rpcRetainedResultRequirements(LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS,
-            normalized, CommandContext(scope, originalActorId, operationId, retained.command, digest)).toList().also { requirements ->
-            check(requirements.size == 1)
-            val requirement = requirements.single()
-            check(requirement.scope == scope &&
-                requirement.permission == Permission(SecurityAction.PAYMENT_CLASSIFICATION_CORRECT, PermissionVerb.PERFORM) &&
-                requirement.owner == OwnerConstraint.Unrestricted)
-            val binding = checkNotNull(requirement.binding)
-            check(binding.operationId == operationId && binding.payloadDigest == digest &&
-                binding.reasonCode == "payment.classification.correct")
-            val amount = checkNotNull(requirement.limitUse as? LimitUse.Monetary).amount
-            check(amount.minor > 0)
-        }
-    }
-
-    /** Authenticated Record original and immutable collector source, never fresh observation preparation. */
-    private suspend fun customerReceiptRpcRetainedResultRequirements(original: RetainedOriginalV2, operationId: OperationId,
-        originalActorId: DomainId, digest: PayloadDigest, view: CommandReadView, expectedKey: CommandKey? = null,
-        expectedNormalized: StoredBytes? = null): List<AuthorizationRequirement>? {
-        val retained = (original as? RetainedOriginalV2.Legacy)?.evidence ?: return null
-        if (retained.nativeOriginalProvenance != null || retained.scope != scope || view.scope != scope ||
-            retained.operationId != operationId || retained.originalActorId != originalActorId ||
-            retained.semanticDigest != digest || !LocalMasterCustomerReceiptRpcKeysV1.accepts(retained.command) ||
-            expectedKey != null && retained.command != expectedKey) return null
-        val handler = handlers[retained.command] ?: return null
-        if (handler is MasterStreamingCommandHandler || retained.command in StockStreamingCommandsV2.all) return null
-        val normalized = handler.normalize(retained.normalized)
-        if (normalized != retained.normalized || expectedNormalized != null && normalized != expectedNormalized ||
-            !handler.supportsRpcWorkflow(LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS, normalized) ||
-            semanticDigest(scope, originalActorId, retained.command, normalized) != digest) return null
-        val provider = handler as? LocalMasterRpcRetainedResultSourceAccessProvider ?: return null
-        // The canonical body does not contain its collector. Only the installed typed source
-        // reader can derive that owner in this same writer/disclosure-fenced transaction.
-        val requirements = provider.rpcRetainedResultRequirements(LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS,
-            normalized, view, CommandContext(scope, originalActorId, operationId, retained.command, digest)) ?: return null
-        return requirements.toList().also { list ->
-            check(list.size == 1)
-            val requirement = list.single()
-            check(requirement.scope == scope &&
-                requirement.permission == Permission(SecurityAction.CUSTOMER_RECEIPT_RECORD, PermissionVerb.PERFORM) &&
-                requirement.owner is OwnerConstraint.OwnerPrivate && requirement.limitUse == LimitUse.NotApplicable)
-            val binding = checkNotNull(requirement.binding)
-            check(binding.operationId == operationId && binding.payloadDigest == digest &&
-                binding.reasonCode == "customer.receipt.record")
-        }
-    }
-
-    /** Original-only association disclosure; no preparation or mutation is performed. */
-    private suspend fun foodTableAssignmentRpcRetainedResultRequirements(original: RetainedOriginalV2, operationId: OperationId,
-        originalActorId: DomainId, digest: PayloadDigest, view: CommandReadView, expectedKey: CommandKey? = null,
-        expectedNormalized: StoredBytes? = null): List<AuthorizationRequirement>? {
-        val retained = (original as? RetainedOriginalV2.Legacy)?.evidence ?: return null
-        if (retained.nativeOriginalProvenance != null || retained.scope != scope || view.scope != scope ||
-            retained.operationId != operationId || retained.originalActorId != originalActorId ||
-            retained.semanticDigest != digest || !LocalMasterFoodTableAssignmentRpcKeysV1.accepts(retained.command) ||
-            expectedKey != null && retained.command != expectedKey) return null
-        val handler = handlers[retained.command] ?: return null
-        if (handler is MasterStreamingCommandHandler || retained.command in StockStreamingCommandsV2.all) return null
-        val normalized = handler.normalize(retained.normalized)
-        if (normalized != retained.normalized || expectedNormalized != null && normalized != expectedNormalized ||
-            !handler.supportsRpcWorkflow(LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS, normalized) ||
-            semanticDigest(scope, originalActorId, retained.command, normalized) != digest) return null
-        val provider = handler as? LocalMasterRpcRetainedResultSourceAccessProvider ?: return null
-        // The canonical body does not grant its original owner. Only the installed typed source
-        // reader can qualify that owner in this same writer/disclosure-fenced transaction.
-        val requirements = provider.rpcRetainedResultRequirements(LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS,
-            normalized, view, CommandContext(scope, originalActorId, operationId, retained.command, digest)) ?: return null
-        return requirements.toList().also { list ->
-            check(list.size == 1)
-            val requirement = list.single()
-            check(requirement.scope == scope &&
-                requirement.permission == Permission(SecurityAction.ORDER_EDIT, PermissionVerb.PERFORM) &&
-                requirement.owner is OwnerConstraint.OwnerPrivate && requirement.limitUse == LimitUse.NotApplicable)
-            val binding = checkNotNull(requirement.binding)
-            check(binding.operationId == operationId && binding.payloadDigest == digest &&
-                binding.reasonCode == "food.table.assignment")
-        }
-    }
-
-    /** Original-only unpaid Draft/Add disclosure. Full native/typed source proof belongs to
-     * the installed handler on this writer loan; Client fields and today's owner never grant it. */
-    private suspend fun foodCheckRpcRetainedResultRequirements(original: RetainedOriginalV2, operationId: OperationId,
-        originalActorId: DomainId, digest: PayloadDigest, view: CommandReadView,
-        expectedNormalized: StoredBytes? = null): List<AuthorizationRequirement>? {
-        val normalized: StoredBytes
-        when (original) {
-            is RetainedOriginalV2.Legacy -> with(original.evidence) {
-                if (nativeOriginalProvenance != null || committed || scope != this@AtomicMasterStore.scope ||
-                    this.operationId != operationId || this.originalActorId != originalActorId ||
-                    semanticDigest != digest || command != StockStreamingCommandsV2.FOOD) return null
-                normalized = this.normalized
-            }
-            is RetainedOriginalV2.Streamed -> with(original.evidence) {
-                val producer = identity.producer
-                if (identity.scope != scope || producer.operationId != operationId ||
-                    producer.originalActorId != originalActorId || producer.semanticDigest != digest ||
-                    producer.command != StockStreamingCommandsV2.FOOD) return null
-                normalized = this.normalized
-            }
-        }
-        if (view.scope != scope) return null
-        val handler = handlers[StockStreamingCommandsV2.FOOD] as? MasterStreamingCommandHandler ?: return null
-        if (handler.normalize(normalized) != normalized || expectedNormalized != null && normalized != expectedNormalized ||
-            !handler.supportsRpcWorkflow(LocalMasterRpcWorkflowProfile.FOOD_CHECKS, normalized) ||
-            semanticDigest(scope, originalActorId, handler.key, normalized) != digest) return null
-        val provider = handler as? LocalMasterRpcRetainedResultSourceAccessProvider ?: return null
-        val requirements = provider.rpcRetainedResultRequirements(LocalMasterRpcWorkflowProfile.FOOD_CHECKS,
-            normalized, view, CommandContext(scope, originalActorId, operationId, handler.key, digest)) ?: return null
-        return requirements.toList().also { list ->
-            check(list.size == 1)
-            val requirement = list.single()
-            check(requirement.scope == scope && requirement.permission.verb == PermissionVerb.PERFORM &&
-                requirement.permission.action in setOf(SecurityAction.ORDER_CREATE, SecurityAction.ORDER_EDIT) &&
-                requirement.owner is OwnerConstraint.OwnerPrivate && requirement.limitUse == LimitUse.NotApplicable)
-            val binding = checkNotNull(requirement.binding)
-            check(binding.operationId == operationId && binding.payloadDigest == digest && binding.reasonCode == "food.operation")
-            if (requirement.permission.action == SecurityAction.ORDER_CREATE) {
-                check(binding.revision == Revision(0) &&
-                    requirement.owner == OwnerConstraint.OwnerPrivate(originalActorId))
-            }
-        }
-    }
-
-    /** Closed nonphysical FOOD continuation. Only the installed source reader can bind
-     * original ownership and monetary rights; today's collection is not that source. */
-    private suspend fun foodCashFinancialRpcRetainedResultRequirements(original: RetainedOriginalV2, operationId: OperationId,
-        originalActorId: DomainId, digest: PayloadDigest, view: CommandReadView,
-        expectedKey: CommandKey? = null, expectedNormalized: StoredBytes? = null): List<AuthorizationRequirement>? {
-        val key: CommandKey
-        val normalized: StoredBytes
-        when (original) {
-            is RetainedOriginalV2.Legacy -> with(original.evidence) {
-                if (nativeOriginalProvenance != null || scope != this@AtomicMasterStore.scope ||
-                    this.operationId != operationId || this.originalActorId != originalActorId ||
-                    semanticDigest != digest || !LocalMasterFoodCashFinancialRpcKeysV1.accepts(command) ||
-                    command == StockStreamingCommandsV2.FOOD && committed) return null
-                key = command
-                normalized = this.normalized
-            }
-            is RetainedOriginalV2.Streamed -> with(original.evidence) {
-                val producer = identity.producer
-                if (identity.scope != scope || producer.operationId != operationId ||
-                    producer.originalActorId != originalActorId || producer.semanticDigest != digest ||
-                    producer.command != StockStreamingCommandsV2.FOOD) return null
-                key = producer.command
-                normalized = this.normalized
-            }
-        }
-        if (view.scope != scope || expectedKey != null && key != expectedKey) return null
-        val handler = handlers[key] ?: return null
-        if ((handler is MasterStreamingCommandHandler) != (key == StockStreamingCommandsV2.FOOD) ||
-            handler.normalize(normalized) != normalized || expectedNormalized != null && normalized != expectedNormalized ||
-            !handler.supportsRpcWorkflow(LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL, normalized) ||
-            handler.physicalRecordingAction(normalized) != null ||
-            semanticDigest(scope, originalActorId, key, normalized) != digest) return null
-        val provider = handler as? LocalMasterRpcRetainedResultSourceAccessProvider ?: return null
-        val requirements = provider.rpcRetainedResultRequirements(LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL,
-            normalized, view, CommandContext(scope, originalActorId, operationId, key, digest))?.toList() ?: return null
-        check(requirements.size == 1)
-        val requirement = requirements.single()
-        check(requirement.scope == scope && requirement.permission.verb == PermissionVerb.PERFORM &&
-            requirement.owner == OwnerConstraint.OwnerPrivate(originalActorId))
-        val binding = checkNotNull(requirement.binding)
-        check(binding.operationId == operationId && binding.payloadDigest == digest)
-        val action = requirement.permission.action
-        if (key == StockStreamingCommandsV2.FOOD) {
-            val amount = checkNotNull(requirement.limitUse as? LimitUse.Monetary).amount
-            check(amount.currency == com.ukkera.pos.types.Currency.EGP && amount.minor >= 0)
-            when (action) {
-                SecurityAction.COLLECTION_BEGIN -> check(binding.reasonCode == "food.collection.begin" && binding.revision.value >= 1)
-                SecurityAction.COLLECTION_FINALIZE -> check(binding.reasonCode == "food.collection.finalize" &&
-                    amount.minor > 0 && binding.revision.value >= 1)
-                // A zero-payable collection can finalize at its authentic initial domain
-                // revision. The enclosing storage generation is not that revision.
-                SecurityAction.COLLECTION_FINALIZE_ZERO -> check(binding.reasonCode == "food.collection.finalize" &&
-                    amount.minor == 0L && binding.revision.value >= 0)
-                else -> return null
-            }
-        } else when (action) {
-            SecurityAction.COLLECTION_ATTEST -> {
-                val amount = checkNotNull(requirement.limitUse as? LimitUse.Monetary).amount
-                check(amount.currency == com.ukkera.pos.types.Currency.EGP && amount.minor > 0 &&
-                    binding.revision.value >= 1 && binding.reasonCode == "food.payment.apply")
-            }
-            SecurityAction.CASH_READ -> check(requirement.limitUse == LimitUse.NotApplicable &&
-                binding.reasonCode in setOf("food.payment.pending", "food.payment.already_applied"))
-            else -> return null
-        }
-        return requirements
-    }
-
-    private fun rpcDisplayCurrent(audience: RoomLocalDisplayRpcAudience): Boolean =
+    internal fun rpcDisplayCurrent(audience: RoomLocalDisplayRpcAudience): Boolean =
         audience.current() && localDisplayDelivery.value?.current() == true
 
-    private fun recoveryPolicy(provider: CurrentAuthorizationProvider): ResultRecoveryPolicy = ResultRecoveryPolicy(
+    internal fun recoveryPolicy(provider: CurrentAuthorizationProvider): ResultRecoveryPolicy = ResultRecoveryPolicy(
         provider,
         ResultRecoveryAudit { event ->
             val recordedAt = clock.now()
@@ -4018,11 +2160,11 @@ public class AtomicMasterStore internal constructor(
         return row to envelopeHash
     }
 
-    private fun recoveryState(branch: BranchRow): RecoveryAdmissionState = Json.decodeFromString<RecoveryAdmissionState>(branch.recoveryJson).also {
+    internal fun recoveryState(branch: BranchRow): RecoveryAdmissionState = Json.decodeFromString<RecoveryAdmissionState>(branch.recoveryJson).also {
         check(it.branchId == scope.branchId)
     }
 
-    private fun observe(row: BranchRow, recovery: RecoveryAdmissionState): BranchObservation = BranchObservation(scope,
+    internal fun observe(row: BranchRow, recovery: RecoveryAdmissionState): BranchObservation = BranchObservation(scope,
         AuthorityIdentity(DomainId(row.assignmentId), DomainId(row.deviceId), Revision(row.epoch)), Revision(row.revision), JournalSequence(row.sequence),
         PayloadDigest(row.journalHash), recovery.revision, runtimeHistoryOwner?.activeFrameForStore(this))
 
@@ -4038,7 +2180,7 @@ public class AtomicMasterStore internal constructor(
         evidence.storedPolicyRevision.value,
     )
 
-    private fun recorded(row: OperationRow, replayed: Boolean,
+    internal fun recorded(row: OperationRow, replayed: Boolean,
                          physicalStart: PhysicalRecordingCommittedStart? = null): MutationReply.Recorded {
         check(sha256(row.result).value == row.resultHash) { "Stored result integrity failed" }
         check(physicalStart == null || !replayed && row.outcome == "committed")
@@ -4046,14 +2188,23 @@ public class AtomicMasterStore internal constructor(
             StoredBytes(row.result), Revision(row.epoch), JournalSequence(row.sequence), UtcInstant.parseCanonical(row.committedAt), replayed,
             physicalStart)
     }
+}
 
-    private sealed interface KernelReply {
-        data class Recorded(val row: OperationRow, val replayed: Boolean, val mustCommitBefore: UtcInstant? = null,
-                            val physicalOutcome: PhysicalRecordingOutcome? = null, val journalHash: PayloadDigest? = null) : KernelReply
-        class PhysicalAdmission(val admission: PhysicalRecordingAdmission, val caller: CommandExecutionCaller.Existing) : KernelReply
-        data class Deferred(val reason: DeferredReason) : KernelReply
-        data object Conflict : KernelReply
-    }
+internal sealed interface CommandExecutionCaller {
+    class Existing(val principal: LocalEmployeePrincipal, val digest: PayloadDigest,
+        val identity: OperationIdentity) : CommandExecutionCaller
+    class AtWriter(val credentials: LocalGatewayCredentials,
+        val verifier: RoomLocalAccessPrincipalVerifier,
+        val interactiveStart: PhysicalInteractiveRequestLifetime? = null,
+        val stagedIdentity: OperationIdentity? = null) : CommandExecutionCaller
+}
+
+internal sealed interface KernelReply {
+    data class Recorded(val row: OperationRow, val replayed: Boolean, val mustCommitBefore: UtcInstant? = null,
+                        val physicalOutcome: PhysicalRecordingOutcome? = null, val journalHash: PayloadDigest? = null) : KernelReply
+    class PhysicalAdmission(val admission: PhysicalRecordingAdmission, val caller: CommandExecutionCaller.Existing) : KernelReply
+    data class Deferred(val reason: DeferredReason) : KernelReply
+    data object Conflict : KernelReply
 }
 
 /**
@@ -5282,8 +3433,8 @@ internal val ROOTED_COMMIT_PHASE_COMMANDS: Set<CommandKey> = setOf(
  * read must still carry its rooted proof, and an unproved read refuses (no raw fallback).
  */
 private val RETAIL_CASHIER_REFERENCE_READ = ReadKey("local.configuration.read", 1)
-private val RETAIL_CHECKOUT_STOCK_READ = ReadKey("sales.collection.stock", 2)
-private val STOCK_QUANTITY_CHECKOUT_READS = setOf(
+internal val RETAIL_CHECKOUT_STOCK_READ: ReadKey = ReadKey("sales.collection.stock", 2)
+internal val STOCK_QUANTITY_CHECKOUT_READS: Set<ReadKey> = setOf(
     ReadKey("stock.quantities", 1),
     ReadKey("stock.quantity.position", 1),
 )
@@ -5291,7 +3442,7 @@ private val CASHIER_COLLECTION_READ = ReadKey("sales.collection.read", 1)
 private val CASHIER_CUSTOMER_RECEIPT_READ = ReadKey("sales.customer-receipt.read", 1)
 private val CASHIER_FINANCIAL_OBSERVATION_READ = ReadKey("sales.financial-observation.read", 3)
 private val CASHIER_RECORDED_PAYMENT_READS = setOf(CASHIER_COLLECTION_READ, CASHIER_CUSTOMER_RECEIPT_READ)
-private val ORDINARY_RECORDED_PAYMENT_READS = setOf(
+internal val ORDINARY_RECORDED_PAYMENT_READS: Set<ReadKey> = setOf(
     CASHIER_COLLECTION_READ,
     RETAIL_CHECKOUT_STOCK_READ,
     CASHIER_CUSTOMER_RECEIPT_READ,
@@ -5302,7 +3453,7 @@ private val ORDINARY_RECORDED_PAYMENT_READS = setOf(
     ReadKey("stock.quantity.position", 1),
     ReadKey("stock.costs", 1),
 )
-private val RETAIL_ACCEPTED_RETURN_READ = ReadKey("sales.return.read", 1)
+internal val RETAIL_ACCEPTED_RETURN_READ: ReadKey = ReadKey("sales.return.read", 1)
 
 internal val RETAIL_CASHIER_PREVIEW_READS: Set<ReadKey> = setOf(
     RETAIL_CHECKOUT_STOCK_READ,                      // LocalCollectionStockReadCodecV2.QUERY

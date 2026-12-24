@@ -1,0 +1,453 @@
+package com.ukkera.pos.app.gateway.setup
+
+import com.ukkera.pos.app.setup.LocalSetupPhase
+import com.ukkera.pos.app.setup.LocalSetupProblem
+import com.ukkera.pos.app.setup.LocalSetupQuickBranchInput
+import com.ukkera.pos.app.setup.LocalSetupView
+import com.ukkera.pos.app.setup.LocalSetupWork
+import com.ukkera.pos.database.LocalMasterInstallationOutcome
+import com.ukkera.pos.database.LocalMasterLifecycleMode
+import com.ukkera.pos.diagnostics.PosDiag
+import com.ukkera.pos.security.LocalBranchInstallationSnapshotV2
+import com.ukkera.pos.security.LocalCompanyAuthorityResult
+import com.ukkera.pos.security.LocalCompanyFoundingAction
+import com.ukkera.pos.security.LocalCompanyFoundingFactsV1
+import com.ukkera.pos.security.LocalCompanyHeadLifetimeV1
+import com.ukkera.pos.security.LocalCompanyHeadPurposeV1
+import com.ukkera.pos.security.LocalProvisioner
+import com.ukkera.pos.security.LocalProvisionerInspection
+import com.ukkera.pos.security.LocalProvisionerPendingAction
+import com.ukkera.pos.security.LocalProvisionerPreparation
+import com.ukkera.pos.security.SelfOwnedAllocationCoordinatesV1
+import com.ukkera.pos.security.SelfOwnedBranchFactsV1
+import com.ukkera.pos.security.SelfOwnedCompanyFactsV1
+import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
+import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Revision
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/**
+ * Owns unlocked OS head-custody caching, single-owner quick store provisioning, and custody-backed
+ * 1-click approvals (employee enrollment, employee policy, and device admission) for
+ * [LocalSetupCoordinator].
+ */
+internal class SetupQuickStoreCoordinator(
+    private val gate: LocalSetupMonitor,
+    private val scope: CoroutineScope,
+    private val headCustody: LocalMasterHeadCustody,
+    private val isRetiringLocked: () -> Boolean,
+    private val continueWork: () -> Boolean,
+    private val change: ((LocalSetupView) -> LocalSetupView) -> Unit,
+    private val publishLocked: () -> Unit,
+    private val problemLocked: (LocalSetupProblem) -> Unit,
+    private val fail: (LocalSetupProblem) -> Unit,
+    private val nativeFailure: (SelfOwnedInstallationFailureV1) -> Unit,
+    private val authorityFailure: (LocalCompanyAuthorityResult.Unavailable) -> Unit,
+    private val start: (LocalSetupWork, Set<LocalSetupPhase>, () -> SetupOperation) -> Unit,
+    private val host: QuickStoreHost,
+) {
+    internal sealed class GrantResult {
+        class Retained(val coordinates: SelfOwnedAllocationCoordinatesV1) : GrantResult()
+        class Unresolved(val reason: SelfOwnedInstallationFailureV1) : GrantResult()
+    }
+
+    internal interface ProvisionerHandle {
+        val value: LocalProvisioner
+        suspend fun inspectCompany(existing: LocalProvisionerInspection)
+        suspend fun issueGrant(pendingBranch: LocalProvisionerPendingAction, installerSecret: CharArray): GrantResult
+        suspend fun close()
+    }
+
+    internal interface OperationalTargetHandle {
+        val master: LocalSetupMaster
+        val coordinates: SelfOwnedAllocationCoordinatesV1
+        fun setDefinition(snapshot: LocalBranchInstallationSnapshotV2)
+        fun markInstalledInThisLifetimeLocked()
+    }
+
+    internal interface QuickStoreHost {
+        suspend fun acquireProvisioner(originalOnly: Boolean): ProvisionerHandle?
+        fun retainFoundingAction(action: LocalCompanyFoundingAction)
+        fun retainBranchAction(action: LocalProvisionerPendingAction)
+        fun retainPreparationCoordinates(coordinates: SelfOwnedAllocationCoordinatesV1)
+        suspend fun prepareAndReadTarget(coordinates: SelfOwnedAllocationCoordinatesV1, branchName: String): Boolean
+        suspend fun openOriginalInstallation(keepPendingOwner: Boolean)
+        fun activeOperationalTargetLocked(): OperationalTargetHandle?
+        fun presentInstallationResult(outcome: LocalMasterInstallationOutcome)
+        suspend fun attachReopenedCohostClient(): Boolean
+        fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray)
+        fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray)
+        fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray)
+        fun canOrchestrateLanDeviceAcceptLocked(): Boolean
+        fun runOrchestratedLanDeviceAccept(reviewId: DomainId, secret: CharArray)
+    }
+
+    private var cachedQuickProfileLoaded = false
+    private var cachedQuickProfile: LocalMasterQuickBranchProfile? = null
+    private var cachedHasCustody = false
+    private var quickProfileRefreshInFlight = false
+
+    fun readHeadSecretCopy(): CharArray? = headCustody.readHeadSecretCopy()
+
+    fun readBranchProfileDirect(): LocalMasterQuickBranchProfile? = headCustody.readBranchProfile()
+
+    fun markCustodyMissingLocked() {
+        cachedHasCustody = false
+        cachedQuickProfileLoaded = true
+    }
+
+    fun saveHeadCustodyCached(
+        headLogin: String,
+        headSecret: CharArray,
+        profile: LocalMasterQuickBranchProfile,
+    ) {
+        headCustody.saveHeadCustody(headLogin, headSecret, profile)
+        withSetupLock(gate) {
+            cachedQuickProfile = profile
+            cachedHasCustody = true
+            cachedQuickProfileLoaded = true
+            quickProfileRefreshInFlight = false
+        }
+    }
+
+    /** Loads custody profile/availability outside [gate] so disk/Keychain I/O never blocks lock holders. */
+    fun ensureQuickProfileCacheLoadedUnlocked() {
+        if (withSetupLock(gate) { cachedQuickProfileLoaded }) return
+        val profile = runCatching { headCustody.readBranchProfile() }.getOrNull()
+        val hasCustody = runCatching { headCustody.hasHeadCustody() }.getOrDefault(false)
+        withSetupLock(gate) {
+            if (!cachedQuickProfileLoaded) {
+                cachedQuickProfile = profile
+                cachedHasCustody = hasCustody
+                cachedQuickProfileLoaded = true
+            }
+        }
+    }
+
+    private fun scheduleQuickProfileRefreshLocked() {
+        if (cachedQuickProfileLoaded || quickProfileRefreshInFlight || isRetiringLocked()) return
+        quickProfileRefreshInFlight = true
+        scope.launch {
+            val profile = runCatching { headCustody.readBranchProfile() }.getOrNull()
+            val hasCustody = runCatching { headCustody.hasHeadCustody() }.getOrDefault(false)
+            withSetupLock(gate) {
+                quickProfileRefreshInFlight = false
+                if (!cachedQuickProfileLoaded) {
+                    cachedQuickProfile = profile
+                    cachedHasCustody = hasCustody
+                    cachedQuickProfileLoaded = true
+                    if (!isRetiringLocked()) publishLocked()
+                }
+            }
+        }
+    }
+
+    fun readQuickProfileCachedLocked(): LocalMasterQuickBranchProfile? {
+        if (!cachedQuickProfileLoaded) {
+            if (headCustody is InMemoryLocalMasterHeadCustody) {
+                cachedQuickProfile = headCustody.readBranchProfile()
+                cachedHasCustody = headCustody.hasHeadCustody()
+                cachedQuickProfileLoaded = true
+            } else {
+                scheduleQuickProfileRefreshLocked()
+            }
+        }
+        return cachedQuickProfile
+    }
+
+    fun hasHeadCustodyCachedLocked(): Boolean {
+        if (!cachedQuickProfileLoaded) {
+            if (headCustody is InMemoryLocalMasterHeadCustody) {
+                cachedQuickProfile = headCustody.readBranchProfile()
+                cachedHasCustody = headCustody.hasHeadCustody()
+                cachedQuickProfileLoaded = true
+            } else {
+                scheduleQuickProfileRefreshLocked()
+            }
+        }
+        return cachedHasCustody
+    }
+
+    fun createStoreWithSingleOwner(input: LocalSetupQuickBranchInput, ownerPassword: CharArray) {
+        try {
+            start(
+                LocalSetupWork.PREPARING_COMPANY,
+                setOf(LocalSetupPhase.CHOOSE_ROUTE, LocalSetupPhase.NEW_COMPANY_DETAILS),
+            ) {
+                require(ownerPassword.size in 4..256) { "Owner password must be 4..256 characters" }
+                val branchName = input.branchName.trim()
+                val ownerName = input.ownerDisplayName.trim()
+                val ownerLogin = input.ownerLogin.trim()
+                val tag = DomainId.random().value.replace("-", "").take(8).lowercase()
+                val internalInstallerLogin = "inst.$tag"
+                val internalHeadLogin = "head.$tag"
+                // Validate branch/owner strings before allocating or copying any secret buffers.
+                val foundingFacts = LocalCompanyFoundingFactsV1(
+                    SelfOwnedCompanyFactsV1(branchName, ownerName, internalInstallerLogin, input.protection),
+                    ownerName,
+                    internalHeadLogin,
+                    LocalCompanyHeadLifetimeV1.UNTIL_LOCAL_DISABLE,
+                    LocalCompanyHeadPurposeV1.entries.toSet(),
+                )
+                val ownedPassword = ownerPassword.copyOf()
+                var installerSecret: CharArray? = null
+                var finalHeadSecret: CharArray? = null
+                try {
+                    val generatedInstaller = generateRandomInternalSecret(32).also { installerSecret = it }
+                    var headSecret = generateRandomInternalSecret(32)
+                    while (generatedInstaller.contentEquals(headSecret)) {
+                        headSecret.fill('\u0000')
+                        headSecret = generateRandomInternalSecret(32)
+                    }
+                    finalHeadSecret = headSecret
+                    val activeHeadSecret = headSecret
+                    setupOperation(
+                        clear = {
+                            ownedPassword.fill('\u0000')
+                            generatedInstaller.fill('\u0000')
+                            activeHeadSecret.fill('\u0000')
+                        },
+                    ) {
+                            val totalMark = TimeSource.Monotonic.markNow()
+                            // 1. Provision company root & internal head authority (real OS-custodied keys).
+                            val owner = host.acquireProvisioner(originalOnly = false) ?: return@setupOperation
+                            if (!continueWork()) return@setupOperation
+                            when (val existing = owner.value.inspect()) {
+                                LocalProvisionerInspection.Unenrolled -> {
+                                    val founding = when (val prep = owner.value.companyAuthority.prepareNewCompanyAndHead(foundingFacts)) {
+                                        is LocalCompanyAuthorityResult.Value -> prep.value
+                                        is LocalCompanyAuthorityResult.Unavailable -> {
+                                            authorityFailure(prep); return@setupOperation
+                                        }
+                                    }
+                                    host.retainFoundingAction(founding)
+                                    if (!continueWork()) return@setupOperation
+                                    // Native companyAuthority wipes its CharArray arguments; pass isolated
+                                    // copies and wipe them unconditionally in finally on caller side too.
+                                    val foundingInstallerCopy = generatedInstaller.copyOf()
+                                    val foundingHeadCopy = activeHeadSecret.copyOf()
+                                    val done = try {
+                                        owner.value.companyAuthority.completeNewCompanyAndHead(
+                                            founding,
+                                            foundingInstallerCopy,
+                                            foundingHeadCopy,
+                                        )
+                                    } finally {
+                                        foundingInstallerCopy.fill('\u0000')
+                                        foundingHeadCopy.fill('\u0000')
+                                    }
+                                    when (done) {
+                                        is LocalCompanyAuthorityResult.Value -> Unit
+                                        is LocalCompanyAuthorityResult.Unavailable -> {
+                                            authorityFailure(done); return@setupOperation
+                                        }
+                                    }
+                                }
+                                else -> {
+                                    owner.inspectCompany(existing)
+                                    return@setupOperation
+                                }
+                            }
+                            val foundingMs = totalMark.elapsedNow().inWholeMilliseconds
+                            if (!continueWork()) return@setupOperation
+                            val companyInspect = owner.value.inspect() as? LocalProvisionerInspection.Enrolled
+                                ?: run { fail(LocalSetupProblem.STATE_UNCERTAIN); return@setupOperation }
+
+                            // 2. Allocate branch and issue original native grant.
+                            val branchMark = TimeSource.Monotonic.markNow()
+                            val branchFacts = SelfOwnedBranchFactsV1(
+                                companyInspect.company.rootFingerprint,
+                                branchName,
+                                companyInspect.company.protection,
+                            )
+                            val pendingBranch = when (val prep = owner.value.prepareBranchWithEnrolledCompany(branchFacts)) {
+                                is LocalProvisionerPreparation.Prepared -> prep.action
+                                is LocalProvisionerPreparation.Unavailable -> {
+                                    nativeFailure(prep.reason); return@setupOperation
+                                }
+                            }
+                            host.retainBranchAction(pendingBranch)
+                            if (!continueWork()) return@setupOperation
+                            val grantInstallerCopy = generatedInstaller.copyOf()
+                            val issued = try {
+                                owner.issueGrant(pendingBranch, grantInstallerCopy)
+                            } finally {
+                                grantInstallerCopy.fill('\u0000')
+                            }
+                            val grant = when (issued) {
+                                is GrantResult.Retained -> issued
+                                is GrantResult.Unresolved -> {
+                                    nativeFailure(issued.reason); return@setupOperation
+                                }
+                            }
+                            host.retainPreparationCoordinates(grant.coordinates)
+                            val branchMs = branchMark.elapsedNow().inWholeMilliseconds
+                            if (!continueWork()) return@setupOperation
+
+                            // 3. Hand off P1 -> P2 native target and open original installation owner.
+                            val openMasterMark = TimeSource.Monotonic.markNow()
+                            owner.close()
+                            if (!continueWork()) return@setupOperation
+                            if (!host.prepareAndReadTarget(grant.coordinates, branchName)) return@setupOperation
+                            if (!continueWork()) return@setupOperation
+                            host.openOriginalInstallation(keepPendingOwner = true)
+                            val openMasterMs = openMasterMark.elapsedNow().inWholeMilliseconds
+                            if (!continueWork()) return@setupOperation
+
+                            // 4. Install the single Super-User Owner account (full permissions, epoch 0).
+                            val installOwnerMark = TimeSource.Monotonic.markNow()
+                            val target = withSetupLock(gate) { host.activeOperationalTargetLocked() }
+                                ?: run { fail(LocalSetupProblem.STATE_UNCERTAIN); return@setupOperation }
+                            val master = target.master
+                            val coords = target.coordinates
+                            val superAccount = buildSuperUserAccountProvisioning(
+                                scope = coords.scope,
+                                actorId = coords.firstActorId,
+                                admittedDeviceIds = setOf(coords.deviceId),
+                                ownerLogin = ownerLogin,
+                            )
+                            val snapshot = master.prepareOriginalDefinition(superAccount, Revision(0))
+                            target.setDefinition(snapshot)
+                            if (!continueWork()) return@setupOperation
+
+                            withSetupLock(gate) { target.markInstalledInThisLifetimeLocked() }
+                            change { it.copy(phase = LocalSetupPhase.ORIGINAL_UNRESOLVED, definitionReview = null) }
+                            val installHeadCopy = activeHeadSecret.copyOf()
+                            val installOwnerCopy = ownedPassword.copyOf()
+                            val installOutcome = try {
+                                master.installOriginal(
+                                    snapshot.definition,
+                                    internalHeadLogin,
+                                    installHeadCopy,
+                                    installOwnerCopy,
+                                )
+                            } finally {
+                                installHeadCopy.fill('\u0000')
+                                installOwnerCopy.fill('\u0000')
+                            }
+                            val installOwnerMs = installOwnerMark.elapsedNow().inWholeMilliseconds
+                            host.presentInstallationResult(installOutcome)
+                            if (installOutcome is LocalMasterInstallationOutcome.Installed) {
+                                // Persist Master-only head custody so 1-click pairing, employee approvals,
+                                // and Quick Add Product auto-sign need zero second password.
+                                val custodyCopy = activeHeadSecret.copyOf()
+                                try {
+                                    saveHeadCustodyCached(
+                                        headLogin = internalHeadLogin,
+                                        headSecret = custodyCopy,
+                                        profile = LocalMasterQuickBranchProfile(
+                                            branchName = branchName,
+                                            businessType = input.businessType,
+                                            currencyCode = input.currencyCode,
+                                            taxRatePercent = input.taxRatePercent,
+                                            ownerLogin = ownerLogin,
+                                            ownerDisplayName = ownerName,
+                                        ),
+                                    )
+                                } finally {
+                                    custodyCopy.fill('\u0000')
+                                }
+                                val cohostReopenMark = TimeSource.Monotonic.markNow()
+                                var reopenMasterMs = 0L
+                                var connectClientMs = 0L
+                                if (master.mode.value == LocalMasterLifecycleMode.OPERATIONAL && continueWork()) {
+                                    // Transition from the fresh-install target (`installedInThisLifetime = true`)
+                                    // into the operational existing-only target FIRST, then enroll the cohost
+                                    // client & physical journals ONCE directly on that operational target.
+                                    // This preserves every existing-only & `!installedInThisLifetime` invariant
+                                    // while avoiding an entire redundant ~15-journal close + reopen cycle.
+                                    val reopenMark = TimeSource.Monotonic.markNow()
+                                    host.openOriginalInstallation(keepPendingOwner = false)
+                                    reopenMasterMs = reopenMark.elapsedNow().inWholeMilliseconds
+                                    if (continueWork()) {
+                                        val connectMark = TimeSource.Monotonic.markNow()
+                                        if (host.attachReopenedCohostClient()) {
+                                            connectClientMs = connectMark.elapsedNow().inWholeMilliseconds
+                                        }
+                                    }
+                                }
+                                val cohostReopenMs = cohostReopenMark.elapsedNow().inWholeMilliseconds
+                                PosDiag.info(
+                                    component = "setup.quick_store",
+                                    event = "store_created_timing",
+                                    fields = mapOf(
+                                        "foundingMs" to foundingMs.toString(),
+                                        "branchMs" to branchMs.toString(),
+                                        "openMasterMs" to openMasterMs.toString(),
+                                        "installOwnerMs" to installOwnerMs.toString(),
+                                        "reopenMasterMs" to reopenMasterMs.toString(),
+                                        "connectClientMs" to connectClientMs.toString(),
+                                        "cohostReopenMs" to cohostReopenMs.toString(),
+                                        "totalMs" to totalMark.elapsedNow().inWholeMilliseconds.toString(),
+                                    ),
+                                )
+                            }
+                        }
+                } catch (failure: Throwable) {
+                    ownedPassword.fill('\u0000')
+                    installerSecret?.fill('\u0000')
+                    finalHeadSecret?.fill('\u0000')
+                    throw failure
+                }
+            }
+        } finally {
+            ownerPassword.fill('\u0000')
+        }
+    }
+
+    fun approveEmployeeEnrollmentWithCustody(reviewId: DomainId) {
+        withCustodySecret(
+            reviewId = reviewId,
+            missingEvent = "approve_employee_enrollment_custody_missing",
+            approveEvent = "approve_employee_enrollment_with_custody",
+        ) { secret -> host.approveEmployeeEnrollment(reviewId, secret) }
+    }
+
+    fun approveEmployeePolicyWithCustody(reviewId: DomainId) {
+        withCustodySecret(
+            reviewId = reviewId,
+            missingEvent = "approve_employee_policy_custody_missing",
+            approveEvent = "approve_employee_policy_with_custody",
+        ) { secret -> host.approveEmployeePolicy(reviewId, secret) }
+    }
+
+    fun approveDeviceAdmissionWithCustody(reviewId: DomainId) {
+        withCustodySecret(
+            reviewId = reviewId,
+            missingEvent = "approve_device_custody_missing",
+            approveEvent = "approve_device_with_custody",
+        ) { secret ->
+            val canOrchestrateLanFastPath = withSetupLock(gate) { host.canOrchestrateLanDeviceAcceptLocked() }
+            if (canOrchestrateLanFastPath) {
+                host.runOrchestratedLanDeviceAccept(reviewId, secret)
+            } else {
+                host.approveDeviceAdmission(reviewId, secret)
+            }
+        }
+    }
+
+    private fun withCustodySecret(
+        reviewId: DomainId,
+        missingEvent: String,
+        approveEvent: String,
+        onSecret: (CharArray) -> Unit,
+    ) {
+        val secret = headCustody.readHeadSecretCopy()
+        if (secret == null) {
+            PosDiag.warn("setup.coordinator", missingEvent, fields = mapOf("reviewId" to reviewId.value))
+            withSetupLock(gate) {
+                markCustodyMissingLocked()
+                problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED)
+            }
+            return
+        }
+        PosDiag.info("setup.coordinator", approveEvent, fields = mapOf("reviewId" to reviewId.value))
+        try {
+            onSecret(secret)
+        } finally {
+            secret.fill('\u0000')
+        }
+    }
+}

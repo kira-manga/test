@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 
@@ -70,6 +71,12 @@ private fun PathBuilder.circle(x: Float, y: Float, radius: Float) {
 }
 
 @Composable
-public fun PosIcon(glyph: Glyph, description: String? = null, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-    Icon(vectors.getValue(glyph), description, modifier.size(22.dp), tint = tint)
+public fun PosIcon(
+    glyph: Glyph,
+    description: String? = null,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    size: Dp = 22.dp,
+) {
+    Icon(vectors.getValue(glyph), description, modifier.size(size), tint = tint)
 }

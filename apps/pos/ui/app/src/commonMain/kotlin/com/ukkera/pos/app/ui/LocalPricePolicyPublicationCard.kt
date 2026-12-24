@@ -85,7 +85,6 @@ internal data class PricePolicyEditor(
 
 @Composable
 private fun PricePolicyEditorFields(input: PricePolicyEditor, enabled: Boolean, change: (PricePolicyEditor) -> Unit) {
-    val language = LocalAppLanguage.current
     PricePolicyField(input.entryId, posText(Res.string.pos_admin_price_policy_entry_id_explicit_exist_en, Res.string.pos_admin_price_policy_entry_id_explicit_exist_ar), enabled) { change(input.copy(entryId = it)) }
     PricePolicyField(input.revision, posText(Res.string.pos_admin_policy_entry_revision_exact_decimal_en, Res.string.pos_admin_policy_entry_revision_exact_decimal_ar), enabled) { change(input.copy(revision = it)) }
     PricePolicyField(input.skuId, posText(Res.string.pos_admin_exact_existing_sku_id_en, Res.string.pos_admin_exact_existing_sku_id_ar), enabled) { change(input.copy(skuId = it)) }
@@ -108,7 +107,6 @@ private fun PricePolicyField(value: String, title: String, enabled: Boolean, cha
 
 @Composable
 private fun PricePolicyPreview(preview: LocalPricePolicyPublicationPreview) {
-    val language = LocalAppLanguage.current
     val definition = preview.definition
     Text(posText(Res.string.pos_admin_exact_retained_price_policy_review_en, Res.string.pos_admin_exact_retained_price_policy_review_ar), style = MaterialTheme.typography.titleSmall)
     Text(posText(Res.string.pos_admin_company_en, Res.string.pos_admin_company_ar, preview.companyId.value))
@@ -140,7 +138,8 @@ private fun com.ukkera.pos.security.CompanyBusinessPublicationPhase.authoringLab
 internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: NavigationToken,
     drafts: LocalPricePolicyEntryDrafts, parentReady: Boolean, mayStartNew: Boolean,
     guardChanged: (draft: Boolean, working: Boolean) -> Unit, employeeAccessDenied: () -> Unit,
-    receiptStaged: (NavigationToken) -> Unit) {
+    receiptStaged: (NavigationToken) -> Unit,
+    workHost: PublicationCardWorkHost? = null) {
     val session = runtime.localSessionFor(token) ?: return
     val presentation by runtime.presentation.collectAsState()
     val attachment = presentation.localAttachment
@@ -151,7 +150,10 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
         Notice(posResolvedText(language, Res.string.pos_admin_native_company_price_policy_authorin_en, Res.string.pos_admin_native_company_price_policy_authorin_ar), caution = true)
         return
     }
-    val scope = rememberCoroutineScope()
+    val fallbackScope = rememberCoroutineScope()
+    val effectiveWorkHost = workHost ?: remember(fallbackScope) { PublicationCardWorkHost(fallbackScope) }
+    val cardWorkKey = "price-policy"
+    val hostWorking by effectiveWorkHost.isWorking(cardWorkKey).collectAsState()
     val latestToken by rememberUpdatedState(token)
     val latestParent by rememberUpdatedState(parentReady)
     val latestMayStart by rememberUpdatedState(mayStartNew)
@@ -160,7 +162,8 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
     val latestStaged by rememberUpdatedState(receiptStaged)
     var alive by remember(session, token.entryId, attachment, identity) { mutableStateOf(true) }
     var generation by remember(session, token.entryId, attachment, identity) { mutableStateOf(0L) }
-    var working by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
+    var localWorking by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
+    val working = localWorking || hostWorking
     var work by remember(session, token.entryId, attachment, identity) { mutableStateOf<Job?>(null) }
     var status by remember(session, token.entryId, attachment, identity) { mutableStateOf<LocalPricePolicyPublicationStatus?>(null) }
     var statusRequested by remember(session, token.entryId, attachment, identity) { mutableStateOf(drafts.lifetime.accessDenied) }
@@ -238,23 +241,33 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
     fun runAction(secret: CharArray? = null, body: suspend () -> Unit): Boolean {
         if (!ready()) { secret?.fill('\u0000'); return false }
         val ticket = ++generation
-        problem = null; working = true; syncGuard()
-        val job = scope.launch(start = CoroutineStart.LAZY) {
-            try { body() }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { if (owns() && ticket == generation) unavailable(LocalServiceProblem.UNAVAILABLE) }
-            finally {
-                secret?.fill('\u0000')
+        problem = null; localWorking = true; syncGuard()
+        val launched = effectiveWorkHost.launch(
+            cardKey = cardWorkKey,
+            secret = secret,
+            onFinally = {
                 if (owns() && ticket == generation) {
                     headSecret = ""
                     if (secret != null) headLogin = ""
-                    working = false; work = null; syncGuard()
+                    localWorking = false; work = null; syncGuard()
                     if (refreshPending) { refreshPending = false; latestStaged(runtime.navigator.token()) }
+                } else if (!alive && drafts.lifetime.isCurrent(identity) &&
+                    runtime.ownsLocalAttachment(session, latestToken, attachment)
+                ) {
+                    localWorking = false; work = null
+                    latestGuard(drafts.hasDraft, false)
                 }
-            }
+            },
+        ) {
+            try { body() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { if (owns() && ticket == generation) unavailable(LocalServiceProblem.UNAVAILABLE) }
         }
-        job.invokeOnCompletion { secret?.fill('\u0000') }
-        work = job; job.start()
+        if (launched == null) {
+            localWorking = false; syncGuard()
+            return false
+        }
+        work = launched
         return true
     }
     fun readStatus() {
@@ -280,16 +293,29 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
         alive = false; generation++
         val job = work; work = null
         headSecret = ""; headLogin = ""; exactApproved = false
-        review = null; completed = null; status = null; refreshPending = false; working = false
+        review = null; completed = null; status = null; refreshPending = false; localWorking = false
+        effectiveWorkHost.cancel(cardWorkKey)
         job?.cancel()
     }
+    fun detachOnScroll() {
+        alive = false; generation++
+        headSecret = ""; headLogin = ""; exactApproved = false
+        review = null; completed = null; status = null; refreshPending = false; localWorking = false
+    }
     DisposableEffect(session, token.entryId, attachment, identity) {
+        alive = true
         val release = drafts.lifetime.attach(identity, ::retire)
         syncGuard()
         onDispose {
             val wasCurrent = owns()
-            release(); retire()
-            if (wasCurrent) latestGuard(drafts.hasDraft, false)
+            release()
+            if (workHost != null) {
+                detachOnScroll()
+                if (wasCurrent) latestGuard(drafts.hasDraft, effectiveWorkHost.isWorkingNow(cardWorkKey))
+            } else {
+                retire()
+                if (wasCurrent) latestGuard(drafts.hasDraft, false)
+            }
         }
     }
     LaunchedEffect(session, token.entryId, attachment, identity, parentReady) {

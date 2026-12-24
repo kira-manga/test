@@ -38,7 +38,6 @@ import com.ukkera.pos.app.resources.*
 internal fun LocalSessionAccessScreen(runtime: UkkeraRuntime, token: NavigationToken) {
     val presentation by runtime.presentation.collectAsState()
     val mode = presentation.display?.workspaceMode
-    val language = LocalAppLanguage.current
     val heading = when (mode) {
         LocalSessionWorkspaceMode.AUTHENTICATION_ONLY -> copy(Copy.AUTHENTICATION_ONLY)
         LocalSessionWorkspaceMode.SUPPLIER_ONLY -> posText(Res.string.pos_workflow_supplier_only_local_connection_en, Res.string.pos_workflow_supplier_only_local_connection_ar)

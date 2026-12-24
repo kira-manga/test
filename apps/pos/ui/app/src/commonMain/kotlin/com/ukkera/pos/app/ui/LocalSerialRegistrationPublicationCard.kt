@@ -76,18 +76,56 @@ private fun SerialPublicationPreview(preview: LocalSerialPublicationPreview) {
     }
 }
 
+/**
+ * Verifies the canonical SHA-256 digest and decoded publication payload off the UI/composition thread.
+ */
+internal suspend fun verifySerialPublicationReviewPayload(
+    action: LocalCompanyPublicationReviewData,
+    preview: LocalSerialPublicationPreview,
+): Boolean = withContext(Dispatchers.Default) {
+    runCatching {
+        val proposal = action.proposal
+        val bytes = proposal.copyCanonicalContent()
+        try {
+            require(sha256(bytes) == proposal.contentDigest)
+            val decoded = when (proposal.kind) {
+                CompanyBusinessPublicationKind.SERIAL_AUTHORITY_V1 ->
+                    LocalSerialAuthorityPublicationCodecV1.decodeCanonicalPublication(bytes).let {
+                        require(it.company == proposal.company && it.publicationId == proposal.publicationId &&
+                            it.authorityId == proposal.entityId)
+                        LocalSerialPublicationPreview.Authority(it)
+                    }
+                CompanyBusinessPublicationKind.SERIAL_REGISTRATION_V1 ->
+                    LocalSerialRegistrationPublicationCodecV1.decodeCanonicalPublication(bytes).let {
+                        require(it.company == proposal.company && it.publicationId == proposal.publicationId &&
+                            it.registrationId == proposal.entityId)
+                        LocalSerialPublicationPreview.Registration(it)
+                    }
+                else -> null
+            }
+            decoded != null && decoded == preview
+        } finally {
+            bytes.fill(0)
+        }
+    }.getOrDefault(false)
+}
+
 @Composable
 internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, token: NavigationToken,
     drafts: LocalSerialRegistrationEntryDrafts, parentReady: Boolean, mayStartNew: Boolean,
     employeeAccessDenied: () -> Unit, guardChanged: (Boolean, Boolean) -> Unit,
-    activationStaged: (NavigationToken) -> Unit) {
+    activationStaged: (NavigationToken) -> Unit,
+    workHost: PublicationCardWorkHost? = null) {
     val session = runtime.localSessionFor(token) ?: return
     val attachment = runtime.presentation.collectAsState().value.localAttachment
     val identity = drafts.lifetime.identity
     val gateway = remember(session, attachment) { session.companyCatalog.serialRegistrations }
     val language = LocalAppLanguage.current
     if (!gateway.configured) return
-    val scope = rememberCoroutineScope()
+    val fallbackScope = rememberCoroutineScope()
+    val effectiveWorkHost = workHost ?: remember(fallbackScope) { PublicationCardWorkHost(fallbackScope) }
+    val cardWorkKey = "serial-registration"
+    val hostWorking by effectiveWorkHost.isWorking(cardWorkKey).collectAsState()
     val latestToken by rememberUpdatedState(token)
     val latestParent by rememberUpdatedState(parentReady)
     val latestStart by rememberUpdatedState(mayStartNew)
@@ -96,7 +134,8 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     val latestStaged by rememberUpdatedState(activationStaged)
     var alive by remember(identity) { mutableStateOf(true) }
     var work by remember(identity) { mutableStateOf<Job?>(null) }
-    var working by remember(identity) { mutableStateOf(false) }
+    var localWorking by remember(identity) { mutableStateOf(false) }
+    val working = localWorking || hostWorking
     var status by remember(identity) { mutableStateOf<LocalSerialPublicationStatus?>(null) }
     var review by remember(identity) { mutableStateOf<LocalSerialPublicationReview?>(null) }
     var completed by remember(identity) { mutableStateOf<LocalSerialPublicationCompleted?>(null) }
@@ -118,7 +157,7 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
         if (problem == LocalServiceProblem.SESSION_ENDED) runtime.localSessionEnded(session)
         notice = posLocalText(Res.string.pos_admin_serial_publication_unavailable_recov_en, Res.string.pos_admin_serial_publication_unavailable_recov_ar, problem)
     }
-    fun adopt(result: LocalSerialPublicationResult, expected: DomainId? = null) {
+    suspend fun adopt(result: LocalSerialPublicationResult, expected: DomainId? = null) {
         val id = when (result) {
             is LocalSerialPublicationResult.Review -> result.review.displayAction.originalActionId
             is LocalSerialPublicationResult.Completed -> result.publication.originalActionId
@@ -139,31 +178,11 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
             preview is LocalSerialPublicationPreview.Registration && preview.definition.scope.branchId != session.display.branchId) {
             failure(LocalServiceProblem.UNAVAILABLE); return
         }
-        if (result is LocalSerialPublicationResult.Review) {
-            val action = result.review.displayAction
-            val exact = runCatching {
-                val proposal = action.proposal
-                val bytes = proposal.copyCanonicalContent()
-                try {
-                    require(sha256(bytes) == proposal.contentDigest)
-                    when (proposal.kind) {
-                        CompanyBusinessPublicationKind.SERIAL_AUTHORITY_V1 ->
-                            LocalSerialAuthorityPublicationCodecV1.decodeCanonicalPublication(bytes).let {
-                                require(it.company == proposal.company && it.publicationId == proposal.publicationId &&
-                                    it.authorityId == proposal.entityId)
-                                LocalSerialPublicationPreview.Authority(it)
-                            }
-                        CompanyBusinessPublicationKind.SERIAL_REGISTRATION_V1 ->
-                            LocalSerialRegistrationPublicationCodecV1.decodeCanonicalPublication(bytes).let {
-                                require(it.company == proposal.company && it.publicationId == proposal.publicationId &&
-                                    it.registrationId == proposal.entityId)
-                                LocalSerialPublicationPreview.Registration(it)
-                            }
-                        else -> null
-                    }
-                } finally { bytes.fill(0) }
-            }.getOrNull()
-            if (exact == null || exact != preview) { failure(LocalServiceProblem.UNAVAILABLE); return }
+        if (result is LocalSerialPublicationResult.Review && preview != null) {
+            val verified = verifySerialPublicationReviewPayload(result.review.displayAction, preview)
+            currentCoroutineContext().ensureActive()
+            if (!owns()) return
+            if (!verified) { failure(LocalServiceProblem.UNAVAILABLE); return }
         }
         when (result) {
             is LocalSerialPublicationResult.Review -> {
@@ -179,26 +198,55 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     }
     fun run(body: suspend () -> Unit) {
         if (!ready()) return
-        working = true
+        localWorking = true
         latestGuard(drafts.hasDraft || review != null, true)
-        work = scope.launch(start = CoroutineStart.LAZY) {
+        work = effectiveWorkHost.launch(
+            cardKey = cardWorkKey,
+            onFinally = {
+                if (owns()) {
+                    localWorking = false; work = null; latestGuard(drafts.hasDraft || review != null, false)
+                    if (refreshPending) { refreshPending = false; latestStaged(runtime.navigator.token()) }
+                } else if (!alive && drafts.lifetime.isCurrent(identity) &&
+                    runtime.ownsLocalAttachment(session, latestToken, attachment)
+                ) {
+                    localWorking = false; work = null
+                    latestGuard(drafts.hasDraft, false)
+                }
+            },
+        ) {
             try { body(); currentCoroutineContext().ensureActive() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { if (owns()) failure(LocalServiceProblem.UNAVAILABLE) }
-            finally { if (owns()) {
-                working = false; work = null; latestGuard(drafts.hasDraft || review != null, false)
-                if (refreshPending) { refreshPending = false; latestStaged(runtime.navigator.token()) }
-            } }
-        }.also { it.start() }
+        }
+        if (work == null) {
+            localWorking = false
+            latestGuard(drafts.hasDraft || review != null, false)
+        }
     }
     fun retire() {
         alive = false; val job = work; work = null
-        secret = ""; login = ""; confirmed = false; review = null; completed = null; status = null; notice = null; working = false; refreshPending = false
+        secret = ""; login = ""; confirmed = false; review = null; completed = null; status = null; notice = null; localWorking = false; refreshPending = false
+        effectiveWorkHost.cancel(cardWorkKey)
         job?.cancel()
     }
+    fun detachOnScroll() {
+        alive = false
+        secret = ""; login = ""; confirmed = false; review = null; completed = null; status = null; notice = null; localWorking = false; refreshPending = false
+    }
     DisposableEffect(session, token.entryId, attachment, identity) {
+        alive = true
         val release = drafts.lifetime.attach(identity, ::retire)
-        onDispose { val wasCurrent = owns(); release(); retire(); if (wasCurrent) latestGuard(drafts.hasDraft, false) }
+        onDispose {
+            val wasCurrent = owns()
+            release()
+            if (workHost != null) {
+                detachOnScroll()
+                if (wasCurrent) latestGuard(drafts.hasDraft, effectiveWorkHost.isWorkingNow(cardWorkKey))
+            } else {
+                retire()
+                if (wasCurrent) latestGuard(drafts.hasDraft, false)
+            }
+        }
     }
     SideEffect { if (owns()) latestGuard(drafts.hasDraft || review != null, working) }
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

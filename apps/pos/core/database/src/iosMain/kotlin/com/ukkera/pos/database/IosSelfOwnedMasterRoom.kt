@@ -364,36 +364,22 @@ public class IosSelfOwnedMasterRoom private constructor(
         return composition.endpoint
     }
 
-    /**
-     * Closes the owned Room database and releases the exclusive writer slot ONLY upon confirmed
-     * completion. Any failure or cancellation leaves the wrapper in an unconfirmed state so
-     * subsequent [close] calls and competing writer opens fail closed (#441).
-     */
-    override fun close() {
-        val shouldClose = withLifecycleLock {
-            when (phase) {
-                LifecyclePhase.CLOSED -> false
-                LifecyclePhase.CLOSING, LifecyclePhase.UNCERTAIN -> throw IllegalStateException(
-                    "iOS owned MasterRoomDatabase closure is unconfirmed",
-                    unconfirmedCloseFailure,
-                )
-                LifecyclePhase.OPEN -> {
-                    phase = LifecyclePhase.CLOSING
-                    true
-                }
+    private fun beginCloseLocked(): Boolean = withLifecycleLock {
+        when (phase) {
+            LifecyclePhase.CLOSED -> false
+            LifecyclePhase.CLOSING, LifecyclePhase.UNCERTAIN -> throw IllegalStateException(
+                "iOS owned MasterRoomDatabase closure is unconfirmed",
+                unconfirmedCloseFailure,
+            )
+            LifecyclePhase.OPEN -> {
+                phase = LifecyclePhase.CLOSING
+                true
             }
         }
-        if (!shouldClose) return
-        // Release lifecycleLock BEFORE acquiring Room's writer connection via runBlocking so
-        // an in-flight writer worker calling assertActive() cannot AB-BA deadlock with close().
-        try {
-            runBlocking {
-                database.useWriterConnection { connection ->
-                    checkpointMasterWal(connection)
-                }
-            }
-            closeDatabase()
-        } catch (failure: Throwable) {
+    }
+
+    private fun finishClose(failure: Throwable?) {
+        if (failure != null) {
             withLifecycleLock {
                 unconfirmedCloseFailure = failure
                 phase = LifecyclePhase.UNCERTAIN
@@ -405,6 +391,64 @@ public class IosSelfOwnedMasterRoom private constructor(
             phase = LifecyclePhase.CLOSED
             releaseWriterSlot()
         }
+    }
+
+    /**
+     * Closes the owned Room database and releases the exclusive writer slot ONLY upon confirmed
+     * completion. Any failure or cancellation leaves the wrapper in an unconfirmed state so
+     * subsequent [close] calls and competing writer opens fail closed (#441).
+     */
+    override fun close() {
+        if (!beginCloseLocked()) return
+        // Release lifecycleLock BEFORE acquiring Room's writer connection via runBlocking so
+        // an in-flight writer worker calling assertActive() cannot AB-BA deadlock with close().
+        var firstError: Throwable? = null
+        try {
+            runBlocking {
+                database.useWriterConnection { connection ->
+                    checkpointMasterWal(connection)
+                }
+            }
+        } catch (failure: Throwable) {
+            firstError = failure
+        } finally {
+            try {
+                closeDatabase()
+            } catch (closeFailure: Throwable) {
+                val existing = firstError
+                if (existing == null) firstError = closeFailure
+                else if (existing !== closeFailure) existing.addSuppressed(closeFailure)
+            }
+        }
+        finishClose(firstError)
+    }
+
+    /**
+     * Suspending counterpart to [close] for coroutine callers such as
+     * [IosSelfOwnedMasterService.quiesceAndClose]: checkpoints WAL on Room's writer connection
+     * without blocking a coroutine thread via `runBlocking`, and always closes the underlying
+     * Room database in `finally` so a WAL checkpoint failure never leaks SQLite descriptors.
+     */
+    internal suspend fun closeSuspend(): Boolean {
+        if (!beginCloseLocked()) return true
+        var firstError: Throwable? = null
+        try {
+            database.useWriterConnection { connection ->
+                checkpointMasterWal(connection)
+            }
+        } catch (failure: Throwable) {
+            firstError = failure
+        } finally {
+            try {
+                closeDatabase()
+            } catch (closeFailure: Throwable) {
+                val existing = firstError
+                if (existing == null) firstError = closeFailure
+                else if (existing !== closeFailure) existing.addSuppressed(closeFailure)
+            }
+        }
+        finishClose(firstError)
+        return true
     }
 
     override fun toString(): String = "IosSelfOwnedMasterRoom([REDACTED])"

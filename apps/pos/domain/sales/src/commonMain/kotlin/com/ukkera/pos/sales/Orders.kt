@@ -3,6 +3,7 @@ package com.ukkera.pos.sales
 import com.ukkera.pos.inventory.InventoryScope
 import com.ukkera.pos.inventory.StockAllocation
 import com.ukkera.pos.pricing.PricingSnapshot
+import com.ukkera.pos.pricing.StoredPricingSnapshotCodec
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
@@ -49,6 +50,12 @@ public class RetailStockRequirements private constructor(legacy: List<StockAlloc
         normalized != other.normalized -> false
         normalized -> normalizedLines == other.normalizedLines
         else -> allocations.associateBy { it.allocationId } == other.allocations.associateBy { it.allocationId }
+    }
+    /** Exact order-preserving structural equality matching persisted snapshot encoding. */
+    internal fun sameImage(other: RetailStockRequirements): Boolean = this === other || when {
+        normalized != other.normalized -> false
+        normalized -> normalizedLines == other.normalizedLines
+        else -> allocations == other.allocations
     }
     internal fun validate(scope: BranchScope, quote: PricingSnapshot) {
         requireSales(quote.lines.isNotEmpty() && quote.lines.size <= 256, SalesRule.PAYLOAD_TOO_LARGE)
@@ -115,6 +122,21 @@ public class OwnedOrder internal constructor(
         returnPolicySourceReference: SalesReturnPolicySourceReference? = this.returnPolicySourceReference,
     ): OwnedOrder = OwnedOrder(id, scope, originalCreatorId, ownerId, revision.next(), quote,
         stockRequirements, handoff, collectionId, paidSaleId, priceSourceReference, returnPolicySourceReference)
+
+    internal fun sameImage(other: OwnedOrder): Boolean = this === other || (
+        id == other.id &&
+            scope == other.scope &&
+            originalCreatorId == other.originalCreatorId &&
+            ownerId == other.ownerId &&
+            revision == other.revision &&
+            StoredPricingSnapshotCodec.sameSnapshot(quote, other.quote) &&
+            stockRequirements.sameImage(other.stockRequirements) &&
+            handoff == other.handoff &&
+            collectionId == other.collectionId &&
+            paidSaleId == other.paidSaleId &&
+            priceSourceReference == other.priceSourceReference &&
+            returnPolicySourceReference == other.returnPolicySourceReference
+        )
 }
 
 public data class OrderChanged(public val order: OwnedOrder) : SalesEffect

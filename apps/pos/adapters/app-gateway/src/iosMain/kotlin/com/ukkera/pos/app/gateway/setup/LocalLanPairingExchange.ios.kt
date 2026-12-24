@@ -126,11 +126,19 @@ internal actual fun startLanPairingServer(
     val fdLock = LocalSetupMonitor()
     var closeRequested = false
     var fdClosed = false
+    val activeClientFds = mutableSetOf<Int>()
     val connectionSlots = Semaphore(LAN_PAIRING_MAX_CONCURRENT_CONNECTIONS)
+
+    fun shutdownActiveClientsLocked() {
+        for (cfd in activeClientFds) {
+            shutdown(cfd, SHUT_RDWR)
+        }
+    }
 
     fun closeListenFdOnce() {
         withSetupLock(fdLock) {
             closeRequested = true
+            shutdownActiveClientsLocked()
             if (!fdClosed) {
                 fdClosed = true
                 close(fd)
@@ -167,10 +175,28 @@ internal actual fun startLanPairingServer(
                         close(clientFd)
                         continue
                     }
+                    val registered = withSetupLock(fdLock) {
+                        if (closeRequested || fdClosed) {
+                            false
+                        } else {
+                            activeClientFds.add(clientFd)
+                            true
+                        }
+                    }
+                    if (!registered) {
+                        close(clientFd)
+                        connectionSlots.release()
+                        break
+                    }
                     launch(Dispatchers.IO, start = CoroutineStart.ATOMIC) {
                         try {
-                            if (isActive) handlePosixClient(clientFd, state)
+                            if (isActive && !withSetupLock(fdLock) { closeRequested }) {
+                                handlePosixClient(clientFd, state)
+                            }
                         } finally {
+                            withSetupLock(fdLock) {
+                                activeClientFds.remove(clientFd)
+                            }
                             close(clientFd)
                             connectionSlots.release()
                         }
@@ -190,10 +216,13 @@ internal actual fun startLanPairingServer(
         override val boundPort: Int = assignedPort
         override fun close() {
             withSetupLock(fdLock) {
-                if (!closeRequested && !fdClosed) {
+                if (!closeRequested) {
                     closeRequested = true
-                    shutdown(fd, SHUT_RDWR)
+                    if (!fdClosed) {
+                        shutdown(fd, SHUT_RDWR)
+                    }
                 }
+                shutdownActiveClientsLocked()
             }
             job.cancel()
         }

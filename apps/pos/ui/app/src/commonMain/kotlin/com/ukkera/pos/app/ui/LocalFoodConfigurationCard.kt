@@ -89,7 +89,8 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
     drafts: LocalFoodConfigurationEntryDrafts, parentReady: Boolean,
     mayStartNew: Boolean, guardChanged: (draft: Boolean, working: Boolean) -> Unit,
     employeeAccessDenied: () -> Unit,
-    activationStaged: (NavigationToken) -> Unit) {
+    activationStaged: (NavigationToken) -> Unit,
+    workHost: PublicationCardWorkHost? = null) {
     val session = runtime.localSessionFor(token) ?: return
     val runtimePresentation by runtime.presentation.collectAsState()
     val attachmentKey = runtimePresentation.localAttachment
@@ -100,7 +101,10 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
         Notice(posResolvedText(language, Res.string.pos_food_genuine_local_food_configuration_is_en, Res.string.pos_food_genuine_local_food_configuration_is_ar), caution = true)
         return
     }
-    val scope = rememberCoroutineScope()
+    val fallbackScope = rememberCoroutineScope()
+    val effectiveWorkHost = workHost ?: remember(fallbackScope) { PublicationCardWorkHost(fallbackScope) }
+    val cardWorkKey = "food-configuration"
+    val hostWorking by effectiveWorkHost.isWorking(cardWorkKey).collectAsState()
     val latestToken by rememberUpdatedState(token)
     val latestParentReady by rememberUpdatedState(parentReady)
     val latestMayStartNew by rememberUpdatedState(mayStartNew)
@@ -109,7 +113,8 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
     val latestEmployeeAccessDenied by rememberUpdatedState(employeeAccessDenied)
     var alive by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(true) }
     var generation by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(0L) }
-    var working by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
+    var localWorking by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
+    val working = localWorking || hostWorking
     var work by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf<Job?>(null) }
     var retainedActionId by drafts.retainedActionId
     var pendingRefreshRequested by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
@@ -181,25 +186,36 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
     }
     fun runAction(secret: CharArray? = null, body: suspend () -> Unit): Boolean {
         if (!callbackCurrent() || working || !latestParentReady) { secret?.fill('\u0000'); return false }
-        working = true; problem = null; nativeProblem = null
+        localWorking = true; problem = null; nativeProblem = null
         val ticket = ++generation
         syncGuard()
-        val job = scope.launch(start = CoroutineStart.LAZY) {
+        val launched = effectiveWorkHost.launch(
+            cardKey = cardWorkKey,
+            secret = secret,
+            onFinally = {
+                if (owns() && generation == ticket) {
+                    localWorking = false; work = null; syncGuard()
+                    // Register the read's navigation owner AFTER our critical guard unwinds.
+                    if (pendingRefreshRequested) { pendingRefreshRequested = false; latestStaged(runtime.navigator.token()) }
+                } else if (!alive && drafts.lifetime.isCurrent(presentationIdentity) &&
+                    runtime.ownsLocalAttachment(session, latestToken, attachmentKey)
+                ) {
+                    localWorking = false; work = null
+                    latestGuard(drafts.hasDraft, false)
+                }
+            },
+        ) {
             try { if (owns() && generation == ticket) body(); currentCoroutineContext().ensureActive() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: FoodSetupReadFailure) { if (owns() && generation == ticket) unavailable(failure.problem) }
             catch (_: IllegalArgumentException) { if (owns() && generation == ticket) unavailable(LocalServiceProblem.INVALID_INPUT) }
             catch (_: Exception) { if (owns() && generation == ticket) unavailable(LocalServiceProblem.UNAVAILABLE) }
-            finally { if (owns() && generation == ticket) {
-                working = false; syncGuard()
-                // Register the read's navigation owner AFTER our critical guard unwinds.
-                if (pendingRefreshRequested) { pendingRefreshRequested = false; latestStaged(runtime.navigator.token()) }
-            } }
         }
-        // Also clear a transferred password when cancellation wins before the body starts.
-        job.invokeOnCompletion { secret?.fill('\u0000') }
-        work = job
-        job.start()
+        if (launched == null) {
+            localWorking = false; syncGuard()
+            return false
+        }
+        work = launched
         return true
     }
     fun readStatus() {
@@ -326,8 +342,15 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
         val retiringWork = work; work = null
         headSecret = ""; headLogin = ""; exactApproved = false
         review = null; completed = null; status = null; picker = null; pendingRefreshRequested = false
-        working = false
+        localWorking = false
+        effectiveWorkHost.cancel(cardWorkKey)
         retiringWork?.cancel()
+    }
+    fun detachPresentationOnScroll() {
+        alive = false; generation++
+        headSecret = ""; headLogin = ""; exactApproved = false
+        review = null; completed = null; status = null; picker = null; pendingRefreshRequested = false
+        localWorking = false
     }
     DisposableEffect(session, token.entryId, attachmentKey, presentationIdentity) {
         alive = true
@@ -336,8 +359,13 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
         onDispose {
             val wasCurrent = owns()
             release()
-            retirePresentation()
-            if (wasCurrent) latestGuard(drafts.hasDraft, false)
+            if (workHost != null) {
+                detachPresentationOnScroll()
+                if (wasCurrent) latestGuard(drafts.hasDraft, effectiveWorkHost.isWorkingNow(cardWorkKey))
+            } else {
+                retirePresentation()
+                if (wasCurrent) latestGuard(drafts.hasDraft, false)
+            }
         }
     }
     LaunchedEffect(session, token.entryId, attachmentKey, presentationIdentity, parentReady) {
@@ -632,7 +660,6 @@ private fun FoodRecipeTemplate(value: FoodRecipeEditor, enabled: Boolean, edit: 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FoodStationTemplate(value: FoodStationEditor, enabled: Boolean, edit: (FoodStationEditor) -> Unit) {
-    val language = LocalAppLanguage.current
     SectionHeading(posText(Res.string.pos_food_kitchen_station_configuration_en, Res.string.pos_food_kitchen_station_configuration_ar))
     FoodSetupField(posText(Res.string.pos_food_english_name_en, Res.string.pos_food_english_name_ar), value.english, 160, enabled) { edit(value.copy(english = it, confirmed = false)) }
     FoodSetupField(posText(Res.string.pos_food_arabic_name_en, Res.string.pos_food_arabic_name_ar), value.arabic, 160, enabled) { edit(value.copy(arabic = it, confirmed = false)) }

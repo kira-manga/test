@@ -14,12 +14,14 @@ import com.ukkera.pos.app.navigation.SecurityRoot
 import com.ukkera.pos.app.training.TrainingCategory
 import com.ukkera.pos.app.training.TrainingWorkspace
 import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.LocalCashierRegisterController
 import com.ukkera.pos.app.ui.LocalCompanyCatalogEntryDrafts
 import com.ukkera.pos.app.ui.LocalFoodConfigurationEntryDrafts
 import com.ukkera.pos.app.ui.LocalReturnRightsEntryDrafts
 import com.ukkera.pos.app.ui.LocalPricePolicyEntryDrafts
 import com.ukkera.pos.app.ui.LocalSerialRegistrationEntryDrafts
 import com.ukkera.pos.app.ui.LocalCatalogReleaseEntryDrafts
+import com.ukkera.pos.app.ui.PublicationCardWorkHost
 import com.ukkera.pos.security.InteractiveSessionFence
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.security.SessionFenceTicket
@@ -1029,12 +1031,14 @@ internal class EntryState {
 /** Koin factory + Nav3 entry ViewModelStore own this, never a process singleton. */
 internal class EntryViewModel(val entryId: Long, val resources: EntryState, private val entryScope: Scope) : ViewModel() {
     private var localController: LocalWorkflowController? = null
+    private var cashierRegisterController: LocalCashierRegisterController? = null
     private var administrationController: LocalAdministrationController? = null
     private var setupClosureController: LocalSetupClosureController? = null
     private var workflowContinuation: LocalWorkflowContinuation? = null
     private var administrationContinuation: LocalAdministrationWorkspace? = null
     private var localOwner: UiRootScope? = null
-    // The entry, not a lazy-list child or replaceable adapter, owns typed draft data.
+    // The entry, not a lazy-list child or replaceable adapter, owns typed draft data and in-flight publication jobs.
+    val publicationWorkHost = PublicationCardWorkHost(viewModelScope)
     val companyCatalogDrafts = LocalCompanyCatalogEntryDrafts()
     val foodConfigurationDrafts = LocalFoodConfigurationEntryDrafts()
     val returnRightsDrafts = LocalReturnRightsEntryDrafts()
@@ -1045,6 +1049,13 @@ internal class EntryViewModel(val entryId: Long, val resources: EntryState, priv
     val scopeClosed: Boolean get() = entryScope.closed
     fun change(transform: (EntryPresentation) -> EntryPresentation) {
         if (!entryScope.closed) resources.value.value = transform(resources.value.value)
+    }
+    fun cashierRegister(runtime: UkkeraRuntime, workflowController: LocalWorkflowController): LocalCashierRegisterController {
+        cashierRegisterController?.takeIf { it.workflowController === workflowController }?.let { return it }
+        cashierRegisterController?.close()
+        return LocalCashierRegisterController(runtime, workflowController, viewModelScope).also {
+            cashierRegisterController = it
+        }
     }
     fun localWorkflows(runtime: UkkeraRuntime, token: NavigationToken,
         attachmentKey: LocalSessionAttachmentKey? = runtime.presentation.value.localAttachment): LocalWorkflowController? {
@@ -1088,6 +1099,8 @@ internal class EntryViewModel(val entryId: Long, val resources: EntryState, priv
     }
     fun retireLocalAttachments(retainGeneral: Boolean = true) {
         val cleanup = LocalSessionCleanup()
+        cleanup.attempt { publicationWorkHost.cancelAll() }
+        cleanup.attempt { cashierRegisterController?.close(); cashierRegisterController = null }
         cleanup.attempt { localController?.let { workflowContinuation = it.retireForAttachment() }; localController = null }
         cleanup.attempt {
             administrationController?.let { administrationContinuation = it.retireForAttachment() }
@@ -1131,6 +1144,7 @@ internal class EntryViewModel(val entryId: Long, val resources: EntryState, priv
     fun denyLocalConfigurationAccess(controller: LocalWorkflowController): Boolean {
         // A retired callback must never clear the replacement controller's holders.
         if (localController !== controller) return false
+        publicationWorkHost.cancelAll()
         try { companyCatalogDrafts.clear(denied = true) }
         finally {
             try { foodConfigurationDrafts.clear(denied = true) }
@@ -1150,6 +1164,8 @@ internal class EntryViewModel(val entryId: Long, val resources: EntryState, priv
     /** Called synchronously by the sole navigator, including coalesced away-and-back. */
     fun clearLocalEntry() {
         val cleanup = LocalSessionCleanup()
+        cleanup.attempt { publicationWorkHost.cancelAll() }
+        cleanup.attempt { cashierRegisterController?.close(); cashierRegisterController = null }
         cleanup.attempt { localController?.close(); localController = null }
         cleanup.attempt { administrationController?.close(); administrationController = null }
         cleanup.attempt { setupClosureController?.close(); setupClosureController = null }

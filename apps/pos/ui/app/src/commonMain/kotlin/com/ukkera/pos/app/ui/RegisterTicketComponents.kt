@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -343,7 +344,7 @@ internal fun RegisterTicketPanel(
                     disabledContentColor = DisabledText,
                 ),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).touchTarget(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CASH_BUTTON),
             ) {
                 PosIcon(
                     Glyph.WALLET,
@@ -368,7 +369,7 @@ internal fun RegisterTicketPanel(
                     disabledContentColor = Muted,
                 ),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CARD_BUTTON),
             ) {
                 Text(
                     posText(Res.string.pos_register_pay_card_external_en, Res.string.pos_register_pay_card_external_ar),

@@ -16,6 +16,7 @@ import com.ukkera.pos.database.StockPageCursor
 import com.ukkera.pos.database.StockQueryV2
 import com.ukkera.pos.database.StockRelationalAccess
 import com.ukkera.pos.database.StockRelationalKindsV2
+import com.ukkera.pos.database.StockStreamingCommandsV2
 import com.ukkera.pos.database.StoredAggregate
 import com.ukkera.pos.database.StreamedCommandSink
 import com.ukkera.pos.database.StreamedSourceObservationV2
@@ -48,9 +49,7 @@ internal class LocalStockRelationalRepository(
     init {
         val pairs = verifiers.flatMap { verifier -> verifier.commands.toSet().map { it to verifier } }
         localStockCheck(pairs.map { it.first }.distinct().size == pairs.size && pairs.all {
-            it.first == LocalStockRelationalProfileV2.FOOD_COMMAND || it.first == LocalStockRelationalProfileV2.COLLECTION_COMMAND ||
-                it.first == LocalStockRelationalProfileV2.RETURN_COMMAND || it.first == LocalStockRelationalProfileV2.PRODUCTION_COMMAND ||
-                it.first == LocalStockRelationalProfileV2.FLOOR_TABLE_OPS_COMMAND || it.first == LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND
+            it.first != LocalStockRelationalProfileV2.COMMAND && it.first in StockStreamingCommandsV2.all
         })
         producers = pairs.toMap()
     }
@@ -153,14 +152,13 @@ internal class LocalStockRelationalRepository(
                     requireLocalStockRelationalProducer(original, inspection)
                 }
             }
-        } else if (original.identity.producer.command == LocalStockRelationalProfileV2.PRODUCTION_COMMAND ||
-            original.identity.producer.command == LocalStockRelationalProfileV2.SUPPLIER_RETURN_COMMAND) {
-            (producers[original.identity.producer.command] ?: throw LocalStockRejected(LocalStockFailure.PRODUCER_UNAVAILABLE))
-                .requireComplete(original, inspection)
         } else {
-            requireStockRelationalTransitions(original, inspection)
-            (producers[original.identity.producer.command] ?: throw LocalStockRejected(LocalStockFailure.PRODUCER_UNAVAILABLE))
-                .requireComplete(original, inspection)
+            val verifier = producers[original.identity.producer.command]
+                ?: throw LocalStockRejected(LocalStockFailure.PRODUCER_UNAVAILABLE)
+            if (verifier.requiresStandardStockTransitions) {
+                requireStockRelationalTransitions(original, inspection)
+            }
+            verifier.requireComplete(original, inspection)
         }
         localStockCheck(inspection.resourceClosureChecked, LocalStockFailure.STORAGE_INCONSISTENT)
         // Close the exact decoded stream against every current fragment, chain

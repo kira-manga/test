@@ -159,14 +159,20 @@ public fun interface LocalWorkflowCredentialSource {
 }
 
 /** Actual composition registry hints only. This cannot install a handler or authorize a command. */
-public class LocalWorkflowInstallation private constructor(commands: Set<CommandKey>, reads: Set<ReadKey>,
-    internal val directoryProfile: LocalMasterRpcWorkflowProfile?) {
+public class LocalWorkflowInstallation private constructor(
+    commands: Set<CommandKey>,
+    reads: Set<ReadKey>,
+    internal val directoryProfile: LocalMasterRpcWorkflowProfile?,
+) {
     /** Existing full-Master roots retain their original registry-key semantics. */
     public constructor(commands: Set<CommandKey>, reads: Set<ReadKey>) : this(commands, reads, null)
 
     private val commandKeys: Set<CommandKey> = commands.toSet()
     private val readKeys: Set<ReadKey> = reads.toSet()
+    internal val policy: LocalWorkflowProfilePolicy? = directoryProfile?.let(LocalWorkflowProfilePolicy::forProfile)
+
     init { require(commandKeys.size <= 128 && readKeys.size <= 128) }
+
     internal val isRestricted: Boolean get() = directoryProfile != null
     internal val isLanBusiness: Boolean get() = directoryProfile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS
     internal val isSupplierOnly: Boolean get() = directoryProfile == LocalMasterRpcWorkflowProfile.SUPPLIERS
@@ -182,392 +188,44 @@ public class LocalWorkflowInstallation private constructor(commands: Set<Command
     internal val isCustomerReceiptsOnly: Boolean get() = directoryProfile == LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS
     internal val isInvoiceCaptureOnly: Boolean get() = directoryProfile == LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE
     internal val isInvoiceMatchingOnly: Boolean get() = directoryProfile == LocalMasterRpcWorkflowProfile.INVOICE_MATCHING
-    internal val isDirectoryOnly: Boolean get() = isSupplierOnly || isWarehouseOnly
-    internal val directoryKind: String? get() = when (directoryProfile) {
-        LocalMasterRpcWorkflowProfile.SUPPLIERS -> LocalConfigurationProfile.SUPPLIER
-        LocalMasterRpcWorkflowProfile.WAREHOUSES -> LocalConfigurationProfile.WAREHOUSE
-        LocalMasterRpcWorkflowProfile.REPORTS, LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS,
-        LocalMasterRpcWorkflowProfile.KITCHEN, LocalMasterRpcWorkflowProfile.FOOD_CHECKS,
-        LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL,
-        LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS, LocalMasterRpcWorkflowProfile.RETAIL_ORDERS,
-        LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS, LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS,
-        LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE, LocalMasterRpcWorkflowProfile.INVOICE_MATCHING,
-        LocalMasterRpcWorkflowProfile.LAN_BUSINESS, null -> null
-    }
+    internal val isDirectoryOnly: Boolean get() = policy?.isDirectoryOnly == true
+    internal val directoryKind: String? get() = policy?.directoryKind
+
     internal fun has(command: CommandKey): Boolean = command in commandKeys
     internal fun has(read: ReadKey): Boolean = read in readKeys
-    internal fun allows(action: LocalAction): Boolean = when (directoryProfile) {
-        LocalMasterRpcWorkflowProfile.LAN_BUSINESS -> action in lanBusinessActions
-        LocalMasterRpcWorkflowProfile.SUPPLIERS -> action in supplierConfigurationActions
-        LocalMasterRpcWorkflowProfile.WAREHOUSES -> action == LocalAction.WAREHOUSE_CONFIGURE
-        LocalMasterRpcWorkflowProfile.REPORTS -> false // Export has its own typed native audit workflow, not a generic action form.
-        LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS -> action == LocalAction.WAREHOUSE_TRANSFER
-        LocalMasterRpcWorkflowProfile.KITCHEN -> action in kitchenStationActions
-        LocalMasterRpcWorkflowProfile.FOOD_CHECKS -> action in foodCheckActions
-        LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL -> action in foodCashFinancialActions
-        LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS -> action == LocalAction.FOOD_ASSIGN_TABLE
-        LocalMasterRpcWorkflowProfile.RETAIL_ORDERS -> action in retailOrderActions
-        LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS -> action == LocalAction.PAYMENT_CLASSIFICATION_CORRECT
-        LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS -> action == LocalAction.RETAIL_CUSTOMER_RECEIPT
-        LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE -> action == LocalAction.SUPPLIER_INVOICE_CAPTURE
-        LocalMasterRpcWorkflowProfile.INVOICE_MATCHING -> action == LocalAction.SUPPLIER_INVOICE_MATCH_RECOGNIZE
-        null -> true
-    }
-
-    internal fun requireWorkflow(query: LocalWorkflowQuery) {
-        if (!isRestricted) return
-        if (isLanBusiness) {
-            requireLanBusinessWorkflow(query)
-            return
-        }
-        if (isInvoiceCaptureOnly || isInvoiceMatchingOnly) {
-            requireInvoiceReadWorkflow(query)
-            return
-        }
-        if (isCustomerReceiptsOnly) {
-            requireCustomerReceiptWorkflow(query)
-            return
-        }
-        if (isPaymentCorrectionsOnly) {
-            requirePaymentCorrectionWorkflow(query)
-            return
-        }
-        if (isRetailOrdersOnly) {
-            requireRetailOrderWorkflow(query)
-            return
-        }
-        if (isKitchenOnly) {
-            requireKitchenWorkflow(query)
-            return
-        }
-        if (isFoodCashFinancialOnly) {
-            requireFoodCashFinancialWorkflow(query)
-            return
-        }
-        if (isFoodChecksOnly) {
-            requireFoodCheckWorkflow(query)
-            return
-        }
-        if (isFoodTableAssignmentsOnly) {
-            requireFoodTableAssignmentWorkflow(query)
-            return
-        }
-        if (isStockTransfersOnly) {
-            requireStockTransferWorkflow(query)
-            return
-        }
-        if (isReportsOnly) {
-            if (query.workflow != LocalWorkflow.REPORTS || query.branchReport == null || query.search.isNotEmpty() ||
-                query.reference != null || query.cursor != null || query.pricePreview != null || query.purchasing != null ||
-                query.food != null || query.returns != null || query.cash != null || query.inventory != null ||
-                query.openingAllocations != null) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-            return
-        }
-        val purchasing = query.purchasing
-        val selected = when (directoryProfile) {
-            LocalMasterRpcWorkflowProfile.SUPPLIERS -> query.workflow == LocalWorkflow.PURCHASING && purchasing != null &&
-                purchasing.section == LocalPurchasingSection.SUPPLIERS && !purchasing.includeCosts
-            LocalMasterRpcWorkflowProfile.WAREHOUSES -> query.workflow == LocalWorkflow.SETUP && purchasing == null
-            LocalMasterRpcWorkflowProfile.REPORTS, LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS,
-            LocalMasterRpcWorkflowProfile.KITCHEN, LocalMasterRpcWorkflowProfile.FOOD_CHECKS,
-            LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL,
-            LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS, LocalMasterRpcWorkflowProfile.RETAIL_ORDERS,
-            LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS, LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS,
-            LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE, LocalMasterRpcWorkflowProfile.INVOICE_MATCHING,
-            LocalMasterRpcWorkflowProfile.LAN_BUSINESS, null -> false
-        }
-        if (!selected || query.reference?.let { configurationKind(it.kind) != directoryKind || it.parentId != null } == true ||
-            query.pricePreview != null || query.branchReport != null || query.food != null || query.returns != null ||
-            query.cash != null || query.inventory != null || query.openingAllocations != null)
-            throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-        if (query.reference != null && query.cursor != null) invalid()
-        query.cursor?.let { cursor ->
-            val parts = cursor.split('|')
-            if (parts.size != 3 || parts[0] != "cfg") invalid()
-            if (parts[1] != directoryKind) invalid()
-        }
-    }
-
-    internal fun requireReferences(query: LocalReferenceQuery) {
-        if (isInvoiceMatchingOnly) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-        if (isInvoiceCaptureOnly) {
-            requireInvoiceCaptureReferences(query)
-            return
-        }
-        if (isCustomerReceiptsOnly) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-        if (isPaymentCorrectionsOnly) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-        if (isRetailOrdersOnly) {
-            if (query.source.kind != LocalRecordKind.SKU || query.source.excludedId != null)
-                throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-            return
-        }
-        if (isKitchenOnly) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-        if (isFoodChecksOnly || isFoodCashFinancialOnly) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-        if (isFoodTableAssignmentsOnly) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-        if (isStockTransfersOnly && (query.source.kind != LocalRecordKind.WAREHOUSE || query.source.excludedId == null))
-            throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-        if (isReportsOnly || isDirectoryOnly && configurationKind(query.source.kind) != directoryKind)
-            throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-    }
-
-    internal fun requireIntent(intent: LocalCommandIntent) {
-        if (!isRestricted) return
-        if (isLanBusiness) {
-            requireLanBusinessIntent(intent)
-            return
-        }
-        if (isInvoiceCaptureOnly) {
-            requireInvoiceCaptureIntent(intent)
-            return
-        }
-        if (isInvoiceMatchingOnly) {
-            requireInvoiceMatchingIntent(intent)
-            return
-        }
-        if (isCustomerReceiptsOnly) {
-            requireCustomerReceiptIntent(intent)
-            return
-        }
-        if (isPaymentCorrectionsOnly) {
-            requirePaymentCorrectionIntent(intent)
-            return
-        }
-        if (isRetailOrdersOnly) {
-            requireRetailOrderIntent(intent)
-            return
-        }
-        if (isKitchenOnly) {
-            requireKitchenIntent(intent)
-            return
-        }
-        if (isFoodCashFinancialOnly) {
-            requireFoodCashFinancialIntent(intent)
-            return
-        }
-        if (isFoodChecksOnly) {
-            requireFoodCheckIntent(intent)
-            return
-        }
-        if (isFoodTableAssignmentsOnly) {
-            requireFoodTableAssignmentIntent(intent)
-            return
-        }
-        if (isStockTransfersOnly) {
-            requireStockTransferIntent(intent)
-            return
-        }
-        val formSupported = intent.formVersion == 1 || isSupplierOnly && intent.formVersion == 2 &&
-            has(LocalSupplierProfileV2.COMMAND) && has(LocalSupplierProfileV2.QUERY)
-        if (!allows(intent.action) || !formSupported || intent.arrivalEvidence != null ||
-            intent.reference?.let { configurationKind(it.kind) != directoryKind || it.parentId != null } == true)
-            throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-    }
+    internal fun allows(action: LocalAction): Boolean = policy?.allowsAction?.invoke(action) ?: true
+    internal fun requireWorkflow(query: LocalWorkflowQuery) { policy?.validateWorkflow?.invoke(query) }
+    internal fun requireReferences(query: LocalReferenceQuery) { policy?.validateReferences?.invoke(query) }
+    internal fun requireIntent(intent: LocalCommandIntent) { policy?.validateIntent?.invoke(this, intent) }
 
     internal fun requireRead(request: ReadRequest) {
         if (!has(request.query)) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-        if (isInvoiceCaptureOnly) {
-            requireInvoiceCaptureRead(request)
-            return
-        }
-        if (isInvoiceMatchingOnly) {
-            requireInvoiceMatchingRead(request)
-            return
-        }
-        if (isCustomerReceiptsOnly) {
-            requireCustomerReceiptRead(request)
-            return
-        }
-        if (isPaymentCorrectionsOnly) {
-            requirePaymentCorrectionRead(request)
-            return
-        }
-        if (isRetailOrdersOnly) {
-            requireRetailOrderRead(request)
-            return
-        }
-        if (isKitchenOnly) {
-            requireKitchenRead(request)
-            return
-        }
-        if (isFoodCashFinancialOnly) {
-            requireFoodCashFinancialRead(request)
-            return
-        }
-        if (isFoodChecksOnly) {
-            requireFoodCheckRead(request)
-            return
-        }
-        if (isFoodTableAssignmentsOnly) {
-            requireFoodTableAssignmentRead(request)
-            return
-        }
-        if (isStockTransfersOnly) {
-            requireStockTransferRead(request)
-            return
-        }
-        // Reports and export-audit metadata have separate closed query keys and existing typed
-        // mappers. They are not directory variants and never acquire a configuration read key.
-        if (isReportsOnly) return
-        if (!isDirectoryOnly) return
-        if (request.query == LocalSupplierProfileV2.QUERY) {
-            if (!isSupplierOnly) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-            val query = try { LocalSupplierCodecV2.decodeQuery(request.payload) }
-            catch (_: Exception) { invalid() }
-            if (LocalSupplierCodecV2.query(query) != request.payload) invalid()
-            return
-        }
-        val query = try { LocalConfigurationCodec.decodeQuery(request.payload) }
-        catch (_: Exception) { invalid() }
-        if (query.kind != directoryKind || query.barcode != null)
-            throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-        if (LocalConfigurationCodec.query(query) != request.payload) invalid()
+        policy?.validateRead?.invoke(this, request)
     }
 
     internal fun requireMutation(action: LocalAction, request: MutationRequest) {
         if (isReportsOnly) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
         if (!has(request.command)) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-        if (isLanBusiness) {
-            requireLanBusinessMutation(action, request)
-            return
-        }
-        if (isInvoiceCaptureOnly) {
-            invoiceCaptureRequest(action, request)
-            return
-        }
-        if (isInvoiceMatchingOnly) {
-            invoiceMatchingRequest(action, request)
-            return
-        }
-        if (isCustomerReceiptsOnly) {
-            customerReceiptRequest(action, request)
-            return
-        }
-        if (isPaymentCorrectionsOnly) {
-            requirePaymentCorrectionMutation(action, request)
-            return
-        }
-        if (isRetailOrdersOnly) {
-            retailOrderRequest(action, request)
-            return
-        }
-        if (isKitchenOnly) {
-            kitchenStationRequest(action, request)
-            return
-        }
-        if (isFoodCashFinancialOnly) {
-            foodCashFinancialRequest(action, request)
-            return
-        }
-        if (isFoodChecksOnly) {
-            foodCheckRequest(action, request)
-            return
-        }
-        if (isFoodTableAssignmentsOnly) {
-            foodTableAssignmentRequest(action, request)
-            return
-        }
-        if (isStockTransfersOnly) {
-            normalizedStockTransferRequest(action, request)
-            return
-        }
-        directoryProfile?.let {
-            if (isSupplierOnly && request.command == LocalSupplierProfileV2.COMMAND)
-                supplierConfigurationRequestV2(action, request)
-            else directoryConfigurationRequest(it, action, request)
-        }
+        policy?.validateMutation?.invoke(this, action, request)
     }
 
     internal fun requireOriginal(entry: StoredClientIntentV1) {
-        val profile = directoryProfile ?: return
-        if (isLanBusiness) {
-            if (!has(entry.request().command)) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-            requireLanBusinessOriginal(entry)
-            return
-        }
-        if (isInvoiceCaptureOnly) {
-            invoiceCaptureRequest(entry.localAction, entry.request())
-            savedSupplierInvoiceCaptureRequest(entry)
-            return
-        }
-        if (isInvoiceMatchingOnly) {
-            invoiceMatchingRequest(entry.localAction, entry.request())
-            savedCapturedInvoiceMatchRequest(entry)
-            return
-        }
-        if (isCustomerReceiptsOnly) {
-            savedCustomerReceiptRequest(entry)
-            return
-        }
-        if (isPaymentCorrectionsOnly) {
-            savedPaymentCorrectionRequest(entry)
-            return
-        }
-        if (isReportsOnly) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-        if (isRetailOrdersOnly) {
-            savedRetailOrderRequest(entry)
-            return
-        }
-        if (isKitchenOnly) {
-            savedKitchenStationRequest(entry)
-            return
-        }
-        if (isFoodCashFinancialOnly) {
-            savedFoodCashFinancialRequest(entry)
-            return
-        }
-        if (isFoodChecksOnly) {
-            savedFoodCheckRequest(entry)
-            return
-        }
-        if (isFoodTableAssignmentsOnly) {
-            savedFoodTableAssignmentRequest(entry)
-            return
-        }
-        if (isStockTransfersOnly) {
-            savedStockTransferRequest(entry)
-            return
-        }
-        // Shared configuration keys cannot qualify a different directory or an unrelated
-        // retained command body, even when its original actor and operation match.
-        if (isSupplierOnly && entry.isSupplierV2()) {
-            if (!has(LocalSupplierProfileV2.COMMAND)) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-            savedSupplierConfigurationRequestV2(entry)
-        } else savedDirectoryConfigurationRequest(profile, entry)
+        policy?.validateOriginal?.invoke(this, entry)
     }
 
     public companion object {
         /** Fixed explicit LAN vocabulary, not capability negotiation or employee authority. */
         public fun remoteBusiness(): LocalWorkflowInstallation = LocalWorkflowInstallation(
             LocalMasterLanBusinessRpcKeysV1.commandKeys, LocalMasterLanBusinessRpcKeysV1.readKeys,
-            LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+            LocalMasterRpcWorkflowProfile.LAN_BUSINESS,
+        )
 
         /** Fixed bounded profile; shared configuration keys never install their other variants. */
-        public fun directoryOnly(profile: LocalMasterRpcWorkflowProfile, supplierReferences: Boolean = false): LocalWorkflowInstallation = when (profile) {
-            LocalMasterRpcWorkflowProfile.SUPPLIERS -> LocalWorkflowInstallation(
-                if (supplierReferences) setOf(LocalConfigurationProfile.COMMAND, LocalSupplierProfileV2.COMMAND) else setOf(LocalConfigurationProfile.COMMAND),
-                if (supplierReferences) setOf(LocalConfigurationProfile.QUERY, LocalSupplierProfileV2.QUERY) else setOf(LocalConfigurationProfile.QUERY), profile)
-            LocalMasterRpcWorkflowProfile.WAREHOUSES -> LocalWorkflowInstallation(
-                setOf(LocalConfigurationProfile.COMMAND), setOf(LocalConfigurationProfile.QUERY), profile)
-            LocalMasterRpcWorkflowProfile.REPORTS -> LocalWorkflowInstallation(setOf(LocalBranchReportExportCodecV1.COMMAND),
-                setOf(LocalBranchReportReadCodec.QUERY, LocalBranchReportExportCodecV1.QUERY, LocalBranchSummaryCodec.QUERY), profile)
-            LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS -> LocalWorkflowInstallation(
-                setOf(LocalStockRelationalProfileV2.COMMAND), stockTransferReads, profile)
-            LocalMasterRpcWorkflowProfile.KITCHEN -> LocalWorkflowInstallation(kitchenCommands, kitchenReads, profile)
-            LocalMasterRpcWorkflowProfile.FOOD_CHECKS -> LocalWorkflowInstallation(foodCheckCommands, foodCheckReads, profile)
-            LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL -> LocalWorkflowInstallation(foodCashFinancialCommands, foodCashFinancialReads, profile)
-            LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS -> LocalWorkflowInstallation(
-                foodTableAssignmentCommands, foodTableAssignmentReads, profile)
-            LocalMasterRpcWorkflowProfile.RETAIL_ORDERS -> LocalWorkflowInstallation(retailOrderCommands, retailOrderReads, profile)
-            LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS -> LocalWorkflowInstallation(
-                setOf(LocalPaymentCorrectionCodec.COMMAND), setOf(LocalPaymentCorrectionCodec.QUERY), profile)
-            LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS -> LocalWorkflowInstallation(
-                setOf(LocalRetailCustomerReceiptCodec.COMMAND), setOf(LocalRetailCustomerReceiptReadCodec.QUERY), profile)
-            LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE -> LocalWorkflowInstallation(
-                invoiceCaptureCommands, invoiceCaptureReads, profile)
-            LocalMasterRpcWorkflowProfile.INVOICE_MATCHING -> LocalWorkflowInstallation(
-                invoiceMatchingCommands, invoiceMatchingReads, profile)
-            LocalMasterRpcWorkflowProfile.LAN_BUSINESS ->
-                throw IllegalArgumentException("LAN business requires its authenticated journal composition")
+        public fun directoryOnly(profile: LocalMasterRpcWorkflowProfile, supplierReferences: Boolean = false): LocalWorkflowInstallation {
+            val keysProvider = LocalWorkflowProfilePolicy.forProfile(profile).directoryOnlyKeys
+                ?: throw IllegalArgumentException("LAN business requires its authenticated journal composition")
+            val (commands, reads) = keysProvider(supplierReferences)
+            return LocalWorkflowInstallation(commands, reads, profile)
         }
 
         public fun supplierOnly(supplierReferences: Boolean = false): LocalWorkflowInstallation =

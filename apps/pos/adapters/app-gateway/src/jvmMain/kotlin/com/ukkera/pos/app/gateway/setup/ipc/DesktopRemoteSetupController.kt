@@ -20,9 +20,11 @@ import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import com.ukkera.pos.security.LocalTrainingSdkProfileV1
 import com.ukkera.pos.types.DomainId
 import java.io.Closeable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -55,6 +57,8 @@ public class DesktopRemoteSetupController private constructor(
     private val pendingQueue = ArrayDeque<QueuedFrame>()
     private var pendingBytes: Long = 0L
     private val wakeup = Channel<Unit>(Channel.CONFLATED)
+    private val documentJob = SupervisorJob(scope.coroutineContext[Job])
+    private val documentScope = CoroutineScope(scope.coroutineContext.minusKey(Job) + documentJob)
     @Volatile private var writerJob: Job? = null
     @Volatile private var readerJob: Job? = null
     private var lanDiscovery = IpcLanDiscoveryV2()
@@ -153,8 +157,8 @@ public class DesktopRemoteSetupController private constructor(
                             lanDiscovery = if (view.value.locked) IpcLanDiscoveryV2() else message.lan
                             view.value = view.value.copy(lan = lanDiscovery.applyTo(view.value.lan))
                         }
-                        is IpcMessage.DocumentImport -> scope.launch { importDocument(message) }
-                        is IpcMessage.DocumentExport -> scope.launch { exportDocument(message) }
+                        is IpcMessage.DocumentImport -> documentScope.launch { importDocument(message) }
+                        is IpcMessage.DocumentExport -> documentScope.launch { exportDocument(message) }
                         else -> Unit
                     }
                 }
@@ -168,29 +172,51 @@ public class DesktopRemoteSetupController private constructor(
     }
 
     private suspend fun importDocument(request: IpcMessage.DocumentImport) {
-        val kind = LocalSetupPairingDocumentKind.valueOf(request.kind)
-        val reply = when (val result = documents?.importDocument(kind) { live.value }) {
-            is LocalSetupPairingDocumentImportResult.Completed -> {
-                val bytes = result.copyBytes()
-                try { IpcMessage.DocumentImported(request.id, "COMPLETED", DesktopSetupIpcWire.text(bytes)) } finally { bytes.fill(0) }
+        val reply = runCatching {
+            val kind = LocalSetupPairingDocumentKind.valueOf(request.kind)
+            when (val result = documents?.importDocument(kind) { live.value }) {
+                is LocalSetupPairingDocumentImportResult.Completed -> {
+                    val bytes = result.copyBytes()
+                    try { IpcMessage.DocumentImported(request.id, "COMPLETED", DesktopSetupIpcWire.text(bytes)) } finally { bytes.fill(0) }
+                }
+                LocalSetupPairingDocumentImportResult.Cancelled -> IpcMessage.DocumentImported(request.id, "CANCELLED")
+                else -> IpcMessage.DocumentImported(request.id, "UNAVAILABLE")
             }
-            LocalSetupPairingDocumentImportResult.Cancelled -> IpcMessage.DocumentImported(request.id, "CANCELLED")
-            else -> IpcMessage.DocumentImported(request.id, "UNAVAILABLE")
+        }.getOrElse { failure ->
+            if (failure is CancellationException) throw failure
+            PosDiag.warn(
+                component = "desktop.ipc.client",
+                event = "document_import_failed",
+                fields = mapOf("kind" to request.kind),
+                error = failure,
+            )
+            IpcMessage.DocumentImported(request.id, "UNAVAILABLE")
         }
         enqueue(DesktopSetupIpcWire.Frame(reply), disconnectOnSaturation = true)
     }
 
     private suspend fun exportDocument(request: IpcMessage.DocumentExport) {
-        val kind = LocalSetupPairingDocumentKind.valueOf(request.kind)
-        val bytes = DesktopSetupIpcWire.bytes(request.bytes)
-        val outcome = try {
-            if (bytes == null || bytes.size !in 1..kind.maximumBytes) "UNAVAILABLE"
-            else when (documents?.exportDocument(kind, bytes) { live.value }) {
-                LocalSetupPairingDocumentExportResult.Completed -> "COMPLETED"
-                LocalSetupPairingDocumentExportResult.Cancelled -> "CANCELLED"
-                else -> "UNAVAILABLE"
-            }
-        } finally { bytes?.fill(0) }
+        val outcome = runCatching {
+            val kind = LocalSetupPairingDocumentKind.valueOf(request.kind)
+            val bytes = DesktopSetupIpcWire.bytes(request.bytes)
+            try {
+                if (bytes == null || bytes.size !in 1..kind.maximumBytes) "UNAVAILABLE"
+                else when (documents?.exportDocument(kind, bytes) { live.value }) {
+                    LocalSetupPairingDocumentExportResult.Completed -> "COMPLETED"
+                    LocalSetupPairingDocumentExportResult.Cancelled -> "CANCELLED"
+                    else -> "UNAVAILABLE"
+                }
+            } finally { bytes?.fill(0) }
+        }.getOrElse { failure ->
+            if (failure is CancellationException) throw failure
+            PosDiag.warn(
+                component = "desktop.ipc.client",
+                event = "document_export_failed",
+                fields = mapOf("kind" to request.kind),
+                error = failure,
+            )
+            "UNAVAILABLE"
+        }
         enqueue(DesktopSetupIpcWire.Frame(IpcMessage.DocumentExported(request.id, outcome)), disconnectOnSaturation = true)
     }
 
@@ -200,6 +226,7 @@ public class DesktopRemoteSetupController private constructor(
         view.value = LocalSetupView(locked = true)
         clearPendingQueue()
         wakeup.close()
+        documentJob.cancel()
         runCatching { connection.close() }
         writerJob?.cancel()
         readerJob?.cancel()

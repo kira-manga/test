@@ -168,7 +168,7 @@ internal class RuntimeAuthenticationCapture(
 
 internal object RuntimeAuthenticationEvidenceCodec {
     private const val MAX_BYTES = 192 * 1024
-    private val json = Json { encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false; coerceInputValues = false }
+    private val json = CanonicalDatabaseJson
     private val prefix = ("{\"schema\":\"" + RuntimeAuthenticationEvidenceV1.PROFILE + "\",").encodeToByteArray()
     fun hasProfile(bytes: ByteArray): Boolean = bytes.size in prefix.size..MAX_BYTES && prefix.indices.all { bytes[it] == prefix[it] }
     fun encode(value: RuntimeAuthenticationEvidenceV1): ByteArray {

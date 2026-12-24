@@ -20,9 +20,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.ukkera.pos.app.resources.*
-import com.ukkera.pos.app.ui.posLocalText
 
 /**
  * Entry/actor-owned presentation, not an application service. No financial effects, transport
@@ -39,8 +38,9 @@ internal class LocalWorkflowController(
 ) {
     private val attachmentKey = session.attachmentKey
     private val gateway = session.workflows
-    private val invoiceAction: LocalAction? get() = session.display.workspaceMode.invoiceUiAction()
-    private val invoiceOnly: Boolean get() = invoiceAction != null
+    private val modePolicy: WorkspaceModePolicy get() = session.display.workspaceMode.policy
+    private val invoiceAction: LocalAction? get() = modePolicy.invoiceAction
+    private val invoiceOnly: Boolean get() = modePolicy.isInvoiceOnly
     private val invoiceCaptureOnly: Boolean get() = session.display.workspaceMode == LocalSessionWorkspaceMode.INVOICE_CAPTURE_ONLY
     private val invoiceMatchingOnly: Boolean get() = session.display.workspaceMode == LocalSessionWorkspaceMode.INVOICE_MATCHING_ONLY
     private val paymentCorrectionsOnly: Boolean get() = session.display.workspaceMode == LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY
@@ -48,24 +48,20 @@ internal class LocalWorkflowController(
     val foodChecksOnly: Boolean get() = session.display.workspaceMode == LocalSessionWorkspaceMode.FOOD_CHECKS_ONLY
     val foodCashFinancialOnly: Boolean get() = session.display.workspaceMode == LocalSessionWorkspaceMode.FOOD_CASH_FINANCIAL_ONLY
     val foodTableAssignmentsOnly: Boolean get() = session.display.workspaceMode == LocalSessionWorkspaceMode.FOOD_TABLE_ASSIGNMENTS_ONLY
-    private val documentaryOnly: Boolean get() = paymentCorrectionsOnly || customerReceiptsOnly
-    private val nonphysicalOnly: Boolean get() = documentaryOnly || foodChecksOnly || foodCashFinancialOnly || foodTableAssignmentsOnly || invoiceOnly
-    private fun defaultReturnQuery(): LocalReturnUiQuery = LocalReturnUiQuery(
-        if (customerReceiptsOnly) LocalReturnSection.RECEIPTS else LocalReturnSection.CASES)
-    private fun defaultPurchasingQuery(reference: LocalRecordReference? = null): LocalPurchasingUiQuery = LocalPurchasingUiQuery(
-        if (invoiceOnly) {
-            if (reference?.kind == LocalRecordKind.PURCHASE) LocalPurchasingSection.ORDERS else LocalPurchasingSection.INVOICES
-        } else LocalPurchasingSection.SUPPLIERS)
+    private val nonphysicalOnly: Boolean get() = modePolicy.isNonphysicalOnly
+    private fun defaultReturnQuery(): LocalReturnUiQuery = modePolicy.defaultReturnQuery()
+    private fun defaultPurchasingQuery(reference: LocalRecordReference? = null): LocalPurchasingUiQuery =
+        modePolicy.defaultPurchasingQuery(reference)
     // Keep unsupported physical data inert across attachment retirement; never restore a
     // physical controller or replace its original identity through a SQL-only profile.
-    private val retainedPhysicalRetail = continuation?.retail.takeIf { invoiceOnly || foodCashFinancialOnly }
-    private val retainedPhysicalSupplier = continuation?.supplier.takeIf { invoiceOnly || foodCashFinancialOnly }
+    private val retainedPhysicalRetail = continuation?.retail.takeIf { modePolicy.retainsPhysicalContinuationInert }
+    private val retainedPhysicalSupplier = continuation?.supplier.takeIf { modePolicy.retainsPhysicalContinuationInert }
     // An incompatible retained continuation survives transient UI deactivation, not close.
     private var inertNonphysicalContinuation: LocalWorkflowContinuation? = null
     // First composition must see the retained workflow, not a temporary CHECKOUT screen.
     private val mutableState = MutableStateFlow(continuation?.workspace?.copy(purchasingDocuments = LocalPurchasingDocumentPresentation(),
         originalLookupInput = "", originalLookupProblem = null) ?: LocalWorkspaceState(
-            workflow = if (invoiceOnly) LocalWorkflow.PURCHASING else if (foodCashFinancialOnly) LocalWorkflow.FOOD else LocalWorkflow.CHECKOUT,
+            workflow = modePolicy.initialWorkflow,
             purchasingQuery = defaultPurchasingQuery()))
     val state: StateFlow<LocalWorkspaceState> = mutableState.asStateFlow()
     private var active = false
@@ -73,7 +69,6 @@ internal class LocalWorkflowController(
     private var activation = 0L
     private var work: Job? = null
     private var heldActionApprovalLookup: Job? = null
-    private var reportLifecycle: Job? = null
     private var foodPreviewLifecycle: Job? = null
     private var liveReadUpdates: Job? = null
     private data class LiveReadSelection(val generation: Long, val query: LocalWorkflowQuery)
@@ -81,13 +76,9 @@ internal class LocalWorkflowController(
     private var liveReadGeneration = 0L
     private var visibleReadQuery: LocalWorkflowQuery? = null
     private var deferredReadUpdate: Pair<LocalWorkflowQuery, LocalWorkflowReadUpdate>? = null
+    private var consecutiveRestartRequiredCount = 0
     private var foodPreviewEpoch = 0L
-    private var purchasingDocumentEpoch = 0L
     private var actionApprovalEpoch = 0L
-    private var purchasingDocumentInput: LocalPurchasingDocumentFileSelection.Selected? = null
-    private var purchasingDocumentPreviewAsset: ScopedMediaAsset? = null
-    private var purchasingDocumentPreviewThumbnail: DecodedScopedMediaThumbnail? = null
-    private var reportFileLifetime: LocalBranchReportExportLifetime? = null
     private var guard: GuardHandle? = null
     private var guardKind = LeaveGuard.CLEAN
     private var fastRegisterLeaveGuard = LeaveGuard.CLEAN
@@ -116,6 +107,47 @@ internal class LocalWorkflowController(
     val supplierPhysical: LocalSupplierCashController = LocalSupplierCashController(runtime, session, owner, scope,
         parentAvailable = { physicalParentReady() && !retailPhysical.blocksParentWork },
         guardChanged = { syncGuard() })
+    private val purchasingDocuments: PurchasingDocumentCoordinator = PurchasingDocumentCoordinator(
+        runtime = runtime,
+        session = session,
+        gateway = gateway,
+        mutableState = mutableState,
+        isControllerCurrent = { current() },
+        isTicketCurrent = { current(it) },
+        acceptsEntry = { acceptsEntry(it) },
+        sameEntryBeforeGuard = { sameEntryBeforeGuard(it) },
+        blocksDocumentaryActions = {
+            state.value.actionApproval != null ||
+                state.value.attachmentReviewRequired ||
+                configurationOwnsDraft ||
+                retailPhysical.blocksParentWork ||
+                supplierPhysical.blocksParentWork ||
+                state.value.working ||
+                state.value.form != null ||
+                state.value.formInput != null
+        },
+        syncGuard = { syncGuard() },
+        runWork = { kind, block -> run(kind, block = block) },
+        permissionFailure = { permissionFailure(it) },
+        applyPending = { pending, cursor -> applyPending(pending, cursor) },
+        currentQuery = { currentQuery() },
+        applyPage = { query, page -> applyPage(query, page) },
+        readUnavailable = { readUnavailable(it) },
+        loadScopedMedia = { loadScopedMedia(it) },
+    )
+    private val branchReports: BranchReportCoordinator = BranchReportCoordinator(
+        runtime = runtime,
+        session = session,
+        gateway = gateway,
+        scope = scope,
+        mutableState = mutableState,
+        accepts = { accepts(it) },
+        isTicketCurrent = { current(it) },
+        isActiveAndOpen = { ticket -> !closed && active && ticket == activation },
+        load = { load() },
+        runWork = { kind, block -> run(kind, block = block) },
+        cancelActiveWork = { work?.cancel() },
+    )
 
     private fun physicalParentReady(): Boolean = !nonphysicalOnly && current() && !state.value.managerOrderContext && !state.value.attachmentReviewRequired && !configurationOwnsDraft && !state.value.working && state.value.actionApproval == null &&
         state.value.form == null && !state.value.formFrozen && !state.value.purchasingDocuments.hasDraft
@@ -137,20 +169,7 @@ internal class LocalWorkflowController(
     }
 
     fun activate(workflow: LocalWorkflow, reference: LocalRecordReference? = null, food: LocalFoodUiQuery? = null) {
-        if (invoiceOnly && (workflow != LocalWorkflow.PURCHASING || food != null ||
-                reference != null && invoiceUiSections.none { reference.isInvoiceUiSelection(it) })) return
-        if (foodCashFinancialOnly && (workflow != LocalWorkflow.FOOD || reference != null || food?.isFoodCashFinancialUiQuery() == false)) return
-        if (foodChecksOnly && (workflow != LocalWorkflow.FOOD || reference != null || food?.isFoodCheckUiQuery() == false)) return
-        if (foodTableAssignmentsOnly && (workflow != LocalWorkflow.FOOD || reference != null || food?.isFoodTableAssignmentUiQuery() == false)) return
-        if (customerReceiptsOnly && (workflow !in customerReceiptUiWorkflows || food != null ||
-                reference?.isCustomerReceiptUiSelection() == false)) return
-        if (paymentCorrectionsOnly && (workflow !in paymentCorrectionUiWorkflows || food != null ||
-                reference?.isPaymentCorrectionUiSelection() == false)) return
-        if (session.display.workspaceMode == LocalSessionWorkspaceMode.RETAIL_ORDERS_ONLY &&
-            (workflow !in setOf(LocalWorkflow.CHECKOUT, LocalWorkflow.ORDERS) || food != null ||
-                reference?.kind?.let { it !in setOf(LocalRecordKind.ORDER, LocalRecordKind.SKU) } == true)) return
-        if (session.display.workspaceMode == LocalSessionWorkspaceMode.KITCHEN_ONLY &&
-            (workflow != LocalWorkflow.KITCHEN || reference != null || food?.canAppearIn(LocalWorkflow.KITCHEN) == false)) return
+        if (!modePolicy.activationAllowed(workflow, reference, food)) return
         if (closed || active || !runtime.ownsLocalAttachment(session, owner, attachmentKey)) return
         supplierPhysical.deactivate()
         retailPhysical.deactivate()
@@ -163,11 +182,8 @@ internal class LocalWorkflowController(
             foodQuery = food ?: workflow.defaultFoodQuery(), purchasingQuery = defaultPurchasingQuery(reference), returnQuery = defaultReturnQuery())
         frozen = resumed?.frozen
         originalAction = resumed?.originalAction
-        if (paymentCorrectionsOnly && !paymentCorrectionWorkspaceCompatible() ||
-            customerReceiptsOnly && !customerReceiptWorkspaceCompatible() || foodChecksOnly && !foodCheckWorkspaceCompatible() ||
-            foodCashFinancialOnly && !foodCashFinancialWorkspaceCompatible() ||
-            foodTableAssignmentsOnly && !foodTableAssignmentWorkspaceCompatible() || !invoiceWorkspaceCompatible()) {
-            if (invoiceOnly || foodCashFinancialOnly) inertNonphysicalContinuation = resumed
+        if (!modePolicy.workspaceCompatible(this)) {
+            if (modePolicy.retainsPhysicalContinuationInert) inertNonphysicalContinuation = resumed
             syncGuard()
             return // Keep unrelated continuation inert for its compatible original workflow.
         }
@@ -189,12 +205,15 @@ internal class LocalWorkflowController(
                         actionApprovalEpoch++
                         heldActionApprovalLookup?.cancel()
                         heldActionApprovalLookup = null
-                        clearPurchasingDocuments()
-                        mutableState.value = this@LocalWorkflowController.state.value.copy(
-                            page = null, foodPricePreview = null, foodPricePreviewProblem = null,
-                            referencePicker = this@LocalWorkflowController.state.value.referencePicker?.copy(page = null),
-                            actionApproval = null, actionApprovalLookupWorking = false,
-                            originalLookupInput = "", originalLookupProblem = null, liveUpdatesDeferred = false)
+                        purchasingDocuments.clearAll()
+                        mutableState.update { cur ->
+                            cur.copy(
+                                page = null, foodPricePreview = null, foodPricePreviewProblem = null,
+                                referencePicker = cur.referencePicker?.copy(page = null),
+                                actionApproval = null, actionApprovalLookupWorking = false,
+                                originalLookupInput = "", originalLookupProblem = null, liveUpdatesDeferred = false,
+                            )
+                        }
                         (gateway as? LocalWorkflowLiveViews)?.invalidateReadViews()
                     }
                 }
@@ -204,10 +223,10 @@ internal class LocalWorkflowController(
             val lifecycle = session.lifecycle
             if (lifecycle == null) {
                 // A missing protected-session monitor cannot authorize retained report views.
-                mutableState.value = state.value.copy(readProblem = LocalServiceProblem.NOT_CONFIGURED)
+                mutableState.update { it.copy(readProblem = LocalServiceProblem.NOT_CONFIGURED) }
                 return
             }
-            watchReportLifecycle(lifecycle)
+            branchReports.watchLifecycle(lifecycle, activation)
         }
         syncGuard()
         startLiveReadUpdates()
@@ -259,7 +278,7 @@ internal class LocalWorkflowController(
             readUnavailable(LocalServiceProblem.INVALID_INPUT)
             return
         }
-        mutableState.value = state.value.copy(page = null, readProblem = null, pendingProblem = null)
+        mutableState.update { it.copy(page = null, readProblem = null, pendingProblem = null) }
         run(LocalWorkBusy.ATTACHMENT_REVIEW) { ticket ->
             if (!query.workflow.isManagerOrderReview(query.search)) {
                 val pending = gateway.pending()
@@ -267,7 +286,7 @@ internal class LocalWorkflowController(
                 if (!current(ticket)) return@run
                 applyPending(pending, null)
                 if (!current(ticket) || pending !is LocalPendingResult.Available ||
-                    (foodChecksOnly || foodCashFinancialOnly || foodTableAssignmentsOnly || invoiceOnly) && (!state.value.pendingLoaded || state.value.pendingProblem != null)) return@run
+                    modePolicy.requiresPendingLoadedOnAttachmentReview && (!state.value.pendingLoaded || state.value.pendingProblem != null)) return@run
             }
             val result = gateway.read(query)
             currentCoroutineContext().ensureActive()
@@ -278,12 +297,12 @@ internal class LocalWorkflowController(
                     applyPage(query, result.page)
                     supplierDraft?.let(supplierPhysical::restoreDraft)
                     if (state.value.page != null && state.value.readProblem == null && restoreFormInput(query, ticket) && current(ticket)) {
-                        mutableState.value = state.value.copy(attachmentReviewRequired = false)
-                        if (documentaryCurrent()) readPurchasingDocumentSources(ticket)
+                        mutableState.update { it.copy(attachmentReviewRequired = false) }
+                        if (purchasingDocuments.documentaryCurrent()) purchasingDocuments.readSources(ticket)
                     }
                 }
                 is LocalReadResult.Unavailable -> {
-                    mutableState.value = state.value.copy(readProblem = result.problem)
+                    mutableState.update { it.copy(readProblem = result.problem) }
                     permissionFailure(result.problem)
                 }
             }
@@ -291,7 +310,7 @@ internal class LocalWorkflowController(
     }
 
     /** Only a newly accepted protected page supplies the metadata for preserved unsent input. */
-    private suspend fun restoreFormInput(query: LocalWorkflowQuery, ticket: RequestOwner): Boolean {
+    private suspend fun restoreFormInput(query: LocalWorkflowQuery, ticket: WorkflowRequestTicket): Boolean {
         val input = state.value.formInput ?: return true
         // A frozen request is recovered by its original ID/body; never prepare it as a new form.
         val page = state.value.page ?: return false
@@ -307,20 +326,20 @@ internal class LocalWorkflowController(
                 if (input.action.workflow == LocalWorkflow.FOOD) LocalServiceProblem.FOOD_TARGET_UNAVAILABLE else LocalServiceProblem.INVALID_INPUT)
             return false
         }
-        mutableState.value = state.value.copy(form = rebound, formInput = null)
+        mutableState.update { it.copy(form = rebound, formInput = null) }
         return true
     }
 
     private fun restoreInputUnavailable(problem: LocalServiceProblem): Boolean {
-        mutableState.value = state.value.copy(page = null, form = null, foodPricePreview = null, foodPricePreviewProblem = null, readProblem = problem,
-            foodUnavailable = if (state.value.workflow.usesFoodQueries) foodUnavailableReason(problem) else state.value.foodUnavailable)
+        mutableState.update { it.copy(page = null, form = null, foodPricePreview = null, foodPricePreviewProblem = null, readProblem = problem,
+            foodUnavailable = if (it.workflow.usesFoodQueries) foodUnavailableReason(problem) else it.foodUnavailable) }
         permissionFailure(problem)
         return false
     }
 
     /** Bounded original-source reads only; they never stage, dispatch, acknowledge or create identities. */
     private suspend fun restoreFoodInputForm(input: LocalFormInputContinuation, query: LocalWorkflowQuery,
-        page: LocalWorkflowPage, source: LocalActionForm, ticket: RequestOwner): LocalActionForm? {
+        page: LocalWorkflowPage, source: LocalActionForm, ticket: WorkflowRequestTicket): LocalActionForm? {
         return when (input.action) {
             in foodSelectionActions -> {
                 val selected = query.food as? LocalFoodUiQuery.Menu ?: return null
@@ -356,7 +375,7 @@ internal class LocalWorkflowController(
      * Keep the actual selected page only until the whole chain is accepted. A changed business cut,
      * denied page, repeated actor/cursor or unfinished bounded traversal leaves input inactive. */
     private suspend fun restoreFoodRecipientForm(input: LocalFormInputContinuation, query: LocalWorkflowQuery,
-        page: LocalWorkflowPage, source: LocalActionForm, ticket: RequestOwner): LocalActionForm? {
+        page: LocalWorkflowPage, source: LocalActionForm, ticket: WorkflowRequestTicket): LocalActionForm? {
         val root = query.food as? LocalFoodUiQuery.Recipients ?: return null
         val original = input.foodRecipientSource ?: return null
         if (root.after != null || root != original.copy(after = null)) return null
@@ -397,7 +416,7 @@ internal class LocalWorkflowController(
     }
 
     /** Reply identity is checked after every suspension on the same attachment and navigation ticket. */
-    private suspend fun readFoodInputSource(selected: LocalFoodUiQuery, ticket: RequestOwner): LocalWorkflowPage? {
+    private suspend fun readFoodInputSource(selected: LocalFoodUiQuery, ticket: WorkflowRequestTicket): LocalWorkflowPage? {
         if (!current(ticket)) return null
         val query = LocalWorkflowQuery(LocalWorkflow.FOOD, food = selected)
         val result = gateway.read(query)
@@ -418,19 +437,20 @@ internal class LocalWorkflowController(
         actionApprovalEpoch++
         cleanup.attempt { supplierPhysical.deactivate() }
         cleanup.attempt { retailPhysical.deactivate() }
-        cleanup.attempt { reportFileLifetime?.end(); reportFileLifetime = null }
-        cleanup.attempt { clearPurchasingDocuments() }
+        cleanup.attempt { branchReports.endExportLifetimeForCleanup() }
+        cleanup.attempt { purchasingDocuments.clearAll() }
         active = false
         activation++ // invalidate even a non-cooperative gateway's late reply before cleanup
         cleanup.attempt { runtime.documentFiles.retireUnavailable() }
         cleanup.attempt { work?.cancel(); work = null }
         cleanup.attempt { heldActionApprovalLookup?.cancel(); heldActionApprovalLookup = null }
-        cleanup.attempt { reportLifecycle?.cancel(); reportLifecycle = null }
+        cleanup.attempt { branchReports.cancelLifecycleWatch() }
         cleanup.attempt { foodPreviewLifecycle?.cancel(); foodPreviewLifecycle = null }
         cleanup.attempt { liveReadUpdates?.cancel(); liveReadUpdates = null }
         liveReadSelection.value = null
         visibleReadQuery = null
         deferredReadUpdate = null
+        consecutiveRestartRequiredCount = 0
         frozen = null
         originalAction = null
         continuation = null
@@ -494,8 +514,8 @@ internal class LocalWorkflowController(
                                 deferredReadUpdate = null
                                 // Preserve entered forms and original recovery/physical state.
                                 // An unavailable projection never becomes an empty/zero record.
-                                mutableState.value = state.value.copy(page = null, readProblem = update.problem,
-                                    foodPricePreview = null, foodPricePreviewProblem = null, liveUpdatesDeferred = false)
+                                mutableState.update { it.copy(page = null, readProblem = update.problem,
+                                    foodPricePreview = null, foodPricePreviewProblem = null, liveUpdatesDeferred = false) }
                                 permissionFailure(update.problem)
                             }
                             else -> {
@@ -505,7 +525,7 @@ internal class LocalWorkflowController(
                                 }
                                 deferredReadUpdate = query to owned
                                 if (!applyDeferredReadUpdate())
-                                    mutableState.value = state.value.copy(liveUpdatesDeferred = true)
+                                    mutableState.update { it.copy(liveUpdatesDeferred = true) }
                             }
                         }
                     }
@@ -535,15 +555,31 @@ internal class LocalWorkflowController(
         if (!current() || liveReadSelection.value?.query != retained.first) return true
         if (!canAdoptLiveRead()) return false
         deferredReadUpdate = null // Linearize before applyPage invokes child guard callbacks.
-        mutableState.value = state.value.copy(liveUpdatesDeferred = false)
+        mutableState.update { it.copy(liveUpdatesDeferred = false) }
         when (val update = retained.second) {
-            is LocalWorkflowReadUpdate.Available -> applyPage(retained.first, update.page)
+            is LocalWorkflowReadUpdate.Available -> {
+                consecutiveRestartRequiredCount = 0
+                applyPage(retained.first, update.page)
+            }
             LocalWorkflowReadUpdate.RestartRequired -> {
-                val root = retained.first.rootReadSelection()
-                liveReadSelection.value = null
-                mutableState.value = state.value.copy(branchReportQuery = root.branchReport ?: state.value.branchReportQuery,
-                    foodQuery = root.food ?: state.value.foodQuery, page = null, readProblem = null)
-                load() // Protected read only; never stages, submits, acknowledges or acts physically.
+                if (consecutiveRestartRequiredCount >= MAX_AUTOMATIC_RESTART_RETRIES) {
+                    visibleReadQuery = null
+                    liveReadSelection.value = null
+                    readUnavailable(LocalServiceProblem.READ_RESTART_REQUIRED)
+                } else {
+                    consecutiveRestartRequiredCount++
+                    val root = retained.first.rootReadSelection()
+                    liveReadSelection.value = null
+                    mutableState.update {
+                        it.copy(
+                            branchReportQuery = root.branchReport ?: it.branchReportQuery,
+                            foodQuery = root.food ?: it.foodQuery,
+                            page = null,
+                            readProblem = null,
+                        )
+                    }
+                    load(automaticRestart = true) // Protected read only; never stages, submits, acknowledges or acts physically.
+                }
             }
             is LocalWorkflowReadUpdate.Unavailable -> Unit // Applied immediately above, never deferred.
         }
@@ -606,10 +642,8 @@ internal class LocalWorkflowController(
     private fun current(ticket: Long = activation): Boolean = !closed && active && ticket == activation &&
         runtime.ownsLocalAttachment(session, owner, attachmentKey)
 
-    private data class RequestOwner(val activation: Long, val navigation: NavigationToken, val documentEpoch: Long? = null, val approvalEpoch: Long? = null)
-
-    private fun current(request: RequestOwner): Boolean = current(request.activation) && runtime.navigator.isCurrent(request.navigation) &&
-        (request.documentEpoch == null || request.documentEpoch == purchasingDocumentEpoch && session.lifecycle?.value == LocalSessionLifecycle.ACTIVE) &&
+    private fun current(request: WorkflowRequestTicket): Boolean = current(request.activation) && runtime.navigator.isCurrent(request.navigation) &&
+        (request.documentEpoch == null || request.documentEpoch == purchasingDocuments.epoch && session.lifecycle?.value == LocalSessionLifecycle.ACTIVE) &&
         (request.approvalEpoch == null || request.approvalEpoch == actionApprovalEpoch && session.lifecycle?.value == LocalSessionLifecycle.ACTIVE)
 
     fun paymentCorrectionWorkspaceCompatible(): Boolean = state.value.isPaymentCorrectionUiWorkspace() &&
@@ -665,15 +699,14 @@ internal class LocalWorkflowController(
                     (result !is LocalOperationResult.Recorded || originalAction == LocalAction.FOOD_ASSIGN_TABLE)
             } != false
 
-    private fun customerReceiptWorkspaceCompatible(): Boolean = !customerReceiptsOnly ||
+    fun customerReceiptWorkspaceCompatible(): Boolean = !customerReceiptsOnly ||
         state.value.isCustomerReceiptUiWorkspace() &&
             originalAction?.let { it == LocalAction.RETAIL_CUSTOMER_RECEIPT } != false &&
             frozen?.let { it.action == LocalAction.RETAIL_CUSTOMER_RECEIPT && it.formVersion in 1..2 &&
                 it.reference?.isCustomerReceiptUiSelection() == true && it.arrivalEvidence == null &&
                 (if (it.formVersion == 1) it.lineField == null && it.lines.isEmpty() else it.lineField == LocalField.LINES) } != false
 
-    private fun acceptsEntry(token: NavigationToken): Boolean = invoiceWorkspaceCompatible() && foodCheckWorkspaceCompatible() && foodCashFinancialWorkspaceCompatible() && foodTableAssignmentWorkspaceCompatible() &&
-        customerReceiptWorkspaceCompatible() && (!paymentCorrectionsOnly || paymentCorrectionWorkspaceCompatible()) &&
+    private fun acceptsEntry(token: NavigationToken): Boolean = modePolicy.workspaceCompatible(this) &&
         current() && runtime.navigator.isCurrent(token) &&
         token.rootGeneration == owner.rootGeneration && token.entryId == owner.entryId && token.area == owner.area
 
@@ -682,8 +715,7 @@ internal class LocalWorkflowController(
 
     // A scanner/IME may emit another edit before Compose renders our own new DIRTY guard.
     // Permit only that immediately preceding guard revision for EPHEMERAL edits, never dispatch.
-    private fun sameEntryBeforeGuard(token: NavigationToken): Boolean = invoiceWorkspaceCompatible() && foodCheckWorkspaceCompatible() && foodCashFinancialWorkspaceCompatible() && foodTableAssignmentWorkspaceCompatible() &&
-        customerReceiptWorkspaceCompatible() && (!paymentCorrectionsOnly || paymentCorrectionWorkspaceCompatible()) && current() &&
+    private fun sameEntryBeforeGuard(token: NavigationToken): Boolean = modePolicy.workspaceCompatible(this) && current() &&
         token.rootGeneration == owner.rootGeneration && token.entryId == owner.entryId && token.area == owner.area &&
         token.revision == editorBeforeGuard && runtime.navigator.state.value.revision == editorAfterGuard
 
@@ -707,15 +739,15 @@ internal class LocalWorkflowController(
             if (state.value.workflow == LocalWorkflow.CASH || managerSelectorChanged || receiptSelectorChanged || correctionSelectorChanged) {
                 retailPhysical.deactivate()
             }
-            mutableState.value = state.value.copy(search = value,
-                reference = if (state.value.workflow == LocalWorkflow.CASH || state.value.workflow == LocalWorkflow.EXCEPTIONS || managerSelectorChanged || receiptSelectorChanged || transferSelectorChanged || correctionSelectorChanged)
-                    null else state.value.reference,
+            mutableState.update { cur -> cur.copy(search = value,
+                reference = if (cur.workflow == LocalWorkflow.CASH || cur.workflow == LocalWorkflow.EXCEPTIONS || managerSelectorChanged || receiptSelectorChanged || transferSelectorChanged || correctionSelectorChanged)
+                    null else cur.reference,
                 // A page belongs to the exact accepted selector, not the text being edited.
                 // Keep saved operation identity and uncertainty; retire only read capabilities.
-                page = state.value.page.takeUnless { managerSelectorChanged || receiptSelectorChanged || transferSelectorChanged || correctionSelectorChanged },
-                priceDraft = state.value.priceDraft.takeUnless { managerSelectorChanged || receiptSelectorChanged },
-                pricePreview = state.value.pricePreview.takeUnless { managerSelectorChanged || receiptSelectorChanged },
-                readProblem = state.value.readProblem.takeUnless { managerSelectorChanged || receiptSelectorChanged || correctionSelectorChanged })
+                page = cur.page.takeUnless { managerSelectorChanged || receiptSelectorChanged || transferSelectorChanged || correctionSelectorChanged },
+                priceDraft = cur.priceDraft.takeUnless { managerSelectorChanged || receiptSelectorChanged },
+                pricePreview = cur.pricePreview.takeUnless { managerSelectorChanged || receiptSelectorChanged },
+                readProblem = cur.readProblem.takeUnless { managerSelectorChanged || receiptSelectorChanged || correctionSelectorChanged }) }
             if (wasManagerContext && !state.value.managerOrderContext)
                 activateRetailPhysical(state.value.workflow, state.value.reference, state.value.foodQuery)
         }
@@ -737,14 +769,14 @@ internal class LocalWorkflowController(
         if (!accepts(token) || state.value.working || state.value.form != null || state.value.formFrozen || value.length > 256) return
         supplierPhysical.deactivate()
         retailPhysical.deactivate()
-        mutableState.value = state.value.copy(
+        mutableState.update { it.copy(
             search = value,
             reference = null,
             page = null,
             priceDraft = null,
             pricePreview = null,
             readProblem = null,
-        )
+        ) }
         if (state.value.workflow != LocalWorkflow.CASH &&
             !state.value.managerOrderContext &&
             !value.startsWith("customer-receipt:") &&
@@ -757,24 +789,17 @@ internal class LocalWorkflowController(
     }
 
     fun selectWorkflow(workflow: LocalWorkflow, token: NavigationToken) {
-        if (invoiceOnly && workflow != LocalWorkflow.PURCHASING) return
-        if ((foodChecksOnly || foodCashFinancialOnly) && workflow != LocalWorkflow.FOOD) return
-        if (foodTableAssignmentsOnly && workflow != LocalWorkflow.FOOD) return
-        if (customerReceiptsOnly && workflow !in customerReceiptUiWorkflows) return
-        if (paymentCorrectionsOnly && workflow !in paymentCorrectionUiWorkflows) return
-        if (session.display.workspaceMode == LocalSessionWorkspaceMode.RETAIL_ORDERS_ONLY &&
-            workflow !in setOf(LocalWorkflow.CHECKOUT, LocalWorkflow.ORDERS)) return
+        if (!modePolicy.activationAllowed(workflow, null, null)) return
         if (session.display.workspaceMode == LocalSessionWorkspaceMode.STOCK_TRANSFERS_ONLY && workflow != LocalWorkflow.INVENTORY) return
-        if (session.display.workspaceMode == LocalSessionWorkspaceMode.KITCHEN_ONLY && workflow != LocalWorkflow.KITCHEN) return
         if (!accepts(token) || state.value.working || state.value.form != null || state.value.formFrozen || workflow == state.value.workflow) return
         supplierPhysical.deactivate()
         retailPhysical.deactivate()
-        clearPurchasingDocuments()
-        mutableState.value = state.value.copy(workflow = workflow, search = "", reference = null, operation = null, operationId = null,
+        purchasingDocuments.clearAll()
+        mutableState.update { it.copy(workflow = workflow, search = "", reference = null, operation = null, operationId = null,
             page = null, readProblem = null, originalLookupInput = "", originalLookupProblem = null,
             priceDraft = null, pricePreview = null, foodPricePreview = null, foodPricePreviewProblem = null, branchReportQuery = LocalBranchReportQuery(LocalBranchReportSection.CASH_SESSIONS),
             foodQuery = workflow.defaultFoodQuery(), kitchenBoardOrigin = null, foodUnavailable = null, purchasingQuery = LocalPurchasingUiQuery(), returnQuery = defaultReturnQuery(),
-            cashQuery = LocalCashUiQuery(), inventorySection = LocalInventorySection.QUANTITIES)
+            cashQuery = LocalCashUiQuery(), inventorySection = LocalInventorySection.QUANTITIES) }
         activateRetailPhysical(workflow, null, state.value.foodQuery)
         activateSupplierPhysical()
         load()
@@ -801,434 +826,88 @@ internal class LocalWorkflowController(
         val changedSection = query.section != state.value.purchasingQuery.section
         supplierPhysical.deactivate()
         retailPhysical.deactivate()
-        if (changedSection) clearPurchasingDocuments()
-        mutableState.value = state.value.copy(purchasingQuery = query,
-            search = if (changedSection) "" else state.value.search, reference = if (changedSection) null else state.value.reference,
-            page = state.value.page.takeUnless { invoiceOnly && changedSection })
+        if (changedSection) purchasingDocuments.clearAll()
+        mutableState.update { cur -> cur.copy(purchasingQuery = query,
+            search = if (changedSection) "" else cur.search, reference = if (changedSection) null else cur.reference,
+            page = cur.page.takeUnless { invoiceOnly && changedSection }) }
         activateSupplierPhysical()
         // Keep the pending/result panel and its original operation identity. Changing a read
         // selection never acknowledges, reconstructs or submits a durable command.
         load()
     }
 
-    private fun documentaryCurrent(): Boolean = current() && session.lifecycle?.value == LocalSessionLifecycle.ACTIVE &&
-        state.value.workflow == LocalWorkflow.PURCHASING && state.value.purchasingQuery.section == LocalPurchasingSection.DOCUMENTS
+    fun purchasingDocumentDisplayCurrent(token: NavigationToken): Boolean = purchasingDocuments.displayCurrent(token)
 
-    fun purchasingDocumentDisplayCurrent(token: NavigationToken): Boolean = documentaryCurrent() && acceptsEntry(token)
+    fun purchasingDocumentFilesBound(): Boolean = purchasingDocuments.filesBound()
 
-    fun purchasingDocumentFilesBound(): Boolean = runtime.documentFiles.bound
+    fun purchasingDocumentReady(token: NavigationToken): Boolean = purchasingDocuments.ready(token)
 
-    private fun acceptsDocumentary(token: NavigationToken, editing: Boolean = false): Boolean = documentaryCurrent() &&
-        state.value.actionApproval == null && !state.value.attachmentReviewRequired && !configurationOwnsDraft && !retailPhysical.blocksParentWork &&
-        !supplierPhysical.blocksParentWork && !state.value.working && state.value.form == null && state.value.formInput == null &&
-        (acceptsEntry(token) || editing && sameEntryBeforeGuard(token))
+    fun openPurchasingDocument(kind: LocalPurchasingDocumentKind, token: NavigationToken) =
+        purchasingDocuments.open(kind, token)
 
-    fun purchasingDocumentReady(token: NavigationToken): Boolean = acceptsDocumentary(token)
+    fun editPurchasingDocument(field: LocalPurchasingDocumentField, value: String, token: NavigationToken) =
+        purchasingDocuments.edit(field, value, token)
 
-    fun openPurchasingDocument(kind: LocalPurchasingDocumentKind, token: NavigationToken) {
-        if (!acceptsDocumentary(token) || state.value.purchasingDocuments.hasDraft) return
-        val documents = state.value.purchasingDocuments
-        mutableState.value = state.value.copy(purchasingDocuments = documents.copy(
-            draft = LocalPurchasingDocumentDraft(kind), selectedFile = null, inputIssue = null,
-            fileProblem = null, importCancelled = false, download = null))
-        syncGuard()
-    }
+    fun newPurchasingDocumentId(token: NavigationToken) =
+        purchasingDocuments.newId(token)
 
-    fun editPurchasingDocument(field: LocalPurchasingDocumentField, value: String, token: NavigationToken) {
-        if (!acceptsDocumentary(token, editing = true) || value.length > field.maximumLength) return
-        val documents = state.value.purchasingDocuments
-        val draft = documents.draft?.takeUnless { it.saveAttempted } ?: return
-        mutableState.value = state.value.copy(purchasingDocuments = documents.copy(
-            draft = draft.edit(field, value), inputIssue = null))
-        syncGuard()
-    }
+    fun choosePurchasingDocumentPurpose(purpose: PurchasingEvidencePurposeV1, token: NavigationToken) =
+        purchasingDocuments.choosePurpose(purpose, token)
 
-    fun newPurchasingDocumentId(token: NavigationToken) {
-        if (!acceptsDocumentary(token) || state.value.purchasingDocuments.draft?.documentId?.isEmpty() != true) return
-        editPurchasingDocument(LocalPurchasingDocumentField.DOCUMENT_ID, DomainId.random().value, token)
-    }
+    fun importPurchasingDocument(token: NavigationToken) =
+        purchasingDocuments.importFile(token)
 
-    fun choosePurchasingDocumentPurpose(purpose: PurchasingEvidencePurposeV1, token: NavigationToken) {
-        if (!acceptsDocumentary(token, editing = true)) return
-        val documents = state.value.purchasingDocuments
-        val draft = documents.draft?.takeUnless { it.saveAttempted } ?: return
-        mutableState.value = state.value.copy(purchasingDocuments = documents.copy(draft = draft.copy(purpose = purpose), inputIssue = null))
-        syncGuard()
-    }
-
-    fun importPurchasingDocument(token: NavigationToken) {
-        if (!acceptsDocumentary(token) || state.value.purchasingDocuments.draft?.saveAttempted != false) return
-        mutableState.value = state.value.copy(purchasingDocuments = state.value.purchasingDocuments.copy(fileProblem = null, importCancelled = false))
-        run(LocalWorkBusy.DOCUMENT_IMPORT) { ticket ->
-            val chosen = runtime.documentFiles.importOriginal { current(ticket) && documentaryCurrent() }
-            var adopted = false
-            try {
-                currentCoroutineContext().ensureActive()
-                if (!current(ticket) || !documentaryCurrent()) return@run
-                val documents = state.value.purchasingDocuments
-                when (chosen) {
-                    is LocalPurchasingDocumentFileSelection.Selected -> {
-                        val file = LocalPurchasingDocumentSelectedFile(chosen.originalFileName, chosen.media, chosen.byteCount)
-                        purchasingDocumentInput?.destroy()
-                        purchasingDocumentInput = chosen
-                        adopted = true
-                        mutableState.value = state.value.copy(purchasingDocuments = documents.copy(selectedFile = file,
-                            inputIssue = null, fileProblem = null, importCancelled = false))
-                    }
-                    LocalPurchasingDocumentFileSelection.Cancelled -> mutableState.value = state.value.copy(
-                        purchasingDocuments = documents.copy(importCancelled = true))
-                    is LocalPurchasingDocumentFileSelection.Unavailable -> mutableState.value = state.value.copy(
-                        purchasingDocuments = documents.copy(fileProblem = chosen.problem))
-                }
-            } finally { if (chosen is LocalPurchasingDocumentFileSelection.Selected && !adopted) chosen.destroy() }
-        }
-    }
-
-    fun savePurchasingDocument(token: NavigationToken) {
-        if (!acceptsDocumentary(token)) return
-        val documents = state.value.purchasingDocuments
-        val draft = documents.draft ?: return
-        val parsed = draft.capture(documents.selectedFile)
-        if (parsed is LocalPurchasingDocumentCaptureInput.Invalid) {
-            mutableState.value = state.value.copy(purchasingDocuments = documents.copy(inputIssue = parsed.issue))
-            return
-        }
-        val capture = (parsed as LocalPurchasingDocumentCaptureInput.Valid).capture
-        if (!draft.saveAttempted && (documents.sources as? LocalPurchasingDocumentSourcesResult.Available)?.sources
-                ?.any { it.documentId == capture.documentId } == true) {
-            mutableState.value = state.value.copy(purchasingDocuments = documents.copy(inputIssue = LocalPurchasingDocumentInputIssue(
-                LocalPurchasingDocumentField.DOCUMENT_ID, posLocalText(Res.string.pos_workflow_this_id_already_has_a_saved_private_en, Res.string.pos_workflow_this_id_already_has_a_saved_private_ar))))
-            return
-        }
-        val original = purchasingDocumentInput ?: return
-        mutableState.value = state.value.copy(purchasingDocuments = documents.copy(draft = draft.copy(saveAttempted = true),
-            saveResult = null, inputIssue = null, workingDocumentId = capture.documentId))
-        run(LocalWorkBusy.DOCUMENT_SAVE) { ticket ->
-            val bytes = original.copyBytes()
-            val result = try { gateway.savePurchasingDocument(capture, bytes) } finally { bytes.fill(0) }
-            currentCoroutineContext().ensureActive()
-            if (!current(ticket) || !documentaryCurrent()) return@run
-            val actual = when (result) {
-                is LocalPurchasingDocumentSourceResult.Saved -> result.takeIf { it.documentId == capture.documentId }
-                is LocalPurchasingDocumentSourceResult.Unavailable -> result.takeIf { it.documentId == capture.documentId }
-            } ?: LocalPurchasingDocumentSourceResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN, capture.documentId)
-            if (actual is LocalPurchasingDocumentSourceResult.Saved) {
-                purchasingDocumentInput?.destroy()
-                purchasingDocumentInput = null
-                mutableState.value = state.value.copy(purchasingDocuments = state.value.purchasingDocuments.copy(
-                    draft = null, selectedFile = null, inputIssue = null, fileProblem = null, saveResult = actual))
-            } else {
-                mutableState.value = state.value.copy(purchasingDocuments = state.value.purchasingDocuments.copy(saveResult = actual))
-                permissionFailure((actual as LocalPurchasingDocumentSourceResult.Unavailable).problem)
-            }
-            if (current(ticket) && documentaryCurrent()) readPurchasingDocumentSources(ticket)
-        }
-    }
+    fun savePurchasingDocument(token: NavigationToken) =
+        purchasingDocuments.save(token)
 
     /** Discards only current private input; any durable saved original and transfer remain intact. */
-    fun discardPurchasingDocument(token: NavigationToken) {
-        if (!acceptsDocumentary(token)) return
-        purchasingDocumentInput?.destroy()
-        purchasingDocumentInput = null
-        mutableState.value = state.value.copy(purchasingDocuments = state.value.purchasingDocuments.copy(
-            draft = null, selectedFile = null, inputIssue = null, fileProblem = null, importCancelled = false, completionRetry = null))
-        syncGuard()
-    }
+    fun discardPurchasingDocument(token: NavigationToken) =
+        purchasingDocuments.discard(token)
 
-    fun refreshPurchasingDocumentSources(token: NavigationToken) {
-        if (!acceptsDocumentary(token)) return
-        run(LocalWorkBusy.DOCUMENT_SOURCES) { ticket -> readPurchasingDocumentSources(ticket) }
-    }
+    fun refreshPurchasingDocumentSources(token: NavigationToken) =
+        purchasingDocuments.refreshSources(token)
 
-    private suspend fun readPurchasingDocumentSources(ticket: RequestOwner) {
-        val epoch = purchasingDocumentEpoch
-        val result = try { gateway.purchasingDocumentSources() }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { LocalPurchasingDocumentSourcesResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN) }
-        currentCoroutineContext().ensureActive()
-        if (!current(ticket) || !documentaryCurrent() || epoch != purchasingDocumentEpoch) return
-        val actual = if (result is LocalPurchasingDocumentSourcesResult.Available) {
-            if (result.sources.size > LOCAL_PURCHASING_DOCUMENT_SOURCE_LIMIT ||
-                result.sources.map { it.documentId }.distinct().size != result.sources.size || result.sources.any {
-                    it.documentId == it.parentOriginalId || !validLocalPurchasingDocumentFileName(it.originalFileName) ||
-                        it.originalByteLength !in 1..if (it.parentOriginalId == null) MAX_LOCAL_PURCHASING_DOCUMENT_FILE_BYTES else 256 * 1024
-                }) LocalPurchasingDocumentSourcesResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
-            else LocalPurchasingDocumentSourcesResult.Available(result.sources.toList())
-        } else result
-        val documents = state.value.purchasingDocuments
-        mutableState.value = state.value.copy(purchasingDocuments = documents.copy(sources = actual,
-            transfers = if (actual is LocalPurchasingDocumentSourcesResult.Available)
-                documents.transfers.filterKeys { id -> actual.sources.any { it.documentId == id } } else documents.transfers,
-            completionOriginalRefusals = if (actual is LocalPurchasingDocumentSourcesResult.Available)
-                documents.completionOriginalRefusals.filterKeys { id -> actual.sources.any { it.documentId == id } } else documents.completionOriginalRefusals))
-        if (actual is LocalPurchasingDocumentSourcesResult.Unavailable) permissionFailure(actual.problem)
-    }
+    fun transferPurchasingDocument(documentId: DomainId, token: NavigationToken) =
+        purchasingDocuments.transfer(documentId, token)
 
-    fun transferPurchasingDocument(documentId: DomainId, token: NavigationToken) {
-        if (!acceptsDocumentary(token) || state.value.purchasingDocuments.hasDraft ||
-            (state.value.purchasingDocuments.sources as? LocalPurchasingDocumentSourcesResult.Available)?.sources
-                ?.singleOrNull { it.documentId == documentId } == null) return
-        mutableState.value = state.value.copy(purchasingDocuments = state.value.purchasingDocuments.copy(workingDocumentId = documentId,
-            completionSaveResult = state.value.purchasingDocuments.completionSaveResult.takeUnless {
-                it is LocalPurchasingDocumentSourceResult.Saved && it.documentId == documentId }))
-        run(LocalWorkBusy.DOCUMENT_TRANSFER) { ticket ->
-            val result = gateway.transferPurchasingDocument(documentId)
-            currentCoroutineContext().ensureActive()
-            if (!current(ticket) || !documentaryCurrent()) return@run
-            val actual = when (result) {
-                is LocalPurchasingDocumentTransferResult.Captured -> result.takeIf { it.documentId == documentId }
-                is LocalPurchasingDocumentTransferResult.Rejected -> result.takeIf { it.documentId == documentId }
-                is LocalPurchasingDocumentTransferResult.Unresolved -> result.takeIf { it.documentId == documentId }
-            } ?: LocalPurchasingDocumentTransferResult.Unresolved(documentId, null, LocalServiceProblem.STORAGE_UNCERTAIN)
-            mutableState.value = state.value.copy(purchasingDocuments = state.value.purchasingDocuments.copy(
-                transfers = state.value.purchasingDocuments.transfers + (documentId to actual)))
-            if (actual is LocalPurchasingDocumentTransferResult.Unresolved) permissionFailure(actual.problem)
-            if (!current(ticket) || !documentaryCurrent()) return@run
-            val pending = try { gateway.pending() }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { LocalPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
-            currentCoroutineContext().ensureActive()
-            if (!current(ticket)) return@run
-            applyPending(pending, null)
-            if (!current(ticket) || !documentaryCurrent()) return@run
-            if (actual is LocalPurchasingDocumentTransferResult.Captured) {
-                val query = currentQuery()
-                val page = try { gateway.read(query) }
-                catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
-                currentCoroutineContext().ensureActive()
-                if (!current(ticket)) return@run
-                when (page) {
-                    is LocalReadResult.Available -> applyPage(query, page.page)
-                    is LocalReadResult.Unavailable -> readUnavailable(page.problem)
-                }
-            }
-            if (current(ticket) && documentaryCurrent()) readPurchasingDocumentSources(ticket)
-        }
-    }
+    fun reviewPurchasingDocumentCompletion(documentId: DomainId, token: NavigationToken) =
+        purchasingDocuments.reviewCompletion(documentId, token)
 
-    fun reviewPurchasingDocumentCompletion(documentId: DomainId, token: NavigationToken) {
-        if (!acceptsDocumentary(token) || state.value.purchasingDocuments.hasDraft) return
-        val documents = state.value.purchasingDocuments
-        val source = (documents.sources as? LocalPurchasingDocumentSourcesResult.Available)?.sources
-            ?.singleOrNull { it.documentId == documentId && it.parentOriginalId != null } ?: return
-        val refusal = (documents.transfers[source.documentId] as? LocalPurchasingDocumentTransferResult.Rejected)
-            ?.takeIf { it.code == "purchasing.document.stale_revision" } ?: return
-        if (documents.completionSaveResult is LocalPurchasingDocumentSourceResult.Saved &&
-            documents.completionSaveResult.documentId == documentId) return
-        mutableState.value = state.value.copy(purchasingDocuments = documents.copy(
-            completionRetry = LocalPurchasingDocumentCompletionRetryDraft(documentId, refusal.operationId),
-            completionSaveResult = null, inputIssue = null, download = null,
-            completionOriginalRefusals = documents.completionOriginalRefusals + (documentId to refusal.operationId)))
-        syncGuard()
-    }
+    fun editPurchasingDocumentCompletionRevision(value: String, token: NavigationToken) =
+        purchasingDocuments.editCompletionRevision(value, token)
 
-    fun editPurchasingDocumentCompletionRevision(value: String, token: NavigationToken) {
-        if (!acceptsDocumentary(token, editing = true) || value.length > 19) return
-        val documents = state.value.purchasingDocuments
-        val retry = documents.completionRetry?.takeUnless { it.saveAttempted } ?: return
-        mutableState.value = state.value.copy(purchasingDocuments = documents.copy(
-            completionRetry = retry.copy(parentAttachmentsRevision = value), inputIssue = null))
-        syncGuard()
-    }
-
-    fun savePurchasingDocumentCompletionRetry(token: NavigationToken) {
-        if (!acceptsDocumentary(token)) return
-        val documents = state.value.purchasingDocuments
-        val retry = documents.completionRetry ?: return
-        val revision = parsePurchasingDocumentPositiveRevision(retry.parentAttachmentsRevision)
-        if (revision == null) {
-            mutableState.value = state.value.copy(purchasingDocuments = documents.copy(inputIssue = LocalPurchasingDocumentInputIssue(
-                LocalPurchasingDocumentField.PARENT_ATTACHMENTS_REVISION,
-                posLocalText(Res.string.pos_workflow_enter_the_reviewed_current_parent_at_en, Res.string.pos_workflow_enter_the_reviewed_current_parent_at_ar))))
-            return
-        }
-        mutableState.value = state.value.copy(purchasingDocuments = documents.copy(completionRetry = retry.copy(saveAttempted = true),
-            completionSaveResult = null, inputIssue = null, workingDocumentId = retry.documentId))
-        run(LocalWorkBusy.DOCUMENT_COMPLETION_RETRY) { ticket ->
-            val result = gateway.retryPurchasingDocumentCompletion(retry.documentId, retry.refusedCompleteOperationId, revision)
-            currentCoroutineContext().ensureActive()
-            if (!current(ticket) || !documentaryCurrent()) return@run
-            val actual = when (result) {
-                is LocalPurchasingDocumentSourceResult.Saved -> result.takeIf { it.documentId == retry.documentId }
-                is LocalPurchasingDocumentSourceResult.Unavailable -> result.takeIf { it.documentId == retry.documentId }
-            } ?: LocalPurchasingDocumentSourceResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN, retry.documentId)
-            mutableState.value = state.value.copy(purchasingDocuments = state.value.purchasingDocuments.copy(completionSaveResult = actual,
-                completionRetry = state.value.purchasingDocuments.completionRetry.takeUnless { actual is LocalPurchasingDocumentSourceResult.Saved }))
-            if (actual is LocalPurchasingDocumentSourceResult.Unavailable) permissionFailure(actual.problem)
-            if (current(ticket) && documentaryCurrent()) readPurchasingDocumentSources(ticket)
-        }
-    }
+    fun savePurchasingDocumentCompletionRetry(token: NavigationToken) =
+        purchasingDocuments.saveCompletionRetry(token)
 
     /** Only actual current detail records supply primary/attachment download identities. */
-    fun purchasingDocumentDownloadTargets(token: NavigationToken): List<LocalRecord> {
-        if (!purchasingDocumentDisplayCurrent(token)) return emptyList()
-        val selected = state.value.reference?.takeIf { it.kind == LocalRecordKind.PURCHASING_DOCUMENT } ?: return emptyList()
-        val records = state.value.page?.records ?: return emptyList()
-        if (records.singleOrNull { it.reference == selected && it.selectable } == null) return emptyList()
-        return records.filter { it.reference == selected || it.reference.kind == LocalRecordKind.PURCHASING_DOCUMENT_ATTACHMENT &&
-            it.reference.parentId == selected.id }
-    }
+    fun purchasingDocumentDownloadTargets(token: NavigationToken): List<LocalRecord> =
+        purchasingDocuments.downloadTargets(token)
 
-    fun downloadPurchasingDocument(documentId: DomainId, token: NavigationToken) {
-        if (!acceptsDocumentary(token) || state.value.purchasingDocuments.hasDraft ||
-            purchasingDocumentDownloadTargets(token).singleOrNull { it.reference.id == documentId } == null) return
-        val selected = state.value.reference
-        val page = state.value.page
-        mutableState.value = state.value.copy(purchasingDocuments = state.value.purchasingDocuments.copy(download = null, workingDocumentId = documentId))
-        run(LocalWorkBusy.DOCUMENT_DOWNLOAD) { ticket ->
-            val result = gateway.downloadPurchasingDocument(documentId, runtime.documentFiles) {
-                current(ticket) && documentaryCurrent() && state.value.reference == selected && state.value.page === page
-            }
-            currentCoroutineContext().ensureActive()
-            if (!current(ticket) || !documentaryCurrent()) return@run
-            val actual = when (result) {
-                is LocalPurchasingDocumentDownloadResult.Saved -> result.takeIf { it.documentId == documentId }
-                is LocalPurchasingDocumentDownloadResult.Cancelled -> result.takeIf { it.documentId == documentId }
-                is LocalPurchasingDocumentDownloadResult.Unavailable -> result.takeIf { it.documentId == documentId }
-            } ?: LocalPurchasingDocumentDownloadResult.Unavailable(documentId, LocalServiceProblem.UNAVAILABLE)
-            mutableState.value = state.value.copy(purchasingDocuments = state.value.purchasingDocuments.copy(download = actual))
-            if (actual is LocalPurchasingDocumentDownloadResult.Unavailable) permissionFailure(actual.problem)
-        }
-    }
+    fun downloadPurchasingDocument(documentId: DomainId, token: NavigationToken) =
+        purchasingDocuments.download(documentId, token)
 
     /** Loads a captured purchasing document into the session-fenced media cache for in-view preview (#40, #199). */
-    fun previewPurchasingDocumentMedia(documentId: DomainId, token: NavigationToken) {
-        if (!acceptsDocumentary(token) || state.value.purchasingDocuments.hasDraft ||
-            purchasingDocumentDownloadTargets(token).singleOrNull { it.reference.id == documentId } == null) return
-        val selected = state.value.reference
-        val page = state.value.page
-        purchasingDocumentPreviewAsset?.wipe()
-        purchasingDocumentPreviewAsset = null
-        purchasingDocumentPreviewThumbnail = null
-        mutableState.value = state.value.copy(
-            purchasingDocuments = state.value.purchasingDocuments.copy(mediaPreview = null, workingDocumentId = documentId),
-        )
-        run(LocalWorkBusy.DOCUMENT_MEDIA_PREVIEW) { ticket ->
-            val mediaKey = purchasingDocumentMediaKey(documentId)
-            val wasCached = runtime.peekScopedMedia(mediaKey)?.let { it.wipe(); true } ?: false
-            val asset = loadScopedMedia(mediaKey)
-            currentCoroutineContext().ensureActive()
-            if (!current(ticket) || !documentaryCurrent() || state.value.reference != selected || state.value.page !== page) {
-                asset?.wipe()
-                return@run
-            }
-            if (asset == null) {
-                mutableState.value = state.value.copy(
-                    purchasingDocuments = state.value.purchasingDocuments.copy(
-                        mediaPreview = LocalPurchasingDocumentMediaPreviewResult.Unavailable(documentId),
-                    ),
-                )
-            } else {
-                val thumbnail = if (asset.mimeType.startsWith("image/", ignoreCase = true)) {
-                    asset.decodedThumbnail ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                        decodeBoundedScopedMediaThumbnail(asset.bytes, asset.mimeType)
-                    }
-                } else {
-                    null
-                }
-                currentCoroutineContext().ensureActive()
-                if (!current(ticket) || !documentaryCurrent() || state.value.reference != selected || state.value.page !== page) {
-                    asset.wipe()
-                    return@run
-                }
-                if (asset.mimeType.startsWith("image/", ignoreCase = true) && thumbnail == null) {
-                    asset.wipe()
-                    purchasingDocumentPreviewThumbnail = null
-                    mutableState.value = state.value.copy(
-                        purchasingDocuments = state.value.purchasingDocuments.copy(
-                            mediaPreview = LocalPurchasingDocumentMediaPreviewResult.Unavailable(documentId),
-                        ),
-                    )
-                    return@run
-                }
-                purchasingDocumentPreviewAsset?.wipe()
-                purchasingDocumentPreviewAsset = asset
-                purchasingDocumentPreviewThumbnail = thumbnail
-                mutableState.value = state.value.copy(
-                    purchasingDocuments = state.value.purchasingDocuments.copy(
-                        mediaPreview = LocalPurchasingDocumentMediaPreviewResult.Loaded(
-                            documentId = documentId,
-                            mimeType = asset.mimeType,
-                            byteCount = asset.bytes.size,
-                            cacheHit = wasCached,
-                            thumbnailWidthPx = thumbnail?.thumbnailWidthPx,
-                            thumbnailHeightPx = thumbnail?.thumbnailHeightPx,
-                        ),
-                    ),
-                )
-            }
-        }
-    }
+    fun previewPurchasingDocumentMedia(documentId: DomainId, token: NavigationToken) =
+        purchasingDocuments.previewMedia(documentId, token)
 
-    fun clearPurchasingDocumentPreview(token: NavigationToken) {
-        if (!purchasingDocumentDisplayCurrent(token)) return
-        purchasingDocumentPreviewAsset?.wipe()
-        purchasingDocumentPreviewAsset = null
-        purchasingDocumentPreviewThumbnail = null
-        mutableState.value = state.value.copy(
-            purchasingDocuments = state.value.purchasingDocuments.copy(mediaPreview = null),
-        )
-    }
+    fun clearPurchasingDocumentPreview(token: NavigationToken) =
+        purchasingDocuments.clearPreview(token)
 
-    internal fun activePurchasingDocumentPreviewBytes(documentId: DomainId, token: NavigationToken): ByteArray? {
-        if (!purchasingDocumentDisplayCurrent(token)) return null
-        val asset = purchasingDocumentPreviewAsset ?: return null
-        if (asset.mediaKey != purchasingDocumentMediaKey(documentId)) return null
-        return asset.bytes.copyOf()
-    }
+    internal fun activePurchasingDocumentPreviewBytes(documentId: DomainId, token: NavigationToken): ByteArray? =
+        purchasingDocuments.activePreviewBytes(documentId, token)
 
     internal fun activePurchasingDocumentPreviewThumbnail(
         documentId: DomainId,
         token: NavigationToken,
-    ): DecodedScopedMediaThumbnail? {
-        if (!purchasingDocumentDisplayCurrent(token)) return null
-        val asset = purchasingDocumentPreviewAsset ?: return null
-        if (asset.mediaKey != purchasingDocumentMediaKey(documentId)) return null
-        return purchasingDocumentPreviewThumbnail
-    }
-
-    private fun clearPurchasingDocuments() {
-        purchasingDocumentEpoch++
-        purchasingDocumentInput?.destroy()
-        purchasingDocumentInput = null
-        purchasingDocumentPreviewAsset?.wipe()
-        purchasingDocumentPreviewAsset = null
-        purchasingDocumentPreviewThumbnail = null
-        mutableState.value = state.value.copy(purchasingDocuments = LocalPurchasingDocumentPresentation())
-    }
-
-    private fun purchasingDocumentWorkFailed(kind: LocalWorkBusy, cancelled: Boolean = false) {
-        val documents = state.value.purchasingDocuments
-        val id = documents.workingDocumentId
-        val changed = when (kind) {
-            LocalWorkBusy.DOCUMENT_IMPORT -> if (cancelled) documents.copy(importCancelled = true)
-                else documents.copy(fileProblem = LocalPurchasingDocumentFileProblem.IO_FAILED)
-            LocalWorkBusy.DOCUMENT_SAVE -> if (id == null || documents.saveResult is LocalPurchasingDocumentSourceResult.Saved) documents
-                else documents.copy(saveResult = LocalPurchasingDocumentSourceResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN, id))
-            LocalWorkBusy.DOCUMENT_COMPLETION_RETRY -> if (id == null) documents
-                else documents.copy(completionSaveResult = LocalPurchasingDocumentSourceResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN, id))
-            LocalWorkBusy.DOCUMENT_SOURCES -> documents.copy(sources = LocalPurchasingDocumentSourcesResult.Unavailable(LocalServiceProblem.UNAVAILABLE))
-            LocalWorkBusy.DOCUMENT_TRANSFER -> if (id == null || documents.transfers[id] is LocalPurchasingDocumentTransferResult.Captured ||
-                    documents.transfers[id] is LocalPurchasingDocumentTransferResult.Rejected && id !in documents.completionOriginalRefusals) documents
-                else documents.copy(transfers = documents.transfers + (id to
-                    LocalPurchasingDocumentTransferResult.Unresolved(id, null, LocalServiceProblem.STORAGE_UNCERTAIN)))
-            LocalWorkBusy.DOCUMENT_DOWNLOAD -> if (id == null) documents
-                else documents.copy(download = LocalPurchasingDocumentDownloadResult.Unavailable(id, LocalServiceProblem.UNAVAILABLE))
-            LocalWorkBusy.DOCUMENT_MEDIA_PREVIEW -> if (id == null) documents
-                else documents.copy(mediaPreview = LocalPurchasingDocumentMediaPreviewResult.Unavailable(id))
-            else -> documents
-        }
-        mutableState.value = state.value.copy(purchasingDocuments = changed)
-    }
+    ): DecodedScopedMediaThumbnail? = purchasingDocuments.activePreviewThumbnail(documentId, token)
 
     fun selectCash(query: LocalCashUiQuery, token: NavigationToken) {
         if (state.value.workflow != LocalWorkflow.CASH || !accepts(token) || state.value.working ||
             state.value.form != null || state.value.formFrozen) return
         val changedSection = query.section != state.value.cashQuery.section
         supplierPhysical.deactivate()
-        mutableState.value = state.value.copy(cashQuery = query,
-            search = if (changedSection) "" else state.value.search, reference = if (changedSection) null else state.value.reference)
+        mutableState.update { it.copy(cashQuery = query,
+            search = if (changedSection) "" else it.search, reference = if (changedSection) null else it.reference) }
         load() // Never acknowledges, changes or dispatches the retained operation.
     }
 
@@ -1252,8 +931,8 @@ internal class LocalWorkflowController(
             }?.reference
         } else null
         supplierPhysical.deactivate()
-        mutableState.value = state.value.copy(inventorySection = section, search = "",
-            reference = transfer ?: sku?.let { LocalRecordReference(LocalRecordKind.SKU, it) })
+        mutableState.update { cur -> cur.copy(inventorySection = section, search = "",
+            reference = transfer ?: sku?.let { LocalRecordReference(LocalRecordKind.SKU, it) }) }
         load() // A read selector never initializes stock or acknowledges a prior command.
     }
 
@@ -1261,8 +940,8 @@ internal class LocalWorkflowController(
         if (state.value.workflow != LocalWorkflow.CASH || !accepts(token) || state.value.working ||
             state.value.form != null || state.value.formFrozen) return
         supplierPhysical.deactivate()
-        mutableState.value = state.value.copy(cashQuery = state.value.cashQuery.copy(section = LocalCashSection.MY_CASH, showCounts = false),
-            search = "safes", reference = null)
+        mutableState.update { it.copy(cashQuery = it.cashQuery.copy(section = LocalCashSection.MY_CASH, showCounts = false),
+            search = "safes", reference = null) }
         load()
     }
 
@@ -1280,7 +959,7 @@ internal class LocalWorkflowController(
                 state.value.formFrozen && !frozenClear) return
             supplierPhysical.deactivate()
             retailPhysical.deactivate()
-            mutableState.value = state.value.copy(reference = null)
+            mutableState.update { it.copy(reference = null) }
             load() // Keep review mode and original recovery identity; never switch to an owner route.
             return
         }
@@ -1293,16 +972,16 @@ internal class LocalWorkflowController(
             LocalReturnSection.RECEIPTS else if (reference?.kind in setOf(LocalRecordKind.RETURN_CASE, LocalRecordKind.RETURN_CASE_HISTORY,
                 LocalRecordKind.RETURN_FINANCE, LocalRecordKind.RETURN_STOCK))
             LocalReturnSection.CASES else state.value.returnQuery.section
-        mutableState.value = state.value.copy(reference = reference, operation = null, operationId = null, priceDraft = null, pricePreview = null, foodPricePreview = null, foodPricePreviewProblem = null,
-            page = state.value.page.takeUnless { documentaryOnly || invoiceMatchingOnly },
-            returnQuery = state.value.returnQuery.copy(section = returnSection),
-            search = if (documentaryOnly || state.value.workflow == LocalWorkflow.CASH ||
-                session.display.workspaceMode == LocalSessionWorkspaceMode.STOCK_TRANSFERS_ONLY) "" else state.value.search,
-            cashQuery = if (state.value.workflow == LocalWorkflow.CASH) state.value.cashQuery.copy(section = when (reference?.kind) {
+        mutableState.update { cur -> cur.copy(reference = reference, operation = null, operationId = null, priceDraft = null, pricePreview = null, foodPricePreview = null, foodPricePreviewProblem = null,
+            page = cur.page.takeUnless { documentaryOnly || invoiceMatchingOnly },
+            returnQuery = cur.returnQuery.copy(section = returnSection),
+            search = if (documentaryOnly || cur.workflow == LocalWorkflow.CASH ||
+                session.display.workspaceMode == LocalSessionWorkspaceMode.STOCK_TRANSFERS_ONLY) "" else cur.search,
+            cashQuery = if (cur.workflow == LocalWorkflow.CASH) cur.cashQuery.copy(section = when (reference?.kind) {
                 LocalRecordKind.CASH_SESSION -> LocalCashSection.OWN_SESSION
                 LocalRecordKind.TRANSFER -> LocalCashSection.TRANSFER
                 else -> LocalCashSection.MY_CASH
-            }, showCounts = false) else state.value.cashQuery)
+            }, showCounts = false) else cur.cashQuery) }
         activateRetailPhysical(state.value.workflow, reference, state.value.foodQuery)
         activateSupplierPhysical()
         load()
@@ -1314,7 +993,7 @@ internal class LocalWorkflowController(
             state.value.form != null || state.value.formFrozen) return
         supplierPhysical.deactivate()
         retailPhysical.deactivate()
-        mutableState.value = state.value.copy(returnQuery = query, search = "", reference = null)
+        mutableState.update { it.copy(returnQuery = query, search = "", reference = null) }
         activateRetailPhysical(state.value.workflow, null, state.value.foodQuery)
         activateSupplierPhysical()
         // A read selection never acknowledges or replaces an original retained operation.
@@ -1332,9 +1011,9 @@ internal class LocalWorkflowController(
         val workflow = if (food) LocalWorkflow.FOOD else if (state.value.workflow == LocalWorkflow.EXCEPTIONS) LocalWorkflow.ORDERS else state.value.workflow
         supplierPhysical.deactivate()
         retailPhysical.deactivate()
-        mutableState.value = state.value.copy(workflow = workflow, reference = reference, search = "", operationId = null, operation = null,
+        mutableState.update { it.copy(workflow = workflow, reference = reference, search = "", operationId = null, operation = null,
             page = null, readProblem = null, foodUnavailable = null,
-            foodQuery = if (food) LocalFoodUiQuery.Collection(id) else state.value.foodQuery, priceDraft = null, pricePreview = null)
+            foodQuery = if (food) LocalFoodUiQuery.Collection(id) else it.foodQuery, priceDraft = null, pricePreview = null) }
         activateRetailPhysical(workflow, reference, state.value.foodQuery)
         activateSupplierPhysical()
         load()
@@ -1382,8 +1061,8 @@ internal class LocalWorkflowController(
         retailPhysical.deactivate()
         // Retire the accepted private page in the same emission as its selector. A collector
         // must not observe an old page under the new selection before load() clears it.
-        mutableState.value = state.value.copy(foodQuery = query, kitchenBoardOrigin = boardOrigin, page = null, readProblem = null,
-            foodUnavailable = null, search = "", reference = null)
+        mutableState.update { it.copy(foodQuery = query, kitchenBoardOrigin = boardOrigin, page = null, readProblem = null,
+            foodUnavailable = null, search = "", reference = null) }
         activateRetailPhysical(state.value.workflow, null, query)
         activateSupplierPhysical()
         // Attachment review still checks pending work and the current authorized source.
@@ -1427,8 +1106,8 @@ internal class LocalWorkflowController(
             rows.tasks.singleOrNull { it.matchesKitchenBoardSelection(selected) } == null) return
         val target = LocalFoodUiQuery.Task(selected.stationId, selected.taskId)
         val query = LocalWorkflowQuery(LocalWorkflow.KITCHEN, food = target)
-        mutableState.value = state.value.copy(foodQuery = target, kitchenBoardOrigin = board, page = null,
-            readProblem = null, foodUnavailable = null, search = "", reference = null)
+        mutableState.update { it.copy(foodQuery = target, kitchenBoardOrigin = board, page = null,
+            readProblem = null, foodUnavailable = null, search = "", reference = null) }
         run(LocalWorkBusy.READING) { ticket ->
             val result = gateway.read(query)
             currentCoroutineContext().ensureActive()
@@ -1477,7 +1156,7 @@ internal class LocalWorkflowController(
         if (!draft.matchesFoodMenu(menuQuery, menu.catalogRevision)) return
         if (existing == null) {
             frozen = null
-            mutableState.value = state.value.copy(operationId = null, operation = null, stageUncertain = false)
+            mutableState.update { it.copy(operationId = null, operation = null, stageUncertain = false) }
         }
         applyDraft(draft)
     }
@@ -1499,11 +1178,11 @@ internal class LocalWorkflowController(
         val draft = created.copy(values = created.values + (LocalField.RECIPIENT_ID to selected), dirty = true,
             foodRecipientSource = query)
         if (!draft.withinInputBound()) {
-            mutableState.value = state.value.copy(issue = LocalInputIssue(tooLarge = true))
+            mutableState.update { it.copy(issue = LocalInputIssue(tooLarge = true)) }
             return
         }
         frozen = null
-        mutableState.value = state.value.copy(operationId = null, operation = null, stageUncertain = false)
+        mutableState.update { it.copy(operationId = null, operation = null, stageUncertain = false) }
         applyDraft(draft)
     }
 
@@ -1527,14 +1206,14 @@ internal class LocalWorkflowController(
         if (!query.canAppearIn(state.value.workflow)) return
         val form = state.value.form
         if (form == null) {
-            mutableState.value = state.value.copy(foodQuery = query, page = null, foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null, foodUnavailable = null)
+            mutableState.update { it.copy(foodQuery = query, page = null, foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null, foodUnavailable = null) }
             load()
         } else if (form.descriptor.action in foodSelectionActions && query is LocalFoodUiQuery.Menu && !state.value.recoveryRequired) {
             // Browsing another menu page does not rewrite previously selected servings. Only
             // an exact matching catalog generation can extend the same ephemeral editor.
             val request = LocalWorkflowQuery(LocalWorkflow.FOOD, food = query)
-            mutableState.value = state.value.copy(foodQuery = query, page = null, form = form.copy(confirmed = false),
-                foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null, foodUnavailable = null)
+            mutableState.update { it.copy(foodQuery = query, page = null, form = form.copy(confirmed = false),
+                foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null, foodUnavailable = null) }
             run(LocalWorkBusy.READING) { ticket ->
                 val read = try { gateway.read(request) }
                 catch (cancelled: CancellationException) { throw cancelled }
@@ -1550,192 +1229,48 @@ internal class LocalWorkflowController(
     }
 
     /** Synchronous clearance gate in addition to root monitoring and every gateway request. */
-    fun reportDisplayCurrent(token: NavigationToken): Boolean = state.value.workflow == LocalWorkflow.REPORTS &&
-        accepts(token) && session.lifecycle?.value == LocalSessionLifecycle.ACTIVE
+    fun reportDisplayCurrent(token: NavigationToken): Boolean = branchReports.displayCurrent(token)
 
-    fun selectBranchReportSection(section: LocalBranchReportSection, token: NavigationToken) {
-        if (!reportDisplayCurrent(token) || state.value.working || section == state.value.branchReportQuery.section) return
-        mutableState.value = state.value.copy(branchReportQuery = LocalBranchReportQuery(section))
-        load()
-    }
+    fun selectBranchReportSection(section: LocalBranchReportSection, token: NavigationToken) =
+        branchReports.selectSection(section, token)
 
     /** Explicit source selection, not a document cursor, discovery grant or inferred census. */
-    fun selectReportSale(saleId: DomainId, token: NavigationToken) {
-        if (!reportDisplayCurrent(token) || state.value.working ||
-            state.value.branchReportQuery.section != LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS) return
-        mutableState.value = state.value.copy(branchReportQuery = LocalBranchReportQuery(
-            LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS, selectedSaleId = saleId))
-        load()
-    }
+    fun selectReportSale(saleId: DomainId, token: NavigationToken) =
+        branchReports.selectSale(saleId, token)
 
     /** Selects explicit half-open UTC period bounds `[periodFromInclusive, periodThroughExclusive)` for whole-period summary. */
-    fun selectReportPeriod(periodFromInclusive: UtcInstant?, periodThroughExclusive: UtcInstant?, token: NavigationToken) {
-        if (!reportDisplayCurrent(token) || state.value.working ||
-            state.value.branchReportQuery.section != LocalBranchReportSection.WHOLE_PERIOD_SUMMARY) return
-        if (periodFromInclusive != null && periodThroughExclusive != null && periodFromInclusive >= periodThroughExclusive) return
-        mutableState.value = state.value.copy(
-            branchReportQuery = LocalBranchReportQuery(
-                section = LocalBranchReportSection.WHOLE_PERIOD_SUMMARY,
-                periodFromInclusive = periodFromInclusive,
-                periodThroughExclusive = periodThroughExclusive,
-            ),
-        )
-        load()
-    }
+    fun selectReportPeriod(periodFromInclusive: UtcInstant?, periodThroughExclusive: UtcInstant?, token: NavigationToken) =
+        branchReports.selectPeriod(periodFromInclusive, periodThroughExclusive, token)
 
-    fun restartBranchReport(token: NavigationToken) {
-        if (!reportDisplayCurrent(token) || state.value.working) return
-        mutableState.value = state.value.copy(branchReportQuery = state.value.branchReportQuery.copy(after = null, expectedBranchRevision = null))
-        load()
-    }
+    fun restartBranchReport(token: NavigationToken) =
+        branchReports.restart(token)
 
-    fun nextBranchReportPage(token: NavigationToken) {
-        if (!reportDisplayCurrent(token) || state.value.working ||
-            state.value.branchReportQuery.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS ||
-            state.value.branchReportQuery.section == LocalBranchReportSection.WHOLE_PERIOD_SUMMARY) return
-        val page = state.value.page?.branchReport ?: return
-        val after = page.nextAfter ?: return
-        mutableState.value = state.value.copy(branchReportQuery = LocalBranchReportQuery(page.section, after, page.branchRevision))
-        load()
-    }
+    fun nextBranchReportPage(token: NavigationToken) =
+        branchReports.nextPage(token)
 
-    fun retryBranchReport(token: NavigationToken) {
-        if (!reportDisplayCurrent(token) || state.value.working || state.value.readProblem == null ||
-            state.value.readProblem == LocalServiceProblem.REPORT_RESTART_REQUIRED) return
-        // Keep the same selected page/cut. Only Restart or selecting a new section drops it.
-        load()
-    }
+    fun retryBranchReport(token: NavigationToken) =
+        branchReports.retry(token)
 
-    fun reportFilesBound(): Boolean = runtime.dependencies.branchReportFiles.bound
+    fun reportFilesBound(): Boolean = branchReports.filesBound()
 
-    fun exportBranchReport(token: NavigationToken, coverage: LocalBranchReportExportCoverage? = null) {
-        if (!reportDisplayCurrent(token) || state.value.working || !reportFilesBound() || state.value.readProblem != null) return
-        val page = state.value.page?.branchReport ?: return
-        if (page.section == LocalBranchReportSection.WHOLE_PERIOD_SUMMARY ||
-            page.section != state.value.branchReportQuery.section || page.after != state.value.branchReportQuery.after ||
-            page.selectedSaleId != state.value.branchReportQuery.selectedSaleId ||
-            page.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS && coverage != null ||
-            page.actorId != session.display.actorId || page.branchId != session.display.branchId) return
-        mutableState.value = state.value.copy(branchReportExport = state.value.branchReportExport.copy(result = null,
-            progress = LocalBranchReportExportProgress.CHOOSING_DESTINATION))
-        // Do not call load(): the original VIEW page and cursor/cut remain intact during export.
-        run(LocalWorkBusy.REPORT_EXPORT) { ticket ->
-            val lifetime = exportLifetime(ticket)
-            try {
-                val result = gateway.exportBranchReport(LocalBranchReportExportSelection(page.section,
-                    if (coverage == null) page.after else null, coverage, selectedSaleId = page.selectedSaleId),
-                    runtime.dependencies.branchReportFiles, lifetime) { progress ->
-                    if (current(ticket) && lifetime.isCurrent()) mutableState.value = state.value.copy(
-                        branchReportExport = state.value.branchReportExport.copy(progress = progress))
-                }
-                currentCoroutineContext().ensureActive()
-                if (current(ticket) && lifetime.isCurrent()) applyExportResult(result)
-            } finally { endExportLifetime(lifetime) }
-        }
-    }
+    fun exportBranchReport(token: NavigationToken, coverage: LocalBranchReportExportCoverage? = null) =
+        branchReports.export(token, coverage)
 
-    fun branchReportExportHistory(token: NavigationToken, nextPage: Boolean = false) {
-        if (!reportDisplayCurrent(token) || state.value.working || !reportFilesBound()) return
-        val after = if (nextPage) (state.value.branchReportExport.history as? LocalBranchReportExportHistory.Available)?.nextAfter ?: return else null
-        mutableState.value = state.value.copy(branchReportExport = state.value.branchReportExport.copy(
-            progress = LocalBranchReportExportProgress.RECOVERING, history = null))
-        run(LocalWorkBusy.REPORT_EXPORT_LOOKUP) { ticket ->
-            val lifetime = exportLifetime(ticket)
-            try {
-                val result = gateway.branchReportExports(runtime.dependencies.branchReportFiles, lifetime, after)
-                currentCoroutineContext().ensureActive()
-                if (current(ticket) && lifetime.isCurrent()) {
-                    mutableState.value = state.value.copy(branchReportExport = state.value.branchReportExport.copy(progress = null, history = result))
-                    if ((result as? LocalBranchReportExportHistory.Unavailable)?.serviceProblem == LocalServiceProblem.SESSION_ENDED)
-                        runtime.localSessionEnded(session)
-                }
-            } finally { endExportLifetime(lifetime) }
-        }
-    }
+    fun branchReportExportHistory(token: NavigationToken, nextPage: Boolean = false) =
+        branchReports.exportHistory(token, nextPage)
 
-    fun recoverBranchReportExport(exportId: DomainId, token: NavigationToken) {
-        if (!reportDisplayCurrent(token) || state.value.working || !reportFilesBound()) return
-        val presentation = state.value.branchReportExport
-        val listed = (presentation.history as? LocalBranchReportExportHistory.Available)?.records.orEmpty().any { it.receipt.exportId == exportId }
-        val last = when (val result = presentation.result) {
-            is LocalBranchReportExportResult.Outcome -> result.record.receipt.exportId
-            is LocalBranchReportExportResult.AuditRecovered -> result.exportId
-            is LocalBranchReportExportResult.Unavailable -> result.exportId
-            else -> null
-        }
-        if (!listed && last != exportId) return
-        mutableState.value = state.value.copy(branchReportExport = presentation.copy(progress = LocalBranchReportExportProgress.RECOVERING))
-        run(LocalWorkBusy.REPORT_EXPORT_LOOKUP) { ticket ->
-            val lifetime = exportLifetime(ticket)
-            try {
-                val result = gateway.recoverBranchReportExport(exportId, runtime.dependencies.branchReportFiles, lifetime)
-                currentCoroutineContext().ensureActive()
-                if (current(ticket) && lifetime.isCurrent()) applyExportResult(result)
-            } finally { endExportLifetime(lifetime) }
-        }
-    }
+    fun recoverBranchReportExport(exportId: DomainId, token: NavigationToken) =
+        branchReports.recoverExport(exportId, token)
 
     /** Stops the wait/local capability, not a claimed rollback of an already-linked CSV or audit. */
-    fun cancelBranchReportExport(token: NavigationToken) {
-        if (!reportDisplayCurrent(token) || state.value.busy !in setOf(LocalWorkBusy.REPORT_EXPORT, LocalWorkBusy.REPORT_EXPORT_LOOKUP)) return
-        reportFileLifetime?.end()
-        work?.cancel()
-    }
-
-    private fun exportLifetime(ticket: RequestOwner): LocalBranchReportExportLifetime {
-        // Native IO samples only synchronized StateFlows and the exact session's current
-        // connection capability. End and native commit-start share the bridge's short gate.
-        return runtime.dependencies.branchReportFiles.newLifetime { session.isCurrent() && session.lifecycle?.value == LocalSessionLifecycle.ACTIVE &&
-            runtime.navigator.isCurrent(ticket.navigation) }.also { reportFileLifetime = it }
-    }
-
-    private fun endExportLifetime(lifetime: LocalBranchReportExportLifetime) {
-        lifetime.end()
-        if (reportFileLifetime === lifetime) reportFileLifetime = null
-    }
-
-    private fun applyExportResult(result: LocalBranchReportExportResult) {
-        mutableState.value = state.value.copy(branchReportExport = state.value.branchReportExport.copy(progress = null, result = result))
-        val problem = when (result) {
-            is LocalBranchReportExportResult.Outcome -> result.record.serviceProblem
-            is LocalBranchReportExportResult.AuditRecovered -> result.serviceProblem
-            is LocalBranchReportExportResult.Unavailable -> result.serviceProblem
-            LocalBranchReportExportResult.ChooserCancelled -> null
-        }
-        if (problem == LocalServiceProblem.SESSION_ENDED) runtime.localSessionEnded(session)
-        // EXPORT denial alone is not VIEW denial: keep the original authorized report page.
-        // Actual session/policy lifetime loss still clears it through the existing monitor.
-    }
-
-    private fun watchReportLifecycle(lifecycle: StateFlow<LocalSessionLifecycle>) {
-        val ticket = activation
-        reportLifecycle = scope.launch {
-            lifecycle.collect { value ->
-                if (!closed && active && ticket == activation && value != LocalSessionLifecycle.ACTIVE) {
-                    val cleanup = LocalSessionCleanup()
-                    cleanup.attempt { reportFileLifetime?.end() }
-                    val problem = when (value) {
-                        LocalSessionLifecycle.STORAGE_UNCERTAIN -> LocalServiceProblem.STORAGE_UNCERTAIN
-                        LocalSessionLifecycle.AUTHORITY_UNAVAILABLE -> LocalServiceProblem.UNAVAILABLE
-                        else -> LocalServiceProblem.SESSION_ENDED
-                    }
-                    // Clear even when current() is already false. A late read cannot revive this
-                    // capability's page, and the root owns subsequent revocation-only cleanup.
-                    mutableState.value = LocalWorkspaceState(workflow = LocalWorkflow.REPORTS,
-                        branchReportQuery = state.value.branchReportQuery.copy(after = null, expectedBranchRevision = null), readProblem = problem)
-                    cleanup.attempt { work?.cancel() }
-                    cleanup.attempt { runtime.localSessionEnded(session, problem) }
-                    cleanup.throwIfFailed()
-                }
-            }
-        }
-    }
+    fun cancelBranchReportExport(token: NavigationToken) =
+        branchReports.cancelExport(token)
 
     fun changePriceQuantity(value: String, token: NavigationToken) {
         if (!accepts(token) || state.value.working || state.value.form != null || state.value.formFrozen || value.length > 32) return
         val draft = state.value.priceDraft ?: return
         if (state.value.page?.priceControls != draft.controls) return
-        mutableState.value = state.value.copy(priceDraft = draft.copy(quantity = value, issue = null))
+        mutableState.update { it.copy(priceDraft = draft.copy(quantity = value, issue = null)) }
     }
 
     fun changePriceChannel(channel: String, token: NavigationToken) {
@@ -1743,7 +1278,7 @@ internal class LocalWorkflowController(
             channel !in setOf("COUNTER", "DINE_IN", "TAKEAWAY", "DELIVERY")) return
         val draft = state.value.priceDraft ?: return
         if (state.value.page?.priceControls != draft.controls) return
-        mutableState.value = state.value.copy(priceDraft = draft.copy(channel = channel, issue = null))
+        mutableState.update { it.copy(priceDraft = draft.copy(channel = channel, issue = null)) }
     }
 
     /** A protected read only: no operation ID, durable intent, price math or quote reservation. */
@@ -1757,22 +1292,22 @@ internal class LocalWorkflowController(
                 require(Quantity.parse(draft.controls.unitId, it.canonical, draft.controls.quantityScale).scaled > 0L)
             }
         } catch (_: IllegalArgumentException) {
-            mutableState.value = state.value.copy(priceDraft = draft.copy(issue = LocalField.QUANTITY))
+            mutableState.update { it.copy(priceDraft = draft.copy(issue = LocalField.QUANTITY)) }
             return
         } catch (_: ArithmeticException) {
             // A valid decimal can still exceed the exact scaled-Long quantity boundary.
-            mutableState.value = state.value.copy(priceDraft = draft.copy(issue = LocalField.QUANTITY))
+            mutableState.update { it.copy(priceDraft = draft.copy(issue = LocalField.QUANTITY)) }
             return
         }
         val channel = draft.channel
         if (channel == null) {
-            mutableState.value = state.value.copy(priceDraft = draft.copy(issue = LocalField.CHANNEL))
+            mutableState.update { it.copy(priceDraft = draft.copy(issue = LocalField.CHANNEL)) }
             return
         }
         val preview = LocalPricePreviewQuery(draft.controls.skuId, channel, quantity)
         supplierPhysical.deactivate()
-        mutableState.value = state.value.copy(reference = LocalRecordReference(LocalRecordKind.SKU, draft.controls.skuId), search = "",
-            pricePreview = preview, priceDraft = draft.copy(issue = null))
+        mutableState.update { it.copy(reference = LocalRecordReference(LocalRecordKind.SKU, draft.controls.skuId), search = "",
+            pricePreview = preview, priceDraft = draft.copy(issue = null)) }
         load()
     }
 
@@ -1788,9 +1323,10 @@ internal class LocalWorkflowController(
             inventory = current.inventorySection.takeIf { current.workflow == LocalWorkflow.INVENTORY })
     }
 
-    private fun load(cursor: String? = null) {
+    private fun load(cursor: String? = null, automaticRestart: Boolean = false) {
         if (!invoiceWorkspaceCompatible()) return
         if (!foodCheckWorkspaceCompatible()) return // Preserve unrelated retained originals without invoking this profile.
+        if (!automaticRestart) consecutiveRestartRequiredCount = 0
         val query = currentQuery(cursor)
         liveReadSelection.value = null // Fence an old selector before any read can suspend.
         visibleReadQuery = query
@@ -1805,9 +1341,9 @@ internal class LocalWorkflowController(
         }
         supplierPhysical.deactivate()
         if (query.workflow.isManagerOrderContext(query.search)) retailPhysical.deactivate()
-        mutableState.value = state.value.copy(page = null, foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null, form = null, openingCounts = null, referencePicker = null, issue = null,
+        mutableState.update { it.copy(page = null, foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null, form = null, openingCounts = null, referencePicker = null, issue = null,
             stageProblem = null, pending = emptyList(), pendingLoaded = false, pendingProblem = null,
-            pendingCursor = null, pendingPageIsFirst = true, foodUnavailable = null, liveUpdatesDeferred = false)
+            pendingCursor = null, pendingPageIsFirst = true, foodUnavailable = null, liveUpdatesDeferred = false) }
         if (query.workflow == LocalWorkflow.REPORTS && query.branchReport?.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS &&
             query.branchReport.selectedSaleId == null) {
             // Selection-only state; no authorized source read or empty/zero report is inferred.
@@ -1832,14 +1368,23 @@ internal class LocalWorkflowController(
             currentCoroutineContext().ensureActive()
             if (!current(ticket)) return@run
             when (result) {
-                is LocalReadResult.Available -> applyPage(query, result.page)
+                is LocalReadResult.Available -> {
+                    consecutiveRestartRequiredCount = 0
+                    applyPage(query, result.page)
+                }
                 is LocalReadResult.Unavailable -> {
-                    if (result.problem == LocalServiceProblem.READ_RESTART_REQUIRED)
-                        deferredReadUpdate = query to LocalWorkflowReadUpdate.RestartRequired
+                    if (result.problem == LocalServiceProblem.READ_RESTART_REQUIRED) {
+                        if (consecutiveRestartRequiredCount < MAX_AUTOMATIC_RESTART_RETRIES) {
+                            deferredReadUpdate = query to LocalWorkflowReadUpdate.RestartRequired
+                        } else {
+                            visibleReadQuery = null
+                            liveReadSelection.value = null
+                        }
+                    }
                     readUnavailable(result.problem)
                 }
             }
-            if (current(ticket) && documentaryCurrent()) readPurchasingDocumentSources(ticket)
+            if (current(ticket) && purchasingDocuments.documentaryCurrent()) purchasingDocuments.readSources(ticket)
         }
     }
 
@@ -1904,7 +1449,7 @@ internal class LocalWorkflowController(
         }
         deferredReadUpdate = null
         visibleReadQuery = query
-        mutableState.value = state.value.copy(page = snapshotPage(page), readProblem = null, priceDraft = draft, liveUpdatesDeferred = false)
+        mutableState.update { it.copy(page = snapshotPage(page), readProblem = null, priceDraft = draft, liveUpdatesDeferred = false) }
         activateSupplierPhysical()
     }
 
@@ -1937,14 +1482,14 @@ internal class LocalWorkflowController(
         }
         deferredReadUpdate = null
         visibleReadQuery = query
-        mutableState.value = state.value.copy(page = snapshotPage(page),
-            form = state.value.form?.let { if (preserveMenuDraft) it.copy(confirmed = false) else it },
-            foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null, foodUnavailable = null, liveUpdatesDeferred = false)
+        mutableState.update { cur -> cur.copy(page = snapshotPage(page),
+            form = cur.form?.let { if (preserveMenuDraft) it.copy(confirmed = false) else it },
+            foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null, foodUnavailable = null, liveUpdatesDeferred = false) }
     }
 
     private fun foodReadFailure(problem: LocalServiceProblem, preserveMenuDraft: Boolean) {
-        mutableState.value = state.value.copy(page = null, foodPricePreview = null, foodPricePreviewProblem = null, readProblem = problem,
-            foodUnavailable = foodUnavailableReason(problem), form = state.value.form.takeIf { preserveMenuDraft })
+        mutableState.update { cur -> cur.copy(page = null, foodPricePreview = null, foodPricePreviewProblem = null, readProblem = problem,
+            foodUnavailable = foodUnavailableReason(problem), form = cur.form.takeIf { preserveMenuDraft }) }
         permissionFailure(problem)
     }
 
@@ -1969,7 +1514,7 @@ internal class LocalWorkflowController(
         }
         deferredReadUpdate = null
         visibleReadQuery = query
-        mutableState.value = state.value.copy(page = snapshotPage(page), readProblem = null, liveUpdatesDeferred = false)
+        mutableState.update { it.copy(page = snapshotPage(page), readProblem = null, liveUpdatesDeferred = false) }
     }
 
     fun refreshPending(token: NavigationToken, nextPage: Boolean = false) {
@@ -1979,7 +1524,7 @@ internal class LocalWorkflowController(
     }
 
     private fun readPending(cursor: String?) {
-        mutableState.value = state.value.copy(pending = emptyList(), pendingLoaded = false, pendingProblem = null)
+        mutableState.update { it.copy(pending = emptyList(), pendingLoaded = false, pendingProblem = null) }
         run(LocalWorkBusy.PENDING) { ticket ->
             val result = gateway.pending(cursor)
             currentCoroutineContext().ensureActive()
@@ -2013,12 +1558,12 @@ internal class LocalWorkflowController(
             return // Do not expose or reinterpret unrelated originals; their journal remains owned.
         }
         when (result) {
-            is LocalPendingResult.Available -> mutableState.value = state.value.copy(
+            is LocalPendingResult.Available -> mutableState.update { cur -> cur.copy(
                 pending = result.operations.map { it.copy(summary = it.summary.toList()) }, pendingLoaded = true, pendingProblem = null,
-                pendingCursor = result.nextCursor, pendingPageIsFirst = cursor == null)
+                pendingCursor = result.nextCursor, pendingPageIsFirst = cursor == null) }
             is LocalPendingResult.Unavailable -> {
-                mutableState.value = state.value.copy(pending = emptyList(), pendingLoaded = false,
-                    pendingProblem = result.problem, pendingCursor = null)
+                mutableState.update { it.copy(pending = emptyList(), pendingLoaded = false,
+                    pendingProblem = result.problem, pendingCursor = null) }
                 permissionFailure(result.problem)
             }
         }
@@ -2058,15 +1603,15 @@ internal class LocalWorkflowController(
         if (paymentCorrectionsOnly && !descriptor.matchesPaymentCorrectionUiForm(state.value.reference)) return
         val draft = if (descriptor.action.workflow == LocalWorkflow.FOOD) foodActionDraft(descriptor) else localFormDraft(descriptor)
         if (!draft.withinInputBound()) {
-            mutableState.value = state.value.copy(issue = LocalInputIssue(tooLarge = true))
+            mutableState.update { it.copy(issue = LocalInputIssue(tooLarge = true)) }
             return
         }
         frozen = null
-        mutableState.value = state.value.copy(form = draft,
-            page = if (descriptor.openingAllocations != null) null else state.value.page,
+        mutableState.update { cur -> cur.copy(form = draft,
+            page = if (descriptor.openingAllocations != null) null else cur.page,
             openingCounts = descriptor.openingAllocations?.let { LocalOpeningCountDraft() },
             referencePicker = null, issue = null, stageProblem = null,
-            operationId = null, operation = null, stageUncertain = false)
+            operationId = null, operation = null, stageUncertain = false) }
         syncGuard()
     }
 
@@ -2074,13 +1619,13 @@ internal class LocalWorkflowController(
     fun discardForm(token: NavigationToken) {
         if (state.value.attachmentReviewRequired && state.value.formInput != null) {
             if (!acceptsEntry(token) || state.value.working || state.value.operationId != null || frozen != null) return
-            mutableState.value = state.value.copy(formInput = null, openingCounts = null, readProblem = null)
+            mutableState.update { it.copy(formInput = null, openingCounts = null, readProblem = null) }
             syncGuard()
             return
         }
         if (!accepts(token) || state.value.working || state.value.formFrozen) return
         val countedOpening = state.value.form?.descriptor?.openingAllocations != null
-        mutableState.value = state.value.copy(form = null, foodPricePreview = null, foodPricePreviewProblem = null, openingCounts = null, referencePicker = null, issue = null, stageProblem = null)
+        mutableState.update { it.copy(form = null, foodPricePreview = null, foodPricePreviewProblem = null, openingCounts = null, referencePicker = null, issue = null, stageProblem = null) }
         syncGuard()
         if (countedOpening) load() // The editor retained only its current source page, not a hidden old census.
         else if (state.value.kitchenBoardOrigin != null) returnKitchenBoard(runtime.navigator.token())
@@ -2098,8 +1643,8 @@ internal class LocalWorkflowController(
             reference = LocalRecordReference(LocalRecordKind.SKU, previous.query.skuId, parentId = previous.query.basisId),
             cursor = cursor, inventory = LocalInventorySection.OPENING, openingAllocations = previous.query)
         run(LocalWorkBusy.READING) { ticket ->
-            mutableState.value = state.value.copy(form = state.value.form?.copy(confirmed = false),
-                openingCounts = state.value.openingCounts?.copy(sourceProblem = LocalServiceProblem.UNAVAILABLE))
+            mutableState.update { it.copy(form = it.form?.copy(confirmed = false),
+                openingCounts = it.openingCounts?.copy(sourceProblem = LocalServiceProblem.UNAVAILABLE)) }
             val result = try { gateway.read(query) }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
@@ -2114,15 +1659,15 @@ internal class LocalWorkflowController(
                 return@run
             }
             val currentForm = state.value.form ?: return@run
-            mutableState.value = state.value.copy(form = currentForm.copy(
+            mutableState.update { it.copy(form = currentForm.copy(
                 descriptor = currentForm.descriptor.copy(openingAllocations = snapshotOpeningAllocations(source)), confirmed = false),
-                openingCounts = state.value.openingCounts?.copy(sourceProblem = null), issue = null)
+                openingCounts = it.openingCounts?.copy(sourceProblem = null), issue = null) }
         }
     }
 
     private fun openingReadUnavailable(problem: LocalServiceProblem) {
-        mutableState.value = state.value.copy(form = state.value.form?.copy(confirmed = false),
-            openingCounts = state.value.openingCounts?.copy(sourceProblem = problem))
+        mutableState.update { it.copy(form = it.form?.copy(confirmed = false),
+            openingCounts = it.openingCounts?.copy(sourceProblem = problem)) }
         permissionFailure(problem) // Revocation/logout still clears private material as before.
     }
 
@@ -2136,7 +1681,7 @@ internal class LocalWorkflowController(
         val field = form.descriptor.fields.filterIsInstance<LocalFormField.Lines>().singleOrNull() ?: return
         if (form.lines.any { openingAllocationId(it) == allocationId }) return // Additional slices use the explicit split control.
         if (form.lines.size >= field.maximumLines) {
-            mutableState.value = state.value.copy(issue = LocalInputIssue(tooLarge = true))
+            mutableState.update { it.copy(issue = LocalInputIssue(tooLarge = true)) }
             return
         }
         val serial = (row.initialLine.values.singleOrNull { it.field == LocalField.TRACKING }?.value as? LocalScalarValue.Choice)?.code == "SERIAL"
@@ -2147,9 +1692,9 @@ internal class LocalWorkflowController(
         val line = localDraftLine(field.columns, initial)
         val updated = form.copy(lines = form.lines + line, confirmed = false, dirty = true)
         applyDraft(updated)
-        if (state.value.form === updated) mutableState.value = state.value.copy(openingCounts = counts.copy(
+        if (state.value.form === updated) mutableState.update { it.copy(openingCounts = counts.copy(
             zeroAllocations = counts.zeroAllocations - allocationId,
-            lineOffset = (updated.lines.lastIndex / LocalOpeningAllocationPage.PAGE_SIZE) * LocalOpeningAllocationPage.PAGE_SIZE))
+            lineOffset = (updated.lines.lastIndex / LocalOpeningAllocationPage.PAGE_SIZE) * LocalOpeningAllocationPage.PAGE_SIZE)) }
     }
 
     fun confirmOpeningZero(allocationId: DomainId, zero: Boolean, token: NavigationToken) {
@@ -2161,9 +1706,9 @@ internal class LocalWorkflowController(
             form.lines.any { openingAllocationId(it) == allocationId }) return
         // Existing positive or unfinished slices must first be explicitly removed. This
         // checkbox never deletes them, and removing their last slice never selects zero.
-        mutableState.value = state.value.copy(form = form.copy(confirmed = false, dirty = true),
+        mutableState.update { it.copy(form = form.copy(confirmed = false, dirty = true),
             openingCounts = counts.copy(zeroAllocations = if (zero) counts.zeroAllocations + allocationId else counts.zeroAllocations - allocationId),
-            issue = null, stageProblem = null)
+            issue = null, stageProblem = null) }
         syncGuard()
     }
 
@@ -2173,7 +1718,7 @@ internal class LocalWorkflowController(
         val counts = state.value.openingCounts ?: return
         val offset = if (nextPage) counts.lineOffset + LocalOpeningAllocationPage.PAGE_SIZE else 0
         if (offset != 0 && offset >= form.lines.size) return
-        mutableState.value = state.value.copy(openingCounts = counts.copy(lineOffset = offset))
+        mutableState.update { it.copy(openingCounts = counts.copy(lineOffset = offset)) }
     }
 
     fun openReferencePicker(field: LocalField, token: NavigationToken, lineId: DomainId? = null) {
@@ -2184,13 +1729,13 @@ internal class LocalWorkflowController(
             else form.descriptor.fields.filterIsInstance<LocalFormField.Lines>().singleOrNull()?.columns?.find { it.field == field }
         if (column == null || column.readOnly || lineId != null && form.lines.none { it.lineId == lineId }) return
         val source = column.referenceSource ?: return
-        mutableState.value = state.value.copy(referencePicker = LocalReferencePickerState(field, lineId, column.label, source))
+        mutableState.update { it.copy(referencePicker = LocalReferencePickerState(field, lineId, column.label, source)) }
         readReferences(LocalReferenceQuery(source))
     }
 
     fun closeReferencePicker(token: NavigationToken) {
         if (!accepts(token) || state.value.formFrozen || state.value.referencePicker == null) return
-        mutableState.value = state.value.copy(referencePicker = null)
+        mutableState.update { it.copy(referencePicker = null) }
         // Only cancel this read. Neither a command nor its journal is owned by the dialog.
         if (state.value.busy == LocalWorkBusy.REFERENCES) work?.cancel()
     }
@@ -2198,14 +1743,14 @@ internal class LocalWorkflowController(
     fun changeReferenceId(value: String, token: NavigationToken) {
         if (!accepts(token) || state.value.working || value.length > 36) return
         val picker = state.value.referencePicker ?: return
-        mutableState.value = state.value.copy(referencePicker = picker.copy(exactIdText = value, invalidId = false))
+        mutableState.update { it.copy(referencePicker = picker.copy(exactIdText = value, invalidId = false)) }
     }
 
     fun referencePage(token: NavigationToken, next: Boolean = false, exact: Boolean = false) {
         if (!accepts(token) || state.value.working || state.value.formFrozen || next && exact) return
         val picker = state.value.referencePicker ?: return
         val id = if (exact) try { DomainId(picker.exactIdText.trim()) } catch (_: IllegalArgumentException) {
-            mutableState.value = state.value.copy(referencePicker = picker.copy(invalidId = true))
+            mutableState.update { it.copy(referencePicker = picker.copy(invalidId = true)) }
             return
         } else null
         val after = if (next) picker.page?.nextAfter ?: return else null
@@ -2216,8 +1761,8 @@ internal class LocalWorkflowController(
         if (invoiceMatchingOnly) return
         val picker = state.value.referencePicker ?: return
         if (picker.source != query.source || state.value.form == null) return
-        mutableState.value = state.value.copy(referencePicker = picker.copy(requested = query, page = null,
-            problem = null, invalidId = false))
+        mutableState.update { it.copy(referencePicker = picker.copy(requested = query, page = null,
+            problem = null, invalidId = false)) }
         run(LocalWorkBusy.REFERENCES) { ticket ->
             val result = gateway.references(query)
             currentCoroutineContext().ensureActive()
@@ -2226,8 +1771,8 @@ internal class LocalWorkflowController(
             when (result) {
                 is LocalReferenceResult.Available -> {
                     if (result.page.query != query) referenceUnavailable(LocalServiceProblem.UNAVAILABLE)
-                    else mutableState.value = state.value.copy(referencePicker = actual.copy(
-                        page = result.page.copy(choices = result.page.choices.toList()), problem = null))
+                    else mutableState.update { it.copy(referencePicker = actual.copy(
+                        page = result.page.copy(choices = result.page.choices.toList()), problem = null)) }
                 }
                 is LocalReferenceResult.Unavailable -> referenceUnavailable(result.problem)
             }
@@ -2236,7 +1781,7 @@ internal class LocalWorkflowController(
 
     private fun referenceUnavailable(problem: LocalServiceProblem) {
         state.value.referencePicker?.let { picker ->
-            mutableState.value = state.value.copy(referencePicker = picker.copy(page = null, problem = problem))
+            mutableState.update { it.copy(referencePicker = picker.copy(page = null, problem = problem)) }
         }
         permissionFailure(problem)
     }
@@ -2246,7 +1791,7 @@ internal class LocalWorkflowController(
         val picker = state.value.referencePicker ?: return
         if (picker.page?.choices?.none { it == choice } != false || !picker.source.accepts(choice.reference)) return
         edit(picker.field, LocalDraftValue(selected = LocalScalarValue.Reference(choice.reference), referenceLabel = choice.label), token, picker.lineId)
-        mutableState.value = state.value.copy(referencePicker = null)
+        mutableState.update { it.copy(referencePicker = null) }
     }
 
     fun edit(field: LocalField, value: LocalDraftValue, token: NavigationToken, lineId: DomainId? = null) {
@@ -2312,8 +1857,8 @@ internal class LocalWorkflowController(
             confirmed = false, dirty = true)
         applyDraft(updated)
         if (state.value.form === updated) state.value.openingCounts?.let { counts ->
-            mutableState.value = state.value.copy(openingCounts = counts.copy(
-                lineOffset = (updated.lines.lastIndex / LocalOpeningAllocationPage.PAGE_SIZE) * LocalOpeningAllocationPage.PAGE_SIZE))
+            mutableState.update { it.copy(openingCounts = counts.copy(
+                lineOffset = (updated.lines.lastIndex / LocalOpeningAllocationPage.PAGE_SIZE) * LocalOpeningAllocationPage.PAGE_SIZE)) }
         }
     }
 
@@ -2327,7 +1872,7 @@ internal class LocalWorkflowController(
         applyDraft(updated)
         if (state.value.form === updated) state.value.openingCounts?.let { counts ->
             val lastPage = if (updated.lines.isEmpty()) 0 else (updated.lines.lastIndex / LocalOpeningAllocationPage.PAGE_SIZE) * LocalOpeningAllocationPage.PAGE_SIZE
-            mutableState.value = state.value.copy(openingCounts = counts.copy(lineOffset = minOf(counts.lineOffset, lastPage)))
+            mutableState.update { it.copy(openingCounts = counts.copy(lineOffset = minOf(counts.lineOffset, lastPage))) }
         }
     }
 
@@ -2344,14 +1889,14 @@ internal class LocalWorkflowController(
     }
 
     private fun applyDraft(draft: LocalFormDraft) {
-        if (!draft.withinInputBound()) mutableState.value = state.value.copy(issue = LocalInputIssue(tooLarge = true))
+        if (!draft.withinInputBound()) mutableState.update { it.copy(issue = LocalInputIssue(tooLarge = true)) }
         else {
             val previous = state.value.form
             val sameInput = previous != null && previous.descriptor == draft.descriptor &&
                 previous.values == draft.values && previous.lines == draft.lines
-            mutableState.value = state.value.copy(form = draft, issue = null, stageProblem = null,
-                foodPricePreview = state.value.foodPricePreview.takeIf { sameInput },
-                foodPricePreviewProblem = state.value.foodPricePreviewProblem.takeIf { sameInput })
+            mutableState.update { cur -> cur.copy(form = draft, issue = null, stageProblem = null,
+                foodPricePreview = cur.foodPricePreview.takeIf { sameInput },
+                foodPricePreviewProblem = cur.foodPricePreviewProblem.takeIf { sameInput }) }
         }
         syncGuard()
     }
@@ -2367,7 +1912,7 @@ internal class LocalWorkflowController(
         val form = state.value.form ?: return
         val input = foodPreviewInput(form) ?: return
         val epoch = foodPreviewEpoch
-        mutableState.value = state.value.copy(foodPricePreview = null, foodPricePreviewProblem = null)
+        mutableState.update { it.copy(foodPricePreview = null, foodPricePreviewProblem = null) }
         run(LocalWorkBusy.FOOD_PREVIEW) { ticket ->
             val result = gateway.previewFood(input.snapshot())
             currentCoroutineContext().ensureActive()
@@ -2379,13 +1924,13 @@ internal class LocalWorkflowController(
             when (result) {
                 is LocalFoodPricePreviewResult.Available -> {
                     if (!input.sameSelection(result.preview.input)) foodPreviewUnavailable(LocalServiceProblem.UNAVAILABLE)
-                    else mutableState.value = state.value.copy(foodPricePreview = result.preview.copy(
+                    else mutableState.update { it.copy(foodPricePreview = result.preview.copy(
                         input = result.preview.input.snapshot(), lines = result.preview.lines.toList()),
-                        foodPricePreviewProblem = null)
+                        foodPricePreviewProblem = null) }
                 }
                 is LocalFoodPricePreviewResult.Unavailable -> {
                     foodPreviewUnavailable(result.problem)
-                    if (result.field != null && current(ticket)) mutableState.value = state.value.copy(issue = LocalInputIssue(result.field))
+                    if (result.field != null && current(ticket)) mutableState.update { it.copy(issue = LocalInputIssue(result.field)) }
                 }
             }
         }
@@ -2404,13 +1949,13 @@ internal class LocalWorkflowController(
         }
         return try { LocalFoodPreviewInput(form.descriptor.action, form.descriptor.version, values, lines) }
         catch (_: IllegalArgumentException) {
-            mutableState.value = state.value.copy(issue = LocalInputIssue(tooLarge = true))
+            mutableState.update { it.copy(issue = LocalInputIssue(tooLarge = true)) }
             null
         }
     }
 
     private fun foodPreviewUnavailable(problem: LocalServiceProblem) {
-        mutableState.value = state.value.copy(foodPricePreview = null, foodPricePreviewProblem = problem)
+        mutableState.update { it.copy(foodPricePreview = null, foodPricePreviewProblem = problem) }
         permissionFailure(problem)
     }
 
@@ -2421,15 +1966,15 @@ internal class LocalWorkflowController(
         if (state.value.managerOrderContext && !form.descriptor.matchesManagerReassignment(state.value.search)) return
         if (!state.value.managerOrderContext && form.descriptor.action == LocalAction.ORDER_REASSIGN) return
         if (form.descriptor.openingAllocations != null && !state.value.openingCanSave) {
-            mutableState.value = state.value.copy(issue = LocalInputIssue(LocalField.CONFIRMED))
+            mutableState.update { it.copy(issue = LocalInputIssue(LocalField.CONFIRMED)) }
             return
         }
         if (form.descriptor.confirmation != null && !form.confirmed) {
-            mutableState.value = state.value.copy(issue = LocalInputIssue(LocalField.CONFIRMED))
+            mutableState.update { it.copy(issue = LocalInputIssue(LocalField.CONFIRMED)) }
             return
         }
         form.foodDeliveryInputIssue()?.let { issue ->
-            mutableState.value = state.value.copy(issue = issue)
+            mutableState.update { it.copy(issue = issue) }
             return
         }
         val values = (parseFields(form.foodDraftFields(), form.values) ?: return).toMutableList()
@@ -2440,7 +1985,7 @@ internal class LocalWorkflowController(
         }
         val lineField = form.descriptor.fields.filterIsInstance<LocalFormField.Lines>().singleOrNull()
         if (form.descriptor.action in foodSelectionActions && form.foodServingCount()?.let { it in 1..8 } != true) {
-            mutableState.value = state.value.copy(issue = LocalInputIssue(LocalField.FOOD_SERVING_COUNT))
+            mutableState.update { it.copy(issue = LocalInputIssue(LocalField.FOOD_SERVING_COUNT)) }
             return
         }
         val lines = mutableListOf<LocalInputLine>()
@@ -2451,7 +1996,7 @@ internal class LocalWorkflowController(
                 val identities = if (form.descriptor.action in foodSelectionActions) {
                     try { line.foodPortionIdentityInput() }
                     catch (_: IllegalArgumentException) {
-                        mutableState.value = state.value.copy(issue = LocalInputIssue(LocalField.FOOD_SERVING_COUNT, line.lineId))
+                        mutableState.update { it.copy(issue = LocalInputIssue(LocalField.FOOD_SERVING_COUNT, line.lineId)) }
                         return
                     }
                 } else null
@@ -2460,35 +2005,35 @@ internal class LocalWorkflowController(
         }
         val evidence = try { localArrivalEvidenceInputV2(form.descriptor, values) }
         catch (failure: LocalArrivalSelectionInputFailure) {
-            mutableState.value = state.value.copy(issue = LocalInputIssue(failure.field))
+            mutableState.update { it.copy(issue = LocalInputIssue(failure.field)) }
             return
         }
         val intent = try { LocalCommandIntent(form.descriptor.reservedOperationId ?: OperationId.random(), form.descriptor.action, form.descriptor.version,
             state.value.reference, values, lineField?.field, lines, arrivalEvidence = evidence) }
         catch (_: IllegalArgumentException) {
-            mutableState.value = state.value.copy(issue = LocalInputIssue(tooLarge = true))
+            mutableState.update { it.copy(issue = LocalInputIssue(tooLarge = true)) }
             return
         }
         if (invoiceAction?.let { !intent.isInvoiceUiIntent(it) } == true) {
-            mutableState.value = state.value.copy(stageProblem = LocalServiceProblem.INVALID_INPUT)
+            mutableState.update { it.copy(stageProblem = LocalServiceProblem.INVALID_INPUT) }
             return
         }
         if (foodCashFinancialOnly && !intent.isFoodCashFinancialUiIntent()) {
-            mutableState.value = state.value.copy(stageProblem = LocalServiceProblem.INVALID_INPUT)
+            mutableState.update { it.copy(stageProblem = LocalServiceProblem.INVALID_INPUT) }
             return
         }
         if (foodChecksOnly && !intent.isFoodCheckUiIntent()) {
-            mutableState.value = state.value.copy(stageProblem = LocalServiceProblem.INVALID_INPUT)
+            mutableState.update { it.copy(stageProblem = LocalServiceProblem.INVALID_INPUT) }
             return
         }
         if (foodTableAssignmentsOnly && !intent.isFoodTableAssignmentUiIntent()) {
-            mutableState.value = state.value.copy(stageProblem = LocalServiceProblem.INVALID_INPUT)
+            mutableState.update { it.copy(stageProblem = LocalServiceProblem.INVALID_INPUT) }
             return
         }
         frozen = intent
         originalAction = intent.action
-        mutableState.value = state.value.copy(operationId = intent.operationId, issue = null, stageProblem = null,
-            operation = null, operationRead = null, recordedAcknowledged = false, acknowledgementProblem = null)
+        mutableState.update { it.copy(operationId = intent.operationId, issue = null, stageProblem = null,
+            operation = null, operationRead = null, recordedAcknowledged = false, acknowledgementProblem = null) }
         stageFrozen()
     }
 
@@ -2498,7 +2043,7 @@ internal class LocalWorkflowController(
             is LocalParsedValue.Value -> parsed += LocalScalarInput(field.field, value.value)
             LocalParsedValue.Omitted -> Unit
             LocalParsedValue.Invalid -> {
-                mutableState.value = state.value.copy(issue = LocalInputIssue(field.field, lineId))
+                mutableState.update { it.copy(issue = LocalInputIssue(field.field, lineId)) }
                 return null
             }
         }
@@ -2527,13 +2072,13 @@ internal class LocalWorkflowController(
                         foodCashFinancialOnly && !result.operation.isFoodCashFinancialUiPending() ||
                         foodChecksOnly && !result.operation.isFoodCheckUiPending() ||
                         foodTableAssignmentsOnly && !result.operation.isFoodTableAssignmentUiPending()) unresolved(intent.operationId)
-                    else mutableState.value = state.value.copy(operation = LocalOperationResult.Pending(result.operation.copy(summary = result.operation.summary.toList())),
-                        stageUncertain = false, pendingLoaded = false)
+                    else mutableState.update { it.copy(operation = LocalOperationResult.Pending(result.operation.copy(summary = result.operation.summary.toList())),
+                        stageUncertain = false, pendingLoaded = false) }
                 }
                 is LocalStageResult.NotStaged -> {
                     frozen = null // Only this explicit no-dispatch/no-staging contract permits editing.
-                    mutableState.value = state.value.copy(operationId = null, operation = null, stageUncertain = false,
-                        stageProblem = result.problem, issue = result.field?.let { LocalInputIssue(it) })
+                    mutableState.update { cur -> cur.copy(operationId = null, operation = null, stageUncertain = false,
+                        stageProblem = result.problem, issue = result.field?.let { LocalInputIssue(it) }) }
                     permissionFailure(result.problem)
                 }
                 is LocalStageResult.Uncertain -> {
@@ -2556,9 +2101,9 @@ internal class LocalWorkflowController(
         if (saved.phase == LocalPendingPhase.RECORDED_UNACKNOWLEDGED || saved.action !in localArrivalActionsV2) return
         actionApprovalEpoch++
         originalAction = saved.action
-        mutableState.value = state.value.copy(operationId = operationId, operation = LocalOperationResult.Pending(saved),
+        mutableState.update { it.copy(operationId = operationId, operation = LocalOperationResult.Pending(saved),
             operationRead = null, recordedAcknowledged = false, acknowledgementProblem = null,
-            actionApproval = LocalActionApprovalPresentation(operationId))
+            actionApproval = LocalActionApprovalPresentation(operationId)) }
         val lookup = approval.phase !in setOf(LocalActionApprovalPhase.PREVIEW_REQUIRED, LocalActionApprovalPhase.READY_TO_CONFIRM)
         run(if (lookup) LocalWorkBusy.ACTION_APPROVAL_LOOKUP else LocalWorkBusy.ACTION_APPROVAL_PREVIEW) { ticket ->
             val result = if (lookup) gateway.lookupActionApproval(operationId) else gateway.previewActionApproval(operationId)
@@ -2578,8 +2123,8 @@ internal class LocalWorkflowController(
         if (!acceptsActionApproval(token)) return
         val presentation = state.value.actionApproval ?: return
         if (!presentation.canConfirm || presentation.passwordEntry) return
-        mutableState.value = state.value.copy(actionApproval = presentation.copy(
-            confirmedDigest = presentation.approval?.review?.confirmationDigest.takeIf { confirmed }))
+        mutableState.update { cur -> cur.copy(actionApproval = presentation.copy(
+            confirmedDigest = presentation.approval?.review?.confirmationDigest.takeIf { confirmed })) }
         syncGuard()
     }
 
@@ -2587,13 +2132,13 @@ internal class LocalWorkflowController(
         if (!acceptsActionApproval(token)) return
         val presentation = state.value.actionApproval ?: return
         if (!presentation.confirmed) return
-        mutableState.value = state.value.copy(actionApproval = presentation.copy(passwordEntry = true))
+        mutableState.update { it.copy(actionApproval = presentation.copy(passwordEntry = true)) }
         syncGuard()
     }
 
     fun closeActionApproverPassword(token: NavigationToken) {
         if (!acceptsActionApproval(token)) return
-        mutableState.value = state.value.copy(actionApproval = state.value.actionApproval?.copy(passwordEntry = false))
+        mutableState.update { it.copy(actionApproval = it.actionApproval?.copy(passwordEntry = false)) }
         syncGuard()
     }
 
@@ -2605,8 +2150,8 @@ internal class LocalWorkflowController(
                 null, LocalActionApprovalPhase.PREVIEW_REQUIRED, LocalActionApprovalPhase.READY_TO_CONFIRM,
                 LocalActionApprovalPhase.REFUSED)) return
         val action = originalAction ?: return
-        mutableState.value = state.value.copy(actionApproval = presentation.copy(passwordEntry = false,
-            confirmedDigest = null, problem = null))
+        mutableState.update { it.copy(actionApproval = presentation.copy(passwordEntry = false,
+            confirmedDigest = null, problem = null)) }
         run(LocalWorkBusy.ACTION_APPROVAL_PREVIEW) { ticket ->
             val result = gateway.previewActionApproval(presentation.operationId)
             currentCoroutineContext().ensureActive()
@@ -2625,8 +2170,8 @@ internal class LocalWorkflowController(
                 login.length !in 1..128) return
             owned = password.copyOf()
             val input = owned
-            mutableState.value = state.value.copy(actionApproval = presentation.copy(passwordEntry = false,
-                confirmedDigest = null, lookupRequired = true, problem = null))
+            mutableState.update { it.copy(actionApproval = presentation.copy(passwordEntry = false,
+                confirmedDigest = null, lookupRequired = true, problem = null)) }
             run(LocalWorkBusy.ACTION_APPROVAL_ISSUE, secret = input) { ticket ->
                 val result = gateway.issueActionApproval(presentation.operationId, review.confirmationDigest, login, input)
                 currentCoroutineContext().ensureActive()
@@ -2645,8 +2190,8 @@ internal class LocalWorkflowController(
         if (!acceptsActionApproval(token)) return
         val presentation = state.value.actionApproval?.takeIf { it.operationId == operationId } ?: return
         val action = originalAction ?: return
-        mutableState.value = state.value.copy(actionApproval = presentation.copy(passwordEntry = false,
-            confirmedDigest = null, problem = null))
+        mutableState.update { it.copy(actionApproval = presentation.copy(passwordEntry = false,
+            confirmedDigest = null, problem = null)) }
         run(LocalWorkBusy.ACTION_APPROVAL_LOOKUP) { ticket ->
             val result = gateway.lookupActionApproval(operationId)
             currentCoroutineContext().ensureActive()
@@ -2702,12 +2247,12 @@ internal class LocalWorkflowController(
         val presentation = state.value.actionApproval?.takeIf { it.operationId == operationId } ?: return
         val primary = work ?: return
         val action = originalAction ?: return
-        val ticket = RequestOwner(activation, runtime.navigator.token(), approvalEpoch = actionApprovalEpoch)
+        val ticket = WorkflowRequestTicket(activation, runtime.navigator.token(), approvalEpoch = actionApprovalEpoch)
         fun deliveryCurrent(): Boolean = current(ticket) && work === primary &&
             state.value.busy == LocalWorkBusy.ACTION_APPROVAL_RETIRE &&
             state.value.actionApproval?.let { it.operationId == operationId && it.lookupRequired } == true
-        mutableState.value = state.value.copy(actionApprovalLookupWorking = true,
-            actionApproval = presentation.copy(passwordEntry = false, confirmedDigest = null, problem = null))
+        mutableState.update { it.copy(actionApprovalLookupWorking = true,
+            actionApproval = presentation.copy(passwordEntry = false, confirmedDigest = null, problem = null)) }
         val job = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 if (!deliveryCurrent()) return@launch
@@ -2724,7 +2269,7 @@ internal class LocalWorkflowController(
                 if (heldActionApprovalLookup === currentCoroutineContext()[Job]) {
                     heldActionApprovalLookup = null
                     if (current(ticket.activation))
-                        mutableState.value = state.value.copy(actionApprovalLookupWorking = false)
+                        mutableState.update { it.copy(actionApprovalLookupWorking = false) }
                 }
             }
         }
@@ -2738,8 +2283,8 @@ internal class LocalWorkflowController(
         val presentation = state.value.actionApproval ?: return
         if (presentation.lookupRequired || presentation.approval?.phase != LocalActionApprovalPhase.RETIRED) return
         val action = originalAction ?: return
-        mutableState.value = state.value.copy(actionApproval = presentation.copy(passwordEntry = false,
-            confirmedDigest = null, problem = null))
+        mutableState.update { it.copy(actionApproval = presentation.copy(passwordEntry = false,
+            confirmedDigest = null, problem = null)) }
         run(LocalWorkBusy.ACTION_APPROVAL_REPLACE) { ticket ->
             val result = gateway.beginActionApprovalReplacement(presentation.operationId)
             currentCoroutineContext().ensureActive()
@@ -2750,7 +2295,7 @@ internal class LocalWorkflowController(
     fun closeActionApproval(token: NavigationToken) {
         if (!acceptsEntry(token) || state.value.working || state.value.actionApproval == null) return
         actionApprovalEpoch++
-        mutableState.value = state.value.copy(actionApproval = null, actionApprovalLookupWorking = false)
+        mutableState.update { it.copy(actionApproval = null, actionApprovalLookupWorking = false) }
         syncGuard()
     }
 
@@ -2769,15 +2314,15 @@ internal class LocalWorkflowController(
                     actionApprovalWorkFailed(state.value.busy)
                     return
                 }
-                mutableState.value = state.value.copy(operation = LocalOperationResult.Pending(operation),
-                    pending = state.value.pending.map { if (it.operationId == expected) operation else it },
+                mutableState.update { cur -> cur.copy(operation = LocalOperationResult.Pending(operation),
+                    pending = cur.pending.map { if (it.operationId == expected) operation else it },
                     actionApproval = LocalActionApprovalPresentation(expected, approval,
-                        lookupRequired = approval.phase in setOf(LocalActionApprovalPhase.ISSUE_UNRESOLVED, LocalActionApprovalPhase.RETIRE_UNRESOLVED)))
+                        lookupRequired = approval.phase in setOf(LocalActionApprovalPhase.ISSUE_UNRESOLVED, LocalActionApprovalPhase.RETIRE_UNRESOLVED))) }
             }
             is LocalActionApprovalResult.Unavailable -> {
                 val problem = if (result.operationId == expected) result.problem else LocalServiceProblem.STORAGE_UNCERTAIN
-                mutableState.value = state.value.copy(actionApproval = state.value.actionApproval?.copy(
-                    passwordEntry = false, confirmedDigest = null, problem = problem))
+                mutableState.update { it.copy(actionApproval = it.actionApproval?.copy(
+                    passwordEntry = false, confirmedDigest = null, problem = problem)) }
                 permissionFailure(problem)
             }
         }
@@ -2786,10 +2331,10 @@ internal class LocalWorkflowController(
     private fun actionApprovalWorkFailed(kind: LocalWorkBusy) {
         val completed = state.value.actionApproval?.approval?.phase in setOf(LocalActionApprovalPhase.CONSUMED,
             LocalActionApprovalPhase.RETIRED, LocalActionApprovalPhase.RETIRE_RETRY_REQUIRED)
-        mutableState.value = state.value.copy(actionApproval = state.value.actionApproval?.copy(
+        mutableState.update { it.copy(actionApproval = it.actionApproval?.copy(
             passwordEntry = false, confirmedDigest = null, problem = LocalServiceProblem.UNAVAILABLE,
-            lookupRequired = state.value.actionApproval?.lookupRequired == true || !completed &&
-                kind in setOf(LocalWorkBusy.ACTION_APPROVAL_ISSUE, LocalWorkBusy.ACTION_APPROVAL_RETIRE)))
+            lookupRequired = it.actionApproval?.lookupRequired == true || !completed &&
+                kind in setOf(LocalWorkBusy.ACTION_APPROVAL_ISSUE, LocalWorkBusy.ACTION_APPROVAL_RETIRE))) }
     }
 
     fun submit(operationId: OperationId, token: NavigationToken) {
@@ -2804,8 +2349,8 @@ internal class LocalWorkflowController(
         if (!saved.submitAllowed || saved.phase == LocalPendingPhase.RECORDED_UNACKNOWLEDGED ||
             saved.summary.isEmpty() && frozen?.operationId != operationId) return
         originalAction = saved.action
-        mutableState.value = state.value.copy(operationId = operationId, operation = LocalOperationResult.Pending(saved),
-            operationRead = null, recordedAcknowledged = false, acknowledgementProblem = null)
+        mutableState.update { it.copy(operationId = operationId, operation = LocalOperationResult.Pending(saved),
+            operationRead = null, recordedAcknowledged = false, acknowledgementProblem = null) }
         run(LocalWorkBusy.SUBMITTING) { ticket ->
             val result = gateway.submit(operationId)
             currentCoroutineContext().ensureActive()
@@ -2816,7 +2361,7 @@ internal class LocalWorkflowController(
     /** Editing read input neither selects an original nor acknowledges the displayed result. */
     fun changeOriginalOperationId(value: String, token: NavigationToken) {
         if (!acceptsEdit(token) || state.value.working || value.length > 64) return
-        mutableState.value = state.value.copy(originalLookupInput = value, originalLookupProblem = null)
+        mutableState.update { it.copy(originalLookupInput = value, originalLookupProblem = null) }
     }
 
     /** Read an archived original without staging an intent or replacing unresolved work. */
@@ -2825,8 +2370,8 @@ internal class LocalWorkflowController(
         // Only an acknowledged selection can reach this point. Clear it before even parsing
         // the new input: an old result is not completion of this new protected read.
         originalAction = null
-        mutableState.value = state.value.copy(operationId = null, operation = null, operationRead = null,
-            recordedAcknowledged = false, acknowledgementProblem = null, originalLookupProblem = null)
+        mutableState.update { it.copy(operationId = null, operation = null, operationRead = null,
+            recordedAcknowledged = false, acknowledgementProblem = null, originalLookupProblem = null) }
         val id = try { OperationId(state.value.originalLookupInput.trim()) }
         catch (_: IllegalArgumentException) {
             originalLookupUnavailable(LocalServiceProblem.INVALID_INPUT)
@@ -2847,7 +2392,7 @@ internal class LocalWorkflowController(
             // The current gateway supplied the action from its validated saved request.
             // Never infer it from a supplier's current record, label or caller-entered ID.
             originalAction = action
-            mutableState.value = state.value.copy(operationId = id)
+            mutableState.update { it.copy(operationId = id) }
             applyOperation(id, recorded)
         }
     }
@@ -2873,7 +2418,7 @@ internal class LocalWorkflowController(
     private fun originalLookupUnavailable(problem: LocalServiceProblem) {
         // A failed read of caller-entered text is not a new durable pending operation.
         // Existing journal history remains discoverable through its ordinary recovery path.
-        mutableState.value = state.value.copy(originalLookupProblem = problem)
+        mutableState.update { it.copy(originalLookupProblem = problem) }
         permissionFailure(problem)
     }
 
@@ -2882,9 +2427,9 @@ internal class LocalWorkflowController(
         if (frozen != null && frozen?.operationId != operationId) return
         if (state.value.operationId != operationId && state.value.pending.none { it.operationId == operationId }) return
         if (state.value.operationId != operationId) originalAction = state.value.pending.firstOrNull { it.operationId == operationId }?.action
-        mutableState.value = state.value.copy(operationId = operationId,
-            operationRead = state.value.operationRead?.takeIf { state.value.operationId == operationId }?.copy(problem = null),
-            recordedAcknowledged = false, acknowledgementProblem = null)
+        mutableState.update { cur -> cur.copy(operationId = operationId,
+            operationRead = cur.operationRead?.takeIf { cur.operationId == operationId }?.copy(problem = null),
+            recordedAcknowledged = false, acknowledgementProblem = null) }
         run(LocalWorkBusy.LOOKUP) { ticket ->
             val result = gateway.lookup(operationId)
             currentCoroutineContext().ensureActive()
@@ -2898,7 +2443,7 @@ internal class LocalWorkflowController(
         val recorded = state.value.operation as? LocalOperationResult.Recorded ?: return
         if (state.value.operationId != operationId || recorded.operationId != operationId) return
         if (foodCashFinancialOnly && !matchesOperation(operationId, recorded, originalAction)) return
-        mutableState.value = state.value.copy(acknowledgementProblem = null)
+        mutableState.update { it.copy(acknowledgementProblem = null) }
         run(LocalWorkBusy.ACKNOWLEDGING) { ticket ->
             val acknowledgement = gateway.acknowledgeRecorded(operationId)
             currentCoroutineContext().ensureActive()
@@ -2909,8 +2454,8 @@ internal class LocalWorkflowController(
                         acknowledgementUnavailable(LocalServiceProblem.UNAVAILABLE)
                         return@run
                     }
-                    mutableState.value = state.value.copy(recordedAcknowledged = true, acknowledgementProblem = null,
-                        pending = emptyList(), pendingLoaded = false, pendingCursor = null, pendingPageIsFirst = true)
+                    mutableState.update { it.copy(recordedAcknowledged = true, acknowledgementProblem = null,
+                        pending = emptyList(), pendingLoaded = false, pendingCursor = null, pendingPageIsFirst = true) }
                     recordedFollowUp(recorded)?.let { reference ->
                         supplierPhysical.deactivate()
                         retailPhysical.deactivate()
@@ -2922,24 +2467,24 @@ internal class LocalWorkflowController(
                             LocalRecordKind.SUPPLIER_RETURN -> LocalPurchasingSection.SUPPLIER_RETURNS
                             else -> state.value.purchasingQuery.section
                         }
-                        mutableState.value = state.value.copy(reference = reference, search = "", pricePreview = null, priceDraft = null, foodPricePreview = null, foodPricePreviewProblem = null,
-                            purchasingQuery = state.value.purchasingQuery.copy(section = purchasingSection),
+                        mutableState.update { cur -> cur.copy(reference = reference, search = "", pricePreview = null, priceDraft = null, foodPricePreview = null, foodPricePreviewProblem = null,
+                            purchasingQuery = cur.purchasingQuery.copy(section = purchasingSection),
                             returnQuery = if (reference.kind in setOf(LocalRecordKind.RETURN_CASE, LocalRecordKind.RETURN_STOCK))
-                                LocalReturnUiQuery() else state.value.returnQuery,
-                            cashQuery = if (state.value.workflow == LocalWorkflow.CASH) state.value.cashQuery.copy(section = when {
+                                LocalReturnUiQuery() else cur.returnQuery,
+                            cashQuery = if (cur.workflow == LocalWorkflow.CASH) cur.cashQuery.copy(section = when {
                                 originalAction in setOf(LocalAction.CASH_REVIEW_CLOSE, LocalAction.CASH_ADD_CLOSE_NOTE) -> LocalCashSection.CLOSED_REVIEW
                                 reference.kind == LocalRecordKind.TRANSFER -> LocalCashSection.TRANSFER
                                 reference.kind == LocalRecordKind.CASH_SESSION -> LocalCashSection.OWN_SESSION
                                 else -> LocalCashSection.MY_CASH
-                            }, showCounts = false) else state.value.cashQuery)
+                            }, showCounts = false) else cur.cashQuery) }
                         activateRetailPhysical(state.value.workflow, reference, state.value.foodQuery)
                         activateSupplierPhysical()
                     }
                     recordedFoodFollowUp(recorded)?.let { food ->
                         supplierPhysical.deactivate()
                         retailPhysical.deactivate()
-                        mutableState.value = state.value.copy(foodQuery = food, reference = null, search = "",
-                            page = null, readProblem = null, pricePreview = null, priceDraft = null, foodPricePreview = null, foodPricePreviewProblem = null, foodUnavailable = null)
+                        mutableState.update { it.copy(foodQuery = food, reference = null, search = "",
+                            page = null, readProblem = null, pricePreview = null, priceDraft = null, foodPricePreview = null, foodPricePreviewProblem = null, foodUnavailable = null) }
                         activateRetailPhysical(state.value.workflow, null, food)
                         activateSupplierPhysical()
                     }
@@ -3121,9 +2666,10 @@ internal class LocalWorkflowController(
     private fun acknowledgementUnavailable(problem: LocalServiceProblem) {
         // Keep the known Recorded outcome and any known acknowledgement. A failed follow-up
         // read is not an unknown business outcome or an instruction to acknowledge again.
-        mutableState.value = if (state.value.recordedAcknowledged)
-            state.value.copy(page = null, readProblem = problem, pendingLoaded = false)
-        else state.value.copy(acknowledgementProblem = problem, pendingLoaded = false)
+        mutableState.update {
+            if (it.recordedAcknowledged) it.copy(page = null, readProblem = problem, pendingLoaded = false)
+            else it.copy(acknowledgementProblem = problem, pendingLoaded = false)
+        }
         permissionFailure(problem)
     }
 
@@ -3134,8 +2680,8 @@ internal class LocalWorkflowController(
             // A failed protected reread does not undo the earlier known durable result. Keep
             // only its original identity/knowledge, never restore the old returned details.
             val problem = (result as? LocalOperationResult.Unresolved)?.problem ?: LocalServiceProblem.UNAVAILABLE
-            mutableState.value = state.value.copy(operation = LocalOperationResult.Unresolved(expected, problem),
-                operationRead = retired.copy(problem = problem), pendingLoaded = false)
+            mutableState.update { it.copy(operation = LocalOperationResult.Unresolved(expected, problem),
+                operationRead = retired.copy(problem = problem), pendingLoaded = false) }
             permissionFailure(problem)
             return
         }
@@ -3151,20 +2697,20 @@ internal class LocalWorkflowController(
         when (result) {
             is LocalOperationResult.Recorded -> {
                 frozen = null
-                mutableState.value = state.value.copy(operation = result.copy(result = result.result?.let { it.copy(values = it.values.toList()) },
+                mutableState.update { cur -> cur.copy(operation = result.copy(result = result.result?.let { it.copy(values = it.values.toList()) },
                     food = result.food?.let { it.copy(portions = it.portions.toList()) }),
                     form = null, formInput = null, openingCounts = null, issue = null, page = null, priceDraft = null, pricePreview = null, foodPricePreview = null, foodPricePreviewProblem = null,
                     operationRead = null, stageUncertain = false,
                     recordedAcknowledged = false, acknowledgementProblem = null,
-                    pending = state.value.pending.map { if (it.operationId == expected) it.copy(
+                    pending = cur.pending.map { if (it.operationId == expected) it.copy(
                         phase = LocalPendingPhase.RECORDED_UNACKNOWLEDGED, recordedDecision = result.decision, submitAllowed = false) else it },
-                    pendingLoaded = false)
+                    pendingLoaded = false) }
             }
-            is LocalOperationResult.Pending -> mutableState.value = state.value.copy(
+            is LocalOperationResult.Pending -> mutableState.update { it.copy(
                 operation = result.copy(operation = result.operation.copy(summary = result.operation.summary.toList())),
-                operationRead = null, stageUncertain = false)
+                operationRead = null, stageUncertain = false) }
             is LocalOperationResult.Unresolved -> {
-                mutableState.value = state.value.copy(operation = result, operationRead = null)
+                mutableState.update { it.copy(operation = result, operationRead = null) }
                 permissionFailure(result.problem)
             }
         }
@@ -3196,17 +2742,17 @@ internal class LocalWorkflowController(
 
     private fun unresolved(id: OperationId, staging: Boolean = false) {
         state.value.operationRead?.takeIf { it.recorded && state.value.operationId == id }?.let { retired ->
-            mutableState.value = state.value.copy(operation = LocalOperationResult.Unresolved(id, LocalServiceProblem.UNAVAILABLE),
-                operationRead = retired.copy(problem = LocalServiceProblem.UNAVAILABLE), pendingLoaded = false)
+            mutableState.update { it.copy(operation = LocalOperationResult.Unresolved(id, LocalServiceProblem.UNAVAILABLE),
+                operationRead = retired.copy(problem = LocalServiceProblem.UNAVAILABLE), pendingLoaded = false) }
             return
         }
         if ((state.value.operation as? LocalOperationResult.Recorded)?.operationId == id) {
             acknowledgementUnavailable(LocalServiceProblem.UNAVAILABLE)
             return
         }
-        mutableState.value = state.value.copy(operationId = id,
+        mutableState.update { it.copy(operationId = id,
             operation = LocalOperationResult.Unresolved(id, LocalServiceProblem.UNAVAILABLE), operationRead = null,
-            stageUncertain = state.value.stageUncertain || staging, pendingLoaded = false)
+            stageUncertain = it.stageUncertain || staging, pendingLoaded = false) }
     }
 
     private fun readUnavailable(problem: LocalServiceProblem) {
@@ -3216,8 +2762,8 @@ internal class LocalWorkflowController(
         }
         val cleanup = LocalSessionCleanup()
         cleanup.attempt { supplierPhysical.deactivate() }
-        mutableState.value = state.value.copy(page = null, form = null, foodPricePreview = null, foodPricePreviewProblem = null, openingCounts = null, referencePicker = null, actionApproval = null, actionApprovalLookupWorking = false, readProblem = problem,
-            foodUnavailable = foodUnavailableReason(problem).takeIf { state.value.workflow.usesFoodQueries })
+        mutableState.update { cur -> cur.copy(page = null, form = null, foodPricePreview = null, foodPricePreviewProblem = null, openingCounts = null, referencePicker = null, actionApproval = null, actionApprovalLookupWorking = false, readProblem = problem,
+            foodUnavailable = foodUnavailableReason(problem).takeIf { cur.workflow.usesFoodQueries }) }
         cleanup.attempt { permissionFailure(problem) }
         if (!cleanup.failed && problem != LocalServiceProblem.SESSION_ENDED && problem != LocalServiceProblem.DENIED)
             activateSupplierPhysical()
@@ -3237,7 +2783,7 @@ internal class LocalWorkflowController(
             // The physical controllers retain their exact failed holders for negative retry.
             cleanup.attempt { supplierPhysical.deactivate() }
             cleanup.attempt { retailPhysical.deactivate() }
-            cleanup.attempt { clearPurchasingDocuments() }
+            cleanup.attempt { purchasingDocuments.clearAll() }
             companyCatalogDraft = false
             companyCatalogWorking = false
             foodConfigurationDraft = false
@@ -3254,15 +2800,15 @@ internal class LocalWorkflowController(
             val resultRead = state.value.retiredOperationRead(problem)
             frozen = frozen?.takeIf { it.operationId == originalId }
             originalAction = originalAction.takeIf { originalId != null }
-            mutableState.value = state.value.copy(page = null, form = null, formInput = null, openingCounts = null, referencePicker = null, actionApproval = null, actionApprovalLookupWorking = false, search = "", reference = null,
+            mutableState.update { cur -> cur.copy(page = null, form = null, formInput = null, openingCounts = null, referencePicker = null, actionApproval = null, actionApprovalLookupWorking = false, search = "", reference = null,
                 priceDraft = null, pricePreview = null, foodPricePreview = null, foodPricePreviewProblem = null,
-                foodQuery = state.value.workflow.defaultFoodQuery(), kitchenBoardOrigin = null, foodUnavailable = null,
-                branchReportQuery = state.value.branchReportQuery.copy(after = null, expectedBranchRevision = null),
+                foodQuery = cur.workflow.defaultFoodQuery(), kitchenBoardOrigin = null, foodUnavailable = null,
+                branchReportQuery = cur.branchReportQuery.copy(after = null, expectedBranchRevision = null),
                 branchReportExport = LocalBranchReportExportPresentation(),
                 pending = emptyList(), pendingLoaded = false, pendingCursor = null, readProblem = problem, liveUpdatesDeferred = false,
                 originalLookupInput = "", originalLookupProblem = null,
                 operationId = originalId, operation = originalId?.let { LocalOperationResult.Unresolved(it, problem) },
-                operationRead = resultRead)
+                operationRead = resultRead) }
             // Negative cleanup belongs to the accepted controller, not a later Compose effect:
             // an attachment refresh may replace the error projection before a frame observes it.
             cleanup.attempt { employeeAccessDenied(this) }
@@ -3280,23 +2826,23 @@ internal class LocalWorkflowController(
         val cleanup = LocalSessionCleanup()
         cleanup.attempt { supplierPhysical.deactivate() }
         cleanup.attempt { retailPhysical.deactivate() }
-        cleanup.attempt { clearPurchasingDocuments() }
+        cleanup.attempt { purchasingDocuments.clearAll() }
         // Accepted denial cleanup can itself change the entry's leave guard.
         // Retire the stale ticket without erasing that newer negative result.
         val problem = state.value.readProblem?.takeIf { it == LocalServiceProblem.DENIED }
             ?: LocalServiceProblem.UNAVAILABLE
         val unresolvedId = state.value.operationId.takeUnless { state.value.recordedAcknowledged }
         val resultRead = state.value.retiredOperationRead(LocalServiceProblem.UNAVAILABLE)
-        mutableState.value = state.value.copy(page = null, form = null, formInput = null, openingCounts = null, referencePicker = null, actionApproval = null, actionApprovalLookupWorking = false, search = "", reference = null,
+        mutableState.update { cur -> cur.copy(page = null, form = null, formInput = null, openingCounts = null, referencePicker = null, actionApproval = null, actionApprovalLookupWorking = false, search = "", reference = null,
             priceDraft = null, pricePreview = null, foodPricePreview = null, foodPricePreviewProblem = null,
-            foodQuery = state.value.workflow.defaultFoodQuery(), kitchenBoardOrigin = null, foodUnavailable = null,
-            branchReportQuery = state.value.branchReportQuery.copy(after = null, expectedBranchRevision = null),
+            foodQuery = cur.workflow.defaultFoodQuery(), kitchenBoardOrigin = null, foodUnavailable = null,
+            branchReportQuery = cur.branchReportQuery.copy(after = null, expectedBranchRevision = null),
             branchReportExport = LocalBranchReportExportPresentation(),
             pending = emptyList(), pendingLoaded = false, pendingCursor = null, readProblem = problem,
             originalLookupInput = "", originalLookupProblem = null,
             operationId = unresolvedId,
             operation = unresolvedId?.let { LocalOperationResult.Unresolved(it, LocalServiceProblem.UNAVAILABLE) },
-            operationRead = resultRead)
+            operationRead = resultRead) }
         if (cleanup.failed) {
             // A stale reply must still erase private views when an original holder fails.
             // Retain that holder and fence the attachment before any work-error path can
@@ -3309,21 +2855,21 @@ internal class LocalWorkflowController(
         if (unresolvedId != null) unresolved(unresolvedId, staging = kind == LocalWorkBusy.STAGING)
     }
 
-    private fun run(kind: LocalWorkBusy, secret: CharArray? = null, block: suspend (RequestOwner) -> Unit) {
+    private fun run(kind: LocalWorkBusy, secret: CharArray? = null, block: suspend (WorkflowRequestTicket) -> Unit) {
         if (!current() || state.value.working || retailPhysical.blocksParentWork || supplierPhysical.blocksParentWork) { secret?.fill('\u0000'); return }
-        mutableState.value = state.value.copy(busy = kind)
+        mutableState.update { it.copy(busy = kind) }
         syncGuard()
         // Capture AFTER our own guard registration. Even a rapid away-and-back before Compose
         // disposes the entry changes this token, so an old response cannot revive private data.
-        val ticket = RequestOwner(activation, runtime.navigator.token(), purchasingDocumentEpoch.takeIf { kind in documentaryWorkKinds },
+        val ticket = WorkflowRequestTicket(activation, runtime.navigator.token(), purchasingDocuments.epoch.takeIf { kind in documentaryWorkKinds },
             actionApprovalEpoch.takeIf { kind in approvalWorkKinds })
         val job = scope.launch(start = CoroutineStart.LAZY) {
             try { if (current(ticket)) block(ticket) }
             catch (cancelled: CancellationException) {
                 if (current(ticket) && kind in approvalWorkKinds) actionApprovalWorkFailed(kind)
-                if (current(ticket) && kind in documentaryWorkKinds) purchasingDocumentWorkFailed(kind, cancelled = true)
+                if (current(ticket) && kind in documentaryWorkKinds) purchasingDocuments.workFailed(kind, cancelled = true)
                 if (current(ticket) && kind in setOf(LocalWorkBusy.REPORT_EXPORT, LocalWorkBusy.REPORT_EXPORT_LOOKUP))
-                    applyExportResult(LocalBranchReportExportResult.Unavailable(fileProblem = LocalBranchReportFileProblem.RECOVERY_REQUIRED))
+                    branchReports.applyExportResult(LocalBranchReportExportResult.Unavailable(fileProblem = LocalBranchReportFileProblem.RECOVERY_REQUIRED))
                 if (current(ticket) && kind == LocalWorkBusy.ACKNOWLEDGING)
                     acknowledgementUnavailable(LocalServiceProblem.UNAVAILABLE)
                 if (current(ticket) && kind == LocalWorkBusy.ORIGINAL_LOOKUP)
@@ -3334,9 +2880,9 @@ internal class LocalWorkflowController(
             } catch (_: Exception) {
                 if (current(ticket)) when (kind) {
                     in approvalWorkKinds -> actionApprovalWorkFailed(kind)
-                    in documentaryWorkKinds -> purchasingDocumentWorkFailed(kind)
+                    in documentaryWorkKinds -> purchasingDocuments.workFailed(kind)
                     LocalWorkBusy.REPORT_EXPORT, LocalWorkBusy.REPORT_EXPORT_LOOKUP ->
-                        applyExportResult(LocalBranchReportExportResult.Unavailable(serviceProblem = LocalServiceProblem.UNAVAILABLE,
+                        branchReports.applyExportResult(LocalBranchReportExportResult.Unavailable(serviceProblem = LocalServiceProblem.UNAVAILABLE,
                             fileProblem = LocalBranchReportFileProblem.RECOVERY_REQUIRED))
                     LocalWorkBusy.STAGING, LocalWorkBusy.SUBMITTING, LocalWorkBusy.LOOKUP ->
                         state.value.operationId?.let { unresolved(it, staging = kind == LocalWorkBusy.STAGING) }
@@ -3345,8 +2891,8 @@ internal class LocalWorkflowController(
                     LocalWorkBusy.REFERENCES -> referenceUnavailable(LocalServiceProblem.UNAVAILABLE)
                     LocalWorkBusy.FOOD_PREVIEW -> foodPreviewUnavailable(LocalServiceProblem.UNAVAILABLE)
                     LocalWorkBusy.ACKNOWLEDGING -> acknowledgementUnavailable(LocalServiceProblem.UNAVAILABLE)
-                    LocalWorkBusy.ATTACHMENT_REVIEW -> mutableState.value = state.value.copy(
-                        page = null, readProblem = LocalServiceProblem.UNAVAILABLE, pendingLoaded = false)
+                    LocalWorkBusy.ATTACHMENT_REVIEW -> mutableState.update { it.copy(
+                        page = null, readProblem = LocalServiceProblem.UNAVAILABLE, pendingLoaded = false) }
                     else -> if (kind == LocalWorkBusy.READING && state.value.form?.descriptor?.openingAllocations != null)
                         openingReadUnavailable(LocalServiceProblem.UNAVAILABLE)
                     else readUnavailable(LocalServiceProblem.UNAVAILABLE)
@@ -3356,12 +2902,12 @@ internal class LocalWorkflowController(
                     heldActionApprovalLookup?.cancel()
                     heldActionApprovalLookup = null
                     if (current(ticket.activation))
-                        mutableState.value = state.value.copy(actionApprovalLookupWorking = false)
+                        mutableState.update { it.copy(actionApprovalLookupWorking = false) }
                 }
                 if (current(ticket.activation)) {
                     if (!runtime.navigator.isCurrent(ticket.navigation)) discardStaleNavigation(kind)
-                    mutableState.value = state.value.copy(busy = LocalWorkBusy.NONE,
-                        purchasingDocuments = state.value.purchasingDocuments.copy(workingDocumentId = null))
+                    mutableState.update { it.copy(busy = LocalWorkBusy.NONE,
+                        purchasingDocuments = it.purchasingDocuments.copy(workingDocumentId = null)) }
                     work = null
                     if (kind == LocalWorkBusy.READING && gateway is LocalWorkflowLiveViews &&
                         session.lifecycle?.value?.let { it == LocalSessionLifecycle.ACTIVE } != false)
@@ -3414,6 +2960,10 @@ internal class LocalWorkflowController(
         guard?.let(runtime.navigator::removeGuard)
         guard = null
         guardKind = LeaveGuard.CLEAN
+    }
+
+    private companion object {
+        private const val MAX_AUTOMATIC_RESTART_RETRIES = 2
     }
 }
 

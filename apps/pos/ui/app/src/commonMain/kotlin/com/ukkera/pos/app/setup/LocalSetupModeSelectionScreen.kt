@@ -24,6 +24,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.CanvasBg
@@ -31,6 +32,7 @@ import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.PosIcon
 import com.ukkera.pos.app.ui.PosPrimaryButton
+import com.ukkera.pos.app.ui.PosTestTags
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.TextPrimary
 import com.ukkera.pos.app.ui.touchTarget
@@ -93,11 +95,11 @@ public fun LocalSetupModeSelectionScreen(
                         PosPrimaryButton(
                             text = posText(Res.string.pos_setup_branch_setup_en, Res.string.pos_setup_branch_setup_ar),
                             onClick = onLive,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_MODE_LIVE_BUTTON),
                         )
                         TextButton(
                             onClick = { onTraining(LocalTrainingCompositionSlot.entries.first()) },
-                            modifier = Modifier.fillMaxWidth().touchTarget(),
+                            modifier = Modifier.fillMaxWidth().touchTarget().testTag(PosTestTags.SETUP_MODE_DEMO_BUTTON),
                         ) { Text(posText(Res.string.pos_setup_try_demo_mode_en, Res.string.pos_setup_try_demo_mode_ar)) }
                     }
                 }

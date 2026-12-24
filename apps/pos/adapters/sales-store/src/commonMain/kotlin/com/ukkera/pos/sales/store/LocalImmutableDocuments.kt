@@ -12,7 +12,6 @@ import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /**
  * Immutable original document identity, complete content, and durable marked reprints (LF-UI-05, #33, #182–#184).
@@ -535,8 +534,57 @@ internal fun proposeDocumentReprint(
     }
 }
 
+/** Read-only return promise terms extracted from an immutable company-signed SKU publication. */
+public data class CatalogPublicationReturnPromiseSummary(
+    public val policyId: DomainId,
+    public val policyRevision: Revision,
+    public val categoryCode: String,
+    public val englishTerms: String,
+    public val arabicTerms: String,
+    public val changeOfMindReceiptWindowDays: Int? = null,
+    public val defectiveReceiptWindowDays: Int? = null,
+    public val defectiveResolutionDays: Int? = null,
+)
+
+/** Read-only summary of an immutable (revision 1) company-signed SKU publication for document rendering. */
+public data class CatalogPublicationSummary(
+    public val publicationId: DomainId,
+    public val skuId: DomainId,
+    public val code: String,
+    public val itemNameEnglish: String,
+    public val itemNameArabic: String,
+    public val productNameEnglish: String? = null,
+    public val productNameArabic: String? = null,
+    public val unitCodesByUnitId: Map<DomainId, String> = emptyMap(),
+    public val variants: List<LocalImmutableDocumentVariantV1> = emptyList(),
+    public val returnPromise: CatalogPublicationReturnPromiseSummary? = null,
+)
+
+/**
+ * Port implemented by `adapters/catalog-store` to read ONLY the exact append-only (revision 1)
+ * signed catalog publication referenced at sale/order time using the canonical catalog codec.
+ * Never consults the mutable current `local.catalog.sku` record.
+ */
+public interface CatalogPublicationSummaryPort {
+    public suspend fun readImmutablePublishedSku(
+        view: CommandReadView,
+        publicationId: DomainId,
+        expectedSkuId: DomainId,
+    ): CatalogPublicationSummary?
+}
+
+public object UnavailableCatalogPublicationSummaryPort : CatalogPublicationSummaryPort {
+    override public suspend fun readImmutablePublishedSku(
+        view: CommandReadView,
+        publicationId: DomainId,
+        expectedSkuId: DomainId,
+    ): CatalogPublicationSummary? = null
+}
+
 /** Master-enforced immutable document reader for UNPAID_CHECK, PAID_RECEIPT, and REFUND_DOCUMENT. */
-public class LocalImmutableDocumentReadHandler : MasterReadHandler {
+public class LocalImmutableDocumentReadHandler(
+    private val catalogPublications: CatalogPublicationSummaryPort = UnavailableCatalogPublicationSummaryPort,
+) : MasterReadHandler {
     override public val key: ReadKey = LocalImmutableDocumentCodec.DOCUMENT_QUERY
     override public fun normalize(input: StoredBytes): StoredBytes =
         localSalesEncode(localSalesDecode(input, LocalImmutableDocumentQueryV1.serializer(), 1_024),
@@ -576,6 +624,7 @@ public class LocalImmutableDocumentReadHandler : MasterReadHandler {
                         val quote = order.quote
                         val enrichedLines = enrichRetailDocumentLines(
                             view = view,
+                            catalogPublications = catalogPublications,
                             quoteLines = quote.lines,
                             priceSources = orderCut.priceSources?.value?.sources.orEmpty(),
                             returnPolicyCapture = orderCut.returnPolicyCapture?.value,
@@ -606,7 +655,7 @@ public class LocalImmutableDocumentReadHandler : MasterReadHandler {
                         )
                     }
                 } else {
-                    readFoodUnpaidCheckDocument(view, query.orderId, context.actorId)
+                    readFoodUnpaidCheckDocument(view, catalogPublications, query.orderId, context.actorId)
                         ?: LocalImmutableDocumentReadResultV1.NotAvailable
                 }
             }
@@ -620,6 +669,7 @@ public class LocalImmutableDocumentReadHandler : MasterReadHandler {
                     val quote = sale.quote
                     val enrichedLines = enrichRetailDocumentLines(
                         view = view,
+                        catalogPublications = catalogPublications,
                         quoteLines = quote.lines,
                         priceSources = saleCut.priceSources?.value?.sources.orEmpty(),
                         returnPolicyCapture = saleCut.returnPolicyCapture?.value,
@@ -660,7 +710,7 @@ public class LocalImmutableDocumentReadHandler : MasterReadHandler {
                         ),
                     )
                 } else {
-                    readFoodPaidReceiptDocument(view, query.saleId)
+                    readFoodPaidReceiptDocument(view, catalogPublications, query.saleId)
                         ?: LocalImmutableDocumentReadResultV1.NotAvailable
                 }
             }
@@ -677,6 +727,7 @@ public class LocalImmutableDocumentReadHandler : MasterReadHandler {
                     val enrichedOrigLines = if (origLine != null) {
                         enrichRetailDocumentLines(
                             view = view,
+                            catalogPublications = catalogPublications,
                             quoteLines = listOf(origLine),
                             priceSources = saleCut.priceSources?.value?.sources.orEmpty(),
                             returnPolicyCapture = saleCut.returnPolicyCapture?.value,
@@ -862,125 +913,9 @@ public class LocalDocumentReprintReadHandler : MasterReadHandler {
     }
 }
 
-private const val IMMUTABLE_CATALOG_PUBLICATION_KIND: String = "local.catalog.publication"
-private const val IMMUTABLE_CATALOG_PUBLICATION_SCHEMA: String = "local.catalog.publication/v1"
-
-private val immutablePublicationJson: Json = Json {
-    ignoreUnknownKeys = true
-    isLenient = false
-    coerceInputValues = false
-}
-
-@Serializable
-private data class ImmutablePublicationNamesProjection(
-    val english: String,
-    val arabic: String,
-)
-
-@Serializable
-private data class ImmutablePublicationVariantAxisProjection(
-    val id: DomainId,
-    val code: Code,
-)
-
-@Serializable
-private data class ImmutablePublicationProductProjection(
-    val id: DomainId,
-    val names: ImmutablePublicationNamesProjection,
-    val variantAxes: List<ImmutablePublicationVariantAxisProjection> = emptyList(),
-)
-
-@Serializable
-private data class ImmutablePublicationVariantValueProjection(
-    val axisId: DomainId,
-    val value: Code,
-)
-
-@Serializable
-private data class ImmutablePublicationUnitProjection(
-    val id: DomainId,
-    val code: Code,
-)
-
-@Serializable
-private data class ImmutablePublicationReturnPromiseProjection(
-    val policyId: DomainId,
-    val policyRevision: Revision,
-    val categoryCode: String,
-    val englishTerms: String,
-    val arabicTerms: String,
-    val changeOfMindReceiptWindowDays: Int? = null,
-    val defectiveReceiptWindowDays: Int? = null,
-    val defectiveResolutionDays: Int? = null,
-)
-
-@Serializable
-private data class ImmutablePublishedSkuProjection(
-    val publicationId: DomainId,
-    val skuId: DomainId,
-    val names: ImmutablePublicationNamesProjection,
-    val code: String,
-    val unitDefinitions: List<ImmutablePublicationUnitProjection>? = null,
-    val productDefinition: ImmutablePublicationProductProjection? = null,
-    val variantValues: List<ImmutablePublicationVariantValueProjection>? = null,
-    val returnPromise: ImmutablePublicationReturnPromiseProjection? = null,
-)
-
-@Serializable
-private data class ImmutableSignedSkuProjection(
-    val definition: ImmutablePublishedSkuProjection,
-)
-
-@Serializable
-private data class ImmutablePublicationBodyProjection(
-    val type: String,
-    val value: ImmutableSignedSkuProjection? = null,
-)
-
-@Serializable
-private data class ImmutablePublicationRecordProjection(
-    val scope: BranchScope,
-    val kind: String,
-    val id: DomainId,
-    val body: ImmutablePublicationBodyProjection,
-)
-
-/**
- * Reads ONLY the exact append-only (revision 1) signed catalog publication referenced at sale/order time.
- * Never consults the mutable current `local.catalog.sku` record.
- */
-private suspend fun readImmutablePublishedSkuSnapshot(
-    view: CommandReadView,
-    publicationId: DomainId,
-    expectedSkuId: DomainId,
-): ImmutablePublishedSkuProjection? {
-    val row = view.aggregate(AggregateKey(IMMUTABLE_CATALOG_PUBLICATION_KIND, publicationId)) ?: return null
-    if (row.schema != IMMUTABLE_CATALOG_PUBLICATION_SCHEMA || row.revision != Revision(1)) return null
-    val record = runCatching {
-        immutablePublicationJson.decodeFromString(
-            ImmutablePublicationRecordProjection.serializer(),
-            row.payload.copyBytes().decodeToString(throwOnInvalidSequence = true),
-        )
-    }.getOrNull() ?: return null
-    if (record.scope != view.scope || record.kind != IMMUTABLE_CATALOG_PUBLICATION_KIND || record.id != publicationId) return null
-    if (record.body.type != "SKU") return null
-    val def = record.body.value?.definition ?: return null
-    if (def.publicationId != publicationId || def.skuId != expectedSkuId) return null
-    return def
-}
-
-private fun resolveVariants(pub: ImmutablePublishedSkuProjection?): List<LocalImmutableDocumentVariantV1> {
-    val values = pub?.variantValues.orEmpty()
-    if (values.isEmpty()) return emptyList()
-    val axesById = pub?.productDefinition?.variantAxes.orEmpty().associateBy { it.id }
-    return values.map { vv ->
-        val axisLabel = axesById[vv.axisId]?.code?.original ?: vv.axisId.value
-        LocalImmutableDocumentVariantV1(axis = axisLabel, value = vv.value.original)
-    }
-}
-
 private suspend fun enrichRetailDocumentLines(
     view: CommandReadView,
+    catalogPublications: CatalogPublicationSummaryPort,
     quoteLines: List<com.ukkera.pos.pricing.PricedLineSnapshot>,
     priceSources: List<LocalSalesPriceSourceV2>,
     returnPolicyCapture: LocalSalesReturnPolicyCaptureV2?,
@@ -988,11 +923,11 @@ private suspend fun enrichRetailDocumentLines(
     val priceSourceByPortion = priceSources.associateBy { it.portionId }
     val policyPortionByPortion = returnPolicyCapture?.input?.portions.orEmpty().associateBy { it.portionId }
     val policyPubById = returnPolicyCapture?.input?.publications.orEmpty().associateBy { it.publicationId }
-    val pubCache = HashMap<DomainId, ImmutablePublishedSkuProjection?>()
+    val pubCache = HashMap<DomainId, CatalogPublicationSummary?>()
 
-    suspend fun publishedSku(publicationId: DomainId, skuId: DomainId): ImmutablePublishedSkuProjection? =
+    suspend fun publishedSku(publicationId: DomainId, skuId: DomainId): CatalogPublicationSummary? =
         if (pubCache.containsKey(publicationId)) pubCache[publicationId]
-        else readImmutablePublishedSkuSnapshot(view, publicationId, skuId).also { pubCache[publicationId] = it }
+        else catalogPublications.readImmutablePublishedSku(view, publicationId, skuId).also { pubCache[publicationId] = it }
 
     return quoteLines.map { line ->
         val source = priceSourceByPortion[line.portionId]
@@ -1045,12 +980,12 @@ private suspend fun enrichRetailDocumentLines(
             payable = line.payable,
             skuId = source?.skuId,
             itemCode = pub?.code,
-            itemNameEnglish = pub?.names?.english,
-            itemNameArabic = pub?.names?.arabic,
-            productNameEnglish = pub?.productDefinition?.names?.english,
-            productNameArabic = pub?.productDefinition?.names?.arabic,
-            unitCode = pub?.unitDefinitions?.firstOrNull { it.id == line.quantity.unitId }?.code?.original,
-            variants = resolveVariants(pub),
+            itemNameEnglish = pub?.itemNameEnglish,
+            itemNameArabic = pub?.itemNameArabic,
+            productNameEnglish = pub?.productNameEnglish,
+            productNameArabic = pub?.productNameArabic,
+            unitCode = pub?.unitCodesByUnitId?.get(line.quantity.unitId),
+            variants = pub?.variants.orEmpty(),
             terms = terms,
         )
     }
@@ -1058,6 +993,7 @@ private suspend fun enrichRetailDocumentLines(
 
 private suspend fun enrichFoodDocumentLines(
     view: CommandReadView,
+    catalogPublications: CatalogPublicationSummaryPort,
     order: FoodBodyV1.Order,
     quotes: List<PricingSnapshot>,
     batchPriceSources: Map<DomainId, LocalSalesPriceSourceV2>,
@@ -1067,10 +1003,10 @@ private suspend fun enrichFoodDocumentLines(
         val observed = foodObserveRow(view, LocalFoodProfileV1.PORTION, portionId) ?: continue
         portionsById[portionId] = observed.envelope.body
     }
-    val pubCache = HashMap<DomainId, ImmutablePublishedSkuProjection?>()
-    suspend fun publishedSku(publicationId: DomainId, skuId: DomainId): ImmutablePublishedSkuProjection? =
+    val pubCache = HashMap<DomainId, CatalogPublicationSummary?>()
+    suspend fun publishedSku(publicationId: DomainId, skuId: DomainId): CatalogPublicationSummary? =
         if (pubCache.containsKey(publicationId)) pubCache[publicationId]
-        else readImmutablePublishedSkuSnapshot(view, publicationId, skuId).also { pubCache[publicationId] = it }
+        else catalogPublications.readImmutablePublishedSku(view, publicationId, skuId).also { pubCache[publicationId] = it }
 
     val lines = ArrayList<LocalImmutableDocumentLineV1>()
     for (quote in quotes) {
@@ -1101,12 +1037,12 @@ private suspend fun enrichFoodDocumentLines(
                 payable = line.payable,
                 skuId = source?.skuId ?: (portionBody as? FoodBodyV1.Portion)?.recipe?.outputSkuId,
                 itemCode = pub?.code,
-                itemNameEnglish = pub?.names?.english ?: descEn,
-                itemNameArabic = pub?.names?.arabic ?: descAr,
-                productNameEnglish = pub?.productDefinition?.names?.english,
-                productNameArabic = pub?.productDefinition?.names?.arabic,
-                unitCode = pub?.unitDefinitions?.firstOrNull { it.id == line.quantity.unitId }?.code?.original,
-                variants = resolveVariants(pub),
+                itemNameEnglish = pub?.itemNameEnglish ?: descEn,
+                itemNameArabic = pub?.itemNameArabic ?: descAr,
+                productNameEnglish = pub?.productNameEnglish,
+                productNameArabic = pub?.productNameArabic,
+                unitCode = pub?.unitCodesByUnitId?.get(line.quantity.unitId),
+                variants = pub?.variants.orEmpty(),
                 choiceId = selection?.choiceId,
                 modifiers = selection?.modifierIds?.map { it.value }.orEmpty(),
                 itemNote = selection?.itemNote?.takeIf { it.isNotBlank() },
@@ -1118,6 +1054,7 @@ private suspend fun enrichFoodDocumentLines(
 
 private suspend fun readFoodUnpaidCheckDocument(
     view: CommandReadView,
+    catalogPublications: CatalogPublicationSummaryPort,
     orderId: DomainId,
     actorId: DomainId,
 ): LocalImmutableDocumentReadResultV1.Document? {
@@ -1168,7 +1105,7 @@ private suspend fun readFoodUnpaidCheckDocument(
                 lockedComponents += LocalDocumentComponentViewV1(c.key, c.kind.name, c.posted)
             }
         }
-        val lockedLines = enrichFoodDocumentLines(view, order, lockedQuotes, priceSources)
+        val lockedLines = enrichFoodDocumentLines(view, catalogPublications, order, lockedQuotes, priceSources)
         return LocalImmutableDocumentReadResultV1.Document(
             LocalImmutableDocumentViewV1(
                 kind = LocalDocumentKindV1.UNPAID_CHECK,
@@ -1199,7 +1136,7 @@ private suspend fun readFoodUnpaidCheckDocument(
     var advertisedDiscount = 0L
     var totalPayable = 0L
     val components = ArrayList<LocalDocumentComponentViewV1>()
-    val allLines = enrichFoodDocumentLines(view, order, quotes, priceSources)
+    val allLines = enrichFoodDocumentLines(view, catalogPublications, order, quotes, priceSources)
     val lines: List<LocalImmutableDocumentLineV1>
     val hasCancelledBeforeStart = preparations.size == order.portionIds.size &&
         preparations.any { it.status == FoodPreparationStatus.CANCELLED_BEFORE_START }
@@ -1259,6 +1196,7 @@ private suspend fun readFoodUnpaidCheckDocument(
 
 private suspend fun readFoodPaidReceiptDocument(
     view: CommandReadView,
+    catalogPublications: CatalogPublicationSummaryPort,
     saleId: DomainId,
 ): LocalImmutableDocumentReadResultV1.Document? {
     val observed = foodFinancialObserve(view, LocalFoodFinancialProfileV1.SALE, saleId) ?: return null
@@ -1283,7 +1221,7 @@ private suspend fun readFoodPaidReceiptDocument(
             components += LocalDocumentComponentViewV1(c.key, c.kind.name, c.posted)
         }
     }
-    val lines = enrichFoodDocumentLines(view, order, quotes, priceSources)
+    val lines = enrichFoodDocumentLines(view, catalogPublications, order, quotes, priceSources)
     val reprints = readReprintHead(view, saleId)?.value?.reprintIds?.size?.toLong() ?: 0L
     return LocalImmutableDocumentReadResultV1.Document(
         LocalImmutableDocumentViewV1(

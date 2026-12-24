@@ -388,7 +388,9 @@ public class AuthorityLifecycleMachine(
             return refused(state, RecoveryRefusal.INVALID_STATE)
         }
         if (!verifier.verifies(PlannedPreparationAssertion(proposal))) return refused(state, RecoveryRefusal.EVIDENCE_NOT_VERIFIED)
-        if (state.handovers.size == MAX_RECOVERY_ITEMS) return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
+        if (state.handovers.size == MAX_RECOVERY_ITEMS || state.revision.value == Long.MAX_VALUE) {
+            return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
+        }
         return applied(state.copy(revision = state.revision.next(),
             handovers = state.handovers + PlannedHandover(proposal, HandoverPhase.PREPARING)))
     }
@@ -406,6 +408,7 @@ public class AuthorityLifecycleMachine(
         if (state.revision != expectedRevision) return refused(state, RecoveryRefusal.REVISION_CONFLICT)
         if (handover.phase != HandoverPhase.PREPARING) return refused(state, RecoveryRefusal.INVALID_STATE)
         if (!verifier.verifies(PlannedDrainAssertion(proposal))) return refused(state, RecoveryRefusal.EVIDENCE_NOT_VERIFIED)
+        if (state.revision.value == Long.MAX_VALUE) return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
         return applied(state.replace(handover.copy(phase = HandoverPhase.DRAINING, drain = proposal)))
     }
 
@@ -429,7 +432,9 @@ public class AuthorityLifecycleMachine(
             return refused(state, RecoveryRefusal.INVALID_AUTHORITY_CHAIN)
         }
         if (!verifier.verifies(PlannedSealPreconditionsAssertion(proposal))) return refused(state, RecoveryRefusal.EVIDENCE_NOT_VERIFIED)
-        if (state.retiredAssignmentIds.size == MAX_RECOVERY_ITEMS) return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
+        if (state.retiredAssignmentIds.size == MAX_RECOVERY_ITEMS || state.revision.value == Long.MAX_VALUE) {
+            return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
+        }
         return applied(state.replace(handover.copy(phase = HandoverPhase.SEALED, seal = proposal)).copy(
             activeAuthority = null, retiredAssignmentIds = state.retiredAssignmentIds + proposal.binding.predecessor.assignmentId))
     }
@@ -453,6 +458,7 @@ public class AuthorityLifecycleMachine(
         if (!verifier.verifies(DurablePlannedSealAssertion(seal)) || !verifier.verifies(PlannedActivationAssertion(proposal))) {
             return refused(state, RecoveryRefusal.EVIDENCE_NOT_VERIFIED)
         }
+        if (state.revision.value == Long.MAX_VALUE) return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
         return applied(state.replace(handover.copy(phase = HandoverPhase.ACTIVATED, activation = proposal)).copy(
             activeAuthority = proposal.binding.target, lastKnownAuthority = proposal.binding.target, intentionallyStopped = false))
     }
@@ -472,6 +478,7 @@ public class AuthorityLifecycleMachine(
             return refused(state, RecoveryRefusal.INVALID_STATE)
         }
         if (!verifier.verifies(PlannedCompletionAssertion(proposal))) return refused(state, RecoveryRefusal.EVIDENCE_NOT_VERIFIED)
+        if (state.revision.value == Long.MAX_VALUE) return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
         return applied(state.replace(handover.copy(phase = HandoverPhase.COMPLETED, completion = proposal)))
     }
 
@@ -491,6 +498,7 @@ public class AuthorityLifecycleMachine(
         if (state.revision != expectedRevision) return refused(state, RecoveryRefusal.REVISION_CONFLICT)
         if (handover.phase !in setOf(HandoverPhase.PREPARING, HandoverPhase.DRAINING)) return refused(state, RecoveryRefusal.INVALID_STATE)
         if (!verifier.verifies(PlannedAbortAssertion(proposal))) return refused(state, RecoveryRefusal.EVIDENCE_NOT_VERIFIED)
+        if (state.revision.value == Long.MAX_VALUE) return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
         return applied(state.replace(handover.copy(phase = HandoverPhase.ABORTED, abort = proposal)))
     }
 
@@ -514,7 +522,9 @@ public class AuthorityLifecycleMachine(
             return refused(state, RecoveryRefusal.IDENTITY_CONFLICT)
         }
         if (!verifier.verifies(EmergencyIssuanceAssertion(proposal))) return refused(state, RecoveryRefusal.EVIDENCE_NOT_VERIFIED)
-        if (state.emergencyAppointments.size == MAX_RECOVERY_ITEMS) return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
+        if (state.emergencyAppointments.size == MAX_RECOVERY_ITEMS || state.revision.value == Long.MAX_VALUE) {
+            return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
+        }
         return applied(state.copy(revision = state.revision.next(), emergencyAppointments = state.emergencyAppointments +
             EmergencyAppointment(proposal, EmergencyAppointmentPhase.ISSUED)))
     }
@@ -542,7 +552,9 @@ public class AuthorityLifecycleMachine(
         physicalGate.assessActivation(PhysicalActivationAssessment(appointment.issuance, proposal)).refusal()?.let {
             return refused(state, it)
         }
-        if (state.retiredAssignmentIds.size == MAX_RECOVERY_ITEMS) return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
+        if (state.retiredAssignmentIds.size == MAX_RECOVERY_ITEMS || state.revision.value == Long.MAX_VALUE) {
+            return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
+        }
         return applied(state.replace(appointment.copy(phase = EmergencyAppointmentPhase.ACTIVATED, activation = proposal)).copy(
             activeAuthority = proposal.binding.target, lastKnownAuthority = proposal.binding.target,
             retiredAssignmentIds = state.retiredAssignmentIds + proposal.binding.predecessor.assignmentId, intentionallyStopped = false))
@@ -566,6 +578,7 @@ public class AuthorityLifecycleMachine(
         physicalGate.assessCancellation(PhysicalCancellationAssessment(appointment.issuance, proposal)).refusal()?.let {
             return refused(state, it)
         }
+        if (state.revision.value == Long.MAX_VALUE) return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
         return applied(state.replace(appointment.copy(phase = EmergencyAppointmentPhase.CANCELLED, cancellation = proposal)))
     }
 
@@ -584,6 +597,7 @@ public class AuthorityLifecycleMachine(
             return refused(state, RecoveryRefusal.INVALID_STATE)
         }
         if (!verifier.verifies(EmergencyCompletionAssertion(proposal))) return refused(state, RecoveryRefusal.EVIDENCE_NOT_VERIFIED)
+        if (state.revision.value == Long.MAX_VALUE) return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
         return applied(state.replace(appointment.copy(phase = EmergencyAppointmentPhase.COMPLETED, completion = proposal)))
     }
 

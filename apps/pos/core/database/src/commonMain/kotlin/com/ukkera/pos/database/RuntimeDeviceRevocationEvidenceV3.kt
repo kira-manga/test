@@ -168,10 +168,7 @@ internal fun deviceRevocationAuditImageV3(value: RuntimeDeviceRevocationEvidence
 /** Separate revisioned grammar. Neither legacy revocation codec accepts this profile. */
 internal object RuntimeDeviceRevocationEvidenceCodecV3 {
     private const val MAX_BYTES: Int = RuntimeHistoryProfileV2.MAX_CAPSULE_BYTES
-    private val json = Json {
-        encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false
-        coerceInputValues = false; allowSpecialFloatingPointValues = false; allowStructuredMapKeys = false; prettyPrint = false
-    }
+    private val json = CanonicalDatabaseJson
     private val prefix = ("{\"schema\":\"" + RuntimeDeviceRevocationEvidenceV3.PROFILE + "\",").encodeToByteArray()
 
     fun hasProfile(bytes: ByteArray): Boolean = bytes.size in prefix.size..MAX_BYTES && prefix.indices.all { bytes[it] == prefix[it] }

@@ -1,6 +1,7 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.pricing.PriceComponentKind
 import com.ukkera.pos.sales.AttemptStatus
 import com.ukkera.pos.sales.CashSessionStatus
@@ -278,6 +279,23 @@ public class LocalBranchSummaryReadHandler(
         val throughBound = query.periodThroughExclusive
         fun asOfPeriodEnd(timestamp: UtcInstant): Boolean = throughBound == null || timestamp < throughBound
 
+        fun decodeRetailTimelineResult(result: StoredBytes): LocalSalesResultV1? {
+            val primary = runCatching { LocalSalesResultCodec.decode(result) }
+            if (primary.isSuccess) return primary.getOrNull()
+            // "sales.collection.write" also carries v2 observation and v3 journal-first results.
+            val isKnownAlternate = runCatching { LocalObservationResultCodecV2.decode(result) }.isSuccess ||
+                runCatching { LocalFinancialResultCodecV3.decode(result) }.isSuccess
+            if (isKnownAlternate) return null
+            PosDiag.warn(
+                component = "LocalBranchSummaryReads",
+                event = "corrupt_retail_command_result",
+                message = "Failed to decode committed retail collection command result during timeline scan",
+                fields = mapOf("resultBytes" to result.size.toString()),
+                error = primary.exceptionOrNull(),
+            )
+            throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.INVALID)
+        }
+
         // Single-pass index of retail SALE_FINALIZED & COLLECTION_LOCKED timestamps (replaces O(N*M) instr() BLOB scans).
         var retailTimelineScanned = false
         var retailTimelineSupported = false
@@ -287,7 +305,7 @@ public class LocalBranchSummaryReadHandler(
             if (retailTimelineScanned) return
             retailTimelineScanned = true
             retailTimelineSupported = readView.scanCommittedCommandResults(RETAIL_COLLECTION_BEGIN_COMMANDS) { ev ->
-                val decoded = runCatching { LocalSalesResultCodec.decode(ev.result) }.getOrNull()
+                val decoded = decodeRetailTimelineResult(ev.result)
                 if (decoded is LocalSalesResultV1.Applied) {
                     val docId = decoded.documentId
                     when (decoded.action) {
@@ -309,7 +327,7 @@ public class LocalBranchSummaryReadHandler(
                 saleId,
                 requiredMarker = LocalSalesAction.SALE_FINALIZED.name,
             ) { ev ->
-                val decoded = runCatching { LocalSalesResultCodec.decode(ev.result) }.getOrNull()
+                val decoded = decodeRetailTimelineResult(ev.result)
                 decoded is LocalSalesResultV1.Applied &&
                     decoded.action == LocalSalesAction.SALE_FINALIZED &&
                     decoded.documentId == saleId
@@ -665,6 +683,24 @@ public class LocalBranchSummaryReadHandler(
                 null -> null
             })?.let(::UtcInstant)
 
+        fun decodeFoodTimelineResult(result: StoredBytes): LocalFoodFinancialResultV1? {
+            val primary = runCatching { LocalFoodFinancialCodecV1.result(result) }
+            if (primary.isSuccess) return primary.getOrNull()
+            // "stock.food.write" also carries non-financial food order/preparation results.
+            val isKnownAlternate = runCatching {
+                localSalesDecode(result, LocalFoodResultV1.serializer())
+            }.isSuccess
+            if (isKnownAlternate) return null
+            PosDiag.warn(
+                component = "LocalBranchSummaryReads",
+                event = "corrupt_food_command_result",
+                message = "Failed to decode committed food command result during timeline scan",
+                fields = mapOf("resultBytes" to result.size.toString()),
+                error = primary.exceptionOrNull(),
+            )
+            throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.INVALID)
+        }
+
         var foodTimelineScanned = false
         var foodTimelineSupported = false
         val foodCollectionLockedMap = HashMap<DomainId, UtcInstant>()
@@ -672,7 +708,7 @@ public class LocalBranchSummaryReadHandler(
             if (foodTimelineScanned) return
             foodTimelineScanned = true
             foodTimelineSupported = readView.scanCommittedCommandResults(FOOD_COLLECTION_BEGIN_COMMANDS) { ev ->
-                val decoded = runCatching { LocalFoodFinancialCodecV1.result(ev.result) }.getOrNull()
+                val decoded = decodeFoodTimelineResult(ev.result)
                 val docId = decoded?.documentId
                 if (decoded != null && decoded.code == "food.collection.locked" && docId != null && docId !in foodCollectionLockedMap) {
                     foodCollectionLockedMap[docId] = ev.committedAt
@@ -688,7 +724,7 @@ public class LocalBranchSummaryReadHandler(
                 collectionId,
                 requiredMarker = LocalSalesAction.COLLECTION_LOCKED.name,
             ) { ev ->
-                val decoded = runCatching { LocalSalesResultCodec.decode(ev.result) }.getOrNull()
+                val decoded = decodeRetailTimelineResult(ev.result)
                 decoded is LocalSalesResultV1.Applied &&
                     decoded.action == LocalSalesAction.COLLECTION_LOCKED &&
                     decoded.documentId == collectionId
@@ -704,7 +740,7 @@ public class LocalBranchSummaryReadHandler(
                 collectionId,
                 requiredMarker = "food.collection.locked",
             ) { ev ->
-                val decoded = runCatching { LocalFoodFinancialCodecV1.result(ev.result) }.getOrNull()
+                val decoded = decodeFoodTimelineResult(ev.result)
                 decoded != null && decoded.code == "food.collection.locked" && decoded.documentId == collectionId
             }
             return matched?.committedAt ?: sessionOpenedAt

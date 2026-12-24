@@ -255,9 +255,7 @@ internal class RuntimeActionApprovalUseCapture(
 
 internal object RuntimeActionApprovalEvidenceCodec {
     private const val MAX_BYTES = 64 * 1024
-    private val json = Json { encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false
-        isLenient = false; coerceInputValues = false; allowSpecialFloatingPointValues = false
-        allowStructuredMapKeys = false; prettyPrint = false }
+    private val json = CanonicalDatabaseJson
     private val issuePrefix = ("{\"schema\":\"" + RuntimeActionApprovalIssuanceEvidenceV1.PROFILE + "\",").encodeToByteArray()
     private val commandPrefix = ("{\"schema\":\"" + RuntimeApprovedCommandEvidenceV1.PROFILE + "\",").encodeToByteArray()
     fun hasIssuanceProfile(bytes: ByteArray): Boolean = hasPrefix(bytes, issuePrefix)

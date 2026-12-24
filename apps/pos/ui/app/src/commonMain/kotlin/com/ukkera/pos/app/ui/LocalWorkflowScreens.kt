@@ -58,6 +58,7 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -96,18 +97,13 @@ import com.ukkera.pos.app.LocalRetailBusy
 import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.LocalSessionWorkspaceMode
 import com.ukkera.pos.app.LocalSupplierBusy
-import com.ukkera.pos.app.invoiceUiAction
 import com.ukkera.pos.app.invoiceUiSections
 import com.ukkera.pos.app.isInvoiceUiForm
-import com.ukkera.pos.app.paymentCorrectionUiRoute
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.LocalWorkBusy
 import com.ukkera.pos.app.LocalWorkflow
+import com.ukkera.pos.app.policy
 import com.ukkera.pos.app.retailWorkflows
-import com.ukkera.pos.app.customerReceiptUiRoute
-import com.ukkera.pos.app.foodCheckUiRoute
-import com.ukkera.pos.app.foodCashFinancialUiRoute
-import com.ukkera.pos.app.foodTableAssignmentUiRoute
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.AppRoute
@@ -125,27 +121,23 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     registerSearchShortcut: ((() -> Unit)?) -> Unit = {}) {
     val area = RouteRegistry.area(route)
     val runtimePresentation by runtime.presentation.collectAsState()
-    val supplierOnly = runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.SUPPLIER_ONLY
-    val invoiceAction = runtimePresentation.display?.workspaceMode?.invoiceUiAction()
-    val invoiceOnly = invoiceAction != null
-    val invoiceCaptureOnly = runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.INVOICE_CAPTURE_ONLY
-    val invoiceMatchingOnly = runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.INVOICE_MATCHING_ONLY
-    val warehouseOnly = runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.WAREHOUSE_ONLY
-    val reportsOnly = runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.REPORTS_ONLY
-    val stockTransfersOnly = runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.STOCK_TRANSFERS_ONLY
-    val kitchenOnly = runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.KITCHEN_ONLY
-    val foodChecksOnly = runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.FOOD_CHECKS_ONLY
-    val foodCashFinancialOnly = runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.FOOD_CASH_FINANCIAL_ONLY
-    val foodTableAssignmentsOnly = runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.FOOD_TABLE_ASSIGNMENTS_ONLY
-    val paymentCorrectionsOnly = runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY
-    val customerReceiptsOnly = runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY
-    if ((supplierOnly || invoiceOnly) && area != AppArea.PURCHASING || warehouseOnly && area != AppArea.SETUP || reportsOnly && area != AppArea.REPORTS ||
-        stockTransfersOnly && area != AppArea.STOCK || kitchenOnly && (area != AppArea.ORDERS ||
-            route is AppRoute.Order || route == AppRoute.Food || route is AppRoute.FoodOrder || route is AppRoute.FoodHandoff) ||
-        paymentCorrectionsOnly && !paymentCorrectionUiRoute(route) ||
-        customerReceiptsOnly && !customerReceiptUiRoute(route) || foodChecksOnly && !foodCheckUiRoute(route) ||
-        foodCashFinancialOnly && !foodCashFinancialUiRoute(route) ||
-        foodTableAssignmentsOnly && !foodTableAssignmentUiRoute(route)) {
+    val workspaceMode = runtimePresentation.display?.workspaceMode ?: LocalSessionWorkspaceMode.POLICY_FILTERED
+    val modePolicy = workspaceMode.policy
+    val supplierOnly = workspaceMode == LocalSessionWorkspaceMode.SUPPLIER_ONLY
+    val invoiceAction = modePolicy.invoiceAction
+    val invoiceOnly = modePolicy.isInvoiceOnly
+    val invoiceCaptureOnly = workspaceMode == LocalSessionWorkspaceMode.INVOICE_CAPTURE_ONLY
+    val invoiceMatchingOnly = workspaceMode == LocalSessionWorkspaceMode.INVOICE_MATCHING_ONLY
+    val warehouseOnly = workspaceMode == LocalSessionWorkspaceMode.WAREHOUSE_ONLY
+    val reportsOnly = workspaceMode == LocalSessionWorkspaceMode.REPORTS_ONLY
+    val stockTransfersOnly = workspaceMode == LocalSessionWorkspaceMode.STOCK_TRANSFERS_ONLY
+    val kitchenOnly = workspaceMode == LocalSessionWorkspaceMode.KITCHEN_ONLY
+    val foodChecksOnly = workspaceMode == LocalSessionWorkspaceMode.FOOD_CHECKS_ONLY
+    val foodCashFinancialOnly = workspaceMode == LocalSessionWorkspaceMode.FOOD_CASH_FINANCIAL_ONLY
+    val foodTableAssignmentsOnly = workspaceMode == LocalSessionWorkspaceMode.FOOD_TABLE_ASSIGNMENTS_ONLY
+    val paymentCorrectionsOnly = workspaceMode == LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY
+    val customerReceiptsOnly = workspaceMode == LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY
+    if (!modePolicy.routeAllowed(area, route)) {
         LiveUnavailableScreen(area); return
     }
     // Administration has its own protected endpoint/control journal, never generic business DTOs.
@@ -439,9 +431,11 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
         !state.attachmentReviewRequired &&
         state.actionApproval == null
     if (fastRegisterEligible) {
+        val registerController = model.cashierRegister(runtime, controller)
         LocalCashierRegisterScreen(
             runtime = runtime,
             controller = controller,
+            registerController = registerController,
             state = state,
             token = token,
             onOpenAdvanced = { advancedCheckoutMode = true },
@@ -518,6 +512,8 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     val scanCoordinator = remember { LocalScanInputCoordinatorV1(peripheralConfig) }
     LaunchedEffect(peripheralConfig) { scanCoordinator.updateConfig(peripheralConfig) }
     var workflowScanBanner by remember(controller, state.workflow) { mutableStateOf<Pair<String, Boolean>?>(null) }
+    // Automatic debounced search so staff never need to click a manual Refresh button.
+    var lastWorkflowAutoSearch by remember(controller, state.workflow) { mutableStateOf(state.search) }
     val submitWorkflowSearch: () -> Unit = {
         val raw = state.search
         val isScanWorkflow = state.workflow in setOf(
@@ -537,30 +533,36 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                 when (val decoded = scanCoordinator.decodeSubmittedInput(raw)) {
                     is LocalDecodedScanV1.StandardBarcode -> {
                         workflowScanBanner = null
+                        lastWorkflowAutoSearch = decoded.barcode.original
                         if (decoded.barcode.original != raw) controller.changeSearch(decoded.barcode.original, token)
                         controller.refresh(token)
                     }
                     is LocalDecodedScanV1.ScaleEmbeddedWeight -> {
                         val kgText = formatMicroKg(decoded.weightKg.scaled)
                         workflowScanBanner = posResolvedText(language, Res.string.pos_workflow_scale_weight_label_decoded_plu_kg_g_en, Res.string.pos_workflow_scale_weight_label_decoded_plu_kg_g_ar, decoded.itemCode, kgText, decoded.weightGrams) to false
+                        lastWorkflowAutoSearch = decoded.itemCode
                         controller.changeSearch(decoded.itemCode, token)
                         controller.refresh(token)
                     }
                     is LocalDecodedScanV1.ScaleEmbeddedPrice -> {
                         workflowScanBanner = posResolvedText(language, Res.string.pos_workflow_scale_price_label_decoded_plu_minor_en, Res.string.pos_workflow_scale_price_label_decoded_plu_minor_ar, decoded.itemCode, decoded.priceMinor) to false
+                        lastWorkflowAutoSearch = decoded.itemCode
                         controller.changeSearch(decoded.itemCode, token)
                         controller.refresh(token)
                     }
                     is LocalDecodedScanV1.Rejected -> {
+                        lastWorkflowAutoSearch = raw
                         workflowScanBanner = posResolvedText(language, Res.string.pos_workflow_barcode_scale_label_rejected_en, Res.string.pos_workflow_barcode_scale_label_rejected_ar, decoded.code, decoded.detail) to true
                     }
                 }
             } else {
                 workflowScanBanner = null
+                lastWorkflowAutoSearch = raw
                 controller.refresh(token)
             }
         } else {
             workflowScanBanner = null
+            lastWorkflowAutoSearch = raw
             controller.refresh(token)
         }
     }
@@ -584,8 +586,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
     }
     // Generic DENIED clears holders synchronously through the entry owner. Their identities
     // reset transient presentation above; no delayed effect can clear a replacement entry.
-    val showRetailPhysical = !invoiceOnly && !paymentCorrectionsOnly && !foodChecksOnly &&
-        !foodCashFinancialOnly && !foodTableAssignmentsOnly && !state.managerOrderContext &&
+    val showRetailPhysical = modePolicy.allowsRetailPhysical && !state.managerOrderContext &&
         state.workflow in retailWorkflows
     val retailHasActiveWork = retail.instruction != null ||
         retail.busy == LocalRetailBusy.STARTING ||
@@ -603,7 +604,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
         retail.pendingLoaded ||
         retail.facts.isNotEmpty() ||
         retail.review != null
-    val showSupplierCash = !invoiceOnly && !supplierOnly && state.workflow == LocalWorkflow.PURCHASING
+    val showSupplierCash = modePolicy.allowsSupplierCash && state.workflow == LocalWorkflow.PURCHASING
     val supplierHasActiveWork = supplier.instruction != null ||
         supplier.busy == LocalSupplierBusy.STARTING ||
         supplier.working ||
@@ -669,17 +670,10 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionHeading(when {
-                        invoiceMatchingOnly -> posText(Res.string.pos_workflow_captured_invoice_matching_and_payabl_en, Res.string.pos_workflow_captured_invoice_matching_and_payabl_ar)
-                        invoiceCaptureOnly -> posText(Res.string.pos_workflow_supplier_invoice_claim_capture_en, Res.string.pos_workflow_supplier_invoice_claim_capture_ar)
-                        supplierOnly -> posText(Res.string.pos_workflow_suppliers_en, Res.string.pos_workflow_suppliers_ar)
-                        warehouseOnly -> posText(Res.string.pos_workflow_warehouses_en, Res.string.pos_workflow_warehouses_ar)
-                        stockTransfersOnly -> posText(Res.string.pos_workflow_same_branch_stock_transfers_en, Res.string.pos_workflow_same_branch_stock_transfers_ar)
-                        paymentCorrectionsOnly -> posText(Res.string.pos_workflow_historical_payment_classification_en, Res.string.pos_workflow_historical_payment_classification_ar)
-                        foodCashFinancialOnly -> posText(Res.string.pos_workflow_food_collection_accounting_and_origi_en, Res.string.pos_workflow_food_collection_accounting_and_origi_ar)
-                        foodTableAssignmentsOnly -> posText(Res.string.pos_workflow_managed_table_assignment_en, Res.string.pos_workflow_managed_table_assignment_ar)
-                        else -> workflowTitle(state.workflow)
-                    }, if (paymentCorrectionsOnly) posText(Res.string.pos_workflow_look_up_the_original_sale_select_its_en, Res.string.pos_workflow_look_up_the_original_sale_select_its_ar) else null)
+                    SectionHeading(
+                        modePolicy.headerTitle?.let { posText(it) } ?: workflowTitle(state.workflow),
+                        modePolicy.headerSubtitle?.let { posText(it) },
+                    )
                     if (area == AppArea.CASHIER && advancedCheckoutMode &&
                         runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED) {
                         OutlinedButton(
@@ -701,16 +695,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                     ) {
                         Text(posText(Res.string.pos_setup_installed_setup_acknowledgement_chec_en, Res.string.pos_setup_installed_setup_acknowledgement_chec_ar))
                     }
-                    if (paymentCorrectionsOnly) Notice(posText(Res.string.pos_workflow_enter_payment_correction_sale_uuid_t_9c974c_en, Res.string.pos_workflow_enter_payment_correction_sale_uuid_t_9c974c_ar))
-                    if (supplierOnly) Notice(posText(Res.string.pos_workflow_supplier_directory_only_each_page_is_en, Res.string.pos_workflow_supplier_directory_only_each_page_is_ar))
-                    if (invoiceCaptureOnly) Notice(posText(Res.string.pos_workflow_capture_the_supplier_s_actual_goods_en, Res.string.pos_workflow_capture_the_supplier_s_actual_goods_ar))
-                    if (invoiceMatchingOnly) Notice(posText(Res.string.pos_workflow_select_a_captured_invoice_and_the_ex_en, Res.string.pos_workflow_select_a_captured_invoice_and_the_ex_ar))
-                    if (warehouseOnly) Notice(posText(Res.string.pos_workflow_browse_the_warehouse_directory_creat_en, Res.string.pos_workflow_browse_the_warehouse_directory_creat_ar))
-                    if (stockTransfersOnly) Notice(posText(Res.string.pos_workflow_select_an_item_then_its_exact_positi_en, Res.string.pos_workflow_select_an_item_then_its_exact_positi_ar))
-                    if (kitchenOnly) Notice(posText(Res.string.pos_workflow_choose_your_station_and_a_task_revie_en, Res.string.pos_workflow_choose_your_station_and_a_task_revie_ar))
-                    if (foodChecksOnly) Notice(posText(Res.string.pos_workflow_browse_your_own_checks_open_an_empty_en, Res.string.pos_workflow_browse_your_own_checks_open_an_empty_ar))
-                    if (foodCashFinancialOnly) Notice(posText(Res.string.pos_workflow_use_an_explicitly_selected_new_finan_en, Res.string.pos_workflow_use_an_explicitly_selected_new_finan_ar))
-                    if (foodTableAssignmentsOnly) Notice(posText(Res.string.pos_workflow_read_your_own_check_and_its_current_en, Res.string.pos_workflow_read_your_own_check_and_its_current_ar))
+                    modePolicy.modeNotice?.let { Notice(posText(it)) }
                     if (state.attachmentReviewRequired) {
                         Notice(language.text(if (state.workflow == LocalWorkflow.PURCHASING && state.purchasingQuery.section == LocalPurchasingSection.DOCUMENTS) posLocalText(Res.string.pos_workflow_session_renewed_private_unsaved_docu_en, Res.string.pos_workflow_session_renewed_private_unsaved_docu_ar) else posLocalText(Res.string.pos_workflow_session_renewed_your_draft_and_origi_en, Res.string.pos_workflow_session_renewed_your_draft_and_origi_ar)), caution = true)
                         OutlinedButton(onClick = { controller.reviewAttachment(token) }, enabled = !state.working,
@@ -828,6 +813,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         quickAddDraft = false
                         catalogStep = CatalogPublicationStep.NONE
                     },
+                    workHost = model.publicationWorkHost,
                 )
             }
             if (showCompanyCatalogCard) item(key = "native-company-catalog-publication") {
@@ -840,7 +826,8 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         companyCatalogWorking = working
                         controller.companyCatalogGuard(draft || model.companyCatalogDrafts.hasDraft, working)
                     },
-                    activationStaged = { controller.refreshConfigurationPending(it) })
+                    activationStaged = { controller.refreshConfigurationPending(it) },
+                    workHost = model.publicationWorkHost)
             }
             if (showFoodConfigCard) item(key = "native-company-food-configuration") {
                 LocalFoodConfigurationCard(runtime, token, model.foodConfigurationDrafts,
@@ -851,7 +838,8 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         foodConfigurationDraft = draft
                         foodConfigurationWorking = working
                         controller.foodConfigurationGuard(draft || model.foodConfigurationDrafts.hasDraft, working)
-                    }, activationStaged = { controller.refreshConfigurationPending(it) })
+                    }, activationStaged = { controller.refreshConfigurationPending(it) },
+                    workHost = model.publicationWorkHost)
             }
             if (showReturnRightsCard) item(key = "native-company-return-rights") {
                 LocalReturnRightsPublicationCard(runtime, token, model.returnRightsDrafts,
@@ -862,7 +850,8 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         returnRightsDraft = draft
                         returnRightsWorking = working
                         controller.returnRightsGuard(draft || model.returnRightsDrafts.hasDraft, working)
-                    }, activationStaged = { controller.refreshConfigurationPending(it) })
+                    }, activationStaged = { controller.refreshConfigurationPending(it) },
+                    workHost = model.publicationWorkHost)
             }
             if (showPricePolicyCard) item(key = "native-company-price-policy") {
                 LocalPricePolicyPublicationCard(runtime, token, model.pricePolicyDrafts,
@@ -873,7 +862,8 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         pricePolicyDraft = draft
                         pricePolicyWorking = working
                         controller.pricePolicyGuard(draft || model.pricePolicyDrafts.hasDraft, working)
-                    }, receiptStaged = { controller.refreshConfigurationPending(it) })
+                    }, receiptStaged = { controller.refreshConfigurationPending(it) },
+                    workHost = model.publicationWorkHost)
             }
             if (showCatalogReleaseCard) item(key = "native-company-catalog-release") {
                 LocalCatalogReleasePublicationCard(runtime, token, model.catalogReleaseDrafts,
@@ -884,7 +874,8 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         catalogReleaseDraft = draft
                         catalogReleaseWorking = working
                         controller.catalogReleaseGuard(draft || model.catalogReleaseDrafts.hasDraft, working)
-                    }, activationStaged = { controller.refreshConfigurationPending(it) })
+                    }, activationStaged = { controller.refreshConfigurationPending(it) },
+                    workHost = model.publicationWorkHost)
             }
             if (showSerialRegistrationCard) item(key = "native-company-serial-registration") {
                 LocalSerialRegistrationPublicationCard(runtime, token, model.serialRegistrationDrafts,
@@ -894,7 +885,8 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                     guardChanged = { draft, working ->
                         serialRegistrationDraft = draft; serialRegistrationWorking = working
                         controller.serialRegistrationGuard(draft || model.serialRegistrationDrafts.hasDraft, working)
-                    }, activationStaged = { controller.refreshConfigurationPending(it) })
+                    }, activationStaged = { controller.refreshConfigurationPending(it) },
+                    workHost = model.publicationWorkHost)
             }
             if (state.working) item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
@@ -1151,8 +1143,6 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         LocalWorkflow.CHECKOUT -> posLocalText(Res.string.pos_workflow_product_barcode_or_order_number_en, Res.string.pos_workflow_product_barcode_or_order_number_ar)
                         else -> posLocalText(Res.string.pos_workflow_search_records_en, Res.string.pos_workflow_search_records_ar)
                     })
-                    // Automatic debounced search so staff never need to click a manual Refresh button.
-                    var lastWorkflowAutoSearch by remember(controller, state.workflow) { mutableStateOf(state.search) }
                     LaunchedEffect(state.search, state.workflow, localBusy, state.formFrozen) {
                         if (state.search == lastWorkflowAutoSearch) return@LaunchedEffect
                         if (state.search.contains(':') || state.search.startsWith("arrival2")) {
@@ -1190,7 +1180,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                             }) else null,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { submitWorkflowSearch() }),
-                            modifier = Modifier.weight(1f).focusRequester(searchFocus)
+                            modifier = Modifier.weight(1f).testTag(PosTestTags.WORKFLOW_SEARCH_INPUT).focusRequester(searchFocus)
                                 .onFocusChanged { if (!it.isFocused) searchEnterHeld = false }
                                 .onPreviewKeyEvent { event ->
                                 if (event.key == Key.Enter || event.key == Key.NumPadEnter) {
@@ -1277,7 +1267,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         onClick = { controller.refresh(token) },
                         enabled = !localBusy && !state.formFrozen,
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.touchTarget(),
+                        modifier = Modifier.touchTarget().testTag(PosTestTags.WORKFLOW_RETRY_BUTTON),
                     ) {
                         Text(posText(Res.string.pos_workflow_retry_en, Res.string.pos_workflow_retry_ar))
                     }
@@ -1518,7 +1508,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                         if (!state.formFrozen) FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { controller.stage(token) },
                                 enabled = !localBusy && !state.recoveryRequired && (openingSource == null || state.openingCanSave),
-                                modifier = Modifier.touchTarget()) { Text(copy(Copy.STAGE_OPERATION)) }
+                                modifier = Modifier.touchTarget().testTag(PosTestTags.WORKFLOW_STAGE_SUBMIT_BUTTON)) { Text(copy(Copy.STAGE_OPERATION)) }
                             OutlinedButton(onClick = {
                                 if (form.dirty) discardForm = true else controller.discardForm(token)
                             }, enabled = !localBusy, modifier = Modifier.touchTarget()) { Text(copy(Copy.CLOSE)) }
@@ -1710,7 +1700,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
             Text(copy(Copy.NO_RECOLLECT), style = MaterialTheme.typography.bodySmall, color = Muted)
         } },
         confirmButton = { TextButton(onClick = { review = null; controller.submit(operation.operationId, token) },
-            enabled = !localBusy, modifier = Modifier.touchTarget()) { Text(copy(Copy.CONFIRM_SUBMIT)) } },
+            enabled = !localBusy, modifier = Modifier.touchTarget().testTag(PosTestTags.WORKFLOW_CONFIRM_SUBMIT_BUTTON)) { Text(copy(Copy.CONFIRM_SUBMIT)) } },
         dismissButton = { TextButton(onClick = { review = null }, modifier = Modifier.touchTarget()) { Text(copy(Copy.CLOSE)) } },
     ) }
 }

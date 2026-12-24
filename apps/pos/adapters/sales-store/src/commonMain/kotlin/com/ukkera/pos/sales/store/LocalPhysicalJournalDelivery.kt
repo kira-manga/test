@@ -1005,6 +1005,8 @@ internal class PhysicalJournalNativeBackend private constructor(
                     if (releaseEntry(entry)) PhysicalRecordingNativeRelease.RELEASED else PhysicalRecordingNativeRelease.STORAGE_UNCERTAIN
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             deny()
             PhysicalRecordingNativeRelease.STORAGE_UNCERTAIN
@@ -1143,6 +1145,10 @@ internal class PhysicalJournalNativeBackend private constructor(
                 }
             }
         }
+    } catch (cancelled: CancellationException) {
+        prepared.binding.denial.deny()
+        exactOriginalCapture(prepared)?.withdraw()
+        throw cancelled
     } catch (_: Exception) {
         prepared.binding.denial.deny()
         exactOriginalCapture(prepared)?.withdraw()
@@ -1159,6 +1165,7 @@ internal class PhysicalJournalNativeBackend private constructor(
         original: PhysicalInteractiveRequestLifetime): LocalPhysicalPublishedInstruction? {
         if (ownerDenial.denied) { published.deny(); return null }
         val entry = try { originalCaptures.value.singleOrNull { published.matchesNativePreparation(it.binding) } }
+            catch (cancelled: CancellationException) { published.deny(); throw cancelled }
             catch (_: Exception) { published.deny(); return null }
         val handle = entry?.adopt(published, original)
         if (handle == null || ownerDenial.denied || !handle.deliverable()) {
@@ -1418,6 +1425,8 @@ internal class PhysicalJournalNativeBackend private constructor(
                             shadowDiscoveryLoad.value = LocalPhysicalDiscoveryIndexLoad.Unmatched(persisted.reason)
                         }
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (_: Exception) {
                     lastShadowDiscoveryPersist.value = LocalPhysicalDiscoveryPersistResult.Refused(
                         LocalPhysicalDiscoveryRefusalReason.IO_OR_LOCK_UNAVAILABLE)
@@ -1793,27 +1802,27 @@ internal class PhysicalJournalNativeBackend private constructor(
                     // absence from the owned maps can prove that hidden owner was released.
                     if (unreturnedJournalOwner) return@withLock LocalPhysicalSpoolClose.HELD
                     journalAwaitingTransfer?.let { journal ->
-                        val closed = try { journal.close() } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
+                        val closed = closeSafe { journal.close() }
                         if (closed != LocalPhysicalSpoolClose.CLOSED) return@withLock LocalPhysicalSpoolClose.HELD
                         journalAwaitingTransfer = null
                     }
                     (masterJournals.values + clientJournals.values).forEach { journal ->
-                        val closed = try { journal.close() } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
+                        val closed = closeSafe { journal.close() }
                         if (closed != LocalPhysicalSpoolClose.CLOSED) complete = false
                     }
                     nativeOwners.value?.let { owners ->
-                        val masterClosed = try { owners.master.close() } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
-                        val clientClosed = try { owners.client.close() } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
+                        val masterClosed = closeSafe { owners.master.close() }
+                        val clientClosed = closeSafe { owners.client.close() }
                         if (masterClosed != LocalPhysicalSpoolClose.CLOSED || clientClosed != LocalPhysicalSpoolClose.CLOSED) complete = false
                     }
                     shadowDiscoveryIndex?.let { index ->
-                        val indexClosed = try { index.close() } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
+                        val indexClosed = closeSafe { index.close() }
                         if (indexClosed != LocalPhysicalSpoolClose.CLOSED) complete = false
                         else shadowDiscoveryIndex = null
                     }
                     if (unreturnedDiscoveryOwner) complete = false
                     for (index in uncertainDiscoveryIndexes.toList()) {
-                        val indexClosed = try { index.close() } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
+                        val indexClosed = closeSafe { index.close() }
                         if (indexClosed != LocalPhysicalSpoolClose.CLOSED) complete = false
                         else uncertainDiscoveryIndexes.remove(index)
                     }
@@ -1831,7 +1840,8 @@ internal class PhysicalJournalNativeBackend private constructor(
                     } else LocalPhysicalSpoolClose.HELD
                 }
             }
-        } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
     }
 
     private fun exactEntry(lease: PhysicalRecordingNativeLease): PhysicalJournalGateEntry? =
@@ -1850,6 +1860,8 @@ internal class PhysicalJournalNativeBackend private constructor(
             entry.external?.let(::forgetReleasedExternal)
             invocations.value = invocations.value.filterNot { it === entry }
             true
+        } catch (cancelled: CancellationException) {
+            entry.external?.retainNativeUncertainty(); deny(); throw cancelled
         } catch (_: Exception) { entry.external?.retainNativeUncertainty(); deny(); false }
     }
 
@@ -1887,7 +1899,8 @@ internal class PhysicalJournalNativeBackend private constructor(
                     if (entry != null && invocations.value.any { it === entry }) releaseEntry(entry)
                 }
             }
-        } catch (_: Exception) { deny() }
+        } catch (cancelled: CancellationException) { deny(); throw cancelled }
+        catch (_: Exception) { deny() }
     }
 
     private fun requirementFor(binding: PhysicalRecordingInvocationBinding,
@@ -1901,7 +1914,8 @@ internal class PhysicalJournalNativeBackend private constructor(
             val owners = localPhysicalDomainOwners(requirement)
             require(owners.domain === domain && matchesInstalledDomainOwners(requirement, owners) && owners.authority == binding.authority)
         }
-    } catch (_: Exception) { null }
+    } catch (cancelled: CancellationException) { throw cancelled }
+    catch (_: Exception) { null }
 
     /** Full domain-owner linkage, not merely equal device/profile labels. Pure immutable read. */
     private fun matchesInstalledDomainOwners(requirement: LocalPhysicalJournalRequirementV1,
@@ -1957,7 +1971,7 @@ internal class PhysicalJournalNativeBackend private constructor(
         var complete = true
         for ((id, journal) in candidates) {
             if (journal in pinned) continue
-            val closed = try { journal.close() } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
+            val closed = closeSafe { journal.close() }
             if (closed == LocalPhysicalSpoolClose.CLOSED) owned.remove(id) else complete = false
         }
         return if (selected == null) owned.size < LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES else complete
@@ -2021,11 +2035,12 @@ internal class PhysicalJournalNativeBackend private constructor(
                     opened
                 }
             }
-        } catch (_: Exception) { deny() }
+        } catch (cancelled: CancellationException) { deny(); throw cancelled }
+        catch (_: Exception) { deny() }
         finally {
             if (!transferred) {
                 journalAwaitingTransfer?.let { journal ->
-                    val closed = try { journal.close() } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
+                    val closed = closeSafe { journal.close() }
                     if (closed == LocalPhysicalSpoolClose.CLOSED) journalAwaitingTransfer = null
                     else { deny(); result = LocalPhysicalJournalOpen.Held }
                 }
@@ -2062,14 +2077,13 @@ internal class PhysicalJournalGateOwnerAttempt {
     fun close(): LocalPhysicalSpoolClose {
         var complete = !unreturnedNativeOwner
         journals.forEach { journal ->
-            val closed = try { journal.close() } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
+            val closed = closeSafe { journal.close() }
             if (closed != LocalPhysicalSpoolClose.CLOSED) complete = false
         }
-        val first = try { master?.close() ?: LocalPhysicalSpoolClose.CLOSED } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
-        val second = try { client?.close() ?: LocalPhysicalSpoolClose.CLOSED } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
-        val index = try { discoveryIndex?.close() ?: LocalPhysicalSpoolClose.CLOSED } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
-        val preparation = try { nativePreparation?.close() ?: LocalPhysicalSpoolClose.CLOSED }
-            catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
+        val first = closeSafe { master?.close() ?: LocalPhysicalSpoolClose.CLOSED }
+        val second = closeSafe { client?.close() ?: LocalPhysicalSpoolClose.CLOSED }
+        val index = closeSafe { discoveryIndex?.close() ?: LocalPhysicalSpoolClose.CLOSED }
+        val preparation = closeSafe { nativePreparation?.close() ?: LocalPhysicalSpoolClose.CLOSED }
         return if (complete && first == LocalPhysicalSpoolClose.CLOSED && second == LocalPhysicalSpoolClose.CLOSED &&
             index == LocalPhysicalSpoolClose.CLOSED && preparation == LocalPhysicalSpoolClose.CLOSED)
             LocalPhysicalSpoolClose.CLOSED else LocalPhysicalSpoolClose.HELD
@@ -2148,6 +2162,9 @@ internal class PhysicalJournalDenialOwnership {
             registration?.release()
             registration = null
             state.value = State.RELEASED
+        } catch (cancelled: CancellationException) {
+            state.value = State.UNCERTAIN
+            throw cancelled
         } catch (_: Exception) {
             state.value = State.UNCERTAIN
         }
@@ -2264,6 +2281,7 @@ private fun matchesInvocation(binding: PhysicalRecordingInvocationBinding, maste
             if (binding.operationId != r.resolutionOperationId || original.originalKind != LocalPhysicalOriginalKind.UNKNOWN ||
                 semanticDigest(r.scope, binding.originalActorId, r.command, binding.normalized) != binding.semanticDigest) return false
             val descriptor = try { localPhysicalResolutionDescriptor(master.domain, r, body, binding.originalActorId, binding.normalized) }
+                catch (cancelled: CancellationException) { throw cancelled }
                 catch (_: Exception) { return false }
             current.resolution?.let {
                 it.body == binding.normalized && it.resolverActorId == binding.originalActorId &&
@@ -2279,3 +2297,8 @@ private fun LocalPhysicalJournalWrite.retained(): Boolean =
 private fun LocalPhysicalStartWrite.retained(): Boolean =
     this is LocalPhysicalStartWrite.Fresh || this === LocalPhysicalStartWrite.Retained ||
         this === LocalPhysicalStartWrite.AlreadyRetained
+
+private inline fun closeSafe(block: () -> LocalPhysicalSpoolClose): LocalPhysicalSpoolClose =
+    try { block() }
+    catch (cancelled: CancellationException) { throw cancelled }
+    catch (_: Exception) { LocalPhysicalSpoolClose.HELD }

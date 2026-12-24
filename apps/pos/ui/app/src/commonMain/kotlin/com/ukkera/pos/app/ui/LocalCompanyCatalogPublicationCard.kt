@@ -96,6 +96,7 @@ internal fun LocalCompanyCatalogPublicationCard(
     guardChanged: (draft: Boolean, working: Boolean) -> Unit,
     employeeAccessDenied: () -> Unit,
     activationStaged: (NavigationToken) -> Unit,
+    workHost: PublicationCardWorkHost? = null,
 ) {
     val session = runtime.localSessionFor(token) ?: return
     val runtimePresentation by runtime.presentation.collectAsState()
@@ -107,7 +108,10 @@ internal fun LocalCompanyCatalogPublicationCard(
         Notice(posText(Res.string.pos_admin_native_local_company_publication_is_en, Res.string.pos_admin_native_local_company_publication_is_ar), caution = true)
         return
     }
-    val scope = rememberCoroutineScope()
+    val fallbackScope = rememberCoroutineScope()
+    val effectiveWorkHost = workHost ?: remember(fallbackScope) { PublicationCardWorkHost(fallbackScope) }
+    val cardWorkKey = "company-catalog"
+    val hostWorking by effectiveWorkHost.isWorking(cardWorkKey).collectAsState()
     val latestToken by rememberUpdatedState(token)
     val latestParentReady by rememberUpdatedState(parentReady)
     val latestGuard by rememberUpdatedState(guardChanged)
@@ -115,7 +119,8 @@ internal fun LocalCompanyCatalogPublicationCard(
     val latestEmployeeAccessDenied by rememberUpdatedState(employeeAccessDenied)
     var alive by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(true) }
     var generation by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(0L) }
-    var working by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
+    var localWorking by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
+    val working = localWorking || hostWorking
     var work by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf<Job?>(null) }
     var retainedActionId by drafts.retainedActionId
     var pendingRefreshRequested by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
@@ -174,22 +179,33 @@ internal fun LocalCompanyCatalogPublicationCard(
     fun runAction(requireParentReady: Boolean = true, isRead: Boolean = false, secret: CharArray? = null, body: suspend () -> Unit): Boolean {
         if (!callbackCurrent() || working || requireParentReady && !latestParentReady) { secret?.fill('\u0000'); return false }
         workingIsRead = isRead
-        working = true; problem = null; nativeProblem = null
+        localWorking = true; problem = null; nativeProblem = null
         val ticket = ++generation
         syncGuard()
-        val job = scope.launch(start = CoroutineStart.LAZY) {
+        val launched = effectiveWorkHost.launch(
+            cardKey = cardWorkKey,
+            secret = secret,
+            onFinally = {
+                if (owns() && generation == ticket) {
+                    localWorking = false; work = null; syncGuard()
+                    if (pendingRefreshRequested) { pendingRefreshRequested = false; latestStaged(runtime.navigator.token()) }
+                } else if (!alive && drafts.lifetime.isCurrent(presentationIdentity) &&
+                    runtime.ownsLocalAttachment(session, latestToken, attachmentKey)
+                ) {
+                    localWorking = false; work = null
+                    latestGuard(drafts.hasDraft, false)
+                }
+            },
+        ) {
             try { if (owns() && generation == ticket) body(); currentCoroutineContext().ensureActive() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { if (owns() && generation == ticket) unavailable(LocalServiceProblem.UNAVAILABLE) }
-            finally { if (owns() && generation == ticket) {
-                working = false; syncGuard()
-                if (pendingRefreshRequested) { pendingRefreshRequested = false; latestStaged(runtime.navigator.token()) }
-            } }
         }
-        // Also clear a transferred password when cancellation wins before the body starts.
-        job.invokeOnCompletion { secret?.fill('\u0000') }
-        work = job
-        job.start()
+        if (launched == null) {
+            localWorking = false; syncGuard()
+            return false
+        }
+        work = launched
         return true
     }
     fun readStatus() {
@@ -211,8 +227,15 @@ internal fun LocalCompanyCatalogPublicationCard(
         val retiringWork = work; work = null
         headSecret = ""; headLogin = ""; approvedExact = false
         review = null; completed = null; status = null; pendingRefreshRequested = false
-        working = false
+        localWorking = false
+        effectiveWorkHost.cancel(cardWorkKey)
         retiringWork?.cancel()
+    }
+    fun detachPresentationOnScroll() {
+        alive = false; generation++
+        headSecret = ""; headLogin = ""; approvedExact = false
+        review = null; completed = null; status = null; pendingRefreshRequested = false
+        localWorking = false
     }
     DisposableEffect(session, token.entryId, attachmentKey, presentationIdentity) {
         alive = true
@@ -221,9 +244,14 @@ internal fun LocalCompanyCatalogPublicationCard(
         onDispose {
             val wasCurrent = owns()
             release()
-            retirePresentation()
-            // Only the entry owner clears drafts. This card may merely have scrolled offscreen.
-            if (wasCurrent) latestGuard(drafts.hasDraft, false)
+            if (workHost != null) {
+                // Survive LazyColumn scroll disposal: in-flight signing/publication keeps running on EntryViewModel.
+                detachPresentationOnScroll()
+                if (wasCurrent) latestGuard(drafts.hasDraft, effectiveWorkHost.isWorkingNow(cardWorkKey))
+            } else {
+                retirePresentation()
+                if (wasCurrent) latestGuard(drafts.hasDraft, false)
+            }
         }
     }
     LaunchedEffect(session, token.entryId, attachmentKey, presentationIdentity, parentReady) {

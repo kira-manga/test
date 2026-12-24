@@ -43,6 +43,7 @@ import com.ukkera.pos.inventory.store.LocalStockOpeningEvidenceV1
 import com.ukkera.pos.inventory.store.LocalStockOpeningEvidenceV1Source
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.inventory.store.LocalStockStoreProfile
+import com.ukkera.pos.inventory.store.StoreCursorPaginator
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.store.CashNonSaleStoreProfile
@@ -911,22 +912,19 @@ private fun floatRefs(actual: List<Pair<AggregateKey, LocalSetupOpeningFloatRowR
 private suspend fun scanKeys(view: CommandReadView, kind: String, installationId: DomainId): List<AggregateKey>? {
     val prefix = "$kind/${installationId.value}/"
     val result = mutableListOf<AggregateKey>()
-    var after: String? = null
-    do {
-        val page = try { view.claimKeys(LocalSetupCheckpointProfileV1.SOURCE_CLAIM_NAMESPACE, prefix, after, 100) }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { return null }
-        for (entry in page.entries) {
-            if (!entry.key.key.startsWith(prefix)) return null
-            val sourceId = try { DomainId(entry.key.key.removePrefix(prefix)) } catch (_: Exception) { return null }
-            if (entry.ownerId != LocalSetupCheckpointProfileV1.rowId(kind, installationId, sourceId)) return null
+    val completed = try {
+        StoreCursorPaginator.scanClaimKeys(view, LocalSetupCheckpointProfileV1.SOURCE_CLAIM_NAMESPACE, prefix, 100) { entry ->
+            val sourceId = try { DomainId(entry.key.key.removePrefix(prefix)) } catch (_: Exception) { return@scanClaimKeys false }
+            if (entry.ownerId != LocalSetupCheckpointProfileV1.rowId(kind, installationId, sourceId)) return@scanClaimKeys false
             result += AggregateKey(kind, entry.ownerId)
+            result.size <= LocalSetupCheckpointProfileV1.MAX_MANIFEST_ROWS && result.distinct().size == result.size
         }
-        if (result.size > LocalSetupCheckpointProfileV1.MAX_MANIFEST_ROWS || result.distinct().size != result.size) return null
-        val next = page.nextAfter
-        if (next != null && (next == after || !next.startsWith(prefix))) return null
-        after = next
-    } while (after != null)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        return null
+    }
+    if (!completed) return null
     // Claims locate rows efficiently, but cannot prove that a row with a lost claim is
     // absent. Cross-check complete aggregate membership at this same writer/BEFORE cut.
     // Stream foreign installations without imposing a cumulative legacy-row capacity.
@@ -938,34 +936,25 @@ private suspend fun confirmCheckpointRowMembership(view: CommandReadView, kind: 
     installationId: DomainId, indexed: Set<AggregateKey>): Boolean {
     return try {
         val observed = mutableSetOf<AggregateKey>()
-        var after: DomainId? = null
-        do {
-            val page = view.aggregateKeys(kind, after, 100)
-            if (page.keys.size > 100 || page.keys.any { it.kind != kind || after != null && it.id.value <= after!!.value } ||
-                !page.keys.zipWithNext().all { (a, b) -> a.id.value < b.id.value }) return false
-            for (key in page.keys) {
-                val stored = view.aggregate(key) ?: return false
-                if (stored.key != key || stored.schema != LocalSetupCheckpointProfileV1.schema(kind)) return false
-                val (rowInstallation, sourceId) = when (kind) {
-                    LocalSetupCheckpointProfileV1.CATALOG_IMPORT_ROW_KIND ->
-                        LocalSetupCheckpointCodecV1.decodeCatalogImportRow(stored.payload).let { it.binding.installationId to it.sourceId }
-                    LocalSetupCheckpointProfileV1.OPENING_STOCK_ROW_KIND ->
-                        LocalSetupCheckpointCodecV1.decodeOpeningStockRow(stored.payload).let { it.binding.installationId to it.sourceId }
-                    LocalSetupCheckpointProfileV1.OPENING_FLOAT_ROW_KIND ->
-                        LocalSetupCheckpointCodecV1.decodeOpeningFloatRow(stored.payload).let { it.binding.installationId to it.sourceId }
-                    else -> return false
-                }
-                if (rowInstallation != installationId) continue
-                if (key.id != LocalSetupCheckpointProfileV1.rowId(kind, installationId, sourceId) || key !in indexed ||
-                    view.claim(LocalSetupCheckpointProfileV1.sourceClaim(kind, installationId, sourceId)) != key.id ||
-                    !observed.add(key)) return false
+        val completed = StoreCursorPaginator.scanAggregateKeys(view, kind, 100) { key ->
+            val stored = view.aggregate(key) ?: return@scanAggregateKeys false
+            if (stored.key != key || stored.schema != LocalSetupCheckpointProfileV1.schema(kind)) return@scanAggregateKeys false
+            val (rowInstallation, sourceId) = when (kind) {
+                LocalSetupCheckpointProfileV1.CATALOG_IMPORT_ROW_KIND ->
+                    LocalSetupCheckpointCodecV1.decodeCatalogImportRow(stored.payload).let { it.binding.installationId to it.sourceId }
+                LocalSetupCheckpointProfileV1.OPENING_STOCK_ROW_KIND ->
+                    LocalSetupCheckpointCodecV1.decodeOpeningStockRow(stored.payload).let { it.binding.installationId to it.sourceId }
+                LocalSetupCheckpointProfileV1.OPENING_FLOAT_ROW_KIND ->
+                    LocalSetupCheckpointCodecV1.decodeOpeningFloatRow(stored.payload).let { it.binding.installationId to it.sourceId }
+                else -> return@scanAggregateKeys false
             }
-            val next = page.nextAfter
-            if (next != null && (page.keys.isEmpty() || next != page.keys.last().id ||
-                    after != null && next.value <= after!!.value)) return false
-            after = next
-        } while (after != null)
-        observed == indexed
+            if (rowInstallation != installationId) return@scanAggregateKeys true
+            key.id == LocalSetupCheckpointProfileV1.rowId(kind, installationId, sourceId) &&
+                key in indexed &&
+                view.claim(LocalSetupCheckpointProfileV1.sourceClaim(kind, installationId, sourceId)) == key.id &&
+                observed.add(key)
+        }
+        completed && observed == indexed
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: Exception) {

@@ -36,7 +36,11 @@ import com.ukkera.pos.inventory.store.LocalStockRelationalServices
 import com.ukkera.pos.inventory.store.LocalUnpricedArrivalServices
 import com.ukkera.pos.inventory.store.LocalUnpricedArrivalServicesV2
 import com.ukkera.pos.inventory.store.LocalUnpricedArrivalHistoryProducerV2
+import com.ukkera.pos.sales.store.CatalogPublicationReturnPromiseSummary
+import com.ukkera.pos.sales.store.CatalogPublicationSummary
+import com.ukkera.pos.sales.store.CatalogPublicationSummaryPort
 import com.ukkera.pos.sales.store.LocalFinancialOriginalSourceServices
+import com.ukkera.pos.sales.store.LocalImmutableDocumentVariantV1
 import com.ukkera.pos.sales.store.LocalFoodFinancialHandler
 import com.ukkera.pos.sales.store.LocalFoodFinancialReadHandler
 import com.ukkera.pos.sales.store.LocalFoodPaymentHandler
@@ -294,7 +298,7 @@ public class LocalBranchCommerceRegistry(
             LocalSalesHandlers.stockValuationReads(stockHandlers.reads, stock, tenderPolicies) + normalizedStock.reads +
             purchasing.reads + documentaryIntake.reads + supplierSettlement.reads + purchasingPolicies.reads + catalogReleases.reads + serialRegistrations.reads + openingSupplierObligations.reads + purchaseRequisitions.reads + supplierReturns.reads + bulkOpeningBatches.reads +
             branchActivities.reads + returnRightsPolicies.reads + arrivals.reads + arrivalsV2.reads +
-            setupCheckpoints.reads + setupResults.reads + LocalSalesHandlers.reads(stock, foodSource, tenderPolicies, financialOriginalSources)
+            setupCheckpoints.reads + setupResults.reads + LocalSalesHandlers.reads(stock, foodSource, tenderPolicies, financialOriginalSources, LocalCatalogPublicationSummaryAdapter)
 
     // R2 discovery/review and v2 handoff effects use the real same-loan protected recipient
     // source and genuine full preparation/financial proof. Registration is not independent
@@ -497,5 +501,56 @@ private class LocalRegisteredFoodTableAssignmentDirectorySourceV1 : TransactionF
             "food.table.assignment.definition_history_capacity_unavailable"
         }
         return bytes + charge
+    }
+}
+
+/**
+ * Reads ONLY the exact append-only (revision 1) signed catalog publication referenced at sale/order
+ * time using the canonical `catalog-store` configuration codec (zero shadow DTOs or `ignoreUnknownKeys`).
+ * Never consults the mutable current `local.catalog.sku` record.
+ */
+internal object LocalCatalogPublicationSummaryAdapter : CatalogPublicationSummaryPort {
+    override suspend fun readImmutablePublishedSku(
+        view: CommandReadView,
+        publicationId: DomainId,
+        expectedSkuId: DomainId,
+    ): CatalogPublicationSummary? {
+        val row = view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.PUBLICATION, publicationId))
+            ?: return null
+        if (row.schema != LocalConfigurationProfile.schema(LocalConfigurationProfile.PUBLICATION) ||
+            row.revision != Revision(1)) return null
+        val record = runCatching { decodeRecord(view.scope, row) }.getOrNull() ?: return null
+        val def = (record.body as? ConfigurationBody.Sku)?.value?.definition ?: return null
+        if (def.publicationId != publicationId || def.skuId != expectedSkuId) return null
+        val axesById = def.productDefinition?.variantAxes.orEmpty().associateBy { it.id }
+        val variants = def.variantValues.orEmpty().map { vv ->
+            val axisLabel = axesById[vv.axisId]?.code?.original ?: vv.axisId.value
+            LocalImmutableDocumentVariantV1(axis = axisLabel, value = vv.value.original)
+        }
+        val unitCodesByUnitId = def.unitDefinitions.orEmpty().associate { it.id to it.code.original }
+        val returnPromise = def.returnPromise?.let { rp ->
+            CatalogPublicationReturnPromiseSummary(
+                policyId = rp.policyId,
+                policyRevision = rp.policyRevision,
+                categoryCode = rp.categoryCode,
+                englishTerms = rp.englishTerms,
+                arabicTerms = rp.arabicTerms,
+                changeOfMindReceiptWindowDays = rp.changeOfMindReceiptWindowDays,
+                defectiveReceiptWindowDays = rp.defectiveReceiptWindowDays,
+                defectiveResolutionDays = rp.defectiveResolutionDays,
+            )
+        }
+        return CatalogPublicationSummary(
+            publicationId = def.publicationId,
+            skuId = def.skuId,
+            code = def.code,
+            itemNameEnglish = def.names.english,
+            itemNameArabic = def.names.arabic,
+            productNameEnglish = def.productDefinition?.names?.english,
+            productNameArabic = def.productDefinition?.names?.arabic,
+            unitCodesByUnitId = unitCodesByUnitId,
+            variants = variants,
+            returnPromise = returnPromise,
+        )
     }
 }
