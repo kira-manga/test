@@ -110,6 +110,8 @@ public class AtomicMasterStore internal constructor(
     internal val retainedOriginalFrames = stockProjection?.let { RetainedOriginalReader.OwnerFrameMemo() }
     private val localDisplayDelivery = MutableStateFlow<RoomLocalDisplayDeliveryOwner?>(null)
     private val physicalCoordinator: AtomicMasterPhysicalRecordingCoordinator
+    // Retained directly on AtomicMasterStore for read-only admission-latch reflection fixtures.
+    private val physicalService: PhysicalRecordingServiceLatch
     private val changefeedReader: AtomicMasterChangefeedReader
     private val rpcBusinessAuthorizer: AtomicMasterRpcBusinessAuthorizer
     private val nativeOriginalImports: Map<NativeOriginalDomain, NativeOriginalImportInterpreter>
@@ -171,6 +173,7 @@ public class AtomicMasterStore internal constructor(
             physicalClaims = physicalClaims,
             physicalAuthorizers = physicalAuthorizers,
         )
+        physicalService = physicalCoordinator.serviceLatch
         changefeedReader = AtomicMasterChangefeedReader(
             store = this,
             database = database,

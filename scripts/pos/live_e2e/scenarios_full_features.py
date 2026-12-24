@@ -164,6 +164,11 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
             time.sleep(1.2)
             break
 
+    if not ui.find_node("Create a company", timeout_ms=2000):
+        if ui.find_node("Advanced & Recovery", timeout_ms=3000):
+            ui.click_text("Advanced & Recovery", timeout_ms=6000, scroll_attempts=2)
+            time.sleep(0.8)
+
     clicked_create = safe_click_any(
         ui,
         ["Create a company", "Create a new local company"],
