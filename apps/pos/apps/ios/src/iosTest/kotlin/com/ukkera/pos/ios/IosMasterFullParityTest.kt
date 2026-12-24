@@ -2,6 +2,10 @@ package com.ukkera.pos.ios
 
 import com.ukkera.pos.app.BranchUiSession
 import com.ukkera.pos.app.LocalEnrollmentResult
+import com.ukkera.pos.app.LocalFoodUiQuery
+import com.ukkera.pos.app.LocalReadResult
+import com.ukkera.pos.app.LocalWorkflow
+import com.ukkera.pos.app.LocalWorkflowQuery
 import com.ukkera.pos.app.SignInResult
 import com.ukkera.pos.app.gateway.LocalOriginalClientJournalAction
 import com.ukkera.pos.app.gateway.setup.IosLocalSetupNativeServices
@@ -278,15 +282,19 @@ class IosMasterFullParityTest {
             val masterServices = IosLocalSetupNativeServices.forSimulatorFixture(composition, expectedTarget, masterDir)
             val targetOpen = assertIs<SelfOwnedNativeOpenResult.Opened>(masterServices.openTarget(preparation = false))
             val masterOpen = assertIs<LocalSetupMasterOpenResult.Opened>(masterServices.openMaster(targetOpen.context))
-            val masterClient = assertNotNull(
+            var masterClient: com.ukkera.pos.app.gateway.setup.LocalSetupClient? = assertNotNull(
                 masterServices.connectClient(masterOpen.master, LocalOriginalClientJournalAction.REOPEN_EXISTING_CLIENT),
             )
+            var masterClosed = false
+            val stationId = DomainId.random()
+            val cashierPw = "CashierTwo-2026!Zz"
             try {
+                val client1 = checkNotNull(masterClient)
                 // Duplicate username check on existing owner vs fresh login.
-                assertEquals(true, masterClient.isEmployeeLoginTaken(LocalLoginIdentifier("owner.one")))
-                assertEquals(false, masterClient.isEmployeeLoginTaken(LocalLoginIdentifier("cashier.two")))
+                assertEquals(true, client1.isEmployeeLoginTaken(LocalLoginIdentifier("owner.one")))
+                assertEquals(false, client1.isEmployeeLoginTaken(LocalLoginIdentifier("cashier.two")))
 
-                val admittedDevices = assertNotNull(masterClient.currentAdmittedDeviceIds())
+                val admittedDevices = assertNotNull(client1.currentAdmittedDeviceIds())
                 val newActorId = DomainId.random()
                 val newDef = LocalAccountProvisioning(
                     actorId = newActorId,
@@ -297,6 +305,12 @@ class IosMasterFullParityTest {
                         revision = Revision(0),
                         grants = listOf(
                             PermissionGrant(Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
+                            PermissionGrant(
+                                Permission(SecurityAction.KITCHEN_TASK, PermissionVerb.PERFORM),
+                                scope,
+                                GrantEffect.ALLOW,
+                                targetIds = setOf(stationId),
+                            ),
                         ),
                         sessionPolicy = LocalSessionPolicy(2),
                         throttlePolicy = ThrottlePolicy(),
@@ -308,26 +322,25 @@ class IosMasterFullParityTest {
 
                 val enrollRequestId = DomainId.random()
                 val preparedEmp = assertIs<LocalCompanyAuthorityResult.Value<*>>(
-                    masterClient.prepareEmployeeEnrollment(enrollRequestId, newDef),
+                    client1.prepareEmployeeEnrollment(enrollRequestId, newDef),
                 ).value as com.ukkera.pos.security.LocalEmployeeEnrollmentAction
                 val approvedConn = assertIs<LocalCompanyAuthorityResult.Value<*>>(
-                    masterClient.approveEmployeeEnrollment(preparedEmp, "head.one", headSecret.toCharArray()),
+                    client1.approveEmployeeEnrollment(preparedEmp, "head.one", headSecret.toCharArray()),
                 ).value as com.ukkera.pos.app.gateway.setup.LocalSetupEmployeeConnection
                 assertTrue(masterServices.ownsEmployeeConnection(approvedConn))
 
-                val cashierPw = "CashierTwo-2026!Zz"
                 assertEquals(
                     LocalEnrollmentResult.Created,
-                    masterClient.enrollApprovedEmployee(enrollRequestId, cashierPw.toCharArray()),
+                    client1.enrollApprovedEmployee(enrollRequestId, cashierPw.toCharArray()),
                 )
-                assertEquals(LocalEnrollmentResult.Created, masterClient.lookupEmployeeEnrollment(enrollRequestId))
+                assertEquals(LocalEnrollmentResult.Created, client1.lookupEmployeeEnrollment(enrollRequestId))
                 assertTrue(
-                    masterClient.acquireEmployeeIntentJournal(
+                    client1.acquireEmployeeIntentJournal(
                         enrollRequestId,
                         NativeEmployeeClientJournalAction.ENROLL_EMPLOYEE,
                     ),
                 )
-                assertEquals(true, masterClient.isEmployeeLoginTaken(LocalLoginIdentifier("cashier.two")))
+                assertEquals(true, client1.isEmployeeLoginTaken(LocalLoginIdentifier("cashier.two")))
 
                 // Duplicate login preparation must be refused cleanly.
                 val dupActorId = DomainId.random()
@@ -347,12 +360,13 @@ class IosMasterFullParityTest {
                     admittedDeviceIds = admittedDevices,
                 )
                 assertIs<LocalCompanyAuthorityResult.Unavailable>(
-                    masterClient.prepareEmployeeEnrollment(DomainId.random(), dupDef),
+                    client1.prepareEmployeeEnrollment(DomainId.random(), dupDef),
                 )
 
-                // Publish cohost client and sign in as the newly enrolled employee!
+                // Publish cohost client, sign in as newly enrolled employee, and exercise KDS STATION read
+                // (verifying bindLocalDisplayDelivery on operational iOS Master!).
                 val pubOwner = Any()
-                masterServices.publishClient(pubOwner, masterClient)
+                masterServices.publishClient(pubOwner, client1)
                 try {
                     val signIn = assertIs<SignInResult.Authenticated<*>>(
                         masterServices.localClient.signIn("cashier.two", cashierPw.toCharArray()),
@@ -361,6 +375,13 @@ class IosMasterFullParityTest {
                     try {
                         assertEquals("Synthetic iOS Staff Co", session.display.companyName)
                         assertEquals("iOS Staff Branch", session.display.branchName)
+                        val kdsRead = session.workflows.read(
+                            LocalWorkflowQuery(LocalWorkflow.KITCHEN, food = LocalFoodUiQuery.StationTasks(stationId)),
+                        )
+                        assertIs<LocalReadResult.Available>(
+                            kdsRead,
+                            "iOS Master KDS STATION read must succeed after bindLocalDisplayDelivery, got $kdsRead",
+                        )
                     } finally {
                         session.close()
                     }
@@ -376,6 +397,12 @@ class IosMasterFullParityTest {
                     grants = listOf(
                         PermissionGrant(Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
                         PermissionGrant(Permission(SecurityAction.SALE_CHECKOUT, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
+                        PermissionGrant(
+                            Permission(SecurityAction.KITCHEN_TASK, PermissionVerb.PERFORM),
+                            scope,
+                            GrantEffect.ALLOW,
+                            targetIds = setOf(stationId),
+                        ),
                     ),
                     sessionPolicy = LocalSessionPolicy(1),
                     throttlePolicy = ThrottlePolicy(),
@@ -383,21 +410,64 @@ class IosMasterFullParityTest {
                 )
                 val policyReqId = DomainId.random()
                 val prepPolicy = assertIs<LocalCompanyAuthorityResult.Value<*>>(
-                    masterClient.prepareEmployeePolicy(policyReqId, nextPolicy),
+                    client1.prepareEmployeePolicy(policyReqId, nextPolicy),
                 ).value as com.ukkera.pos.security.LocalEmployeePolicyActivationAction
                 val approvedPolicy = assertIs<LocalCompanyAuthorityResult.Value<*>>(
-                    masterClient.approveEmployeePolicy(prepPolicy, "head.one", headSecret.toCharArray()),
+                    client1.approveEmployeePolicy(prepPolicy, "head.one", headSecret.toCharArray()),
                 ).value as com.ukkera.pos.security.LocalEmployeePolicyActivationAuthorityReceipt
                 val activated = assertIs<LocalCredentialAdministrationResult.Applied>(
-                    masterClient.activateEmployeePolicy(approvedPolicy, nextPolicy),
+                    client1.activateEmployeePolicy(approvedPolicy, nextPolicy),
                 )
                 assertEquals(policyReqId, activated.eventId)
                 assertIs<LocalProvisioningStatus.Applied>(
-                    masterClient.lookupEmployeePolicy(approvedPolicy, nextPolicy),
+                    client1.lookupEmployeePolicy(approvedPolicy, nextPolicy),
                 )
-            } finally {
-                masterClient.close()
+
+                // Close iOS Master cleanly, reopen fresh instance, reopen retained employee cohost
+                // journals (`REOPEN_EXISTING_CLIENT`), and verify cashier.two signs in & reads KDS!
+                client1.close()
+                masterClient = null
                 assertTrue(masterOpen.master.quiesceAndClose())
+                masterClosed = true
+
+                val masterServices2 = IosLocalSetupNativeServices.forSimulatorFixture(composition, expectedTarget, masterDir)
+                val targetOpen2 = assertIs<SelfOwnedNativeOpenResult.Opened>(masterServices2.openTarget(preparation = false))
+                val masterOpen2 = assertIs<LocalSetupMasterOpenResult.Opened>(masterServices2.openMaster(targetOpen2.context))
+                val client2 = assertNotNull(
+                    masterServices2.connectClient(masterOpen2.master, LocalOriginalClientJournalAction.REOPEN_EXISTING_CLIENT),
+                )
+                try {
+                    val pubOwner2 = Any()
+                    masterServices2.publishClient(pubOwner2, client2)
+                    try {
+                        val signInAfterRestart = assertIs<SignInResult.Authenticated<*>>(
+                            masterServices2.localClient.signIn("cashier.two", cashierPw.toCharArray()),
+                        )
+                        val session2 = signInAfterRestart.session as BranchUiSession
+                        try {
+                            assertEquals("Synthetic iOS Staff Co", session2.display.companyName)
+                            val kdsAfterRestart = session2.workflows.read(
+                                LocalWorkflowQuery(LocalWorkflow.KITCHEN, food = LocalFoodUiQuery.StationTasks(stationId)),
+                            )
+                            assertIs<LocalReadResult.Available>(
+                                kdsAfterRestart,
+                                "iOS Master KDS STATION read after restart must succeed, got $kdsAfterRestart",
+                            )
+                        } finally {
+                            session2.close()
+                        }
+                    } finally {
+                        masterServices2.withdrawClient(pubOwner2)
+                    }
+                } finally {
+                    client2.close()
+                    assertTrue(masterOpen2.master.quiesceAndClose())
+                }
+            } finally {
+                masterClient?.close()
+                if (!masterClosed) {
+                    assertTrue(masterOpen.master.quiesceAndClose())
+                }
             }
         } finally {
             removeTempRoot(masterDir)

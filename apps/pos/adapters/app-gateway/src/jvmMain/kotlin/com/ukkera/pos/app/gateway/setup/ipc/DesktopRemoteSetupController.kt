@@ -281,6 +281,8 @@ public class DesktopRemoteSetupController private constructor(
         send(IpcMessage.Command("prepareEmployeeEnrollment", payload = LocalSetupPolicyTransferV1.encodeAccount(account)))
     override fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray): Unit =
         send(IpcMessage.Command("approveEmployeeEnrollment", id = reviewId.value), headSecret)
+    override fun approveEmployeeEnrollmentWithCustody(reviewId: DomainId): Unit =
+        call("approveEmployeeEnrollmentWithCustody", reviewId)
     override fun enrollApprovedEmployee(reviewId: DomainId, employeePassword: CharArray): Unit =
         send(IpcMessage.Command("enrollApprovedEmployee", id = reviewId.value), employeePassword)
     override fun enrollEmployeeIntentJournal(reviewId: DomainId): Unit = call("enrollEmployeeIntentJournal", reviewId)
@@ -297,6 +299,8 @@ public class DesktopRemoteSetupController private constructor(
         "prepareEmployeePolicy", id = reviewId.value, payload = LocalSetupPolicyTransferV1.encodePolicy(nextPolicy)))
     override fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray): Unit =
         send(IpcMessage.Command("approveEmployeePolicy", id = reviewId.value), headSecret)
+    override fun approveEmployeePolicyWithCustody(reviewId: DomainId): Unit =
+        call("approveEmployeePolicyWithCustody", reviewId)
     override fun activateApprovedEmployeePolicy(reviewId: DomainId): Unit = call("activateApprovedEmployeePolicy", reviewId)
     override fun lookupEmployeePolicy(reviewId: DomainId): Unit = call("lookupEmployeePolicy", reviewId)
     override fun finishEmployeePolicy(reviewId: DomainId): Unit = call("finishEmployeePolicy", reviewId)

@@ -281,7 +281,7 @@ internal class PairingJourney {
 @Composable
 internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupView, journey: PairingJourney,
     language: AppLanguage, change: (AppLanguage) -> Unit, modifier: Modifier, back: (() -> Unit)?,
-    permission: Boolean, requestPermission: (() -> Unit)?, scan: (((String) -> Unit) -> Unit)?,
+    permission: Boolean, requestPermission: (() -> Unit)?,
     openRegister: (() -> Unit)?) {
     val selected = view.freshDevicePairing
     val courier = selected?.lanCourier
@@ -341,7 +341,7 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                     }
                 }
                 LocalSetupFreshDevicePairingScreen(controller, view, language, change, Modifier.weight(1f), back,
-                    permission, requestPermission, scan)
+                    permission, requestPermission)
             }
         }
         return

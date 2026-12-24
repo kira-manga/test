@@ -184,6 +184,9 @@ public class IosSelfOwnedMasterService private constructor(
         override val database: MasterRoomDatabase get() = room.database
         override val operational: Boolean get() = isOperationalForRuntime()
         override val originalScope: BranchScope get() = scope
+        override val originalAuthority: AuthorityIdentity
+            get() = activeComposition?.authority
+                ?: AuthorityIdentity(coordinates.assignmentId, coordinates.deviceId, committedReceipt?.core?.authorityEpoch ?: Revision(0))
         override val compositionProfile: LocalCompositionSdkProfileV1 get() = this@IosSelfOwnedMasterService.compositionProfile
     }
     private val rpcPeerRegistry: LocalMasterRpcPeerRegistry = LocalMasterRpcPeerRegistry(
@@ -204,8 +207,16 @@ public class IosSelfOwnedMasterService private constructor(
     private var retainedSnapshot: LocalBranchInstallationSnapshotV2? = null
     private var pendingAckContext: PendingAckContext? = null
     private var committedReceipt: LocalBranchInstallationReceiptV2? = initialReceipt
+    @Volatile private var localDisplayBound = false
     @Volatile private var denied = false
     @Volatile private var closed = false
+
+    internal fun bindLocalDisplayDeliveryIfOperational() {
+        if (localDisplayBound || !isOperationalForRuntime()) return
+        val composition = activeComposition ?: return
+        composition.bindLocalDisplayDelivery(localPeer, rpcRuntimeOwner)
+        localDisplayBound = true
+    }
 
     internal suspend fun captureRpcPeer(connectionId: DomainId): LocalAuthenticatedPeer? =
         rpcPeerRegistry.capture(connectionId)
@@ -504,6 +515,7 @@ public class IosSelfOwnedMasterService private constructor(
                     "Persisted iOS explicit ACK receipt disagrees with Room receipt"
                 }
                 modeFlow.value = LocalMasterLifecycleMode.OPERATIONAL
+                bindLocalDisplayDeliveryIfOperational()
                 return@withLock LocalMasterInstallationOutcome.Installed(roomReceipt)
             }
             completeExplicitAckLocked()
@@ -543,6 +555,7 @@ public class IosSelfOwnedMasterService private constructor(
         }
         pendingAckContext = null
         modeFlow.value = LocalMasterLifecycleMode.OPERATIONAL
+        bindLocalDisplayDeliveryIfOperational()
         return LocalMasterInstallationOutcome.Installed(receipt)
     }
 
@@ -2097,6 +2110,7 @@ public class IosSelfOwnedMasterService private constructor(
                     initialReceipt = existingReceipt,
                 )
                 runtimeState.service = service
+                service.bindLocalDisplayDeliveryIfOperational()
                 return IosSelfOwnedMasterOpenResult.Opened(service)
             } catch (cancelled: CancellationException) {
                 runCatching { room?.close() }

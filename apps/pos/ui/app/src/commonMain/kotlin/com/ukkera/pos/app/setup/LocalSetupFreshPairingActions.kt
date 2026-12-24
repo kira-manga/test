@@ -374,7 +374,6 @@ internal fun FastClientLanPairingCard(
     controller: LocalSetupController,
     selected: LocalSetupFreshDevicePairingView,
     enabled: Boolean,
-    onScanPairingQr: (((String) -> Unit) -> Unit)?,
 ) {
     val courier = selected.lanCourier
     var rawInviteInput by remember { mutableStateOf("") }

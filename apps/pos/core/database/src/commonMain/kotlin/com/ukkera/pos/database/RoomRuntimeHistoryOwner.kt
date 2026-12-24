@@ -99,7 +99,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
     override val originalScope: BranchScope get() = original.record.allocation.coordinates.scope
     override val compositionProfile: com.ukkera.pos.security.LocalCompositionSdkProfileV1
         get() = custody.compositionProfile
-    internal val originalAuthority: AuthorityIdentity get() = original.record.allocation.coordinates.let {
+    override val originalAuthority: AuthorityIdentity get() = original.record.allocation.coordinates.let {
         AuthorityIdentity(it.assignmentId,it.deviceId,checkNotNull(original.record.definition).definition.authorityEpoch)
     }
     internal val originalRecord: OriginalNativeHistorySnapshot get() = original

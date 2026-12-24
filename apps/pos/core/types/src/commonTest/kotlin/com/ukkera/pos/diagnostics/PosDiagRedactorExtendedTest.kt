@@ -17,6 +17,18 @@ class PosDiagRedactorExtendedTest {
     }
 
     @Test
+    fun redactsJsonQuotedSecretsWithSpacesAndEscapedQuotes() {
+        val raw = """{"password":"my secret pass","passphrase":'multi word phrase',"token":"tok \"escaped\" tail","ok":"visible"}"""
+        val redacted = PosDiagRedactor.redactText(raw)
+        assertFalse(redacted.contains("my"), "password prefix leaked: $redacted")
+        assertFalse(redacted.contains("secret pass"), "password suffix leaked: $redacted")
+        assertFalse(redacted.contains("multi word phrase"), "passphrase leaked: $redacted")
+        assertFalse(redacted.contains("escaped"), "escaped token leaked: $redacted")
+        assertFalse(redacted.contains("tail"), "escaped token tail leaked: $redacted")
+        assertTrue(redacted.contains("\"ok\":\"visible\""), "non-secret field unexpectedly altered: $redacted")
+    }
+
+    @Test
     fun marksExtendedSecretKeysAsSecret() {
         val secretKeys = listOf(
             "api_key",

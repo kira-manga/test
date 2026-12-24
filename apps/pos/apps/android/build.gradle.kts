@@ -73,10 +73,5 @@ dependencies {
     implementation(project(":adapters:local-rpc"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.coroutines.core)
-    implementation(libs.camerax.core)
-    implementation(libs.camerax.camera2)
-    implementation(libs.camerax.lifecycle)
-    implementation(libs.camerax.view)
-    implementation(libs.zxing.core)
     testImplementation(kotlin("test-junit"))
 }

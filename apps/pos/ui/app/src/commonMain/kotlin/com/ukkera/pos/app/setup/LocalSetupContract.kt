@@ -95,6 +95,8 @@ public interface LocalSetupController {
     public fun prepareEmployeeEnrollment(account: LocalAccountProvisioning) { }
     /** Head buffer transfers on all outcomes. Approval is not employee sign-in or device pairing. */
     public fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray) { headSecret.fill('\u0000') }
+    /** 1-click OS-custodied approval for employee enrollment when single-owner setup custody is active. */
+    public fun approveEmployeeEnrollmentWithCustody(reviewId: DomainId) { }
     /** Once submitted, this original becomes lookup-only until a native terminal result is observed. */
     public fun enrollApprovedEmployee(reviewId: DomainId, employeePassword: CharArray) { employeePassword.fill('\u0000') }
     public fun enrollEmployeeIntentJournal(reviewId: DomainId) { }
@@ -112,6 +114,8 @@ public interface LocalSetupController {
     public fun prepareEmployeePolicy(reviewId: DomainId, nextPolicy: ActivatedLocalPolicy) { }
     /** The named-head secret transfers on every outcome. This approves without activation. */
     public fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray) { headSecret.fill('\u0000') }
+    /** 1-click OS-custodied approval for employee policy update when single-owner setup custody is active. */
+    public fun approveEmployeePolicyWithCustody(reviewId: DomainId) { }
     /** Separate explicit confirmation of the unchanged original approved complete policy. */
     public fun activateApprovedEmployeePolicy(reviewId: DomainId) { }
     /** Read/recovery of the selected original only; never prepares, signs or dispatches. */

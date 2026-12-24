@@ -1206,12 +1206,14 @@ public class LocalSetupCoordinator(
         val loginId = runCatching { LocalLoginIdentifier(cleanLogin) }.getOrNull()
         if (localClient != null && loginId != null) {
             val handedOff = MutableStateFlow(false)
+            var localJobRef: kotlinx.coroutines.Job? = null
             val localJob = scope.launch(start = CoroutineStart.LAZY) {
                 try {
                     val takenInDb = runCatching { localClient.isEmployeeLoginTaken(loginId) }.getOrNull() == true
                     val now = elapsedOrNull()
                     withSetupLock(gate) {
-                        if (retiring) return@withSetupLock
+                        if (retiring || clientSelfRegPollJob !== localJobRef) return@withSetupLock
+                        clientSelfRegPollJob = null
                         pruneExpiredSelfRegistrationsLocked(now)
                         val duplicatePending = pendingSelfRegistrations.values.any {
                             it.view.status == LocalSelfRegistrationStatus.PENDING &&
@@ -1256,10 +1258,26 @@ public class LocalSetupCoordinator(
                     if (!handedOff.value) ownedPassword.fill('\u0000')
                 }
             }
+            localJobRef = localJob
             localJob.invokeOnCompletion {
                 if (!handedOff.value) ownedPassword.fill('\u0000')
             }
-            localJob.start()
+            val started = withSetupLock(gate) {
+                if (retiring) {
+                    false
+                } else {
+                    clientSelfRegPollJob?.cancel()
+                    clientSelfRegPollJob = localJob
+                    clientSelfRegError = null
+                    publishLocked()
+                    localJob.start()
+                    true
+                }
+            }
+            if (!started) {
+                ownedPassword.fill('\u0000')
+                localJob.cancel()
+            }
             return
         }
         val now = elapsedOrNull()
@@ -3456,6 +3474,21 @@ public class LocalSetupCoordinator(
         }
     }
 
+    override fun approveEmployeeEnrollmentWithCustody(reviewId: DomainId) {
+        val secret = headCustody.readHeadSecretCopy()
+        if (secret == null) {
+            PosDiag.warn("setup.coordinator", "approve_employee_enrollment_custody_missing", fields = mapOf("reviewId" to reviewId.value))
+            withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+            return
+        }
+        PosDiag.info("setup.coordinator", "approve_employee_enrollment_with_custody", fields = mapOf("reviewId" to reviewId.value))
+        try {
+            approveEmployeeEnrollment(reviewId, secret)
+        } finally {
+            secret.fill('\u0000')
+        }
+    }
+
     override fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray) {
         try {
             start(LocalSetupWork.APPROVING_EMPLOYEE_ENROLLMENT, setOf(LocalSetupPhase.EMPLOYEE_ENROLLMENT)) {
@@ -3656,6 +3689,21 @@ public class LocalSetupCoordinator(
                     is LocalCompanyAuthorityResult.Unavailable -> if (policyOwnerCurrent(target, client)) policyAuthorityFailure(result)
                 }
             }
+        }
+    }
+
+    override fun approveEmployeePolicyWithCustody(reviewId: DomainId) {
+        val secret = headCustody.readHeadSecretCopy()
+        if (secret == null) {
+            PosDiag.warn("setup.coordinator", "approve_employee_policy_custody_missing", fields = mapOf("reviewId" to reviewId.value))
+            withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+            return
+        }
+        PosDiag.info("setup.coordinator", "approve_employee_policy_with_custody", fields = mapOf("reviewId" to reviewId.value))
+        try {
+            approveEmployeePolicy(reviewId, secret)
+        } finally {
+            secret.fill('\u0000')
         }
     }
 

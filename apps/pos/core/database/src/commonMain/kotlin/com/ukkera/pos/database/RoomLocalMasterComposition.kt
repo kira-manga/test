@@ -21,7 +21,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 internal class RoomLocalMasterComposition(
     database: MasterRoomDatabase,
     scope: BranchScope,
-    authority: AuthorityIdentity,
+    internal val authority: AuthorityIdentity,
     handlers: List<MasterCommandHandler>,
     readHandlers: List<MasterReadHandler>,
     security: LocalMasterSecurityDependencies,
@@ -72,4 +72,12 @@ internal class RoomLocalMasterComposition(
         administration = sameSecurity.administration,
     )
     val installationClient: LocalMasterInstallationClient? get() = endpoint.installationClient
+
+    /** Self-owned operational iOS composition binds its original local DISPLAY delivery owner once. */
+    internal fun bindLocalDisplayDelivery(
+        peer: com.ukkera.pos.security.LocalAuthenticatedPeer,
+        displayHistoryOwner: LocalMasterRpcRuntimeOwner,
+    ) {
+        store.bindLocalDisplayDelivery(endpoint, peer, displayHistoryOwner)
+    }
 }

@@ -275,8 +275,11 @@ public class AndroidDevicePairingTarget private constructor(
 
         /**
          * Purges a stale, NEVER-LINKED fresh device pairing target directory and its unlinked
-         * AndroidKeyStore aliases. Strictly refuses (`false`) if the target slot is busy/open or
-         * if any approved-Master or credential-journal file exists in the target directory.
+         * AndroidKeyStore aliases. Acquires a non-blocking exclusive OS lock on `owner.lock`
+         * (`O_NOFOLLOW`) and verifies directory/child regular-file identity via `Os.lstat`,
+         * strictly refusing (`false`) if the target slot is busy/open, if any symlink/subdirectory
+         * is present, if any approved-Master (including readmission-cycle `append-NNN-*` roles) or
+         * credential-journal artifact exists, or if AndroidKeyStore alias cleanup fails.
          */
         public suspend fun purgeUnlinked(
             application: Application,
@@ -286,38 +289,103 @@ public class AndroidDevicePairingTarget private constructor(
             val lease = AndroidProvisionerProcessLease.acquire(profile) ?: return@withContext false
             try {
                 val targetDir = File(application.noBackupFilesDir, SelfOwnedCompositionNames.devicePairingTargetDirectory(slot))
-                if (targetDir.exists()) {
-                    val entries = targetDir.listFiles() ?: return@withContext false
-                    // Refuse if any approved-Master or credential-journal artifact exists (device is linked).
-                    for (entry in entries) {
-                        val name = entry.name
-                        val baseName = name.removeSuffix(".pending")
-                        if (entry.isDirectory ||
-                            baseName in DevicePairingTargetFiles.APPROVED_MASTER_ROLES ||
-                            baseName in DevicePairingTargetFiles.CREDENTIAL_ROLES
+                val dirStat = try {
+                    Os.lstat(targetDir.path)
+                } catch (failure: ErrnoException) {
+                    if (failure.errno == OsConstants.ENOENT) null else return@withContext false
+                }
+                if (dirStat != null) {
+                    if (!OsConstants.S_ISDIR(dirStat.st_mode)) {
+                        return@withContext false
+                    }
+                    val lockFile = File(targetDir, DevicePairingTargetFiles.LOCK)
+                    val lockFd = try {
+                        Os.open(
+                            lockFile.path,
+                            OsConstants.O_RDWR or OsConstants.O_CREAT or OsConstants.O_NOFOLLOW,
+                            384,
+                        )
+                    } catch (_: Throwable) {
+                        return@withContext false
+                    }
+                    var lockStream: FileOutputStream? = null
+                    var lock: FileLock? = null
+                    var deletedContent = false
+                    try {
+                        val lockFdStat = Os.fstat(lockFd)
+                        val lockPathStat = Os.lstat(lockFile.path)
+                        if (!OsConstants.S_ISREG(lockFdStat.st_mode) ||
+                            lockFdStat.st_dev != lockPathStat.st_dev ||
+                            lockFdStat.st_ino != lockPathStat.st_ino ||
+                            lockFdStat.st_dev != dirStat.st_dev
                         ) {
                             return@withContext false
                         }
+                        lockStream = FileOutputStream(lockFd)
+                        lock = try {
+                            lockStream.channel.tryLock()
+                        } catch (_: java.nio.channels.OverlappingFileLockException) {
+                            null
+                        } ?: return@withContext false
+                        val dirRecheck = Os.lstat(targetDir.path)
+                        if (!OsConstants.S_ISDIR(dirRecheck.st_mode) ||
+                            dirRecheck.st_dev != dirStat.st_dev ||
+                            dirRecheck.st_ino != dirStat.st_ino
+                        ) {
+                            return@withContext false
+                        }
+                        val names = targetDir.list() ?: return@withContext false
+                        for (name in names) {
+                            val child = File(targetDir, name)
+                            val childStat = Os.lstat(child.path)
+                            if (!OsConstants.S_ISREG(childStat.st_mode)) {
+                                return@withContext false
+                            }
+                            val baseName = name.removeSuffix(".pending")
+                            val linkedArtifact = DevicePairingTargetFiles.APPROVED_MASTER_ROLES.any { role ->
+                                baseName == role || baseName.endsWith("-$role")
+                            } || DevicePairingTargetFiles.CREDENTIAL_ROLES.any { role ->
+                                baseName == role || baseName.endsWith("-$role")
+                            }
+                            if (linkedArtifact) {
+                                return@withContext false
+                            }
+                        }
+                        // Delete unlinked KeyStore aliases before removing files; any failure fails closed.
+                        deleteUnlinkedKeyStoreAliases(slot)
+                        for (name in names) {
+                            if (name == DevicePairingTargetFiles.LOCK) continue
+                            Os.remove(File(targetDir, name).path)
+                        }
+                        deletedContent = true
+                    } finally {
+                        runCatching { lock?.release() }
+                        if (lockStream != null) {
+                            runCatching { lockStream.close() }
+                        } else {
+                            runCatching { Os.close(lockFd) }
+                        }
                     }
-                    for (entry in entries) {
-                        if (!entry.delete()) return@withContext false
-                    }
+                    if (!deletedContent) return@withContext false
+                    Os.remove(lockFile.path)
                     if (!targetDir.delete()) return@withContext false
-                }
-                // Remove only unlinked device-pairing aliases belonging to this slot.
-                val aliasPrefix = SelfOwnedCompositionNames.devicePairingAliasPrefix(slot)
-                runCatching {
-                    val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null, null) }
-                    val matching = ks.aliases().toList().filter { it.startsWith(aliasPrefix) }
-                    for (alias in matching) {
-                        ks.deleteEntry(alias)
-                    }
+                } else {
+                    deleteUnlinkedKeyStoreAliases(slot)
                 }
                 true
             } catch (_: Throwable) {
                 false
             } finally {
                 lease.releaseUnusedBeforeNativeOpen()
+            }
+        }
+
+        private fun deleteUnlinkedKeyStoreAliases(slot: LocalTrainingCompositionSlot?) {
+            val aliasPrefix = SelfOwnedCompositionNames.devicePairingAliasPrefix(slot)
+            val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null, null) }
+            val matching = ks.aliases().toList().filter { it.startsWith(aliasPrefix) }
+            for (alias in matching) {
+                ks.deleteEntry(alias)
             }
         }
         private suspend fun acquire(application: Application, scope: BranchScope?, capabilities: Set<String>,

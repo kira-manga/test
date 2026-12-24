@@ -372,6 +372,8 @@ public class DesktopSetupIpcServer(
         val s = controller
         when (method) {
             "approveDeviceAdmissionWithCustody" -> s.approveDeviceAdmissionWithCustody(id)
+            "approveEmployeeEnrollmentWithCustody" -> s.approveEmployeeEnrollmentWithCustody(id)
+            "approveEmployeePolicyWithCustody" -> s.approveEmployeePolicyWithCustody(id)
             "rejectPendingEmployeeRegistration" -> s.rejectPendingEmployeeRegistration(id)
             "inspectEmployeeEnrollment" -> s.inspectEmployeeEnrollment(id)
             "enrollEmployeeIntentJournal" -> s.enrollEmployeeIntentJournal(id)
@@ -509,7 +511,8 @@ public class DesktopSetupIpcServer(
         val ID_ARGUMENT: Set<String> = setOf("inspectEmployeeEnrollment", "enrollEmployeeIntentJournal", "reopenEmployeeIntentJournal",
             "recoverEmployeeIntentJournalWrites", "finishEmployeeEnrollment", "inspectEmployeePolicy", "activateApprovedEmployeePolicy",
             "lookupEmployeePolicy", "finishEmployeePolicy", "inspectDeviceAdmission", "admitApprovedDevice", "lookupDeviceAdmission",
-            "approveDeviceAdmissionWithCustody", "rejectPendingEmployeeRegistration",
+            "approveDeviceAdmissionWithCustody", "approveEmployeeEnrollmentWithCustody",
+            "approveEmployeePolicyWithCustody", "rejectPendingEmployeeRegistration",
             "inspectFreshDevicePairing", "importFreshDeviceIdentity", "prepareFreshDeviceChallenge", "importFreshDevicePossession",
             "proveFreshDeviceTarget", "reviewUnsignedDevicePairingRetirement", "retireUnsignedDevicePairing",
             "recoverFreshDevicePairing", "handoffFreshDeviceAdmission", "receiveFreshDeviceIdentityFromLan",

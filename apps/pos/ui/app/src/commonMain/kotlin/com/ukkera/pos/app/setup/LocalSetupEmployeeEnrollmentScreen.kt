@@ -164,7 +164,13 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                         }
                     }
                     if (selected != null) when (selected.stage) {
-                        LocalSetupEmployeeEnrollmentStage.REVIEW -> EmployeeHeadApproval(selected, enabled, controller::approveEmployeeEnrollment)
+                        LocalSetupEmployeeEnrollmentStage.REVIEW -> EmployeeHeadApproval(
+                            review = selected,
+                            enabled = enabled,
+                            useOneClickCustody = view.quickOwnerCustodyAvailable,
+                            approve = controller::approveEmployeeEnrollment,
+                            approveWithCustody = controller::approveEmployeeEnrollmentWithCustody,
+                        )
                         LocalSetupEmployeeEnrollmentStage.APPROVED -> EmployeePasswordSubmission(selected, enabled && saving == null) { id, password ->
                             saving = selected.originalRequestId
                             controller.enrollApprovedEmployee(id, password)
@@ -218,19 +224,35 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
 }
 
 @Composable
-private fun EmployeeHeadApproval(review: LocalSetupEmployeeEnrollmentView, enabled: Boolean,
-    approve: (DomainId, CharArray) -> Unit) {
+private fun EmployeeHeadApproval(
+    review: LocalSetupEmployeeEnrollmentView,
+    enabled: Boolean,
+    useOneClickCustody: Boolean,
+    approve: (DomainId, CharArray) -> Unit,
+    approveWithCustody: (DomainId) -> Unit,
+) {
     var secret by remember(review.reviewId) { mutableStateOf("") }
     var consent by remember(review.reviewId) { mutableStateOf(false) }
     DisposableEffect(review.reviewId, enabled) { onDispose { secret = ""; consent = false } }
-    SetupSecret(secret, { secret = it; consent = false }, posText(Res.string.pos_admin_company_head_password_en, Res.string.pos_admin_company_head_password_ar),
-        enabled, error = passwordError(secret))
+    if (!useOneClickCustody) {
+        SetupSecret(secret, { secret = it; consent = false }, posText(Res.string.pos_admin_company_head_password_en, Res.string.pos_admin_company_head_password_ar),
+            enabled, error = passwordError(secret))
+    }
     Consent(posText(Res.string.pos_setup_i_reviewed_the_permissions_and_limit_en, Res.string.pos_setup_i_reviewed_the_permissions_and_limit_ar), consent, enabled) { consent = it }
-    Button(onClick = {
-        val owned = secret.toCharArray()
-        secret = ""; consent = false
-        try { approve(review.reviewId, owned) } finally { owned.fill('\u0000') }
-    }, enabled = enabled && consent && secret.length in 12..256, modifier = Modifier.fillMaxWidth().touchTarget()) {
+    Button(
+        onClick = {
+            if (useOneClickCustody) {
+                secret = ""; consent = false
+                approveWithCustody(review.reviewId)
+            } else {
+                val owned = secret.toCharArray()
+                secret = ""; consent = false
+                try { approve(review.reviewId, owned) } finally { owned.fill('\u0000') }
+            }
+        },
+        enabled = enabled && consent && (useOneClickCustody || secret.length in 12..256),
+        modifier = Modifier.fillMaxWidth().touchTarget(),
+    ) {
         Text(posText(Res.string.pos_setup_approve_employee_en, Res.string.pos_setup_approve_employee_ar))
     }
 }

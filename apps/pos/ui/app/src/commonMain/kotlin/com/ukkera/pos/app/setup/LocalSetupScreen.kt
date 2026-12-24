@@ -75,7 +75,6 @@ public fun LocalSetupScreen(
     onRequestLanPermission: (() -> Unit)? = null,
     employeePolicyTarget: LocalSetupEmployeePolicyTarget? = null,
     onEmployeePolicyTargetCleared: (() -> Unit)? = null,
-    onScanPairingQr: (((String) -> Unit) -> Unit)? = null,
     clientOnlyMode: Boolean = false,
     masterOnlyMode: Boolean = false,
     onOpenRegister: (() -> Unit)? = null,
@@ -138,7 +137,7 @@ public fun LocalSetupScreen(
             }
             pairing.inAdmission || view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING -> {
                 GuidedPairing(controller, view, pairing, language, onLanguageChange, modifier, onBack,
-                    lanPermissionGranted, onRequestLanPermission, onScanPairingQr, onOpenRegister)
+                    lanPermissionGranted, onRequestLanPermission, onOpenRegister)
                 return
             }
             view.phase == LocalSetupPhase.DEVICE_ADMISSION -> {

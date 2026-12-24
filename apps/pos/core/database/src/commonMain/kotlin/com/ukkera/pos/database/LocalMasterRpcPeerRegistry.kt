@@ -240,6 +240,7 @@ internal interface LocalMasterRpcRuntimeOwner {
     val database: MasterRoomDatabase
     val operational: Boolean
     val originalScope: com.ukkera.pos.security.BranchScope
+    val originalAuthority: com.ukkera.pos.recovery.AuthorityIdentity
     val compositionProfile: com.ukkera.pos.security.LocalCompositionSdkProfileV1
 }
 

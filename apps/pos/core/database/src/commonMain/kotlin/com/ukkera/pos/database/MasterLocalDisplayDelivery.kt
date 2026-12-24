@@ -75,7 +75,7 @@ public fun CommandReadView.masterLocalDisplayDelivery(): MasterLocalDisplayDeliv
 internal class RoomLocalDisplayDeliveryOwner(
     internal val store: AtomicMasterStore,
     internal val database: MasterRoomDatabase,
-    internal val history: RoomRuntimeHistoryOwner,
+    internal val history: LocalMasterRpcRuntimeOwner,
     internal val endpoint: LocalMasterEndpoint,
     internal val peer: LocalAuthenticatedPeer,
     internal val reader: MasterLocalDisplayReadHandler,

@@ -529,7 +529,6 @@ public class IosPosSceneHost private constructor(
                     activeTrainingOwner = null
                     activeTrainingSlot = null
                     trainingSwitching = false
-                    runCatching { qrScanner.close() }
                     runCatching { trainingAppHost.close() }
                     runCatching { appHost.close() }
                     hostingStateFlow.value = IosForegroundHostingState.INACTIVE
