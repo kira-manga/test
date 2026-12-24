@@ -41,6 +41,7 @@ import com.ukkera.pos.security.Permission
 import com.ukkera.pos.security.PermissionGrant
 import com.ukkera.pos.security.PermissionVerb
 import com.ukkera.pos.security.SecurityAction
+import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
 import com.ukkera.pos.security.SelfOwnedIosActiveAppIdentityV2
 import com.ukkera.pos.security.SelfOwnedIosCompositionNamespaceV1
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
@@ -55,6 +56,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -263,10 +265,13 @@ class IosMasterFullParityTest {
                 ).value as com.ukkera.pos.security.LocalDevicePairingAction
                 assertEquals(LocalDevicePairingPhase.TARGET_PROVED, proved.phase)
 
-                // A wrong head password MUST fail closed WITHOUT bricking the ceremony so retry succeeds cleanly.
-                assertIs<LocalCompanyAuthorityResult.Unavailable>(
+                // A wrong head password MUST fail closed (AUTHENTICATION_REFUSED) with durable 1s
+                // brute-force throttling WITHOUT bricking the ceremony so retry after cooldown succeeds.
+                val badHead = assertIs<LocalCompanyAuthorityResult.Unavailable>(
                     masterClient.approveDevicePairing(proved, "head.one", "WrongHeadPassword-999!".toCharArray()),
                 )
+                assertEquals(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED, badHead.nativeReason)
+                delay(1_250L)
 
                 val approval = assertIs<LocalCompanyAuthorityResult.Value<*>>(
                     masterClient.approveDevicePairing(proved, "head.one", headSecret.toCharArray()),
