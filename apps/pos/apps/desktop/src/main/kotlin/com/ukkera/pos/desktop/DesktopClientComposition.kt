@@ -83,6 +83,7 @@ internal class DesktopClientComposition private constructor(private val platform
                 openExisting = { slot -> DesktopClientTargetHandle.openExistingWindows(expected, slot) },
                 journalStorage = { DesktopClientJournalStorages.windows(expected) },
                 identityStore = { WindowsDpapiSecureIdentityStore.open() },
+                purgeUnlinked = { slot -> DesktopClientTargetHandle.purgeUnlinkedWindows(expected, slot) },
             ), root)
         }
 
@@ -93,6 +94,7 @@ internal class DesktopClientComposition private constructor(private val platform
                 openExisting = { slot -> DesktopClientTargetHandle.openExistingMac(slot) },
                 journalStorage = { DesktopClientJournalStorages.mac(identity) },
                 identityStore = { MacLoginKeychainSecureIdentityStore.open() },
+                purgeUnlinked = { slot -> DesktopClientTargetHandle.purgeUnlinkedMac(slot) },
             ), MacDesktopFiles.applicationSupport())
         }
 
@@ -103,6 +105,7 @@ internal class DesktopClientComposition private constructor(private val platform
                 openExisting = { slot -> DesktopClientTargetHandle.openExistingLinux(slot) },
                 journalStorage = { DesktopClientJournalStorages.linux(identity) },
                 identityStore = { LinuxSecureIdentityStore.openClient() },
+                purgeUnlinked = { slot -> DesktopClientTargetHandle.purgeUnlinkedLinux(slot) },
             ), LinuxDesktopFiles.clientDataDirectory())
         }
     }

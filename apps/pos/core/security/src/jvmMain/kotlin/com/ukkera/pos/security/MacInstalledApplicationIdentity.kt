@@ -20,9 +20,93 @@ import java.security.MessageDigest
  * Service supervision and custody use a separate native owner and are not inferred from UI facts.
  */
 public object MacInstalledApplicationIdentity {
+    private val verifiedUiContinuities =
+        java.util.concurrent.ConcurrentHashMap<Pair<Int, SelfOwnedMacUiIdentityV2>, MacVerifiedUiContinuity>()
+
     public fun captureUi(expected: SelfOwnedMacUiIdentityV2):
         SelfOwnedInstalledIdentityResultV2<SelfOwnedMacUiIdentityV2> =
         capture(expected.signingIdentifier, expected.teamIdentifier, expected)
+
+    /**
+     * Kernel-enforced continuity check for the signed macOS UI process. The first call for a given
+     * `(pid, expected)` performs full bundle + Apple-anchor verification ([captureUi]) and binds
+     * a live XNU `csops` (`CS_OPS_STATUS`/`CS_VALID`, `CS_OPS_CDHASH`, launcher `Files.isSameFile`)
+     * continuity token; subsequent hot-path calls re-verify kernel `csops` directly without
+     * re-hashing the ~200 MB `.app` bundle or invoking `trustd` XPC on every key/journal operation.
+     */
+    public fun verifyUiContinuity(expected: SelfOwnedMacUiIdentityV2):
+        SelfOwnedInstalledIdentityResultV2<SelfOwnedMacUiIdentityV2> {
+        if (!Platform.isMac() || Native.POINTER_SIZE != 8) {
+            return refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_PLATFORM_MISMATCH)
+        }
+        val actualPid = ProcessHandle.current().pid().toInt()
+        val cacheKey = actualPid to expected
+        verifiedUiContinuities[cacheKey]?.let { token ->
+            return verifyUiContinuityToken(token)
+        }
+        val verified = when (val full = captureUi(expected)) {
+            is SelfOwnedInstalledIdentityResultV2.Refused -> return SelfOwnedInstalledIdentityResultV2.Refused(full.code)
+            is SelfOwnedInstalledIdentityResultV2.Data -> full.value
+        }
+        return try {
+            val (statusRc, statusFlags) = readDynamicCsStatus(actualPid)
+            val (cdHashRc, cdHash) = readDynamicCdHash(actualPid)
+            try {
+                if (!isDynamicCodeSigningValid(statusRc, statusFlags) || !isValidCdHash(cdHashRc, cdHash)) {
+                    return refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_SIGNER_TRUST)
+                }
+                val launcher = References().use { requirePackagedLauncher(it) }
+                verifiedUiContinuities[cacheKey] = MacVerifiedUiContinuity(verified, actualPid, cdHash, launcher)
+                SelfOwnedInstalledIdentityResultV2.Data(verified)
+            } finally {
+                cdHash.fill(0)
+            }
+        } catch (_: UnsupportedLauncher) {
+            refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_PROCESS_IDENTITY_UNSUPPORTED)
+        } catch (_: Exception) {
+            refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_NATIVE_OBSERVATION_UNAVAILABLE)
+        } catch (_: LinkageError) {
+            refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_NATIVE_OBSERVATION_UNAVAILABLE)
+        }
+    }
+
+    private fun verifyUiContinuityToken(expected: MacVerifiedUiContinuity):
+        SelfOwnedInstalledIdentityResultV2<SelfOwnedMacUiIdentityV2> {
+        return try {
+            val actualPid = ProcessHandle.current().pid().toInt()
+            val (statusRc, statusFlags) = readDynamicCsStatus(actualPid)
+            val (cdHashRc, actualCdHash) = readDynamicCdHash(actualPid)
+            val expectedCdHash = expected.copyCdHash()
+            try {
+                val actualLauncher = References().use { requirePackagedLauncher(it) }
+                val sameLauncher = Files.isSameFile(actualLauncher, expected.launcherPath)
+                if (!matchesVerifiedContinuity(
+                        expectedPid = expected.pid,
+                        actualPid = actualPid,
+                        csopsStatusRc = statusRc,
+                        csStatusFlags = statusFlags,
+                        csopsCdHashRc = cdHashRc,
+                        expectedCdHash = expectedCdHash,
+                        actualCdHash = actualCdHash,
+                        sameLauncherFile = sameLauncher,
+                    )
+                ) {
+                    verifiedUiContinuities.remove(expected.pid to expected.identity, expected)
+                    return refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_SIGNER_TRUST)
+                }
+                SelfOwnedInstalledIdentityResultV2.Data(expected.identity)
+            } finally {
+                actualCdHash.fill(0)
+                expectedCdHash.fill(0)
+            }
+        } catch (_: UnsupportedLauncher) {
+            refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_PROCESS_IDENTITY_UNSUPPORTED)
+        } catch (_: Exception) {
+            refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_NATIVE_OBSERVATION_UNAVAILABLE)
+        } catch (_: LinkageError) {
+            refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_NATIVE_OBSERVATION_UNAVAILABLE)
+        }
+    }
 
     /**
      * The same packaged-launcher, Apple-anchor, Team-ID and designated-requirement checks for the
@@ -376,6 +460,17 @@ internal class MacVerifiedServiceContinuity internal constructor(
     private val cdHash: ByteArray = cdHash.copyOf()
     internal fun copyCdHash(): ByteArray = cdHash.copyOf()
     override fun toString(): String = "MacVerifiedServiceContinuity([REDACTED])"
+}
+
+internal class MacVerifiedUiContinuity internal constructor(
+    val identity: SelfOwnedMacUiIdentityV2,
+    internal val pid: Int,
+    cdHash: ByteArray,
+    internal val launcherPath: Path,
+) {
+    private val cdHash: ByteArray = cdHash.copyOf()
+    internal fun copyCdHash(): ByteArray = cdHash.copyOf()
+    override fun toString(): String = "MacVerifiedUiContinuity([REDACTED])"
 }
 
 internal interface MacProcessPath : Library {

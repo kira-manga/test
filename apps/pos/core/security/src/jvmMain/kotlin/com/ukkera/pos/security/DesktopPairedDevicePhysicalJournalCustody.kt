@@ -80,7 +80,7 @@ internal class MacPairedDevicePhysicalJournalNative(private val installed: SelfO
     private fun store(): MacClientJournalKeyStore = held ?: MacClientJournalKeyStore.open().also { held = it }
     override fun requireCurrent() {
         boot.elapsedMillis()
-        check(MacInstalledApplicationIdentity.captureUi(installed) is SelfOwnedInstalledIdentityResultV2.Data)
+        check(MacInstalledApplicationIdentity.verifyUiContinuity(installed) is SelfOwnedInstalledIdentityResultV2.Data)
     }
     override fun directoryFiles(): DesktopFiles { requireCurrent(); return MacMasterFiles(parent.toString()) }
     override fun createKey(name: String) = store().createKey(name)

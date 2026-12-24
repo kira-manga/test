@@ -187,6 +187,7 @@ public enum class LocalSelfRegistrationStatus {
     APPROVED,
     REJECTED,
     EXPIRED,
+    USERNAME_TAKEN,
 }
 
 /** Public branch info auto-fetched by a paired Client for zero-config employee registration. */

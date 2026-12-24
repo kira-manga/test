@@ -289,6 +289,11 @@ public class LocalFreshDevicePairingIntents(
             listOf(sha256(bytes).value), true) } finally { bytes.fill(0) }
         responseCycles(intentId).last()
     }
+
+    /** Clears stale pre-approval target intents so an unlinked device can start fresh LAN discovery. */
+    public fun clearUnlinkedTarget(): Boolean = withSetupLock(monitor) {
+        targetStorage.clearAllUnlinked()
+    }
     private fun readResponseCycles(base: TargetRecord, files: List<Pair<DomainId, String>>): List<ResponseCycle> {
         val entries = files.filter { it.second !in BASE_TARGET_KINDS }.groupBy { checkNotNull(CYCLE_KIND.matchEntire(it.second)).groupValues[2].toInt() }
         require(entries.keys.sorted() == (1..entries.size).toList())

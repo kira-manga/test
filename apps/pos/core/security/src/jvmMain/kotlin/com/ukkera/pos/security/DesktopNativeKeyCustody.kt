@@ -205,15 +205,12 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
 /** macOS: P-256 in the data-protection Keychain (non-extractable), symmetric secrets in Keychain items. */
 internal class MacDesktopKeyCustody(store: JvmSecureIdentityStore, private val protection: SelfOwnedKeyProtectionV1) :
     DesktopSecretStoreCustody(store) {
-    override fun p256Point(alias: String): ByteArray? {
-        val tag = MacDesktopAliasTag(alias)
-        if (!MacSelfOwnedSigningKey.desktopExists(tag)) return null
-        return MacSelfOwnedSigningKey.openDesktop(tag, protection).use { it.copyPublicPoint() }
-    }
+    override fun p256Point(alias: String): ByteArray? =
+        MacSelfOwnedSigningKey.readDesktopPublicPointIfExists(MacDesktopAliasTag(alias), protection)
     override fun createP256(alias: String): ByteArray =
         MacSelfOwnedSigningKey.createAfterForcedIntent(MacDesktopAliasTag(alias), protection).use { it.copyPublicPoint() }
     override fun signP256(alias: String, message: ByteArray): ByteArray =
-        MacSelfOwnedSigningKey.openDesktop(MacDesktopAliasTag(alias), protection).use { it.signDesktop(message) }
+        MacSelfOwnedSigningKey.signDesktopOnce(MacDesktopAliasTag(alias), protection, message)
     override fun toString(): String = "MacDesktopKeyCustody([REDACTED])"
 }
 

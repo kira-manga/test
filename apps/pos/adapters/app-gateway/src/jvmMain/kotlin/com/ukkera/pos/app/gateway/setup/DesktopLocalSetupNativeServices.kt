@@ -68,6 +68,7 @@ public class DesktopClientSetupPlatform(
     internal val openExisting: (LocalTrainingCompositionSlot?) -> DesktopClientTargetHandle,
     internal val journalStorage: () -> DesktopClientJournalStorage,
     internal val identityStore: () -> JvmSecureIdentityStore,
+    internal val purgeUnlinked: (LocalTrainingCompositionSlot?) -> Boolean = { false },
 )
 
 /**
@@ -112,6 +113,11 @@ public class DesktopLocalSetupNativeServices(
     override suspend fun openOriginalFreshDeviceTarget(): LocalSetupFreshDeviceTargetOpenResult =
         acquire { platform.openExisting(trainingSlot) }
 
+    override suspend fun purgeUnlinkedFreshDeviceTarget(): Boolean {
+        if (freshTargetTransfer != null) return false
+        return withContext(Dispatchers.IO) { platform.purgeUnlinked(trainingSlot) }
+    }
+
     private suspend fun acquire(factory: () -> DesktopClientTargetHandle): LocalSetupFreshDeviceTargetOpenResult {
         check(freshTargetTransfer == null)
         val holder = FreshDeviceTarget()
@@ -122,7 +128,7 @@ public class DesktopLocalSetupNativeServices(
         } catch (failure: Throwable) {
             val reason = DesktopClientTargetHandle.refusalReason(failure) ?: throw failure // Unknown outcome stays retained.
             freshTargetTransfer = null // The native factory refused before creating an owner.
-            LocalSetupFreshDeviceTargetOpenResult.Unresolved(reason, null)
+            LocalSetupFreshDeviceTargetOpenResult.Unresolved(reason, null, cleanPreOpenRefusal = true)
         }
     }
 

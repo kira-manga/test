@@ -154,7 +154,7 @@ internal sealed class DistributedDesktopPhysicalKeys {
             "Application Support", MacDesktopFiles.BUNDLE_ID).toAbsolutePath().normalize()
         override val storageProfile = LocalPhysicalSpoolStorageProfileV1.JVM_POSIX_FULL_WRITE_FORCE_V1
         override fun requireCurrent() {
-            check(MacInstalledApplicationIdentity.captureUi(expected) is SelfOwnedInstalledIdentityResultV2.Data)
+            check(MacInstalledApplicationIdentity.verifyUiContinuity(expected) is SelfOwnedInstalledIdentityResultV2.Data)
         }
         override fun createKey(name: String) = store().createKey(name)
         override fun keyNames(prefix: String): List<String> = store().keyNames(prefix)
@@ -264,7 +264,7 @@ internal class DistributedDesktopPhysicalNamespace(
         val role = catalogue.resolve(binding.role.name.lowercase())
         hold(catalogue, create = enroll); hold(role, create = enroll)
         val leaves = listOf("anchor", "catalogue") + (0 until LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES).map(::slot)
-        for (leaf in leaves) hold(role.resolve(leaf), create = enroll)
+        holdLeaves(role, leaves, create = enroll)
         requireEntries(installation, setOf(binding.catalogueId.value))
         requireEntries(catalogue, setOf(binding.role.name.lowercase()))
         requireEntries(role, leaves.toSet())
@@ -322,6 +322,24 @@ internal class DistributedDesktopPhysicalNamespace(
         directories[path] = actual // Own before native create/open or any subsequent check.
         actual.open(create)
         if (create) { actual.force(); directories[path.parent]?.force() }
+    }
+
+    private fun holdLeaves(role: Path, leaves: List<String>, create: Boolean) {
+        check(!closing)
+        keys.requireCurrent()
+        val heldRole = checkNotNull(directories[role])
+        for (name in leaves) {
+            check(!closing && !Thread.currentThread().isInterrupted)
+            heldRole.requireCurrent()
+            val path = role.resolve(name)
+            check(path !in directories)
+            val actual = keys.directory(path)
+            directories[path] = actual
+            actual.open(create)
+            if (create) actual.force()
+        }
+        if (create) heldRole.force()
+        keys.requireCurrent()
     }
 
     private fun requireEntries(path: Path, expected: Set<String>) {

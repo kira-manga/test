@@ -199,6 +199,21 @@ public class IosSelfOwnedStorageKey private constructor(
         }
     }
 
+    /** Synchronous CryptoKit HMAC-SHA256 using this Keychain-resident key; caller owns and clears result. */
+    internal fun hmacSha256Sync(message: ByteArray): ByteArray {
+        check(!closed) { "iOS storage key is closed" }
+        val rawKey = loadKeyBytes(service, account, appIdGroup)
+        return try {
+            CryptographyProvider.CryptoKit.get(HMAC)
+                .keyDecoder(SHA256)
+                .decodeFromByteArrayBlocking(HMAC.Key.Format.RAW, rawKey)
+                .signatureGenerator()
+                .generateSignatureBlocking(message)
+        } finally {
+            rawKey.fill(0)
+        }
+    }
+
     /** Exposes a bounded [DeviceProtectedPepper] adapter over this Keychain-resident secret. */
     public fun asDeviceProtectedPepper(
         expectedReference: ProtectedPepperReference = ProtectedPepperReference(keyId),

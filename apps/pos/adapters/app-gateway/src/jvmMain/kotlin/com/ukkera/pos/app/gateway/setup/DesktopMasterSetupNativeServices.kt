@@ -465,6 +465,8 @@ public class DesktopMasterSetupNativeServices(
             value.retainedEmployeeEnrollments()
         override suspend fun currentAdmittedDeviceIds(): Set<DomainId>? =
             value.currentAdmittedDeviceIds()
+        override suspend fun isEmployeeLoginTaken(login: LocalLoginIdentifier): Boolean? =
+            value.isEmployeeLoginTaken(login)
         override suspend fun prepareEmployeePolicy(requestId: DomainId, nextPolicy: ActivatedLocalPolicy):
             LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAction> = value.prepareEmployeePolicy(requestId, nextPolicy)
         override suspend fun approveEmployeePolicy(action: LocalEmployeePolicyActivationAction, headLogin: String,

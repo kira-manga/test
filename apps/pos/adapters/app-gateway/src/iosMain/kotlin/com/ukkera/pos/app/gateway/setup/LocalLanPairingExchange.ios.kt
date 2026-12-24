@@ -327,7 +327,7 @@ internal actual suspend fun executeLanPairingClientRequest(
                 when (status) {
                     "OK" -> LanPairingClientResult.Ok(body)
                     "PENDING" -> LanPairingClientResult.Pending
-                    "EXPIRED" -> LanPairingClientResult.Failed("Pairing session expired on Master. Generate a new QR code.")
+                    "EXPIRED" -> LanPairingClientResult.Failed("Pairing session expired on Master. Start a new pairing session on the Master.")
                     "UNAUTHORIZED" -> LanPairingClientResult.Failed("Pairing token rejected by Master")
                     else -> LanPairingClientResult.Failed("Master returned $status")
                 }
@@ -367,15 +367,58 @@ internal actual suspend fun probeLanPairingEndpointInfo(
                 }
                 val first = resPtr.value!!
                 var fd = -1
+                val probeFdLock = LocalSetupMonitor()
+                var activeFd = -1
+                val cancelWatcher = launch(start = CoroutineStart.UNDISPATCHED) {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        withSetupLock(probeFdLock) {
+                            if (activeFd >= 0) shutdown(activeFd, SHUT_RDWR)
+                        }
+                    }
+                }
                 try {
                     val ai = first.pointed
-                    fd = socket(ai.ai_family, ai.ai_socktype, ai.ai_protocol)
-                    if (fd < 0) return@memScoped LanPairingClientResult.Failed("Socket error")
-                    val deadline = TimeSource.Monotonic.markNow() + LAN_PAIRING_CONNECTION_DEADLINE
-                    applySocketTimeoutsMillis(fd, 4_000L)
-                    if (connect(fd, ai.ai_addr, ai.ai_addrlen) != 0) {
+                    val candidate = socket(ai.ai_family, ai.ai_socktype, ai.ai_protocol)
+                    if (candidate < 0) return@memScoped LanPairingClientResult.Failed("Socket error")
+                    // Assign `fd` immediately so any CancellationException during connect/poll closes it in `finally`.
+                    fd = candidate
+                    withSetupLock(probeFdLock) { activeFd = candidate }
+                    val one = alloc<IntVar>().apply { value = 1 }
+                    setsockopt(candidate, SOL_SOCKET, SO_NOSIGPIPE, one.ptr, sizeOf<IntVar>().convert())
+                    val origFlags = fcntl(candidate, F_GETFL, 0)
+                    if (origFlags >= 0) fcntl(candidate, F_SETFL, origFlags or O_NONBLOCK)
+                    val connectDeadline = TimeSource.Monotonic.markNow() + 4.seconds
+                    val rc = connect(candidate, ai.ai_addr, ai.ai_addrlen)
+                    val connected = if (rc == 0) true else if (errno == EINPROGRESS) {
+                        val pfd = alloc<pollfd>().apply { this.fd = candidate; this.events = POLLOUT.toShort(); this.revents = 0 }
+                        var pollRc: Int
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val remainingMs = (-connectDeadline.elapsedNow()).inWholeMilliseconds
+                            if (remainingMs <= 0L) {
+                                pollRc = 0
+                                break
+                            }
+                            pollRc = poll(pfd.ptr, 1u, remainingMs.coerceAtMost(250L).toInt())
+                            if (pollRc == 0) continue
+                            if (pollRc < 0 && errno == EINTR) continue
+                            break
+                        }
+                        if (pollRc > 0) {
+                            val soErr = alloc<IntVar>()
+                            val len = alloc<socklen_tVar>().apply { value = sizeOf<IntVar>().convert() }
+                            getsockopt(candidate, SOL_SOCKET, SO_ERROR, soErr.ptr, len.ptr) == 0 && soErr.value == 0
+                        } else false
+                    } else false
+                    if (!connected) {
                         return@memScoped LanPairingClientResult.Failed("Could not reach Master at $hostAddress:$port")
                     }
+                    if (origFlags >= 0) fcntl(candidate, F_SETFL, origFlags and O_NONBLOCK.inv())
+                    coroutineContext.ensureActive()
+                    val deadline = TimeSource.Monotonic.markNow() + LAN_PAIRING_CONNECTION_DEADLINE
+                    applySocketTimeoutsMillis(fd, 4_000L)
                     val req = encodeLanPairingRequest(LAN_PAIRING_PROBE_TOKEN, LanPairingVerb.GET_INFO, ByteArray(0))
                     if (!sendPosixAll(fd, req)) return@memScoped LanPairingClientResult.Failed("Send failed")
                     val status = readPosixLine(fd, 32, deadline) ?: return@memScoped LanPairingClientResult.Failed("No reply")
@@ -384,6 +427,8 @@ internal actual suspend fun probeLanPairingEndpointInfo(
                     val body = readPosixExact(fd, len, deadline) ?: return@memScoped LanPairingClientResult.Failed("Truncated body")
                     if (status == "OK") LanPairingClientResult.Ok(body) else LanPairingClientResult.Failed("Master returned $status")
                 } finally {
+                    withSetupLock(probeFdLock) { activeFd = -1 }
+                    cancelWatcher.cancel()
                     if (fd >= 0) close(fd)
                     freeaddrinfo(first)
                 }

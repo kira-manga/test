@@ -23,21 +23,30 @@ public class IosLocalPasswordHasher(
 ) : LocalPasswordHasher by ProtectedLocalPasswordHasher(pepper, parameters, entropy, IosPasswordKeyDerivation)
 
 @OptIn(ExperimentalForeignApi::class)
-private object IosPasswordKeyDerivation : LocalPasswordKeyDerivation {
-    override suspend fun deriveInto(password: CharArray, salt: ByteArray, iterations: Int, output: ByteArray) {
+internal object IosPasswordKeyDerivation : LocalPasswordKeyDerivation {
+    internal fun deriveIntoSync(password: CharArray, salt: ByteArray, iterations: Int, output: ByteArray) {
         val bytes = password.concatToString().encodeToByteArray(throwOnInvalidSequence = true)
         try {
-            withContext(Dispatchers.Default) {
-                bytes.usePinned { pass -> salt.usePinned { saltBytes -> output.usePinned { derived ->
-                    check(CCKeyDerivationPBKDF(kCCPBKDF2, pass.addressOf(0), bytes.size.toULong(),
-                        saltBytes.addressOf(0).reinterpret(), salt.size.toULong(), kCCPRFHmacAlgSHA256,
-                        iterations.toUInt(), derived.addressOf(0).reinterpret(), 32uL) == kCCSuccess) {
-                        "Password derivation unavailable"
-                    }
-                } } }
-            }
+            bytes.usePinned { pass -> salt.usePinned { saltBytes -> output.usePinned { derived ->
+                check(CCKeyDerivationPBKDF(kCCPBKDF2, pass.addressOf(0), bytes.size.toULong(),
+                    saltBytes.addressOf(0).reinterpret(), salt.size.toULong(), kCCPRFHmacAlgSHA256,
+                    iterations.toUInt(), derived.addressOf(0).reinterpret(), 32uL) == kCCSuccess) {
+                    "Password derivation unavailable"
+                }
+            } } }
         } finally {
             bytes.fill(0)
+        }
+    }
+
+    override suspend fun deriveInto(password: CharArray, salt: ByteArray, iterations: Int, output: ByteArray) {
+        val copy = password.copyOf()
+        try {
+            withContext(Dispatchers.Default) {
+                deriveIntoSync(copy, salt, iterations, output)
+            }
+        } finally {
+            copy.fill('\u0000')
         }
     }
 }

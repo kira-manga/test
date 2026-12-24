@@ -187,10 +187,20 @@ public class AtomicMasterStore internal constructor(
     }
 
     /** Actual self-owned local composition only; ordinary builders and installation do not bind. */
-    internal fun bindLocalDisplayDelivery(endpoint: LocalMasterEndpoint, peer: LocalAuthenticatedPeer) {
+    internal fun bindLocalDisplayDelivery(
+        endpoint: LocalMasterEndpoint,
+        peer: LocalAuthenticatedPeer,
+        displayHistoryOwner: LocalMasterRpcRuntimeOwner? = runtimeHistoryOwner,
+    ) {
         val reader = readHandlers[MASTER_LOCAL_DISPLAY_READ] as? MasterLocalDisplayReadHandler ?: return
-        val history = checkNotNull(runtimeHistoryOwner)
-        check(database.runtimeHistoryOwner === history && history.database === database && history.operational &&
+        val history = checkNotNull(displayHistoryOwner)
+        val historyBound = if (history is RoomRuntimeHistoryOwner) {
+            runtimeHistoryOwner === history && database.runtimeHistoryOwner === history
+        } else {
+            runtimeHistoryOwner == null && database.runtimeHistoryOwner == null &&
+                history.originalScope == scope && history.originalAuthority == authority
+        }
+        check(historyBound && history.database === database && history.operational &&
             physicalEndpoint.value === endpoint && endpoint.health.value == LocalMasterEndpointHealth.ACTIVE &&
             authorizationSource is RoomCurrentLocalAuthorizationSource && physicalInstructionRegistry != null &&
             peer.scope == scope && peer.deviceId == authority.deviceId && peer.isCurrent())
@@ -199,12 +209,20 @@ public class AtomicMasterStore internal constructor(
     }
 
     /** Includes every existing one-way kernel uncertainty latch, not only explicit close. */
-    internal fun localDisplayLifetimeCurrent(owner: RoomLocalDisplayDeliveryOwner): Boolean =
-        localDisplayDelivery.value === owner && owner.store === this && owner.database === database &&
-            owner.history === runtimeHistoryOwner && database.runtimeHistoryOwner === owner.history &&
+    internal fun localDisplayLifetimeCurrent(owner: RoomLocalDisplayDeliveryOwner): Boolean {
+        val historyBound = if (owner.history is RoomRuntimeHistoryOwner) {
+            owner.history === runtimeHistoryOwner && database.runtimeHistoryOwner === owner.history
+        } else {
+            runtimeHistoryOwner == null && database.runtimeHistoryOwner == null &&
+                owner.history.database === database &&
+                owner.history.originalScope == scope && owner.history.originalAuthority == authority
+        }
+        return localDisplayDelivery.value === owner && owner.store === this && owner.database === database &&
+            historyBound &&
             readHandlers[MASTER_LOCAL_DISPLAY_READ] === owner.reader && physicalEndpoint.value === owner.endpoint &&
             owner.endpoint.health.value == LocalMasterEndpointHealth.ACTIVE && owner.history.operational &&
             physicalService.current()
+    }
 
     /** Called at the actual fresh worker before authentication/Room, never by a request/provider. */
     internal fun capturePhysicalWorker(endpoint: LocalMasterEndpoint, registration: Any,

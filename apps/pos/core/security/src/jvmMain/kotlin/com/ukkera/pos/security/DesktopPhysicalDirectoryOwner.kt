@@ -28,7 +28,7 @@ public class DesktopPhysicalDirectoryOwner private constructor(
                 "Library", "Application Support", MacDesktopFiles.BUNDLE_ID).toAbsolutePath().normalize()
             override fun files(): DesktopFiles = MacMasterFiles(base.toString())
             override fun requireCurrent() {
-                check(MacInstalledApplicationIdentity.captureUi(expected) is SelfOwnedInstalledIdentityResultV2.Data)
+                check(MacInstalledApplicationIdentity.verifyUiContinuity(expected) is SelfOwnedInstalledIdentityResultV2.Data)
             }
         }
         class PairedClient(val custody: DesktopPairedDevicePhysicalJournalCustody) : Source() {

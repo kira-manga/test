@@ -97,21 +97,34 @@ internal actual fun posDiagLoadDefaultConfig(): PosDiagConfig {
 
 /** Loads optional build-time `assets/ukkera-pos-diag.properties` and configures [PosDiag] on Android. */
 public object PosDiagAndroidBootstrap {
-    public fun initialize(context: Context, appVersion: String = "0.1.0-android") {
+    public fun initialize(context: Context, appVersion: String? = null) {
         val props = Properties()
         runCatching {
             context.assets.open("ukkera-pos-diag.properties").use { props.load(it) }
         }
         val endpoint = props.getProperty("endpoint")?.takeIf { it.isNotBlank() } ?: PosDiagConfig.DEFAULT_ENDPOINT
         val token = props.getProperty("token")?.takeIf { it.isNotBlank() } ?: ""
+        val resolvedVersion = appVersion?.takeIf { it.isNotBlank() } ?: runCatching {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.1.0-android"
+        val installSuffix = runCatching {
+            val prefs = context.getSharedPreferences("ukkera_pos_diag_meta", Context.MODE_PRIVATE)
+            prefs.getString("install_id", null)?.takeIf { it.isNotBlank() } ?: run {
+                val created = java.util.UUID.randomUUID().toString().take(8)
+                prefs.edit().putString("install_id", created).apply()
+                created
+            }
+        }.getOrNull()
         val model = "${Build.MANUFACTURER}-${Build.MODEL}-api${Build.VERSION.SDK_INT}"
             .replace(Regex("[^A-Za-z0-9._-]"), "_")
-            .take(40)
+            .take(32)
+        val deviceId = if (installSuffix != null) "android-$model-$installSuffix" else "android-$model"
         PosDiag.configure(
             endpoint = endpoint,
             ingestToken = token,
-            deviceId = "android-$model",
-            appVersion = appVersion,
+            deviceId = deviceId,
+            appVersion = resolvedVersion,
             platform = "ANDROID",
         )
     }

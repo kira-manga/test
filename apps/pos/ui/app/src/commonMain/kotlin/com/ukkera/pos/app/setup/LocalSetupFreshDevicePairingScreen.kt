@@ -62,8 +62,7 @@ import com.ukkera.pos.app.ui.posText
 public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, view: LocalSetupView,
     language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null, lanPermissionGranted: Boolean = true,
-    onRequestLanPermission: (() -> Unit)? = null,
-    onScanPairingQr: (((String) -> Unit) -> Unit)? = null) {
+    onRequestLanPermission: (() -> Unit)? = null) {
     val profile = controller.compositionProfile
     val selected = view.freshDevicePairing
     val isMaster = selected?.role == LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER
@@ -233,7 +232,6 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                                             controller = controller,
                                             selected = selected,
                                             enabled = enabled,
-                                            onScanPairingQr = onScanPairingQr,
                                         )
                                     }
                                     if (selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET && selected.stage == LocalSetupFreshDevicePairingStage.TARGET_INPUT) {

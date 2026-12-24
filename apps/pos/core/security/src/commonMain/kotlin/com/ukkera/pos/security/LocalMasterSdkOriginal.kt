@@ -36,6 +36,7 @@ public sealed interface LocalMasterSdkOriginal {
         public const val MAXIMUM_ORIGINAL_BYTES: Int = 16 * 1024
         internal const val DOMAIN_V1: String = "original-native-master-sdk-identity-data/v1"
         internal const val DOMAIN_V2: String = "original-native-master-sdk-identity-data/v2"
+        internal const val DOMAIN_V3: String = "original-native-master-sdk-identity-data/v3"
 
         /** Exact-format decode; an unknown domain/version or noncanonical bytes are refused. */
         public fun decode(canonical: ByteArray): LocalMasterSdkOriginal {
@@ -45,6 +46,7 @@ public sealed interface LocalMasterSdkOriginal {
             return when (reader.string(128)) {
                 DOMAIN_V1 -> LocalMasterSdkOriginalV1.decode(canonical)
                 DOMAIN_V2 -> LocalMasterSdkOriginalV2.decode(canonical)
+                DOMAIN_V3 -> LocalMasterSdkOriginalV3.decode(canonical)
                 else -> throw IllegalArgumentException("Unknown Master SDK original format")
             }
         }

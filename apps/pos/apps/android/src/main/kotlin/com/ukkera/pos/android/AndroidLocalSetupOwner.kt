@@ -24,9 +24,7 @@ internal class AndroidLocalSetupOwner(
     beforeRetirement: (AndroidLocalSetupOwner, Deferred<Unit>) -> Unit,
     beforeClientHosting: () -> Unit,
 ) {
-    private val headCustody = com.ukkera.pos.app.gateway.setup.FileLocalMasterHeadCustody(
-        java.io.File(application.filesDir, "ukkera-master-head-custody.dat"),
-    )
+    private val headCustody = AndroidMasterHeadCustody(application)
 
     val controller = LocalSetupCoordinator(
         services = AndroidLocalSetupNativeServices(application, headCustody = headCustody),

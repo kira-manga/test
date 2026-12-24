@@ -688,6 +688,33 @@ internal class AndroidLocalCompanyAuthority(
         } catch (failure: Throwable) { installer?.clear(); head.clear(); throw failure }
     }
 
+    /**
+     * Parallel read-only preparation of both installer and head founding credentials in one
+     * admitted work slice; cuts Android founding KDF latency in half while retaining identical
+     * native custody checks and single-owner KeyStore HMAC tagging.
+     */
+    fun prepareFoundingCredentialsParallel(
+        action: LocalCompanyFoundingAction,
+        installerSecret: CharArray,
+        headSecret: CharArray,
+    ): PreparedFoundingCredentials {
+        if (preparedFounding.get() != null) selfOwnedFail(SelfOwnedInstallationFailureV1.BUSY)
+        val original = requireFoundingPreparation(action)
+        val (installer, head) = authentication.prepareFoundingInstallerAndHeadParallel(installerSecret, headSecret)
+        try {
+            if (requireFoundingPreparation(action) !== original) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+            val complete = PreparedFoundingCredentials(action, original, installer, head)
+            if (!preparedFounding.compareAndSet(null, complete)) selfOwnedFail(SelfOwnedInstallationFailureV1.BUSY)
+            traceCompanyFounding("installer-credential-returned")
+            traceCompanyFounding("head-credential-returned")
+            return complete
+        } catch (failure: Throwable) {
+            installer.clear()
+            head.clear()
+            throw failure
+        }
+    }
+
     private fun requireFoundingPreparation(action: LocalCompanyFoundingAction): LocalCompanyAuthorityBootstrapV1 {
         requireNewIssuance()
         val original = requireBootstrap()

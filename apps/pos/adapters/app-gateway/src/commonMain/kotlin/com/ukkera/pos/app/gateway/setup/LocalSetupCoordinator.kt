@@ -290,7 +290,7 @@ public class LocalSetupCoordinator(
                     )
                 }
 
-            override fun submitRegistration(
+            override suspend fun submitRegistration(
                 sourceDeviceId: DomainId,
                 requestId: DomainId,
                 displayName: String,
@@ -310,21 +310,96 @@ public class LocalSetupCoordinator(
                         .mapNotNull { runCatching { SecurityAction.valueOf(it) }.getOrNull() }
                         .toSet()
                         .ifEmpty { defaultActionsForRolePreset(role) }
-                    if (cleanName.isBlank() || !Regex("[a-z][a-z0-9._-]{2,63}").matches(cleanLogin) ||
+                    val loginId = runCatching { LocalLoginIdentifier(cleanLogin) }.getOrNull()
+                    if (cleanName.isBlank() || loginId == null || !Regex("[a-z][a-z0-9._-]{2,63}").matches(cleanLogin) ||
                         ownedPassword == null || ownedPassword.size !in 4..256
                     ) {
                         return null
                     }
                     val now = elapsedOrNull()
+                    // Check idempotent retry / active PENDING conflict under `gate` BEFORE checking
+                    // Master Room so an idempotent retry of an already-APPROVED requestId still
+                    // returns APPROVED instead of USERNAME_TAKEN, and duplicate PENDING fails fast.
+                    val preCheck = withSetupLock(gate) {
+                        if (retiring) return@withSetupLock Pair<com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusResponse?, LocalSetupClient?>(null, null)
+                        pruneExpiredSelfRegistrationsLocked(now)
+                        val existing = pendingSelfRegistrations[requestId]
+                        if (existing != null) {
+                            if (existing.sourceDeviceId != sourceDeviceId) {
+                                return@withSetupLock Pair(null, null)
+                            }
+                            return@withSetupLock Pair(
+                                com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusResponse(
+                                    requestId = requestId.value,
+                                    status = existing.view.status.name,
+                                ),
+                                null,
+                            )
+                        }
+                        val duplicatePending = pendingSelfRegistrations.values.any {
+                            it.view.status == LocalSelfRegistrationStatus.PENDING &&
+                                it.view.login.equals(cleanLogin, ignoreCase = true)
+                        }
+                        if (duplicatePending) {
+                            PosDiag.info(
+                                component = "setup.self_reg",
+                                event = "submit_rejected_username_taken_pending",
+                                fields = mapOf("requestId" to requestId.value, "deviceId" to sourceDeviceId.value),
+                            )
+                            return@withSetupLock Pair(
+                                com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusResponse(
+                                    requestId = requestId.value,
+                                    status = LocalSelfRegistrationStatus.USERNAME_TAKEN.name,
+                                ),
+                                null,
+                            )
+                        }
+                        val activeClient = (native as? Target)?.localClient?.takeIf { it.isCurrent() }
+                        Pair(null, activeClient)
+                    }
+                    if (preCheck.first != null) return preCheck.first
+                    if (preCheck.second == null && withSetupLock(gate) { retiring || pendingSelfRegistrations[requestId] != null }) {
+                        return null
+                    }
+                    val takenInMaster = preCheck.second?.let {
+                        runCatching { it.isEmployeeLoginTaken(loginId) }.getOrNull()
+                    }
+                    if (takenInMaster == true) {
+                        PosDiag.info(
+                            component = "setup.self_reg",
+                            event = "submit_rejected_username_taken_db",
+                            fields = mapOf("requestId" to requestId.value, "deviceId" to sourceDeviceId.value),
+                        )
+                        return com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusResponse(
+                            requestId = requestId.value,
+                            status = LocalSelfRegistrationStatus.USERNAME_TAKEN.name,
+                        )
+                    }
+                    val insertNow = elapsedOrNull()
                     withSetupLock(gate) {
                         if (retiring) return@withSetupLock null
-                        pruneExpiredSelfRegistrationsLocked(now)
+                        pruneExpiredSelfRegistrationsLocked(insertNow)
                         val existing = pendingSelfRegistrations[requestId]
                         if (existing != null) {
                             if (existing.sourceDeviceId != sourceDeviceId) return@withSetupLock null
                             return@withSetupLock com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusResponse(
                                 requestId = requestId.value,
                                 status = existing.view.status.name,
+                            )
+                        }
+                        val duplicatePending = pendingSelfRegistrations.values.any {
+                            it.view.status == LocalSelfRegistrationStatus.PENDING &&
+                                it.view.login.equals(cleanLogin, ignoreCase = true)
+                        }
+                        if (duplicatePending) {
+                            PosDiag.info(
+                                component = "setup.self_reg",
+                                event = "submit_rejected_username_taken_pending",
+                                fields = mapOf("requestId" to requestId.value, "deviceId" to sourceDeviceId.value),
+                            )
+                            return@withSetupLock com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusResponse(
+                                requestId = requestId.value,
+                                status = LocalSelfRegistrationStatus.USERNAME_TAKEN.name,
                             )
                         }
                         val activePendingCount = pendingSelfRegistrations.values.count {
@@ -345,9 +420,9 @@ public class LocalSetupCoordinator(
                             ),
                             password = handoffPassword,
                             sourceDeviceId = sourceDeviceId,
-                            createdAtElapsedMillis = now,
+                            createdAtElapsedMillis = insertNow,
                         )
-                        pruneExpiredSelfRegistrationsLocked(now)
+                        pruneExpiredSelfRegistrationsLocked(insertNow)
                         publishLocked()
                         com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusResponse(
                             requestId = requestId.value,
@@ -689,7 +764,11 @@ public class LocalSetupCoordinator(
         val secret = headCustody.readHeadSecretCopy()
         if (secret == null) {
             PosDiag.warn("setup.coordinator", "approve_device_custody_missing", fields = mapOf("reviewId" to reviewId.value))
-            withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+            withSetupLock(gate) {
+                readQuickProfileCachedLocked()
+                cachedHasCustody = false
+                problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED)
+            }
             return
         }
         PosDiag.info("setup.coordinator", "approve_device_with_custody", fields = mapOf("reviewId" to reviewId.value))
@@ -1060,6 +1139,21 @@ public class LocalSetupCoordinator(
                     }
                     return@launch
                 }
+                if (submitted == LocalSelfRegistrationStatus.USERNAME_TAKEN) {
+                    PosDiag.info(
+                        component = "setup.self_reg",
+                        event = "submit_remote_username_taken",
+                        fields = mapOf("requestId" to requestId.value),
+                    )
+                    withSetupLock(gate) {
+                        if (!retiring && clientSelfRegPollJob === remoteJobRef) {
+                            clientSelfRegStatus = null
+                            clientSelfRegError = DUPLICATE_USERNAME_TEXT
+                            publishLocked()
+                        }
+                    }
+                    return@launch
+                }
                 withSetupLock(gate) {
                     if (!retiring && clientSelfRegPollJob === remoteJobRef) {
                         clientSelfRegStatus = submitted
@@ -1077,7 +1171,12 @@ public class LocalSetupCoordinator(
                         currentStatus = polled
                         withSetupLock(gate) {
                             if (!retiring && clientSelfRegPollJob === remoteJobRef) {
-                                clientSelfRegStatus = polled
+                                if (polled == LocalSelfRegistrationStatus.USERNAME_TAKEN) {
+                                    clientSelfRegStatus = null
+                                    clientSelfRegError = DUPLICATE_USERNAME_TEXT
+                                } else {
+                                    clientSelfRegStatus = polled
+                                }
                                 publishLocked()
                             }
                         }
@@ -1105,9 +1204,100 @@ public class LocalSetupCoordinator(
             }
             return
         }
+        val localClient = withSetupLock(gate) {
+            if (retiring) null else (native as? Target)?.localClient?.takeIf { it.isCurrent() }
+        }
+        val loginId = runCatching { LocalLoginIdentifier(cleanLogin) }.getOrNull()
+        if (localClient != null && loginId != null) {
+            val handedOff = MutableStateFlow(false)
+            var localJobRef: kotlinx.coroutines.Job? = null
+            val localJob = scope.launch(start = CoroutineStart.LAZY) {
+                try {
+                    val takenInDb = runCatching { localClient.isEmployeeLoginTaken(loginId) }.getOrNull() == true
+                    val now = elapsedOrNull()
+                    withSetupLock(gate) {
+                        if (retiring || clientSelfRegPollJob !== localJobRef) return@withSetupLock
+                        clientSelfRegPollJob = null
+                        pruneExpiredSelfRegistrationsLocked(now)
+                        val duplicatePending = pendingSelfRegistrations.values.any {
+                            it.view.status == LocalSelfRegistrationStatus.PENDING &&
+                                it.view.login.equals(cleanLogin, ignoreCase = true)
+                        }
+                        if (takenInDb || duplicatePending) {
+                            clientSelfRegStatus = null
+                            clientSelfRegError = DUPLICATE_USERNAME_TEXT
+                            publishLocked()
+                            return@withSetupLock
+                        }
+                        val activePendingCount = pendingSelfRegistrations.values.count {
+                            it.view.status == LocalSelfRegistrationStatus.PENDING
+                        }
+                        if (activePendingCount >= MAX_PENDING_SELF_REGISTRATIONS) {
+                            clientSelfRegError = LocalText(
+                                "Too many pending employee requests. Approve or reject an existing request first.",
+                                "يوجد عدد كبير من طلبات تسجيل الموظفين المعلّقة. وافق على طلب حالي أو ارفضه أولاً.",
+                            )
+                            publishLocked()
+                            return@withSetupLock
+                        }
+                        pendingSelfRegistrations[requestId] = PendingSelfRegistrationRecord(
+                            view = LocalPendingEmployeeRegistrationView(
+                                requestId = requestId,
+                                login = cleanLogin,
+                                displayName = cleanName,
+                                requestedRole = requestedRole,
+                                requestedActions = effectiveActions,
+                                sourceDeviceName = sourceDeviceName.ifBlank { "Paired register" },
+                                status = LocalSelfRegistrationStatus.PENDING,
+                            ),
+                            password = ownedPassword,
+                            createdAtElapsedMillis = now,
+                        )
+                        handedOff.value = true
+                        clientSelfRegStatus = LocalSelfRegistrationStatus.PENDING
+                        clientSelfRegError = null
+                        publishLocked()
+                    }
+                } finally {
+                    if (!handedOff.value) ownedPassword.fill('\u0000')
+                }
+            }
+            localJobRef = localJob
+            localJob.invokeOnCompletion {
+                if (!handedOff.value) ownedPassword.fill('\u0000')
+            }
+            val started = withSetupLock(gate) {
+                if (retiring) {
+                    false
+                } else {
+                    clientSelfRegPollJob?.cancel()
+                    clientSelfRegPollJob = localJob
+                    clientSelfRegError = null
+                    publishLocked()
+                    localJob.start()
+                    true
+                }
+            }
+            if (!started) {
+                ownedPassword.fill('\u0000')
+                localJob.cancel()
+            }
+            return
+        }
         val now = elapsedOrNull()
         withSetupLock(gate) {
             pruneExpiredSelfRegistrationsLocked(now)
+            val duplicatePending = pendingSelfRegistrations.values.any {
+                it.view.status == LocalSelfRegistrationStatus.PENDING &&
+                    it.view.login.equals(cleanLogin, ignoreCase = true)
+            }
+            if (duplicatePending) {
+                ownedPassword.fill('\u0000')
+                clientSelfRegStatus = null
+                clientSelfRegError = DUPLICATE_USERNAME_TEXT
+                publishLocked()
+                return@withSetupLock
+            }
             val activePendingCount = pendingSelfRegistrations.values.count {
                 it.view.status == LocalSelfRegistrationStatus.PENDING
             }
@@ -1147,6 +1337,7 @@ public class LocalSetupCoordinator(
         withSetupLock(gate) {
             if (clientSelfRegStatus == LocalSelfRegistrationStatus.REJECTED ||
                 clientSelfRegStatus == LocalSelfRegistrationStatus.EXPIRED ||
+                clientSelfRegStatus == LocalSelfRegistrationStatus.USERNAME_TAKEN ||
                 clientSelfRegError != null
             ) {
                 clientSelfRegStatus = null
@@ -1199,6 +1390,13 @@ public class LocalSetupCoordinator(
                 }
             }
             if (headSecret == null || recordAndPassword == null) {
+                if (headSecret == null) {
+                    withSetupLock(gate) {
+                        readQuickProfileCachedLocked()
+                        cachedHasCustody = false
+                        publishLocked()
+                    }
+                }
                 headSecret?.fill('\u0000')
                 recordAndPassword?.second?.fill('\u0000')
                 throw OriginalRequired()
@@ -1236,34 +1434,73 @@ public class LocalSetupCoordinator(
                     withSetupLock(gate) { problemLocked(LocalSetupProblem.BUSY) }
                     return@operation
                 }
+                val managerElevated = finalActions.contains(com.ukkera.pos.security.SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION) ||
+                    finalActions.contains(com.ukkera.pos.security.SecurityAction.DEVICE_ADMINISTRATION) ||
+                    finalActions.contains(com.ukkera.pos.security.SecurityAction.MASTER_LIFECYCLE)
                 val account = buildEmployeeAccountProvisioning(
                     scope = material.scope,
                     actorId = identity.actorId,
                     admittedDeviceIds = admittedDevices,
                     login = record.view.login,
                     actions = finalActions,
-                    ownerAccess = if (record.view.requestedRole == LocalEmployeeRolePreset.MANAGER) {
+                    ownerAccess = if (managerElevated) {
                         com.ukkera.pos.security.OwnerAccess.ANY_OWNER
                     } else {
                         com.ukkera.pos.security.OwnerAccess.OWN_ONLY
                     },
-                    enableSelfApproval = record.view.requestedRole == LocalEmployeeRolePreset.MANAGER,
+                    enableSelfApproval = managerElevated,
                 )
+                // Pre-check duplicate username BEFORE prepareEmployeeEnrollment so a duplicate
+                // (including a race between two clients or an admin-created login) shows a clear
+                // USERNAME_ALREADY_EXISTS message, clears the pending request cleanly, and informs
+                // the polling Client to pick another username.
+                if (client.isEmployeeLoginTaken(account.login) == true) {
+                    PosDiag.info(
+                        component = "setup.self_reg",
+                        event = "approve_rejected_username_taken",
+                        fields = mapOf("requestId" to requestId.value),
+                    )
+                    withSetupLock(gate) {
+                        record.clearSecret()
+                        record.view = record.view.copy(status = LocalSelfRegistrationStatus.USERNAME_TAKEN)
+                        if (record.sourceDeviceId == null) {
+                            clientSelfRegStatus = null
+                            clientSelfRegError = DUPLICATE_USERNAME_TEXT
+                        }
+                        problemLocked(LocalSetupProblem.USERNAME_ALREADY_EXISTS)
+                    }
+                    return@operation
+                }
                 // Call native prepareEmployeeEnrollment BEFORE writing an irreversible incomplete
                 // UI intent file so a clean prepare refusal (e.g. duplicate username or busy slot)
                 // never strands LocalEmployeeSetupIntents in PREPARING or breaks INSTALLATION_RETAINED.
                 val action = when (val prep = client.prepareEmployeeEnrollment(identity.requestId, account)) {
                     is LocalCompanyAuthorityResult.Value -> prep.value
                     is LocalCompanyAuthorityResult.Unavailable -> {
+                        val duplicateRace = prep.nativeReason != SelfOwnedInstallationFailureV1.BUSY &&
+                            client.isEmployeeLoginTaken(account.login) == true
                         PosDiag.warn(
                             component = "setup.self_reg",
                             event = "approve_prepare_failed",
                             fields = mapOf(
                                 "requestId" to requestId.value,
                                 "reason" to prep.reason.name,
+                                "duplicateRace" to duplicateRace.toString(),
                                 "admittedCount" to admittedDevices.size.toString(),
                             ),
                         )
+                        if (duplicateRace) {
+                            withSetupLock(gate) {
+                                record.clearSecret()
+                                record.view = record.view.copy(status = LocalSelfRegistrationStatus.USERNAME_TAKEN)
+                                if (record.sourceDeviceId == null) {
+                                    clientSelfRegStatus = null
+                                    clientSelfRegError = DUPLICATE_USERNAME_TEXT
+                                }
+                                problemLocked(LocalSetupProblem.USERNAME_ALREADY_EXISTS)
+                            }
+                            return@operation
+                        }
                         val problem = if (prep.nativeReason == SelfOwnedInstallationFailureV1.BUSY) {
                             LocalSetupProblem.BUSY
                         } else {
@@ -3209,6 +3446,29 @@ public class LocalSetupCoordinator(
             operation {
                 val original = employeeSetupIntents.readOriginal(identity)
                 requireOriginal(!original.preparing && original.actionId == null && !original.complete)
+                // Read-only duplicate-username check (existing Room accounts + active PENDING self-registrations)
+                // BEFORE writing irreversible `markPreparing(identity)` so entering an existing or pending
+                // username keeps the Add Employee form open & editable with a clear localized error instead of
+                // stranding `employeeSetupIntents` in ORIGINAL_UNRESOLVED.
+                val pendingDuplicate = withSetupLock(gate) {
+                    pruneExpiredSelfRegistrationsLocked(elapsedOrNull())
+                    pendingSelfRegistrations.values.any {
+                        it.view.status == LocalSelfRegistrationStatus.PENDING &&
+                            it.view.login.equals(account.login.value, ignoreCase = true)
+                    }
+                }
+                if (pendingDuplicate || client.isEmployeeLoginTaken(account.login) == true) {
+                    PosDiag.info(
+                        component = "setup.coordinator",
+                        event = "prepare_employee_username_taken",
+                        fields = mapOf(
+                            "requestId" to identity.requestId.value,
+                            "source" to if (pendingDuplicate) "pending_self_reg" else "master_db",
+                        ),
+                    )
+                    change { it.copy(problem = LocalSetupProblem.USERNAME_ALREADY_EXISTS) }
+                    return@operation
+                }
                 employeeSetupIntents.markPreparing(identity) // BEFORE native prepare can allocate/admit anything.
                 change { it.copy(employeeEnrollment = employeeView(identity, LocalSetupEmployeeEnrollmentStage.ORIGINAL_UNRESOLVED,
                     admittedDeviceIds = account.admittedDeviceIds)) }
@@ -3222,6 +3482,25 @@ public class LocalSetupCoordinator(
                     is LocalCompanyAuthorityResult.Unavailable -> employeeAuthorityFailure(result)
                 }
             }
+        }
+    }
+
+    override fun approveEmployeeEnrollmentWithCustody(reviewId: DomainId) {
+        val secret = headCustody.readHeadSecretCopy()
+        if (secret == null) {
+            PosDiag.warn("setup.coordinator", "approve_employee_enrollment_custody_missing", fields = mapOf("reviewId" to reviewId.value))
+            withSetupLock(gate) {
+                readQuickProfileCachedLocked()
+                cachedHasCustody = false
+                problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED)
+            }
+            return
+        }
+        PosDiag.info("setup.coordinator", "approve_employee_enrollment_with_custody", fields = mapOf("reviewId" to reviewId.value))
+        try {
+            approveEmployeeEnrollment(reviewId, secret)
+        } finally {
+            secret.fill('\u0000')
         }
     }
 
@@ -3425,6 +3704,25 @@ public class LocalSetupCoordinator(
                     is LocalCompanyAuthorityResult.Unavailable -> if (policyOwnerCurrent(target, client)) policyAuthorityFailure(result)
                 }
             }
+        }
+    }
+
+    override fun approveEmployeePolicyWithCustody(reviewId: DomainId) {
+        val secret = headCustody.readHeadSecretCopy()
+        if (secret == null) {
+            PosDiag.warn("setup.coordinator", "approve_employee_policy_custody_missing", fields = mapOf("reviewId" to reviewId.value))
+            withSetupLock(gate) {
+                readQuickProfileCachedLocked()
+                cachedHasCustody = false
+                problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED)
+            }
+            return
+        }
+        PosDiag.info("setup.coordinator", "approve_employee_policy_with_custody", fields = mapOf("reviewId" to reviewId.value))
+        try {
+            approveEmployeePolicy(reviewId, secret)
+        } finally {
+            secret.fill('\u0000')
         }
     }
 
@@ -4392,8 +4690,8 @@ public class LocalSetupCoordinator(
             val trimmed = bindAddress.trim()
             if (!LocalLanPairingInviteV1.isAllowedLanInviteHost(trimmed)) {
                 lanPairingStatus = LocalText(
-                    "Select or enter a private LAN IPv4 address (e.g. 192.168.x.x or 10.x.x.x) to host QR pairing.",
-                    "اختر أو أدخل عنوان IPv4 خاص بالشبكة المحلية (مثل 192.168.x.x أو 10.x.x.x) لاستضافة اقتران QR.",
+                    "Select or enter a private LAN IPv4 address (e.g. 192.168.x.x or 10.x.x.x) to host LAN pairing.",
+                    "اختر أو أدخل عنوان IPv4 خاص بالشبكة المحلية (مثل 192.168.x.x أو 10.x.x.x) لاستضافة الاقتران عبر الشبكة المحلية.",
                 )
                 lanPairingStatusCaution = true
                 publishLocked()
@@ -4483,8 +4781,8 @@ public class LocalSetupCoordinator(
             val parsed = LocalLanPairingInviteV1.parse(rawCode)
             if (parsed == null) {
                 lanPairingStatus = LocalText(
-                    "Invalid QR / pairing code. Scan the Master's QR or paste the complete UKK1-... code.",
-                    "رمز QR أو الاقتران غير صالح. امسح رمز QR من الجهاز الرئيسي أو الصق رمز UKK1-... كاملًا.",
+                    "Invalid pairing code. Select your store from LAN discovery or enter the Master's IP and port.",
+                    "رمز الاقتران غير صالح. اختر متجرك من الاكتشاف التلقائي عبر الشبكة أو أدخل عنوان IP والمنفذ الخاصين بالجهاز الرئيسي.",
                 )
                 lanPairingStatusCaution = true
             } else {
@@ -4554,8 +4852,8 @@ public class LocalSetupCoordinator(
             if (courierState == null) {
                 withSetupLock(gate) {
                     lanPairingStatus = LocalText(
-                        "Start QR & LAN pairing first before publishing the challenge over LAN.",
-                        "ابدأ اقتران QR والشبكة المحلية أولًا قبل نشر التحدي عبر الشبكة.",
+                        "Start LAN pairing first before publishing the challenge over LAN.",
+                        "ابدأ الاقتران عبر الشبكة المحلية أولًا قبل نشر التحدي عبر الشبكة.",
                     )
                     lanPairingStatusCaution = true
                     publishLocked()
@@ -4643,8 +4941,8 @@ public class LocalSetupCoordinator(
             if (courierState == null) {
                 withSetupLock(gate) {
                     lanPairingStatus = LocalText(
-                        "Start QR & LAN pairing first to deliver the Master approval over LAN.",
-                        "ابدأ اقتران QR والشبكة المحلية أولًا لتسليم اعتماد الجهاز الرئيسي عبر الشبكة.",
+                        "Start LAN pairing first to deliver the Master approval over LAN.",
+                        "ابدأ الاقتران عبر الشبكة المحلية أولًا لتسليم اعتماد الجهاز الرئيسي عبر الشبكة.",
                     )
                     lanPairingStatusCaution = true
                     publishLocked()
@@ -4694,7 +4992,7 @@ public class LocalSetupCoordinator(
             val invite = withSetupLock(gate) { lanPairingInvite }
             if (invite == null) {
                 withSetupLock(gate) {
-                    lanPairingStatus = LocalText("Scan or paste the Master's QR / pairing code first.", "امسح أو الصق رمز QR أو الاقتران من الجهاز الرئيسي أولًا.")
+                    lanPairingStatus = LocalText("Connect to the Master over LAN first.", "اتصل بالجهاز الرئيسي عبر الشبكة المحلية أولًا.")
                     lanPairingStatusCaution = true
                     publishLocked()
                 }
@@ -4746,7 +5044,7 @@ public class LocalSetupCoordinator(
             val invite = withSetupLock(gate) { lanPairingInvite }
             if (invite == null) {
                 withSetupLock(gate) {
-                    lanPairingStatus = LocalText("Scan or paste the Master's QR / pairing code first.", "امسح أو الصق رمز QR أو الاقتران من الجهاز الرئيسي أولًا.")
+                    lanPairingStatus = LocalText("Connect to the Master over LAN first.", "اتصل بالجهاز الرئيسي عبر الشبكة المحلية أولًا.")
                     lanPairingStatusCaution = true
                     publishLocked()
                 }
@@ -4807,7 +5105,7 @@ public class LocalSetupCoordinator(
             val invite = withSetupLock(gate) { lanPairingInvite }
             if (invite == null) {
                 withSetupLock(gate) {
-                    lanPairingStatus = LocalText("Scan or paste the Master's QR / pairing code first.", "امسح أو الصق رمز QR أو الاقتران من الجهاز الرئيسي أولًا.")
+                    lanPairingStatus = LocalText("Connect to the Master over LAN first.", "اتصل بالجهاز الرئيسي عبر الشبكة المحلية أولًا.")
                     lanPairingStatusCaution = true
                     publishLocked()
                 }
@@ -4859,7 +5157,7 @@ public class LocalSetupCoordinator(
             val invite = withSetupLock(gate) { lanPairingInvite }
             if (invite == null) {
                 withSetupLock(gate) {
-                    lanPairingStatus = LocalText("Scan or paste the Master's QR / pairing code first.", "امسح أو الصق رمز QR أو الاقتران من الجهاز الرئيسي أولًا.")
+                    lanPairingStatus = LocalText("Connect to the Master over LAN first.", "اتصل بالجهاز الرئيسي عبر الشبكة المحلية أولًا.")
                     lanPairingStatusCaution = true
                     publishLocked()
                 }
@@ -5022,6 +5320,51 @@ public class LocalSetupCoordinator(
                     if (!freshMasterCurrent(target, client, original)) return@operation
                     // Keep the privately retained exact original, including uncertain force outcomes.
                     change { it.copy(phase = LocalSetupPhase.INSTALLATION_RETAINED, freshDevicePairing = null, problem = null) }
+                }
+            }
+        }
+    }
+
+    override fun resetUnlinkedFreshDeviceTarget() {
+        start(LocalSetupWork.READING_FRESH_DEVICE_PAIRING, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
+            val selected = requireNotNull(view.freshDevicePairing)
+            requireOriginal(
+                selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET &&
+                    view.lan.status == LocalSetupLanStatus.NOT_ATTACHED &&
+                    selected.verifiedMaster == null &&
+                    view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED,
+            )
+            withSetupLock(gate) { stopLanPairingCourierLocked() }
+            operation {
+                val owner = native as? FreshDeviceTarget
+                if (owner != null) {
+                    closeNativeOwner(owner)
+                }
+                if (!continueWork() || native != null || view.problem == LocalSetupProblem.CLOSE_UNCONFIRMED) {
+                    return@operation
+                }
+                val nativePurged = runCatching { services.purgeUnlinkedFreshDeviceTarget() }.getOrDefault(false)
+                val intentsPurged = if (nativePurged) {
+                    runCatching { freshDevicePairingIntents?.clearUnlinkedTarget() == true }.getOrDefault(false)
+                } else {
+                    false
+                }
+                PosDiag.info(
+                    component = "setup.pairing",
+                    event = "reset_unlinked_fresh_target",
+                    fields = mapOf(
+                        "nativePurged" to nativePurged.toString(),
+                        "intentsPurged" to intentsPurged.toString(),
+                    ),
+                )
+                if (!continueWork()) return@operation
+                if (nativePurged && intentsPurged) {
+                    val fresh = LocalSetupFreshDeviceTargetOriginal()
+                    freshTargetOriginal = fresh
+                    presentFreshTarget(fresh, LocalSetupFreshDevicePairingStage.TARGET_INPUT)
+                } else {
+                    // Linked device or platform refused purge — preserve safety and return cleanly to route choice.
+                    change { it.copy(phase = LocalSetupPhase.CHOOSE_ROUTE, freshDevicePairing = null, problem = null) }
                 }
             }
         }
@@ -7661,6 +8004,10 @@ public class LocalSetupCoordinator(
         private const val MAX_PENDING_SELF_REGISTRATIONS: Int = 16
         private const val MAX_TOTAL_SELF_REGISTRATIONS: Int = 32
         private const val SELF_REGISTRATION_TTL_MILLIS: Long = 30L * 60_000L
+        private val DUPLICATE_USERNAME_TEXT: LocalText = LocalText(
+            "This username is already taken. Choose a different username and try again.",
+            "اسم المستخدم هذا مستخدم بالفعل. اختر اسم مستخدم آخر وأعد المحاولة.",
+        )
 
         fun nativeView(material: SelfOwnedNativeMaterialView): LocalSetupNativeView {
             val ids = material.coordinates

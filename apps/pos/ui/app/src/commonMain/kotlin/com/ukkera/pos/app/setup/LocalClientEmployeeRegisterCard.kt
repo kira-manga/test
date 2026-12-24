@@ -152,7 +152,7 @@ internal fun ClientEmployeeRegisterCard(
                     enabled = enabled,
                 )
             }
-            null -> {
+            LocalSelfRegistrationStatus.USERNAME_TAKEN, null -> {
                 SectionHeading(
                     title = posText(Res.string.pos_setup_register_account_en, Res.string.pos_setup_register_account_ar),
                     subtitle = branchTitle,
@@ -175,7 +175,14 @@ internal fun ClientEmployeeRegisterCard(
                 )
                 SetupInput(
                     value = login,
-                    change = { login = it.lowercase() },
+                    change = {
+                        login = it.lowercase()
+                        if (view.clientRegistrationError != null ||
+                            view.clientRegistrationStatus == LocalSelfRegistrationStatus.USERNAME_TAKEN
+                        ) {
+                            controller.clearClientEmployeeRegistration()
+                        }
+                    },
                     label = posText(Res.string.pos_setup_employee_username_en, Res.string.pos_setup_employee_username_ar),
                     enabled = enabled,
                     maximum = 64,
@@ -217,7 +224,11 @@ internal fun ClientEmployeeRegisterCard(
                         )
                     }
                 }
-                view.clientRegistrationError?.let { Notice(LocalAppLanguage.current.text(it), caution = true) }
+                val errorText = view.clientRegistrationError?.let { LocalAppLanguage.current.text(it) }
+                    ?: if (view.clientRegistrationStatus == LocalSelfRegistrationStatus.USERNAME_TAKEN) {
+                        posText(Res.string.pos_setup_username_already_exists_en, Res.string.pos_setup_username_already_exists_ar)
+                    } else null
+                errorText?.let { Notice(it, caution = true) }
                 val ready = enabled && displayName.isNotBlank() && loginValid && password.length in 6..256 && password == confirm
                 PosPrimaryButton(
                     text = posText(Res.string.pos_setup_submit_registration_en, Res.string.pos_setup_submit_registration_ar),

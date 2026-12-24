@@ -11,6 +11,11 @@ public interface LocalSetupIntentStorage {
     public fun read(name: String): ByteArray
     public fun writeExclusive(name: String, bytes: ByteArray, allowExactExisting: Boolean)
     public fun verify()
+    /**
+     * Explicit unlinked target-intent cleanup only. Implementations MUST refuse (`false`) for
+     * non-fresh-target roles so completed Master/employee/admission intents are never cleared.
+     */
+    public fun clearAllUnlinked(): Boolean = false
 }
 
 /**

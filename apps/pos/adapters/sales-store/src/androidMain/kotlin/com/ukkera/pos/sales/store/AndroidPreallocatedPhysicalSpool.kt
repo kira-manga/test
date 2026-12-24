@@ -400,11 +400,12 @@ private class AndroidPhysicalSpoolFile(
             allocated.st_blocks >= layout.bytes / 512L)
         var offset = 0
         while (offset < bytes.size) {
-            current()
+            held()
             val count = Os.pwrite(descriptor, bytes, offset, bytes.size - offset, offset.toLong())
             check(count in 1..(bytes.size - offset))
             offset += count
         }
+        current()
         initializing = false
         force()
     }

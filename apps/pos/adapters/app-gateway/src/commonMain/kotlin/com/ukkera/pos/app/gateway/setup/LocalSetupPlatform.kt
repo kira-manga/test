@@ -73,6 +73,12 @@ public interface LocalSetupNativeServices {
     /** Existing-only native target recovery; absence cannot invoke the creating factory. */
     public suspend fun openOriginalFreshDeviceTarget(): LocalSetupFreshDeviceTargetOpenResult =
         LocalSetupFreshDeviceTargetOpenResult.Unresolved(SelfOwnedInstallationFailureV1.UNAVAILABLE)
+    /**
+     * Purges a stale, NEVER-LINKED fresh device pairing target directory/key after the handle is
+     * closed. Implementations MUST refuse (`false`) if any approved-Master evidence, credential
+     * journal custody, or active target handle exists.
+     */
+    public suspend fun purgeUnlinkedFreshDeviceTarget(): Boolean = false
     public suspend fun openMaster(context: SelfOwnedLocalSecurityContext): LocalSetupMasterOpenResult
     /** Real installation-only native+Room owner for pre-start current-authority lifecycle work. */
     public suspend fun openInstalledLifecycle(context: SelfOwnedLocalSecurityContext): LocalSetupLifecycleOpenResult =
@@ -337,6 +343,7 @@ public interface LocalSetupClient {
     public suspend fun reviewEmployeeEnrollment(originalActionId: DomainId): LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAction>
     public suspend fun retainedEmployeeEnrollments(): LocalCompanyAuthorityResult<List<LocalEmployeeEnrollmentReference>>
     public suspend fun currentAdmittedDeviceIds(): Set<DomainId>? = null
+    public suspend fun isEmployeeLoginTaken(login: LocalLoginIdentifier): Boolean? = null
     public suspend fun enrollApprovedEmployee(originalRequestId: DomainId, password: CharArray): LocalEnrollmentResult
     public suspend fun lookupEmployeeEnrollment(originalRequestId: DomainId): LocalEnrollmentResult
     public suspend fun acquireEmployeeIntentJournal(originalRequestId: DomainId, action: NativeEmployeeClientJournalAction): Boolean

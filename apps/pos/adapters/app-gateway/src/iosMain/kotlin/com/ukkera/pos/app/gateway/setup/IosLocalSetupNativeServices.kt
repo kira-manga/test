@@ -48,6 +48,7 @@ import com.ukkera.pos.rpc.LocalRpcClientRecoveryNetworkUnavailable
 import com.ukkera.pos.rpc.LocalRpcFactoryOwner
 import com.ukkera.pos.sales.store.UnavailableSalesPhysicalRecordingCapacityV2
 import com.ukkera.pos.sales.store.UnavailableSalesRecordingCapacity
+import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.IosClientPairingTarget
 import com.ukkera.pos.security.IosFreshDevicePairingSdkFacts
@@ -67,24 +68,37 @@ import com.ukkera.pos.security.LocalCompanyAuthorityFailure
 import com.ukkera.pos.security.LocalCompanyAuthorityResult
 import com.ukkera.pos.security.LocalCompanyBusinessPublications
 import com.ukkera.pos.security.LocalCompositionSdkProfileV1
+import com.ukkera.pos.security.LocalCredentialAdministrationResult
+import com.ukkera.pos.security.LocalDevicePairingAction
+import com.ukkera.pos.security.LocalDevicePairingApproval
 import com.ukkera.pos.security.LocalDevicePairingApprovedMaster
 import com.ukkera.pos.security.LocalDevicePairingChallenge
 import com.ukkera.pos.security.LocalDevicePairingMasterTransfer
 import com.ukkera.pos.security.LocalDevicePairingPossession
+import com.ukkera.pos.security.LocalDevicePairingReference
 import com.ukkera.pos.security.LocalDevicePairingSdkIdentityV2
 import com.ukkera.pos.security.LocalDevicePairingTargetDescriptor
 import com.ukkera.pos.security.LocalDevicePairingTargetReference
 import com.ukkera.pos.security.LocalDevicePairingUnsignedRetirement
+import com.ukkera.pos.security.LocalDeviceReadmissionDefinitionV1
+import com.ukkera.pos.security.LocalDeviceReadmissionModeV1
 import com.ukkera.pos.security.LocalEmployeeEnrollmentAction
+import com.ukkera.pos.security.LocalEmployeeEnrollmentAuthorityReceipt
+import com.ukkera.pos.security.LocalEmployeeEnrollmentDefinition
 import com.ukkera.pos.security.LocalEmployeeEnrollmentReference
+import com.ukkera.pos.security.LocalEmployeePolicyActivationAction
+import com.ukkera.pos.security.LocalEmployeePolicyActivationAuthorityReceipt
+import com.ukkera.pos.security.LocalEmployeePolicyActivationReference
 import com.ukkera.pos.security.LocalGatewayCredentials
 import com.ukkera.pos.security.LocalLoginIdentifier
 import com.ukkera.pos.security.LocalMasterLifecycleRequest
 import com.ukkera.pos.security.LocalMasterLifecycleResult
+import com.ukkera.pos.security.LocalMasterSdkOriginalV3
 import com.ukkera.pos.security.LocalMasterSdkProfileV1
 import com.ukkera.pos.security.LocalOriginalPairingTargetResult
 import com.ukkera.pos.security.LocalPairedDeviceCredentialJournalAction
 import com.ukkera.pos.security.LocalProvisionerOpenResult
+import com.ukkera.pos.security.LocalProvisioningStatus
 import com.ukkera.pos.security.LocalSessionViewResult
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
@@ -360,6 +374,7 @@ private class IosFileLifecycleIntentStorage(
 private class IosFileSetupIntentStorage(
     private val dir: String,
     private val enforceFileProtection: Boolean,
+    private val allowUnlinkedClear: Boolean = false,
 ) : LocalSetupIntentStorage {
     override fun names(): List<String>? = IosSetupFs.listNames(dir)
     override fun read(name: String): ByteArray =
@@ -370,6 +385,16 @@ private class IosFileSetupIntentStorage(
         if (NSFileManager.defaultManager.fileExistsAtPath(dir)) {
             IosSetupFs.ensureDirectory(dir, enforceFileProtection)
         }
+    }
+    override fun clearAllUnlinked(): Boolean {
+        if (!allowUnlinkedClear) return false
+        return runCatching {
+            val names = IosSetupFs.listNames(dir) ?: return@runCatching true
+            for (name in names) {
+                IosSetupFs.deleteIfPresent(dir, name)
+            }
+            true
+        }.getOrDefault(false)
     }
 }
 
@@ -532,7 +557,7 @@ public class IosLocalSetupNativeServices private constructor(
         IosFileSetupIntentStorage("$setupStateDir/device-admission-intents", enforceProtection),
     )
     private val freshDevicePairingIntents = LocalFreshDevicePairingIntents(
-        targetStorage = IosFileSetupIntentStorage("$setupStateDir/fresh-target-intents", enforceProtection),
+        targetStorage = IosFileSetupIntentStorage("$setupStateDir/fresh-target-intents", enforceProtection, allowUnlinkedClear = true),
         masterStorage = IosFileSetupIntentStorage("$setupStateDir/fresh-master-intents", enforceProtection),
     )
 
@@ -665,6 +690,22 @@ public class IosLocalSetupNativeServices private constructor(
                 )
             }
         }
+
+    override suspend fun purgeUnlinkedFreshDeviceTarget(): Boolean {
+        if (freshTargetTransfer != null) return false
+        return if (isSimulatorFixture) {
+            IosFreshDevicePairingTarget.purgeUnlinkedForSimulatorFixture(
+                composition = composition,
+                expectedTarget = expectedTarget,
+                containerBase = containerBase,
+            )
+        } else {
+            IosFreshDevicePairingTarget.purgeUnlinkedProduction(
+                composition = composition,
+                expectedTarget = expectedTarget,
+            )
+        }
+    }
 
     private suspend fun acquireFreshDeviceTarget(
         factory: suspend () -> IosFreshDevicePairingTarget,
@@ -817,11 +858,16 @@ public class IosLocalSetupNativeServices private constructor(
             administrationClient = service.endpoint,
             companyPublications = actual.publications,
             companyAutoApproveCredentials = headCustody.autoApproveCredentialsProvider(),
+            installationId = c.installationId,
             currentLifetime = { runCatching { service.room.assertActive(); true }.getOrDefault(false) },
         )
         val connFlow = MutableStateFlow<LocalMasterClientConnection?>(connection)
+        val intentJournalsLock = NSRecursiveLock()
+        val intentJournals = linkedMapOf<LocalClientIdentity, IosEncryptedClientIntentJournal>(
+            intentOwner to intentJournal,
+        )
         val intents = LocalClientIntentJournalSource { owner ->
-            if (owner == intentOwner) intentJournal else null
+            intentJournalsLock.withIosLock { intentJournals[owner] }
         }
         val gateway = LocalEndpointBranchGateway(
             connections = connFlow.asStateFlow(),
@@ -829,12 +875,23 @@ public class IosLocalSetupNativeServices private constructor(
             intents = intents,
             dispatcher = Dispatchers.IO,
         )
-        val holder = Client(gateway, connFlow, credJournal, intentJournal)
+        val holder = Client(service, gateway, connFlow, credJournal, intentJournalsLock, intentJournals)
         clientTransfer = holder
         return holder
     }
 
-    override fun ownsEmployeeConnection(connection: LocalSetupEmployeeConnection): Boolean = false
+    private inner class IosEmployeeConnection(
+        override val approval: LocalEmployeeEnrollmentAuthorityReceipt,
+    ) : LocalSetupEmployeeConnection {
+        val owner: IosLocalSetupNativeServices get() = this@IosLocalSetupNativeServices
+        override val requested: LocalEmployeeEnrollmentDefinition get() = approval.requested
+        override val originalRequestId: DomainId get() = approval.requested.request.requestId
+        override val originalActionId: DomainId get() = approval.originalActionId
+        override val actorId: DomainId get() = approval.requested.request.targetId
+    }
+
+    override fun ownsEmployeeConnection(connection: LocalSetupEmployeeConnection): Boolean =
+        connection is IosEmployeeConnection && connection.owner === this
 
     override fun publishClient(owner: Any, client: LocalSetupClient) {
         val actual = client as? Client
@@ -886,18 +943,39 @@ public class IosLocalSetupNativeServices private constructor(
         check(actual != null && actual.owner === this && masterTransfer === actual)
         val service = requireNotNull(actual.service)
         val appId = compositionProfile.appId(service.scope)
+        val persistedDeviceName = runCatching { service.custody.readMasterSdkOriginal()?.exactDeviceName }.getOrNull()
+        val hostDeviceName = persistedDeviceName ?: compositionProfile.deviceName(service.coordinates.deviceId)
+        val rpcTrust = service.acquireRpcTrust()
+        val peerRegistration = service.acquireRpcPeerRegistration(appId)
         val rpcHost = IosOriginalRpcHostOwner(
             scope = scope,
             appId = appId,
-            deviceName = "Ukkera-iOS-Master-${service.coordinates.deviceId.value.take(8)}",
+            deviceName = hostDeviceName,
             lan = settings.lan,
             trustedClientsProvider = { actual.trustedClientFingerprints() },
             advertise = settings.advertiseHost,
             selfRegistrationHandler = selfRegistrationHandler,
             deviceIdForFingerprint = { fp -> actual.deviceIdForTrustedFingerprint(fp) },
+            peerRegistration = peerRegistration,
+            rpcTrust = rpcTrust,
         )
+        actual.attachLanHost(rpcHost)
         return object : LocalSetupLanHost {
             override suspend fun start(): LocalSetupLanEndpoint {
+                // Capture and persist the immutable iOS Master SDK original identity before starting LAN traffic.
+                val identity = rpcHost.acquireIdentity()
+                service.ensureMasterSdkOriginal { exactAppId, _ ->
+                    LocalMasterSdkOriginalV3.capture(
+                        originalAcquisitionId = DomainId.random(),
+                        allocation = service.custody.allocationCommitment,
+                        installedTarget = service.custody.targetBinding,
+                        appId = exactAppId,
+                        peerId = identity.peerId,
+                        fingerprint = identity.fingerprint,
+                        pairingQr = identity.pairingQr,
+                        exactDeviceName = identity.deviceName,
+                    )
+                }
                 val ep = rpcHost.start()
                 refreshHostingState()
                 return LocalSetupLanEndpoint(ep.address, ep.port)
@@ -907,6 +985,7 @@ public class IosLocalSetupNativeServices private constructor(
                 return LocalSetupLanEndpoint(ep.address, ep.port)
             }
             override suspend fun close() {
+                actual.detachLanHost(rpcHost)
                 rpcHost.close()
                 refreshHostingState()
             }
@@ -1385,10 +1464,13 @@ public class IosLocalSetupNativeServices private constructor(
             if (journal != null) {
                 val approved = checkNotNull(rpc.approvedMaster.value)
                 check(journal.owner.scope == approved.scope && journal.owner.deviceId == approved.targetDeviceId)
+                val branchInfo = runCatching { rpc.fetchSelfRegistrationBranchInfo() }.getOrNull()
                 val labels = LocalBranchDisplayLabels(
                     scope = approved.scope,
-                    companyName = "Company " + approved.scope.companyId.value,
-                    branchName = "Branch " + approved.scope.branchId.value,
+                    companyName = branchInfo?.companyName?.takeIf { it.isNotBlank() }
+                        ?: approved.masterSdkOriginal.exactDeviceName,
+                    branchName = branchInfo?.branchName?.takeIf { it.isNotBlank() }
+                        ?: approved.masterSdkOriginal.exactDeviceName,
                 )
                 val profile = settings.workflow.masterRpcProfile()
                 val attachment = if (profile != null) {
@@ -1913,6 +1995,59 @@ public class IosLocalSetupNativeServices private constructor(
         return checkNotNull(capturedFacts)
     }
 
+    private suspend fun captureIosMasterSdkOriginal(
+        service: IosSelfOwnedMasterService,
+        appId: AppId,
+        deviceName: String,
+    ): LocalMasterSdkOriginalV3 {
+        val activeHost = masterTransfer?.currentLanHost()
+        if (activeHost != null) {
+            val identity = activeHost.acquireIdentity()
+            return LocalMasterSdkOriginalV3.capture(
+                originalAcquisitionId = DomainId.random(),
+                allocation = service.custody.allocationCommitment,
+                installedTarget = service.custody.targetBinding,
+                appId = appId,
+                peerId = identity.peerId,
+                fingerprint = identity.fingerprint,
+                pairingQr = identity.pairingQr,
+                exactDeviceName = identity.deviceName,
+            )
+        }
+        val observed = IosLocalSetupNativeLanNetworks.observe().firstOrNull()
+        val lan = observed?.let {
+            OrganizationLan(listOf(it.subnet), it.interfaceName, it.localAddress, 0)
+        } ?: OrganizationLan(listOf("192.168.10.0/24"), "en0", "192.168.10.10", 0)
+        val captureJob = SupervisorJob()
+        val captureScope = CoroutineScope(captureJob + Dispatchers.IO)
+        val ephemeral = IosOriginalRpcHostOwner(
+            scope = captureScope,
+            appId = appId,
+            deviceName = deviceName,
+            lan = lan,
+            trustedClientsProvider = { emptySet() },
+            advertise = false,
+        )
+        return try {
+            val identity = ephemeral.acquireIdentity()
+            LocalMasterSdkOriginalV3.capture(
+                originalAcquisitionId = DomainId.random(),
+                allocation = service.custody.allocationCommitment,
+                installedTarget = service.custody.targetBinding,
+                appId = appId,
+                peerId = identity.peerId,
+                fingerprint = identity.fingerprint,
+                pairingQr = identity.pairingQr,
+                exactDeviceName = identity.deviceName,
+            )
+        } finally {
+            withContext(NonCancellable) {
+                runCatching { ephemeral.close() }
+                captureJob.cancelAndJoin()
+            }
+        }
+    }
+
     private inner class Master : LocalSetupMaster {
         val owner: IosLocalSetupNativeServices get() = this@IosLocalSetupNativeServices
         var service: IosSelfOwnedMasterService? = null
@@ -1920,6 +2055,19 @@ public class IosLocalSetupNativeServices private constructor(
         var publications: LocalCompanyBusinessPublications? = null
         private val trustedClientsLock = NSRecursiveLock()
         private val trustedClients = mutableSetOf<PeerFingerprint>()
+        private val lanHostLock = NSRecursiveLock()
+        private var activeLanHost: IosOriginalRpcHostOwner? = null
+
+        fun attachLanHost(host: IosOriginalRpcHostOwner) {
+            lanHostLock.withIosLock { activeLanHost = host }
+        }
+
+        fun detachLanHost(host: IosOriginalRpcHostOwner) {
+            lanHostLock.withIosLock { if (activeLanHost === host) activeLanHost = null }
+        }
+
+        fun currentLanHost(): IosOriginalRpcHostOwner? =
+            lanHostLock.withIosLock { activeLanHost }
 
         fun capture(
             svc: IosSelfOwnedMasterService,
@@ -2035,6 +2183,10 @@ public class IosLocalSetupNativeServices private constructor(
         }
 
         override suspend fun quiesceAndClose(): Boolean {
+            val hostToClose = lanHostLock.withIosLock { activeLanHost.also { activeLanHost = null } }
+            if (hostToClose != null) {
+                runCatching { hostToClose.close() }
+            }
             val svc = service ?: run {
                 if (masterTransfer === this) masterTransfer = null
                 refreshHostingState()
@@ -2077,10 +2229,12 @@ public class IosLocalSetupNativeServices private constructor(
     }
 
     private inner class Client(
+        private val masterService: IosSelfOwnedMasterService,
         val gateway: LocalEndpointBranchGateway,
         private val connectionFlow: MutableStateFlow<LocalMasterClientConnection?>,
         private val credJournal: IosEncryptedClientCredentialJournal,
-        private val intentJournal: IosEncryptedClientIntentJournal,
+        private val intentJournalsLock: NSRecursiveLock,
+        private val intentJournals: MutableMap<LocalClientIdentity, IosEncryptedClientIntentJournal>,
     ) : LocalSetupClient {
         val owner: IosLocalSetupNativeServices get() = this@IosLocalSetupNativeServices
         @kotlin.concurrent.Volatile
@@ -2088,11 +2242,20 @@ public class IosLocalSetupNativeServices private constructor(
         @kotlin.concurrent.Volatile
         private var closed = false
         private val closeMutex = Mutex()
+        private val journalAcquireMutex = Mutex()
 
         override fun isCurrent(): Boolean = active && !closed
 
+        override suspend fun currentAdmittedDeviceIds(): Set<DomainId>? =
+            if (!isCurrent()) null else masterService.currentAdmittedDeviceIds()
+
+        override suspend fun isEmployeeLoginTaken(login: LocalLoginIdentifier): Boolean? =
+            if (!isCurrent()) null else masterService.isEmployeeLoginTaken(login)
+
         fun activeClientArchivePruners(): List<LocalClientArchivePruner> =
-            if (!isCurrent()) emptyList() else listOfNotNull(intentJournal.clientArchivePrunerOrNull())
+            if (!isCurrent()) emptyList() else intentJournalsLock.withIosLock {
+                intentJournals.values.mapNotNull { it.clientArchivePrunerOrNull() }
+            }
 
         override fun denyNewWork() {
             active = false
@@ -2106,8 +2269,13 @@ public class IosLocalSetupNativeServices private constructor(
                 connectionFlow.value = null
                 var firstError: Throwable? = null
                 try { gateway.closeAndAwait() } catch (t: Throwable) { firstError = t }
-                try { intentJournal.close() } catch (t: Throwable) {
-                    if (firstError == null) firstError = t else if (firstError !== t) firstError!!.addSuppressed(t)
+                val journalsToClose = intentJournalsLock.withIosLock {
+                    intentJournals.values.toList().also { intentJournals.clear() }
+                }
+                for (journal in journalsToClose) {
+                    try { journal.close() } catch (t: Throwable) {
+                        if (firstError == null) firstError = t else if (firstError !== t) firstError!!.addSuppressed(t)
+                    }
                 }
                 try { credJournal.close() } catch (t: Throwable) {
                     if (firstError == null) firstError = t else if (firstError !== t) firstError!!.addSuppressed(t)
@@ -2121,27 +2289,326 @@ public class IosLocalSetupNativeServices private constructor(
             }
         }
 
-        override suspend fun prepareEmployeeEnrollment(requestId: DomainId, definition: LocalAccountProvisioning) =
-            LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
-        override suspend fun approveEmployeeEnrollment(action: LocalEmployeeEnrollmentAction, headLogin: String, headSecret: CharArray): LocalCompanyAuthorityResult<LocalSetupEmployeeConnection> {
-            headSecret.fill('\u0000')
-            return LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+        private inline fun <T> requireClientCurrent(
+            block: () -> LocalCompanyAuthorityResult<T>,
+        ): LocalCompanyAuthorityResult<T> =
+            if (!isCurrent()) LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+            else block()
+
+        // ---------------------------------------------------------------------
+        // Employee Enrollment (Full iOS-as-Master Parity)
+        // ---------------------------------------------------------------------
+
+        override suspend fun prepareEmployeeEnrollment(
+            requestId: DomainId,
+            definition: LocalAccountProvisioning,
+        ): LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAction> =
+            requireClientCurrent { masterService.prepareEmployeeEnrollment(requestId, definition) }
+
+        override suspend fun approveEmployeeEnrollment(
+            action: LocalEmployeeEnrollmentAction,
+            headLogin: String,
+            headSecret: CharArray,
+        ): LocalCompanyAuthorityResult<LocalSetupEmployeeConnection> {
+            if (!isCurrent()) {
+                headSecret.fill('\u0000')
+                return LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+            }
+            return when (val res = masterService.approveEmployeeEnrollment(action, headLogin, headSecret)) {
+                is LocalCompanyAuthorityResult.Value -> LocalCompanyAuthorityResult.Value(IosEmployeeConnection(res.value))
+                is LocalCompanyAuthorityResult.Unavailable -> res
+            }
         }
-        override suspend fun recoverEmployeeEnrollmentApproval(originalActionId: DomainId) =
-            LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
-        override suspend fun recoverEmployeeEnrollmentConnection(originalActionId: DomainId) =
-            LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
-        override suspend fun reviewEmployeeEnrollment(originalActionId: DomainId) =
-            LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+
+        override suspend fun recoverEmployeeEnrollmentApproval(
+            originalActionId: DomainId,
+        ): LocalCompanyAuthorityResult<LocalSetupEmployeeConnection> = requireClientCurrent {
+            when (val res = masterService.recoverEmployeeEnrollmentApproval(originalActionId)) {
+                is LocalCompanyAuthorityResult.Value -> LocalCompanyAuthorityResult.Value(IosEmployeeConnection(res.value))
+                is LocalCompanyAuthorityResult.Unavailable -> res
+            }
+        }
+
+        override suspend fun recoverEmployeeEnrollmentConnection(
+            originalActionId: DomainId,
+        ): LocalCompanyAuthorityResult<LocalSetupEmployeeConnection> = requireClientCurrent {
+            when (val res = masterService.recoverEmployeeEnrollmentConnection(originalActionId)) {
+                is LocalCompanyAuthorityResult.Value -> LocalCompanyAuthorityResult.Value(IosEmployeeConnection(res.value))
+                is LocalCompanyAuthorityResult.Unavailable -> res
+            }
+        }
+
+        override suspend fun reviewEmployeeEnrollment(
+            originalActionId: DomainId,
+        ): LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAction> =
+            requireClientCurrent { masterService.reviewEmployeeEnrollment(originalActionId) }
+
         override suspend fun retainedEmployeeEnrollments(): LocalCompanyAuthorityResult<List<LocalEmployeeEnrollmentReference>> =
-            LocalCompanyAuthorityResult.Value(emptyList())
-        override suspend fun enrollApprovedEmployee(originalRequestId: DomainId, password: CharArray): LocalEnrollmentResult {
-            password.fill('\u0000')
-            return LocalEnrollmentResult.Rejected(LocalServiceProblem.NOT_IMPLEMENTED)
+            requireClientCurrent { masterService.retainedEmployeeEnrollments() }
+
+        override suspend fun enrollApprovedEmployee(
+            originalRequestId: DomainId,
+            password: CharArray,
+        ): LocalEnrollmentResult {
+            if (!isCurrent()) {
+                password.fill('\u0000')
+                return LocalEnrollmentResult.Unresolved
+            }
+            return when (masterService.enrollApprovedEmployee(originalRequestId, password)) {
+                is LocalCredentialAdministrationResult.Applied -> LocalEnrollmentResult.Created
+                LocalCredentialAdministrationResult.Denied -> LocalEnrollmentResult.Rejected(LocalServiceProblem.DENIED)
+                LocalCredentialAdministrationResult.Busy,
+                LocalCredentialAdministrationResult.Unavailable,
+                LocalCredentialAdministrationResult.StorageUncertain,
+                -> LocalEnrollmentResult.Unresolved
+            }
         }
-        override suspend fun lookupEmployeeEnrollment(originalRequestId: DomainId): LocalEnrollmentResult =
-            LocalEnrollmentResult.Unresolved
-        override suspend fun acquireEmployeeIntentJournal(originalRequestId: DomainId, action: NativeEmployeeClientJournalAction): Boolean = false
+
+        override suspend fun lookupEmployeeEnrollment(originalRequestId: DomainId): LocalEnrollmentResult {
+            if (!isCurrent()) return LocalEnrollmentResult.Unresolved
+            return when (masterService.lookupEmployeeEnrollment(originalRequestId)) {
+                is LocalProvisioningStatus.Applied -> LocalEnrollmentResult.Created
+                LocalProvisioningStatus.NotRecorded,
+                LocalProvisioningStatus.Denied,
+                -> LocalEnrollmentResult.Rejected(LocalServiceProblem.DENIED)
+                LocalProvisioningStatus.Busy,
+                LocalProvisioningStatus.Unavailable,
+                LocalProvisioningStatus.StorageUncertain,
+                -> LocalEnrollmentResult.Unresolved
+            }
+        }
+
+        override suspend fun acquireEmployeeIntentJournal(
+            originalRequestId: DomainId,
+            action: NativeEmployeeClientJournalAction,
+        ): Boolean = journalAcquireMutex.withLock {
+            if (!isCurrent()) return@withLock false
+            val meta = masterService.enrolledEmployeeJournalMeta(originalRequestId) ?: return@withLock false
+            val c = masterService.coordinates
+            val actorOwner = LocalClientIdentity(c.scope, meta.actorId, c.deviceId)
+            intentJournalsLock.withIosLock { intentJournals[actorOwner] }?.let { return@withLock true }
+            val access = masterService.custody.asJournalAccess()
+            val ownerScope = iosIntentJournalScope(actorOwner)
+            val journal = try {
+                val hasManifest = withContext(Dispatchers.IO) {
+                    access.assertContinuity()
+                    access.readJournalFile(
+                        ownerScope,
+                        "manifest.enc",
+                        com.ukkera.pos.security.SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES,
+                    ) != null
+                }
+                when (action) {
+                    NativeEmployeeClientJournalAction.ENROLL_EMPLOYEE -> {
+                        if (hasManifest || meta.journalEnrollmentStarted) {
+                            return@withLock false
+                        }
+                        if (!masterService.markEmployeeJournalEnrollmentStarted(originalRequestId)) {
+                            return@withLock false
+                        }
+                        withContext(Dispatchers.IO) {
+                            if (isSimulatorFixture) {
+                                IosEncryptedClientIntentJournal.createNewForSimulatorFixture(
+                                    actorOwner,
+                                    access,
+                                    masterService.custody.storageKey,
+                                    meta.intentJournalId,
+                                )
+                            } else {
+                                openOrCreateProdIntentJournal(
+                                    actorOwner,
+                                    access,
+                                    masterService.custody.storageKey,
+                                    meta.intentJournalId,
+                                    create = true,
+                                )
+                            }
+                        }
+                    }
+                    NativeEmployeeClientJournalAction.REOPEN_EXISTING,
+                    NativeEmployeeClientJournalAction.RECOVER_PENDING_WRITES,
+                    -> {
+                        if (!hasManifest) return@withLock false
+                        withContext(Dispatchers.IO) {
+                            if (isSimulatorFixture) {
+                                IosEncryptedClientIntentJournal.openExistingForSimulatorFixture(
+                                    actorOwner,
+                                    access,
+                                    masterService.custody.storageKey,
+                                    meta.intentJournalId,
+                                )
+                            } else {
+                                openOrCreateProdIntentJournal(
+                                    actorOwner,
+                                    access,
+                                    masterService.custody.storageKey,
+                                    meta.intentJournalId,
+                                    create = false,
+                                )
+                            }
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                return@withLock false
+            }
+            val published = intentJournalsLock.withIosLock {
+                if (!isCurrent()) {
+                    false
+                } else {
+                    intentJournals[actorOwner] = journal
+                    true
+                }
+            }
+            if (!published) {
+                runCatching { journal.close() }
+                return@withLock false
+            }
+            true
+        }
+
+        // ---------------------------------------------------------------------
+        // Employee Policy Activation (Full iOS-as-Master Parity)
+        // ---------------------------------------------------------------------
+
+        override suspend fun prepareEmployeePolicy(
+            requestId: DomainId,
+            nextPolicy: ActivatedLocalPolicy,
+        ): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAction> =
+            requireClientCurrent { masterService.prepareEmployeePolicy(requestId, nextPolicy) }
+
+        override suspend fun approveEmployeePolicy(
+            action: LocalEmployeePolicyActivationAction,
+            headLogin: String,
+            headSecret: CharArray,
+        ): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAuthorityReceipt> {
+            if (!isCurrent()) {
+                headSecret.fill('\u0000')
+                return LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+            }
+            return masterService.approveEmployeePolicy(action, headLogin, headSecret)
+        }
+
+        override suspend fun reviewEmployeePolicy(
+            originalActionId: DomainId,
+        ): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAction> =
+            requireClientCurrent { masterService.reviewEmployeePolicy(originalActionId) }
+
+        override suspend fun recoverEmployeePolicyApproval(
+            originalActionId: DomainId,
+        ): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAuthorityReceipt> =
+            requireClientCurrent { masterService.recoverEmployeePolicyApproval(originalActionId) }
+
+        override suspend fun recoverEmployeePolicyConnection(
+            originalActionId: DomainId,
+        ): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAuthorityReceipt> =
+            requireClientCurrent { masterService.recoverEmployeePolicyConnection(originalActionId) }
+
+        override suspend fun retainedEmployeePolicies(): LocalCompanyAuthorityResult<List<LocalEmployeePolicyActivationReference>> =
+            requireClientCurrent { masterService.retainedEmployeePolicies() }
+
+        override suspend fun activateEmployeePolicy(
+            approval: LocalEmployeePolicyActivationAuthorityReceipt,
+            nextPolicy: ActivatedLocalPolicy,
+        ): LocalCredentialAdministrationResult =
+            if (!isCurrent()) LocalCredentialAdministrationResult.Unavailable
+            else masterService.activateEmployeePolicy(approval, nextPolicy)
+
+        override suspend fun lookupEmployeePolicy(
+            approval: LocalEmployeePolicyActivationAuthorityReceipt,
+            nextPolicy: ActivatedLocalPolicy,
+        ): LocalProvisioningStatus =
+            if (!isCurrent()) LocalProvisioningStatus.Unavailable
+            else masterService.lookupEmployeePolicy(approval, nextPolicy)
+
+        // ---------------------------------------------------------------------
+        // Device Pairing & Admission (Full iOS-as-Master Parity)
+        // ---------------------------------------------------------------------
+
+        override suspend fun prepareSdkBoundDevicePairing(
+            requestId: DomainId,
+            identity: LocalDevicePairingSdkIdentityV2,
+        ): LocalCompanyAuthorityResult<LocalDevicePairingAction> = requireClientCurrent {
+            masterService.prepareSdkBoundDevicePairing(requestId, identity) { appId, deviceName ->
+                captureIosMasterSdkOriginal(masterService, appId, deviceName)
+            }
+        }
+
+        override suspend fun prepareDeviceReadmissionData(
+            requestId: DomainId,
+            retiredDeviceId: DomainId,
+            identity: LocalDevicePairingSdkIdentityV2,
+            mode: LocalDeviceReadmissionModeV1,
+        ): LocalCompanyAuthorityResult<LocalDeviceReadmissionDefinitionV1> = requireClientCurrent {
+            masterService.prepareDeviceReadmissionData(requestId, retiredDeviceId, identity, mode)
+        }
+
+        override suspend fun prepareDeviceReadmission(
+            requested: LocalDeviceReadmissionDefinitionV1,
+        ): LocalCompanyAuthorityResult<LocalDevicePairingAction> = requireClientCurrent {
+            masterService.prepareDeviceReadmission(requested)
+        }
+
+        override suspend fun proveDevicePairingTarget(
+            action: LocalDevicePairingAction,
+            possession: LocalDevicePairingPossession,
+        ): LocalCompanyAuthorityResult<LocalDevicePairingAction> = requireClientCurrent {
+            masterService.proveDevicePairingTarget(action, possession)
+        }
+
+        override suspend fun retainedDevicePairings(): LocalCompanyAuthorityResult<List<LocalDevicePairingReference>> =
+            requireClientCurrent { masterService.retainedDevicePairings() }
+
+        override suspend fun reviewDevicePairing(
+            originalActionId: DomainId,
+        ): LocalCompanyAuthorityResult<LocalDevicePairingAction> =
+            requireClientCurrent { masterService.reviewDevicePairing(originalActionId) }
+
+        override suspend fun approveDevicePairing(
+            action: LocalDevicePairingAction,
+            headLogin: String,
+            headSecret: CharArray,
+        ): LocalCompanyAuthorityResult<LocalDevicePairingApproval> {
+            if (!isCurrent()) {
+                headSecret.fill('\u0000')
+                return LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+            }
+            return masterService.approveDevicePairing(action, headLogin, headSecret)
+        }
+
+        override suspend fun recoverDevicePairingApproval(
+            originalActionId: DomainId,
+        ): LocalCompanyAuthorityResult<LocalDevicePairingApproval> =
+            requireClientCurrent { masterService.recoverDevicePairingApproval(originalActionId) }
+
+        override suspend fun retireKnownUnsignedDevicePairing(
+            originalActionId: DomainId,
+        ): LocalCompanyAuthorityResult<LocalDevicePairingUnsignedRetirement> =
+            requireClientCurrent { masterService.retireKnownUnsignedDevicePairing(originalActionId) }
+
+        override suspend fun recoverUnsignedDevicePairingRetirement(
+            originalActionId: DomainId,
+        ): LocalCompanyAuthorityResult<LocalDevicePairingUnsignedRetirement> =
+            requireClientCurrent { masterService.recoverUnsignedDevicePairingRetirement(originalActionId) }
+
+        override suspend fun admitOriginalDevice(
+            approval: LocalDevicePairingApproval,
+        ): LocalCredentialAdministrationResult {
+            if (!isCurrent()) return LocalCredentialAdministrationResult.Unavailable
+            val result = masterService.admitOriginalDevice(approval)
+            if (result is LocalCredentialAdministrationResult.Applied) {
+                approval.requested.sdkIdentity?.let { sdk ->
+                    masterTransfer?.addTrustedClientFingerprint(sdk.fingerprint, approval.requested.admission.deviceId)
+                }
+            }
+            return result
+        }
+
+        override suspend fun lookupOriginalDeviceAdmission(originalActionId: DomainId): LocalProvisioningStatus =
+            if (!isCurrent()) LocalProvisioningStatus.Unavailable
+            else masterService.lookupOriginalDeviceAdmission(originalActionId)
     }
 
     public companion object {

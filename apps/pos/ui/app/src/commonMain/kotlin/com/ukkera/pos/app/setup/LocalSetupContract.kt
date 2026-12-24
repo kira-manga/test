@@ -95,6 +95,8 @@ public interface LocalSetupController {
     public fun prepareEmployeeEnrollment(account: LocalAccountProvisioning) { }
     /** Head buffer transfers on all outcomes. Approval is not employee sign-in or device pairing. */
     public fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray) { headSecret.fill('\u0000') }
+    /** 1-click OS-custodied approval for employee enrollment when single-owner setup custody is active. */
+    public fun approveEmployeeEnrollmentWithCustody(reviewId: DomainId) { }
     /** Once submitted, this original becomes lookup-only until a native terminal result is observed. */
     public fun enrollApprovedEmployee(reviewId: DomainId, employeePassword: CharArray) { employeePassword.fill('\u0000') }
     public fun enrollEmployeeIntentJournal(reviewId: DomainId) { }
@@ -112,6 +114,8 @@ public interface LocalSetupController {
     public fun prepareEmployeePolicy(reviewId: DomainId, nextPolicy: ActivatedLocalPolicy) { }
     /** The named-head secret transfers on every outcome. This approves without activation. */
     public fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray) { headSecret.fill('\u0000') }
+    /** 1-click OS-custodied approval for employee policy update when single-owner setup custody is active. */
+    public fun approveEmployeePolicyWithCustody(reviewId: DomainId) { }
     /** Separate explicit confirmation of the unchanged original approved complete policy. */
     public fun activateApprovedEmployeePolicy(reviewId: DomainId) { }
     /** Read/recovery of the selected original only; never prepares, signs or dispatches. */
@@ -172,6 +176,13 @@ public interface LocalSetupController {
     /** Separate review/head/admission route after actual original Master proof confirmation. */
     public fun handoffFreshDeviceAdmission(reviewId: DomainId) { }
     public fun closeFreshDevicePairing() { }
+    /**
+     * Explicit recovery action for a NEVER-LINKED fresh client target (`verifiedMaster == null`,
+     * `lan == NOT_ATTACHED`, `problem != CLOSE_UNCONFIRMED`). Closes any open target handle, purges
+     * stale pre-approval target/intent files only after verifying zero approved Master evidence
+     * exists, and returns directly to the zero-QR Register Device LAN discovery screen.
+     */
+    public fun resetUnlinkedFreshDeviceTarget() { }
     /** Fast QR & Direct Over-LAN pairing courier (transport convenience only; preserves full native verification and head approval). */
     public fun startLanPairingCourier(bindAddress: String) { }
     public fun stopLanPairingCourier() { }
@@ -317,6 +328,7 @@ public enum class LocalSetupProblem {
     AUTOMATIC_REOPEN_STOPPED,
     AUTOMATIC_REOPEN_UNAVAILABLE,
     STOP_BINDING_UNSUPPORTED,
+    USERNAME_ALREADY_EXISTS,
 }
 
 /** Bounded display projection. Contains no original native action, keys, tokens or secret. */

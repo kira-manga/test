@@ -353,8 +353,9 @@ class DesktopMasterEmployeeApprovalRestartRegressionTest {
                 }
             }
 
-            // 3. Issue 4 regression: Duplicate-login employee registration refusal must NOT strand
-            //    LocalEmployeeSetupIntents or clobber INSTALLATION_RETAINED -> ORIGINAL_UNRESOLVED.
+            // 3. Issue 4 + Fix 1 regression: Duplicate-login employee registration must fail fast
+            //    with a clear localized duplicate-username error BEFORE creating a stuck PENDING
+            //    request or stranding LocalEmployeeSetupIntents / clobbering INSTALLATION_RETAINED.
             master1.submitClientEmployeeRegistration(
                 displayName = "Duplicate Owner",
                 login = "owner1",
@@ -363,17 +364,24 @@ class DesktopMasterEmployeeApprovalRestartRegressionTest {
                 requestedActions = emptySet(),
                 sourceDeviceName = "Counter 2",
             )
-            val dupReq = withTimeout(10_000L) {
-                master1.state.first { s -> s.pendingEmployeeRegistrations.any { it.login == "owner1" } }
-            }.pendingEmployeeRegistrations.first { it.login == "owner1" }
-            master1.approvePendingEmployeeRegistration(dupReq.requestId, dupReq.requestedActions)
-            val afterDupRefusal = master1.settle(
-                LocalSetupPhase.INSTALLATION_RETAINED,
-                "duplicate login employee refusal must preserve INSTALLATION_RETAINED",
+            val afterDupRefusal = withTimeout(10_000L) {
+                master1.state.first { s -> s.clientRegistrationError != null }
+            }
+            assertEquals(LocalSetupPhase.INSTALLATION_RETAINED, afterDupRefusal.phase)
+            assertTrue(afterDupRefusal.localClientConnected, "cohost client must stay connected after duplicate refusal")
+            assertNull(afterDupRefusal.clientRegistrationStatus, "duplicate refusal must keep form open & editable")
+            assertTrue(
+                afterDupRefusal.pendingEmployeeRegistrations.none { it.login == "owner1" },
+                "duplicate login must never be stranded in pendingEmployeeRegistrations",
             )
-            assertTrue(afterDupRefusal.localClientConnected, "cohost client must stay connected after prepare refusal")
-            assertEquals(LocalSetupProblem.INVALID_INPUT, afterDupRefusal.problem)
-            master1.rejectPendingEmployeeRegistration(dupReq.requestId)
+            assertTrue(
+                afterDupRefusal.clientRegistrationError!!.english.contains("already taken", ignoreCase = true),
+                "expected clear duplicate-username EN error, got: ${afterDupRefusal.clientRegistrationError?.english}",
+            )
+            assertTrue(
+                afterDupRefusal.clientRegistrationError!!.arabic.isNotBlank(),
+                "expected localized AR duplicate-username error",
+            )
 
             // 4. Immediately approve a valid cashier employee (`cashier1`) across ALL admitted devices
             //    (Master + paired Client) — proving zero stranded intent files from step 3!

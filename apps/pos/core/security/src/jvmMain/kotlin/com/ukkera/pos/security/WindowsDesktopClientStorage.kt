@@ -133,13 +133,7 @@ public class WindowsClientJournalKeyStore private constructor(private val expect
     private fun <T> withProvider(body: (Pointer) -> T): T {
         check(Platform.isWindows()) { "Windows is required" }
         WindowsClientTargetKey.requirePackagedUser(expected)
-        val output = PointerByReference()
-        WindowsOriginalCng.api.NCryptOpenStorageProvider(output, WString("Microsoft Software Key Storage Provider"), 0).checkCng()
-        val provider = checkNotNull(output.value)
-        try {
-            WindowsOriginalCng.requireProvider(provider, SelfOwnedKeyProtectionV1.OS_ISOLATED)
-            return body(provider)
-        } finally { WindowsOriginalCng.api.NCryptFreeObject(provider).checkCng() }
+        return WindowsOriginalCng.withValidatedProvider(SelfOwnedKeyProtectionV1.OS_ISOLATED, body)
     }
 
     public companion object {

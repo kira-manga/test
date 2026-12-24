@@ -21,7 +21,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 internal class RoomLocalMasterComposition(
     database: MasterRoomDatabase,
     scope: BranchScope,
-    authority: AuthorityIdentity,
+    internal val authority: AuthorityIdentity,
     handlers: List<MasterCommandHandler>,
     readHandlers: List<MasterReadHandler>,
     security: LocalMasterSecurityDependencies,
@@ -38,6 +38,7 @@ internal class RoomLocalMasterComposition(
     runtimeHistoryOwner: RoomRuntimeHistoryOwner? = null,
     nativeOriginalImports: List<NativeOriginalImportInterpreter> = emptyList(),
     stockProjection: StockCanonicalProjectionV2? = null,
+    rpcSessionFence: LocalMasterRpcSessionFence = LocalMasterRpcSessionFence(),
 ) {
     init {
         if (installationContext != null) {
@@ -52,7 +53,7 @@ internal class RoomLocalMasterComposition(
         }
     }
 
-    private val sameSecurity = LocalMasterSecurity(database, scope, security)
+    private val sameSecurity = LocalMasterSecurity(database, scope, security, rpcSessionFence)
     internal val masterSecurity: LocalMasterSecurity get() = sameSecurity
     private val store = AtomicMasterStore(database, scope, authority, handlers,
         sameSecurity.authorization, runtime, clock, readHandlers = readHandlers,
@@ -71,4 +72,12 @@ internal class RoomLocalMasterComposition(
         administration = sameSecurity.administration,
     )
     val installationClient: LocalMasterInstallationClient? get() = endpoint.installationClient
+
+    /** Self-owned operational iOS composition binds its original local DISPLAY delivery owner once. */
+    internal fun bindLocalDisplayDelivery(
+        peer: com.ukkera.pos.security.LocalAuthenticatedPeer,
+        displayHistoryOwner: LocalMasterRpcRuntimeOwner,
+    ) {
+        store.bindLocalDisplayDelivery(endpoint, peer, displayHistoryOwner)
+    }
 }

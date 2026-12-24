@@ -1271,6 +1271,139 @@ public class IosFreshDevicePairingTarget private constructor(
             }
         }
 
+        /**
+         * Purges a stale, NEVER-LINKED production iOS fresh-device pairing target directory.
+         * Observes UIKit/bundle identity on Main, atomically reserves the target slot against
+         * concurrent opens, and strictly refuses (`false`) if the target slot is active, if
+         * `paired-client-journals-v1` exists, or if persisted state indicates any approved-Master
+         * import or enrolled journal.
+         */
+        public suspend fun purgeUnlinkedProduction(
+            composition: SelfOwnedIosCompositionNamespaceV1,
+            expectedTarget: SelfOwnedIosActiveAppIdentityV2,
+            appIdGroup: String? = expectedTarget.appIdGroup,
+        ): Boolean {
+            val targetBinding = withContext(Dispatchers.Main.immediate) {
+                runCatching {
+                    acceptProductionIosTargetBindingOrFail(expectedTarget, allowEstablishMarker = false)
+                }.getOrNull()
+            } ?: return false
+            return withContext(Dispatchers.IO) {
+                purgeUnlinkedInternal(
+                    composition = composition,
+                    targetBinding = targetBinding,
+                    containerBase = iosApplicationSupportBasePath(),
+                    appIdGroup = appIdGroup,
+                    isSimulatorFixture = false,
+                )
+            }
+        }
+
+        /** Purges a stale, NEVER-LINKED simulator-fixture fresh-device pairing target directory. */
+        public suspend fun purgeUnlinkedForSimulatorFixture(
+            composition: SelfOwnedIosCompositionNamespaceV1,
+            expectedTarget: SelfOwnedIosActiveAppIdentityV2,
+            containerBase: String,
+        ): Boolean {
+            check(!iosInstalledIdentityPhysicalDeviceTarget) {
+                "iOS simulator fixture fresh-device target is refused on physical iOS targets"
+            }
+            return withContext(Dispatchers.IO) {
+                purgeUnlinkedInternal(
+                    composition = composition,
+                    targetBinding = SelfOwnedIosInstalledTargetBindingV1(expectedTarget),
+                    containerBase = containerBase,
+                    appIdGroup = null,
+                    isSimulatorFixture = true,
+                )
+            }
+        }
+
+        private fun purgeUnlinkedInternal(
+            composition: SelfOwnedIosCompositionNamespaceV1,
+            targetBinding: SelfOwnedIosInstalledTargetBindingV1,
+            containerBase: String,
+            appIdGroup: String?,
+            isSimulatorFixture: Boolean,
+        ): Boolean {
+            val slotKey = "$containerBase|${composition.directoryLabel}|$LANE_DIR"
+            val journalsSlotKey = "$containerBase|${composition.directoryLabel}|$JOURNALS_LANE_DIR"
+            val reserved = activeLock.withFreshTargetLock {
+                if (slotKey in activeOwners || journalsSlotKey in activeOwners) {
+                    false
+                } else {
+                    activeOwners += slotKey
+                    true
+                }
+            }
+            if (!reserved) return false
+            try {
+                val fm = NSFileManager.defaultManager
+                val journalsRoot = IosPrivateNamespaceLease.slotDirectoryPath("${containerBase.trimEnd('/')}/$JOURNALS_LANE_DIR", composition)
+                if (fm.fileExistsAtPath(journalsRoot)) {
+                    // Linked device has active paired-client journals — never purge.
+                    return false
+                }
+                val laneParent = "${containerBase.trimEnd('/')}/$LANE_DIR"
+                val slotRoot = IosPrivateNamespaceLease.slotDirectoryPath(laneParent, composition)
+                if (!fm.fileExistsAtPath(slotRoot)) return true
+                // Inspect persisted state fail-closed: only treat the target as unlinked when the
+                // namespace opens cleanly AND either STATE_FILE is genuinely absent or decrypts cleanly
+                // with zero credential enrollment and zero approvedMasterImported slots. Any Keychain,
+                // lease, protection, I/O, or decode error defaults to `true` (linked/uncertain) and refuses purge.
+                val linked = runCatching {
+                    val requireProtection = !isSimulatorFixture && iosInstalledIdentityPhysicalDeviceTarget
+                    val lease = IosPrivateNamespaceLease.openExisting(
+                        expectedTarget = targetBinding.target,
+                        composition = composition,
+                        containerBase = laneParent,
+                        requireObservedFileProtection = requireProtection,
+                    )
+                    try {
+                        val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+                        if (sealed == null) {
+                            false
+                        } else {
+                            val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
+                            val keyRefBytes = lease.readFile(KEY_REF_FILE, 128)
+                            val storageKeyId = if (keyRefBytes != null) {
+                                DomainId(keyRefBytes.decodeToString().trim())
+                            } else {
+                                iosProfileKeyId(composition, "fresh-tgt-meta-$keySalt")
+                            }
+                            val storageKey = IosSelfOwnedStorageKey.reopenExistingOnly(
+                                composition = composition,
+                                purpose = "ios-fresh-t-$keySalt",
+                                keyId = storageKeyId,
+                                appIdGroup = appIdGroup,
+                            )
+                            try {
+                                val aad = "$STATE_AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
+                                val plain = storageKey.open(sealed, aad)
+                                val parsed = try {
+                                    iosFreshTargetJson.decodeFromString<IosFreshDevicePairingPersistedStateV1>(plain.decodeToString())
+                                } finally {
+                                    plain.fill(0)
+                                }
+                                parsed.credentialJournalEnrolledActionId != null ||
+                                    parsed.slots.any { it.approvedMasterImported }
+                            } finally {
+                                runCatching { storageKey.close() }
+                            }
+                        }
+                    } finally {
+                        runCatching { lease.close() }
+                    }
+                }.getOrDefault(true)
+                if (linked) return false
+                return runCatching {
+                    fm.removeItemAtPath(slotRoot, null)
+                }.getOrDefault(false)
+            } finally {
+                releaseSlot(slotKey)
+            }
+        }
+
         private fun prepareInternal(
             composition: SelfOwnedIosCompositionNamespaceV1,
             targetBinding: SelfOwnedIosInstalledTargetBindingV1,

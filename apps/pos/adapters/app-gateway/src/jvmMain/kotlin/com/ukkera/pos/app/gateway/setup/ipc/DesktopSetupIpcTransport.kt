@@ -222,11 +222,26 @@ public object DesktopSetupUnixIpc {
             if (!isLinux() && !isMac()) {
                 Files.setPosixFilePermissions(lockPath, ownerOnlyFile)
             }
-            fileLock = try {
-                channel.tryLock()
-            } catch (_: OverlappingFileLockException) {
-                null
-            } ?: throw IOException("Active IPC listener already holds lock for $socket")
+            var acquiredLock: FileLock? = null
+            val lockDeadline = System.nanoTime() + 10_000_000_000L
+            var attempt = 0
+            while (acquiredLock == null) {
+                acquiredLock = try {
+                    channel.tryLock()
+                } catch (_: OverlappingFileLockException) {
+                    null
+                }
+                if (acquiredLock != null) break
+                if (System.nanoTime() >= lockDeadline) break
+                attempt++
+                try {
+                    Thread.sleep(if (attempt <= 4) 100L else 250L)
+                } catch (interrupted: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    break
+                }
+            }
+            fileLock = acquiredLock ?: throw IOException("Active IPC listener already holds lock for $socket")
             // Safe to clear a stale socket only after holding the exclusive listener lease.
             if (Files.exists(socket, LinkOption.NOFOLLOW_LINKS)) {
                 if (Files.isSymbolicLink(socket) || Files.isDirectory(socket, LinkOption.NOFOLLOW_LINKS)) {

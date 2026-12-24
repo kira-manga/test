@@ -281,7 +281,7 @@ internal class PairingJourney {
 @Composable
 internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupView, journey: PairingJourney,
     language: AppLanguage, change: (AppLanguage) -> Unit, modifier: Modifier, back: (() -> Unit)?,
-    permission: Boolean, requestPermission: (() -> Unit)?, scan: (((String) -> Unit) -> Unit)?,
+    permission: Boolean, requestPermission: (() -> Unit)?,
     openRegister: (() -> Unit)?) {
     val selected = view.freshDevicePairing
     val courier = selected?.lanCourier
@@ -341,7 +341,7 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                     }
                 }
                 LocalSetupFreshDevicePairingScreen(controller, view, language, change, Modifier.weight(1f), back,
-                    permission, requestPermission, scan)
+                    permission, requestPermission)
             }
         }
         return
@@ -429,7 +429,7 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                                 text = posText(Res.string.pos_setup_start_new_pairing_en, Res.string.pos_setup_start_new_pairing_ar),
                                                 onClick = {
                                                     journey.reset()
-                                                    controller.closeFreshDevicePairing()
+                                                    controller.resetUnlinkedFreshDeviceTarget()
                                                 },
                                                 modifier = Modifier.fillMaxWidth(),
                                                 enabled = idle,
@@ -499,7 +499,7 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                             )
                                         } else {
                                             StatusPill(if (courier?.identityReceivedOnLan == false)
-                                                posText(Res.string.pos_setup_master_broadcasting_title_en, Res.string.pos_setup_master_broadcasting_title_ar)
+                                                posText(Res.string.pos_setup_lan_ready_status_en, Res.string.pos_setup_lan_ready_status_ar)
                                             else posText(Res.string.pos_setup_checking_device_en, Res.string.pos_setup_checking_device_ar))
                                             SectionHeading(
                                                 title = posText(Res.string.pos_setup_master_broadcasting_title_en, Res.string.pos_setup_master_broadcasting_title_ar),
@@ -617,7 +617,8 @@ private fun RegisterDeviceDiscoveryCard(
     enabled: Boolean,
 ) {
     var selectedBeacon by remember { mutableStateOf<LocalLanPairingBeaconV1?>(null) }
-    var deviceName by remember { mutableStateOf("Counter 2") }
+    val defaultDeviceName = posText(Res.string.pos_setup_default_device_name_en, Res.string.pos_setup_default_device_name_ar)
+    var deviceName by remember(defaultDeviceName) { mutableStateOf(defaultDeviceName) }
     var showManualFallback by remember { mutableStateOf(false) }
     var manualIp by remember { mutableStateOf("") }
     var manualPort by remember { mutableStateOf("") }

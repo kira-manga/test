@@ -291,6 +291,35 @@ public class IosSelfOwnedSigningKey private constructor(
         signDomainSeparated(SelfOwnedIosNativeProfileV1.SDK_ASSOCIATION_DOMAIN, canonicalAssociationBody)
 
     /**
+     * Signs one canonical wire-spec message (such as `SelfOwnedInstallationWireV1.signingMessage`,
+     * `NativeDevicePairingWireV1.endorsementMessage`, `NativeEmployeeEnrollmentWireV1.endorsementMessage`,
+     * or `NativeEmployeePolicyActivationWireV1.endorsementMessage`) and returns a self-verified
+     * 64-byte canonical low-S IEEE P1363 P-256 signature.
+     */
+    internal fun signCanonicalLowSP1363(canonicalMessage: ByteArray): ByteArray = withLock {
+        check(phase == Phase.OPEN) { "iOS signing key is closed" }
+        require(canonicalMessage.isNotEmpty() && canonicalMessage.size <= LocalDevicePairingProfileV1.MAXIMUM_CHALLENGE_BYTES + 16_384)
+        val priv = checkNotNull(privateKey) { "iOS private key unavailable" }
+        val pub = checkNotNull(publicKey) { "iOS public key unavailable" }
+        val der = signRaw(priv, canonicalMessage)
+        try {
+            check(verifyRaw(pub, canonicalMessage, der)) { "iOS canonical signature self-verification failed" }
+            val p1363 = IosP256LowS.derToLowSP1363(der)
+            val lowSDer = IosP256LowS.p1363ToDer(p1363)
+            try {
+                check(verifyRaw(pub, canonicalMessage, lowSDer)) {
+                    "iOS canonical low-S signature self-verification failed"
+                }
+            } finally {
+                lowSDer.fill(0)
+            }
+            p1363
+        } finally {
+            der.fill(0)
+        }
+    }
+
+    /**
      * Signs one canonical device-pairing possession message (`NativeDevicePairingWireV1.possessionMessage`)
      * and returns a self-verified 64-byte canonical low-S IEEE P1363 P-256 signature.
      */

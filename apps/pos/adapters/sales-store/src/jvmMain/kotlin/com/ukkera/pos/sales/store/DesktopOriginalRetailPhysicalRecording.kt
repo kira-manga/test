@@ -453,8 +453,8 @@ private class DesktopMasterPhysicalNamespace(
             if (windows) Files.createDirectory(leaf) else Files.createDirectory(leaf, PosixFilePermissions.asFileAttribute(OWNER_ONLY))
             holdDirectory(leaf, parentDirectory = false)
             force(leaf)
-            force(role)
         }
+        force(role)
         requireCurrent()
     }
 

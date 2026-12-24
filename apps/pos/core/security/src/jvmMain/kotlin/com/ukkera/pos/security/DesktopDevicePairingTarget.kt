@@ -312,5 +312,76 @@ internal class DesktopDevicePairingTarget private constructor(private val native
                 throw failure
             }
         }
+
+        /**
+         * Purges a stale, NEVER-LINKED desktop fresh-device pairing target directory.
+         * Acquires a non-blocking exclusive lock on `owner.lock` before inspecting or deleting,
+         * and strictly refuses (`false`) if locked by another owner, if any approved-Master
+         * (including readmission-cycle `append-NNN-*` roles) or credential-journal file exists,
+         * or if any symlink/subdirectory is present.
+         */
+        fun purgeUnlinked(platform: DesktopClientTargetPlatform): Boolean = try {
+            val dir = platform.parentDirectory()
+                .resolve(SelfOwnedCompositionNames.devicePairingTargetDirectory(platform.slot))
+            if (!java.nio.file.Files.exists(dir, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                true
+            } else if (!java.nio.file.Files.isDirectory(dir, java.nio.file.LinkOption.NOFOLLOW_LINKS) ||
+                java.nio.file.Files.isSymbolicLink(dir)
+            ) {
+                false
+            } else {
+                val lockPath = dir.resolve(DesktopTargetSnapshotStore.LOCK)
+                if (java.nio.file.Files.isSymbolicLink(lockPath)) {
+                    false
+                } else {
+                    var deletedContent = false
+                    java.nio.channels.FileChannel.open(
+                        lockPath,
+                        java.nio.file.StandardOpenOption.CREATE,
+                        java.nio.file.StandardOpenOption.WRITE,
+                    ).use { channel ->
+                        val lock = try {
+                            channel.tryLock()
+                        } catch (_: java.nio.channels.OverlappingFileLockException) {
+                            null
+                        } ?: return false
+                        try {
+                            val entries = java.nio.file.Files.newDirectoryStream(dir).use { it.toList() }
+                            val linkedOrUnexpected = entries.any { entry ->
+                                val name = entry.fileName.toString()
+                                val base = name.removeSuffix(DesktopTargetSnapshotStore.PENDING)
+                                java.nio.file.Files.isSymbolicLink(entry) ||
+                                    java.nio.file.Files.isDirectory(entry, java.nio.file.LinkOption.NOFOLLOW_LINKS) ||
+                                    DevicePairingTargetFiles.APPROVED_MASTER_ROLES.any { role ->
+                                        base == role || base.endsWith("-$role")
+                                    } ||
+                                    DevicePairingTargetFiles.CREDENTIAL_ROLES.any { role ->
+                                        base == role || base.endsWith("-$role")
+                                    }
+                            }
+                            if (linkedOrUnexpected) {
+                                return false
+                            }
+                            for (entry in entries) {
+                                if (entry.fileName.toString() == DesktopTargetSnapshotStore.LOCK) continue
+                                java.nio.file.Files.deleteIfExists(entry)
+                            }
+                            deletedContent = true
+                        } finally {
+                            runCatching { lock.release() }
+                        }
+                    }
+                    if (deletedContent) {
+                        java.nio.file.Files.deleteIfExists(lockPath)
+                        java.nio.file.Files.deleteIfExists(dir)
+                        true
+                    } else {
+                        false
+                    }
+                }
+            }
+        } catch (_: Throwable) {
+            false
+        }
     }
 }

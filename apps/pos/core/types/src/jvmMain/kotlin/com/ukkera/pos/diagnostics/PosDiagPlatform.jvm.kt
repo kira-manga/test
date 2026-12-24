@@ -99,10 +99,10 @@ internal actual fun posDiagLoadDefaultConfig(): PosDiagConfig {
         ?: props.getProperty("token")?.takeIf { it.isNotBlank() }
         ?: ""
     // Never call InetAddress.getLocalHost() here: on macOS LaunchAgents without HOSTNAME,
-    // reverse-DNS via mDNSResponder can block startup for 30+ seconds.
+    // reverse-DNS via mDNSResponder can block startup for 30+ seconds. Also avoid leaking OS
+    // account usernames into telemetry deviceId when HOSTNAME is unset.
     val host = System.getenv("COMPUTERNAME")?.takeIf { it.isNotBlank() }
         ?: System.getenv("HOSTNAME")?.takeIf { it.isNotBlank() }
-        ?: System.getProperty("user.name")?.takeIf { it.isNotBlank() }
         ?: "desktop"
     val cleanHost = host.replace(Regex("[^A-Za-z0-9._-]"), "_").take(32)
     return PosDiagConfig(

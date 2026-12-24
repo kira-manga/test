@@ -74,7 +74,7 @@ internal class MacJournalPlatformFacts(private val expected: SelfOwnedMacUiIdent
     }
     override val volumeId: String = MacDesktopFiles.volumeUuid(parent)
     override fun requireCurrent() {
-        check(MacInstalledApplicationIdentity.captureUi(expected) is SelfOwnedInstalledIdentityResultV2.Data) { "client.journal.unavailable" }
+        check(MacInstalledApplicationIdentity.verifyUiContinuity(expected) is SelfOwnedInstalledIdentityResultV2.Data) { "client.journal.unavailable" }
     }
 }
 

@@ -344,7 +344,10 @@ internal class DesktopMasterServiceHost private constructor(
         /** Runs the Linux service mode until SIGTERM/SIGINT terminates the process. */
         fun runLinux(): Int {
             if (!Platform.isLinux()) return 3
-            val host = runCatching { linux() }.getOrElse { return 4 }
+            val host = runCatching { linux() }.getOrElse { failure ->
+                com.ukkera.pos.diagnostics.PosDiag.error("desktop.service", "linux_host_init_failed", error = failure)
+                return 4
+            }
             return runPosixHost(host)
         }
 

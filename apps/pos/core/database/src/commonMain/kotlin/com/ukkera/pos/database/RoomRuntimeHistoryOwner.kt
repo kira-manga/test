@@ -23,7 +23,7 @@ import kotlinx.coroutines.sync.withLock
  * confined to startup/installation composition. No supplied MasterRuntimeVerifier, callback
  * COMMITTED result, epoch or healthy Boolean can install this owner on another database. */
 internal class RoomRuntimeHistoryOwner private constructor(
-    internal val database: MasterRoomDatabase,
+    override val database: MasterRoomDatabase,
     private val custody: SelfOwnedNativeHistoryCustody,
     original: OriginalNativeHistorySnapshot,
     mode: Mode,
@@ -39,7 +39,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
      * cashier domain only: approved, employee-governance, device, serial, RPC-trust, backup and
      * first-enrollment lanes refuse here before effects; ingress gates live in the store. */
     internal val retailCashierPreview: Boolean = false,
-) {
+) : LocalMasterRpcRuntimeOwner {
     internal enum class Mode { INSTALLING, OPERATIONAL, POLICY_HELD, UNKNOWN, CLOSED }
     private val loans = Mutex()
     private val accessVerificationWaiters = Semaphore(32)
@@ -96,15 +96,15 @@ internal class RoomRuntimeHistoryOwner private constructor(
     private var nativeInvocation: NativeOriginalIntakeInvocation? = null
     private var nativeLease: NativeOriginalRetainedLease? = null
     internal val verifier: RoomRuntimeHistoryVerifier = RoomRuntimeHistoryVerifier(this)
-    internal val originalScope: BranchScope get() = original.record.allocation.coordinates.scope
-    internal val compositionProfile: com.ukkera.pos.security.LocalCompositionSdkProfileV1
+    override val originalScope: BranchScope get() = original.record.allocation.coordinates.scope
+    override val compositionProfile: com.ukkera.pos.security.LocalCompositionSdkProfileV1
         get() = custody.compositionProfile
-    internal val originalAuthority: AuthorityIdentity get() = original.record.allocation.coordinates.let {
+    override val originalAuthority: AuthorityIdentity get() = original.record.allocation.coordinates.let {
         AuthorityIdentity(it.assignmentId,it.deviceId,checkNotNull(original.record.definition).definition.authorityEpoch)
     }
     internal val originalRecord: OriginalNativeHistorySnapshot get() = original
     internal val originalCustody: SelfOwnedNativeHistoryCustody get() = custody
-    internal val operational: Boolean get() = mode == Mode.OPERATIONAL
+    override val operational: Boolean get() = mode == Mode.OPERATIONAL
     /**
      * Consistent backup copy serialized with every writer loan: the native owner copies the bound
      * database between frames and reports the unchanged history anchor at that cut. DATA only.

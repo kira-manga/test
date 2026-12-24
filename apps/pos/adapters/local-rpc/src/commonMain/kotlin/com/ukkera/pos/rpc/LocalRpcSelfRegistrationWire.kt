@@ -233,7 +233,7 @@ public interface LocalRpcSelfRegistrationHandler {
      * Submits (or idempotently re-checks) a pending employee self-registration.
      * Ownership of [passwordCopy] transfers to the handler, which MUST scrub it when done.
      */
-    public fun submitRegistration(
+    public suspend fun submitRegistration(
         sourceDeviceId: DomainId,
         requestId: DomainId,
         displayName: String,
