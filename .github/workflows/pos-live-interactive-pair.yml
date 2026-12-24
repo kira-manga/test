@@ -1,4 +1,4 @@
-name: POS live interactive cross-runner pair (ui-test-actions v5.7.3, Ubuntu 24.04, auxiliary)
+name: POS live interactive cross-runner pair (ui-test-actions v5.7.4, Ubuntu 24.04, auxiliary)
 
 on:
   workflow_dispatch:
@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: 96e02df01030533adb06d64368ab1a5dbdc2b405 # v5.7.3
+          ref: 9e494aa5b9c696e839c8f62d8c190d3be9f16efd # v5.7.4
           persist-credentials: false
           path: ui-client
 
@@ -292,9 +292,9 @@ jobs:
           for _ in $(seq 1 360); do [[ -f "$relay/ready" ]] && break; sleep 1; done
           test -f "$relay/ready"
 
-      - name: Open live ui-test-actions v5.7.3 session (Linux Desktop)
+      - name: Open live ui-test-actions v5.7.4 session (Linux Desktop)
         if: matrix.os == 'linux'
-        uses: ui-test-actions/ui-test-actions@96e02df01030533adb06d64368ab1a5dbdc2b405
+        uses: ui-test-actions/ui-test-actions@9e494aa5b9c696e839c8f62d8c190d3be9f16efd
         with:
           target: linux
           token-sha256: ${{ matrix.token_sha256 }}
@@ -306,9 +306,9 @@ jobs:
           launch: ${{ env.LAUNCH_CMD }}
           ready: ${{ env.READY_CMD }}
 
-      - name: Open live ui-test-actions v5.7.3 session (Android)
+      - name: Open live ui-test-actions v5.7.4 session (Android)
         if: matrix.os == 'android'
-        uses: ui-test-actions/ui-test-actions@96e02df01030533adb06d64368ab1a5dbdc2b405
+        uses: ui-test-actions/ui-test-actions@9e494aa5b9c696e839c8f62d8c190d3be9f16efd
         with:
           target: android
           device: ${{ env.UI_DEVICE }}
@@ -319,9 +319,9 @@ jobs:
           android-ime: '1'
           app-ids: com.ukkera.pos.local.testing
 
-      - name: Open live ui-test-actions v5.7.3 session (iOS x86sim on Linux)
+      - name: Open live ui-test-actions v5.7.4 session (iOS x86sim on Linux)
         if: matrix.os == 'ios'
-        uses: ui-test-actions/ui-test-actions@96e02df01030533adb06d64368ab1a5dbdc2b405
+        uses: ui-test-actions/ui-test-actions@9e494aa5b9c696e839c8f62d8c190d3be9f16efd
         with:
           target: ios
           ios-backend: x86sim

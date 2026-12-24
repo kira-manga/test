@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unix-socket bridge connecting ui-test-actions v5.7.3 network.profile.* commands to lan_relay.py /fault."""
+"""Unix-socket bridge connecting ui-test-actions v5.7.4 network.profile.* commands to lan_relay.py /fault."""
 
 import argparse
 import json

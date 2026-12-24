@@ -33,10 +33,10 @@ on:
         options: ['6', '4', '2', '1']
         default: '6'
       database_shards:
-        description: Parallel runner shards for :core:database:jvmTest (12 for fast <20m parallel CI, 1 for unfiltered single-runner run)
+        description: Parallel runner shards for :core:database:jvmTest (16 for fast <20m parallel CI, 1 for unfiltered single-runner run)
         type: choice
-        options: ['12', '10', '8', '6', '4', '2', '1']
-        default: '12'
+        options: ['16', '12', '10', '8', '6', '4', '2', '1']
+        default: '16'
       test_filter:
         description: Optional Gradle --tests filter for targeted component-lane runs (disables sharding when set)
         type: string
