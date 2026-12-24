@@ -714,6 +714,18 @@ jobs:
           fi
           echo "XcodeSystemResources.pkg source confirmed (${SDK_REF}); proceeding with x86sim smoke."
 
+      - name: Prepare Ubuntu host (/mnt/x86sim, Vulkan Lavapipe, unprivileged userns) before setup-toolchain
+        run: |
+          set -euo pipefail
+          sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o DPkg::Lock::Timeout=60 install -y -qq --no-install-recommends mesa-vulkan-drivers zstd >/dev/null
+          if [[ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]] && \
+             [[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" == 1 ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+            echo 'X86SIM_RESTORE_USERNS=1' >> "$GITHUB_ENV"
+          fi
+
       - name: Install ORAS CLI
         uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128
         with:
@@ -726,18 +738,6 @@ jobs:
           install_x86sim: 'true'
           install_rcodesign: 'false'
           install_packaging_tools: 'false'
-
-      - name: Prepare Ubuntu host (Vulkan Lavapipe + unprivileged userns)
-        run: |
-          set -euo pipefail
-          sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
-          sudo apt-get -o Acquire::Retries=3 update -qq
-          sudo apt-get -o DPkg::Lock::Timeout=60 install -y -qq --no-install-recommends mesa-vulkan-drivers zstd >/dev/null
-          if [[ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]] && \
-             [[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" == 1 ]]; then
-            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-            echo 'X86SIM_RESTORE_USERNS=1' >> "$GITHUB_ENV"
-          fi
 
       - name: Pull XcodeSystemResources.pkg (ORAS + SHA-256 + umask 077) and stage x86sim runtime
         env:

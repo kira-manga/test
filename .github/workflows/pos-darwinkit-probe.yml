@@ -101,7 +101,9 @@ jobs:
           for l in layers:
               title = (l.get("annotations") or {}).get("org.opencontainers.image.title", "")
               titles.append(title)
-              print(f"  LAYER: mediaType={l.get(\"mediaType\")} size={l.get(\"size\")} title={title}")
+              media = l.get("mediaType")
+              size = l.get("size")
+              print(f"  LAYER: mediaType={media} size={size} title={title}")
           has_sys = any("XcodeSystemResources" in t for t in titles)
           print(f"  HAS_SYSTEM_RESOURCES={has_sys} layers={len(layers)}")
           '

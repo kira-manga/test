@@ -108,6 +108,10 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check --quiet Pillow==12.2.0 websockets==15.0.1 aiohttp cryptography
 
+      - name: Prepare /mnt/x86sim directory before setup-toolchain (workaround ios-linux/darwinkit#80)
+        if: matrix.os == 'ios'
+        run: sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
+
       - name: Install DarwinKit v1.1.11 x86sim (iOS on Ubuntu 24.04)
         if: matrix.os == 'ios'
         uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.11

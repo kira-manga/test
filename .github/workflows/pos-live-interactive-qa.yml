@@ -128,6 +128,10 @@ jobs:
           adb -s emulator-5554 shell am start -W -n com.ukkera.pos.local.testing/com.ukkera.pos.android.MainActivity
           echo "UI_DEVICE=emulator-5554" >> "$GITHUB_ENV"
 
+      - name: Prepare /mnt/x86sim directory before setup-toolchain (workaround ios-linux/darwinkit#80)
+        if: inputs.platform == 'ios'
+        run: sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
+
       - name: Install DarwinKit v1.1.11 x86sim (iOS on Ubuntu 24.04)
         if: inputs.platform == 'ios'
         uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.11

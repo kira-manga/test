@@ -29,37 +29,49 @@ LINUX_JDK_DIR="$JDK_CACHE_DIR/linux-x64"
 MAC_JDK_DIR="$JDK_CACHE_DIR/mac-${TEMURIN_MAC_ARCH}"
 
 if [[ ! -x "$LINUX_JDK_DIR/bin/jlink" || ! -d "$MAC_JDK_DIR/Contents/Home/jmods" ]]; then
-  echo "Fetching matched Temurin JDK 21 Linux x64 and macOS ${TEMURIN_MAC_ARCH} builds..."
+  echo "Fetching matched Temurin JDK 21 Linux x64 and macOS ${TEMURIN_MAC_ARCH} builds from GitHub Releases..."
   REL_INFO="$(python3 - "$TEMURIN_MAC_ARCH" <<'PY'
-import json, sys, urllib.request
+import json, os, re, subprocess, sys
 
 mac_arch = sys.argv[1]
-url = "https://api.adoptium.net/v3/assets/latest/21/hotspot?image_type=jdk&vendor=eclipse"
-req = urllib.request.Request(url, headers={"User-Agent": "ukkera-pos-ci"})
-with urllib.request.urlopen(req, timeout=30) as resp:
-    assets = json.load(resp)
+api_url = "https://api.github.com/repos/adoptium/temurin21-binaries/releases/latest"
+headers = ["-H", "Accept: application/vnd.github+json", "-H", "User-Agent: ukkera-pos-ci"]
+tok = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+if tok:
+    headers += ["-H", f"Authorization: Bearer {tok}"]
 
-by_release = {}
-for item in assets:
-    rel = item.get("release_name")
-    b = item.get("binary", {})
-    os_name = b.get("os")
-    arch = b.get("architecture")
-    pkg = b.get("package", {})
-    if os_name == "linux" and arch == "x64":
-        by_release.setdefault(rel, {})["linux"] = (pkg["link"], pkg["checksum"])
-    elif os_name == "mac" and arch == mac_arch:
-        by_release.setdefault(rel, {})["mac"] = (pkg["link"], pkg["checksum"])
+def fetch_text(url: str) -> str:
+    return subprocess.check_output(["curl", "-fsSL", "--retry", "3", *headers, url], text=True)
 
-for rel, pair in sorted(by_release.items(), reverse=True):
-    if "linux" in pair and "mac" in pair:
-        print(rel)
-        print(pair["linux"][0])
-        print(pair["linux"][1])
-        print(pair["mac"][0])
-        print(pair["mac"][1])
-        sys.exit(0)
-sys.exit("Could not find matched Temurin 21 Linux x64 + macOS " + mac_arch + " release")
+try:
+    rel = json.loads(fetch_text(api_url))
+    tag = rel["tag_name"]
+    by_name = {a["name"]: a["browser_download_url"] for a in rel.get("assets", [])}
+    lin_pat = re.compile(r"^OpenJDK21U-jdk_x64_linux_hotspot_.*\.tar\.gz$")
+    mac_pat = re.compile(rf"^OpenJDK21U-jdk_{re.escape(mac_arch)}_mac_hotspot_.*\.tar\.gz$")
+    lin_name = next(n for n in sorted(by_name) if lin_pat.match(n))
+    mac_name = next(n for n in sorted(by_name) if mac_pat.match(n))
+    lin_url = by_name[lin_name]
+    mac_url = by_name[mac_name]
+    lin_sha = fetch_text(by_name[lin_name + ".sha256.txt"]).strip().split()[0]
+    mac_sha = fetch_text(by_name[mac_name + ".sha256.txt"]).strip().split()[0]
+except Exception as exc:
+    # Deterministic pinned fallback to Adoptium jdk-21.0.13.1+2 official GitHub release
+    print(f"WARN: GitHub Releases latest lookup failed ({exc}); using pinned jdk-21.0.13.1+2", file=sys.stderr)
+    tag = "jdk-21.0.13.1+2"
+    base = "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2"
+    lin_name = "OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz"
+    mac_name = f"OpenJDK21U-jdk_{mac_arch}_mac_hotspot_21.0.13.1_2.tar.gz"
+    lin_url = f"{base}/{lin_name}"
+    mac_url = f"{base}/{mac_name}"
+    lin_sha = subprocess.check_output(["curl", "-fsSL", "--retry", "3", f"{lin_url}.sha256.txt"], text=True).strip().split()[0]
+    mac_sha = subprocess.check_output(["curl", "-fsSL", "--retry", "3", f"{mac_url}.sha256.txt"], text=True).strip().split()[0]
+
+print(tag)
+print(lin_url)
+print(lin_sha)
+print(mac_url)
+print(mac_sha)
 PY
   )"
   mapfile -t REL_LINES <<<"$REL_INFO"
