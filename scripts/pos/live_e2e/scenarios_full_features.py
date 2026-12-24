@@ -129,7 +129,9 @@ def open_master_setup(ui: PosLiveUiSession, mode: str = "LIVE") -> None:
     if ui.platform == "linux":
         deadline = time.monotonic() + 18.0
         while time.monotonic() < deadline:
-            if ui.find_node("Create a company", timeout_ms=400) or ui.find_node("Resume setup", timeout_ms=400):
+            if ui.find_node("Create Store", timeout_ms=400) or \
+               ui.find_node("Create a company", timeout_ms=400) or \
+               ui.find_node("Resume setup", timeout_ms=400):
                 break
             clicked_install = False
             for install_lbl in ("Install & Start Master Service", "Install & start Master service", "Start Master Service"):
@@ -165,7 +167,7 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
             break
 
     if ui.find_node("Create Store", timeout_ms=3000):
-        ui.click_text("Create Store", timeout_ms=8000, scroll_attempts=3, exact_only=True)
+        ui.click_text("Create Store", timeout_ms=8000, scroll_attempts=3)
         time.sleep(0.8)
         assert ui.find_node("Create your store", timeout_ms=12000, scroll_attempts=4) or \
             ui.find_node("Store / Branch name", timeout_ms=8000, scroll_attempts=4), \
@@ -177,7 +179,7 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         ui.fill_password("Password", creds["admin_pass"], secret_index=0, secret_count=2, scroll_attempts=8)
         ui.fill_password("Confirm password", creds["admin_pass"], secret_index=1, secret_count=2, scroll_attempts=8)
         ui.screenshot("01_onboarding", "create_store_filled", "Filled 1-step Create your store form")
-        ui.click_text("Create Store", timeout_ms=8000, scroll_attempts=6, exact_only=True)
+        ui.click_text("Create Store", timeout_ms=8000, scroll_attempts=6)
     else:
         clicked_create = safe_click_any(
             ui,
