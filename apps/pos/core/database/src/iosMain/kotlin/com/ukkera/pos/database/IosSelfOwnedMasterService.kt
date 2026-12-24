@@ -24,7 +24,6 @@ import com.ukkera.pos.security.LocalAuthEvent
 import com.ukkera.pos.security.LocalAuthEventKind
 import com.ukkera.pos.security.LocalAuthenticatedPeer
 import com.ukkera.pos.security.LocalAuthenticatedPeerSource
-import com.ukkera.pos.security.LocalAuthenticationCodec
 import com.ukkera.pos.security.LocalAuthenticationEnvironment
 import com.ukkera.pos.security.LocalAuthenticationObservation
 import com.ukkera.pos.security.LocalBranchInstallationDefinitionV2
@@ -45,7 +44,6 @@ import com.ukkera.pos.security.LocalDevicePairingSdkIdentityV2
 import com.ukkera.pos.security.LocalDevicePairingUnsignedRetirement
 import com.ukkera.pos.security.LocalDeviceReadmissionDefinitionV1
 import com.ukkera.pos.security.LocalDeviceReadmissionModeV1
-import com.ukkera.pos.security.LocalEffectivePolicyCodec
 import com.ukkera.pos.security.LocalEmployeeEnrollmentAction
 import com.ukkera.pos.security.LocalEmployeeEnrollmentAuthorityReceipt
 import com.ukkera.pos.security.LocalEmployeeEnrollmentDefinition
@@ -788,8 +786,9 @@ public class IosSelfOwnedMasterService private constructor(
                 peer: PeerIdentity,
             ): LocalMasterRpcPeerAssociation? {
                 if (!isOperationalForRuntime() || exactAppId != compositionProfile.appId(scope)) return null
+                val fingerprint = peer.fingerprint ?: return null
                 val (expectedAdmission, sdkIdentity) =
-                    devicePairings.findApprovedSdkIdentityByPeer(exactAppId, peer.peerId, peer.fingerprint)
+                    devicePairings.findApprovedSdkIdentityByPeer(exactAppId, peer.peerId, fingerprint)
                         ?: return null
                 val currentAdmission = gate.withLock {
                     if (!isOperationalForRuntime()) return@withLock null
@@ -1155,7 +1154,7 @@ public class IosSelfOwnedMasterService private constructor(
                 operatorId = null,
                 sessionId = null,
                 accountRevision = null,
-                recordedAt = moment,
+                at = moment,
                 contentDigest = requested.request.contentDigest,
             )
             val applied = security.originalStore.transaction { tx ->
@@ -1423,7 +1422,7 @@ public class IosSelfOwnedMasterService private constructor(
                         request = requested.request,
                         definition = def,
                         credential = passwordRecord,
-                        moment = now,
+                        at = now,
                         admissions = admissions,
                     )
                     tx.insertAccount(seed.account)
@@ -1671,7 +1670,7 @@ public class IosSelfOwnedMasterService private constructor(
                     operatorId = null,
                     sessionId = null,
                     accountRevision = state.revision,
-                    recordedAt = now,
+                    at = now,
                     contentDigest = retained.requested.request.contentDigest,
                 )
                 if (!tx.replacePolicy(previous.revision, nextPolicy)) tx.refuse()
