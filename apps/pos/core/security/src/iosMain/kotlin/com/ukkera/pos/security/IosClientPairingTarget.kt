@@ -30,6 +30,7 @@ public class IosClientPairingTarget private constructor(
     private var state: IosClientPairingPersistedStateV1,
     private val aad: ByteArray,
     private val onConfirmedClose: () -> Unit,
+    private val onUncertainClose: () -> Unit = {},
 ) {
     private val lock = NSRecursiveLock()
     private var closed = false
@@ -127,6 +128,7 @@ public class IosClientPairingTarget private constructor(
 
     public fun close(): Unit = lock.withRecursiveLock {
         if (closed) return@withRecursiveLock
+        closed = true
         var firstError: Throwable? = null
         fun step(block: () -> Unit) {
             try { block() } catch (t: Throwable) {
@@ -137,9 +139,9 @@ public class IosClientPairingTarget private constructor(
         step { storageKey.close() }
         step { lease.close() }
         if (firstError == null) {
-            closed = true
             onConfirmedClose()
         } else {
+            onUncertainClose()
             throw firstError!!
         }
     }
@@ -149,8 +151,12 @@ public class IosClientPairingTarget private constructor(
     public companion object {
         private const val LANE_DIR = "client-target-v1"
         private const val STATE_FILE = "ios-client-pairing.enc"
+        private sealed interface OwnerSlotState {
+            data object Active : OwnerSlotState
+            data object UncertainClose : OwnerSlotState
+        }
         private val activeLock = NSRecursiveLock()
-        private val activeOwners = mutableSetOf<String>()
+        private val activeOwners = mutableMapOf<String, OwnerSlotState>()
 
         public fun prepareOrOpenProduction(
             composition: SelfOwnedIosCompositionNamespaceV1,
@@ -238,7 +244,11 @@ public class IosClientPairingTarget private constructor(
             val slotKey = "$containerBase|${composition.directoryLabel}|$LANE_DIR"
             activeLock.lock()
             val acquiredSlot = try {
-                if (slotKey in activeOwners) false else { activeOwners += slotKey; true }
+                if (slotKey in activeOwners) false
+                else {
+                    activeOwners[slotKey] = OwnerSlotState.Active
+                    true
+                }
             } finally { activeLock.unlock() }
             if (!acquiredSlot) return null
 
@@ -294,9 +304,9 @@ public class IosClientPairingTarget private constructor(
                     } finally { plain.fill(0) }
                 } else {
                     if (originalOnly || scope == null || deviceName == null) {
-                        storageKey.close()
-                        lease.close()
-                        releaseSlot(slotKey)
+                        runCatching { storageKey.close() }
+                        val leaseClosed = runCatching { lease.close() }.isSuccess
+                        if (leaseClosed) releaseSlot(slotKey) else markSlotUncertain(slotKey)
                         return null
                     }
                     val deviceId = explicitDeviceId ?: DomainId.random()
@@ -343,16 +353,19 @@ public class IosClientPairingTarget private constructor(
                     state = persisted,
                     aad = aad,
                     onConfirmedClose = { releaseSlot(slotKey) },
+                    onUncertainClose = { markSlotUncertain(slotKey) },
                 )
             } catch (entitlement: IosKeychainEntitlementUnavailableException) {
                 runCatching { storageKey?.close() }
-                runCatching { lease?.close() }
-                releaseSlot(slotKey)
+                val openLease = lease
+                val leaseClosed = openLease == null || runCatching { openLease.close() }.isSuccess
+                if (leaseClosed) releaseSlot(slotKey) else markSlotUncertain(slotKey)
                 throw entitlement
             } catch (_: Throwable) {
                 runCatching { storageKey?.close() }
-                runCatching { lease?.close() }
-                releaseSlot(slotKey)
+                val openLease = lease
+                val leaseClosed = openLease == null || runCatching { openLease.close() }.isSuccess
+                if (leaseClosed) releaseSlot(slotKey) else markSlotUncertain(slotKey)
                 return null
             }
         }
@@ -360,6 +373,11 @@ public class IosClientPairingTarget private constructor(
         private fun releaseSlot(slotKey: String) {
             activeLock.lock()
             try { activeOwners.remove(slotKey) } finally { activeLock.unlock() }
+        }
+
+        private fun markSlotUncertain(slotKey: String) {
+            activeLock.lock()
+            try { activeOwners[slotKey] = OwnerSlotState.UncertainClose } finally { activeLock.unlock() }
         }
     }
 }

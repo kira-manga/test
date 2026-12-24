@@ -3,8 +3,10 @@ package com.ukkera.pos.security
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import platform.Foundation.NSRecursiveLock
 
@@ -675,29 +677,31 @@ internal class IosLocalProvisionerV1(
     override suspend fun retireOriginalInstallationAttempt(retirement: OriginalAttemptRetirement): LocalCompanyAuthorityResult<Unit> =
         LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
 
-    override suspend fun close() = gate.withLock {
-        var firstError: Throwable? = null
-        val performedClose = laneSyncLock.withRecursiveLock {
-            if (closed) return@withRecursiveLock false
-            fun step(block: () -> Unit) {
-                try { block() } catch (t: Throwable) {
-                    val existing = firstError
-                    if (existing == null) firstError = t else if (existing !== t) existing.addSuppressed(t)
+    override suspend fun close() = withContext(NonCancellable) {
+        gate.withLock {
+            var firstError: Throwable? = null
+            val performedClose = laneSyncLock.withRecursiveLock {
+                if (closed) return@withRecursiveLock false
+                fun step(block: () -> Unit) {
+                    try { block() } catch (t: Throwable) {
+                        val existing = firstError
+                        if (existing == null) firstError = t else if (existing !== t) existing.addSuppressed(t)
+                    }
                 }
+                closed = true
+                step { pepperKey.close() }
+                step { stateKey.close() }
+                step { lease.close() }
+                closeConfirmed = (firstError == null)
+                true
             }
-            closed = true
-            step { pepperKey.close() }
-            step { stateKey.close() }
-            step { lease.close() }
-            closeConfirmed = (firstError == null)
-            true
-        }
-        if (!performedClose) return@withLock
-        if (firstError == null) {
-            onConfirmedClose(this)
-        } else {
-            onUncertainClose()
-            throw firstError!!
+            if (!performedClose) return@withLock
+            if (firstError == null) {
+                onConfirmedClose(this@IosLocalProvisionerV1)
+            } else {
+                onUncertainClose()
+                throw firstError!!
+            }
         }
     }
 }

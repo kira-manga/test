@@ -7,7 +7,6 @@ import com.ukkera.pos.types.MinorUnitsSerializer
 import com.ukkera.pos.types.Revision
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Exact old issued bytes plus the current cancelling requester at the actual native before cut. */
 @Serializable

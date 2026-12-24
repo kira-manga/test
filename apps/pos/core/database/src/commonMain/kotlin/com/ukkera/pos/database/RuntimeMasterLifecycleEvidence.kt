@@ -4,7 +4,6 @@ import com.ukkera.pos.security.*
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /**
  * Exact runtime-history evidence for the protected MASTER_LIFECYCLE event. It is the history

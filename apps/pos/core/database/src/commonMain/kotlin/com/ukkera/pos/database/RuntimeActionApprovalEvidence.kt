@@ -5,7 +5,6 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Canonical dependencies of the actual privately reauthenticated manager. There is no
  * persisted manager session, password, verifier, bearer or reconstructed authority here. */

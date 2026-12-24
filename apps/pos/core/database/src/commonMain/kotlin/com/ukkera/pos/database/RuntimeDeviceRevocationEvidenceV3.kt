@@ -6,7 +6,6 @@ import com.ukkera.pos.types.Revision
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 
 /** The declared target BEFORE is separate from the original cohost operator's dependencies.
  * Neither this commitment nor a live target row establishes a native admission origin. */

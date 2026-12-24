@@ -6,7 +6,6 @@ import com.ukkera.pos.types.MinorUnitsSerializer
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /**
  * Versioned extension router. Original v1 bytes/meaning stay exact. The v2 envelope contains a

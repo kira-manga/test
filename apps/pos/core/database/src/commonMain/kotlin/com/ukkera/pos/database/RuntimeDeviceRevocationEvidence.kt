@@ -7,7 +7,6 @@ import com.ukkera.pos.types.Revision
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 
 /** A distinct image vocabulary: admission/account UPDATEs and one original audit INSERT.
  * The old authentication/session serializers and their native table selection do not change.

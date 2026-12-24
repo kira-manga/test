@@ -96,9 +96,9 @@ public class IosKeychainMasterHeadCustody(
         profile: LocalMasterQuickBranchProfile,
     ) {
         withSetupLock(lock) {
-            fallback.saveHeadCustody(headLogin, headSecret, profile)
             val rawBytes = encodePayloadBytes(headLogin, headSecret, profile)
             try {
+                fallback.saveHeadCustody(headLogin, headSecret, profile)
                 deleteKeychainItem()
                 writeKeychainItem(rawBytes)
             } finally {
@@ -224,11 +224,20 @@ public class IosKeychainMasterHeadCustody(
         var byteLen = 0
         while (i < chars.size) {
             val c = chars[i].code
+            require(c != '\n'.code && c != '\r'.code) {
+                "Master head custody secret must not contain line breaks"
+            }
             when {
                 c <= 0x7F -> { byteLen += 1; i++ }
                 c <= 0x7FF -> { byteLen += 2; i++ }
-                c in 0xD800..0xDBFF && i + 1 < chars.size && chars[i + 1].code in 0xDC00..0xDFFF -> {
+                c in 0xD800..0xDBFF -> {
+                    require(i + 1 < chars.size && chars[i + 1].code in 0xDC00..0xDFFF) {
+                        "Master head custody secret contains an unpaired UTF-16 high surrogate"
+                    }
                     byteLen += 4; i += 2
+                }
+                c in 0xDC00..0xDFFF -> {
+                    throw IllegalArgumentException("Master head custody secret contains an unpaired UTF-16 low surrogate")
                 }
                 else -> { byteLen += 3; i++ }
             }
@@ -248,7 +257,7 @@ public class IosKeychainMasterHeadCustody(
                     out[pos++] = (0x80 or (c and 0x3F)).toByte()
                     i++
                 }
-                c in 0xD800..0xDBFF && i + 1 < chars.size && chars[i + 1].code in 0xDC00..0xDFFF -> {
+                c in 0xD800..0xDBFF -> {
                     val low = chars[i + 1].code
                     val cp = 0x10000 + ((c - 0xD800) shl 10) + (low - 0xDC00)
                     out[pos++] = (0xF0 or (cp ushr 18)).toByte()

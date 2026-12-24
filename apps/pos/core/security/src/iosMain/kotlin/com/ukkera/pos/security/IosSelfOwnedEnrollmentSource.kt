@@ -100,19 +100,34 @@ public object IosSelfOwnedEnrollmentSource {
         val slotKey = "$containerBase|${composition.directoryLabel}|$LANE_DIR"
         val laneLock = slotLaneLock(slotKey)
         activeLock.lock()
-        val alreadyOccupied = try { slotKey in activeProvisioners } finally { activeLock.unlock() }
-        if (alreadyOccupied) return LocalProvisionerOpenResult.Unavailable(SelfOwnedInstallationFailureV1.BUSY)
+        val existingState = try { activeProvisioners[slotKey] } finally { activeLock.unlock() }
+        if (existingState != null) {
+            val failure = if (existingState is ProvisionerSlotState.UncertainClose) {
+                SelfOwnedInstallationFailureV1.STATE_UNCERTAIN
+            } else {
+                SelfOwnedInstallationFailureV1.BUSY
+            }
+            return LocalProvisionerOpenResult.Unavailable(failure)
+        }
 
         return laneLock.withRecursiveLock {
             activeLock.lock()
-            val acquiredSlot = try {
-                if (slotKey in activeProvisioners) false
+            val blockedState = try {
+                val existing = activeProvisioners[slotKey]
+                if (existing != null) existing
                 else {
                     activeProvisioners[slotKey] = ProvisionerSlotState.Opening
-                    true
+                    null
                 }
             } finally { activeLock.unlock() }
-            if (!acquiredSlot) return@withRecursiveLock LocalProvisionerOpenResult.Unavailable(SelfOwnedInstallationFailureV1.BUSY)
+            if (blockedState != null) {
+                val failure = if (blockedState is ProvisionerSlotState.UncertainClose) {
+                    SelfOwnedInstallationFailureV1.STATE_UNCERTAIN
+                } else {
+                    SelfOwnedInstallationFailureV1.BUSY
+                }
+                return@withRecursiveLock LocalProvisionerOpenResult.Unavailable(failure)
+            }
 
             var lease: IosPrivateNamespaceLease? = null
             var stateKey: IosSelfOwnedStorageKey? = null

@@ -55,7 +55,7 @@ internal class LocalRpcSessionRegistry(
     maxCallbacks: Int,
     private val onCleanupFailure: () -> Unit,
     private val onPeriodicReap: suspend () -> Unit,
-    private val onExpiredSession: (RpcApplicationSession) -> Unit,
+    private val onExpiredSession: suspend (RpcApplicationSession) -> Unit,
 ) {
     private val gate = Mutex()
     private val retired = MutableStateFlow(false)
@@ -204,7 +204,7 @@ internal class LocalRpcSessionRegistry(
         drained.await()
     }
 
-    suspend fun retireAllBindingsAndClear(onAfterRetire: () -> Unit) {
+    suspend fun retireAllBindingsAndClear(onAfterRetire: suspend () -> Unit) {
         maintenanceGate.withLock {
             val owned = gate.withLock { entries.map { it.binding } + failedCleanups }
             var firstFailure: Throwable? = null

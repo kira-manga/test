@@ -21,7 +21,6 @@ import com.ukkera.pos.security.LocalAuthenticatedPeerSource
 import com.ukkera.pos.security.LocalAuthenticationEnvironment
 import com.ukkera.pos.security.ProtectedPepperReference
 import com.ukkera.pos.security.ProtectedStorageKeyReference
-import com.ukkera.pos.security.SelfOwnedIosNativeProfileV1
 import com.ukkera.pos.types.DomainId
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf

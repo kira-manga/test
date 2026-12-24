@@ -1790,7 +1790,14 @@ internal class PhysicalJournalNativeBackend private constructor(
                     // completion; accepted/uncertain undurable custody is intentionally HELD.
                     if (intakeEntries.value.isNotEmpty() || !originalCaptures.value.all { it.canCloseNativeOwners }) return@withLock LocalPhysicalSpoolClose.HELD
                     var complete = continuations.value.all { it.cleanupCertain }
-                    invocations.value.toList().forEach { if (!releaseEntry(it)) complete = false }
+                    invocations.value.toList().forEach { entry ->
+                        val released = try {
+                            releaseEntry(entry)
+                        } catch (_: Throwable) {
+                            false
+                        }
+                        if (!released) complete = false
+                    }
                     if (!complete) return@withLock LocalPhysicalSpoolClose.HELD
                     val partial = nativeOwnerAttempt
                     if (partial != null) {
@@ -1802,27 +1809,27 @@ internal class PhysicalJournalNativeBackend private constructor(
                     // absence from the owned maps can prove that hidden owner was released.
                     if (unreturnedJournalOwner) return@withLock LocalPhysicalSpoolClose.HELD
                     journalAwaitingTransfer?.let { journal ->
-                        val closed = closeSafe { journal.close() }
+                        val closed = closeTeardownSafe { journal.close() }
                         if (closed != LocalPhysicalSpoolClose.CLOSED) return@withLock LocalPhysicalSpoolClose.HELD
                         journalAwaitingTransfer = null
                     }
                     (masterJournals.values + clientJournals.values).forEach { journal ->
-                        val closed = closeSafe { journal.close() }
+                        val closed = closeTeardownSafe { journal.close() }
                         if (closed != LocalPhysicalSpoolClose.CLOSED) complete = false
                     }
                     nativeOwners.value?.let { owners ->
-                        val masterClosed = closeSafe { owners.master.close() }
-                        val clientClosed = closeSafe { owners.client.close() }
+                        val masterClosed = closeTeardownSafe { owners.master.close() }
+                        val clientClosed = closeTeardownSafe { owners.client.close() }
                         if (masterClosed != LocalPhysicalSpoolClose.CLOSED || clientClosed != LocalPhysicalSpoolClose.CLOSED) complete = false
                     }
                     shadowDiscoveryIndex?.let { index ->
-                        val indexClosed = closeSafe { index.close() }
+                        val indexClosed = closeTeardownSafe { index.close() }
                         if (indexClosed != LocalPhysicalSpoolClose.CLOSED) complete = false
                         else shadowDiscoveryIndex = null
                     }
                     if (unreturnedDiscoveryOwner) complete = false
                     for (index in uncertainDiscoveryIndexes.toList()) {
-                        val indexClosed = closeSafe { index.close() }
+                        val indexClosed = closeTeardownSafe { index.close() }
                         if (indexClosed != LocalPhysicalSpoolClose.CLOSED) complete = false
                         else uncertainDiscoveryIndexes.remove(index)
                     }
@@ -1830,7 +1837,12 @@ internal class PhysicalJournalNativeBackend private constructor(
                         // Only after every native capture/journal/catalogue has certainly
                         // closed may a held native-only external uncertainty be resolved.
                         for (external in externalCustodies.value) {
-                            if (!external.releaseAfterNativeCleanup(allNativeClosed = true)) complete = false
+                            val released = try {
+                                external.releaseAfterNativeCleanup(allNativeClosed = true)
+                            } catch (_: Throwable) {
+                                false
+                            }
+                            if (!released) complete = false
                             else forgetReleasedExternal(external)
                         }
                     }
@@ -2077,13 +2089,13 @@ internal class PhysicalJournalGateOwnerAttempt {
     fun close(): LocalPhysicalSpoolClose {
         var complete = !unreturnedNativeOwner
         journals.forEach { journal ->
-            val closed = closeSafe { journal.close() }
+            val closed = closeTeardownSafe { journal.close() }
             if (closed != LocalPhysicalSpoolClose.CLOSED) complete = false
         }
-        val first = closeSafe { master?.close() ?: LocalPhysicalSpoolClose.CLOSED }
-        val second = closeSafe { client?.close() ?: LocalPhysicalSpoolClose.CLOSED }
-        val index = closeSafe { discoveryIndex?.close() ?: LocalPhysicalSpoolClose.CLOSED }
-        val preparation = closeSafe { nativePreparation?.close() ?: LocalPhysicalSpoolClose.CLOSED }
+        val first = closeTeardownSafe { master?.close() ?: LocalPhysicalSpoolClose.CLOSED }
+        val second = closeTeardownSafe { client?.close() ?: LocalPhysicalSpoolClose.CLOSED }
+        val index = closeTeardownSafe { discoveryIndex?.close() ?: LocalPhysicalSpoolClose.CLOSED }
+        val preparation = closeTeardownSafe { nativePreparation?.close() ?: LocalPhysicalSpoolClose.CLOSED }
         return if (complete && first == LocalPhysicalSpoolClose.CLOSED && second == LocalPhysicalSpoolClose.CLOSED &&
             index == LocalPhysicalSpoolClose.CLOSED && preparation == LocalPhysicalSpoolClose.CLOSED)
             LocalPhysicalSpoolClose.CLOSED else LocalPhysicalSpoolClose.HELD
@@ -2302,3 +2314,7 @@ private inline fun closeSafe(block: () -> LocalPhysicalSpoolClose): LocalPhysica
     try { block() }
     catch (cancelled: CancellationException) { throw cancelled }
     catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
+
+private inline fun closeTeardownSafe(block: () -> LocalPhysicalSpoolClose): LocalPhysicalSpoolClose =
+    try { block() }
+    catch (_: Throwable) { LocalPhysicalSpoolClose.HELD }

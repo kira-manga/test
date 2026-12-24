@@ -103,19 +103,26 @@ internal class LocalCashierRegisterController(
     private val mutableState = MutableStateFlow(CashierRegisterUiState())
     val state: StateFlow<CashierRegisterUiState> = mutableState.asStateFlow()
     private var activeJob: Job? = null
+    private var reprintJob: Job? = null
     private var closed: Boolean = false
+
+    private fun computeLeaveGuard(state: CashierRegisterUiState): LeaveGuard = when {
+        state.phase is RegisterPhase.Quoting ||
+            state.phase is RegisterPhase.Committing ||
+            state.phase is RegisterPhase.NeedsRecovery -> LeaveGuard.CRITICAL
+        state.phase is RegisterPhase.ConfirmPayment || state.cart.isNotEmpty() -> LeaveGuard.DIRTY
+        else -> LeaveGuard.CLEAN
+    }
+
+    fun syncLeaveGuard() {
+        if (closed) return
+        workflowController.updateFastRegisterLeaveGuard(computeLeaveGuard(mutableState.value))
+    }
 
     private fun updateState(transform: (CashierRegisterUiState) -> CashierRegisterUiState) {
         if (closed) return
         val next = mutableState.updateAndGetCompat(transform)
-        val guard = when {
-            next.phase is RegisterPhase.Quoting ||
-                next.phase is RegisterPhase.Committing ||
-                next.phase is RegisterPhase.NeedsRecovery -> LeaveGuard.CRITICAL
-            next.phase is RegisterPhase.ConfirmPayment || next.cart.isNotEmpty() -> LeaveGuard.DIRTY
-            else -> LeaveGuard.CLEAN
-        }
-        workflowController.updateFastRegisterLeaveGuard(guard)
+        workflowController.updateFastRegisterLeaveGuard(computeLeaveGuard(next))
     }
 
     private inline fun MutableStateFlow<CashierRegisterUiState>.updateAndGetCompat(
@@ -132,6 +139,8 @@ internal class LocalCashierRegisterController(
         closed = true
         activeJob?.cancel()
         activeJob = null
+        reprintJob?.cancel()
+        reprintJob = null
         workflowController.updateFastRegisterLeaveGuard(LeaveGuard.CLEAN)
     }
 
@@ -1014,25 +1023,29 @@ internal class LocalCashierRegisterController(
     }
 
     fun reprintCompletedReceipt(completed: RegisterPhase.Completed) {
-        if (closed || completed.hardwareBusy) return
+        if (closed || completed.hardwareBusy || reprintJob?.isActive == true) return
         val nextSeq = completed.reprintCount + 1
         updateState { it.copy(phase = completed.copy(reprintCount = nextSeq, hardwareBusy = true)) }
-        scope.launch {
-            val status = withContext(Dispatchers.Default) {
-                LocalSaleReceiptPrinter.dispatchSaleReceipt(
-                    gateway = runtime.dependencies.peripherals,
-                    summary = completed.receipt,
-                    isReprint = true,
-                    reprintSequence = nextSeq,
-                )
-            }
-            updateState { current ->
-                val currentPhase = current.phase
-                if (currentPhase is RegisterPhase.Completed && currentPhase.receipt == completed.receipt) {
-                    current.copy(phase = currentPhase.copy(hardwareStatus = status, hardwareBusy = false))
-                } else {
-                    current
+        reprintJob = scope.launch {
+            try {
+                val status = withContext(Dispatchers.Default) {
+                    LocalSaleReceiptPrinter.dispatchSaleReceipt(
+                        gateway = runtime.dependencies.peripherals,
+                        summary = completed.receipt,
+                        isReprint = true,
+                        reprintSequence = nextSeq,
+                    )
                 }
+                updateState { current ->
+                    val currentPhase = current.phase
+                    if (currentPhase is RegisterPhase.Completed && currentPhase.receipt == completed.receipt) {
+                        current.copy(phase = currentPhase.copy(hardwareStatus = status, hardwareBusy = false))
+                    } else {
+                        current
+                    }
+                }
+            } finally {
+                reprintJob = null
             }
         }
     }

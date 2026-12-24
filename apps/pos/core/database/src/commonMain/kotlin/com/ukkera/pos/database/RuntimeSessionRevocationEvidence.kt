@@ -6,7 +6,6 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Closed retained DATA for the interactive operator revoking exactly its own session.
  * No password, bearer, policy grants or accepting callback is retained. The authorization

@@ -48,6 +48,7 @@ internal class LocalWorkflowController(
     val foodChecksOnly: Boolean get() = session.display.workspaceMode == LocalSessionWorkspaceMode.FOOD_CHECKS_ONLY
     val foodCashFinancialOnly: Boolean get() = session.display.workspaceMode == LocalSessionWorkspaceMode.FOOD_CASH_FINANCIAL_ONLY
     val foodTableAssignmentsOnly: Boolean get() = session.display.workspaceMode == LocalSessionWorkspaceMode.FOOD_TABLE_ASSIGNMENTS_ONLY
+    private val documentaryOnly: Boolean get() = paymentCorrectionsOnly || customerReceiptsOnly
     private val nonphysicalOnly: Boolean get() = modePolicy.isNonphysicalOnly
     private fun defaultReturnQuery(): LocalReturnUiQuery = modePolicy.defaultReturnQuery()
     private fun defaultPurchasingQuery(reference: LocalRecordReference? = null): LocalPurchasingUiQuery =
@@ -456,6 +457,7 @@ internal class LocalWorkflowController(
         continuation = null
         editorBeforeGuard = null
         editorAfterGuard = null
+        fastRegisterLeaveGuard = LeaveGuard.CLEAN
         companyCatalogDraft = false
         companyCatalogWorking = false
         foodConfigurationDraft = false

@@ -139,7 +139,7 @@ private struct PosSceneView: View {
             // Paint Ukkera light CanvasBg (#F7F9F9) behind all safe areas so iOS never exposes a
             // black UIWindow backdrop above the status bar or below the home indicator.
             Color(red: 0.969, green: 0.976, blue: 0.976).ignoresSafeArea()
-            if bridge.primarySceneId == sceneId {
+            if bridge.primarySceneId == sceneId || bridge.primarySceneId == nil {
                 NativePosView(bridge: bridge).ignoresSafeArea()
             } else {
                 let isArabic = Locale.preferredLanguages.first?.hasPrefix("ar") == true

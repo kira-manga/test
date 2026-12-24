@@ -8,7 +8,6 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Fingerprints of the actual authenticated canonical records on this writer loan.
  * They identify dependencies to join; they do not authorize a command by themselves. */

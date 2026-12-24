@@ -149,7 +149,8 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     var original by drafts.original
     var held by drafts.approvalHeld
     // Our own leave-guard updates change navigation revision without replacing this entry.
-    fun owns() = alive && drafts.lifetime.isCurrent(identity) && runtime.ownsLocalAttachment(session, latestToken, attachment)
+    fun entryOwns() = drafts.lifetime.isCurrent(identity) && runtime.ownsLocalAttachment(session, latestToken, attachment)
+    fun owns() = alive && entryOwns()
     fun ready() = owns() && runtime.navigator.isCurrent(latestToken) && latestParent && !working
     fun failure(problem: LocalServiceProblem, native: SelfOwnedInstallationFailureV1? = null) {
         secret = ""; confirmed = false
@@ -196,8 +197,9 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
             is LocalSerialPublicationResult.Unavailable -> failure(result.problem, result.nativeReason)
         }
     }
-    fun run(body: suspend () -> Unit) {
+    fun run(body: suspend (markStaged: () -> Unit) -> Unit) {
         if (!ready()) return
+        var stagedCompleted = false
         localWorking = true
         latestGuard(drafts.hasDraft || review != null, true)
         work = effectiveWorkHost.launch(
@@ -205,16 +207,15 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
             onFinally = {
                 if (owns()) {
                     localWorking = false; work = null; latestGuard(drafts.hasDraft || review != null, false)
-                    if (refreshPending) { refreshPending = false; latestStaged(runtime.navigator.token()) }
-                } else if (!alive && drafts.lifetime.isCurrent(identity) &&
-                    runtime.ownsLocalAttachment(session, latestToken, attachment)
-                ) {
+                    if (stagedCompleted || refreshPending) { refreshPending = false; latestStaged(runtime.navigator.token()) }
+                } else if (!alive && entryOwns()) {
                     localWorking = false; work = null
                     latestGuard(drafts.hasDraft, false)
+                    if (stagedCompleted) latestStaged(runtime.navigator.token())
                 }
             },
         ) {
-            try { body(); currentCoroutineContext().ensureActive() }
+            try { body { stagedCompleted = true }; currentCoroutineContext().ensureActive() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { if (owns()) failure(LocalServiceProblem.UNAVAILABLE) }
         }
@@ -325,23 +326,37 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
         }
         completed?.let { selected ->
             SerialPublicationPreview(selected.preview)
-            if (selected.preview is LocalSerialPublicationPreview.Registration) Button(onClick = { run {
+            if (selected.preview is LocalSerialPublicationPreview.Registration) Button(onClick = { run { markStaged ->
                 val result = gateway.stageActivation(selected.originalActionId); currentCoroutineContext().ensureActive()
-                if (owns()) when (result) {
+                val entryOwned = entryOwns()
+                when (result) {
                     is LocalStageResult.Staged -> {
-                        if (result.operation.operationId != OperationId(selected.originalActionId.value) || result.operation.action != LocalAction.SERIAL_REGISTRATION_ACTIVATE) { failure(LocalServiceProblem.UNAVAILABLE); return@run }
-                        original = null; editor = SerialRegistrationEditor(); review = null; completed = null
-                        notice = posLocalText(Res.string.pos_admin_exact_activation_saved_explicitly_re_en, Res.string.pos_admin_exact_activation_saved_explicitly_re_ar)
-                        refreshPending = true
-                    }
-                    is LocalStageResult.Uncertain -> {
-                        if (result.operationId != OperationId(selected.originalActionId.value)) failure(LocalServiceProblem.UNAVAILABLE)
-                        else {
-                            failure(result.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN)
-                            if (result.accessProblem == null) refreshPending = true
+                        if (result.operation.operationId != OperationId(selected.originalActionId.value) || result.operation.action != LocalAction.SERIAL_REGISTRATION_ACTIVATE) {
+                            if (owns()) failure(LocalServiceProblem.UNAVAILABLE)
+                            return@run
+                        }
+                        if (entryOwned) {
+                            original = null; editor = SerialRegistrationEditor()
+                            markStaged()
+                        }
+                        if (owns()) {
+                            review = null; completed = null
+                            notice = posLocalText(Res.string.pos_admin_exact_activation_saved_explicitly_re_en, Res.string.pos_admin_exact_activation_saved_explicitly_re_ar)
+                            refreshPending = true
                         }
                     }
-                    is LocalStageResult.NotStaged -> failure(result.problem)
+                    is LocalStageResult.Uncertain -> {
+                        if (result.operationId != OperationId(selected.originalActionId.value)) {
+                            if (owns()) failure(LocalServiceProblem.UNAVAILABLE)
+                        } else {
+                            if (owns()) failure(result.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN)
+                            if (result.accessProblem == null) {
+                                if (entryOwned) markStaged()
+                                if (owns()) refreshPending = true
+                            }
+                        }
+                    }
+                    is LocalStageResult.NotStaged -> if (owns()) failure(result.problem)
                 }
             } }, enabled = ready()) { Text(posResolvedText(language, Res.string.pos_admin_save_separate_exact_activation_en, Res.string.pos_admin_save_separate_exact_activation_ar)) }
             else OutlinedButton(onClick = { if (ready()) { original = null; completed = null; editor = SerialRegistrationEditor(); held = false } }, enabled = ready()) { Text(posResolvedText(language, Res.string.pos_admin_continue_to_registration_en, Res.string.pos_admin_continue_to_registration_ar)) }

@@ -47,12 +47,12 @@ internal class LocalRpcPhysicalAndCreationIngress(
     private val physicalCalls = LocalRpcPhysicalCallScopes()
     private val physicalReplies = LocalRpcPhysicalReplyRetention<LocalMasterPhysicalRpcDelivery>()
 
-    fun removeRevoked(session: RpcApplicationSession) {
+    suspend fun removeRevoked(session: RpcApplicationSession) {
         physicalCalls.removeRevoked(session)
         physicalReplies.removeRevoked(session)
     }
 
-    fun removeAllRevoked() {
+    suspend fun removeAllRevoked() {
         physicalCalls.removeAllRevoked()
         physicalReplies.removeAllRevoked()
     }

@@ -6,7 +6,6 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Only the actual operator's unchanged historical dependencies. Cancellation does not
  * observe, infer or change a target account/device/session; no target seed is retained. */

@@ -11,7 +11,6 @@ import com.ukkera.pos.inventory.InventoryAllocationRecord
 import com.ukkera.pos.inventory.InventoryHoldRecord
 import com.ukkera.pos.inventory.InventoryIssueSlice
 import com.ukkera.pos.inventory.InventoryPoolProjection
-import com.ukkera.pos.inventory.InventoryRecordCodec
 import com.ukkera.pos.inventory.InventoryReservationHeader
 import com.ukkera.pos.inventory.KitchenDisposition
 import com.ukkera.pos.inventory.RecipeIssueRequest

@@ -8,7 +8,6 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /**
  * Protected canonical approval bytes, not RPC authority. Payload v2 retains an exact canonical

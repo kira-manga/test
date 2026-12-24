@@ -251,7 +251,7 @@ public class IosSelfOwnedMasterService private constructor(
     )
 
     internal fun isOperationalForRuntime(): Boolean =
-        !closed && !denied && !lifecycleOnly && modeFlow.value == LocalMasterLifecycleMode.OPERATIONAL
+        closing == null && !closed && !denied && !lifecycleOnly && modeFlow.value == LocalMasterLifecycleMode.OPERATIONAL
 
     public suspend fun readOwnedOriginalNativeBindingIosV1(): SelfOwnedIosNativeReadResultV1 =
         if (closed) SelfOwnedIosNativeReadResultV1.Unresolved(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
@@ -485,6 +485,26 @@ public class IosSelfOwnedMasterService private constructor(
                 }
             }
         } catch (cancelled: CancellationException) {
+            withContext(NonCancellable) {
+                gate.withLock {
+                    if (modeFlow.value == LocalMasterLifecycleMode.INSTALLING) {
+                        val receiptCommitted = committedReceipt != null || (
+                            !closed && !denied && runCatching {
+                                room.assertActive()
+                                val c = custody.coordinates
+                                security.originalStore.transaction { tx ->
+                                    tx.readOriginalInstallationReceipt(c.scope, c.installationId)
+                                }
+                            }.getOrNull()?.also { committedReceipt = it } != null
+                        )
+                        modeFlow.value = if (receiptCommitted) {
+                            LocalMasterLifecycleMode.INSTALLATION_ACK_PENDING
+                        } else {
+                            LocalMasterLifecycleMode.UNRESOLVED
+                        }
+                    }
+                }
+            }
             throw cancelled
         } catch (_: Throwable) {
             gate.withLock {
@@ -590,18 +610,20 @@ public class IosSelfOwnedMasterService private constructor(
         val own = password.copyOf()
         password.fill('\u0000')
         try {
-            if (closed || denied) return LocalMasterLifecycleResult.Unavailable
-            room.assertActive()
-            val diagnostics = OriginalLifecycleDiagnostics()
-            return authenticateOriginalLifecycle(
-                authentication = security.authentication,
-                lifecycle = lifecycleService,
-                peer = localPeer,
-                login = login,
-                password = own,
-                request = request,
-                diagnostics = diagnostics,
-            )
+            return gate.withLock {
+                if (closed || denied) return@withLock LocalMasterLifecycleResult.Unavailable
+                room.assertActive()
+                val diagnostics = OriginalLifecycleDiagnostics()
+                authenticateOriginalLifecycle(
+                    authentication = security.authentication,
+                    lifecycle = lifecycleService,
+                    peer = localPeer,
+                    login = login,
+                    password = own,
+                    request = request,
+                    diagnostics = diagnostics,
+                )
+            }
         } finally {
             own.fill('\u0000')
         }
@@ -842,11 +864,11 @@ public class IosSelfOwnedMasterService private constructor(
      * orders, food, purchasing, management, dashboard, and self-registration RPCs over mTLS.
      */
     public fun acquireRpcPeerRegistration(appId: AppId): LocalMasterRpcPeerRegistration {
-        check(isOperationalForRuntime()) { "iOS Master is not operational" }
-        cachedRpcRegistration?.let { return it }
         rpcCacheLock.lock()
         try {
-            check(isOperationalForRuntime()) { "iOS Master is not operational" }
+            check(closing == null && !closed && !denied && isOperationalForRuntime()) {
+                "iOS Master is not operational"
+            }
             cachedRpcRegistration?.let { return it }
             val bound = rpcPeerRegistry.bind(
                 lifetime = rpcRegistrationLifetime,
@@ -1872,7 +1894,12 @@ public class IosSelfOwnedMasterService private constructor(
     }
 
     public fun denyNewWork() {
-        denied = true
+        rpcCacheLock.lock()
+        try {
+            denied = true
+        } finally {
+            rpcCacheLock.unlock()
+        }
         runCatching { custody.denyNewCeremonies() }
         runCatching { activeComposition?.endpoint?.stopAccepting() }
     }
@@ -1888,7 +1915,16 @@ public class IosSelfOwnedMasterService private constructor(
                 Triple(existing, false, null as LocalMasterEndpoint?)
             } else {
                 val deferred = CompletableDeferred<Boolean>()
-                closing = deferred
+                // Strict lock order: gate -> rpcCacheLock. Synchronizing closing/denied under
+                // rpcCacheLock guarantees any concurrent acquireRpcPeerRegistration() either
+                // finishes binding before retireAll() runs or sees closing != null / denied.
+                rpcCacheLock.lock()
+                try {
+                    denied = true
+                    closing = deferred
+                } finally {
+                    rpcCacheLock.unlock()
+                }
                 modeFlow.value = LocalMasterLifecycleMode.CLOSING
                 Triple(deferred, true, activeComposition?.endpoint)
             }

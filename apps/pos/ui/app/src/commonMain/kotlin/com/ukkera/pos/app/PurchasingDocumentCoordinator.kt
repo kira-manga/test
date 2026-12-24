@@ -69,10 +69,9 @@ internal class PurchasingDocumentCoordinator(
 
     fun open(kind: LocalPurchasingDocumentKind, token: NavigationToken) {
         if (!acceptsDocumentary(token) || mutableState.value.purchasingDocuments.hasDraft) return
-        val documents = mutableState.value.purchasingDocuments
         mutableState.update {
             it.copy(
-                purchasingDocuments = documents.copy(
+                purchasingDocuments = it.purchasingDocuments.copy(
                     draft = LocalPurchasingDocumentDraft(kind),
                     selectedFile = null,
                     inputIssue = null,
@@ -87,10 +86,10 @@ internal class PurchasingDocumentCoordinator(
 
     fun edit(field: LocalPurchasingDocumentField, value: String, token: NavigationToken) {
         if (!acceptsDocumentary(token, editing = true) || value.length > field.maximumLength) return
-        val documents = mutableState.value.purchasingDocuments
-        val draft = documents.draft?.takeUnless { it.saveAttempted } ?: return
-        mutableState.update {
-            it.copy(purchasingDocuments = documents.copy(draft = draft.edit(field, value), inputIssue = null))
+        if (mutableState.value.purchasingDocuments.draft?.takeUnless { it.saveAttempted } == null) return
+        mutableState.update { cur ->
+            val currentDraft = cur.purchasingDocuments.draft?.takeUnless { it.saveAttempted } ?: return@update cur
+            cur.copy(purchasingDocuments = cur.purchasingDocuments.copy(draft = currentDraft.edit(field, value), inputIssue = null))
         }
         syncGuard()
     }
@@ -102,10 +101,10 @@ internal class PurchasingDocumentCoordinator(
 
     fun choosePurpose(purpose: PurchasingEvidencePurposeV1, token: NavigationToken) {
         if (!acceptsDocumentary(token, editing = true)) return
-        val documents = mutableState.value.purchasingDocuments
-        val draft = documents.draft?.takeUnless { it.saveAttempted } ?: return
-        mutableState.update {
-            it.copy(purchasingDocuments = documents.copy(draft = draft.copy(purpose = purpose), inputIssue = null))
+        if (mutableState.value.purchasingDocuments.draft?.takeUnless { it.saveAttempted } == null) return
+        mutableState.update { cur ->
+            val currentDraft = cur.purchasingDocuments.draft?.takeUnless { it.saveAttempted } ?: return@update cur
+            cur.copy(purchasingDocuments = cur.purchasingDocuments.copy(draft = currentDraft.copy(purpose = purpose), inputIssue = null))
         }
         syncGuard()
     }
@@ -121,7 +120,6 @@ internal class PurchasingDocumentCoordinator(
             try {
                 currentCoroutineContext().ensureActive()
                 if (!isTicketCurrent(ticket) || !documentaryCurrent()) return@runWork
-                val documents = mutableState.value.purchasingDocuments
                 when (chosen) {
                     is LocalPurchasingDocumentFileSelection.Selected -> {
                         val file = LocalPurchasingDocumentSelectedFile(chosen.originalFileName, chosen.media, chosen.byteCount)
@@ -130,7 +128,7 @@ internal class PurchasingDocumentCoordinator(
                         adopted = true
                         mutableState.update {
                             it.copy(
-                                purchasingDocuments = documents.copy(
+                                purchasingDocuments = it.purchasingDocuments.copy(
                                     selectedFile = file,
                                     inputIssue = null,
                                     fileProblem = null,
@@ -140,10 +138,10 @@ internal class PurchasingDocumentCoordinator(
                         }
                     }
                     LocalPurchasingDocumentFileSelection.Cancelled -> mutableState.update {
-                        it.copy(purchasingDocuments = documents.copy(importCancelled = true))
+                        it.copy(purchasingDocuments = it.purchasingDocuments.copy(importCancelled = true))
                     }
                     is LocalPurchasingDocumentFileSelection.Unavailable -> mutableState.update {
-                        it.copy(purchasingDocuments = documents.copy(fileProblem = chosen.problem))
+                        it.copy(purchasingDocuments = it.purchasingDocuments.copy(fileProblem = chosen.problem))
                     }
                 }
             } finally {
@@ -158,7 +156,7 @@ internal class PurchasingDocumentCoordinator(
         val draft = documents.draft ?: return
         val parsed = draft.capture(documents.selectedFile)
         if (parsed is LocalPurchasingDocumentCaptureInput.Invalid) {
-            mutableState.update { it.copy(purchasingDocuments = documents.copy(inputIssue = parsed.issue)) }
+            mutableState.update { it.copy(purchasingDocuments = it.purchasingDocuments.copy(inputIssue = parsed.issue)) }
             return
         }
         val capture = (parsed as LocalPurchasingDocumentCaptureInput.Valid).capture
@@ -167,7 +165,7 @@ internal class PurchasingDocumentCoordinator(
         ) {
             mutableState.update {
                 it.copy(
-                    purchasingDocuments = documents.copy(
+                    purchasingDocuments = it.purchasingDocuments.copy(
                         inputIssue = LocalPurchasingDocumentInputIssue(
                             LocalPurchasingDocumentField.DOCUMENT_ID,
                             posLocalText(
@@ -183,8 +181,8 @@ internal class PurchasingDocumentCoordinator(
         val original = documentInput ?: return
         mutableState.update {
             it.copy(
-                purchasingDocuments = documents.copy(
-                    draft = draft.copy(saveAttempted = true),
+                purchasingDocuments = it.purchasingDocuments.copy(
+                    draft = (it.purchasingDocuments.draft ?: draft).copy(saveAttempted = true),
                     saveResult = null,
                     inputIssue = null,
                     workingDocumentId = capture.documentId,
@@ -272,8 +270,8 @@ internal class PurchasingDocumentCoordinator(
         } else {
             result
         }
-        val documents = mutableState.value.purchasingDocuments
         mutableState.update { cur ->
+            val documents = cur.purchasingDocuments
             cur.copy(
                 purchasingDocuments = documents.copy(
                     sources = actual,
@@ -363,14 +361,15 @@ internal class PurchasingDocumentCoordinator(
         if (documents.completionSaveResult is LocalPurchasingDocumentSourceResult.Saved &&
             documents.completionSaveResult.documentId == documentId
         ) return
-        mutableState.update {
-            it.copy(
-                purchasingDocuments = documents.copy(
+        mutableState.update { cur ->
+            val currentDocuments = cur.purchasingDocuments
+            cur.copy(
+                purchasingDocuments = currentDocuments.copy(
                     completionRetry = LocalPurchasingDocumentCompletionRetryDraft(documentId, refusal.operationId),
                     completionSaveResult = null,
                     inputIssue = null,
                     download = null,
-                    completionOriginalRefusals = documents.completionOriginalRefusals + (documentId to refusal.operationId),
+                    completionOriginalRefusals = currentDocuments.completionOriginalRefusals + (documentId to refusal.operationId),
                 ),
             )
         }
@@ -379,23 +378,22 @@ internal class PurchasingDocumentCoordinator(
 
     fun editCompletionRevision(value: String, token: NavigationToken) {
         if (!acceptsDocumentary(token, editing = true) || value.length > 19) return
-        val documents = mutableState.value.purchasingDocuments
-        val retry = documents.completionRetry?.takeUnless { it.saveAttempted } ?: return
-        mutableState.update {
-            it.copy(purchasingDocuments = documents.copy(completionRetry = retry.copy(parentAttachmentsRevision = value), inputIssue = null))
+        if (mutableState.value.purchasingDocuments.completionRetry?.takeUnless { it.saveAttempted } == null) return
+        mutableState.update { cur ->
+            val currentRetry = cur.purchasingDocuments.completionRetry?.takeUnless { it.saveAttempted } ?: return@update cur
+            cur.copy(purchasingDocuments = cur.purchasingDocuments.copy(completionRetry = currentRetry.copy(parentAttachmentsRevision = value), inputIssue = null))
         }
         syncGuard()
     }
 
     fun saveCompletionRetry(token: NavigationToken) {
         if (!acceptsDocumentary(token)) return
-        val documents = mutableState.value.purchasingDocuments
-        val retry = documents.completionRetry ?: return
+        val retry = mutableState.value.purchasingDocuments.completionRetry ?: return
         val revision = parsePurchasingDocumentPositiveRevision(retry.parentAttachmentsRevision)
         if (revision == null) {
             mutableState.update {
                 it.copy(
-                    purchasingDocuments = documents.copy(
+                    purchasingDocuments = it.purchasingDocuments.copy(
                         inputIssue = LocalPurchasingDocumentInputIssue(
                             LocalPurchasingDocumentField.PARENT_ATTACHMENTS_REVISION,
                             posLocalText(
@@ -410,8 +408,8 @@ internal class PurchasingDocumentCoordinator(
         }
         mutableState.update {
             it.copy(
-                purchasingDocuments = documents.copy(
-                    completionRetry = retry.copy(saveAttempted = true),
+                purchasingDocuments = it.purchasingDocuments.copy(
+                    completionRetry = (it.purchasingDocuments.completionRetry ?: retry).copy(saveAttempted = true),
                     completionSaveResult = null,
                     inputIssue = null,
                     workingDocumentId = retry.documentId,
@@ -583,27 +581,29 @@ internal class PurchasingDocumentCoordinator(
     }
 
     fun workFailed(kind: LocalWorkBusy, cancelled: Boolean = false) {
-        val documents = mutableState.value.purchasingDocuments
-        val id = documents.workingDocumentId
-        val changed = when (kind) {
-            LocalWorkBusy.DOCUMENT_IMPORT -> if (cancelled) documents.copy(importCancelled = true)
-            else documents.copy(fileProblem = LocalPurchasingDocumentFileProblem.IO_FAILED)
-            LocalWorkBusy.DOCUMENT_SAVE -> if (id == null || documents.saveResult is LocalPurchasingDocumentSourceResult.Saved) documents
-            else documents.copy(saveResult = LocalPurchasingDocumentSourceResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN, id))
-            LocalWorkBusy.DOCUMENT_COMPLETION_RETRY -> if (id == null) documents
-            else documents.copy(completionSaveResult = LocalPurchasingDocumentSourceResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN, id))
-            LocalWorkBusy.DOCUMENT_SOURCES -> documents.copy(sources = LocalPurchasingDocumentSourcesResult.Unavailable(LocalServiceProblem.UNAVAILABLE))
-            LocalWorkBusy.DOCUMENT_TRANSFER -> if (id == null || documents.transfers[id] is LocalPurchasingDocumentTransferResult.Captured ||
-                (documents.transfers[id] is LocalPurchasingDocumentTransferResult.Rejected && id !in documents.completionOriginalRefusals)
-            ) documents else documents.copy(
-                transfers = documents.transfers + (id to LocalPurchasingDocumentTransferResult.Unresolved(id, null, LocalServiceProblem.STORAGE_UNCERTAIN)),
-            )
-            LocalWorkBusy.DOCUMENT_DOWNLOAD -> if (id == null) documents
-            else documents.copy(download = LocalPurchasingDocumentDownloadResult.Unavailable(id, LocalServiceProblem.UNAVAILABLE))
-            LocalWorkBusy.DOCUMENT_MEDIA_PREVIEW -> if (id == null) documents
-            else documents.copy(mediaPreview = LocalPurchasingDocumentMediaPreviewResult.Unavailable(id))
-            else -> documents
+        mutableState.update { cur ->
+            val documents = cur.purchasingDocuments
+            val id = documents.workingDocumentId
+            val changed = when (kind) {
+                LocalWorkBusy.DOCUMENT_IMPORT -> if (cancelled) documents.copy(importCancelled = true)
+                else documents.copy(fileProblem = LocalPurchasingDocumentFileProblem.IO_FAILED)
+                LocalWorkBusy.DOCUMENT_SAVE -> if (id == null || documents.saveResult is LocalPurchasingDocumentSourceResult.Saved) documents
+                else documents.copy(saveResult = LocalPurchasingDocumentSourceResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN, id))
+                LocalWorkBusy.DOCUMENT_COMPLETION_RETRY -> if (id == null) documents
+                else documents.copy(completionSaveResult = LocalPurchasingDocumentSourceResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN, id))
+                LocalWorkBusy.DOCUMENT_SOURCES -> documents.copy(sources = LocalPurchasingDocumentSourcesResult.Unavailable(LocalServiceProblem.UNAVAILABLE))
+                LocalWorkBusy.DOCUMENT_TRANSFER -> if (id == null || documents.transfers[id] is LocalPurchasingDocumentTransferResult.Captured ||
+                    (documents.transfers[id] is LocalPurchasingDocumentTransferResult.Rejected && id !in documents.completionOriginalRefusals)
+                ) documents else documents.copy(
+                    transfers = documents.transfers + (id to LocalPurchasingDocumentTransferResult.Unresolved(id, null, LocalServiceProblem.STORAGE_UNCERTAIN)),
+                )
+                LocalWorkBusy.DOCUMENT_DOWNLOAD -> if (id == null) documents
+                else documents.copy(download = LocalPurchasingDocumentDownloadResult.Unavailable(id, LocalServiceProblem.UNAVAILABLE))
+                LocalWorkBusy.DOCUMENT_MEDIA_PREVIEW -> if (id == null) documents
+                else documents.copy(mediaPreview = LocalPurchasingDocumentMediaPreviewResult.Unavailable(id))
+                else -> documents
+            }
+            cur.copy(purchasingDocuments = changed)
         }
-        mutableState.update { it.copy(purchasingDocuments = changed) }
     }
 }

@@ -104,8 +104,9 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
     var approvalHeld by drafts.approvalHeld
     var notice by drafts.notice
 
-    fun owns(): Boolean = alive && drafts.lifetime.isCurrent(identity) &&
+    fun entryOwns(): Boolean = drafts.lifetime.isCurrent(identity) &&
         runtime.ownsLocalAttachment(session, latestToken, attachment)
+    fun owns(): Boolean = alive && entryOwns()
     fun callbackCurrent(): Boolean = owns() && runtime.navigator.isCurrent(latestToken)
     fun ready(): Boolean = callbackCurrent() && !working && latestParent
     fun syncGuard() { if (owns()) latestGuard(drafts.hasDraft || review != null, working) }
@@ -135,9 +136,10 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
             is LocalReturnRightsPublicationResult.Unavailable -> unavailable(result.problem, result.nativeReason)
         }
     }
-    fun runAction(secret: CharArray? = null, body: suspend () -> Unit): Boolean {
+    fun runAction(secret: CharArray? = null, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
         if (!ready()) { secret?.fill('\u0000'); return false }
         val ticket = ++generation
+        var stagedCompleted = false
         problem = null; localWorking = true; syncGuard()
         val launched = effectiveWorkHost.launch(
             cardKey = cardWorkKey,
@@ -147,16 +149,15 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
                     headSecret = ""
                     if (secret != null) headLogin = ""
                     localWorking = false; work = null; syncGuard()
-                    if (refreshPending) { refreshPending = false; latestStaged(runtime.navigator.token()) }
-                } else if (!alive && drafts.lifetime.isCurrent(identity) &&
-                    runtime.ownsLocalAttachment(session, latestToken, attachment)
-                ) {
+                    if (stagedCompleted || refreshPending) { refreshPending = false; latestStaged(runtime.navigator.token()) }
+                } else if (!alive && entryOwns()) {
                     localWorking = false; work = null
                     latestGuard(drafts.hasDraft, false)
+                    if (stagedCompleted) latestStaged(runtime.navigator.token())
                 }
             },
         ) {
-            try { body() }
+            try { body { stagedCompleted = true } }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { if (owns() && ticket == generation) unavailable(LocalServiceProblem.UNAVAILABLE) }
         }
@@ -295,19 +296,32 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
             completed?.let { output ->
                 ReturnRightsPreview(output.preview)
                 Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, output.rootFingerprint))
-                Button(onClick = { runAction {
+                Button(onClick = { runAction { markStaged ->
                     val result = gateway.stageActivation(output.originalActionId)
                     currentCoroutineContext().ensureActive()
-                    if (owns()) when (result) {
+                    val entryOwned = entryOwns()
+                    when (result) {
                         is LocalStageResult.Staged -> {
-                            review = null; completed = null; notice = posLocalText(Res.string.pos_admin_original_activation_saved_explicitly_en, Res.string.pos_admin_original_activation_saved_explicitly_ar)
-                            refreshPending = true
+                            if (entryOwned) {
+                                notice = posLocalText(Res.string.pos_admin_original_activation_saved_explicitly_en, Res.string.pos_admin_original_activation_saved_explicitly_ar)
+                                markStaged()
+                            }
+                            if (owns()) {
+                                review = null; completed = null
+                                refreshPending = true
+                            }
                         }
                         is LocalStageResult.Uncertain -> {
-                            review = null; completed = null; notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_ar, result.operationId.value)
-                            refreshPending = true
+                            if (entryOwned) {
+                                notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_ar, result.operationId.value)
+                                markStaged()
+                            }
+                            if (owns()) {
+                                review = null; completed = null
+                                refreshPending = true
+                            }
                         }
-                        is LocalStageResult.NotStaged -> unavailable(result.problem)
+                        is LocalStageResult.NotStaged -> if (owns()) unavailable(result.problem)
                     }
                 } }, enabled = ready(), modifier = Modifier.touchTarget()) {
                     Text(posResolvedText(language, Res.string.pos_admin_stage_separate_employee_activation_n_en, Res.string.pos_admin_stage_separate_employee_activation_n_ar))

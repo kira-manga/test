@@ -143,8 +143,9 @@ internal fun LocalCompanyCatalogPublicationCard(
     var headSecret by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf("") }
     var approvedExact by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
 
-    fun owns(): Boolean = alive && drafts.lifetime.isCurrent(presentationIdentity) &&
+    fun entryOwns(): Boolean = drafts.lifetime.isCurrent(presentationIdentity) &&
         runtime.ownsLocalAttachment(session, latestToken, attachmentKey)
+    fun owns(): Boolean = alive && entryOwns()
     fun callbackCurrent(): Boolean = owns() && runtime.navigator.isCurrent(latestToken)
     fun syncGuard() { if (owns()) latestGuard(editor != null || review != null, working) }
     fun unavailable(value: LocalServiceProblem, native: SelfOwnedInstallationFailureV1? = null) {
@@ -176,11 +177,12 @@ internal fun LocalCompanyCatalogPublicationCard(
             is LocalCompanyCatalogReviewResult.Unavailable -> unavailable(result.problem, result.nativeReason)
         }
     }
-    fun runAction(requireParentReady: Boolean = true, isRead: Boolean = false, secret: CharArray? = null, body: suspend () -> Unit): Boolean {
+    fun runAction(requireParentReady: Boolean = true, isRead: Boolean = false, secret: CharArray? = null, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
         if (!callbackCurrent() || working || requireParentReady && !latestParentReady) { secret?.fill('\u0000'); return false }
         workingIsRead = isRead
         localWorking = true; problem = null; nativeProblem = null
         val ticket = ++generation
+        var stagedCompleted = false
         syncGuard()
         val launched = effectiveWorkHost.launch(
             cardKey = cardWorkKey,
@@ -188,16 +190,15 @@ internal fun LocalCompanyCatalogPublicationCard(
             onFinally = {
                 if (owns() && generation == ticket) {
                     localWorking = false; work = null; syncGuard()
-                    if (pendingRefreshRequested) { pendingRefreshRequested = false; latestStaged(runtime.navigator.token()) }
-                } else if (!alive && drafts.lifetime.isCurrent(presentationIdentity) &&
-                    runtime.ownsLocalAttachment(session, latestToken, attachmentKey)
-                ) {
+                    if (stagedCompleted || pendingRefreshRequested) { pendingRefreshRequested = false; latestStaged(runtime.navigator.token()) }
+                } else if (!alive && entryOwns()) {
                     localWorking = false; work = null
                     latestGuard(drafts.hasDraft, false)
+                    if (stagedCompleted) latestStaged(runtime.navigator.token())
                 }
             },
         ) {
-            try { if (owns() && generation == ticket) body(); currentCoroutineContext().ensureActive() }
+            try { if (owns() && generation == ticket) body { stagedCompleted = true }; currentCoroutineContext().ensureActive() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { if (owns() && generation == ticket) unavailable(LocalServiceProblem.UNAVAILABLE) }
         }
@@ -437,19 +438,28 @@ internal fun LocalCompanyCatalogPublicationCard(
                     text = posResolvedText(language, Res.string.pos_admin_stage_branch_activation_no_signing_o_en, Res.string.pos_admin_stage_branch_activation_no_signing_o_ar),
                     glyph = Glyph.CHECK,
                     onClick = {
-                        runAction {
+                        runAction { markStaged ->
                             val result = gateway.stageActivation(signed.originalActionId)
                             currentCoroutineContext().ensureActive()
-                            if (owns()) when (result) {
+                            val entryOwned = entryOwns()
+                            when (result) {
                                 is LocalStageResult.Staged -> {
-                                    notice = posLocalText(Res.string.pos_admin_branch_activation_staged_submit_it_i_en, Res.string.pos_admin_branch_activation_staged_submit_it_i_ar)
-                                    pendingRefreshRequested = true
+                                    if (entryOwned) {
+                                        notice = posLocalText(Res.string.pos_admin_branch_activation_staged_submit_it_i_en, Res.string.pos_admin_branch_activation_staged_submit_it_i_ar)
+                                        markStaged()
+                                    }
+                                    if (owns()) pendingRefreshRequested = true
                                 }
-                                is LocalStageResult.NotStaged -> unavailable(result.problem)
+                                is LocalStageResult.NotStaged -> if (owns()) unavailable(result.problem)
                                 is LocalStageResult.Uncertain -> {
-                                    unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
-                                    notice = posLocalText(Res.string.pos_admin_activation_retention_is_uncertain_ch_en, Res.string.pos_admin_activation_retention_is_uncertain_ch_ar)
-                                    pendingRefreshRequested = true
+                                    if (entryOwned) {
+                                        notice = posLocalText(Res.string.pos_admin_activation_retention_is_uncertain_ch_en, Res.string.pos_admin_activation_retention_is_uncertain_ch_ar)
+                                        markStaged()
+                                    }
+                                    if (owns()) {
+                                        unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
+                                        pendingRefreshRequested = true
+                                    }
                                 }
                             }
                         }

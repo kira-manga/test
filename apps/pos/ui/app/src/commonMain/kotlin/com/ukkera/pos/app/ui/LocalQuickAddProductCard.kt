@@ -202,17 +202,21 @@ internal fun LocalQuickAddProductCard(
     var errorNotice by remember(session, attachmentKey) { mutableStateOf<LocalText?>(null) }
     var successNotice by remember(session, attachmentKey) { mutableStateOf<LocalText?>(null) }
 
+    var disposed by remember(session, attachmentKey) { mutableStateOf(false) }
     val hasUnsavedInput = englishName.isNotBlank() || arabicName.isNotBlank() ||
         priceEgp.isNotBlank() || skuCode.isNotBlank() || barcode.isNotBlank() || pendingReview != null
+    val latestHasUnsavedInput by rememberUpdatedState(hasUnsavedInput)
 
     LaunchedEffect(session, attachmentKey, hasUnsavedInput, working) {
         latestGuard(hasUnsavedInput, working)
     }
     DisposableEffect(session, attachmentKey) {
+        disposed = false
         onDispose {
+            disposed = true
             ownerPassword = ""
             if (workHost != null) {
-                latestGuard(hasUnsavedInput, effectiveWorkHost.isWorkingNow(cardWorkKey))
+                latestGuard(false, effectiveWorkHost.isWorkingNow(cardWorkKey))
             } else {
                 effectiveWorkHost.cancel(cardWorkKey)
                 activeJob?.cancel()
@@ -320,7 +324,7 @@ internal fun LocalQuickAddProductCard(
             cardKey = cardWorkKey,
             onFinally = {
                 localWorking = false
-                latestGuard(hasUnsavedInput, false)
+                latestGuard(if (disposed) false else latestHasUnsavedInput, false)
             },
         ) {
             try {
@@ -374,7 +378,7 @@ internal fun LocalQuickAddProductCard(
             secret = secret,
             onFinally = {
                 localWorking = false
-                latestGuard(hasUnsavedInput, false)
+                latestGuard(if (disposed) false else latestHasUnsavedInput, false)
             },
         ) {
             try {

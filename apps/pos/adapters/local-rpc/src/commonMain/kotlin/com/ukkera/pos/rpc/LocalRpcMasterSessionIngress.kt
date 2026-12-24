@@ -122,7 +122,7 @@ internal class LocalRpcMasterSessionIngress(
     private val changesFamilies = LocalRpcChangesFamilies()
     private val businessOperations = LocalRpcBusinessOperations()
     private val authenticationAdmissions = LocalRpcAuthenticationAdmission(MAXIMUM_CALLBACKS)
-    private val sessionRegistry = LocalRpcSessionRegistry(
+    private val sessionRegistry: LocalRpcSessionRegistry = LocalRpcSessionRegistry(
         registration = registration,
         cleanupScope = cleanupScope,
         parent = parent,
@@ -150,7 +150,7 @@ internal class LocalRpcMasterSessionIngress(
             physicalAndCreationIngress.removeRevoked(session)
         },
     )
-    private val physicalAndCreationIngress = LocalRpcPhysicalAndCreationIngress(
+    private val physicalAndCreationIngress: LocalRpcPhysicalAndCreationIngress = LocalRpcPhysicalAndCreationIngress(
         registration = registration,
         sessionRegistry = sessionRegistry,
         businessRequestCustody = businessRequestCustody,
@@ -362,7 +362,7 @@ internal class LocalRpcMasterSessionIngress(
         validateShape: () -> Boolean,
         createBearer: () -> OpaqueCredential,
         computeBearerDigest: () -> PayloadDigest,
-        onRevokeUnretainedScope: (RpcApplicationSession) -> Unit = {},
+        onRevokeUnretainedScope: suspend (RpcApplicationSession) -> Unit = {},
         block: suspend (ScopedAuthContext) -> RpcAuthorizationScope?,
     ): RpcAuthorizationScope? {
         var bearer: OpaqueCredential? = null
@@ -458,7 +458,7 @@ internal class LocalRpcMasterSessionIngress(
         sessionResource: String,
         skipPrincipalCheckWhenEmpty: Boolean,
         matchesEntry: (LocalRpcSessionEntry) -> Boolean,
-        hasHeadroom: (LocalRpcSessionEntry) -> Boolean,
+        hasHeadroom: suspend (LocalRpcSessionEntry) -> Boolean,
     ): ResolvedRetainedScope? {
         val retained = if (retainedProtected) {
             sessionRegistry.findLast(matchesEntry)

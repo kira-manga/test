@@ -4,7 +4,6 @@ import com.ukkera.pos.security.*
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** A retained format, not an RPC command, supplied authorization proof or session credential. */
 @Serializable

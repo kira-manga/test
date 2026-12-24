@@ -543,9 +543,9 @@ public object CatalogCsvImporter {
 
     /**
      * Applies a validated [preview] idempotently with persistent [importId] + [contentDigest] tracking.
-     * - If [existingCheckpoint] matches `importId` AND `contentDigest`: returns the exact idempotent replay
-     *   without creating duplicate SKUs or advancing revisions.
-     * - If [existingCheckpoint] matches `importId` with a DIFFERENT `contentDigest`: rejects with
+     * - If [existingCheckpoint] matches `importId`, `contentDigest`, AND `company`: returns the exact
+     *   idempotent replay without creating duplicate SKUs or advancing revisions.
+     * - If [existingCheckpoint] has a DIFFERENT `importId`, `contentDigest`, or `company`: rejects with
      *   [CatalogCsvImportApplyFailure.CONFLICTING_IMPORT_IDENTITY].
      * - All untouched existing SKUs and barcodes in [catalog] are preserved verbatim.
      */

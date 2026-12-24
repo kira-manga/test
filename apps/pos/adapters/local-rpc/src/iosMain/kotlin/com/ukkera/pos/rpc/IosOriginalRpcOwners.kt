@@ -146,6 +146,15 @@ public class IosOriginalRpcHostOwner(
                     trust.hostClientInvalidations.collect {
                         wakeups.trySend(Unit)
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    PosDiag.warn(
+                        component = "ios.rpc.host",
+                        event = "trust_invalidation_collector_error",
+                        error = failure,
+                    )
+                    wakeups.close(failure)
                 } finally {
                     wakeups.close()
                 }

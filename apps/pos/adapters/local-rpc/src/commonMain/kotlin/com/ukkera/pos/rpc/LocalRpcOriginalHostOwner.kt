@@ -246,6 +246,15 @@ internal class LocalRpcOriginalHostOwner(
                     changes.hostClientInvalidations.collect {
                         wakeups.trySend(Unit)
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    PosDiag.warn(
+                        component = "rpc.host",
+                        event = "trust_invalidation_collector_error",
+                        error = failure,
+                    )
+                    wakeups.close(failure)
                 } finally {
                     wakeups.close()
                 }

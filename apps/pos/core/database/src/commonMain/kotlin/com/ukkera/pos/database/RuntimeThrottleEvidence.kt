@@ -4,7 +4,6 @@ import com.ukkera.pos.security.*
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Captured by the retained password-attempt owner, never supplied by an RPC caller. */
 internal data class RuntimeThrottleInvocation(

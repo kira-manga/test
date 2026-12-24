@@ -97,6 +97,7 @@ internal fun LocalCashierRegisterScreen(
     val catalogGridState = rememberLazyGridState()
     val scanCoordinator = remember { LocalScanInputCoordinatorV1(peripheralConfig) }
     LaunchedEffect(peripheralConfig) { scanCoordinator.updateConfig(peripheralConfig) }
+    LaunchedEffect(registerController) { registerController.syncLeaveGuard() }
 
     var searchEnterHeld by remember(controller) { mutableStateOf(false) }
     var pendingWeightScan by remember(controller) { mutableStateOf<PendingScanAutoAdd?>(null) }

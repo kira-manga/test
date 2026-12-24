@@ -176,8 +176,12 @@ public object IosSelfOwnedInstallationOwner {
     private const val BINDING_FILE = "ios-target-binding.enc"
     private const val META_KEY_REF_FILE = "ios-target-meta.keyref"
     private const val ACK_FILE = "ios-original-ack.enc"
+    private sealed interface OwnerSlotState {
+        data object Active : OwnerSlotState
+        data object UncertainClose : OwnerSlotState
+    }
     private val activeLock = NSRecursiveLock()
-    private val activeOwners = mutableSetOf<String>()
+    private val activeOwners = mutableMapOf<String, OwnerSlotState>()
 
     public suspend fun prepareOriginal(
         composition: SelfOwnedIosCompositionNamespaceV1,
@@ -271,10 +275,22 @@ public object IosSelfOwnedInstallationOwner {
     ): SelfOwnedNativeOpenResult {
         val slotKey = "$containerBase|${composition.directoryLabel}|$TARGET_LANE_DIR"
         activeLock.lock()
-        val acquiredSlot = try {
-            if (slotKey in activeOwners) false else { activeOwners += slotKey; true }
+        val blockedState = try {
+            val existing = activeOwners[slotKey]
+            if (existing != null) existing
+            else {
+                activeOwners[slotKey] = OwnerSlotState.Active
+                null
+            }
         } finally { activeLock.unlock() }
-        if (!acquiredSlot) return SelfOwnedNativeOpenResult.Unresolved(SelfOwnedInstallationFailureV1.BUSY)
+        if (blockedState != null) {
+            val failure = if (blockedState is OwnerSlotState.UncertainClose) {
+                SelfOwnedInstallationFailureV1.STATE_UNCERTAIN
+            } else {
+                SelfOwnedInstallationFailureV1.BUSY
+            }
+            return SelfOwnedNativeOpenResult.Unresolved(failure)
+        }
 
         var lease: IosPrivateNamespaceLease? = null
         var metaKey: IosSelfOwnedStorageKey? = null
@@ -340,10 +356,13 @@ public object IosSelfOwnedInstallationOwner {
                 } finally { plain.fill(0) }
             } else {
                 if (!preparation) {
-                    metaKey.close()
-                    lease.close()
-                    releaseSlot(slotKey)
-                    return SelfOwnedNativeOpenResult.Unresolved(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+                    val keyClosed = runCatching { metaKey.close() }.isSuccess
+                    val leaseClosed = runCatching { lease.close() }.isSuccess
+                    if (leaseClosed) releaseSlot(slotKey) else markSlotUncertain(slotKey)
+                    return SelfOwnedNativeOpenResult.Unresolved(
+                        if (keyClosed && leaseClosed) SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED
+                        else SelfOwnedInstallationFailureV1.STATE_UNCERTAIN,
+                    )
                 }
                 val prepared = IosSelfOwnedEnrollmentSource.readPersistedPreparationForTarget(
                     composition = composition,
@@ -352,10 +371,13 @@ public object IosSelfOwnedInstallationOwner {
                     appIdGroup = appIdGroup,
                     isSimulatorFixture = isSimulatorFixture,
                 ) ?: run {
-                    metaKey.close()
-                    lease.close()
-                    releaseSlot(slotKey)
-                    return SelfOwnedNativeOpenResult.Unresolved(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+                    val keyClosed = runCatching { metaKey.close() }.isSuccess
+                    val leaseClosed = runCatching { lease.close() }.isSuccess
+                    if (leaseClosed) releaseSlot(slotKey) else markSlotUncertain(slotKey)
+                    return SelfOwnedNativeOpenResult.Unresolved(
+                        if (keyClosed && leaseClosed) SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED
+                        else SelfOwnedInstallationFailureV1.STATE_UNCERTAIN,
+                    )
                 }
                 val coords = prepared.coordinates
                 val protection = SelfOwnedKeyProtectionV1.valueOf(prepared.state.protection)
@@ -487,6 +509,7 @@ public object IosSelfOwnedInstallationOwner {
                 appIdGroup = appIdGroup,
                 isSimulatorFixture = isSimulatorFixture,
                 onConfirmedClose = { releaseSlot(slotKey) },
+                onUncertainClose = { markSlotUncertain(slotKey) },
             )
             return SelfOwnedNativeOpenResult.Opened(SelfOwnedLocalSecurityContext(controller))
         } catch (entitlement: IosKeychainEntitlementUnavailableException) {
@@ -494,16 +517,18 @@ public object IosSelfOwnedInstallationOwner {
             runCatching { storageKey?.close() }
             runCatching { targetSigningKey?.close() }
             runCatching { metaKey?.close() }
-            runCatching { lease?.close() }
-            releaseSlot(slotKey)
+            val openLease = lease
+            val leaseClosed = openLease == null || runCatching { openLease.close() }.isSuccess
+            if (leaseClosed) releaseSlot(slotKey) else markSlotUncertain(slotKey)
             throw entitlement
         } catch (_: Throwable) {
             runCatching { pepperKey?.close() }
             runCatching { storageKey?.close() }
             runCatching { targetSigningKey?.close() }
             runCatching { metaKey?.close() }
-            runCatching { lease?.close() }
-            releaseSlot(slotKey)
+            val openLease = lease
+            val leaseClosed = openLease == null || runCatching { openLease.close() }.isSuccess
+            if (leaseClosed) releaseSlot(slotKey) else markSlotUncertain(slotKey)
             return SelfOwnedNativeOpenResult.Unresolved(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         }
     }
@@ -511,6 +536,11 @@ public object IosSelfOwnedInstallationOwner {
     private fun releaseSlot(slotKey: String) {
         activeLock.lock()
         try { activeOwners.remove(slotKey) } finally { activeLock.unlock() }
+    }
+
+    private fun markSlotUncertain(slotKey: String) {
+        activeLock.lock()
+        try { activeOwners[slotKey] = OwnerSlotState.UncertainClose } finally { activeLock.unlock() }
     }
 }
 
@@ -530,9 +560,11 @@ internal class IosSelfOwnedNativeContextController(
     private val appIdGroup: String?,
     private val isSimulatorFixture: Boolean,
     private val onConfirmedClose: () -> Unit,
+    private val onUncertainClose: () -> Unit = {},
 ) : SelfOwnedNativeContextController, SelfOwnedCompanyBusinessPublicationsOwner {
     private val lock = NSRecursiveLock()
     private var closed = false
+    private var closeUncertain = false
     private var transferred = false
     private var deniedCeremonies = false
     private var deniedData = false
@@ -652,6 +684,7 @@ internal class IosSelfOwnedNativeContextController(
         lock.lock()
         return try {
             deniedCeremonies = true
+            if (closeUncertain) return SelfOwnedNativeWithdrawal.Unavailable(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
             if (closed) return SelfOwnedNativeWithdrawal.Retained
             lease.assertContinuity()
             val updated = persisted.copy(newCeremoniesAllowed = false)
@@ -962,6 +995,7 @@ internal class IosSelfOwnedNativeContextController(
 
     private fun closeOwnedLocked() {
         if (closed) return
+        closed = true
         var firstError: Throwable? = null
         fun step(block: () -> Unit) {
             try { block() } catch (t: Throwable) {
@@ -975,9 +1009,10 @@ internal class IosSelfOwnedNativeContextController(
         step { metaKey.close() }
         step { lease.close() }
         if (firstError == null) {
-            closed = true
             onConfirmedClose()
         } else {
+            closeUncertain = true
+            onUncertainClose()
             throw firstError!!
         }
     }

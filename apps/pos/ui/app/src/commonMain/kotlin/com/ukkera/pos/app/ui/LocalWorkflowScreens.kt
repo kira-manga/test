@@ -244,6 +244,7 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
             (route as? AppRoute.Order)?.let { LocalRecordReference(LocalRecordKind.ORDER, it.orderId) }, food = initialFood)
         else {
             companyCatalogDraft = false; companyCatalogWorking = false
+            quickAddDraft = false; quickAddWorking = false
             foodConfigurationDraft = false; foodConfigurationWorking = false
             returnRightsDraft = false; returnRightsWorking = false
             pricePolicyDraft = false; pricePolicyWorking = false
@@ -800,7 +801,10 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                     guardChanged = { draft, working ->
                         quickAddDraft = draft
                         quickAddWorking = working
-                        controller.companyCatalogGuard(draft || model.companyCatalogDrafts.hasDraft, working)
+                        controller.companyCatalogGuard(
+                            quickAddDraft || companyCatalogDraft || model.companyCatalogDrafts.hasDraft,
+                            quickAddWorking || companyCatalogWorking,
+                        )
                     },
                     employeeAccessDenied = ::employeeConfigurationAccessDenied,
                     onPublished = { activeToken ->
@@ -811,6 +815,10 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                     },
                     onClose = {
                         quickAddDraft = false
+                        controller.companyCatalogGuard(
+                            companyCatalogDraft || model.companyCatalogDrafts.hasDraft,
+                            quickAddWorking || companyCatalogWorking,
+                        )
                         catalogStep = CatalogPublicationStep.NONE
                     },
                     workHost = model.publicationWorkHost,
@@ -824,7 +832,10 @@ internal fun LocalWorkflowScreen(runtime: UkkeraRuntime, route: AppRoute, model:
                     guardChanged = { draft, working ->
                         companyCatalogDraft = draft
                         companyCatalogWorking = working
-                        controller.companyCatalogGuard(draft || model.companyCatalogDrafts.hasDraft, working)
+                        controller.companyCatalogGuard(
+                            quickAddDraft || companyCatalogDraft || model.companyCatalogDrafts.hasDraft,
+                            quickAddWorking || companyCatalogWorking,
+                        )
                     },
                     activationStaged = { controller.refreshConfigurationPending(it) },
                     workHost = model.publicationWorkHost)

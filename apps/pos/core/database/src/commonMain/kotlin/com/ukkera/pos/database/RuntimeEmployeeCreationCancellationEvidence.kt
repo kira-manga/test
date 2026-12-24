@@ -5,7 +5,6 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Original-bound cancellation has no target account seed or target effects. Only the
  * unchanged, authenticated creator dependencies belong to its chronological replay. */
