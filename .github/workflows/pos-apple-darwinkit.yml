@@ -647,6 +647,8 @@ jobs:
 
           echo "Stage 1: Compiling Kotlin/Native KLIBs for $TARGET (KOTLIN_VERSION=$KOTLIN_VERSION): ${COMPILE_TASKS[*]}"
           start_ts="$(date +%s)"
+          stage1_log="$RUNNER_TEMP/ios-stage1.log"
+          set +e
           (
             cd apps/pos
             bash "$GITHUB_WORKSPACE/.darwinkit/integrations/kotlin-linux-apple/scripts/native-tool" \
@@ -663,7 +665,31 @@ jobs:
               -Pkotlin.compiler.execution.strategy=in-process \
               "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
               "-Pkotlin.native.jvmArgs=-Xmx4g"
-          )
+          ) 2>&1 | tee "$stage1_log"
+          stage1_rc="${PIPESTATUS[0]}"
+          if [[ "$stage1_rc" -ne 0 ]] && grep -Eq "status code 429|Too Many Requests|was not found in any of the following sources|Could not resolve all|Read timed out|Connection reset" "$stage1_log"; then
+            echo "POS_DARWINKIT_MAVEN_RETRY=1 (retrying Stage 1 via Google Maven Central mirror after transient 429)" >&2
+            (
+              cd apps/pos
+              XTOOL_FIXTURE_CENTRAL_MIRROR=1 bash "$GITHUB_WORKSPACE/.darwinkit/integrations/kotlin-linux-apple/scripts/native-tool" \
+                gradle "$PWD/gradlew" \
+                "${COMPILE_TASKS[@]}" \
+                --build-cache \
+                --parallel \
+                "--max-workers=$WORKERS" \
+                --no-daemon \
+                --console=plain \
+                -Dorg.gradle.vfs.watch=false \
+                -Ppos.includeAndroid=false \
+                -Pkotlin.disableSwiftPMImport=true \
+                -Pkotlin.compiler.execution.strategy=in-process \
+                "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
+                "-Pkotlin.native.jvmArgs=-Xmx4g"
+            )
+            stage1_rc=$?
+          fi
+          set -e
+          [[ "$stage1_rc" -eq 0 ]] || exit "$stage1_rc"
           compile_elapsed=$(( $(date +%s) - start_ts ))
           echo "POS_DARWINKIT_IOS_COMPILE_ELAPSED_SECONDS=$compile_elapsed"
 
