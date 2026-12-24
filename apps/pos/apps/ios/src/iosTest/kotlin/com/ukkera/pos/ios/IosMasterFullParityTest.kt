@@ -1,5 +1,6 @@
 package com.ukkera.pos.ios
 
+import com.ukkera.pos.app.BranchUiSession
 import com.ukkera.pos.app.LocalEnrollmentResult
 import com.ukkera.pos.app.SignInResult
 import com.ukkera.pos.app.gateway.LocalOriginalClientJournalAction
@@ -159,7 +160,7 @@ class IosMasterFullParityTest {
             coordinator.openOriginalFirstAccount()
             coordinator.settle(LocalSetupPhase.FIRST_ACCOUNT_DETAILS, "open master")
             val account = firstAccount(branch)
-            coordinator.prepareFirstAccount(LocalSetupFirstAccountInput(account, Revision(1)))
+            coordinator.prepareFirstAccount(LocalSetupFirstAccountInput(account, Revision(0)))
             val review = assertNotNull(coordinator.settle(LocalSetupPhase.FIRST_ACCOUNT_REVIEW, "first account review").definitionReview)
 
             coordinator.installFirstAccount(review.reviewId, headSecret.toCharArray(), ownerPassword.toCharArray())
@@ -169,7 +170,7 @@ class IosMasterFullParityTest {
             assertTrue(coordinator.settle(LocalSetupPhase.INSTALLATION_RETAINED, "enrolled cohost").localClientConnected)
             return branch
         } finally {
-            coordinator.closeConfirmed()
+            assertNotNull(withTimeoutOrNull(60_000L) { coordinator.requestRetirement().await(); true })
         }
     }
 
@@ -348,12 +349,16 @@ class IosMasterFullParityTest {
                 val pubOwner = Any()
                 masterServices.publishClient(pubOwner, masterClient)
                 try {
-                    val gateway = assertNotNull(masterServices.localClient.active.value?.gateway)
-                    val signIn = assertIs<SignInResult.SignedIn>(
-                        gateway.signIn(LocalLoginIdentifier("cashier.two"), cashierPw.toCharArray()),
+                    val signIn = assertIs<SignInResult.Authenticated<*>>(
+                        masterServices.localClient.signIn("cashier.two", cashierPw.toCharArray()),
                     )
-                    assertEquals(newActorId, signIn.session.actorId)
-                    signIn.session.signOut()
+                    val session = signIn.session as BranchUiSession
+                    try {
+                        assertEquals("Synthetic iOS Staff Co", session.display.companyName)
+                        assertEquals("iOS Staff Branch", session.display.branchName)
+                    } finally {
+                        session.close()
+                    }
                 } finally {
                     masterServices.withdrawClient(pubOwner)
                 }

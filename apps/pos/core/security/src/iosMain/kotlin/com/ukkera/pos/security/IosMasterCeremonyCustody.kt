@@ -382,7 +382,6 @@ public class IosMasterDevicePairingCustody(
                     consent = consent,
                 )
                 val consentState = initialState.next(consentRecord)
-                writeStateLocked(initialState, consentState)
 
                 val approvedHead = NativeDevicePairingApprovedHeadV1(
                     accountRevision = consent.accountRevision,
@@ -410,7 +409,8 @@ public class IosMasterDevicePairingCustody(
                     is LocalCompanyAuthorityResult.Value -> sigResult.value
                     is LocalCompanyAuthorityResult.Unavailable -> return@withCeremonyLock sigResult
                 }
-                // Persist SIGNING_INTENT -> APPROVED strictly in sequence per NativeDevicePairingWireV1.
+                // Persist HEAD_CONSENT_INTENT -> SIGNING_INTENT -> APPROVED strictly in sequence per NativeDevicePairingWireV1.
+                writeStateLocked(initialState, consentState)
                 val signingState = consentState.next(signingRecord)
                 writeStateLocked(consentState, signingState)
                 val approvedRecord = try {

@@ -111,7 +111,7 @@ internal class RoomLocalDisplayDeliveryOwner(
  */
 internal class RoomLocalDisplayRpcAudience(
     private val registry: LocalMasterRpcPeerRegistry,
-    private val history: RoomRuntimeHistoryOwner,
+    private val history: LocalMasterRpcRuntimeOwner,
     private val peer: LocalMasterRpcRegisteredPeer,
     private val resource: LocalMasterRpcResourceSession,
     internal val access: LocalMasterRpcBusinessAccess,

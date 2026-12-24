@@ -71,8 +71,12 @@ class LocalMasterSdkOriginalV3Test {
         assertEquals(captured.installedTarget.target, decodedV3.installedTarget.target)
         assertContentEquals(wire, decodedV3.copyWireBytes())
 
-        // Tampered wire must fail closed.
-        val tampered = wire.copyOf().also { it[it.lastIndex] = (it[it.lastIndex].toInt() xor 0x01).toByte() }
-        assertFails { LocalMasterSdkOriginal.decode(tampered) }
+        // Tampered domain header, truncated frame, or illegal control byte must fail closed.
+        val tamperedHeader = wire.copyOf().also { it[0] = (it[0].toInt() xor 0x01).toByte() }
+        assertFails { LocalMasterSdkOriginal.decode(tamperedHeader) }
+        val truncated = wire.copyOf(wire.size - 1)
+        assertFails { LocalMasterSdkOriginal.decode(truncated) }
+        val illegalControl = wire.copyOf().also { it[it.lastIndex] = 0x00 }
+        assertFails { LocalMasterSdkOriginal.decode(illegalControl) }
     }
 }

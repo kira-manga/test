@@ -237,6 +237,7 @@ internal interface LocalMasterRpcPeerRegistrationLifetime {
 
 /** Narrow operational/scope identity shared by Desktop/Android and iOS original Master owners. */
 internal interface LocalMasterRpcRuntimeOwner {
+    val database: MasterRoomDatabase
     val operational: Boolean
     val originalScope: com.ukkera.pos.security.BranchScope
     val compositionProfile: com.ukkera.pos.security.LocalCompositionSdkProfileV1

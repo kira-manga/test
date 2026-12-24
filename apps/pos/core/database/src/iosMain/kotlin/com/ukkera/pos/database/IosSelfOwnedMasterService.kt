@@ -180,6 +180,7 @@ public class IosSelfOwnedMasterService private constructor(
     private val employeeEnrollments = IosMasterEmployeeEnrollmentCustody(custody, boot, bootId, issuerContextId)
     private val employeePolicies = IosMasterEmployeePolicyCustody(custody, boot, bootId, issuerContextId)
     private val rpcRuntimeOwner: LocalMasterRpcRuntimeOwner = object : LocalMasterRpcRuntimeOwner {
+        override val database: MasterRoomDatabase get() = room.database
         override val operational: Boolean get() = isOperationalForRuntime()
         override val originalScope: BranchScope get() = scope
         override val compositionProfile: LocalCompositionSdkProfileV1 get() = this@IosSelfOwnedMasterService.compositionProfile
