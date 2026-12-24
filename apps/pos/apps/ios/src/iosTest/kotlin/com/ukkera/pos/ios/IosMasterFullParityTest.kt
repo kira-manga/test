@@ -192,7 +192,7 @@ class IosMasterFullParityTest {
             val targetOpen = assertIs<SelfOwnedNativeOpenResult.Opened>(masterServices.openTarget(preparation = false))
             val masterOpen = assertIs<LocalSetupMasterOpenResult.Opened>(masterServices.openMaster(targetOpen.context))
             val masterClient = assertNotNull(
-                masterServices.connectClient(masterOpen.master, LocalOriginalClientJournalAction.REOPEN_EXISTING_CLIENT),
+                masterServices.connectClient(masterOpen.master, LocalOriginalClientJournalAction.REOPEN_EXISTING),
             )
 
             // Prepare fresh Client target in completely separate container.
@@ -283,7 +283,7 @@ class IosMasterFullParityTest {
             val targetOpen = assertIs<SelfOwnedNativeOpenResult.Opened>(masterServices.openTarget(preparation = false))
             val masterOpen = assertIs<LocalSetupMasterOpenResult.Opened>(masterServices.openMaster(targetOpen.context))
             var masterClient: com.ukkera.pos.app.gateway.setup.LocalSetupClient? = assertNotNull(
-                masterServices.connectClient(masterOpen.master, LocalOriginalClientJournalAction.REOPEN_EXISTING_CLIENT),
+                masterServices.connectClient(masterOpen.master, LocalOriginalClientJournalAction.REOPEN_EXISTING),
             )
             var masterClosed = false
             val stationId = DomainId.random()
@@ -434,7 +434,7 @@ class IosMasterFullParityTest {
                 val targetOpen2 = assertIs<SelfOwnedNativeOpenResult.Opened>(masterServices2.openTarget(preparation = false))
                 val masterOpen2 = assertIs<LocalSetupMasterOpenResult.Opened>(masterServices2.openMaster(targetOpen2.context))
                 val client2 = assertNotNull(
-                    masterServices2.connectClient(masterOpen2.master, LocalOriginalClientJournalAction.REOPEN_EXISTING_CLIENT),
+                    masterServices2.connectClient(masterOpen2.master, LocalOriginalClientJournalAction.REOPEN_EXISTING),
                 )
                 try {
                     val pubOwner2 = Any()
