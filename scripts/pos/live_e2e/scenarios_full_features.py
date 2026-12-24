@@ -126,10 +126,12 @@ def open_master_setup(ui: PosLiveUiSession, mode: str = "LIVE") -> None:
             ui.click_text("Install Master service", timeout_ms=8000, scroll_attempts=2)
             time.sleep(2.5)
     elif ui.platform == "linux":
-        if ui.find_node("Install & start Master service", timeout_ms=3000):
-            ui.screenshot("01_onboarding", "linux_install_service_prompt", "Linux systemd/supervisor install prompt")
-            ui.click_text("Install & start Master service", timeout_ms=8000, scroll_attempts=2)
-            time.sleep(2.5)
+        for install_lbl in ("Install & Start Master Service", "Install & start Master service", "Start Master Service"):
+            if ui.find_node(install_lbl, timeout_ms=2500):
+                ui.screenshot("01_onboarding", "linux_install_service_prompt", "Linux systemd/supervisor install prompt")
+                ui.click_text(install_lbl, timeout_ms=8000, scroll_attempts=2)
+                time.sleep(3.0)
+                break
 
     # Reconnect if setup controller settled after service start, or resume if paused/locked.
     if ui.find_node("Reconnect to setup", timeout_ms=2500):
