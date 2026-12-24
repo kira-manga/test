@@ -125,11 +125,23 @@ def open_master_setup(ui: PosLiveUiSession, mode: str = "LIVE") -> None:
             ui.screenshot("01_onboarding", "macos_install_service_prompt", "macOS LaunchAgent install prompt")
             ui.click_text("Install Master service", timeout_ms=8000, scroll_attempts=2)
             time.sleep(2.5)
-    elif ui.platform == "linux":
-        if ui.find_node("Install & start Master service", timeout_ms=3000):
-            ui.screenshot("01_onboarding", "linux_install_service_prompt", "Linux systemd/supervisor install prompt")
-            ui.click_text("Install & start Master service", timeout_ms=8000, scroll_attempts=2)
-            time.sleep(2.5)
+    # Wait for Master setup connection probe to settle (service diagnostics or live setup screen).
+    if ui.platform == "linux":
+        deadline = time.monotonic() + 18.0
+        while time.monotonic() < deadline:
+            if ui.find_node("Create a company", timeout_ms=400) or ui.find_node("Resume setup", timeout_ms=400):
+                break
+            clicked_install = False
+            for install_lbl in ("Install & Start Master Service", "Install & start Master service", "Start Master Service"):
+                if ui.find_node(install_lbl, timeout_ms=600):
+                    ui.screenshot("01_onboarding", "linux_install_service_prompt", "Linux systemd/supervisor install prompt")
+                    ui.click_text(install_lbl, timeout_ms=8000, scroll_attempts=2)
+                    time.sleep(3.5)
+                    clicked_install = True
+                    break
+            if clicked_install:
+                break
+            time.sleep(0.5)
 
     # Reconnect if setup controller settled after service start, or resume if paused/locked.
     if ui.find_node("Reconnect to setup", timeout_ms=2500):
@@ -151,6 +163,11 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
             ui.click_text(resume_lbl, timeout_ms=6000, scroll_attempts=2)
             time.sleep(1.2)
             break
+
+    if not ui.find_node("Create a company", timeout_ms=2000):
+        if ui.find_node("Advanced & Recovery", timeout_ms=3000):
+            ui.click_text("Advanced & Recovery", timeout_ms=6000, scroll_attempts=2)
+            time.sleep(0.8)
 
     clicked_create = safe_click_any(
         ui,

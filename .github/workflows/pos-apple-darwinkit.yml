@@ -23,6 +23,11 @@ on:
         type: choice
         options: [both, ios_simulator_arm64, ios_arm64]
         default: both
+      ios_arm64_build_type:
+        description: Framework link build type for ios_arm64 (debug completes in ~17m; release uses LLVM -O2)
+        type: choice
+        options: [debug, release]
+        default: debug
       run_x86sim_smoke:
         description: Boot headless x86sim iPhone on Ubuntu 24.04 (uses XcodeSystemResources.pkg from darwinkit-apple-sdk:xcode-26)
         type: boolean
@@ -623,13 +628,18 @@ jobs:
           KOTLIN_VERSION: ${{ env.POS_KOTLIN_VERSION }}
           MODE: ${{ inputs.mode }}
           TARGET: ${{ matrix.target }}
+          IOS_ARM64_BUILD_TYPE: ${{ inputs.ios_arm64_build_type }}
           WORKERS: ${{ inputs.gradle_workers }}
         run: |
           set -euo pipefail
           export PATH="$XTOOL_SHIMS:$LLVM_HOME/bin:$PATH"
           if [[ "$TARGET" == "ios_arm64" ]]; then
             GRADLE_TARGET="IosArm64"
-            FRAMEWORK_TASK=":apps:ios:linkReleaseFrameworkIosArm64"
+            if [[ "${IOS_ARM64_BUILD_TYPE:-debug}" == "release" ]]; then
+              FRAMEWORK_TASK=":apps:ios:linkReleaseFrameworkIosArm64"
+            else
+              FRAMEWORK_TASK=":apps:ios:linkDebugFrameworkIosArm64"
+            fi
           else
             GRADLE_TARGET="IosSimulatorArm64"
             FRAMEWORK_TASK=":apps:ios:linkDebugFrameworkIosSimulatorArm64"
