@@ -21,7 +21,7 @@ abstract class FrozenLanC16Base {
     private val mainClass: String =
         "com.ukkera.pos.database.FrozenLanC11C12C16ClientProcessMain"
 
-    protected suspend fun commitSmallExpireSweeps(
+    private suspend fun commitSmallExpireSweeps(
         master: Batch11Support.MasterNode,
         targetHeadSeq: Long,
     ): Long {
