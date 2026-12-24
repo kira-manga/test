@@ -201,6 +201,7 @@ class IosMasterFullParityTest {
                 clientServices.prepareFreshDeviceTarget(scope, emptySet()),
             )
             val freshTarget = freshOpen.target
+            var freshClosed = false
             try {
                 val appId = LocalMasterSdkProfileV1.appId(scope)
                 val sdkRes = assertIs<LocalSetupFreshDeviceTargetResult.Value<*>>(
@@ -255,13 +256,18 @@ class IosMasterFullParityTest {
                 ).value as com.ukkera.pos.security.LocalDevicePairingApprovedMaster
                 assertEquals(approval.originalActionId, imported.originalPairingActionId)
                 assertEquals(approval.masterSdkOriginal?.fingerprint, imported.masterSdkOriginal.fingerprint)
-            } finally {
+
+                // 6. Close target and verify purgeUnlinked refuses an already-linked Client target.
                 freshTarget.close()
-                // Once approvedMaster is imported, purgeUnlinked MUST refuse (return false)!
+                freshClosed = true
                 assertFalse(
                     clientServices.purgeUnlinkedFreshDeviceTarget(),
                     "purgeUnlinkedFreshDeviceTarget must refuse an already-linked Client target",
                 )
+            } finally {
+                if (!freshClosed) {
+                    runCatching { freshTarget.close() }
+                }
                 masterClient.close()
                 assertTrue(masterOpen.master.quiesceAndClose())
             }
@@ -437,6 +443,20 @@ class IosMasterFullParityTest {
                     masterServices2.connectClient(masterOpen2.master, LocalOriginalClientJournalAction.REOPEN_EXISTING),
                 )
                 try {
+                    val retained = assertIs<LocalCompanyAuthorityResult.Value<*>>(
+                        client2.retainedEmployeeEnrollments(),
+                    ).value as List<*>
+                    assertEquals(1, retained.size, "Retained employee enrollment must survive iOS Master restart")
+                    assertIs<LocalCompanyAuthorityResult.Value<*>>(
+                        client2.recoverEmployeeEnrollmentConnection(approvedConn.originalActionId),
+                    )
+                    assertTrue(
+                        client2.acquireEmployeeIntentJournal(
+                            enrollRequestId,
+                            NativeEmployeeClientJournalAction.REOPEN_EXISTING,
+                        ),
+                        "Enrolled employee intent journal must reopen cleanly after iOS Master restart",
+                    )
                     val pubOwner2 = Any()
                     masterServices2.publishClient(pubOwner2, client2)
                     try {

@@ -80,6 +80,8 @@ public class IosMasterDevicePairingCustody(
     private val issuerContextId: DomainId,
 ) {
     private val lock = NSRecursiveLock()
+    private val ledgerScope: String =
+        "pairing-" + sha256("ukkera.ios.master.device-pairing-ledger/v1|${custody.coordinates.installationId.value}".encodeToByteArray()).value.take(32)
     private val ledgerAad =
         "ukkera.ios.master.device-pairing-ledger/v1|${custody.composition.directoryLabel}|${custody.coordinates.installationId.value}".encodeToByteArray()
     private val admissionAad =
@@ -87,7 +89,7 @@ public class IosMasterDevicePairingCustody(
 
     private fun readStateLocked(): NativeDevicePairingStateV1? {
         custody.assertContinuity()
-        val sealed = custody.lease.readFile(LEDGER_FILE, MAX_SEALED_BYTES) ?: return null
+        val sealed = custody.lease.readJournalFile(ledgerScope, LEDGER_FILE, MAX_SEALED_BYTES) ?: return null
         val plain = custody.storageKey.openJournal(sealed, ledgerAad, MAX_PLAINTEXT_BYTES)
         return try {
             NativeDevicePairingWireV1.decode(plain)
@@ -102,7 +104,7 @@ public class IosMasterDevicePairingCustody(
         val plain = NativeDevicePairingWireV1.encodeWithCompletionCapacity(next)
         try {
             val sealed = custody.storageKey.sealJournal(plain, ledgerAad, MAX_PLAINTEXT_BYTES)
-            custody.lease.replaceFileAtomic(LEDGER_FILE, sealed, MAX_SEALED_BYTES)
+            custody.lease.replaceJournalFileAtomic(ledgerScope, LEDGER_FILE, sealed, MAX_SEALED_BYTES)
         } finally {
             plain.fill(0)
         }
@@ -681,7 +683,7 @@ public class IosMasterDevicePairingCustody(
     private companion object {
         const val LEDGER_FILE = "ios-master-device-pairings-v1.enc"
         const val ADMISSION_FILE = "ios-master-device-admissions-v1.enc"
-        const val MAX_PLAINTEXT_BYTES = 2 * 1024 * 1024
+        const val MAX_PLAINTEXT_BYTES = LocalDevicePairingProfileV1.MAXIMUM_PLAINTEXT_BYTES
         const val MAX_SEALED_BYTES = MAX_PLAINTEXT_BYTES + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
         const val CEREMONY_DEADLINE_MILLIS = 3_600_000L
     }
@@ -723,6 +725,8 @@ public class IosMasterEmployeeEnrollmentCustody(
     private val issuerContextId: DomainId,
 ) {
     private val lock = NSRecursiveLock()
+    private val ledgerScope: String =
+        "cred-" + sha256("ukkera.ios.master.employee-enrollment-ledger/v1|${custody.coordinates.installationId.value}".encodeToByteArray()).value.take(32)
     private val ledgerAad =
         "ukkera.ios.master.employee-enrollment-ledger/v1|${custody.composition.directoryLabel}|${custody.coordinates.installationId.value}".encodeToByteArray()
     private val statusAad =
@@ -730,7 +734,7 @@ public class IosMasterEmployeeEnrollmentCustody(
 
     private fun readStateLocked(): NativeEmployeeEnrollmentStateV1? {
         custody.assertContinuity()
-        val sealed = custody.lease.readFile(LEDGER_FILE, MAX_SEALED_BYTES) ?: return null
+        val sealed = custody.lease.readJournalFile(ledgerScope, LEDGER_FILE, MAX_SEALED_BYTES) ?: return null
         val plain = custody.storageKey.openJournal(sealed, ledgerAad, MAX_PLAINTEXT_BYTES)
         return try {
             NativeEmployeeEnrollmentWireV1.decode(plain)
@@ -745,7 +749,7 @@ public class IosMasterEmployeeEnrollmentCustody(
         val plain = NativeEmployeeEnrollmentWireV1.encodeWithCompletionCapacity(next)
         try {
             val sealed = custody.storageKey.sealJournal(plain, ledgerAad, MAX_PLAINTEXT_BYTES)
-            custody.lease.replaceFileAtomic(LEDGER_FILE, sealed, MAX_SEALED_BYTES)
+            custody.lease.replaceJournalFileAtomic(ledgerScope, LEDGER_FILE, sealed, MAX_SEALED_BYTES)
         } finally {
             plain.fill(0)
         }
@@ -1143,7 +1147,7 @@ public class IosMasterEmployeeEnrollmentCustody(
     private companion object {
         const val LEDGER_FILE = "ios-master-employee-enrollments-v1.enc"
         const val STATUS_FILE = "ios-master-employee-enrollment-status-v1.enc"
-        const val MAX_PLAINTEXT_BYTES = 2 * 1024 * 1024
+        const val MAX_PLAINTEXT_BYTES = LocalEmployeeEnrollmentProfileV1.MAXIMUM_PLAINTEXT_BYTES
         const val MAX_SEALED_BYTES = MAX_PLAINTEXT_BYTES + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
         const val CEREMONY_DEADLINE_MILLIS = 3_600_000L
     }
@@ -1174,6 +1178,8 @@ public class IosMasterEmployeePolicyCustody(
     private val issuerContextId: DomainId,
 ) {
     private val lock = NSRecursiveLock()
+    private val ledgerScope: String =
+        "cred-" + sha256("ukkera.ios.master.employee-policy-ledger/v1|${custody.coordinates.installationId.value}".encodeToByteArray()).value.take(32)
     private val ledgerAad =
         "ukkera.ios.master.employee-policy-ledger/v1|${custody.composition.directoryLabel}|${custody.coordinates.installationId.value}".encodeToByteArray()
     private val statusAad =
@@ -1181,7 +1187,7 @@ public class IosMasterEmployeePolicyCustody(
 
     private fun readStateLocked(): NativeEmployeePolicyActivationStateV1? {
         custody.assertContinuity()
-        val sealed = custody.lease.readFile(LEDGER_FILE, MAX_SEALED_BYTES) ?: return null
+        val sealed = custody.lease.readJournalFile(ledgerScope, LEDGER_FILE, MAX_SEALED_BYTES) ?: return null
         val plain = custody.storageKey.openJournal(sealed, ledgerAad, MAX_PLAINTEXT_BYTES)
         return try {
             NativeEmployeePolicyActivationWireV1.decode(plain)
@@ -1199,7 +1205,7 @@ public class IosMasterEmployeePolicyCustody(
         val plain = NativeEmployeePolicyActivationWireV1.encodeWithCompletionCapacity(next)
         try {
             val sealed = custody.storageKey.sealJournal(plain, ledgerAad, MAX_PLAINTEXT_BYTES)
-            custody.lease.replaceFileAtomic(LEDGER_FILE, sealed, MAX_SEALED_BYTES)
+            custody.lease.replaceJournalFileAtomic(ledgerScope, LEDGER_FILE, sealed, MAX_SEALED_BYTES)
         } finally {
             plain.fill(0)
         }
@@ -1531,7 +1537,7 @@ public class IosMasterEmployeePolicyCustody(
     private companion object {
         const val LEDGER_FILE = "ios-master-employee-policies-v1.enc"
         const val STATUS_FILE = "ios-master-employee-policy-status-v1.enc"
-        const val MAX_PLAINTEXT_BYTES = 2 * 1024 * 1024
+        const val MAX_PLAINTEXT_BYTES = LocalEmployeePolicyActivationProfileV1.MAXIMUM_PLAINTEXT_BYTES
         const val MAX_SEALED_BYTES = MAX_PLAINTEXT_BYTES + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
         const val CEREMONY_DEADLINE_MILLIS = 3_600_000L
     }
