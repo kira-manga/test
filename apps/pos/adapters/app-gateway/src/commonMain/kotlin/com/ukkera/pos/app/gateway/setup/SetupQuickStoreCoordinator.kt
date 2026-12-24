@@ -75,7 +75,7 @@ internal class SetupQuickStoreCoordinator(
         suspend fun prepareAndReadTarget(coordinates: SelfOwnedAllocationCoordinatesV1, branchName: String): Boolean
         suspend fun openOriginalInstallation(keepPendingOwner: Boolean)
         fun activeOperationalTargetLocked(): OperationalTargetHandle?
-        fun presentInstallationResult(outcome: LocalMasterInstallationOutcome)
+        suspend fun presentInstallationResult(outcome: LocalMasterInstallationOutcome)
         suspend fun attachReopenedCohostClient(): Boolean
         fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray)
         fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray)

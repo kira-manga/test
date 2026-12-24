@@ -279,7 +279,7 @@ public class LocalSetupCoordinator(
                     }
                 }
             }
-            override fun presentInstallationResult(outcome: LocalMasterInstallationOutcome) {
+            override suspend fun presentInstallationResult(outcome: LocalMasterInstallationOutcome) {
                 this@LocalSetupCoordinator.presentInstallationResult(outcome)
             }
             override suspend fun attachReopenedCohostClient(): Boolean {
