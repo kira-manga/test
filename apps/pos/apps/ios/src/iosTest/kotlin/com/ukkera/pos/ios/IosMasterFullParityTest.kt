@@ -223,6 +223,11 @@ class IosMasterFullParityTest {
                 ).value as com.ukkera.pos.security.LocalDevicePairingAction
                 assertEquals(LocalDevicePairingPhase.TARGET_PROVED, proved.phase)
 
+                // A wrong head password MUST fail closed WITHOUT bricking the ceremony so retry succeeds cleanly.
+                assertIs<LocalCompanyAuthorityResult.Unavailable>(
+                    masterClient.approveDevicePairing(proved, "head.one", "WrongHeadPassword-999!".toCharArray()),
+                )
+
                 val approval = assertIs<LocalCompanyAuthorityResult.Value<*>>(
                     masterClient.approveDevicePairing(proved, "head.one", headSecret.toCharArray()),
                 ).value as com.ukkera.pos.security.LocalDevicePairingApproval

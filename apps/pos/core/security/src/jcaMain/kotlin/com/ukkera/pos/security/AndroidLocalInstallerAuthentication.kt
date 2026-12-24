@@ -326,25 +326,45 @@ internal class AndroidLocalInstallerAuthentication(
         }
         val installerSalt = AndroidP256Primitives.randomBytes(32)
         val headSalt = AndroidP256Primitives.randomBytes(32)
-        var headDerived: ByteArray? = null
-        var headError: Throwable? = null
+        val workerHeadSecret = headSecret.copyOf()
+        val workerHeadSalt = headSalt.copyOf()
+        val workerCancelled = AtomicBoolean(false)
+        val headDerivedRef = AtomicReference<ByteArray?>(null)
+        val headErrorRef = AtomicReference<Throwable?>(null)
         val headWorker = Thread({
+            var derived: ByteArray? = null
             try {
-                headDerived = derivePbkdf2Only(headSecret, headSalt)
+                if (!workerCancelled.get()) {
+                    derived = derivePbkdf2Only(workerHeadSecret, workerHeadSalt)
+                    if (workerCancelled.get() || !headDerivedRef.compareAndSet(null, derived)) {
+                        derived.fill(0)
+                    } else {
+                        derived = null
+                        if (workerCancelled.get()) {
+                            headDerivedRef.getAndSet(null)?.fill(0)
+                        }
+                    }
+                }
             } catch (t: Throwable) {
-                headError = t
+                headErrorRef.compareAndSet(null, t)
+            } finally {
+                derived?.fill(0)
+                workerHeadSecret.fill('\u0000')
+                workerHeadSalt.fill(0)
             }
         }, "ukkera-android-pbkdf2-founding-head").apply { isDaemon = true }
         var installerDerived: ByteArray? = null
         var installerVerifier: ByteArray? = null
         var headVerifier: ByteArray? = null
+        var workerStarted = false
         try {
             headWorker.start()
+            workerStarted = true
             installerDerived = derivePbkdf2Only(installerSecret, installerSalt)
             headWorker.join()
-            headError?.let { throw it }
+            headErrorRef.get()?.let { throw it }
             val instRaw = checkNotNull(installerDerived)
-            val headRaw = checkNotNull(headDerived)
+            val headRaw = checkNotNull(headDerivedRef.get())
             val instMsg = selfOwnedEncode("separate-local-installer-verifier/v1") {
                 id(original.original.rootId); id(original.original.organizationId); id(original.original.companyId)
                 id(original.original.installerId)
@@ -373,14 +393,27 @@ internal class AndroidLocalInstallerAuthentication(
             }
             return instObj to headObj
         } finally {
-            if (headWorker.isAlive) {
+            workerCancelled.set(true)
+            headDerivedRef.getAndSet(null)?.fill(0)
+            if (!workerStarted) {
+                workerHeadSecret.fill('\u0000')
+                workerHeadSalt.fill(0)
+            } else if (headWorker.isAlive) {
                 headWorker.interrupt()
-                runCatching { headWorker.join(500L) }
+                var interrupted = false
+                while (headWorker.isAlive) {
+                    try {
+                        headWorker.join()
+                    } catch (_: InterruptedException) {
+                        interrupted = true
+                    }
+                }
+                if (interrupted) Thread.currentThread().interrupt()
+                headDerivedRef.getAndSet(null)?.fill(0)
             }
             installerSalt.fill(0)
             headSalt.fill(0)
             installerDerived?.fill(0)
-            headDerived?.fill(0)
             installerVerifier?.fill(0)
             headVerifier?.fill(0)
         }

@@ -1332,7 +1332,10 @@ public class IosFreshDevicePairingTarget private constructor(
             val laneParent = "${containerBase.trimEnd('/')}/$LANE_DIR"
             val slotRoot = IosPrivateNamespaceLease.slotDirectoryPath(laneParent, composition)
             if (!fm.fileExistsAtPath(slotRoot)) return true
-            // Inspect persisted state if readable and refuse if any slot has an approved Master.
+            // Inspect persisted state fail-closed: only treat the target as unlinked when the
+            // namespace opens cleanly AND either STATE_FILE is genuinely absent or decrypts cleanly
+            // with zero credential enrollment and zero approvedMasterImported slots. Any Keychain,
+            // lease, protection, I/O, or decode error defaults to `true` (linked/uncertain) and refuses purge.
             val linked = runCatching {
                 val requireProtection = !isSimulatorFixture && iosInstalledIdentityPhysicalDeviceTarget
                 val lease = IosPrivateNamespaceLease.openExisting(
@@ -1342,23 +1345,25 @@ public class IosFreshDevicePairingTarget private constructor(
                     requireObservedFileProtection = requireProtection,
                 )
                 try {
-                    val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
-                    val keyRefBytes = lease.readFile(KEY_REF_FILE, 128)
-                    val storageKeyId = if (keyRefBytes != null) {
-                        DomainId(keyRefBytes.decodeToString().trim())
+                    val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+                    if (sealed == null) {
+                        false
                     } else {
-                        iosProfileKeyId(composition, "fresh-tgt-meta-$keySalt")
-                    }
-                    val storageKey = IosSelfOwnedStorageKey.reopenExistingOnly(
-                        composition = composition,
-                        purpose = "ios-fresh-t-$keySalt",
-                        keyId = storageKeyId,
-                        appIdGroup = appIdGroup,
-                    )
-                    try {
-                        val aad = "$STATE_AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
-                        val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
-                        if (sealed != null) {
+                        val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
+                        val keyRefBytes = lease.readFile(KEY_REF_FILE, 128)
+                        val storageKeyId = if (keyRefBytes != null) {
+                            DomainId(keyRefBytes.decodeToString().trim())
+                        } else {
+                            iosProfileKeyId(composition, "fresh-tgt-meta-$keySalt")
+                        }
+                        val storageKey = IosSelfOwnedStorageKey.reopenExistingOnly(
+                            composition = composition,
+                            purpose = "ios-fresh-t-$keySalt",
+                            keyId = storageKeyId,
+                            appIdGroup = appIdGroup,
+                        )
+                        try {
+                            val aad = "$STATE_AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
                             val plain = storageKey.open(sealed, aad)
                             val parsed = try {
                                 iosFreshTargetJson.decodeFromString<IosFreshDevicePairingPersistedStateV1>(plain.decodeToString())
@@ -1367,16 +1372,14 @@ public class IosFreshDevicePairingTarget private constructor(
                             }
                             parsed.credentialJournalEnrolledActionId != null ||
                                 parsed.slots.any { it.approvedMasterImported }
-                        } else {
-                            false
+                        } finally {
+                            runCatching { storageKey.close() }
                         }
-                    } finally {
-                        runCatching { storageKey.close() }
                     }
                 } finally {
                     runCatching { lease.close() }
                 }
-            }.getOrDefault(false)
+            }.getOrDefault(true)
             if (linked) return false
             return runCatching {
                 fm.removeItemAtPath(slotRoot, null)

@@ -1528,8 +1528,8 @@
     <string name="pos_setup_fast_qr_direct_lan_pairing_ar">الاقتران المباشر عبر الشبكة المحلية</string>
     <string name="pos_setup_pair_a_new_tablet_phone_or_register_en">Pair a new tablet, phone, or register directly over your branch Wi-Fi/LAN without moving .bin files or typing UUIDs. Full native verification and Company Head approval still apply.</string>
     <string name="pos_setup_pair_a_new_tablet_phone_or_register_ar">اقرن جهازًا لوحيًا أو هاتفًا أو كاشيرًا جديدًا مباشرة عبر شبكة الفرع المحلية دون نقل ملفات .bin أو كتابة معرّفات UUID. تبقى كل خطوات التحقق الأصلي واعتماد رئيس الشركة سارية.</string>
-    <string name="pos_setup_select_a_detected_branch_wi_fi_lan_i_en">Select a detected branch Wi-Fi/LAN IPv4 address below or enter this Master's private LAN IP before generating a QR invite.</string>
-    <string name="pos_setup_select_a_detected_branch_wi_fi_lan_i_ar">اختر عنوان IPv4 محليًا لشبكة الفرع أدناه أو أدخل عنوان الشبكة الخاصة للجهاز الرئيسي قبل إنشاء رمز QR.</string>
+    <string name="pos_setup_select_a_detected_branch_wi_fi_lan_i_en">Select a detected branch Wi-Fi/LAN IPv4 address below or enter this Master's private LAN IP before starting a LAN pairing session.</string>
+    <string name="pos_setup_select_a_detected_branch_wi_fi_lan_i_ar">اختر عنوان IPv4 محليًا لشبكة الفرع أدناه أو أدخل عنوان الشبكة الخاصة للجهاز الرئيسي قبل بدء جلسة الاقتران عبر الشبكة.</string>
     <string name="pos_setup_s_127_x_loopback_addresses_only_work_en">127.x loopback addresses only work on this same device and cannot be reached by other branch terminals.</string>
     <string name="pos_setup_s_127_x_loopback_addresses_only_work_ar">عناوين الاسترجاع 127.x تعمل على هذا الجهاز نفسه فقط ولا يمكن للأجهزة الأخرى في الفرع الوصول إليها.</string>
     <string name="pos_setup_master_private_lan_ipv4_address_en">Master private LAN IPv4 address</string>

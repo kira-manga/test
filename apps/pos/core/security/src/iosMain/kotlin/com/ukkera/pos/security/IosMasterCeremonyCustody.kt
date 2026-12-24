@@ -344,44 +344,75 @@ public class IosMasterDevicePairingCustody(
                     ?: return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
                         LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED,
                     )
-                if (initialRecord.phase != LocalDevicePairingPhase.TARGET_PROVED) {
+                if (initialRecord.phase !in setOf(
+                        LocalDevicePairingPhase.TARGET_PROVED,
+                        LocalDevicePairingPhase.HEAD_CONSENT_INTENT,
+                    )
+                ) {
                     return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
                         LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
                         SelfOwnedInstallationFailureV1.CONFLICT,
                     )
                 }
                 val preparedHead = initialRecord.body.preparedHead
-                val now = maxOf(boot.elapsedMillis(), preparedHead.observation.moment.elapsedMillis)
-                if (now >= preparedHead.deadlineElapsedMillis) {
+                val elapsed = boot.elapsedMillis()
+                if (preparedHead.observation.moment.bootId != bootId || elapsed >= preparedHead.deadlineElapsedMillis) {
                     return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
                         LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
                         SelfOwnedInstallationFailureV1.CONFLICT,
                     )
                 }
+                val now = maxOf(elapsed, preparedHead.observation.moment.elapsedMillis)
                 val actionMsg = NativeDevicePairingWireV1.actionMessage(initialRecord)
                 val actionDigest = try { sha256(actionMsg) } finally { actionMsg.fill(0) }
-                val forbidden = buildSet {
-                    addAll(initialRecord.body.origin.reservedOriginalIds())
-                    initialState.records.forEach { addAll(it.nativeIds()) }
-                }
-                var consentId = DomainId.random()
-                while (consentId in forbidden) consentId = DomainId.random()
 
-                val consent = NativeDevicePairingConsentV1(
-                    consentId = consentId,
-                    actionDigest = actionDigest,
-                    observation = LocalAuthenticationObservation(issuerContextId, MonotonicMoment(bootId, now)),
-                    accountRevision = preparedHead.accountRevision,
-                    credentialRevision = preparedHead.credentialRevision,
-                    retainedRevision = initialState.generation,
-                    osBootCount = preparedHead.osBootCount,
-                    deadlineElapsedMillis = preparedHead.deadlineElapsedMillis,
-                )
-                val consentRecord = initialRecord.copy(
-                    phase = LocalDevicePairingPhase.HEAD_CONSENT_INTENT,
-                    consent = consent,
-                )
-                val consentState = initialState.next(consentRecord)
+                // Verify head credentials with durable throttling FIRST before mutating ledger state,
+                // and allow clean retry if the record was already in HEAD_CONSENT_INTENT.
+                when (val auth = custody.verifyHeadCredentialsForCeremony(headLogin, ownSecret, boot)) {
+                    is LocalCompanyAuthorityResult.Value -> Unit
+                    is LocalCompanyAuthorityResult.Unavailable -> return@withCeremonyLock auth
+                }
+
+                val consentRecord: NativeDevicePairingRecordV1
+                val consentState: NativeDevicePairingStateV1
+                val consent: NativeDevicePairingConsentV1
+                if (initialRecord.phase == LocalDevicePairingPhase.TARGET_PROVED) {
+                    val forbidden = buildSet {
+                        addAll(initialRecord.body.origin.reservedOriginalIds())
+                        initialState.records.forEach { addAll(it.nativeIds()) }
+                    }
+                    var consentId = DomainId.random()
+                    while (consentId in forbidden) consentId = DomainId.random()
+                    consent = NativeDevicePairingConsentV1(
+                        consentId = consentId,
+                        actionDigest = actionDigest,
+                        observation = LocalAuthenticationObservation(issuerContextId, MonotonicMoment(bootId, now)),
+                        accountRevision = preparedHead.accountRevision,
+                        credentialRevision = preparedHead.credentialRevision,
+                        retainedRevision = initialState.generation,
+                        osBootCount = preparedHead.osBootCount,
+                        deadlineElapsedMillis = preparedHead.deadlineElapsedMillis,
+                    )
+                    consentRecord = initialRecord.copy(
+                        phase = LocalDevicePairingPhase.HEAD_CONSENT_INTENT,
+                        consent = consent,
+                    )
+                    consentState = initialState.next(consentRecord)
+                    writeStateLocked(initialState, consentState)
+                } else {
+                    val existingConsent = initialRecord.consent
+                    if (existingConsent == null || existingConsent.actionDigest != actionDigest ||
+                        existingConsent.observation.moment.bootId != bootId
+                    ) {
+                        return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
+                            LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                            SelfOwnedInstallationFailureV1.CONFLICT,
+                        )
+                    }
+                    consent = existingConsent
+                    consentRecord = initialRecord
+                    consentState = initialState
+                }
 
                 val approvedHead = NativeDevicePairingApprovedHeadV1(
                     accountRevision = consent.accountRevision,
@@ -394,14 +425,12 @@ public class IosMasterDevicePairingCustody(
                     phase = LocalDevicePairingPhase.SIGNING_INTENT,
                     approvedHead = approvedHead,
                 )
+                // Write-ahead SIGNING_INTENT durably BEFORE invoking Company Root signing.
+                val signingState = consentState.next(signingRecord)
+                writeStateLocked(consentState, signingState)
                 val endorseMsg = NativeDevicePairingWireV1.endorsementMessage(signingRecord)
                 val sigResult = try {
-                    custody.authenticateHeadAndSignRootCanonical(
-                        headLogin = headLogin,
-                        headSecret = ownSecret,
-                        canonicalMessage = endorseMsg,
-                        bootSession = boot,
-                    )
+                    custody.signRootCanonical(endorseMsg)
                 } finally {
                     endorseMsg.fill(0)
                 }
@@ -409,10 +438,6 @@ public class IosMasterDevicePairingCustody(
                     is LocalCompanyAuthorityResult.Value -> sigResult.value
                     is LocalCompanyAuthorityResult.Unavailable -> return@withCeremonyLock sigResult
                 }
-                // Persist HEAD_CONSENT_INTENT -> SIGNING_INTENT -> APPROVED strictly in sequence per NativeDevicePairingWireV1.
-                writeStateLocked(initialState, consentState)
-                val signingState = consentState.next(signingRecord)
-                writeStateLocked(consentState, signingState)
                 val approvedRecord = try {
                     signingRecord.copy(
                         phase = LocalDevicePairingPhase.APPROVED,
@@ -890,12 +915,15 @@ public class IosMasterEmployeeEnrollmentCustody(
                     )
                 }
                 val preparedHead = record.preparedHead
-                val now = maxOf(boot.elapsedMillis(), preparedHead.observation.moment.elapsedMillis)
-                if (now >= preparedHead.deadlineElapsedMillis) {
+                if (preparedHead.observation.moment.bootId != bootId || boot.elapsedMillis() >= preparedHead.deadlineElapsedMillis) {
                     return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
                         LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
                         SelfOwnedInstallationFailureV1.CONFLICT,
                     )
+                }
+                when (val auth = custody.verifyHeadCredentialsForCeremony(headLogin, ownSecret, boot)) {
+                    is LocalCompanyAuthorityResult.Value -> Unit
+                    is LocalCompanyAuthorityResult.Unavailable -> return@withCeremonyLock auth
                 }
                 val approval = NativeEmployeeEnrollmentApprovalV1(
                     accountRevision = preparedHead.accountRevision,
@@ -908,14 +936,12 @@ public class IosMasterEmployeeEnrollmentCustody(
                     phase = LocalEmployeeEnrollmentPhase.SIGNING_INTENT,
                     approvedHead = approval,
                 )
+                // Persist write-ahead SIGNING_INTENT durably BEFORE invoking Company Root signing.
+                val signingState = state.next(signingRecord)
+                writeStateLocked(state, signingState)
                 val endorseMsg = NativeEmployeeEnrollmentWireV1.endorsementMessage(signingRecord)
                 val sigResult = try {
-                    custody.authenticateHeadAndSignRootCanonical(
-                        headLogin = headLogin,
-                        headSecret = ownSecret,
-                        canonicalMessage = endorseMsg,
-                        bootSession = boot,
-                    )
+                    custody.signRootCanonical(endorseMsg)
                 } finally {
                     endorseMsg.fill(0)
                 }
@@ -923,8 +949,6 @@ public class IosMasterEmployeeEnrollmentCustody(
                     is LocalCompanyAuthorityResult.Value -> sigResult.value
                     is LocalCompanyAuthorityResult.Unavailable -> return@withCeremonyLock sigResult
                 }
-                val signingState = state.next(signingRecord)
-                writeStateLocked(state, signingState)
                 val approvedRecord = try {
                     signingRecord.copy(
                         phase = LocalEmployeeEnrollmentPhase.APPROVED,
@@ -1334,12 +1358,15 @@ public class IosMasterEmployeePolicyCustody(
                     )
                 }
                 val preparedHead = record.preparedHead
-                val now = maxOf(boot.elapsedMillis(), preparedHead.observation.moment.elapsedMillis)
-                if (now >= preparedHead.deadlineElapsedMillis) {
+                if (preparedHead.observation.moment.bootId != bootId || boot.elapsedMillis() >= preparedHead.deadlineElapsedMillis) {
                     return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
                         LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
                         SelfOwnedInstallationFailureV1.CONFLICT,
                     )
+                }
+                when (val auth = custody.verifyHeadCredentialsForCeremony(headLogin, ownSecret, boot)) {
+                    is LocalCompanyAuthorityResult.Value -> Unit
+                    is LocalCompanyAuthorityResult.Unavailable -> return@withCeremonyLock auth
                 }
                 val approval = NativeEmployeePolicyActivationApprovalV1(
                     accountRevision = preparedHead.accountRevision,
@@ -1352,14 +1379,12 @@ public class IosMasterEmployeePolicyCustody(
                     phase = LocalEmployeePolicyActivationPhase.SIGNING_INTENT,
                     approvedHead = approval,
                 )
+                // Persist write-ahead SIGNING_INTENT durably BEFORE invoking Company Root signing.
+                val signingState = state.next(signingRecord)
+                writeStateLocked(state, signingState)
                 val endorseMsg = NativeEmployeePolicyActivationWireV1.endorsementMessage(signingRecord)
                 val sigResult = try {
-                    custody.authenticateHeadAndSignRootCanonical(
-                        headLogin = headLogin,
-                        headSecret = ownSecret,
-                        canonicalMessage = endorseMsg,
-                        bootSession = boot,
-                    )
+                    custody.signRootCanonical(endorseMsg)
                 } finally {
                     endorseMsg.fill(0)
                 }
@@ -1367,8 +1392,6 @@ public class IosMasterEmployeePolicyCustody(
                     is LocalCompanyAuthorityResult.Value -> sigResult.value
                     is LocalCompanyAuthorityResult.Unavailable -> return@withCeremonyLock sigResult
                 }
-                val signingState = state.next(signingRecord)
-                writeStateLocked(state, signingState)
                 val approvedRecord = try {
                     signingRecord.copy(
                         phase = LocalEmployeePolicyActivationPhase.APPROVED,

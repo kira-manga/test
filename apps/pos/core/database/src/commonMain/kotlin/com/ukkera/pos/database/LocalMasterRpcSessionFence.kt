@@ -161,7 +161,9 @@ internal sealed interface LocalMasterRpcSessionInvalidation {
  * restore sessions on rollback. Native checks, application callbacks and SDK operations stay
  * outside the gate.
  */
-internal class LocalMasterRpcSessionFence {
+internal class LocalMasterRpcSessionFence(
+    private val onAdmissionInvalidation: (() -> Unit)? = null,
+) {
     private val gate = Mutex()
     private val origin = MutableStateFlow<Any?>(null)
     private val denied = MutableStateFlow(false)
@@ -676,6 +678,11 @@ internal class LocalMasterRpcSessionFence {
             }.map { it.session }
         }
         revokeCaptured(captured)
+        if (invalidation is LocalMasterRpcSessionInvalidation.Admission ||
+            invalidation === LocalMasterRpcSessionInvalidation.All
+        ) {
+            onAdmissionInvalidation?.invoke()
+        }
     }
 
     /** Denial precedes the complete snapshot, including a retention already holding the gate. */

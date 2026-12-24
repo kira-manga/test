@@ -316,13 +316,52 @@ public class LocalSetupCoordinator(
                     ) {
                         return null
                     }
-                    // Pre-check existing active accounts in Master Room BEFORE accepting as PENDING
-                    // so duplicate usernames fail fast with USERNAME_TAKEN instead of stranding
-                    // the client in "Waiting for manager approval".
-                    val activeClient = withSetupLock(gate) {
-                        if (retiring) null else (native as? Target)?.localClient?.takeIf { it.isCurrent() }
+                    val now = elapsedOrNull()
+                    // Check idempotent retry / active PENDING conflict under `gate` BEFORE checking
+                    // Master Room so an idempotent retry of an already-APPROVED requestId still
+                    // returns APPROVED instead of USERNAME_TAKEN, and duplicate PENDING fails fast.
+                    val preCheck = withSetupLock(gate) {
+                        if (retiring) return@withSetupLock Pair<com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusResponse?, LocalSetupClient?>(null, null)
+                        pruneExpiredSelfRegistrationsLocked(now)
+                        val existing = pendingSelfRegistrations[requestId]
+                        if (existing != null) {
+                            if (existing.sourceDeviceId != sourceDeviceId) {
+                                return@withSetupLock Pair(null, null)
+                            }
+                            return@withSetupLock Pair(
+                                com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusResponse(
+                                    requestId = requestId.value,
+                                    status = existing.view.status.name,
+                                ),
+                                null,
+                            )
+                        }
+                        val duplicatePending = pendingSelfRegistrations.values.any {
+                            it.view.status == LocalSelfRegistrationStatus.PENDING &&
+                                it.view.login.equals(cleanLogin, ignoreCase = true)
+                        }
+                        if (duplicatePending) {
+                            PosDiag.info(
+                                component = "setup.self_reg",
+                                event = "submit_rejected_username_taken_pending",
+                                fields = mapOf("requestId" to requestId.value, "deviceId" to sourceDeviceId.value),
+                            )
+                            return@withSetupLock Pair(
+                                com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusResponse(
+                                    requestId = requestId.value,
+                                    status = LocalSelfRegistrationStatus.USERNAME_TAKEN.name,
+                                ),
+                                null,
+                            )
+                        }
+                        val activeClient = (native as? Target)?.localClient?.takeIf { it.isCurrent() }
+                        Pair(null, activeClient)
                     }
-                    val takenInMaster = activeClient?.let {
+                    if (preCheck.first != null) return preCheck.first
+                    if (preCheck.second == null && withSetupLock(gate) { retiring || pendingSelfRegistrations[requestId] != null }) {
+                        return null
+                    }
+                    val takenInMaster = preCheck.second?.let {
                         runCatching { it.isEmployeeLoginTaken(loginId) }.getOrNull()
                     }
                     if (takenInMaster == true) {
@@ -336,10 +375,10 @@ public class LocalSetupCoordinator(
                             status = LocalSelfRegistrationStatus.USERNAME_TAKEN.name,
                         )
                     }
-                    val now = elapsedOrNull()
+                    val insertNow = elapsedOrNull()
                     withSetupLock(gate) {
                         if (retiring) return@withSetupLock null
-                        pruneExpiredSelfRegistrationsLocked(now)
+                        pruneExpiredSelfRegistrationsLocked(insertNow)
                         val existing = pendingSelfRegistrations[requestId]
                         if (existing != null) {
                             if (existing.sourceDeviceId != sourceDeviceId) return@withSetupLock null
@@ -381,9 +420,9 @@ public class LocalSetupCoordinator(
                             ),
                             password = handoffPassword,
                             sourceDeviceId = sourceDeviceId,
-                            createdAtElapsedMillis = now,
+                            createdAtElapsedMillis = insertNow,
                         )
-                        pruneExpiredSelfRegistrationsLocked(now)
+                        pruneExpiredSelfRegistrationsLocked(insertNow)
                         publishLocked()
                         com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusResponse(
                             requestId = requestId.value,
@@ -1166,8 +1205,8 @@ public class LocalSetupCoordinator(
         }
         val loginId = runCatching { LocalLoginIdentifier(cleanLogin) }.getOrNull()
         if (localClient != null && loginId != null) {
+            val handedOff = MutableStateFlow(false)
             val localJob = scope.launch(start = CoroutineStart.LAZY) {
-                var pw: CharArray? = ownedPassword
                 try {
                     val takenInDb = runCatching { localClient.isEmployeeLoginTaken(loginId) }.getOrNull() == true
                     val now = elapsedOrNull()
@@ -1195,8 +1234,6 @@ public class LocalSetupCoordinator(
                             publishLocked()
                             return@withSetupLock
                         }
-                        val handoff = pw
-                        pw = null
                         pendingSelfRegistrations[requestId] = PendingSelfRegistrationRecord(
                             view = LocalPendingEmployeeRegistrationView(
                                 requestId = requestId,
@@ -1207,18 +1244,21 @@ public class LocalSetupCoordinator(
                                 sourceDeviceName = sourceDeviceName.ifBlank { "Paired register" },
                                 status = LocalSelfRegistrationStatus.PENDING,
                             ),
-                            password = handoff,
+                            password = ownedPassword,
                             createdAtElapsedMillis = now,
                         )
+                        handedOff.value = true
                         clientSelfRegStatus = LocalSelfRegistrationStatus.PENDING
                         clientSelfRegError = null
                         publishLocked()
                     }
                 } finally {
-                    pw?.fill('\u0000')
+                    if (!handedOff.value) ownedPassword.fill('\u0000')
                 }
             }
-            localJob.invokeOnCompletion { ownedPassword.fill('\u0000') }
+            localJob.invokeOnCompletion {
+                if (!handedOff.value) ownedPassword.fill('\u0000')
+            }
             localJob.start()
             return
         }
@@ -3377,14 +3417,25 @@ public class LocalSetupCoordinator(
             operation {
                 val original = employeeSetupIntents.readOriginal(identity)
                 requireOriginal(!original.preparing && original.actionId == null && !original.complete)
-                // Read-only duplicate-username check BEFORE writing irreversible `markPreparing(identity)`
-                // so entering an existing username keeps the Add Employee form open & editable with a clear
-                // localized error instead of stranding `employeeSetupIntents` in ORIGINAL_UNRESOLVED.
-                if (client.isEmployeeLoginTaken(account.login) == true) {
+                // Read-only duplicate-username check (existing Room accounts + active PENDING self-registrations)
+                // BEFORE writing irreversible `markPreparing(identity)` so entering an existing or pending
+                // username keeps the Add Employee form open & editable with a clear localized error instead of
+                // stranding `employeeSetupIntents` in ORIGINAL_UNRESOLVED.
+                val pendingDuplicate = withSetupLock(gate) {
+                    pruneExpiredSelfRegistrationsLocked(elapsedOrNull())
+                    pendingSelfRegistrations.values.any {
+                        it.view.status == LocalSelfRegistrationStatus.PENDING &&
+                            it.view.login.equals(account.login.value, ignoreCase = true)
+                    }
+                }
+                if (pendingDuplicate || client.isEmployeeLoginTaken(account.login) == true) {
                     PosDiag.info(
                         component = "setup.coordinator",
                         event = "prepare_employee_username_taken",
-                        fields = mapOf("requestId" to identity.requestId.value),
+                        fields = mapOf(
+                            "requestId" to identity.requestId.value,
+                            "source" to if (pendingDuplicate) "pending_self_reg" else "master_db",
+                        ),
                     )
                     change { it.copy(problem = LocalSetupProblem.USERNAME_ALREADY_EXISTS) }
                     return@operation

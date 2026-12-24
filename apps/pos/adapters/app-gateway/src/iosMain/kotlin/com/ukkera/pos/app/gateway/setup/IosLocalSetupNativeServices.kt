@@ -2454,11 +2454,18 @@ public class IosLocalSetupNativeServices private constructor(
             } catch (_: Throwable) {
                 return@withLock false
             }
-            if (!isCurrent()) {
+            val published = intentJournalsLock.withIosLock {
+                if (!isCurrent()) {
+                    false
+                } else {
+                    intentJournals[actorOwner] = journal
+                    true
+                }
+            }
+            if (!published) {
                 runCatching { journal.close() }
                 return@withLock false
             }
-            intentJournalsLock.withIosLock { intentJournals[actorOwner] = journal }
             true
         }
 

@@ -1067,6 +1067,55 @@ public object IosSelfOwnedEnrollmentSource {
     }
 
     /**
+     * Authenticates the named company head with durable failure throttling without signing,
+     * allowing ceremonies to persist write-ahead `SIGNING_INTENT` before invoking [signRootCanonical].
+     */
+    internal fun verifyHeadCredentialsForCeremony(
+        composition: SelfOwnedIosCompositionNamespaceV1,
+        targetBinding: SelfOwnedIosInstalledTargetBindingV1,
+        containerBase: String,
+        appIdGroup: String?,
+        isSimulatorFixture: Boolean,
+        headLogin: String,
+        headSecret: CharArray,
+        bootSession: IosOriginalBootSession,
+    ): LocalCompanyAuthorityResult<Unit> = withProvisionerLane(
+        composition = composition,
+        targetBinding = targetBinding,
+        containerBase = containerBase,
+        appIdGroup = appIdGroup,
+        isSimulatorFixture = isSimulatorFixture,
+        needPepper = true,
+        onMissingLane = {
+            LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        },
+    ) { lease, stateKey, pepperKey, pepperKeyId ->
+        val actualPepper = checkNotNull(pepperKey)
+        val (refusal, verifiedState) = verifyHeadCredentialsInLane(
+            composition = composition,
+            targetBinding = targetBinding,
+            lease = lease,
+            stateKey = stateKey,
+            pepperKey = actualPepper,
+            pepperKeyId = pepperKeyId,
+            headLogin = headLogin,
+            headSecret = headSecret,
+            bootSession = bootSession,
+        )
+        if (refusal != null || verifiedState == null) {
+            LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                refusal ?: SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED,
+            )
+        } else {
+            LocalCompanyAuthorityResult.Value(Unit)
+        }
+    }
+
+    /**
      * Authenticates the named company head with durable failure throttling and signs a canonical
      * wire-spec ceremony endorsement message with the actual Keychain Company Root P-256 key.
      */
@@ -1559,9 +1608,10 @@ internal class IosLocalProvisionerV1(
     }
 
     override suspend fun prepareNewCompanyAndHead(facts: LocalCompanyFoundingFactsV1): LocalCompanyAuthorityResult<LocalCompanyFoundingAction> = gate.withLock {
+        laneSyncLock.withRecursiveLock {
         try {
             if (readStateLocked() != null) {
-                return@withLock LocalCompanyAuthorityResult.Unavailable(
+                return@withRecursiveLock LocalCompanyAuthorityResult.Unavailable(
                     LocalCompanyAuthorityFailure.ORIGINAL_KEY_PREPARATION_REQUIRED,
                     SelfOwnedInstallationFailureV1.ALREADY_ENROLLED,
                 )
@@ -1659,6 +1709,7 @@ internal class IosLocalProvisionerV1(
         } catch (_: Throwable) {
             LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
         }
+        }
     }
 
     override suspend fun completeNewCompanyAndHead(
@@ -1672,13 +1723,14 @@ internal class IosLocalProvisionerV1(
         headSecret.fill('\u0000')
         try {
             return gate.withLock {
+                laneSyncLock.withRecursiveLock {
                 if (action.owner !== this) {
-                    return@withLock LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.ORIGINAL_TARGET_OWNER_REQUIRED)
+                    return@withRecursiveLock LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.ORIGINAL_TARGET_OWNER_REQUIRED)
                 }
                 val state = readStateLocked()
-                    ?: return@withLock LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
+                    ?: return@withRecursiveLock LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
                 if (state.foundingActionId != action.originalId.value || state.enrollmentRetained) {
-                    return@withLock LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
+                    return@withRecursiveLock LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
                 }
                 val protection = SelfOwnedKeyProtectionV1.valueOf(state.protection)
                 val rootKey = openKey(DomainId(state.rootId), DomainId(state.rootKeyId), protection, state.rootPublicPointHex)
@@ -1751,6 +1803,7 @@ internal class IosLocalProvisionerV1(
                 } finally {
                     rootKey.close()
                 }
+                }
             }
         } catch (_: Throwable) {
             return LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
@@ -1761,17 +1814,18 @@ internal class IosLocalProvisionerV1(
     }
 
     override suspend fun prepareBranchWithEnrolledCompany(facts: SelfOwnedBranchFactsV1): LocalProvisionerPreparation = gate.withLock {
+        laneSyncLock.withRecursiveLock {
         try {
             val state = readStateLocked()
-                ?: return@withLock LocalProvisionerPreparation.Unavailable(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+                ?: return@withRecursiveLock LocalProvisionerPreparation.Unavailable(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
             if (!state.enrollmentRetained || !state.issuanceEnabled || issuanceDenied) {
-                return@withLock LocalProvisionerPreparation.Unavailable(SelfOwnedInstallationFailureV1.ISSUANCE_WITHDRAWN)
+                return@withRecursiveLock LocalProvisionerPreparation.Unavailable(SelfOwnedInstallationFailureV1.ISSUANCE_WITHDRAWN)
             }
             if (state.rootFingerprint != facts.enrolledRootFingerprint) {
-                return@withLock LocalProvisionerPreparation.Unavailable(SelfOwnedInstallationFailureV1.INVALID_APPLICATION)
+                return@withRecursiveLock LocalProvisionerPreparation.Unavailable(SelfOwnedInstallationFailureV1.INVALID_APPLICATION)
             }
             if (state.branchActionId != null) {
-                return@withLock LocalProvisionerPreparation.Prepared(requireNotNull(toBranchPendingAction(state)))
+                return@withRecursiveLock LocalProvisionerPreparation.Prepared(requireNotNull(toBranchPendingAction(state)))
             }
             val coords = SelfOwnedAllocationCoordinatesV1(
                 allocationId = DomainId.random(),
@@ -1794,6 +1848,7 @@ internal class IosLocalProvisionerV1(
             LocalProvisionerPreparation.Prepared(requireNotNull(toBranchPendingAction(updated)))
         } catch (_: Throwable) {
             LocalProvisionerPreparation.Unavailable(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
         }
     }
 
@@ -1818,24 +1873,25 @@ internal class IosLocalProvisionerV1(
         secret.fill('\u0000')
         try {
             return gate.withLock {
+                laneSyncLock.withRecursiveLock {
                 if (action.owner !== this || action.kind != LocalProvisionerActionKind.PREPARE_ORIGINAL_BRANCH) {
-                    return@withLock SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+                    return@withRecursiveLock SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
                 }
                 val state = readStateLocked()
-                    ?: return@withLock SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+                    ?: return@withRecursiveLock SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
                 if (!state.enrollmentRetained || !state.issuanceEnabled || issuanceDenied) {
-                    return@withLock SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.ISSUANCE_WITHDRAWN)
+                    return@withRecursiveLock SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.ISSUANCE_WITHDRAWN)
                 }
                 if (state.branchActionId != action.originalId.value || state.installerLogin != installerLogin) {
-                    return@withLock SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
+                    return@withRecursiveLock SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
                 }
                 val storedHash = state.installerPassword
-                    ?: return@withLock SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
+                    ?: return@withRecursiveLock SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
                 if (!IosSelfOwnedEnrollmentSource.verifyStoredPassword(pepperKey, pepperKeyId, storedHash, own)) {
-                    return@withLock SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
+                    return@withRecursiveLock SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
                 }
                 if (state.preparationDocumentHex != null) {
-                    return@withLock decodePacketLocked(state)
+                    return@withRecursiveLock decodePacketLocked(state)
                 }
                 val rootDocBytes = IosP256LowS.hexToBytes(requireNotNull(state.rootDocumentHex))
                 val delDocBytes = IosP256LowS.hexToBytes(requireNotNull(state.delegationDocumentHex))
@@ -1872,6 +1928,7 @@ internal class IosLocalProvisionerV1(
                 val updated = state.copy(preparationDocumentHex = IosP256LowS.bytesToHex(signedPrep.copyWireBytes()))
                 writeStateLocked(updated)
                 decodePacketLocked(updated)
+                }
             }
         } catch (_: Throwable) {
             return SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
@@ -1921,30 +1978,34 @@ internal class IosLocalProvisionerV1(
 
     override suspend fun withdrawNewIssuance(): LocalProvisionerWithdrawal = gate.withLock {
         issuanceDenied = true
-        try {
-            val state = readStateLocked() ?: return@withLock LocalProvisionerWithdrawal.Retained
-            writeStateLocked(state.copy(issuanceEnabled = false))
-            LocalProvisionerWithdrawal.Retained
-        } catch (_: Throwable) {
-            LocalProvisionerWithdrawal.Unavailable(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        laneSyncLock.withRecursiveLock {
+            try {
+                val state = readStateLocked() ?: return@withRecursiveLock LocalProvisionerWithdrawal.Retained
+                writeStateLocked(state.copy(issuanceEnabled = false))
+                LocalProvisionerWithdrawal.Retained
+            } catch (_: Throwable) {
+                LocalProvisionerWithdrawal.Unavailable(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+            }
         }
     }
 
     override fun denyNewIssuance() { issuanceDenied = true }
 
     override suspend fun withdrawHeadIssuance(purpose: LocalCompanyHeadPurposeV1?): LocalCompanyAuthorityResult<Unit> = gate.withLock {
-        try {
-            val state = readStateLocked()
-                ?: return@withLock LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
-            val next = when (purpose) {
-                null -> state.copy(headEnabled = false, policyIssuanceEnabled = false, installationIssuanceEnabled = false)
-                LocalCompanyHeadPurposeV1.POLICY_PUBLISH -> state.copy(policyIssuanceEnabled = false)
-                LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE -> state.copy(installationIssuanceEnabled = false)
+        laneSyncLock.withRecursiveLock {
+            try {
+                val state = readStateLocked()
+                    ?: return@withRecursiveLock LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
+                val next = when (purpose) {
+                    null -> state.copy(headEnabled = false, policyIssuanceEnabled = false, installationIssuanceEnabled = false)
+                    LocalCompanyHeadPurposeV1.POLICY_PUBLISH -> state.copy(policyIssuanceEnabled = false)
+                    LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE -> state.copy(installationIssuanceEnabled = false)
+                }
+                writeStateLocked(next)
+                LocalCompanyAuthorityResult.Value(Unit)
+            } catch (_: Throwable) {
+                LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
             }
-            writeStateLocked(next)
-            LocalCompanyAuthorityResult.Value(Unit)
-        } catch (_: Throwable) {
-            LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
         }
     }
 
@@ -2029,6 +2090,7 @@ public class IosOriginalTargetCustody internal constructor(
     private val isNewCeremoniesAllowedFn: () -> Boolean,
     private val readMasterSdkOriginalFn: () -> LocalMasterSdkOriginalV3?,
     private val persistMasterSdkOriginalFn: (LocalMasterSdkOriginalV3) -> Unit,
+    private val verifyHeadCredentialsForCeremonyFn: (String, CharArray, IosOriginalBootSession) -> LocalCompanyAuthorityResult<Unit>,
     private val authenticateHeadAndSignRootCanonicalFn: (String, CharArray, ByteArray, IosOriginalBootSession) -> LocalCompanyAuthorityResult<ByteArray>,
     private val signRootCanonicalFn: (ByteArray) -> LocalCompanyAuthorityResult<ByteArray>,
     private val verifyHeadApprovalFn: (String, CharArray, LocalInstallationApprovalFrameV2) -> LocalInstallationSignedApprovalV2?,
@@ -2044,6 +2106,13 @@ public class IosOriginalTargetCustody internal constructor(
     public fun isNewCeremoniesAllowed(): Boolean = isNewCeremoniesAllowedFn()
     public fun readMasterSdkOriginal(): LocalMasterSdkOriginalV3? = readMasterSdkOriginalFn()
     public fun persistMasterSdkOriginal(original: LocalMasterSdkOriginalV3): Unit = persistMasterSdkOriginalFn(original)
+
+    internal fun verifyHeadCredentialsForCeremony(
+        headLogin: String,
+        headSecret: CharArray,
+        bootSession: IosOriginalBootSession,
+    ): LocalCompanyAuthorityResult<Unit> =
+        verifyHeadCredentialsForCeremonyFn(headLogin, headSecret, bootSession)
 
     internal fun authenticateHeadAndSignRootCanonical(
         headLogin: String,
@@ -2752,6 +2821,18 @@ internal class IosSelfOwnedNativeContextController(
                 },
                 readMasterSdkOriginalFn = { readMasterSdkOriginalLocked() },
                 persistMasterSdkOriginalFn = { original -> persistMasterSdkOriginalLocked(original) },
+                verifyHeadCredentialsForCeremonyFn = { login, secret, boot ->
+                    IosSelfOwnedEnrollmentSource.verifyHeadCredentialsForCeremony(
+                        composition = composition,
+                        targetBinding = targetBinding,
+                        containerBase = containerBase,
+                        appIdGroup = appIdGroup,
+                        isSimulatorFixture = isSimulatorFixture,
+                        headLogin = login,
+                        headSecret = secret,
+                        bootSession = boot,
+                    )
+                },
                 authenticateHeadAndSignRootCanonicalFn = { login, secret, message, boot ->
                     IosSelfOwnedEnrollmentSource.authenticateHeadAndSignRootCanonical(
                         composition = composition,

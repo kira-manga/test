@@ -382,6 +382,9 @@ internal actual suspend fun probeLanPairingEndpointInfo(
                     val ai = first.pointed
                     val candidate = socket(ai.ai_family, ai.ai_socktype, ai.ai_protocol)
                     if (candidate < 0) return@memScoped LanPairingClientResult.Failed("Socket error")
+                    // Assign `fd` immediately so any CancellationException during connect/poll closes it in `finally`.
+                    fd = candidate
+                    withSetupLock(probeFdLock) { activeFd = candidate }
                     val one = alloc<IntVar>().apply { value = 1 }
                     setsockopt(candidate, SOL_SOCKET, SO_NOSIGPIPE, one.ptr, sizeOf<IntVar>().convert())
                     val origFlags = fcntl(candidate, F_GETFL, 0)
@@ -410,12 +413,9 @@ internal actual suspend fun probeLanPairingEndpointInfo(
                         } else false
                     } else false
                     if (!connected) {
-                        close(candidate)
                         return@memScoped LanPairingClientResult.Failed("Could not reach Master at $hostAddress:$port")
                     }
                     if (origFlags >= 0) fcntl(candidate, F_SETFL, origFlags and O_NONBLOCK.inv())
-                    fd = candidate
-                    withSetupLock(probeFdLock) { activeFd = candidate }
                     coroutineContext.ensureActive()
                     val deadline = TimeSource.Monotonic.markNow() + LAN_PAIRING_CONNECTION_DEADLINE
                     applySocketTimeoutsMillis(fd, 4_000L)

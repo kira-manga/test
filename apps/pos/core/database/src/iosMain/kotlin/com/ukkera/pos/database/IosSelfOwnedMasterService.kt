@@ -101,11 +101,12 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -148,6 +149,7 @@ public class IosSelfOwnedMasterService private constructor(
     private val issuerContextId: DomainId,
     private val authEnvironment: LocalAuthenticationEnvironment,
     private val rpcSessionFence: LocalMasterRpcSessionFence,
+    private val admissionInvalidations: MutableSharedFlow<Unit>,
     private val peerLock: NSRecursiveLock,
     private val dynamicPeers: MutableMap<DomainId, LocalAuthenticatedPeer>,
     private val lifecycleOnly: Boolean,
@@ -158,7 +160,6 @@ public class IosSelfOwnedMasterService private constructor(
     private val gate = Mutex()
     private val rpcCleanupJob = SupervisorJob()
     private val rpcCleanupScope = CoroutineScope(rpcCleanupJob + Dispatchers.IO)
-    private val admissionGeneration = MutableStateFlow(0L)
     @Volatile private var activeComposition: RoomLocalMasterComposition? = initialComposition
     @Volatile private var security: LocalMasterSecurity = initialSecurity
     @Volatile private var lifecycleService: RoomLocalMasterLifecycleService = initialLifecycleService
@@ -350,7 +351,7 @@ public class IosSelfOwnedMasterService private constructor(
                         entropy = IosLocalAuthenticationEntropy,
                     )
                     val passwordRecord = when (val hashed = passwordHasher.create(
-                        ownEmployee.copyOf(),
+                        ownEmployee,
                         credentialBinding,
                         ProtectedPepperReference(c.pepperKeyId),
                     )) {
@@ -737,7 +738,7 @@ public class IosSelfOwnedMasterService private constructor(
     public fun acquireRpcTrust(): LocalMasterRpcTrust {
         cachedRpcTrust?.let { return it }
         val controller = object : LocalMasterRpcTrustController {
-            override val hostClientInvalidations: Flow<Unit> get() = admissionGeneration.map { Unit }
+            override val hostClientInvalidations: Flow<Unit> get() = admissionInvalidations
 
             override suspend fun readCurrent(
                 exactAppId: AppId,
@@ -1179,7 +1180,7 @@ public class IosSelfOwnedMasterService private constructor(
             }
             if (!applied) return@withLock LocalCredentialAdministrationResult.Denied
             devicePairings.markAdmitted(approval.originalActionId, requestId, admission.deviceId, event.eventId)
-            admissionGeneration.value += 1L
+            admissionInvalidations.tryEmit(Unit)
             LocalCredentialAdministrationResult.Applied(event.eventId)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -1383,7 +1384,7 @@ public class IosSelfOwnedMasterService private constructor(
                 entropy = IosLocalAuthenticationEntropy,
             )
             val passwordRecord = when (val hashed = passwordHasher.create(
-                own.copyOf(),
+                own,
                 credentialBinding,
                 ProtectedPepperReference(coordinates.pepperKeyId),
             )) {
@@ -1942,7 +1943,13 @@ public class IosSelfOwnedMasterService private constructor(
                 val authEnvironment = LocalAuthenticationEnvironment {
                     LocalAuthenticationObservation(issuerContextId, MonotonicMoment(bootId, boot.elapsedMillis()))
                 }
-                val rpcSessionFence = LocalMasterRpcSessionFence()
+                val admissionInvalidations = MutableSharedFlow<Unit>(
+                    extraBufferCapacity = 1,
+                    onBufferOverflow = BufferOverflow.DROP_OLDEST,
+                )
+                val rpcSessionFence = LocalMasterRpcSessionFence(
+                    onAdmissionInvalidation = { admissionInvalidations.tryEmit(Unit) },
+                )
                 val securityDeps = LocalMasterSecurityDependencies(
                     protection = protection,
                     storageKey = ProtectedStorageKeyReference(c.storageKeyId),
@@ -2081,6 +2088,7 @@ public class IosSelfOwnedMasterService private constructor(
                     issuerContextId = issuerContextId,
                     authEnvironment = authEnvironment,
                     rpcSessionFence = rpcSessionFence,
+                    admissionInvalidations = admissionInvalidations,
                     peerLock = peerLock,
                     dynamicPeers = dynamicPeers,
                     lifecycleOnly = lifecycleOnly,
