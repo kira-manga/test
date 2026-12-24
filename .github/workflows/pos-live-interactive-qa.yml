@@ -1,4 +1,4 @@
-name: POS live interactive QA session (ui-test-actions v5.7.3, Ubuntu 24.04, auxiliary)
+name: POS live interactive QA session (ui-test-actions v5.7.4, Ubuntu 24.04, auxiliary)
 
 on:
   workflow_dispatch:
@@ -181,9 +181,9 @@ jobs:
           echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
           echo "POS_X86SIM_BIN=$(command -v x86sim)" >> "$GITHUB_ENV"
 
-      - name: Open live ui-test-actions v5.7.3 session (Linux Desktop)
+      - name: Open live ui-test-actions v5.7.4 session (Linux Desktop)
         if: inputs.platform == 'linux'
-        uses: ui-test-actions/ui-test-actions@96e02df01030533adb06d64368ab1a5dbdc2b405
+        uses: ui-test-actions/ui-test-actions@9e494aa5b9c696e839c8f62d8c190d3be9f16efd
         with:
           target: linux
           token-sha256: ${{ inputs.token_sha256 }}
@@ -194,9 +194,9 @@ jobs:
           launch: ${{ env.LAUNCH_CMD }}
           ready: ${{ env.READY_CMD }}
 
-      - name: Open live ui-test-actions v5.7.3 session (Android)
+      - name: Open live ui-test-actions v5.7.4 session (Android)
         if: inputs.platform == 'android'
-        uses: ui-test-actions/ui-test-actions@96e02df01030533adb06d64368ab1a5dbdc2b405
+        uses: ui-test-actions/ui-test-actions@9e494aa5b9c696e839c8f62d8c190d3be9f16efd
         with:
           target: android
           device: ${{ env.UI_DEVICE }}
@@ -209,9 +209,9 @@ jobs:
           launch: adb -s emulator-5554 shell am start -W -n com.ukkera.pos.local.testing/com.ukkera.pos.android.MainActivity
           ready: adb -s emulator-5554 shell dumpsys activity activities | grep -q 'ResumedActivity.*com.ukkera.pos.local.testing'
 
-      - name: Open live ui-test-actions v5.7.3 session (iOS x86sim on Linux)
+      - name: Open live ui-test-actions v5.7.4 session (iOS x86sim on Linux)
         if: inputs.platform == 'ios'
-        uses: ui-test-actions/ui-test-actions@96e02df01030533adb06d64368ab1a5dbdc2b405
+        uses: ui-test-actions/ui-test-actions@9e494aa5b9c696e839c8f62d8c190d3be9f16efd
         with:
           target: ios
           ios-backend: x86sim
