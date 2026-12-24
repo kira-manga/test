@@ -18,9 +18,12 @@ import com.ukkera.pos.app.setup.LocalSetupFirstAccountInput
 import com.ukkera.pos.app.setup.LocalSetupNewCompanyInput
 import com.ukkera.pos.app.setup.LocalSetupPhase
 import com.ukkera.pos.app.setup.LocalSetupView
+import com.ukkera.pos.rpc.IosOriginalRpcHostOwner
 import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.GrantEffect
+import com.ukkera.pos.security.IosFreshDevicePairingSdkFacts
+import com.ukkera.pos.security.IosFreshDevicePairingTarget
 import com.ukkera.pos.security.LocalAccountProvisioning
 import com.ukkera.pos.security.LocalCompanyAuthorityResult
 import com.ukkera.pos.security.LocalCredentialAdministrationResult
@@ -45,7 +48,13 @@ import com.ukkera.pos.security.SelfOwnedNativeOpenResult
 import com.ukkera.pos.security.ThrottlePolicy
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
+import dev.p2pkit.core.AppId
+import dev.p2pkit.transport.lan.OrganizationLan
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -196,18 +205,46 @@ class IosMasterFullParityTest {
             )
 
             // Prepare fresh Client target in completely separate container.
+            // Because Master and Client share one Simulator process Keychain in this unit test,
+            // capture a second genuine P2pKit RpcPlatform.ios() X25519 identity under a distinct
+            // simulator-peer AppId slot so Master and Client have distinct peerId/fingerprint values
+            // (just as two physical devices always do).
             val clientServices = IosLocalSetupNativeServices.forSimulatorFixture(composition, expectedTarget, clientDir)
-            val freshOpen = assertIs<LocalSetupFreshDeviceTargetOpenResult.Opened>(
-                clientServices.prepareFreshDeviceTarget(scope, emptySet()),
+            val freshTarget = IosFreshDevicePairingTarget.prepareForSimulatorFixture(
+                composition = composition,
+                expectedTarget = expectedTarget,
+                containerBase = clientDir,
+                scope = scope,
+                capabilities = emptySet(),
             )
-            val freshTarget = freshOpen.target
             var freshClosed = false
             try {
                 val appId = LocalMasterSdkProfileV1.appId(scope)
-                val sdkRes = assertIs<LocalSetupFreshDeviceTargetResult.Value<*>>(
-                    freshTarget.acquireSdkIdentity(appId, "iPad Counter 2"),
-                )
-                val clientSdk = assertIs<com.ukkera.pos.security.LocalDevicePairingSdkIdentityV2>(sdkRes.value)
+                val clientSdk = freshTarget.acquireSdkIdentity(appId, "iPad Counter 2") { exactAppId, exactDeviceName ->
+                    val simScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+                    val lan = OrganizationLan(listOf("192.168.10.0/24"), "en0", "192.168.10.10", 0)
+                    val simPeerOwner = IosOriginalRpcHostOwner(
+                        scope = simScope,
+                        appId = AppId("com.ukkera.pos.sim.client.${DomainId.random().value.take(8)}"),
+                        deviceName = exactDeviceName,
+                        lan = lan,
+                        trustedClientsProvider = { emptySet() },
+                        advertise = false,
+                    )
+                    try {
+                        val identity = simPeerOwner.acquireIdentity()
+                        IosFreshDevicePairingSdkFacts(
+                            appId = exactAppId,
+                            peerId = identity.peerId,
+                            fingerprint = identity.fingerprint,
+                            pairingQr = identity.pairingQr,
+                            exactDeviceName = exactDeviceName,
+                        )
+                    } finally {
+                        simPeerOwner.close()
+                        simScope.cancel()
+                    }
+                }
 
                 // 1. iOS Master prepares SDK-bound + Master-bound pairing challenge.
                 val requestId = DomainId.random()
@@ -218,9 +255,7 @@ class IosMasterFullParityTest {
                 assertIs<LocalMasterSdkOriginalV3>(prepared.requested.masterSdkOriginal)
 
                 // 2. Client proves private-key possession over the Master's challenge.
-                val possession = assertIs<LocalSetupFreshDeviceTargetResult.Value<*>>(
-                    freshTarget.respond(prepared.challenge),
-                ).value as com.ukkera.pos.security.LocalDevicePairingPossession
+                val possession = freshTarget.respond(prepared.challenge)
 
                 // 3. iOS Master cryptographically verifies possession and approves with Company Head + Root P-256.
                 val proved = assertIs<LocalCompanyAuthorityResult.Value<*>>(
@@ -251,9 +286,7 @@ class IosMasterFullParityTest {
 
                 // 5. Client imports Master transfer -> full dual P-256 signature verification succeeds!
                 val transfer = LocalDevicePairingMasterTransfer.capture(approval)
-                val imported = assertIs<LocalSetupFreshDeviceTargetResult.Value<*>>(
-                    freshTarget.importApprovedMaster(transfer),
-                ).value as com.ukkera.pos.security.LocalDevicePairingApprovedMaster
+                val imported = freshTarget.importApprovedMaster(transfer)
                 assertEquals(approval.originalActionId, imported.originalPairingActionId)
                 assertEquals(approval.masterSdkOriginal?.fingerprint, imported.masterSdkOriginal.fingerprint)
 
@@ -369,8 +402,9 @@ class IosMasterFullParityTest {
                     client1.prepareEmployeeEnrollment(DomainId.random(), dupDef),
                 )
 
-                // Publish cohost client, sign in as newly enrolled employee, and exercise KDS STATION read
-                // (verifying bindLocalDisplayDelivery on operational iOS Master!).
+                // Publish cohost client, sign in as newly enrolled employee, exercise KDS STATION read
+                // (verifying bindLocalDisplayDelivery on operational iOS Master!), and activate replacement
+                // policy Revision(0) -> Revision(1) while published (withdrawClient denies client1!).
                 val pubOwner = Any()
                 masterServices.publishClient(pubOwner, client1)
                 try {
@@ -391,43 +425,43 @@ class IosMasterFullParityTest {
                     } finally {
                         session.close()
                     }
+
+                    // Activate replacement policy Revision(0) -> Revision(1) on iOS Master!
+                    val nextPolicy = ActivatedLocalPolicy(
+                        scope = scope,
+                        actorId = newActorId,
+                        revision = Revision(1),
+                        grants = listOf(
+                            PermissionGrant(Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
+                            PermissionGrant(Permission(SecurityAction.ORDER_CREATE, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
+                            PermissionGrant(
+                                Permission(SecurityAction.KITCHEN_TASK, PermissionVerb.PERFORM),
+                                scope,
+                                GrantEffect.ALLOW,
+                                targetIds = setOf(stationId),
+                            ),
+                        ),
+                        sessionPolicy = LocalSessionPolicy(1),
+                        throttlePolicy = ThrottlePolicy(),
+                        approvalPolicy = null,
+                    )
+                    val policyReqId = DomainId.random()
+                    val prepPolicy = assertIs<LocalCompanyAuthorityResult.Value<*>>(
+                        client1.prepareEmployeePolicy(policyReqId, nextPolicy),
+                    ).value as com.ukkera.pos.security.LocalEmployeePolicyActivationAction
+                    val approvedPolicy = assertIs<LocalCompanyAuthorityResult.Value<*>>(
+                        client1.approveEmployeePolicy(prepPolicy, "head.one", headSecret.toCharArray()),
+                    ).value as com.ukkera.pos.security.LocalEmployeePolicyActivationAuthorityReceipt
+                    val activated = assertIs<LocalCredentialAdministrationResult.Applied>(
+                        client1.activateEmployeePolicy(approvedPolicy, nextPolicy),
+                    )
+                    assertEquals(policyReqId, activated.eventId)
+                    assertIs<LocalProvisioningStatus.Applied>(
+                        client1.lookupEmployeePolicy(approvedPolicy, nextPolicy),
+                    )
                 } finally {
                     masterServices.withdrawClient(pubOwner)
                 }
-
-                // Activate replacement policy Revision(0) -> Revision(1) on iOS Master!
-                val nextPolicy = ActivatedLocalPolicy(
-                    scope = scope,
-                    actorId = newActorId,
-                    revision = Revision(1),
-                    grants = listOf(
-                        PermissionGrant(Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
-                        PermissionGrant(Permission(SecurityAction.ORDER_CREATE, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
-                        PermissionGrant(
-                            Permission(SecurityAction.KITCHEN_TASK, PermissionVerb.PERFORM),
-                            scope,
-                            GrantEffect.ALLOW,
-                            targetIds = setOf(stationId),
-                        ),
-                    ),
-                    sessionPolicy = LocalSessionPolicy(1),
-                    throttlePolicy = ThrottlePolicy(),
-                    approvalPolicy = null,
-                )
-                val policyReqId = DomainId.random()
-                val prepPolicy = assertIs<LocalCompanyAuthorityResult.Value<*>>(
-                    client1.prepareEmployeePolicy(policyReqId, nextPolicy),
-                ).value as com.ukkera.pos.security.LocalEmployeePolicyActivationAction
-                val approvedPolicy = assertIs<LocalCompanyAuthorityResult.Value<*>>(
-                    client1.approveEmployeePolicy(prepPolicy, "head.one", headSecret.toCharArray()),
-                ).value as com.ukkera.pos.security.LocalEmployeePolicyActivationAuthorityReceipt
-                val activated = assertIs<LocalCredentialAdministrationResult.Applied>(
-                    client1.activateEmployeePolicy(approvedPolicy, nextPolicy),
-                )
-                assertEquals(policyReqId, activated.eventId)
-                assertIs<LocalProvisioningStatus.Applied>(
-                    client1.lookupEmployeePolicy(approvedPolicy, nextPolicy),
-                )
 
                 // Close iOS Master cleanly, reopen fresh instance, reopen retained employee cohost
                 // journals (`REOPEN_EXISTING_CLIENT`), and verify cashier.two signs in & reads KDS!
