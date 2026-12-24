@@ -71,6 +71,7 @@ jobs:
       full_rebuild: ${{ steps.impact.outputs.full_rebuild }}
       fast_tasks: ${{ steps.impact.outputs.fast_tasks }}
       component_modules_json: ${{ steps.impact.outputs.component_modules_json }}
+      component_compile_tasks: ${{ steps.shards.outputs.component_compile_tasks }}
       component_targets_json: ${{ steps.shards.outputs.component_targets_json }}
       has_component_modules: ${{ steps.impact.outputs.has_component_modules }}
       run_desktop_compile: ${{ steps.impact.outputs.run_desktop_compile }}
@@ -146,11 +147,35 @@ jobs:
           import json, os
           modules = json.loads(os.environ.get("COMPONENT_MODULES_JSON") or "[]")
           gw_shards = max(1, int(os.environ.get("APP_GATEWAY_SHARDS") or "6"))
-          db_shards = max(1, int(os.environ.get("DATABASE_SHARDS") or "8"))
+          db_shards = max(1, int(os.environ.get("DATABASE_SHARDS") or "16"))
           test_filter = (os.environ.get("TEST_FILTER") or "").strip()
           outlier = "com/ukkera/pos/app/gateway/supporting/resolver/CohostSealedArchiveReopenNativeSupportingTest.class"
-          db_outlier = "com/ukkera/pos/database/FrozenLanL02ThreeProcessNativeSupportingTest.class"
-          has_db_outlier = os.path.isfile("apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database/FrozenLanL01ToL04ThreeProcessNativeSupportingTest.kt")
+          db_test_dir = "apps/pos/core/database/src/jvmTest/kotlin/com/ukkera/pos/database"
+          def has_class(filename: str, class_name: str) -> bool:
+              p = os.path.join(db_test_dir, filename)
+              if not os.path.isfile(p):
+                  return False
+              with open(p, encoding="utf-8", errors="ignore") as fh:
+                  return f"class {class_name}" in fh.read()
+          db_outliers: list[tuple[str, str, str]] = []
+          if has_class("FrozenLanL01ToL04ThreeProcessNativeSupportingTest.kt", "FrozenLanL02ThreeProcessNativeSupportingTest"):
+              db_outliers.append((
+                  "com/ukkera/pos/database/FrozenLanL02ThreeProcessNativeSupportingTest.class",
+                  "lan-l02",
+                  "core-database-lan-l02",
+              ))
+          if has_class("FrozenLanC11C12C16ThreeProcessNativeSupportingTest.kt", "FrozenLanC11Lag4097ThreeProcessNativeSupportingTest"):
+              db_outliers.append((
+                  "com/ukkera/pos/database/FrozenLanC11Lag4097ThreeProcessNativeSupportingTest.class",
+                  "lan-c11-4097",
+                  "core-database-lan-c11-4097",
+              ))
+          if has_class("FrozenLanC16ThreeProcessNativeSupportingTest.kt", "FrozenLanC16ExactLag4096ThreeProcessNativeSupportingTest"):
+              db_outliers.append((
+                  "com/ukkera/pos/database/FrozenLanC16ExactLag4096ThreeProcessNativeSupportingTest.class",
+                  "lan-c16-4096",
+                  "core-database-lan-c16-4096",
+              ))
           targets = []
           for mod in modules:
               if test_filter:
@@ -190,28 +215,28 @@ jobs:
                       "max_heap": "1536m",
                   })
               elif mod == ":core:database" and db_shards > 1:
-                  db_iso = db_outlier if has_db_outlier else ""
+                  db_iso_all = ",".join(cls for cls, _, _ in db_outliers)
                   for idx in range(db_shards):
                       targets.append({
                           "module": mod,
                           "shard_index": idx,
                           "shard_total": db_shards,
                           "mode": "normal",
-                          "isolate_class": db_iso,
+                          "isolate_class": db_iso_all,
                           "label": f"{mod} [{idx + 1}/{db_shards}]",
                           "cache_tag": f"core-database-s{idx}of{db_shards}",
                           "forks": 1,
                           "max_heap": "",
                       })
-                  if has_db_outlier:
+                  for cls, short_label, cache_tag in db_outliers:
                       targets.append({
                           "module": mod,
                           "shard_index": 0,
                           "shard_total": 1,
                           "mode": "isolated",
-                          "isolate_class": db_outlier,
-                          "label": f"{mod} [lan-l02]",
-                          "cache_tag": "core-database-lan-l02",
+                          "isolate_class": cls,
+                          "label": f"{mod} [{short_label}]",
+                          "cache_tag": cache_tag,
                           "forks": 1,
                           "max_heap": "",
                       })
@@ -227,6 +252,8 @@ jobs:
                       "forks": 1,
                       "max_heap": "1536m" if mod == ":adapters:app-gateway" else "",
                   })
+          compile_tasks = " ".join(f"{m}:compileTestKotlinJvm" for m in modules)
+          print("component_compile_tasks=" + compile_tasks)
           print("component_targets_json=" + json.dumps(targets))
           PYSHARD
       - name: Compute dependency cache fingerprint
@@ -412,10 +439,68 @@ jobs:
           echo "### Android Compile" >> "$GITHUB_STEP_SUMMARY"
           bash scripts/pos/ci/gradle_ci.sh :apps:android:compileLocalTestingKotlin
 
+  component-build:
+    name: Component lane (precompile shared build-cache)
+    needs: plan
+    if: needs.plan.outputs.run_ci == 'true' && needs.plan.outputs.has_component_modules == 'true' && inputs.test_filter == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            docs/pos
+            qa
+            scripts/pos/ci
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+      - name: Cache shared component Gradle build-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: pos-comp-buildcache-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            pos-comp-buildcache-${{ github.sha }}-
+            pos-comp-buildcache-
+      - name: Cache Android compile SDK 37 metadata (no NDK)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            /usr/local/lib/android/sdk/platforms/android-37.0
+            /usr/local/lib/android/sdk/build-tools/37.0.0
+          key: pos-android-sdk-37-min-${{ runner.os }}-${{ runner.arch }}
+      - name: Ensure Android compile SDK 37 metadata
+        run: |
+          set -euo pipefail
+          if [[ ! -d "$ANDROID_HOME/platforms/android-37.0" || ! -d "$ANDROID_HOME/build-tools/37.0.0" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
+          fi
+          if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+      - name: Precompile component JVM test classes once
+        env:
+          COMPONENT_COMPILE_TASKS: ${{ needs.plan.outputs.component_compile_tasks }}
+          POS_GRADLE_WORKERS: ${{ inputs.gradle_workers }}
+          POS_KOTLIN_INCREMENTAL: ${{ inputs.kotlin_incremental }}
+          POS_INCLUDE_ANDROID: 'false'
+        run: |
+          set -euo pipefail
+          echo "### Component Precompile (shared build-cache)" >> "$GITHUB_STEP_SUMMARY"
+          # shellcheck disable=SC2086
+          bash scripts/pos/ci/gradle_ci.sh $COMPONENT_COMPILE_TASKS
+
   component-lane:
     name: Component lane (${{ matrix.target.label }})
-    needs: plan
-    if: needs.plan.outputs.run_ci == 'true' && needs.plan.outputs.has_component_modules == 'true'
+    needs: [plan, component-build]
+    if: always() && needs.plan.result == 'success' && (needs.component-build.result == 'success' || needs.component-build.result == 'skipped') && needs.plan.outputs.run_ci == 'true' && needs.plan.outputs.has_component_modules == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 28
     strategy:
@@ -437,7 +522,15 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-home-cache-cleanup: true
+          cache-read-only: true
+      - name: Restore shared component Gradle build-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: pos-comp-buildcache-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            pos-comp-buildcache-${{ github.sha }}-
+            pos-comp-buildcache-
       - name: Cache Android compile SDK 37 metadata (no NDK)
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
@@ -457,6 +550,7 @@ jobs:
       - name: Run component JVM tests for ${{ matrix.target.label }}
         env:
           POS_GRADLE_WORKERS: ${{ inputs.gradle_workers }}
+          POS_GRADLE_DAEMON: 'true'
           POS_KOTLIN_INCREMENTAL: ${{ inputs.kotlin_incremental }}
           POS_INCLUDE_ANDROID: 'false'
           POS_TEST_TIMEOUT_SECONDS: '180'
@@ -464,7 +558,7 @@ jobs:
           POS_TEST_MAX_PARALLEL_FORKS: ${{ matrix.target.forks }}
           POS_TEST_MAX_HEAP: ${{ matrix.target.max_heap }}
           POS_TEST_SYSPROPS: ${{ inputs.test_sysprops }}
-          POS_TEST_SHOW_STREAMS: ${{ matrix.target.mode == 'filtered' && 'true' || 'false' }}
+          POS_TEST_SHOW_STREAMS: ${{ (matrix.target.mode == 'filtered' || matrix.target.mode == 'isolated') && 'true' || 'false' }}
           POS_LOG_TESTS: ${{ (matrix.target.mode == 'isolated' || matrix.target.mode == 'filtered') && 'true' || 'false' }}
           TEST_FILTER: ${{ inputs.test_filter }}
           TARGET_MODULE: ${{ matrix.target.module }}
@@ -474,6 +568,7 @@ jobs:
           ISOLATE_CLASS: ${{ matrix.target.isolate_class }}
         run: |
           set -euo pipefail
+          trap '(cd apps/pos && ./gradlew --stop >/dev/null 2>&1 || true)' EXIT
           echo "### Component Lane (${{ matrix.target.label }})" >> "$GITHUB_STEP_SUMMARY"
           if [[ "$SHARD_MODE" == "filtered" ]]; then
             set +e
@@ -493,7 +588,12 @@ jobs:
               --output-init "$shard_init"
             )
             if [[ -n "$ISOLATE_CLASS" ]]; then
-              shard_args+=(--isolate-class "$ISOLATE_CLASS")
+              IFS=',' read -ra iso_list <<< "$ISOLATE_CLASS"
+              for iso_cls in "${iso_list[@]}"; do
+                if [[ -n "$iso_cls" ]]; then
+                  shard_args+=(--isolate-class "$iso_cls")
+                fi
+              done
             fi
             python3 scripts/pos/ci/shard_jvm_tests.py "${shard_args[@]}"
             set +e
