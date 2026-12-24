@@ -461,6 +461,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-home-cache-cleanup: true
+          cache-read-only: false
       - name: Cache shared component Gradle build-cache
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
