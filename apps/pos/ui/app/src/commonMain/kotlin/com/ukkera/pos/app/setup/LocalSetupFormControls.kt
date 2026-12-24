@@ -48,18 +48,23 @@ internal fun SetupToolbar(
     title: String? = null,
     statusPill: (@Composable () -> Unit)? = null,
     lockOnBack: Boolean = true,
+    backLabel: String? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compact = maxWidth < 600.dp
         PosTopAppBar(
-            title = if (compact && back != null) "" else (title ?: posText(Res.string.pos_setup_store_setup_en, Res.string.pos_setup_store_setup_ar)),
+            title = title ?: posText(Res.string.pos_setup_store_setup_en, Res.string.pos_setup_store_setup_ar),
             showBrandMark = back == null,
             compact = compact,
             statusPill = if (compact && back != null) null else statusPill,
             navigationIcon = back?.let { goBack ->
                 {
                     PosTopBarPillButton(
-                        text = posText(Res.string.pos_setup_device_choices_en, Res.string.pos_setup_device_choices_ar),
+                        text = backLabel ?: if (lockOnBack) {
+                            posText(Res.string.pos_setup_device_choices_en, Res.string.pos_setup_device_choices_ar)
+                        } else {
+                            posText(Res.string.pos_setup_back_to_store_ready_en, Res.string.pos_setup_back_to_store_ready_ar)
+                        },
                         glyph = Glyph.BACK,
                         onClick = { if (lockOnBack) controller.lockPresentation(); goBack() },
                     )
@@ -222,6 +227,7 @@ internal fun problemText(problem: LocalSetupProblem): String = when (problem) {
     LocalSetupProblem.AUTOMATIC_REOPEN_STOPPED -> posText(Res.string.pos_setup_the_local_master_was_explicitly_stop_en, Res.string.pos_setup_the_local_master_was_explicitly_stop_ar)
     LocalSetupProblem.AUTOMATIC_REOPEN_UNAVAILABLE -> posText(Res.string.pos_setup_the_saved_startup_or_stop_intent_cou_en, Res.string.pos_setup_the_saved_startup_or_stop_intent_cou_ar)
     LocalSetupProblem.STOP_BINDING_UNSUPPORTED -> posText(Res.string.pos_setup_this_stop_record_predates_exact_orig_en, Res.string.pos_setup_this_stop_record_predates_exact_orig_ar)
+    LocalSetupProblem.USERNAME_ALREADY_EXISTS -> posText(Res.string.pos_setup_username_already_exists_en, Res.string.pos_setup_username_already_exists_ar)
 }
 
 /** Dedicated setup routes retain the same conspicuous synthetic composition label. */

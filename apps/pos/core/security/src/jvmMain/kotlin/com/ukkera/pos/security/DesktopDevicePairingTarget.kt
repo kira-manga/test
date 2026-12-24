@@ -312,5 +312,43 @@ internal class DesktopDevicePairingTarget private constructor(private val native
                 throw failure
             }
         }
+
+        /**
+         * Purges a stale, NEVER-LINKED desktop fresh-device pairing target directory.
+         * Strictly refuses (`false`) if any approved-Master or credential-journal file exists
+         * or if any symlink/subdirectory is present.
+         */
+        fun purgeUnlinked(platform: DesktopClientTargetPlatform): Boolean = try {
+            val dir = platform.parentDirectory()
+                .resolve(SelfOwnedCompositionNames.devicePairingTargetDirectory(platform.slot))
+            if (!java.nio.file.Files.exists(dir, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                true
+            } else if (!java.nio.file.Files.isDirectory(dir, java.nio.file.LinkOption.NOFOLLOW_LINKS) ||
+                java.nio.file.Files.isSymbolicLink(dir)
+            ) {
+                false
+            } else {
+                val entries = java.nio.file.Files.newDirectoryStream(dir).use { it.toList() }
+                val linkedOrUnexpected = entries.any { entry ->
+                    val name = entry.fileName.toString()
+                    val base = name.removeSuffix(".pending")
+                    java.nio.file.Files.isSymbolicLink(entry) ||
+                        java.nio.file.Files.isDirectory(entry, java.nio.file.LinkOption.NOFOLLOW_LINKS) ||
+                        base in DevicePairingTargetFiles.APPROVED_MASTER_ROLES ||
+                        base in DevicePairingTargetFiles.CREDENTIAL_ROLES
+                }
+                if (linkedOrUnexpected) {
+                    false
+                } else {
+                    for (entry in entries) {
+                        java.nio.file.Files.deleteIfExists(entry)
+                    }
+                    java.nio.file.Files.deleteIfExists(dir)
+                    true
+                }
+            }
+        } catch (_: Throwable) {
+            false
+        }
     }
 }

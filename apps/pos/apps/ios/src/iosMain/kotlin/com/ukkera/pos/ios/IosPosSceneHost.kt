@@ -112,7 +112,6 @@ public class IosPosSceneHost private constructor(
     public var onHostingStateChanged: ((String) -> Unit)? = null
 
     private var pairedClient: IosPairedClientInstallation? = null
-    private val qrScanner = IosPairingQrScanner()
     @kotlin.concurrent.Volatile
     private var sceneForeground: Boolean = false
     private val closeState = AtomicInt(0) // 0 = open, 1 = closing/closed
@@ -230,11 +229,6 @@ public class IosPosSceneHost private constructor(
                             },
                             employeePolicyTarget = employeePolicyTarget,
                             onEmployeePolicyTargetCleared = { employeePolicyTarget = null },
-                            onScanPairingQr = { onScanned ->
-                                if (sceneForeground && !isClosedOrClosing) {
-                                    qrScanner.startScan(language, onScanned)
-                                }
-                            },
                         )
                     }
                 }
@@ -276,11 +270,6 @@ public class IosPosSceneHost private constructor(
                             },
                             employeePolicyTarget = trainingEmployeePolicyTarget,
                             onEmployeePolicyTargetCleared = { trainingEmployeePolicyTarget = null },
-                            onScanPairingQr = { onScanned ->
-                                if (sceneForeground && !isClosedOrClosing) {
-                                    qrScanner.startScan(language, onScanned)
-                                }
-                            },
                         )
                     }
                 }
@@ -327,7 +316,6 @@ public class IosPosSceneHost private constructor(
             LocalMasterOperatingNotice(hosting, language, iosForegroundOnly = true)
         }.also { controller ->
             trainingAppHost.bindViewController(controller)
-            qrScanner.bind(controller)
         }
     }
 
@@ -362,7 +350,6 @@ public class IosPosSceneHost private constructor(
         preferredLiveArea = null
         preferredTrainingArea = null
         sceneForeground = false
-        qrScanner.dismiss()
         setupServices?.setSceneForeground(false)
         setupCoordinator?.lockPresentation()
         withTrainingLock { trainingOwners.values.toList() }.forEach { owner ->
@@ -385,7 +372,6 @@ public class IosPosSceneHost private constructor(
     public fun releaseViewController(retiring: UIViewController) {
         check(NSThread.isMainThread) { "releaseViewController must run on Main" }
         sceneForeground = false
-        qrScanner.unbind(retiring)
         setupServices?.setSceneForeground(false)
         setupCoordinator?.lockPresentation()
         withTrainingLock { trainingOwners.values.toList() }.forEach { owner ->
@@ -400,7 +386,7 @@ public class IosPosSceneHost private constructor(
         try { appHost.releaseViewController(retiring) } catch (t: Throwable) { record(t) }
         try { trainingAppHost.releaseViewController(retiring) } catch (t: Throwable) { record(t) }
         refreshHostingProjection()
-        PosDiag.info("ios.scene", "lock_for_background")
+        PosDiag.info("ios.scene", "release_view_controller")
         PosDiag.flushNow()
         firstError?.let { throw it }
     }
@@ -469,7 +455,6 @@ public class IosPosSceneHost private constructor(
             activeTrainingOwner = null
             activeTrainingSlot = null
             trainingSwitching = false
-            runCatching { qrScanner.close() }
             try { trainingAppHost.close() } catch (t: Throwable) { record(t) }
             try { appHost.close() } catch (t: Throwable) { record(t) }
             hostingStateFlow.value = IosForegroundHostingState.INACTIVE
@@ -513,7 +498,6 @@ public class IosPosSceneHost private constructor(
             activeTrainingOwner = null
             activeTrainingSlot = null
             trainingSwitching = false
-            runCatching { qrScanner.close() }
             runCatching { trainingAppHost.close() }
             runCatching { appHost.close() }
             hostingStateFlow.value = IosForegroundHostingState.INACTIVE
@@ -758,7 +742,6 @@ public class IosPosSceneHost private constructor(
     }
 
     private fun choose(next: SceneRoute) {
-        qrScanner.dismiss()
         employeePolicyTarget = null
         trainingEmployeePolicyTarget = null
         if (next != SceneRoute.EMPLOYEE) preferredLiveArea = null

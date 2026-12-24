@@ -112,4 +112,13 @@ internal class RoomSelfOwnedEmployeeEnrollments(
             transaction.admittedDeviceIds(owner.originalScope)
         }
     }
+
+    suspend fun isLoginTaken(login: LocalLoginIdentifier): Boolean {
+        currentCoroutineContext().ensureActive()
+        check(owner.operational)
+        return store.transaction { transaction ->
+            transaction.ensureAuthorizationHealthy()
+            transaction.resolveLogin(owner.originalScope, login) != null
+        }
+    }
 }

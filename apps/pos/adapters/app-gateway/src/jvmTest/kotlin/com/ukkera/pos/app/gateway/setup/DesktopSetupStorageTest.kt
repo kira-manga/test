@@ -55,4 +55,20 @@ class DesktopSetupStorageTest {
         Files.setPosixFilePermissions(parent.resolve("ukkera.employee-enrollment-setup-ui.v1"), PosixFilePermissions.fromString("rwxr-x---"))
         assertFailsWith<IllegalStateException> { intents.names() }
     }
+
+    @Test fun clearAllUnlinkedOnlyPermittedForFreshTargetStorage() {
+        val s = storages()
+        s.freshTarget.writeExclusive("stale.intent.v1", byteArrayOf(1, 2, 3), allowExactExisting = false)
+        s.employee.writeExclusive("emp.intent.v1", byteArrayOf(4, 5, 6), allowExactExisting = false)
+        s.freshMaster.writeExclusive("master.intent.v1", byteArrayOf(7, 8, 9), allowExactExisting = false)
+
+        kotlin.test.assertTrue(s.freshTarget.clearAllUnlinked())
+        assertEquals(emptyList(), s.freshTarget.names())
+
+        kotlin.test.assertFalse(s.employee.clearAllUnlinked())
+        assertEquals(listOf("emp.intent.v1"), s.employee.names())
+
+        kotlin.test.assertFalse(s.freshMaster.clearAllUnlinked())
+        assertEquals(listOf("master.intent.v1"), s.freshMaster.names())
+    }
 }

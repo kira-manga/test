@@ -151,21 +151,28 @@ internal class WindowsClientTargetKey private constructor(
             }
         }
 
+        private val verifiedPackagedUsers = java.util.concurrent.ConcurrentHashMap<Pair<Long, SelfOwnedWindowsPackagedAppIdentityV2>, String>()
+
         /** Exact packaged UI identity, no impersonation; returns the process-token user SID. */
         internal fun requirePackagedUser(expected: SelfOwnedWindowsPackagedAppIdentityV2): String {
-            val observed = (WindowsInstalledApplicationIdentity.captureUi(expected) as? SelfOwnedInstalledIdentityResultV2.Data)?.value
-                ?: selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_APPLICATION)
-            if (observed.isAppContainer) selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_APPLICATION)
+            // Always reject active thread impersonation live on every call.
             val thread = WinNT.HANDLEByReference()
             if (Advapi32.INSTANCE.OpenThreadToken(Kernel32.INSTANCE.GetCurrentThread(), WinNT.TOKEN_QUERY, true, thread)) {
                 Kernel32.INSTANCE.CloseHandle(thread.value)
                 selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_APPLICATION)
             }
+            val pid = ProcessHandle.current().pid()
+            val cacheKey = pid to expected
+            verifiedPackagedUsers[cacheKey]?.let { return it }
+            val observed = (WindowsInstalledApplicationIdentity.captureUi(expected) as? SelfOwnedInstalledIdentityResultV2.Data)?.value
+                ?: selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_APPLICATION)
+            if (observed.isAppContainer) selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_APPLICATION)
             val token = WinNT.HANDLEByReference()
             check(Advapi32.INSTANCE.OpenProcessToken(Kernel32.INSTANCE.GetCurrentProcess(), WinNT.TOKEN_QUERY, token))
             return try {
                 Advapi32Util.getTokenAccount(token.value).sidString.also {
                     if (!SelfOwnedInstalledIdentityGrammarV2.accountSid(it)) selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_APPLICATION)
+                    verifiedPackagedUsers[cacheKey] = it
                 }
             } finally { Kernel32.INSTANCE.CloseHandle(token.value) }
         }

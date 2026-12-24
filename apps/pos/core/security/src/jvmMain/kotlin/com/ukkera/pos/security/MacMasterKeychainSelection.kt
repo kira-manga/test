@@ -82,15 +82,22 @@ public object MacMasterKeychainSelection {
         }
     }
 
-    /** Probes the running macOS process's actual Data Protection Keychain entitlement. */
+    @Volatile
+    private var cachedProbeMode: MacMasterKeychainMode? = null
+
+    /** Probes the running macOS process's actual Data Protection Keychain entitlement (cached per process). */
     public fun probeMode(): MacMasterKeychainMode {
         check(Platform.isMac() && Native.POINTER_SIZE == 8) { "64-bit macOS is required" }
+        cachedProbeMode?.let { return it }
         val readStatus = probeDataProtectionStatus()
-        if (readStatus != ERR_SEC_SUCCESS && readStatus != ERR_SEC_ITEM_NOT_FOUND) {
-            return selectMode(readStatus)
+        val observed = if (readStatus != ERR_SEC_SUCCESS && readStatus != ERR_SEC_ITEM_NOT_FOUND) {
+            selectMode(readStatus)
+        } else {
+            val keyCreateStatus = probeDataProtectionKeyCreateStatus()
+            selectMode(readStatus, keyCreateStatus)
         }
-        val keyCreateStatus = probeDataProtectionKeyCreateStatus()
-        return selectMode(readStatus, keyCreateStatus)
+        cachedProbeMode = observed
+        return observed
     }
 
     /** Opens the appropriate macOS Master SDK identity store for the observed entitlement mode. */

@@ -114,6 +114,8 @@ public class AndroidOriginalLocalClient internal constructor(
         service.retainedEmployeeEnrollments(this)
     public suspend fun currentAdmittedDeviceIds(): Set<DomainId>? =
         service.currentAdmittedDeviceIds(this)
+    public suspend fun isEmployeeLoginTaken(login: LocalLoginIdentifier): Boolean? =
+        service.isEmployeeLoginTaken(this, login)
 
     /** Selects an already genuinely delivered same-lifetime connection; scalar absence grants nothing. */
     public fun originalEmployeeEnrollment(requestId: DomainId): AndroidLocalEmployeeEnrollmentConnection? =
@@ -507,6 +509,12 @@ public class AndroidSelfOwnedMasterService private constructor(
         if (!acquireInstallationSlotBounded()) return null
         return launchEmployeeOwned(EmployeeAdmittedDevicesWork(original))
     }
+    internal suspend fun isEmployeeLoginTaken(original: AndroidOriginalLocalClient, login: LocalLoginIdentifier): Boolean? {
+        currentCoroutineContext().ensureActive()
+        if (!ownsOriginalClient(original)) return null
+        if (!acquireInstallationSlotBounded()) return null
+        return launchEmployeeOwned(EmployeeLoginCheckWork(original, login))
+    }
     internal suspend fun prepareEmployeePolicy(original: AndroidOriginalLocalClient, requestId: DomainId,
         nextPolicy: ActivatedLocalPolicy): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAction> {
         currentCoroutineContext().ensureActive()
@@ -572,7 +580,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         LocalCompanyAuthorityResult<NativeDeviceAdmissionReadV1> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return devicePairingUnavailable()
-        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return devicePairingUnavailable(busy = true)
         return launchEmployeeOwned(DeviceAdmissionReadWork(original))
     }
 
@@ -581,7 +589,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         LocalCompanyAuthorityResult<LocalDeviceReadmissionDefinitionV1> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original) || sdk.target.admission.scope != original.peer.scope) return devicePairingUnavailable()
-        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return devicePairingUnavailable(busy = true)
         return launchEmployeeOwned(DeviceReadmissionDataWork(original, requestId, retiredDeviceId, sdk, mode))
     }
 
@@ -589,7 +597,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         LocalCompanyAuthorityResult<OriginalNativeHistorySnapshot> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return devicePairingUnavailable()
-        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return devicePairingUnavailable(busy = true)
         return launchEmployeeOwned(DeviceReadmissionHistorySourceWork(original))
     }
 
@@ -597,7 +605,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         requested: LocalDeviceReadmissionDefinitionV1): LocalCompanyAuthorityResult<LocalDevicePairingAction> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original) || requested.request.scope != original.peer.scope) return devicePairingUnavailable()
-        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return devicePairingUnavailable(busy = true)
         return launchEmployeeOwned(DeviceReadmissionPrepareWork(original, requested))
     }
 
@@ -636,35 +644,35 @@ public class AndroidSelfOwnedMasterService private constructor(
         LocalCompanyAuthorityResult<LocalDevicePairingAction> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return devicePairingUnavailable()
-        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return devicePairingUnavailable(busy = true)
         return launchEmployeeOwned(DevicePairingReviewWork(original, id))
     }
     internal suspend fun recoverDevicePairingApproval(original: AndroidOriginalLocalClient, id: DomainId):
         LocalCompanyAuthorityResult<LocalDevicePairingApproval> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return devicePairingUnavailable()
-        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return devicePairingUnavailable(busy = true)
         return launchEmployeeOwned(DevicePairingRecoveryWork(original, id))
     }
     internal suspend fun retainedDevicePairings(original: AndroidOriginalLocalClient):
         LocalCompanyAuthorityResult<List<LocalDevicePairingReference>> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return devicePairingUnavailable()
-        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return devicePairingUnavailable(busy = true)
         return launchEmployeeOwned(DevicePairingRetainedWork(original))
     }
     internal suspend fun retireKnownUnsignedDevicePairing(original: AndroidOriginalLocalClient, id: DomainId):
         LocalCompanyAuthorityResult<LocalDevicePairingUnsignedRetirement> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return devicePairingUnavailable()
-        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return devicePairingUnavailable(busy = true)
         return launchEmployeeOwned(DevicePairingUnsignedRetirementWork(original, id, recovery = false))
     }
     internal suspend fun recoverUnsignedDevicePairingRetirement(original: AndroidOriginalLocalClient, id: DomainId):
         LocalCompanyAuthorityResult<LocalDevicePairingUnsignedRetirement> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return devicePairingUnavailable()
-        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return devicePairingUnavailable(busy = true)
         return launchEmployeeOwned(DevicePairingUnsignedRetirementWork(original, id, recovery = true))
     }
     private fun <T> devicePairingUnavailable(busy: Boolean = false): LocalCompanyAuthorityResult<T> =
@@ -700,7 +708,7 @@ public class AndroidSelfOwnedMasterService private constructor(
     internal suspend fun acquireRpcHostTrust(original: AndroidOriginalLocalClient): LocalCompanyAuthorityResult<LocalMasterRpcTrust> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return devicePairingUnavailable()
-        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return devicePairingUnavailable(busy = true)
         return launchEmployeeOwned(RpcHostTrustWork(original), awaitActualWork = true)
     }
     private inner class RpcHostTrustWork(original: AndroidOriginalLocalClient): DevicePairingWork<LocalMasterRpcTrust>(original) {
@@ -715,7 +723,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         LocalCompanyAuthorityResult<LocalMasterSdkOriginal> {
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(original)) return devicePairingUnavailable()
-        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return devicePairingUnavailable(busy = true)
         return launchEmployeeOwned(RpcMasterOriginalWork(original))
     }
     private inner class RpcMasterOriginalWork(original: AndroidOriginalLocalClient):
@@ -731,7 +739,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         LocalCompanyAuthorityResult<LocalMasterSdkOriginal> {
         currentCoroutineContext().ensureActive()
         if (!ownsRpcHostRegistration(registration)) return devicePairingUnavailable()
-        if (!installationSlot.tryAcquire()) return devicePairingUnavailable(busy = true)
+        if (!acquireInstallationSlotBounded()) return devicePairingUnavailable(busy = true)
         return launchEmployeeOwned(RpcMasterHostYieldWork(registration), awaitActualWork = true)
     }
     private inner class RpcMasterHostYieldWork(private val registration: AndroidOriginalRpcHostRegistration):
@@ -1240,6 +1248,13 @@ public class AndroidSelfOwnedMasterService private constructor(
         override fun busy(): Set<DomainId>? = null
         override suspend fun perform(): Set<DomainId>? =
             sameEmployeeBridge(original).currentAdmittedDeviceIds().takeIf { ownsOriginalClient(original) }
+    }
+    private inner class EmployeeLoginCheckWork(override val original: AndroidOriginalLocalClient,
+        val login: LocalLoginIdentifier): EmployeeWork<Boolean?> {
+        override fun unavailable(): Boolean? = null
+        override fun busy(): Boolean? = null
+        override suspend fun perform(): Boolean? =
+            sameEmployeeBridge(original).isLoginTaken(login).takeIf { ownsOriginalClient(original) }
     }
     private inner class EmployeeDefinitionWork(val value: AndroidLocalEmployeeEnrollmentConnection, val requestId: DomainId,
         val login: LocalLoginIdentifier): EmployeeWork<LocalAccountProvisioning?> {

@@ -453,6 +453,102 @@ internal class MacSelfOwnedSigningKey private constructor(
             openExistingInternal(alias, protection, null)
         }
 
+        /**
+         * Single-open public point read for a desktop-alias key (returns null when absent).
+         * Verifies all Keychain item, private-key, non-exportable, and public-key attributes
+         * in one query without executing a redundant ECDSA possession sign on read-only checks.
+         */
+        internal fun readDesktopPublicPointIfExists(
+            alias: MacDesktopAliasTag,
+            protection: SelfOwnedKeyProtectionV1,
+        ): ByteArray? = guarded {
+            requireMacPlatform()
+            requireSupportedPolicy(protection)
+            val tag = alias.applicationTag()
+            try {
+                val opened = loadItem(tag) ?: return@guarded null
+                var item: Item? = opened
+                var publicKey: Pointer? = null
+                var point: ByteArray? = null
+                try {
+                    verifyItemAttributes(opened.dictionary, tag, protection)
+                    verifyPrivateAttributes(opened.privateKey, protection)
+                    requirePrivateNotExportable(opened.privateKey)
+                    val openedPublic = checkNotNull(keyNative.security.SecKeyCopyPublicKey(opened.privateKey)) {
+                        "macOS signing-key public point is unavailable"
+                    }
+                    publicKey = openedPublic
+                    verifyPublicAttributes(openedPublic)
+                    point = copyPublicPoint(openedPublic)
+                    point.copyOf()
+                } finally {
+                    closeSigningReferences(publicKey, item, point ?: ByteArray(0))
+                }
+            } finally {
+                tag.fill(0)
+            }
+        }
+
+        /**
+         * Single-open verified signing operation for a desktop-alias key. Loads and validates
+         * all Keychain attributes once, signs [message], and verifies the canonical low-S
+         * signature natively and via JCA against the key's verified public point.
+         */
+        internal fun signDesktopOnce(
+            alias: MacDesktopAliasTag,
+            protection: SelfOwnedKeyProtectionV1,
+            message: ByteArray,
+        ): ByteArray = guarded {
+            requireMacPlatform()
+            requireSupportedPolicy(protection)
+            val tag = alias.applicationTag()
+            try {
+                val loaded = loadVerified(tag, protection, null)
+                try {
+                    val algorithm = algorithm()
+                    val messageData = cfData(message)
+                    try {
+                        val signatureData = checkNotNull(
+                            keyNative.security.SecKeyCreateSignature(loaded.item.privateKey, algorithm, messageData, null),
+                        ) { "macOS signing-key operation failed" }
+                        try {
+                            check(MacSecurityNative.cf.CFGetTypeID(signatureData) ==
+                                MacSecurityNative.cf.CFDataGetTypeID()) { "macOS signing-key result is not data" }
+                            val length = MacSecurityNative.cf.CFDataGetLength(signatureData).toLong()
+                            check(length in 1..72) { "macOS signing-key signature length is invalid" }
+                            val der = checkNotNull(MacSecurityNative.cf.CFDataGetBytePtr(signatureData))
+                                .getByteArray(0, length.toInt())
+                            val raw = try {
+                                JvmP256Primitives.fromDer(der).also { check(it.size == 64) }
+                            } finally {
+                                der.fill(0)
+                            }
+                            try {
+                                check(keyNative.security.SecKeyVerifySignature(
+                                    loaded.publicKey, algorithm, messageData, signatureData, null,
+                                ) != 0.toByte()) { "macOS signing-key native verification failed" }
+                                check(JvmP256Primitives.verify(loaded.point, message, raw)) {
+                                    "macOS signing-key public-point verification failed"
+                                }
+                            } catch (failure: Throwable) {
+                                raw.fill(0)
+                                throw failure
+                            }
+                            raw
+                        } finally {
+                            MacSecurityNative.cf.CFRelease(signatureData)
+                        }
+                    } finally {
+                        MacSecurityNative.cf.CFRelease(messageData)
+                    }
+                } finally {
+                    loaded.close()
+                }
+            } finally {
+                tag.fill(0)
+            }
+        }
+
         /** Existing-only presence of a desktop-alias key; native errors other than absence fail. */
         internal fun desktopExists(alias: MacDesktopAliasTag): Boolean {
             requireMacPlatform()

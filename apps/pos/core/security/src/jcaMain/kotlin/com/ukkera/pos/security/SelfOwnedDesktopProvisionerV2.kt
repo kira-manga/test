@@ -72,7 +72,7 @@ internal class SelfOwnedDesktopProvisionerV2(
 
     // ---- Four-key original-only founding (mirror of AndroidLocalProvisioner) ----
 
-    fun prepareNewCompany(facts: SelfOwnedCompanyFactsV1): SelfOwnedDesktopActionV2 {
+    fun prepareNewCompany(facts: SelfOwnedCompanyFactsV1): SelfOwnedDesktopActionV2 = keys.withOperationVerificationScope {
         requireNewIssuance()
         environment.requireSupportedProtection(facts.protection)
         if (registry.companyBootstrapRecordV2() != null) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
@@ -91,10 +91,10 @@ internal class SelfOwnedDesktopProvisionerV2(
         requireNewIssuance()
         keys.prepareOriginalKeys()
         requireNewIssuance()
-        return foundingAction(requireBootstrap(), null)
+        foundingAction(requireBootstrap(), null)
     }
 
-    fun completeNewCompany(action: SelfOwnedDesktopActionV2, secret: CharArray): SelfOwnedDesktopCompanyViewV2 {
+    fun completeNewCompany(action: SelfOwnedDesktopActionV2, secret: CharArray): SelfOwnedDesktopCompanyViewV2 = keys.withOperationVerificationScope {
         try {
             requireNewIssuance()
             if (registry.companyBootstrapRecordV2() != null) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
@@ -116,13 +116,13 @@ internal class SelfOwnedDesktopProvisionerV2(
             retainBootstrap(original, started)
             val retained = retainState(null, state)
             requireNewIssuance()
-            return view(retained, requireBootstrap(), null)
+            view(retained, requireBootstrap(), null)
         } finally { secret.fill('\u0000') }
     }
 
     // ---- Seven-key company and head founding (mirror of AndroidLocalCompanyAuthority) ----
 
-    fun prepareNewCompanyAndHead(facts: LocalCompanyFoundingFactsV1): SelfOwnedDesktopActionV2 {
+    fun prepareNewCompanyAndHead(facts: LocalCompanyFoundingFactsV1): SelfOwnedDesktopActionV2 = keys.withOperationVerificationScope {
         val companyKeys = SelfOwnedCompanyAuthorityV2.requireCompanyKeys(keys)
         requireNewIssuance()
         environment.requireSupportedProtection(facts.company.protection)
@@ -148,11 +148,11 @@ internal class SelfOwnedDesktopProvisionerV2(
             selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
         }
         requireNewIssuance(); keys.prepareOriginalKeys(); companyKeys.prepareCompanyKeys(); requireNewIssuance()
-        return foundingAction(requireBootstrap(), requireCompanyBootstrap())
+        foundingAction(requireBootstrap(), requireCompanyBootstrap())
     }
 
     fun completeNewCompanyAndHead(action: SelfOwnedDesktopActionV2, installerSecret: CharArray,
-        headSecret: CharArray): SelfOwnedDesktopCompanyViewV2 {
+        headSecret: CharArray): SelfOwnedDesktopCompanyViewV2 = keys.withOperationVerificationScope {
         try {
             val companyKeys = SelfOwnedCompanyAuthorityV2.requireCompanyKeys(keys)
             if (installerSecret === headSecret) selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
@@ -178,7 +178,7 @@ internal class SelfOwnedDesktopProvisionerV2(
             retainCompanyBootstrap(company, started)
             val retained = retainCompany(null, state)
             requireNewIssuance()
-            return view(retained.original, requireBootstrap(), requireCompanyBootstrap())
+            view(retained.original, requireBootstrap(), requireCompanyBootstrap())
         } finally { installerSecret.fill('\u0000'); headSecret.fill('\u0000') }
     }
 
@@ -208,7 +208,7 @@ internal class SelfOwnedDesktopProvisionerV2(
 
     // ---- Original branch allocation and issuance ----
 
-    fun prepareOriginalBranch(branchName: String, enrolledRootFingerprint: String): SelfOwnedDesktopActionV2 {
+    fun prepareOriginalBranch(branchName: String, enrolledRootFingerprint: String): SelfOwnedDesktopActionV2 = keys.withOperationVerificationScope {
         requireNewIssuance()
         try { SelfOwnedInstalledIdentityGrammarV2.requireLabel(branchName) }
         catch (_: IllegalArgumentException) { selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT) }
@@ -222,7 +222,7 @@ internal class SelfOwnedDesktopProvisionerV2(
         requireOwnTarget(original)
         state.allocations.singleOrNull { it.body.serial == 1L }?.let { existing ->
             if (existing.body.branchName != branchName) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
-            return branchAction(original, existing)
+            return@withOperationVerificationScope branchAction(original, existing)
         }
         // This profile issues only to this actual installed app; no caller-supplied target selector.
         val reserved = reservedAllocationIds(original, state)
@@ -240,7 +240,7 @@ internal class SelfOwnedDesktopProvisionerV2(
         requireNewIssuance()
         val retained = retainState(state, state.next(nextSerial = state.nextSerial + 1L, allocations = state.allocations + allocation))
         requireNewIssuance()
-        return branchAction(original, retained.allocations.single { it.body.serial == 1L })
+        branchAction(original, retained.allocations.single { it.body.serial == 1L })
     }
 
     /**

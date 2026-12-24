@@ -360,6 +360,7 @@ private class IosFileLifecycleIntentStorage(
 private class IosFileSetupIntentStorage(
     private val dir: String,
     private val enforceFileProtection: Boolean,
+    private val allowUnlinkedClear: Boolean = false,
 ) : LocalSetupIntentStorage {
     override fun names(): List<String>? = IosSetupFs.listNames(dir)
     override fun read(name: String): ByteArray =
@@ -370,6 +371,16 @@ private class IosFileSetupIntentStorage(
         if (NSFileManager.defaultManager.fileExistsAtPath(dir)) {
             IosSetupFs.ensureDirectory(dir, enforceFileProtection)
         }
+    }
+    override fun clearAllUnlinked(): Boolean {
+        if (!allowUnlinkedClear) return false
+        return runCatching {
+            val names = IosSetupFs.listNames(dir) ?: return@runCatching true
+            for (name in names) {
+                IosSetupFs.deleteIfPresent(dir, name)
+            }
+            true
+        }.getOrDefault(false)
     }
 }
 
@@ -532,7 +543,7 @@ public class IosLocalSetupNativeServices private constructor(
         IosFileSetupIntentStorage("$setupStateDir/device-admission-intents", enforceProtection),
     )
     private val freshDevicePairingIntents = LocalFreshDevicePairingIntents(
-        targetStorage = IosFileSetupIntentStorage("$setupStateDir/fresh-target-intents", enforceProtection),
+        targetStorage = IosFileSetupIntentStorage("$setupStateDir/fresh-target-intents", enforceProtection, allowUnlinkedClear = true),
         masterStorage = IosFileSetupIntentStorage("$setupStateDir/fresh-master-intents", enforceProtection),
     )
 
@@ -665,6 +676,22 @@ public class IosLocalSetupNativeServices private constructor(
                 )
             }
         }
+
+    override suspend fun purgeUnlinkedFreshDeviceTarget(): Boolean {
+        if (freshTargetTransfer != null) return false
+        return if (isSimulatorFixture) {
+            IosFreshDevicePairingTarget.purgeUnlinkedForSimulatorFixture(
+                composition = composition,
+                expectedTarget = expectedTarget,
+                containerBase = containerBase,
+            )
+        } else {
+            IosFreshDevicePairingTarget.purgeUnlinkedProduction(
+                composition = composition,
+                expectedTarget = expectedTarget,
+            )
+        }
+    }
 
     private suspend fun acquireFreshDeviceTarget(
         factory: suspend () -> IosFreshDevicePairingTarget,
@@ -817,6 +844,7 @@ public class IosLocalSetupNativeServices private constructor(
             administrationClient = service.endpoint,
             companyPublications = actual.publications,
             companyAutoApproveCredentials = headCustody.autoApproveCredentialsProvider(),
+            installationId = c.installationId,
             currentLifetime = { runCatching { service.room.assertActive(); true }.getOrDefault(false) },
         )
         val connFlow = MutableStateFlow<LocalMasterClientConnection?>(connection)
@@ -829,7 +857,7 @@ public class IosLocalSetupNativeServices private constructor(
             intents = intents,
             dispatcher = Dispatchers.IO,
         )
-        val holder = Client(gateway, connFlow, credJournal, intentJournal)
+        val holder = Client(service, gateway, connFlow, credJournal, intentJournal)
         clientTransfer = holder
         return holder
     }
@@ -2077,6 +2105,7 @@ public class IosLocalSetupNativeServices private constructor(
     }
 
     private inner class Client(
+        private val masterService: IosSelfOwnedMasterService,
         val gateway: LocalEndpointBranchGateway,
         private val connectionFlow: MutableStateFlow<LocalMasterClientConnection?>,
         private val credJournal: IosEncryptedClientCredentialJournal,
@@ -2090,6 +2119,12 @@ public class IosLocalSetupNativeServices private constructor(
         private val closeMutex = Mutex()
 
         override fun isCurrent(): Boolean = active && !closed
+
+        override suspend fun currentAdmittedDeviceIds(): Set<DomainId>? =
+            if (!isCurrent()) null else masterService.currentAdmittedDeviceIds()
+
+        override suspend fun isEmployeeLoginTaken(login: LocalLoginIdentifier): Boolean? =
+            if (!isCurrent()) null else masterService.isEmployeeLoginTaken(login)
 
         fun activeClientArchivePruners(): List<LocalClientArchivePruner> =
             if (!isCurrent()) emptyList() else listOfNotNull(intentJournal.clientArchivePrunerOrNull())

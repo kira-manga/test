@@ -125,6 +125,19 @@ internal class DesktopSetupDirectory(parent: Path, name: String, private val max
         force(dir)
     }
 
+    fun clearAll(): Boolean {
+        val dir = directory(false) ?: return true
+        val entries = Files.newDirectoryStream(dir).use { stream -> stream.toList() }
+        if (entries.any { Files.isSymbolicLink(it) || Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }) {
+            return false
+        }
+        for (entry in entries) {
+            Files.deleteIfExists(entry)
+        }
+        force(dir)
+        return true
+    }
+
     private fun privateFile() = if (posix) arrayOf(PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
         else emptyArray()
 
@@ -142,12 +155,19 @@ internal class DesktopSetupDirectory(parent: Path, name: String, private val max
 }
 
 /** Shared setup intent namespace on desktop. */
-public class DesktopSetupIntentStorage internal constructor(private val directory: DesktopSetupDirectory) : LocalSetupIntentStorage {
+public class DesktopSetupIntentStorage internal constructor(
+    private val directory: DesktopSetupDirectory,
+    private val allowUnlinkedClear: Boolean = false,
+) : LocalSetupIntentStorage {
     @Synchronized override fun names(): List<String>? = directory.names()
     @Synchronized override fun read(name: String): ByteArray = directory.read(name)
     @Synchronized override fun writeExclusive(name: String, bytes: ByteArray, allowExactExisting: Boolean): Unit =
         directory.writeExclusive(name, bytes, allowExactExisting)
     @Synchronized override fun verify() { checkNotNull(directory.directory(false)) }
+    @Synchronized override fun clearAllUnlinked(): Boolean {
+        if (!allowUnlinkedClear) return false
+        return runCatching { directory.clearAll() }.getOrDefault(false)
+    }
 }
 
 /** Launch hint: an interrupted replace is unresolved, never rolled back to an older record. */
@@ -198,8 +218,11 @@ public class DesktopSetupStorages(parent: Path, suffix: String = "") {
         "ukkera.employee-enrollment-setup-ui.v1$suffix", LocalEmployeeSetupIntents.MAXIMUM_BYTES, LocalEmployeeSetupIntents.MAXIMUM_FILES))
     public val deviceAdmission: DesktopSetupIntentStorage = DesktopSetupIntentStorage(DesktopSetupDirectory(parent,
         "ukkera.original-device-admission-setup-ui.v1$suffix", LocalDeviceAdmissionIntents.MAXIMUM_BYTES, LocalDeviceAdmissionIntents.MAXIMUM_FILES))
-    public val freshTarget: DesktopSetupIntentStorage = DesktopSetupIntentStorage(DesktopSetupDirectory(parent,
-        "ukkera.fresh-device-pairing-target-setup-ui.v1$suffix", LocalFreshDevicePairingIntents.MAXIMUM_BYTES, LocalFreshDevicePairingIntents.MAXIMUM_FILES))
+    public val freshTarget: DesktopSetupIntentStorage = DesktopSetupIntentStorage(
+        DesktopSetupDirectory(parent,
+            "ukkera.fresh-device-pairing-target-setup-ui.v1$suffix", LocalFreshDevicePairingIntents.MAXIMUM_BYTES, LocalFreshDevicePairingIntents.MAXIMUM_FILES),
+        allowUnlinkedClear = true,
+    )
     public val freshMaster: DesktopSetupIntentStorage = DesktopSetupIntentStorage(DesktopSetupDirectory(parent,
         "ukkera.fresh-device-pairing-master-setup-ui.v1$suffix", LocalFreshDevicePairingIntents.MAXIMUM_BYTES, LocalFreshDevicePairingIntents.MAXIMUM_FILES))
     public val launch: DesktopMasterLaunchStorage = DesktopMasterLaunchStorage(DesktopSetupDirectory(parent,

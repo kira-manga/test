@@ -13,11 +13,29 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.SocketTimeoutException
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * Optional platform hook (registered by Android `PosApplication` to acquire/release
+ * `WifiManager.MulticastLock` while UDP zero-QR discovery is active so Android Wi-Fi drivers do
+ * not filter out UDP broadcast discovery beacons). Desktop JVM uses no-op default.
+ */
+public object LocalLanDiscoveryPlatformHooks {
+    private val multicastLockAcquirer = AtomicReference<(() -> AutoCloseable?)?>(null)
+
+    public fun registerMulticastLockAcquirer(acquirer: () -> AutoCloseable?) {
+        multicastLockAcquirer.set(acquirer)
+    }
+
+    internal fun acquireMulticastLock(): AutoCloseable? =
+        runCatching { multicastLockAcquirer.get()?.invoke() }.getOrNull()
+}
 
 internal actual fun startLanDiscoveryBroadcaster(
     beacon: LocalLanPairingBeaconV1,
     scope: CoroutineScope,
 ): LanDiscoveryHandle {
+    val multicastLock = LocalLanDiscoveryPlatformHooks.acquireMulticastLock()
     val payload = beacon.encodeWire()
     val listenSocket = runCatching {
         DatagramSocket(null).apply {
@@ -81,6 +99,7 @@ internal actual fun startLanDiscoveryBroadcaster(
             probeResponderJob.cancel()
             runCatching { listenSocket?.close() }
             runCatching { sendSocket?.close() }
+            runCatching { multicastLock?.close() }
         }
     }
 }
@@ -89,6 +108,7 @@ internal actual fun startLanDiscoveryScanner(
     scope: CoroutineScope,
     onDiscovered: (LocalLanPairingBeaconV1) -> Unit,
 ): LanDiscoveryHandle {
+    val multicastLock = LocalLanDiscoveryPlatformHooks.acquireMulticastLock()
     val probeBytes = LocalLanPairingBeaconV1.PROBE_MAGIC.encodeToByteArray()
     val socket = runCatching {
         DatagramSocket(null).apply {
@@ -142,6 +162,7 @@ internal actual fun startLanDiscoveryScanner(
             probeJob.cancel()
             listenJob.cancel()
             runCatching { socket?.close() }
+            runCatching { multicastLock?.close() }
         }
     }
 }

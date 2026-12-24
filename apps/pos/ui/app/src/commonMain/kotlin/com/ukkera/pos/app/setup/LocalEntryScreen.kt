@@ -79,7 +79,7 @@ public fun LocalEntryScreen(
                     PosIcon(Glyph.PERSON, tint = PrimaryEmerald, modifier = Modifier.padding(10.dp).size(20.dp))
                 }
                 CardHeading(
-                    title = posText(Res.string.pos_setup_employee_sign_in_en, Res.string.pos_setup_employee_sign_in_ar),
+                    title = posText(Res.string.pos_setup_open_register_card_title_en, Res.string.pos_setup_open_register_card_title_ar),
                     subtitle = posText(Res.string.pos_setup_open_your_register_orders_cash_drawe_en, Res.string.pos_setup_open_your_register_orders_cash_drawe_ar),
                 )
             }

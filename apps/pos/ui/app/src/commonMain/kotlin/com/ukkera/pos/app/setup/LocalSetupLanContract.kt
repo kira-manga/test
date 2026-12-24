@@ -37,6 +37,7 @@ public data class LocalSetupLanNetwork(
     public val interfaceName: String,
     public val localAddress: String,
     public val subnet: String,
+    public val isVirtual: Boolean = false,
 )
 
 /** Bounded discovery presentation. The opaque identifier is valid only in its retained owner. */

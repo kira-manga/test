@@ -36,9 +36,28 @@ internal object DesktopMacServiceAgent {
         } finally { Files.deleteIfExists(staged) }
         Files.setPosixFilePermissions(target, OWNER_FILE)
         // Replace any earlier registration so the new launcher path takes effect.
-        if (loaded()) launchctl("bootout", "$domain/$LABEL")
-        val (code, output) = launchctl("bootstrap", domain, target.toString())
-        check(code == 0) { "launchctl bootstrap failed ($code): $output" }
+        // Wait briefly for launchd bootout teardown to settle (mirrors Windows service restart settle)
+        // so immediate bootstrap does not race with transient EIO (5) while the prior process drains.
+        if (loaded()) {
+            launchctl("bootout", "$domain/$LABEL")
+            val unloadDeadline = System.nanoTime() + 10_000_000_000L
+            while (loaded() && System.nanoTime() < unloadDeadline) {
+                Thread.sleep(250L)
+            }
+        }
+        var lastCode = -1
+        var lastOutput = ""
+        val bootstrapDeadline = System.nanoTime() + 10_000_000_000L
+        while (true) {
+            val (code, output) = launchctl("bootstrap", domain, target.toString())
+            lastCode = code
+            lastOutput = output
+            if (code == 0) break
+            // Retry transient launchd EIO (5) / already-bootstrapped-during-teardown (37) briefly.
+            if ((code != 5 && code != 37) || System.nanoTime() >= bootstrapDeadline) break
+            Thread.sleep(400L)
+        }
+        check(lastCode == 0) { "launchctl bootstrap failed ($lastCode): $lastOutput" }
     }
 
     fun uninstall(): Result<Unit> = runCatching {

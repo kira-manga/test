@@ -1,5 +1,6 @@
 package com.ukkera.pos.diagnostics
 
+import kotlin.concurrent.AtomicInt
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
@@ -64,6 +65,7 @@ private val iosDiagQueue = dispatch_queue_create("com.ukkera.pos.diagnostics", n
 
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun posDiagPostBatch(endpoint: String, token: String, payloadJson: ByteArray): Int {
+    if (payloadJson.isEmpty()) return -1
     val url = NSURL.URLWithString(endpoint) ?: return -1
     val request = NSMutableURLRequest.requestWithURL(url).apply {
         setHTTPMethod("POST")
@@ -77,17 +79,20 @@ internal actual fun posDiagPostBatch(endpoint: String, token: String, payloadJso
         setHTTPBody(body)
     }
     val sem = dispatch_semaphore_create(0L) ?: return -1
-    var statusCode = -1
+    val statusCode = AtomicInt(-1)
     val task = NSURLSession.sharedSession.dataTaskWithRequest(request) { _, response, error ->
         if (error == null && response is NSHTTPURLResponse) {
-            statusCode = response.statusCode.toInt()
+            statusCode.value = response.statusCode.toInt()
         }
         dispatch_semaphore_signal(sem)
     }
     task.resume()
     val deadline = dispatch_time(DISPATCH_TIME_NOW, 10_000L * NSEC_PER_MSEC.toLong())
-    dispatch_semaphore_wait(sem, deadline)
-    return statusCode
+    val timedOut = dispatch_semaphore_wait(sem, deadline) != 0L
+    if (timedOut) {
+        task.cancel()
+    }
+    return statusCode.value
 }
 
 private fun scheduleNextIosTick(intervalMillis: Long, task: () -> Unit) {

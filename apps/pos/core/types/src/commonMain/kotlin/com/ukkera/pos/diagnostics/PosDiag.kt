@@ -72,15 +72,16 @@ public object PosDiagRedactor {
     private const val MAX_STACK_LEN: Int = 6144
 
     private val SECRET_KEY_REGEX: Regex = Regex(
-        "(password|passwd|pwd|pin|secret|token|private.?key|auth|bearer|cookie|session.?key|head.?secret|recovery.?key|pepper|seed|credential|card.?number|cvv|ssn|signing.?key|storage.?key)",
+        "(password|passwd|pwd|passphrase|passcode|pin|otp|jwt|secret|token|api.?key|hmac|private.?key|auth|bearer|cookie|session.?key|head.?secret|recovery.?key|pepper|seed|credential|card.?number|cvv|ssn|signing.?key|storage.?key|pairing.?code|invite)",
         RegexOption.IGNORE_CASE,
     )
     private val BEARER_REGEX: Regex = Regex("Bearer\\s+[A-Za-z0-9._\\-+/=]{8,}", RegexOption.IGNORE_CASE)
     private val PEM_REGEX: Regex = Regex("-----BEGIN [A-Z ]+PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]+PRIVATE KEY-----")
     private val INLINE_KV_REGEX: Regex = Regex(
-        "(password|passwd|pwd|secret|token|pin|headSecret|bearer|authorization|apiKey|privateKey)\\s*[=:]\\s*[^\\s,;\"'&\\]\\}]+",
+        "(password|passwd|pwd|passphrase|passcode|secret|token|pin|otp|jwt|headSecret|bearer|authorization|apiKey|api_key|privateKey|hmac|pairingCode)\\s*[=:]\\s*\"?[^\\s,;\"'&\\]\\}]+\"?",
         RegexOption.IGNORE_CASE,
     )
+    private val PAIRING_INVITE_REGEX: Regex = Regex("\\bUKK[0-9]-[A-Za-z0-9._\\-+/=]{16,}\\b")
     private val HEX_KEY_REGEX: Regex = Regex("\\b[0-9a-fA-F]{64,}\\b")
 
     public fun isSecretKey(key: String): Boolean = SECRET_KEY_REGEX.containsMatchIn(key)
@@ -90,6 +91,7 @@ public object PosDiagRedactor {
         var text = if (raw.length > maxLen) raw.substring(0, maxLen) + "...[TRUNCATED]" else raw
         text = PEM_REGEX.replace(text, REDACTED)
         text = BEARER_REGEX.replace(text, "Bearer $REDACTED")
+        text = PAIRING_INVITE_REGEX.replace(text, REDACTED)
         text = INLINE_KV_REGEX.replace(text) { m -> "${m.groupValues[1]}=$REDACTED" }
         text = HEX_KEY_REGEX.replace(text) { m ->
             val v = m.value
@@ -172,6 +174,7 @@ public object PosDiag {
         customTransport: PosDiagTransport? = null,
     ) {
         var shouldStartScheduler = false
+        var flushInterval = 3_000L
         lock.withLock {
             val cur = config
             config = cur.copy(
@@ -189,10 +192,11 @@ public object PosDiag {
             if (!schedulerStarted && config.remoteShippingEnabled && config.ingestToken.isNotBlank()) {
                 schedulerStarted = true
                 shouldStartScheduler = true
+                flushInterval = config.flushIntervalMillis
             }
         }
         if (shouldStartScheduler) {
-            posDiagSchedulePeriodic(config.flushIntervalMillis) {
+            posDiagSchedulePeriodic(flushInterval) {
                 triggerFlushAsync(force = false)
             }
         }
@@ -297,6 +301,7 @@ public object PosDiag {
         var localEmit = false
         var triggerImmediate = false
         var shouldStartScheduler = false
+        var flushInterval = 3_000L
         lateinit var entry: PosDiagEvent
 
         lock.withLock {
@@ -328,6 +333,7 @@ public object PosDiag {
                 if (!schedulerStarted && cur.ingestToken.isNotBlank()) {
                     schedulerStarted = true
                     shouldStartScheduler = true
+                    flushInterval = cur.flushIntervalMillis
                 }
                 if (cur.ingestToken.isNotBlank() && (level == PosDiagLevel.ERROR || level == PosDiagLevel.FATAL || ring.size >= cur.maxBatchSize)) {
                     triggerImmediate = true
@@ -343,7 +349,7 @@ public object PosDiag {
             }
         }
         if (shouldStartScheduler) {
-            posDiagSchedulePeriodic(config.flushIntervalMillis) {
+            posDiagSchedulePeriodic(flushInterval) {
                 triggerFlushAsync(force = false)
             }
         }

@@ -172,6 +172,13 @@ public interface LocalSetupController {
     /** Separate review/head/admission route after actual original Master proof confirmation. */
     public fun handoffFreshDeviceAdmission(reviewId: DomainId) { }
     public fun closeFreshDevicePairing() { }
+    /**
+     * Explicit recovery action for a NEVER-LINKED fresh client target (`verifiedMaster == null`,
+     * `lan == NOT_ATTACHED`, `problem != CLOSE_UNCONFIRMED`). Closes any open target handle, purges
+     * stale pre-approval target/intent files only after verifying zero approved Master evidence
+     * exists, and returns directly to the zero-QR Register Device LAN discovery screen.
+     */
+    public fun resetUnlinkedFreshDeviceTarget() { }
     /** Fast QR & Direct Over-LAN pairing courier (transport convenience only; preserves full native verification and head approval). */
     public fun startLanPairingCourier(bindAddress: String) { }
     public fun stopLanPairingCourier() { }
@@ -317,6 +324,7 @@ public enum class LocalSetupProblem {
     AUTOMATIC_REOPEN_STOPPED,
     AUTOMATIC_REOPEN_UNAVAILABLE,
     STOP_BINDING_UNSUPPORTED,
+    USERNAME_ALREADY_EXISTS,
 }
 
 /** Bounded display projection. Contains no original native action, keys, tokens or secret. */

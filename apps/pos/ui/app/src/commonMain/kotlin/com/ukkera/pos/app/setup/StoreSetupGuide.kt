@@ -76,7 +76,7 @@ private val virtualInterfaceTokens = listOf(
 
 private fun LocalSetupLanNetwork.lanPriority(): Int {
     val iface = interfaceName.lowercase()
-    val virtualPenalty = if (virtualInterfaceTokens.any { it in iface }) 100 else 0
+    val virtualPenalty = if (isVirtual || virtualInterfaceTokens.any { it in iface }) 100 else 0
     val subnetRank = when {
         localAddress.startsWith("192.168.") -> 0
         localAddress.startsWith("10.") -> 10

@@ -272,6 +272,54 @@ public class AndroidDevicePairingTarget private constructor(
         public suspend fun openExistingForTraining(application: Application,
             slot: LocalTrainingCompositionSlot): AndroidDevicePairingTargetOpenResult =
             acquire(application, null, emptySet(), SelfOwnedNativeProfileV1.training(slot))
+
+        /**
+         * Purges a stale, NEVER-LINKED fresh device pairing target directory and its unlinked
+         * AndroidKeyStore aliases. Strictly refuses (`false`) if the target slot is busy/open or
+         * if any approved-Master or credential-journal file exists in the target directory.
+         */
+        public suspend fun purgeUnlinked(
+            application: Application,
+            slot: LocalTrainingCompositionSlot? = null,
+        ): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val profile = slot?.let { SelfOwnedNativeProfileV1.training(it) } ?: SelfOwnedNativeProfileV1.LIVE
+            val lease = AndroidProvisionerProcessLease.acquire(profile) ?: return@withContext false
+            try {
+                val targetDir = File(application.noBackupFilesDir, SelfOwnedCompositionNames.devicePairingTargetDirectory(slot))
+                if (targetDir.exists()) {
+                    val entries = targetDir.listFiles() ?: return@withContext false
+                    // Refuse if any approved-Master or credential-journal artifact exists (device is linked).
+                    for (entry in entries) {
+                        val name = entry.name
+                        val baseName = name.removeSuffix(".pending")
+                        if (entry.isDirectory ||
+                            baseName in DevicePairingTargetFiles.APPROVED_MASTER_ROLES ||
+                            baseName in DevicePairingTargetFiles.CREDENTIAL_ROLES
+                        ) {
+                            return@withContext false
+                        }
+                    }
+                    for (entry in entries) {
+                        if (!entry.delete()) return@withContext false
+                    }
+                    if (!targetDir.delete()) return@withContext false
+                }
+                // Remove only unlinked device-pairing aliases belonging to this slot.
+                val aliasPrefix = SelfOwnedCompositionNames.devicePairingAliasPrefix(slot)
+                runCatching {
+                    val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null, null) }
+                    val matching = ks.aliases().toList().filter { it.startsWith(aliasPrefix) }
+                    for (alias in matching) {
+                        ks.deleteEntry(alias)
+                    }
+                }
+                true
+            } catch (_: Throwable) {
+                false
+            } finally {
+                lease.releaseUnusedBeforeNativeOpen()
+            }
+        }
         private suspend fun acquire(application: Application, scope: BranchScope?, capabilities: Set<String>,
             profile: SelfOwnedNativeProfileV1): AndroidDevicePairingTargetOpenResult {
             val lease = AndroidProvisionerProcessLease.acquire(profile)

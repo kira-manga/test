@@ -179,6 +179,13 @@ public open class LocalCohostBranchRuntime internal constructor(
         return if (isCurrent()) result else null
     }
 
+    public suspend fun isEmployeeLoginTaken(login: com.ukkera.pos.security.LocalLoginIdentifier): Boolean? {
+        currentCoroutineContext().ensureActive()
+        if (!isCurrent()) return null
+        val result = original.isEmployeeLoginTaken(login)
+        return if (isCurrent()) result else null
+    }
+
     /** Native owner delegation only. The original service independently validates the
      * complete policy/predecessor, dedicated head approval and actual writer authority. */
     public suspend fun prepareEmployeePolicy(requestId: DomainId, nextPolicy: ActivatedLocalPolicy):

@@ -581,6 +581,34 @@ public class IosSelfOwnedMasterService private constructor(
         }
     }
 
+    /** Returns all currently admitted device IDs (Master + paired LAN clients), or null if unavailable. */
+    public suspend fun currentAdmittedDeviceIds(): Set<DomainId>? = gate.withLock {
+        if (closed || denied || lifecycleOnly || modeFlow.value != LocalMasterLifecycleMode.OPERATIONAL) {
+            return@withLock null
+        }
+        runCatching {
+            room.assertActive()
+            security.originalStore.transaction { tx ->
+                tx.ensureAuthorizationHealthy()
+                tx.admittedDeviceIds(scope)
+            }
+        }.getOrNull()
+    }
+
+    /** Read-only check whether [login] is already assigned to an account in this branch; null if unavailable. */
+    public suspend fun isEmployeeLoginTaken(login: LocalLoginIdentifier): Boolean? = gate.withLock {
+        if (closed || denied || lifecycleOnly || modeFlow.value != LocalMasterLifecycleMode.OPERATIONAL) {
+            return@withLock null
+        }
+        runCatching {
+            room.assertActive()
+            security.originalStore.transaction { tx ->
+                tx.ensureAuthorizationHealthy()
+                tx.resolveLogin(scope, login) != null
+            }
+        }.getOrNull()
+    }
+
     public fun registerActiveLanPeer(peer: LocalAuthenticatedPeer) {
         require(peer.scope == scope) { "LAN peer scope mismatch" }
         peerLock.lock()

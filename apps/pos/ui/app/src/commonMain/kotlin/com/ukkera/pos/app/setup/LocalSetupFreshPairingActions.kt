@@ -391,19 +391,6 @@ internal fun FastClientLanPairingCard(
             ReviewField(posText(Res.string.pos_setup_paired_master_lan_courier_en, Res.string.pos_setup_paired_master_lan_courier_ar), "${inv.hostAddress}:${inv.hostPort}")
             ReviewField(posText(Res.string.pos_setup_verification_code_en, Res.string.pos_setup_verification_code_ar), inv.shortVerificationCode)
         }
-        if (onScanPairingQr != null) {
-            PosPrimaryButton(
-                text = posText(Res.string.pos_setup_scan_master_qr_code_en, Res.string.pos_setup_scan_master_qr_code_ar),
-                onClick = {
-                    onScanPairingQr { scanned ->
-                        rawInviteInput = scanned
-                        controller.acceptLanPairingInvite(scanned)
-                    }
-                },
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
         OutlinedTextField(
             value = rawInviteInput,
             onValueChange = { rawInviteInput = it.take(512) },

@@ -39,7 +39,7 @@ public object LocalSetupNativeLanNetworks {
                 val numeric = address.hostAddress ?: return@mapNotNull null
                 // SDK policy rejects public/mixed subnets; observations never expand that policy.
                 if (runCatching { OrganizationLan(listOf(subnet), nic.name, numeric, 0) }.isFailure) return@mapNotNull null
-                priority to LocalSetupLanNetwork(nic.name, numeric, subnet)
+                priority to LocalSetupLanNetwork(nic.name, numeric, subnet, isVirtual = priority == 2)
             }
         }.distinctBy { it.second }
             .sortedWith(compareBy({ it.first }, { it.second.interfaceName }, { it.second.localAddress }))

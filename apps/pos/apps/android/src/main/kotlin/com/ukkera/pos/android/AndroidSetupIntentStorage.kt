@@ -70,6 +70,31 @@ internal class AndroidSetupIntentStorage(
     @Synchronized
     override fun verify() { checkDirectory(checkNotNull(directory(create = false))) }
 
+    @Synchronized
+    override fun clearAllUnlinked(): Boolean {
+        if (role != AndroidSetupIntentRole.FRESH_DEVICE_TARGET || closureUncertain) return false
+        return runCatching {
+            val root = directory(create = false) ?: return@runCatching true
+            val existing = mutableListOf<String>()
+            protectedIo {
+                AndroidNativeFiles.openDirectory(root.path).use { cursor ->
+                    while (true) {
+                        val name = cursor.nextName() ?: break
+                        existing.add(name)
+                    }
+                }
+            }
+            for (name in existing) {
+                val child = File(root, name)
+                val stat = Os.lstat(child.path)
+                if (!OsConstants.S_ISREG(stat.st_mode)) return@runCatching false
+                Os.unlink(child.path)
+            }
+            forceDirectory(root)
+            true
+        }.getOrDefault(false)
+    }
+
     private fun requireName(name: String) {
         require(name.length in 1..96 && name.all { it in 'a'..'z' || it in '0'..'9' || it == '-' || it == '.' } &&
             name != "." && name != "..")

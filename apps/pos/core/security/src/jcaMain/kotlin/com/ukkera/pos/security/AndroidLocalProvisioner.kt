@@ -34,28 +34,16 @@ internal class AndroidLocalProvisioner(
 
     override suspend fun completeNewCompanyAndHead(action: LocalCompanyFoundingAction, installerSecret: CharArray,
         headSecret: CharArray): LocalCompanyAuthorityResult<LocalCompanyAuthorityView> {
-        var preparedInstaller: AndroidLocalCompanyAuthority.PreparedFoundingCredentials? = null
         var preparedCredentials: AndroidLocalCompanyAuthority.PreparedFoundingCredentials? = null
         try {
             if (installerSecret === headSecret || !selfOwnedPasswordInput(installerSecret) || !selfOwnedPasswordInput(headSecret)) {
                 selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
             }
-            // Separately admit each read-only KDF and clear its password before the next stage.
-            // The same original action and expiry govern both derivations and the durable commit.
-            val installer = when (val preparation = companyOutcome(work.run {
-                companyFoundingPasswordTask(installerSecret) { company.prepareFoundingInstaller(action, it) }
-            })) {
-                is LocalCompanyAuthorityResult.Value -> preparation.value
-                is LocalCompanyAuthorityResult.Unavailable -> return preparation
-            }
-            preparedInstaller = installer
+            // Derive installer and head PBKDF2-HMAC-SHA256 in parallel across two CPU cores inside
+            // one read-only admitted KDF task, then clear both passwords before durable commit.
             val credentials = when (val preparation = companyOutcome(work.run {
-                val adopted = company.adoptFoundingCredentials(installer)
-                try {
-                    companyFoundingPasswordTask(headSecret, adopted) { company.prepareFoundingHead(adopted, it) }
-                } catch (failure: Throwable) {
-                    company.discardFoundingCredentials(adopted)
-                    throw failure
+                companyFoundingDualPasswordTask(installerSecret, headSecret) { inst, head ->
+                    company.prepareFoundingCredentialsParallel(action, inst, head)
                 }
             })) {
                 is LocalCompanyAuthorityResult.Value -> preparation.value
@@ -65,7 +53,6 @@ internal class AndroidLocalProvisioner(
             return companyOutcome(work.run { companyFoundingCompletionTask(credentials) })
         } finally {
             installerSecret.fill('\u0000'); headSecret.fill('\u0000')
-            preparedInstaller?.let { company.discardFoundingCredentials(it) }
             preparedCredentials?.let { company.discardFoundingCredentials(it) }
         }
     }
@@ -151,6 +138,42 @@ internal class AndroidLocalProvisioner(
             override fun clearInputs() {
                 owned.fill('\u0000')
                 prior?.let { company.discardFoundingCredentials(it) }
+            }
+        }
+    }
+
+    /** Admission precedes both owned password copies; clears both arrays unconditionally. */
+    private fun companyFoundingDualPasswordTask(
+        installerSecret: CharArray,
+        headSecret: CharArray,
+        prepare: (CharArray, CharArray) -> AndroidLocalCompanyAuthority.PreparedFoundingCredentials,
+    ): AndroidOwnedTask<LocalCompanyAuthorityResult<AndroidLocalCompanyAuthority.PreparedFoundingCredentials>> {
+        val ownedInstaller = installerSecret.copyOf()
+        installerSecret.fill('\u0000')
+        val ownedHead = try {
+            headSecret.copyOf().also { headSecret.fill('\u0000') }
+        } catch (failure: Throwable) {
+            ownedInstaller.fill('\u0000')
+            throw failure
+        }
+        if (!selfOwnedPasswordInput(ownedInstaller) || !selfOwnedPasswordInput(ownedHead)) {
+            ownedInstaller.fill('\u0000')
+            ownedHead.fill('\u0000')
+            selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
+        }
+        return object : AndroidOwnedTask<LocalCompanyAuthorityResult<AndroidLocalCompanyAuthority.PreparedFoundingCredentials>> {
+            override fun execute(): LocalCompanyAuthorityResult<AndroidLocalCompanyAuthority.PreparedFoundingCredentials> {
+                requireOwned()
+                val result = companyValue { prepare(ownedInstaller, ownedHead) }
+                return try { requireOwned(); result }
+                catch (failure: Throwable) { discard(result); throw failure }
+            }
+            override fun discard(value: LocalCompanyAuthorityResult<AndroidLocalCompanyAuthority.PreparedFoundingCredentials>) {
+                if (value is LocalCompanyAuthorityResult.Value) company.discardFoundingCredentials(value.value)
+            }
+            override fun clearInputs() {
+                ownedInstaller.fill('\u0000')
+                ownedHead.fill('\u0000')
             }
         }
     }

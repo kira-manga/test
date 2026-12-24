@@ -80,7 +80,8 @@ private struct PosSceneView: View {
                 VStack(spacing: 8) {
                     Text("Ukkera POS").foregroundStyle(.white).font(.title2)
                     if bridge.hostingStateName == "LOCKED_BACKGROUND" {
-                        Text("Master hosting paused in background")
+                        let isArabic = Locale.preferredLanguages.first?.hasPrefix("ar") == true
+                        Text(isArabic ? "تم إيقاف استضافة الجهاز الرئيسي مؤقتًا في الخلفية" : "Master hosting paused in background")
                             .foregroundStyle(.white.opacity(0.85))
                             .font(.footnote)
                     }

@@ -167,5 +167,21 @@ public class DesktopClientTargetHandle internal constructor(private val target: 
         /** Linux desktop app: existing-only open of the same slot's original target. */
         public fun openExistingLinux(slot: LocalTrainingCompositionSlot?): DesktopClientTargetHandle =
             DesktopClientTargetHandle(DesktopDevicePairingTarget.openExisting(LinuxClientTargetPlatform.observe(slot)))
+
+        /** Purges a stale unlinked Windows target directory; refuses if linked. */
+        public fun purgeUnlinkedWindows(expected: SelfOwnedWindowsPackagedAppIdentityV2,
+            slot: LocalTrainingCompositionSlot?): Boolean =
+            runCatching { DesktopDevicePairingTarget.purgeUnlinked(WindowsClientTargetPlatform.observe(expected, slot)) }
+                .getOrDefault(false)
+
+        /** Purges a stale unlinked macOS target directory; refuses if linked. */
+        public fun purgeUnlinkedMac(slot: LocalTrainingCompositionSlot?): Boolean =
+            runCatching { DesktopDevicePairingTarget.purgeUnlinked(MacClientTargetPlatform.observe(slot)) }
+                .getOrDefault(false)
+
+        /** Purges a stale unlinked Linux target directory; refuses if linked. */
+        public fun purgeUnlinkedLinux(slot: LocalTrainingCompositionSlot?): Boolean =
+            runCatching { DesktopDevicePairingTarget.purgeUnlinked(LinuxClientTargetPlatform.observe(slot)) }
+                .getOrDefault(false)
     }
 }

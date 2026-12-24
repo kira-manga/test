@@ -1271,6 +1271,118 @@ public class IosFreshDevicePairingTarget private constructor(
             }
         }
 
+        /**
+         * Purges a stale, NEVER-LINKED production iOS fresh-device pairing target directory.
+         * Strictly refuses (`false`) if the target slot is active, if `paired-client-journals-v1`
+         * exists, or if the target state indicates any approved-Master import or enrolled journal.
+         */
+        public suspend fun purgeUnlinkedProduction(
+            composition: SelfOwnedIosCompositionNamespaceV1,
+            expectedTarget: SelfOwnedIosActiveAppIdentityV2,
+            appIdGroup: String? = expectedTarget.appIdGroup,
+        ): Boolean = withContext(Dispatchers.IO) {
+            purgeUnlinkedInternal(
+                composition = composition,
+                targetBinding = acceptProductionIosTargetBindingOrFail(expectedTarget, allowEstablishMarker = false),
+                containerBase = iosApplicationSupportBasePath(),
+                appIdGroup = appIdGroup,
+                isSimulatorFixture = false,
+            )
+        }
+
+        /** Purges a stale, NEVER-LINKED simulator-fixture fresh-device pairing target directory. */
+        public suspend fun purgeUnlinkedForSimulatorFixture(
+            composition: SelfOwnedIosCompositionNamespaceV1,
+            expectedTarget: SelfOwnedIosActiveAppIdentityV2,
+            containerBase: String,
+        ): Boolean {
+            check(!iosInstalledIdentityPhysicalDeviceTarget) {
+                "iOS simulator fixture fresh-device target is refused on physical iOS targets"
+            }
+            return withContext(Dispatchers.IO) {
+                purgeUnlinkedInternal(
+                    composition = composition,
+                    targetBinding = SelfOwnedIosInstalledTargetBindingV1(expectedTarget),
+                    containerBase = containerBase,
+                    appIdGroup = null,
+                    isSimulatorFixture = true,
+                )
+            }
+        }
+
+        private fun purgeUnlinkedInternal(
+            composition: SelfOwnedIosCompositionNamespaceV1,
+            targetBinding: SelfOwnedIosInstalledTargetBindingV1,
+            containerBase: String,
+            appIdGroup: String?,
+            isSimulatorFixture: Boolean,
+        ): Boolean {
+            val slotKey = "$containerBase|${composition.directoryLabel}|$LANE_DIR"
+            val journalsSlotKey = "$containerBase|${composition.directoryLabel}|$JOURNALS_LANE_DIR"
+            val busy = activeLock.withFreshTargetLock {
+                slotKey in activeOwners || journalsSlotKey in activeOwners
+            }
+            if (busy) return false
+            val fm = NSFileManager.defaultManager
+            val journalsRoot = IosPrivateNamespaceLease.slotDirectoryPath("${containerBase.trimEnd('/')}/$JOURNALS_LANE_DIR", composition)
+            if (fm.fileExistsAtPath(journalsRoot)) {
+                // Linked device has active paired-client journals — never purge.
+                return false
+            }
+            val laneParent = "${containerBase.trimEnd('/')}/$LANE_DIR"
+            val slotRoot = IosPrivateNamespaceLease.slotDirectoryPath(laneParent, composition)
+            if (!fm.fileExistsAtPath(slotRoot)) return true
+            // Inspect persisted state if readable and refuse if any slot has an approved Master.
+            val linked = runCatching {
+                val requireProtection = !isSimulatorFixture && iosInstalledIdentityPhysicalDeviceTarget
+                val lease = IosPrivateNamespaceLease.openExisting(
+                    expectedTarget = targetBinding.target,
+                    composition = composition,
+                    containerBase = laneParent,
+                    requireObservedFileProtection = requireProtection,
+                )
+                try {
+                    val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
+                    val keyRefBytes = lease.readFile(KEY_REF_FILE, 128)
+                    val storageKeyId = if (keyRefBytes != null) {
+                        DomainId(keyRefBytes.decodeToString().trim())
+                    } else {
+                        iosProfileKeyId(composition, "fresh-tgt-meta-$keySalt")
+                    }
+                    val storageKey = IosSelfOwnedStorageKey.reopenExistingOnly(
+                        composition = composition,
+                        purpose = "ios-fresh-t-$keySalt",
+                        keyId = storageKeyId,
+                        appIdGroup = appIdGroup,
+                    )
+                    try {
+                        val aad = "$STATE_AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
+                        val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+                        if (sealed != null) {
+                            val plain = storageKey.open(sealed, aad)
+                            val parsed = try {
+                                iosFreshTargetJson.decodeFromString<IosFreshDevicePairingPersistedStateV1>(plain.decodeToString())
+                            } finally {
+                                plain.fill(0)
+                            }
+                            parsed.credentialJournalEnrolledActionId != null ||
+                                parsed.slots.any { it.approvedMasterImported }
+                        } else {
+                            false
+                        }
+                    } finally {
+                        runCatching { storageKey.close() }
+                    }
+                } finally {
+                    runCatching { lease.close() }
+                }
+            }.getOrDefault(false)
+            if (linked) return false
+            return runCatching {
+                fm.removeItemAtPath(slotRoot, null)
+            }.getOrDefault(false)
+        }
+
         private fun prepareInternal(
             composition: SelfOwnedIosCompositionNamespaceV1,
             targetBinding: SelfOwnedIosInstalledTargetBindingV1,

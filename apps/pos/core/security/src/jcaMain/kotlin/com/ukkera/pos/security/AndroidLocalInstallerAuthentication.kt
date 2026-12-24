@@ -306,6 +306,105 @@ internal class AndroidLocalInstallerAuthentication(
         } finally { salt.fill(0); verifier.fill(0) }
     }
 
+    /**
+     * Runs the two independent 600k-iteration PBKDF2-HMAC-SHA256 derivations (installer and head)
+     * in parallel across two CPU cores while keeping all AndroidKeyStore HMAC tags and native
+     * custody assertions strictly on the owned worker thread.
+     */
+    fun prepareFoundingInstallerAndHeadParallel(
+        installerSecret: CharArray,
+        headSecret: CharArray,
+    ): Pair<AndroidLocalFoundingVerifier, AndroidLocalFoundingVerifier> {
+        requireHeadIssuance(null)
+        if (!selfOwnedPasswordInput(installerSecret) || !selfOwnedPasswordInput(headSecret)) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
+        }
+        environment.requireCurrent()
+        val original = registry.companyBootstrapRecord() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
+        if (!original.complete() || original.original.enrollmentStarted || registry.readState(keys) != null) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.ALREADY_ENROLLED)
+        }
+        val installerSalt = AndroidP256Primitives.randomBytes(32)
+        val headSalt = AndroidP256Primitives.randomBytes(32)
+        var headDerived: ByteArray? = null
+        var headError: Throwable? = null
+        val headWorker = Thread({
+            try {
+                headDerived = derivePbkdf2Only(headSecret, headSalt)
+            } catch (t: Throwable) {
+                headError = t
+            }
+        }, "ukkera-android-pbkdf2-founding-head").apply { isDaemon = true }
+        var installerDerived: ByteArray? = null
+        var installerVerifier: ByteArray? = null
+        var headVerifier: ByteArray? = null
+        try {
+            headWorker.start()
+            installerDerived = derivePbkdf2Only(installerSecret, installerSalt)
+            headWorker.join()
+            headError?.let { throw it }
+            val instRaw = checkNotNull(installerDerived)
+            val headRaw = checkNotNull(headDerived)
+            val instMsg = selfOwnedEncode("separate-local-installer-verifier/v1") {
+                id(original.original.rootId); id(original.original.organizationId); id(original.original.companyId)
+                id(original.original.installerId)
+                id(original.original.key(SelfOwnedNativeKeyRoleV1.INSTALLER_PEPPER).keyId); long(0L)
+                int(SelfOwnedInstallationProfileV1.PASSWORD_ITERATIONS); string("PBKDF2-HMAC-SHA256/256")
+                field(installerSalt); field(instRaw)
+            }
+            installerVerifier = try { keys.installerTag(instMsg) } finally { instMsg.fill(0) }
+            val headMsg = selfOwnedEncode("separate-local-company-head-verifier/v1") {
+                string("EXPLICIT_FRESH_COMPANY_AND_HEAD_V1")
+                id(original.original.rootId); id(original.original.organizationId); id(original.original.companyId)
+                id(original.headAuthorityId); id(original.headEnrollmentId)
+                id(original.key(LocalCompanyHeadKeyRoleV1.PEPPER).keyId); long(0L)
+                int(SelfOwnedInstallationProfileV1.PASSWORD_ITERATIONS); string("PBKDF2-HMAC-SHA256/256")
+                field(headSalt); field(headRaw)
+            }
+            headVerifier = try { keys.headTag(headMsg) } finally { headMsg.fill(0) }
+            environment.requireCurrent(); work.requireActive(); requireHeadIssuance(null)
+            val now = work.clock()
+            val instObj = AndroidLocalFoundingVerifier(installerSalt, checkNotNull(installerVerifier), environment.bootCount, now)
+            val headObj = try {
+                AndroidLocalFoundingVerifier(headSalt, checkNotNull(headVerifier), environment.bootCount, now)
+            } catch (failure: Throwable) {
+                instObj.clear()
+                throw failure
+            }
+            return instObj to headObj
+        } finally {
+            if (headWorker.isAlive) {
+                headWorker.interrupt()
+                runCatching { headWorker.join(500L) }
+            }
+            installerSalt.fill(0)
+            headSalt.fill(0)
+            installerDerived?.fill(0)
+            headDerived?.fill(0)
+            installerVerifier?.fill(0)
+            headVerifier?.fill(0)
+        }
+    }
+
+    private fun derivePbkdf2Only(secret: CharArray, salt: ByteArray): ByteArray {
+        val specification = PBEKeySpec(secret, salt, SelfOwnedInstallationProfileV1.PASSWORD_ITERATIONS, 256)
+        var material: SecretKey? = null
+        try {
+            val factory = work.platform.passwordKeyFactory()
+            val created = factory.generateSecret(specification)
+            material = created
+            val bytes = requireNotNull(created.encoded)
+            if (bytes.size != 32) {
+                bytes.fill(0)
+                selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE)
+            }
+            return bytes
+        } finally {
+            specification.clearPassword()
+            try { (material as? Destroyable)?.destroy() } catch (_: Exception) { }
+        }
+    }
+
     /** The company-policy surface can still complete within one native invocation. */
     fun authenticateHeadAction(purpose: LocalCompanyHeadPurposeV1, originalActionId: DomainId,
         actionDigest: PayloadDigest, login: String, secret: CharArray, actionDeadline: Long): HeadApproval {

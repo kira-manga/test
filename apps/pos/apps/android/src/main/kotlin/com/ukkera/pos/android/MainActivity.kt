@@ -65,6 +65,20 @@ open class PosApplication : Application() {
         super.onCreate()
         PosDiagAndroidBootstrap.initialize(this)
         PosDiag.configure(role = "android-app")
+        com.ukkera.pos.app.gateway.setup.LocalLanDiscoveryPlatformHooks.registerMulticastLockAcquirer {
+            runCatching {
+                val wifi = applicationContext.getSystemService(android.content.Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
+                val lock = wifi?.createMulticastLock("ukkera-pos-lan-discovery")?.apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+                AutoCloseable {
+                    runCatching {
+                        if (lock != null && lock.isHeld) lock.release()
+                    }
+                }
+            }.getOrNull()
+        }
         PosDiag.info(
             component = "android.app",
             event = "application_create",
@@ -187,10 +201,6 @@ class MainActivity : ComponentActivity() {
     private val bluetoothConnectPermissionRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         // Observe actual OS permission state on the next hardware action; callback never grants POS authority.
     }
-    private lateinit var qrScanner: AndroidPairingQrScannerController
-    private val cameraPermissionRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (visible) qrScanner.onPermissionResult(granted)
-    }
     private var peripheralPermissionHost: AutoCloseable? = null
     private fun requestLanPermission() {
         if (!visible) return
@@ -213,9 +223,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AndroidColdStartPrewarmer.scheduleOnce()
         setup = AndroidSetupConnection(this)
-        qrScanner = AndroidPairingQrScannerController(this) {
-            if (visible) cameraPermissionRequest.launch(Manifest.permission.CAMERA)
-        }
         lanPermissionGranted = AndroidLocalNetworkPermission.isGranted(this)
         // Only non-sensitive route/language are restored. No controller, native action,
         // credential, readiness flag or private review enters Android saved state.
@@ -286,10 +293,7 @@ class MainActivity : ComponentActivity() {
                             },
                             employeePolicyTarget = trainingEmployeePolicyTarget,
                             onEmployeePolicyTargetCleared = { trainingEmployeePolicyTarget = null },
-                            lanPermissionGranted = lanPermissionGranted, onRequestLanPermission = ::requestLanPermission,
-                            onScanPairingQr = { onScanned ->
-                                if (visible) qrScanner.startScan(language, onScanned)
-                            })
+                            lanPermissionGranted = lanPermissionGranted, onRequestLanPermission = ::requestLanPermission)
                         BackHandler { owner.lockPresentation(); choose(EntryRoute.CHOICE) }
                     }
                 }
@@ -311,10 +315,7 @@ class MainActivity : ComponentActivity() {
                         },
                         employeePolicyTarget = liveEmployeePolicyTarget,
                         onEmployeePolicyTargetCleared = { liveEmployeePolicyTarget = null },
-                        lanPermissionGranted = lanPermissionGranted, onRequestLanPermission = ::requestLanPermission,
-                        onScanPairingQr = { onScanned ->
-                            if (visible) qrScanner.startScan(language, onScanned)
-                        })
+                        lanPermissionGranted = lanPermissionGranted, onRequestLanPermission = ::requestLanPermission)
                     BackHandler { choose(EntryRoute.CHOICE) }
                 }
                 EntryRoute.EMPLOYEE -> {
@@ -439,7 +440,6 @@ class MainActivity : ComponentActivity() {
             preferredTrainingArea = null
         }
         visible = false
-        qrScanner.dismiss()
         if (!changingConfigurations) {
             setup.disconnect() // presentation/client attachment only, not the native setup lifetime
         }
@@ -528,7 +528,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun choose(next: EntryRoute) {
-        qrScanner.dismiss()
         liveEmployeePolicyTarget = null
         trainingEmployeePolicyTarget = null
         if (next != EntryRoute.EMPLOYEE) preferredLiveArea = null
@@ -562,7 +561,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        qrScanner.dismiss()
         reportFileHost?.close()
         reportFileHost = null
         trainingReportFileHost?.close()

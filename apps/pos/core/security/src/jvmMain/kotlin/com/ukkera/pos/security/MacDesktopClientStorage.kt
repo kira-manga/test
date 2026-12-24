@@ -454,7 +454,7 @@ internal class MacClientTargetPlatform private constructor(
         desktopSdkOwner(installed) { MacLoginKeychainSecureIdentityStore.open() }
 
     private fun requireIdentity() {
-        val result = MacInstalledApplicationIdentity.captureUi(installed)
+        val result = MacInstalledApplicationIdentity.verifyUiContinuity(installed)
         check(result is SelfOwnedInstalledIdentityResultV2.Data) { "Signed macOS app identity is unavailable" }
     }
 
