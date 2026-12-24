@@ -300,7 +300,7 @@ public class AndroidDevicePairingTarget private constructor(
                     }
                     val lockFile = File(targetDir, DevicePairingTargetFiles.LOCK)
                     val lockFd = try {
-                        Os.open(
+                        AndroidNativeFiles.open(
                             lockFile.path,
                             OsConstants.O_RDWR or OsConstants.O_CREAT or OsConstants.O_NOFOLLOW,
                             384,
@@ -364,9 +364,7 @@ public class AndroidDevicePairingTarget private constructor(
                     } finally {
                         runCatching { lock?.release() }
                         runCatching { lockStream?.close() }
-                        if (lockFd.valid()) {
-                            runCatching { Os.close(lockFd) }
-                        }
+                        runCatching { AndroidNativeFiles.close(lockFd) }
                     }
                     if (!deletedContent) return@withContext false
                     Os.remove(lockFile.path)

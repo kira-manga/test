@@ -1390,6 +1390,13 @@ public class LocalSetupCoordinator(
                 }
             }
             if (headSecret == null || recordAndPassword == null) {
+                if (headSecret == null) {
+                    withSetupLock(gate) {
+                        readQuickProfileCachedLocked()
+                        cachedHasCustody = false
+                        publishLocked()
+                    }
+                }
                 headSecret?.fill('\u0000')
                 recordAndPassword?.second?.fill('\u0000')
                 throw OriginalRequired()
