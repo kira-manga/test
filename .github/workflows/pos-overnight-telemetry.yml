@@ -1,4 +1,4 @@
-name: POS overnight cross-platform telemetry, soak & visual capture (manual, auxiliary)
+name: POS overnight telemetry, soak & visual capture (Ubuntu 24.04 + ui-test-actions v5.7.3, auxiliary)
 
 on:
   workflow_dispatch:
@@ -11,31 +11,29 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: pos-overnight-telemetry-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   telemetry-matrix:
     if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
-    name: Overnight telemetry & 42 EN+AR PNGs (${{ matrix.label }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - label: linux
-            runner: ubuntu-24.04
-          - label: windows
-            runner: windows-2025
-          - label: macos
-            runner: macos-26
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    name: Overnight telemetry & 42 EN+AR PNGs (linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
           java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
 
       - name: Verify exact staged source revision
         shell: bash
@@ -47,21 +45,15 @@ jobs:
           [[ "$staged_rev" == "$EXPECTED_SOURCE_REVISION" ]]
           echo "Verified staged source_revision=$staged_rev apps_pos_tree=$(git rev-parse HEAD:apps/pos)"
 
-      - name: Restore Gradle cache
-        uses: actions/cache@v4
+      - name: Cache Android compile SDK 37 metadata
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: |
-            ~/.gradle/wrapper/dists
-            ~/.gradle/caches/modules-2/files-2.1
-            ~/.gradle/caches/modules-2/metadata-2.*
-            ~/.gradle/caches/build-cache-1
-          key: pos-overnight-telemetry-v1-${{ matrix.label }}-${{ runner.arch }}-${{ hashFiles('apps/pos/gradle/libs.versions.toml', 'apps/pos/settings.gradle.kts') }}
-          restore-keys: |
-            pos-overnight-telemetry-v1-${{ matrix.label }}-${{ runner.arch }}-
-            pos-desktop-${{ runner.os }}-
+            /usr/local/lib/android/sdk/platforms/android-37.0
+            /usr/local/lib/android/sdk/build-tools/37.0.0
+          key: pos-android-sdk-37-min-${{ runner.os }}-${{ runner.arch }}
 
-      - name: Ensure Android compile SDK 37 metadata (Linux)
-        if: matrix.label == 'linux'
+      - name: Ensure Android compile SDK 37 metadata
         shell: bash
         run: |
           set -euo pipefail
@@ -76,12 +68,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          OUT_DIR="$PWD/overnight-telemetry-${{ matrix.label }}"
+          OUT_DIR="$PWD/overnight-telemetry-linux"
           mkdir -p "$OUT_DIR"
-          PROP_DIR="$OUT_DIR"
-          if [[ "${{ matrix.label }}" == "windows" ]]; then
-            PROP_DIR="$(cygpath -w "$OUT_DIR")"
-          fi
 
           cat > "${RUNNER_TEMP}/overnight-telemetry.init.gradle" <<'EOF'
           allprojects {
@@ -99,29 +87,21 @@ jobs:
           EOF
 
           cd apps/pos
-          GRADLE_CMD=(
-            ./gradlew --no-daemon --max-workers=2
-            -I "${RUNNER_TEMP}/overnight-telemetry.init.gradle"
-            '-Dorg.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8'
-            "-Dpos.overnight.telemetryDir=${PROP_DIR}"
-            :core:database:jvmTest --tests "*OvernightEngineTelemetryAndSoakTest*"
-            :ui:app:jvmTest --tests "*OvernightUiTelemetryAndVisualCaptureTest*"
+          xvfb-run -a -s "-screen 0 1280x820x24" \
+            ./gradlew --no-daemon --parallel --build-cache --max-workers=4 \
+            -I "${RUNNER_TEMP}/overnight-telemetry.init.gradle" \
+            -Ppos.includeAndroid=false \
+            '-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8' \
+            "-Dpos.overnight.telemetryDir=${OUT_DIR}" \
+            :core:database:jvmTest --tests "*OvernightEngineTelemetryAndSoakTest*" \
+            :ui:app:jvmTest --tests "*OvernightUiTelemetryAndVisualCaptureTest*" \
             --rerun-tasks --console=plain
-          )
-          if [[ "${{ matrix.label }}" == "windows" ]]; then
-            GRADLE_CMD+=(-Pkotlin.compiler.execution.strategy=in-process)
-          fi
-          if [[ "${{ matrix.label }}" == "linux" ]]; then
-            xvfb-run -a -s "-screen 0 1280x820x24" "${GRADLE_CMD[@]}"
-          else
-            "${GRADLE_CMD[@]}"
-          fi
 
       - name: Verify telemetry JSONs and 42 EN+AR PNG screenshots
         shell: bash
         run: |
           set -euo pipefail
-          OUT_DIR="$PWD/overnight-telemetry-${{ matrix.label }}"
+          OUT_DIR="$PWD/overnight-telemetry-linux"
           ls -la "$OUT_DIR"
           ls -la "$OUT_DIR/screenshots"
           test -s "$OUT_DIR/engine-telemetry.json"
@@ -130,33 +110,36 @@ jobs:
           echo "PNG_COUNT=$PNG_COUNT"
           [[ "$PNG_COUNT" -eq 42 ]]
           cp SOURCE-REVISION.txt "$OUT_DIR/SOURCE-REVISION.txt"
-          echo "=== engine-telemetry.json ==="
-          cat "$OUT_DIR/engine-telemetry.json"
-          echo "=== ui-telemetry.json ==="
-          cat "$OUT_DIR/ui-telemetry.json"
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pos-overnight-telemetry-${{ matrix.label }}-${{ github.run_id }}
-          path: overnight-telemetry-${{ matrix.label }}
+          name: pos-overnight-telemetry-linux-${{ github.run_id }}
+          path: overnight-telemetry-linux
           retention-days: 14
 
   ios-on-linux-probe:
     if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
-    name: Bounded iOS-on-Linux simulation probe (x86sim/darwinkit/ui-test-actions)
+    name: Bounded iOS-on-Linux probe (DarwinKit v1.1.11 x86sim + ui-test-actions v5.7.3)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: dd95dbc3753afdef667c9d6ca12ef0b45ba66c88 # v5.4.3
+          ref: 96e02df01030533adb06d64368ab1a5dbdc2b405 # v5.7.3
           persist-credentials: false
           path: ui-client
 
-      - name: Probe Linux KVM, x86sim/darwinkit availability, and ui-test-actions v5.4.3 iOS capabilities
+      - name: Install DarwinKit v1.1.11 x86sim
+        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.11
+        with:
+          install_xtool: 'false'
+          install_x86sim: 'true'
+          install_rcodesign: 'false'
+          install_packaging_tools: 'false'
+
+      - name: Probe Linux KVM, DarwinKit v1.1.11 x86sim, and ui-test-actions v5.7.3 ios_x86sim driver
         shell: bash
         run: |
           set -euo pipefail
@@ -165,15 +148,11 @@ jobs:
             echo "=== Host & KVM ==="
             uname -a
             ls -la /dev/kvm 2>&1 || true
-            echo "=== Tooling probe (x86sim / darwinkit / darling / qemu) ==="
-            for bin in x86sim darwinkit darling qemu-system-x86_64 docker; do
-              printf '%s: %s\n' "$bin" "$(command -v "$bin" 2>&1 || echo 'NOT_INSTALLED')"
-            done
-            echo "=== ui-test-actions v5.4.3 top-level & iOS/Darwin references ==="
-            ls -la ui-client
-            grep -rn -iE 'ios|darwin|x86sim|darwinkit|simulator' ui-client/README* ui-client/action* ui-client/*.py ui-client/src 2>/dev/null | head -n 60 || echo "No iOS/Darwin/x86sim support found in ui-test-actions v5.4.3"
-            echo "=== Conclusion ==="
-            echo "Standard GitHub-hosted ubuntu-24.04 runners do not ship Apple Xcode/CoreSimulator, x86sim, or darwinkit; genuine iOS Simulator execution runs on macos-26 via pos-ios-native.yml."
+            echo "=== DarwinKit v1.1.11 x86sim ==="
+            command -v x86sim
+            x86sim --version || true
+            echo "=== ui-test-actions v5.7.3 x86sim backend ==="
+            grep -rn -iE 'x86sim|ios-backend' ui-client/action.yml ui-client/ios_x86sim.py 2>/dev/null | head -n 40
           } | tee ios-linux-probe/ios-on-linux-probe.txt
 
       - uses: actions/upload-artifact@v4

@@ -6,9 +6,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: pos-darwinkit-probe-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   probe:
-    if: github.repository == 'kira-manga/test'
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -65,23 +69,48 @@ jobs:
               print("USER_PACKAGES_RESP:", data.get("message", "non-list"))
           '
           fi
-          ORG_PKGS="$(curl -fsSL -H "Authorization: Bearer $GHCR_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/orgs/ios-linux/packages?package_type=container&per_page=50" 2>/dev/null || echo '[]')"
-          printf '%s' "$ORG_PKGS" | python3 -c '
+          for org in kira-bots ios-linux; do
+            ORG_PKGS="$(curl -fsSL -H "Authorization: Bearer $GHCR_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/orgs/$org/packages?package_type=container&per_page=50" 2>/dev/null || echo '[]')"
+            printf '%s' "$ORG_PKGS" | python3 -c '
           import json, sys
+          org = sys.argv[1]
           data = json.load(sys.stdin)
           if isinstance(data, list):
-              print(f"IOS_LINUX_ORG_PACKAGES_COUNT={len(data)}")
+              print(f"ORG_{org}_PACKAGES_COUNT={len(data)}")
               for p in data:
-                  print("  ORG_PKG:", p.get("name"), "visibility=", p.get("visibility"))
+                  print(f"  ORG_PKG({org}):", p.get("name"), "visibility=", p.get("visibility"))
           else:
-              print("IOS_LINUX_ORG_RESP:", data.get("message", "non-list"))
-          '
+              print(f"ORG_{org}_RESP:", data.get("message", "non-list"))
+          ' "$org"
+          done
 
           REG_CFG="$RUNNER_TEMP/oras-probe.json"
           trap 'rm -f "$REG_CFG"' EXIT
           printf '%s' "$GHCR_TOKEN" | oras login --registry-config "$REG_CFG" --username "${LOGIN:-oauth2}" --password-stdin ghcr.io >/dev/null
           OWNER_LOWER="$(printf '%s' "${LOGIN:-apdelrahman1911}" | tr '[:upper:]' '[:lower:]')"
+
+          echo "--- Inspecting primary ghcr.io/kira-bots/darwinkit-apple-sdk:xcode-26 ---"
+          PRIMARY_MANIFEST="$(oras manifest fetch --registry-config "$REG_CFG" "ghcr.io/kira-bots/darwinkit-apple-sdk:xcode-26" 2>/dev/null || true)"
+          if [[ -n "$PRIMARY_MANIFEST" ]]; then
+            printf '%s' "$PRIMARY_MANIFEST" | python3 -c '
+          import json, sys
+          m = json.load(sys.stdin)
+          print("  PRIMARY_STATUS=accessible mediaType:", m.get("mediaType"), "artifactType:", m.get("artifactType"))
+          layers = m.get("layers", [])
+          titles = []
+          for l in layers:
+              title = (l.get("annotations") or {}).get("org.opencontainers.image.title", "")
+              titles.append(title)
+              print(f"  LAYER: mediaType={l.get(\"mediaType\")} size={l.get(\"size\")} title={title}")
+          has_sys = any("XcodeSystemResources" in t for t in titles)
+          print(f"  HAS_SYSTEM_RESOURCES={has_sys} layers={len(layers)}")
+          '
+          else
+            echo "  PRIMARY_STATUS=unavailable"
+          fi
+
           for repo in \
+            "ghcr.io/kira-bots/darwinkit-apple-sdk" \
             "ghcr.io/${OWNER_LOWER}/apple-sdk-staging-private/xcode-sdk-slim" \
             "ghcr.io/${OWNER_LOWER}/passvault-xcode-inputs" \
             "ghcr.io/${OWNER_LOWER}/passvault-apple-inputs-private" \
@@ -93,7 +122,7 @@ jobs:
               continue
             fi
             echo "$TAGS" | head -n 10 | sed 's/^/  TAG: /'
-            FIRST_TAG="$(printf '%s\n' "$TAGS" | grep -x 'latest' || printf '%s\n' "$TAGS" | tail -n 1)"
+            FIRST_TAG="$(printf '%s\n' "$TAGS" | grep -x 'xcode-26' || printf '%s\n' "$TAGS" | grep -x 'latest' || printf '%s\n' "$TAGS" | tail -n 1)"
             echo "  INSPECTING_TAG=${FIRST_TAG}"
             MANIFEST="$(oras manifest fetch --registry-config "$REG_CFG" "${repo}:${FIRST_TAG}" 2>/dev/null || true)"
             if [[ -n "$MANIFEST" ]]; then

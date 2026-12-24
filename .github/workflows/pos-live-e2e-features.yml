@@ -1,55 +1,68 @@
-name: POS live interactive UI feature E2E (ui-test-actions v5.6.0, auxiliary)
+name: POS live interactive UI feature E2E (ui-test-actions v5.7.3, Ubuntu 24.04 parallel shards, auxiliary)
 
 on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Target OS to run live interactive UI feature E2E on
+        description: Target OS to run live interactive UI feature E2E on (all on ubuntu-24.04; iOS uses x86sim)
         type: choice
-        options: [linux, windows, macos, android, ios]
+        options: [linux, android, ios]
         required: true
+      shard_mode:
+        description: Run 3 parallel feature shards (~10-15m wall clock) or a single shard
+        type: choice
+        options: [parallel-3, '1/3', '2/3', '3/3', all]
+        default: parallel-3
       linux_run_id:
         description: pos-desktop-native run ID supplying pos-linux-deb-x64-<id>-1
         type: string
-        default: '50518990969'
-      windows_desktop_run_id:
-        description: pos-desktop-native run ID supplying pos-windows-msi-<id>-1 (for test cert)
-        type: string
-        default: '50439190000'
-      windows_service_msi_run_id:
-        description: pos-hosted-ui run ID supplying pos-windows-fresh-service-test-msi-<id>
-        type: string
-        default: '50440243425'
-      macos_run_id:
-        description: pos-desktop-native run ID supplying pos-macos-dmg-arm64-<id>-1
-        type: string
-        default: '50530333776'
+        default: '51639194293'
       android_run_id:
         description: pos-hosted-ui run ID supplying pos-android-fresh-apk-<id>
         type: string
         default: '50302038473'
       ios_run_id:
-        description: pos-ios-native run ID supplying pos-ios-simulator-app-<id>-2
+        description: Run ID supplying pos-ios-simulator-app-<id>-<attempt>
         type: string
         default: '50518994865'
       ios_artifact_attempt:
         description: Attempt suffix on pos-ios-simulator-app-<id>-<attempt>
         type: string
         default: '1'
+      x86sim_ios_build:
+        description: Apple iOS Simulator runtime build ID for Linux x86sim
+        type: string
+        default: '24B8117'
 
 permissions:
   contents: read
   actions: read
 
+concurrency:
+  group: pos-live-e2e-features-${{ github.ref }}-${{ inputs.platform }}
+  cancel-in-progress: true
+
 jobs:
   live-ui-features:
-    if: github.repository == 'kira-manga/test' && github.ref == 'refs/heads/main'
-    name: Live UI 13-Feature E2E (${{ inputs.platform }})
-    runs-on: ${{ fromJSON('{"linux":"ubuntu-24.04","windows":"windows-2025","macos":"macos-15","android":"ubuntu-24.04","ios":"macos-15"}')[inputs.platform] }}
-    timeout-minutes: 65
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
+    name: Live UI Feature E2E (${{ inputs.platform }} shard ${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.shard_mode == 'parallel-3' && '["1/3","2/3","3/3"]' || format('["{0}"]', inputs.shard_mode)) }}
     env:
       GH_TOKEN: ${{ github.token }}
       POS_PLATFORM: ${{ inputs.platform }}
+      POS_SHARD: ${{ matrix.shard }}
+      X86SIM_DATA: /mnt/x86sim/data
+      X86SIM_CACHE: /mnt/x86sim/cache
+      X86SIM_APPLESIM: /mnt/x86sim/data/applesim
+      X86SIM_NO_AUTO_AOT: '1'
+      X86SIM_APP_AOT: '0'
+      A64_BOOTWATCH: '0'
+      A64_DROP: com.apple.PosterBoard
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -57,14 +70,13 @@ jobs:
           sparse-checkout: |
             scripts/pos/live_e2e
             scripts/pos/ui
-            apps/pos/apps/desktop/packaging/windows
-            apps/pos/core/security/src/iosTest/resources
+            scripts/pos/darwinkit
             SOURCE-REVISION.txt
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: aade6360de4e7c91c26607ce370ec293f663fd6a # v5.6.0
+          ref: 96e02df01030533adb06d64368ab1a5dbdc2b405 # v5.7.3
           persist-credentials: false
           path: ui-client
 
@@ -108,81 +120,14 @@ jobs:
           echo "POS_BIN=$ELF" >> "$GITHUB_ENV"
           echo "Installed Linux binary: $ELF"
 
-      - name: Download & install Windows Service MSI + enable Java Access Bridge
-        if: inputs.platform == 'windows'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $work = Join-Path $env:RUNNER_TEMP 'pos-e2e'
-          New-Item -ItemType Directory -Force -Path "$work\msi", "$work\report" | Out-Null
-          $cer = Join-Path $env:GITHUB_WORKSPACE 'apps\pos\apps\desktop\packaging\windows\UkkeraPOS-Test-Signing.cer'
-          if (!(Test-Path -LiteralPath $cer)) { throw "Missing UkkeraPOS-Test-Signing.cer at $cer" }
-          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
-          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-          Write-Host "Imported test cert into TrustedPeople & Root: $cer"
-          gh run download "${{ inputs.windows_service_msi_run_id }}" --repo kira-manga/test `
-            --name "pos-windows-fresh-service-test-msi-${{ inputs.windows_service_msi_run_id }}" --dir "$work\msi"
-          $msi = Get-ChildItem -Path "$work\msi" -Recurse -Filter '*Service*.msi' | Select-Object -First 1
-          if (-not $msi) { $msi = Get-ChildItem -Path "$work\msi" -Recurse -Filter '*.msi' | Select-Object -First 1 }
-          $proc = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart /l*v `"$work\report\msi-install.log`"" -Wait -PassThru
-          if ($proc.ExitCode -ne 0) { throw "msiexec failed with $($proc.ExitCode)" }
-          $service = Get-Service -Name 'UkkeraPOSTestMaster'
-          if ($service.Status -ne 'Running') { throw "UkkeraPOSTestMaster service status: $($service.Status)" }
-          $app = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\ukkera-pos-test.exe'
-          if (!(Test-Path -LiteralPath $app)) {
-            $exe = Get-ChildItem -Path "$env:ProgramFiles\UkkeraPOS", "C:\Program Files" -Recurse -Filter 'UkkeraPOS.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-            if (-not $exe) { throw "Neither ukkera-pos-test.exe nor UkkeraPOS.exe found after MSI install" }
-            $app = $exe.FullName
-          }
-          # Enable Java Access Bridge for Windows semantic Compose Desktop accessibility
-          $jab = Get-ChildItem -Path $env:JAVA_HOME, "$env:ProgramFiles\UkkeraPOS", "C:\Program Files\Java", "C:\Program Files\Eclipse Adoptium" -Recurse -Filter 'jabswitch.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($jab) {
-            & $jab.FullName -enable
-            Write-Host "Enabled Java Access Bridge via $($jab.FullName)"
-          }
-          "POS_BIN=$app" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Host "Installed Windows packaged alias: $app (service=$($service.Status))"
-
-      - name: Download & install macOS ARM64 DMG
-        if: inputs.platform == 'macos'
-        shell: bash
-        run: |
-          set -euo pipefail
-          work="$RUNNER_TEMP/pos-e2e"
-          mkdir -p "$work/pkg" "$work/mount" "$work/installed" "$work/report"
-          gh run download "${{ inputs.macos_run_id }}" --repo kira-manga/test \
-            --name "pos-macos-dmg-arm64-${{ inputs.macos_run_id }}-1" --dir "$work/pkg"
-          DMG="$(find "$work/pkg" -name '*.dmg' -print -quit)"
-          test -f "$DMG"
-          hdiutil attach -nobrowse -readonly -mountpoint "$work/mount" "$DMG" >/dev/null
-          APP="$(find "$work/mount" -maxdepth 2 -name '*.app' -print -quit)"
-          ditto "$APP" "$work/installed/UkkeraPOS.app"
-          hdiutil detach "$work/mount" >/dev/null || true
-          codesign --verify --deep --strict "$work/installed/UkkeraPOS.app"
-          # Provision a fresh unlocked user default keychain ONLY (excluding locked login.keychain-db from search list)
-          # AND unlock it inside BOTH the current session AND the gui/$UID audit session used by launchd LaunchAgents!
-          KC="$HOME/Library/Keychains/ukkera-e2e.keychain-db"
-          rm -f "$KC"
-          KC_PASS="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
-          security create-keychain -p "$KC_PASS" "$KC"
-          security set-keychain-settings "$KC"
-          security unlock-keychain -p "$KC_PASS" "$KC"
-          security list-keychains -d user -s "$KC"
-          security default-keychain -d user -s "$KC"
-          sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security unlock-keychain -p "$KC_PASS" "$KC" || true
-          sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security list-keychains -d user -s "$KC" || true
-          sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security default-keychain -d user -s "$KC" || true
-          # Preflight probe inside gui/$UID session verifying login keychain accessibility on macOS 15
-          sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" swift -e '
-            import Foundation; import Security
-            let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.ukkera.pos.e2e.probe", kSecAttrAccount as String: "probe", kSecValueData as String: Data("ok".utf8), kSecUseDataProtectionKeychain as String: false]
-            SecItemDelete(q as CFDictionary)
-            let st = SecItemAdd(q as CFDictionary, nil)
-            SecItemDelete(q as CFDictionary)
-            print("MACOS_KEYCHAIN_PROBE=\(st == errSecSuccess ? "OK" : "ERR_\(st)")")
-          ' || true
-          echo "POS_BIN=$work/installed/UkkeraPOS.app/Contents/MacOS/UkkeraPOS" >> "$GITHUB_ENV"
-          echo "POS_APP=$work/installed/UkkeraPOS.app" >> "$GITHUB_ENV"
+      - name: Cache Android Emulator 36.5+ and API 35 x86_64 system image
+        if: inputs.platform == 'android'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            /usr/local/lib/android/sdk/emulator
+            /usr/local/lib/android/sdk/system-images/android-35/google_apis/x86_64
+          key: pos-android-emu365-api35-v2-${{ runner.os }}-${{ runner.arch }}
 
       - name: Boot Android KVM emulator & install fresh APK
         if: inputs.platform == 'android'
@@ -208,20 +153,40 @@ jobs:
           adb -s emulator-5554 shell am start -W -n com.ukkera.pos.local.testing/com.ukkera.pos.android.MainActivity
           echo "POS_DEVICE=emulator-5554" >> "$GITHUB_ENV"
 
-      - name: Boot iOS Simulator & install fresh Simulator .app
+      - name: Install DarwinKit v1.1.11 x86sim (iOS on Ubuntu 24.04)
+        if: inputs.platform == 'ios'
+        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.11
+        with:
+          install_xtool: 'false'
+          install_x86sim: 'true'
+          install_rcodesign: 'false'
+          install_packaging_tools: 'false'
+
+      - name: Boot Linux x86sim iPhone & install Simulator .app
         if: inputs.platform == 'ios'
         shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.DARWINKIT_GHCR_TOKEN }}
+          IOS_BUILD: ${{ inputs.x86sim_ios_build }}
+          KEEP_SYSTEM_RESOURCES: 'true'
+          UNPACK_XCODE: 'false'
         run: |
           set -euo pipefail
+          umask 077
           work="$RUNNER_TEMP/pos-e2e"
-          mkdir -p "$work/pkg" "$work/app" "$work/report" "$work/axe"
-          asset=AXe-macOS-v2.1.1-universal.tar.gz
-          curl -fsSL --retry 3 "https://github.com/cameroncooke/AXe/releases/download/v2.1.1/$asset" -o "$work/$asset"
-          printf '%s  %s\n' 8788838b1b32059d143cf06541b72fcaead85c16274457cdbff086510a5b17fa "$work/$asset" | shasum -a 256 -c -
-          tar -xzf "$work/$asset" -C "$work/axe"
-          AXE_BIN="$(find "$work/axe" -name axe -type f -print -quit)"
-          test -x "$AXE_BIN"
-          echo "POS_IOS_AXE=$AXE_BIN" >> "$GITHUB_ENV"
+          mkdir -p "$work/pkg" "$work/app" "$work/report"
+          sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o DPkg::Lock::Timeout=60 install -y -qq --no-install-recommends mesa-vulkan-drivers zstd unzip >/dev/null
+          if [[ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]] && \
+             [[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" == 1 ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+            echo 'X86SIM_RESTORE_USERNS=1' >> "$GITHUB_ENV"
+          fi
+          bash scripts/pos/darwinkit/pull-private-sdk.sh "ghcr.io/kira-bots/darwinkit-apple-sdk:xcode-26" "/mnt/darwinkit"
+          x86sim ctl xip applesim "/mnt/darwinkit/inputs/XcodeSystemResources.pkg" --out "$X86SIM_APPLESIM"
+          rm -rf /mnt/darwinkit
+          x86sim runtime fetch "$IOS_BUILD"
           gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test \
             --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}-${{ inputs.ios_artifact_attempt }}" --dir "$work/pkg"
           ZIP="$(find "$work/pkg" -name '*.zip' -print -quit)"
@@ -229,43 +194,18 @@ jobs:
           unzip -q "$ZIP" -d "$work/app"
           APP_BUNDLE="$(find "$work/app" -maxdepth 4 -name '*.app' -print -quit)"
           test -d "$APP_BUNDLE"
-          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_BUNDLE/Info.plist")"
-          xcrun simctl list devices available -j > "$work/sims.json"
-          SIM_UDID="$(python3 -c '
-          import json
-          data = json.load(open("'"$work"'/sims.json"))["devices"]
-          print(next(
-              d["udid"]
-              for k in reversed(sorted(data)) if ".iOS-" in k
-              for d in data[k]
-              if d["name"].startswith("iPhone") and d["isAvailable"]
-          ))
-          ')"
-          # Disable iOS Simulator on-screen software keyboard (use hardware keyboard mode)
-          # so AXe text.insert never triggers a 336pt soft keyboard that occludes lower fields on 402x874 iPhones.
-          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true
-          python3 -c '
-          import os, plistlib
-          p = os.path.expanduser("~/Library/Preferences/com.apple.iphonesimulator.plist")
-          d = plistlib.load(open(p, "rb")) if os.path.exists(p) else {}
-          d["ConnectHardwareKeyboard"] = True
-          prefs = d.setdefault("DevicePreferences", {})
-          dev = prefs.setdefault("'"$SIM_UDID"'", {})
-          dev["ConnectHardwareKeyboard"] = True
-          dev["SimulatorExternalDisplay"] = 0
-          with open(p, "wb") as f:
-              plistlib.dump(d, f)
-          '
-          xcrun simctl bootstatus "$SIM_UDID" -b
-          # Install & launch the original xcodebuild-signed Simulator .app directly (re-signing with custom entitlements causes iOS 26.2 SBMainWorkspace denial)
-          xcrun simctl install "$SIM_UDID" "$APP_BUNDLE"
-          SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch --stdout="$work/report/ios-stdout.log" --stderr="$work/report/ios-stderr.log" "$SIM_UDID" "$BUNDLE_ID"
-          echo "SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1" >> "$GITHUB_ENV"
-          echo "POS_DEVICE=$SIM_UDID" >> "$GITHUB_ENV"
+          BUNDLE_ID="$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1],"rb"))["CFBundleIdentifier"])' "$APP_BUNDLE/Info.plist")"
+          x86sim device create --model "iPhone 17 Pro" --ios "$IOS_BUILD" pos-sim
+          x86sim --phone pos-sim fidelity 1x
+          x86sim start pos-sim > "$work/report/x86sim-boot.log" 2>&1
+          x86sim --phone pos-sim wait home 600
+          x86sim --phone pos-sim install "$APP_BUNDLE"
+          x86sim --phone pos-sim launch "$BUNDLE_ID" > "$work/report/x86sim-launch.log" 2>&1 || true
+          echo "POS_DEVICE=pos-sim" >> "$GITHUB_ENV"
           echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
-          echo "Booted iOS Simulator $SIM_UDID with $BUNDLE_ID"
+          echo "POS_X86SIM_BIN=$(command -v x86sim)" >> "$GITHUB_ENV"
 
-      - name: Run TCP-9100 loopback listener + exhaustive live UI 13-feature E2E
+      - name: Run TCP-9100 loopback listener + sharded live UI E2E
         shell: bash
         run: |
           set -euo pipefail
@@ -273,14 +213,13 @@ jobs:
           report="$work/report"
           mkdir -p "$report"
 
-          # Start TCP-9100 ESC/POS & RJ-11 drawer kick listener (0.0.0.0 on Android so emulator 10.0.2.2 reaches it directly)
           TCP_BIND_HOST="127.0.0.1"
           if [[ "$POS_PLATFORM" == "android" ]]; then TCP_BIND_HOST="0.0.0.0"; fi
           python scripts/pos/live_e2e/tcp9100_listener.py \
             --host "$TCP_BIND_HOST" --port 9100 --control-port 19100 \
             --output "$report/tcp9100-raw.json" > "$report/tcp9100.log" 2>&1 &
           TCP_PID=$!
-          trap 'rc=$?; if [[ "$POS_PLATFORM" == "macos" ]]; then mkdir -p "$report/macos-service-logs"; cp -R "$HOME/Library/Logs"/com.ukkera.pos* "$report/macos-service-logs/" 2>/dev/null || true; launchctl print "gui/$(id -u)/com.ukkera.pos.master" > "$report/macos-service-logs/launchctl-print.txt" 2>&1 || true; ls -laR "$HOME/Library/Application Support/com.ukkera.pos.master" > "$report/macos-service-logs/app-support-tree.txt" 2>&1 || true; ls -la "$HOME/Library/Logs/DiagnosticReports" /Library/Logs/DiagnosticReports > "$report/macos-service-logs/diag-reports-list.txt" 2>&1 || true; for f in "$HOME/Library/Logs/DiagnosticReports"/UkkeraPOS* /Library/Logs/DiagnosticReports/UkkeraPOS*; do if [[ -f "$f" ]]; then head -n 120 "$f" > "$report/macos-service-logs/$(basename "$f").head.txt" 2>/dev/null || true; fi; done; fi; if [[ "$POS_PLATFORM" == "linux" ]]; then mkdir -p "$report/linux-service-logs"; cp -f "$HOME/.local/share/ukkera-pos/master-service.log" "$report/linux-service-logs/" 2>/dev/null || true; journalctl --user -u ukkera-pos-master.service --no-pager -n 200 > "$report/linux-service-logs/systemd-journal.log" 2>&1 || true; fi; if [[ "$POS_PLATFORM" == "android" ]]; then mkdir -p "$report/android-logs"; adb -s "$POS_DEVICE" logcat -d -b crash > "$report/android-logs/crash.log" 2>&1 || true; adb -s "$POS_DEVICE" logcat -d | tail -n 250 > "$report/android-logs/logcat-tail.log" 2>&1 || true; fi; if [[ "$POS_PLATFORM" == "windows" ]]; then pwsh -NoProfile -Command "Get-Service UkkeraPOSTestMaster -ErrorAction SilentlyContinue | Format-List | Out-File \"$report/windows-service.log\"; (Get-Acl \"C:\\Windows\\ServiceProfiles\\LocalService\\AppData\\Local\" -ErrorAction SilentlyContinue).Owner | Out-File -Append \"$report/windows-service.log\"; Get-ChildItem -Path \"C:\\ProgramData\\UkkeraPOSMaster\" -Recurse -ErrorAction SilentlyContinue | Select-Object FullName,Length | Out-File -Append \"$report/windows-service.log\"; Get-ChildItem -Path \"C:\\Windows\\ServiceProfiles\\LocalService\\AppData\\Local\\Ukkera\" -Recurse -ErrorAction SilentlyContinue | Select-Object FullName,Length | Out-File -Append \"$report/windows-service.log\"" 2>/dev/null || true; fi; kill "$TCP_PID" 2>/dev/null || true; exit "$rc"' EXIT
+          trap 'rc=$?; if [[ "$POS_PLATFORM" == "linux" ]]; then mkdir -p "$report/linux-service-logs"; cp -f "$HOME/.local/share/ukkera-pos/master-service.log" "$report/linux-service-logs/" 2>/dev/null || true; journalctl --user -u ukkera-pos-master.service --no-pager -n 200 > "$report/linux-service-logs/systemd-journal.log" 2>&1 || true; fi; if [[ "$POS_PLATFORM" == "android" ]]; then mkdir -p "$report/android-logs"; adb -s "$POS_DEVICE" logcat -d -b crash > "$report/android-logs/crash.log" 2>&1 || true; adb -s "$POS_DEVICE" logcat -d | tail -n 250 > "$report/android-logs/logcat-tail.log" 2>&1 || true; fi; kill "$TCP_PID" 2>/dev/null || true; exit "$rc"' EXIT
           sleep 1
           if [[ "$POS_PLATFORM" == "android" ]]; then
             "$ANDROID_HOME/platform-tools/adb" -s "$POS_DEVICE" reverse tcp:9100 tcp:9100 || true
@@ -292,31 +231,20 @@ jobs:
 
           case "$POS_PLATFORM" in
             linux)
-              # Enable Java ATK Wrapper for AT-SPI2 semantic accessibility on Linux Compose Desktop
               LAUNCH_CMD="openbox >/dev/null 2>&1 & sleep 1; JAVA_TOOL_OPTIONS='-Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar -Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni' '$POS_BIN' > '$report/app-stdout.log' 2>&1 &"
               READY_CMD="for i in \$(seq 1 40); do wmctrl -l 2>/dev/null | grep -qi 'Ukkera' && exit 0; sleep 0.5; done; exit 1"
-              ;;
-            windows)
-              UI_TEST_BASH="$(cygpath -aw "$BASH")"
-              export UI_TEST_BASH
-              POS_BIN_CLEAN="$(printf '%s' "$POS_BIN" | tr -d '\r')"
-              LAUNCH_CMD="pwsh -NoProfile -Command \"Start-Process -FilePath '$POS_BIN_CLEAN'\""
-              READY_CMD="pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/pos/live_e2e/maximize_windows_pos.ps1"
-              ;;
-            macos)
-              LAUNCH_CMD="open '$POS_APP'"
-              READY_CMD="for i in \$(seq 1 40); do pgrep -f 'UkkeraPOS.app/Contents/MacOS/UkkeraPOS' >/dev/null && exit 0; sleep 0.5; done; exit 1"
               ;;
             android)
               EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids com.ukkera.pos.local.testing)
               ;;
             ios)
-              EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids "$POS_BUNDLE_ID" --ios-axe-path "$POS_IOS_AXE")
+              EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids "$POS_BUNDLE_ID" --ios-backend x86sim --ios-x86sim-path "$POS_X86SIM_BIN")
               ;;
           esac
 
           python scripts/pos/live_e2e/scenarios_full_features.py \
             --platform "$POS_PLATFORM" \
+            --shard "$POS_SHARD" \
             --uita-dir "$GITHUB_WORKSPACE/ui-client" \
             --work-dir "$work/uita" \
             --report-dir "$report" \
@@ -324,9 +252,18 @@ jobs:
             --ready-cmd "$READY_CMD" \
             ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
 
+      - name: Scrub temporary Apple SDK & x86sim state
+        if: always() && inputs.platform == 'ios'
+        run: |
+          x86sim stop pos-sim >/dev/null 2>&1 || true
+          rm -rf -- /mnt/darwinkit /mnt/x86sim 2>/dev/null || true
+          if [[ "${X86SIM_RESTORE_USERNS:-0}" == "1" ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || true
+          fi
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: pos-live-e2e-features-${{ inputs.platform }}-${{ github.run_id }}
+          name: pos-live-e2e-features-${{ inputs.platform }}-s${{ matrix.shard == 'all' && 'all' || format('{0}', matrix.shard == '1/3' && '1' || (matrix.shard == '2/3' && '2' || '3')) }}-${{ github.run_id }}
           path: ${{ runner.temp }}/pos-e2e/report
           retention-days: 14

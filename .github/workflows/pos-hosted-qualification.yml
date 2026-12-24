@@ -67,17 +67,21 @@ permissions:
   contents: read
   actions: read
 
+concurrency:
+  group: pos-hosted-qualification-${{ github.ref }}-${{ inputs.suite }}
+  cancel-in-progress: true
+
 jobs:
   native:
-    if: github.repository == 'kira-manga/test' && github.ref == 'refs/heads/main'
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
     environment: pos-qualification-originals
-    runs-on: ${{ matrix.suite == 'windows-physical-archive' && 'windows-2025' || 'ubuntu-24.04' }}
-    timeout-minutes: 350
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
     strategy:
       fail-fast: false
       matrix:
         suite: ${{ fromJSON(inputs.suite == 'both' && '["frozen","companion"]' || inputs.suite == 'candidate' && '["paid-prefix","payment-regression"]' || inputs.suite == 'paid-restart-candidate' && '["paid-profile"]' || inputs.suite == 'profile-reader-candidate' && '["paid-profile","retained-reader"]' || inputs.suite == 'profile-stock-candidate' && '["paid-profile","payment-regression"]' || inputs.suite == 'profile-history-source' && '["paid-profile","history-source-control"]' || format('["{0}"]', inputs.suite)) }}
-    name: ${{ matrix.suite == 'windows-physical-archive' && 'Windows x64' || 'Linux x64' }} / ${{ matrix.suite }}
+    name: Linux x64 / ${{ matrix.suite }}
     defaults:
       run:
         shell: bash
@@ -93,6 +97,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
       - name: Stage sealed input parts 1–17
         env:
           POS_INPUT_00: ${{ secrets.POS_INPUT_00 }}

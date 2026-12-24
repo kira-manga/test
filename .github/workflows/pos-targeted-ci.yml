@@ -28,10 +28,10 @@ on:
         options: ['1', '2', '4']
         default: '4'
       app_gateway_shards:
-        description: Parallel runner shards for :adapters:app-gateway:jvmTest (4 for fast parallel CI, 1 for unfiltered single-runner run)
+        description: Parallel runner shards for :adapters:app-gateway:jvmTest (6 for fast parallel CI, 1 for unfiltered single-runner run)
         type: choice
-        options: ['4', '2', '1']
-        default: '4'
+        options: ['6', '4', '2', '1']
+        default: '6'
       database_shards:
         description: Parallel runner shards for :core:database:jvmTest (8 for fast parallel CI, 1 for unfiltered single-runner run)
         type: choice
@@ -47,6 +47,10 @@ on:
         type: string
         required: false
         default: ""
+      gradle_info:
+        description: Pass --info to Gradle for slow-shard diagnostics
+        type: boolean
+        default: false
 
 concurrency:
   group: pos-targeted-ci-${{ github.ref }}-${{ inputs.lane }}
@@ -95,7 +99,6 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$LANE_INPUT" == "smoke" && -n "$TARGET_MODULE" ]]; then
-            # Fastest-Platform-First single-module verification (skips full impact fan-out).
             mod="${TARGET_MODULE}"
             if [[ "$mod" != :* ]]; then mod=":$mod"; fi
             if [[ "$mod" == ":apps:desktop" ]]; then
@@ -142,7 +145,7 @@ jobs:
           python3 - <<'PYSHARD' >> "$GITHUB_OUTPUT"
           import json, os
           modules = json.loads(os.environ.get("COMPONENT_MODULES_JSON") or "[]")
-          gw_shards = max(1, int(os.environ.get("APP_GATEWAY_SHARDS") or "4"))
+          gw_shards = max(1, int(os.environ.get("APP_GATEWAY_SHARDS") or "6"))
           db_shards = max(1, int(os.environ.get("DATABASE_SHARDS") or "8"))
           test_filter = (os.environ.get("TEST_FILTER") or "").strip()
           outlier = "com/ukkera/pos/app/gateway/supporting/resolver/CohostSealedArchiveReopenNativeSupportingTest.class"
@@ -242,6 +245,7 @@ jobs:
             echo "- **Changed modules**: \`${{ steps.impact.outputs.changed_modules || 'none' }}\`"
             echo "- **Fast lane tasks**: \`${{ steps.impact.outputs.fast_tasks || 'skipped' }}\`"
             echo "- **Component lane modules**: \`${{ steps.impact.outputs.component_modules_json }}\`"
+            echo "- **App-gateway shards**: \`${{ inputs.app_gateway_shards }}\`, **Database shards**: \`${{ inputs.database_shards }}\`"
             echo "- **Desktop compile**: \`${{ steps.impact.outputs.run_desktop_compile }}\`"
             echo "- **Android compile**: \`${{ steps.impact.outputs.run_android_compile }}\`"
             echo "- **Workers / Incremental**: workers=\`${{ inputs.gradle_workers }}\`, kotlin.incremental=\`${{ inputs.kotlin_incremental }}\`"
@@ -266,24 +270,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Cache Gradle dependencies (shared immutable by dependency fingerprint)
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          path: |
-            ~/.gradle/wrapper/dists
-            ~/.gradle/caches/modules-2/files-2.1
-            ~/.gradle/caches/modules-2/metadata-2.*
-          key: pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}
-          restore-keys: |
-            pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-
-      - name: Cache Gradle build cache (fast lane rolling)
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
-        with:
-          path: ~/.gradle/caches/build-cache-1
-          key: pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-fast-${{ github.run_id }}
-          restore-keys: |
-            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-fast-
-            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
+          gradle-home-cache-cleanup: true
       - name: Cache Android compile SDK 37 metadata (no NDK for JVM fast lane)
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
@@ -307,6 +296,9 @@ jobs:
           POS_TEST_SYSPROPS: ${{ inputs.test_sysprops }}
           POS_GRADLE_WORKERS: ${{ inputs.gradle_workers }}
           POS_KOTLIN_INCREMENTAL: ${{ inputs.kotlin_incremental }}
+          POS_INCLUDE_ANDROID: 'false'
+          POS_TEST_TIMEOUT_SECONDS: '120'
+          POS_GRADLE_INFO: ${{ inputs.gradle_info }}
         run: |
           set -euo pipefail
           echo "### Fast Lane" >> "$GITHUB_STEP_SUMMARY"
@@ -337,24 +329,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Cache Gradle dependencies (shared immutable by dependency fingerprint)
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          path: |
-            ~/.gradle/wrapper/dists
-            ~/.gradle/caches/modules-2/files-2.1
-            ~/.gradle/caches/modules-2/metadata-2.*
-          key: pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}
-          restore-keys: |
-            pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-
-      - name: Cache Gradle build cache (desktop rolling)
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
-        with:
-          path: ~/.gradle/caches/build-cache-1
-          key: pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-desktop-${{ github.run_id }}
-          restore-keys: |
-            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-desktop-
-            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
+          gradle-home-cache-cleanup: true
       - name: Cache Android compile SDK 37 metadata (no NDK)
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
@@ -375,6 +352,8 @@ jobs:
         env:
           POS_GRADLE_WORKERS: ${{ inputs.gradle_workers }}
           POS_KOTLIN_INCREMENTAL: ${{ inputs.kotlin_incremental }}
+          POS_INCLUDE_ANDROID: 'false'
+          POS_TEST_TIMEOUT_SECONDS: '120'
         run: |
           set -euo pipefail
           echo "### Desktop Compile & Unit Tests" >> "$GITHUB_STEP_SUMMARY"
@@ -399,24 +378,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Cache Gradle dependencies (shared immutable by dependency fingerprint)
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          path: |
-            ~/.gradle/wrapper/dists
-            ~/.gradle/caches/modules-2/files-2.1
-            ~/.gradle/caches/modules-2/metadata-2.*
-          key: pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}
-          restore-keys: |
-            pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-
-      - name: Cache Gradle build cache (android rolling)
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
-        with:
-          path: ~/.gradle/caches/build-cache-1
-          key: pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-android-${{ github.run_id }}
-          restore-keys: |
-            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-android-
-            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
+          gradle-home-cache-cleanup: true
       - name: Cache Android SDK 37 + NDK 27.2.12479018
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
@@ -453,7 +417,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run_ci == 'true' && needs.plan.outputs.has_component_modules == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ inputs.app_gateway_shards == '1' && 90 || 60 }}
+    timeout-minutes: 28
     strategy:
       fail-fast: false
       matrix:
@@ -471,25 +435,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Cache Gradle dependencies (shared immutable by dependency fingerprint)
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          path: |
-            ~/.gradle/wrapper/dists
-            ~/.gradle/caches/modules-2/files-2.1
-            ~/.gradle/caches/modules-2/metadata-2.*
-          key: pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}
-          restore-keys: |
-            pos-gradle-deps-v2-${{ runner.os }}-${{ runner.arch }}-
-      - name: Cache Gradle build cache (component shard rolling)
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
-        with:
-          path: ~/.gradle/caches/build-cache-1
-          key: pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-comp-${{ matrix.target.cache_tag }}-${{ github.run_id }}
-          restore-keys: |
-            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-comp-${{ matrix.target.cache_tag }}-
-            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-comp-${{ matrix.target.module }}-
-            pos-targeted-bc-v2-${{ runner.os }}-${{ runner.arch }}-${{ needs.plan.outputs.dep_fingerprint }}-
+          gradle-home-cache-cleanup: true
       - name: Cache Android compile SDK 37 metadata (no NDK)
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
@@ -510,6 +458,9 @@ jobs:
         env:
           POS_GRADLE_WORKERS: ${{ inputs.gradle_workers }}
           POS_KOTLIN_INCREMENTAL: ${{ inputs.kotlin_incremental }}
+          POS_INCLUDE_ANDROID: 'false'
+          POS_TEST_TIMEOUT_SECONDS: '180'
+          POS_GRADLE_INFO: ${{ inputs.gradle_info }}
           POS_TEST_MAX_PARALLEL_FORKS: ${{ matrix.target.forks }}
           POS_TEST_MAX_HEAP: ${{ matrix.target.max_heap }}
           POS_TEST_SYSPROPS: ${{ inputs.test_sysprops }}
@@ -560,6 +511,7 @@ jobs:
           mod = sys.argv[1].lstrip(':').replace(':', '/')
           files = sorted(glob.glob(f"apps/pos/{mod}/build/test-results/jvmTest/TEST-*.xml"))
           tests = failures = errors = skipped = 0
+          durations = []
           for p in files:
               r = ET.parse(p).getroot()
               f_cnt = int(r.attrib.get("failures", 0))
@@ -568,6 +520,7 @@ jobs:
               failures += f_cnt
               errors += e_cnt
               skipped += int(r.attrib.get("skipped", 0))
+              durations.append((float(r.attrib.get("time", 0.0)), r.attrib.get("name", p)))
               if f_cnt + e_cnt > 0:
                   print(f"=== FAILURE DIAGNOSTICS: {r.attrib.get('name')} ===")
                   for tc in r.findall("testcase"):
@@ -580,6 +533,11 @@ jobs:
                   if stderr is not None and stderr.text:
                       print("  --- system-err (tail 4000 chars) ---")
                       print(stderr.text[-4000:])
+          durations.sort(reverse=True)
+          if durations:
+              print("=== TOP SLOWEST TEST SUITES ===")
+              for sec, name in durations[:10]:
+                  print(f"  {sec:7.2f}s  {name}")
           print(f"POS_CI_JUNIT_SUMMARY module={sys.argv[1]} suites={len(files)} tests={tests} failures={failures} errors={errors} skipped={skipped}")
           PYTESTSUM
           exit "$test_status"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Unified ui-test-actions v5.6.0 live UI driver for Ukkera POS across all 5 OS platforms.
+"""Unified ui-test-actions v5.7.3 live UI driver for Ukkera POS across Linux, Android, and iOS (x86sim).
 
-Supports: windows (JAB+UIA), macos (AX), linux (AT-SPI2+X11), android (ADB+Daemon), ios (Sim+AXe).
+Supports: linux (AT-SPI2+X11), android (ADB+Daemon), ios (x86sim on Linux or Simulator+AXe), windows (JAB+UIA).
 Runs ui-test-actions in transport=local (zero bearer token leakage, sub-50ms commands), captures
 screenshots organized by <platform>/<feature>/, records step latencies, and supports accessibility
 tree assertions + smart scroll-to-find + TCP-9100 & cross-job relay helpers.
@@ -143,6 +143,8 @@ class PosLiveUiSession:
         display_size: str = "1440x900",
         app_ids: str = "",
         ios_axe_path: str = "",
+        ios_backend: str = "auto",
+        ios_x86sim_path: str = "",
     ):
         self.platform = platform_name  # windows | macos | linux | android | ios
         self.library_dir = library_dir
@@ -155,6 +157,8 @@ class PosLiveUiSession:
         self.display_size = display_size
         self.app_ids = app_ids
         self.ios_axe_path = ios_axe_path
+        self.ios_backend = ios_backend
+        self.ios_x86sim_path = ios_x86sim_path
 
         self.work_dir.mkdir(parents=True, exist_ok=True)
         self.report_dir.mkdir(parents=True, exist_ok=True)
@@ -204,9 +208,14 @@ class PosLiveUiSession:
             env["UI_TEST_ANDROID_A11Y_DAEMON"] = "1"
         if self.platform in ("macos", "ios"):
             env["UI_TEST_DISMISS_HOST_NETWORK_PROMPT"] = "1"
-        if self.platform == "ios" and self.ios_axe_path:
-            env["UI_TEST_IOS_AXE"] = self.ios_axe_path
-            env["UI_TEST_IOS_SIM_BRIDGE"] = "1"
+        if self.platform == "ios":
+            if self.ios_backend:
+                env["UI_TEST_IOS_BACKEND"] = self.ios_backend
+            if self.ios_x86sim_path:
+                env["UI_TEST_IOS_X86SIM"] = self.ios_x86sim_path
+            if self.ios_axe_path:
+                env["UI_TEST_IOS_AXE"] = self.ios_axe_path
+                env["UI_TEST_IOS_SIM_BRIDGE"] = "1"
         if self.platform == "windows" or os.name == "nt":
             if not env.get("UI_TEST_BASH"):
                 for candidate in (
@@ -254,7 +263,7 @@ class PosLiveUiSession:
         png = self.session.fetch("/v1/screenshot")
         if png.startswith(b"\x89PNG\r\n\x1a\n"):
             self.width, self.height = struct.unpack_from(">II", png, 16)
-        print(f"[{self.platform}] ui-test-actions v5.6.0 session ready ({self.width}x{self.height})", flush=True)
+        print(f"[{self.platform}] ui-test-actions v5.7.3 session ready ({self.width}x{self.height})", flush=True)
 
     def close(self) -> None:
         if self.heartbeat_stop is not None:

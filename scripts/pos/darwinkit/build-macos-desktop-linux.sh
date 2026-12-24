@@ -119,6 +119,7 @@ echo "Staging :apps:desktop jars and macOS ${ARCH} Skiko runtime via Gradle..."
     "--max-workers=${POS_GRADLE_WORKERS:-4}" \
     --no-daemon \
     -Dorg.gradle.vfs.watch=false \
+    -Ppos.includeAndroid=false \
     "-Dorg.gradle.jvmargs=${POS_GRADLE_JVMARGS:--Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8}" \
     -Pkotlin.compiler.execution.strategy=in-process
 )

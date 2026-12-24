@@ -26,11 +26,16 @@ on:
         default: standard
 permissions:
   contents: read
+
+concurrency:
+  group: pos-android-native-io-${{ github.ref }}-${{ inputs.slice_group }}-${{ inputs.emulator_arch }}
+  cancel-in-progress: true
+
 jobs:
   native-io:
-    if: github.repository == 'kira-manga/test'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
     strategy:
       fail-fast: false
       max-parallel: 2

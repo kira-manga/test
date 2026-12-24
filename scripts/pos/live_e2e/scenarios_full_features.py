@@ -640,9 +640,9 @@ def _wait_until_settled(ui: PosLiveUiSession, timeout_s: float = 15.0) -> None:
         time.sleep(0.7)
 
 
-def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
-    """Navigate every workspace area live in English (LTR) and Arabic (RTL) using exact strings.xml labels."""
-    workspace_tour = [
+def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession, *, include_en: bool = True, include_ar: bool = True) -> None:
+    """Navigate every workspace area live in English (LTR) and/or Arabic (RTL) using exact strings.xml labels."""
+    workspace_tour = [] if not include_en else ([
         ("03_catalog", ["Catalog & prices", "Catalog"], "catalog_workspace_en", "Catalog & 3-step pricing stepper (EN)"),
         ("05_cashier", ["Sell", "Cashier"], "cashier_register_en", "Fast Touch Cashier Register (EN)"),
         ("06_orders_returns", ["Orders"], "orders_returns_en", "Orders, Returns, Food, Kitchen, Fulfillment, Exceptions (EN)"),
@@ -656,7 +656,7 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
         ("02_people_roles", ["People & access", "People"], "people_roles_en", "People & Custom Branch Role Templates (EN)"),
         ("04_peripherals_drawer", ["Setup"], "branch_setup_en", "Branch Setup workspace (EN)"),
         ("10_reports_csv", ["Reports"], "reports_utc_presets_en", "Reports & Native CSV Export (EN)"),
-    ]
+    ])
     for feature, nav_labels, slug, caption in workspace_tour:
         if _click_workspace_tab(ui, nav_labels):
             time.sleep(0.9)
@@ -734,7 +734,7 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
 
     # Toggle to Arabic (RTL) and capture Arabic RTL screenshots across key workspaces using exact strings.xml AR labels!
     # On macOS AXUIElement, contentDescriptionText="Change language" overrides visible text "العربية", so match both.
-    if safe_click_any(ui, ["العربية", "Change language", "Switch language"], timeout_ms=5000, scroll_attempts=4, direction="up"):
+    if include_ar and safe_click_any(ui, ["العربية", "Change language", "Switch language"], timeout_ms=5000, scroll_attempts=4, direction="up"):
         time.sleep(1.0)
         ui.screenshot("13_bilingual_rtl", "arabic_rtl_active", "Arabic RTL active workspace")
         ar_tour = (
@@ -833,6 +833,9 @@ def main() -> int:
     parser.add_argument("--ready-cmd", default="")
     parser.add_argument("--app-ids", default="")
     parser.add_argument("--ios-axe-path", default="")
+    parser.add_argument("--ios-backend", default="auto")
+    parser.add_argument("--ios-x86sim-path", default="")
+    parser.add_argument("--shard", default="all", choices=["all", "1/3", "2/3", "3/3"])
     parser.add_argument("--tcp9100-control", default="http://127.0.0.1:19100")
     args = parser.parse_args()
 
@@ -845,9 +848,11 @@ def main() -> int:
         device=args.device,
         launch_cmd=args.launch_cmd,
         ready_cmd=args.ready_cmd,
-        duration_minutes=55 if args.platform == "ios" else 35,
+        duration_minutes=24,
         app_ids=args.app_ids,
         ios_axe_path=args.ios_axe_path,
+        ios_backend=args.ios_backend,
+        ios_x86sim_path=args.ios_x86sim_path,
     )
 
     creds = {
@@ -867,11 +872,19 @@ def main() -> int:
         ui.start()
         ui.record_step("01_onboarding", "open_master_setup", lambda: open_master_setup(ui, "LIVE"))
         ui.record_step("01_onboarding", "onboard_fresh_master", lambda: onboard_fresh_master(ui, creds))
-        ui.record_step("11_backup_maintenance", "backups_compaction_prune", lambda: test_backups_compaction_and_pruning(ui))
+        if args.shard in ("all", "1/3"):
+            ui.record_step("11_backup_maintenance", "backups_compaction_prune", lambda: test_backups_compaction_and_pruning(ui))
         ui.record_step("02_auth", "employee_sign_in_and_throttle", lambda: open_employee_workspace_and_sign_in(ui, creds["admin_login"], creds["admin_pass"]))
-        ui.record_step("04_peripherals_drawer", "peripherals_tcp9100_and_drawer", lambda: test_peripherals_and_cash_drawer(ui, tcp9100))
-        ui.record_step("03_to_13_workspaces", "explore_all_workspaces_en_ar", lambda: explore_all_workspaces_en_and_ar(ui))
-        ui.record_step("12_training_isolation", "training_isolation_zero_tcp9100", lambda: test_training_mode_isolation(ui, tcp9100))
+        if args.shard in ("all", "1/3"):
+            ui.record_step("04_peripherals_drawer", "peripherals_tcp9100_and_drawer", lambda: test_peripherals_and_cash_drawer(ui, tcp9100))
+        if args.shard == "all":
+            ui.record_step("03_to_13_workspaces", "explore_all_workspaces_en_ar", lambda: explore_all_workspaces_en_and_ar(ui, include_en=True, include_ar=True))
+        elif args.shard == "2/3":
+            ui.record_step("03_to_10_workspaces_en", "explore_workspaces_en", lambda: explore_all_workspaces_en_and_ar(ui, include_en=True, include_ar=False))
+        elif args.shard == "3/3":
+            ui.record_step("13_bilingual_rtl", "explore_workspaces_ar", lambda: explore_all_workspaces_en_and_ar(ui, include_en=False, include_ar=True))
+        if args.shard in ("all", "1/3"):
+            ui.record_step("12_training_isolation", "training_isolation_zero_tcp9100", lambda: test_training_mode_isolation(ui, tcp9100))
 
         # Dump final TCP-9100 capture summary into report dir
         (Path(args.report_dir) / f"tcp9100-{args.platform}.json").write_text(
