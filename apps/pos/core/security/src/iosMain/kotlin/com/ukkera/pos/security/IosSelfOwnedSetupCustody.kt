@@ -1328,7 +1328,7 @@ public object IosSelfOwnedEnrollmentSource {
             IosLocalAuthenticationEntropy.fill(salt)
             tag = deriveCredentialTagSync(pepperKey, binding, params.iterations, salt, ownSecret)
             IosStoredPasswordHashV1(
-                algorithm = PasswordHashRecord.ALGORITHM_V1,
+                algorithm = "PBKDF2-HMAC-SHA256/POST-HMAC-SHA256/v1",
                 iterations = params.iterations,
                 saltHex = IosP256LowS.bytesToHex(salt),
                 verifierHex = IosP256LowS.bytesToHex(tag),
@@ -1347,7 +1347,11 @@ public object IosSelfOwnedEnrollmentSource {
         stored: IosStoredPasswordHashV1,
         candidate: CharArray,
     ): Boolean {
-        if (stored.pepperKeyId != pepperKeyId.value || !validLocalPasswordInput(candidate)) return false
+        if (
+            stored.algorithm != "PBKDF2-HMAC-SHA256/POST-HMAC-SHA256/v1" ||
+            stored.pepperKeyId != pepperKeyId.value ||
+            !validLocalPasswordInput(candidate)
+        ) return false
         val salt = IosP256LowS.hexToBytes(stored.saltHex)
         val expected = IosP256LowS.hexToBytes(stored.verifierHex)
         val ownCandidate = candidate.copyOf()

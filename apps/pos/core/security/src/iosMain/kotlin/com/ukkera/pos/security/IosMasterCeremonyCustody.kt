@@ -244,7 +244,7 @@ public class IosMasterDevicePairingCustody(
             val nextState = previous?.next(record) ?: NativeDevicePairingStateV1(0L, listOf(record))
             writeStateLocked(previous, nextState)
             LocalCompanyAuthorityResult.Value(LocalDevicePairingAction(this, record))
-        } catch (failure: SelfOwnedInstallationException) {
+        } catch (failure: SelfOwnedFailureV1) {
             LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE, failure.reason)
         } catch (_: Throwable) {
             LocalCompanyAuthorityResult.Unavailable(
@@ -870,7 +870,7 @@ public class IosMasterEmployeeEnrollmentCustody(
                     rootFingerprint = custody.rootFingerprint,
                 ),
             )
-        } catch (failure: SelfOwnedInstallationException) {
+        } catch (failure: SelfOwnedFailureV1) {
             LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE, failure.reason)
         } catch (_: Throwable) {
             LocalCompanyAuthorityResult.Unavailable(
@@ -1313,7 +1313,7 @@ public class IosMasterEmployeePolicyCustody(
                     rootFingerprint = custody.rootFingerprint,
                 ),
             )
-        } catch (failure: SelfOwnedInstallationException) {
+        } catch (failure: SelfOwnedFailureV1) {
             LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE, failure.reason)
         } catch (_: Throwable) {
             LocalCompanyAuthorityResult.Unavailable(
