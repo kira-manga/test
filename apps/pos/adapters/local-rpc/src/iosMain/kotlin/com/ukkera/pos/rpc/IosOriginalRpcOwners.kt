@@ -1,5 +1,8 @@
 package com.ukkera.pos.rpc
 
+import com.ukkera.pos.database.LocalMasterRpcPeerRegistration
+import com.ukkera.pos.database.LocalMasterRpcTrust
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.types.DomainId
 import dev.p2pkit.core.AppId
 import dev.p2pkit.core.FeatureState
@@ -20,9 +23,16 @@ import dev.p2pkit.rpc.RpcTrustStore
 import dev.p2pkit.rpc.ios
 import dev.p2pkit.transport.lan.OrganizationLan
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -87,6 +97,8 @@ public class IosOriginalRpcHostOwner(
     public val advertise: Boolean = true,
     private val selfRegistrationHandler: LocalRpcSelfRegistrationHandler? = null,
     private val deviceIdForFingerprint: ((PeerFingerprint) -> DomainId?)? = null,
+    private val peerRegistration: LocalMasterRpcPeerRegistration? = null,
+    private val rpcTrust: LocalMasterRpcTrust? = null,
 ) {
     private class IosRegScopeEntry(
         val physical: RpcPhysicalSession,
@@ -99,6 +111,10 @@ public class IosOriginalRpcHostOwner(
     private val regScopeLock = Mutex()
     private val activeRegScopes = mutableMapOf<RpcApplicationSession, IosRegScopeEntry>()
     private val submitCustody = LocalRpcBusinessRequestCustody(isRetired = { closed })
+    private val hostJob = SupervisorJob()
+    private val hostScope = CoroutineScope(scope.coroutineContext.minusKey(Job) + hostJob)
+    private var sessionIngress: LocalRpcMasterSessionIngress? = null
+    private var trustRefreshJob: Job? = null
     private var host: RpcHost? = null
     private var started = false
     @kotlin.concurrent.Volatile
@@ -115,8 +131,42 @@ public class IosOriginalRpcHostOwner(
         if (!started) {
             active.start()
             started = true
+            startTrustRefreshLocked(active)
         }
         active.endpoint()
+    }
+
+    private fun startTrustRefreshLocked(activeHost: RpcHost) {
+        val trust = rpcTrust ?: return
+        if (trustRefreshJob != null) return
+        trustRefreshJob = hostScope.launch {
+            trust.hostClientInvalidations.conflate().collect {
+                if (closed) return@collect
+                var attempt = 0
+                while (!closed) {
+                    try {
+                        activeHost.reloadTrustFromStore()
+                        PosDiag.info(
+                            component = "ios.rpc.host",
+                            event = "trust_reloaded",
+                        )
+                        break
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Throwable) {
+                        attempt++
+                        PosDiag.warn(
+                            component = "ios.rpc.host",
+                            event = "trust_refresh_retry",
+                            fields = mapOf("attempt" to attempt.toString()),
+                            error = failure,
+                        )
+                        if (attempt >= 3) break
+                        delay(300L * attempt)
+                    }
+                }
+            }
+        }
     }
 
     public suspend fun endpoint(): RpcEndpoint = gate.withLock {
@@ -133,20 +183,55 @@ public class IosOriginalRpcHostOwner(
         gate.withLock {
             if (closed) return@withLock
             closed = true
+            sessionIngress?.deny()
             submitCustody.deny()
+            val refresh = trustRefreshJob
+            trustRefreshJob = null
+            refresh?.cancelAndJoin()
             regScopeLock.withLock { activeRegScopes.clear() }
+            val ingress = sessionIngress
+            sessionIngress = null
             val existing = host
             host = null
             started = false
-            if (existing != null) {
-                existing.close()
+            try {
+                ingress?.closeOwned()
+            } finally {
+                try {
+                    existing?.close()
+                } finally {
+                    hostJob.cancelAndJoin()
+                    submitCustody.destroyAfterDrain()
+                }
             }
-            submitCustody.destroyAfterDrain()
         }
     }
 
     private suspend fun ensureHostLocked(): RpcHost {
         host?.let { return it }
+        val reg = peerRegistration
+        val masterTrust = rpcTrust
+        if (reg != null && masterTrust != null) {
+            val trustStore = LocalRpcTrustStore(masterTrust)
+            val parentJob = scope.coroutineContext[Job] ?: hostJob
+            val ingress = LocalRpcMasterSessionIngress(
+                registration = reg,
+                cleanupScope = hostScope,
+                parent = parentJob,
+                ownsRegistration = false,
+                selfRegistrationHandler = selfRegistrationHandler,
+            )
+            sessionIngress = ingress
+            return RpcHost.create(RpcPlatform.ios(), hostScope) {
+                this.appId = this@IosOriginalRpcHostOwner.appId
+                this.deviceName = this@IosOriginalRpcHostOwner.deviceName
+                this.lan = this@IosOriginalRpcHostOwner.lan
+                this.trustStore = trustStore
+                this.advertise = this@IosOriginalRpcHostOwner.advertise
+                this.allowNearbyPairing = false
+                ingress.install(this)
+            }.also { host = it }
+        }
         val trust = PinnedIosRpcTrustStore(
             expectedAppId = appId,
             allowedPurposes = setOf(RpcTrustPurpose.HostClients),

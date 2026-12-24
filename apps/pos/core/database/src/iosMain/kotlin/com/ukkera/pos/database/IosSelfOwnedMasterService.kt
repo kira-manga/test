@@ -2,11 +2,17 @@ package com.ukkera.pos.database
 
 import com.ukkera.pos.recovery.AuthorityIdentity
 import com.ukkera.pos.recovery.OperationIdentity
+import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.CredentialBinding
 import com.ukkera.pos.security.IosDeviceProtectedLocalStorage
+import com.ukkera.pos.security.IosEnrolledEmployeeJournalMeta
 import com.ukkera.pos.security.IosLocalAuthenticationEntropy
 import com.ukkera.pos.security.IosLocalPasswordHasher
+import com.ukkera.pos.security.IosMasterCeremonyAnchor
+import com.ukkera.pos.security.IosMasterDevicePairingCustody
+import com.ukkera.pos.security.IosMasterEmployeeEnrollmentCustody
+import com.ukkera.pos.security.IosMasterEmployeePolicyCustody
 import com.ukkera.pos.security.IosOriginalBootSession
 import com.ukkera.pos.security.IosOriginalTargetCustody
 import com.ukkera.pos.security.IosRecordedOriginalAcknowledgementV1
@@ -14,14 +20,41 @@ import com.ukkera.pos.security.IosSelfOwnedInstallationOwner
 import com.ukkera.pos.security.LocalAccountProvisioning
 import com.ukkera.pos.security.LocalAccountSessionState
 import com.ukkera.pos.security.LocalAuthConfiguration
+import com.ukkera.pos.security.LocalAuthEvent
+import com.ukkera.pos.security.LocalAuthEventKind
 import com.ukkera.pos.security.LocalAuthenticatedPeer
 import com.ukkera.pos.security.LocalAuthenticatedPeerSource
+import com.ukkera.pos.security.LocalAuthenticationCodec
+import com.ukkera.pos.security.LocalAuthenticationEnvironment
 import com.ukkera.pos.security.LocalAuthenticationObservation
 import com.ukkera.pos.security.LocalBranchInstallationDefinitionV2
 import com.ukkera.pos.security.LocalBranchInstallationReceiptV2
 import com.ukkera.pos.security.LocalBranchInstallationSnapshotV2
 import com.ukkera.pos.security.LocalBranchInstallationWireV2
+import com.ukkera.pos.security.LocalCompanyAuthorityFailure
+import com.ukkera.pos.security.LocalCompanyAuthorityResult
+import com.ukkera.pos.security.LocalCompositionSdkProfileV1
+import com.ukkera.pos.security.LocalCredentialAdministrationResult
 import com.ukkera.pos.security.LocalDeviceAdmission
+import com.ukkera.pos.security.LocalDevicePairingAction
+import com.ukkera.pos.security.LocalDevicePairingApproval
+import com.ukkera.pos.security.LocalDevicePairingDefinition
+import com.ukkera.pos.security.LocalDevicePairingPossession
+import com.ukkera.pos.security.LocalDevicePairingReference
+import com.ukkera.pos.security.LocalDevicePairingSdkIdentityV2
+import com.ukkera.pos.security.LocalDevicePairingUnsignedRetirement
+import com.ukkera.pos.security.LocalDeviceReadmissionDefinitionV1
+import com.ukkera.pos.security.LocalDeviceReadmissionModeV1
+import com.ukkera.pos.security.LocalEffectivePolicyCodec
+import com.ukkera.pos.security.LocalEmployeeEnrollmentAction
+import com.ukkera.pos.security.LocalEmployeeEnrollmentAuthorityReceipt
+import com.ukkera.pos.security.LocalEmployeeEnrollmentDefinition
+import com.ukkera.pos.security.LocalEmployeeEnrollmentPhase
+import com.ukkera.pos.security.LocalEmployeeEnrollmentReference
+import com.ukkera.pos.security.LocalEmployeePolicyActivationAction
+import com.ukkera.pos.security.LocalEmployeePolicyActivationAuthorityReceipt
+import com.ukkera.pos.security.LocalEmployeePolicyActivationDefinition
+import com.ukkera.pos.security.LocalEmployeePolicyActivationReference
 import com.ukkera.pos.security.LocalInstallationAttemptFactsV2
 import com.ukkera.pos.security.LocalInstallationCommitFactsV2
 import com.ukkera.pos.security.LocalInstallationCompletedChildFactsV2
@@ -30,6 +63,12 @@ import com.ukkera.pos.security.LocalInstallationSeedDigestsV2
 import com.ukkera.pos.security.LocalLoginIdentifier
 import com.ukkera.pos.security.LocalMasterLifecycleRequest
 import com.ukkera.pos.security.LocalMasterLifecycleResult
+import com.ukkera.pos.security.LocalMasterSdkOriginalV3
+import com.ukkera.pos.security.LocalMasterSdkProfileV1
+import com.ukkera.pos.security.LocalProvisioningStatus
+import com.ukkera.pos.security.LocalSessions
+import com.ukkera.pos.security.LocalSetupCompositionMode
+import com.ukkera.pos.security.LocalTrainingSdkProfileV1
 import com.ukkera.pos.security.MonotonicMoment
 import com.ukkera.pos.security.PasswordHashingResult
 import com.ukkera.pos.security.PayloadDigest
@@ -42,6 +81,8 @@ import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
 import com.ukkera.pos.security.SelfOwnedIosNativeReadResultV1
 import com.ukkera.pos.security.SelfOwnedLocalSecurityContext
 import com.ukkera.pos.security.SessionGeneration
+import com.ukkera.pos.security.SessionStatus
+import com.ukkera.pos.security.SessionTransition
 import com.ukkera.pos.security.ThrottleDimension
 import com.ukkera.pos.security.ThrottleKey
 import com.ukkera.pos.security.sha256
@@ -49,15 +90,22 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
+import dev.p2pkit.core.AppId
 import dev.p2pkit.core.PeerFingerprint
+import dev.p2pkit.core.PeerIdentity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -98,6 +146,8 @@ public class IosSelfOwnedMasterService private constructor(
     private val boot: IosOriginalBootSession,
     private val bootId: DomainId,
     private val issuerContextId: DomainId,
+    private val authEnvironment: LocalAuthenticationEnvironment,
+    private val rpcSessionFence: LocalMasterRpcSessionFence,
     private val peerLock: NSRecursiveLock,
     private val dynamicPeers: MutableMap<DomainId, LocalAuthenticatedPeer>,
     private val lifecycleOnly: Boolean,
@@ -106,12 +156,19 @@ public class IosSelfOwnedMasterService private constructor(
     initialReceipt: LocalBranchInstallationReceiptV2?,
 ) {
     private val gate = Mutex()
+    private val rpcCleanupJob = SupervisorJob()
+    private val rpcCleanupScope = CoroutineScope(rpcCleanupJob + Dispatchers.IO)
+    private val admissionGeneration = MutableStateFlow(0L)
     @Volatile private var activeComposition: RoomLocalMasterComposition? = initialComposition
     @Volatile private var security: LocalMasterSecurity = initialSecurity
     @Volatile private var lifecycleService: RoomLocalMasterLifecycleService = initialLifecycleService
     public val mode: StateFlow<LocalMasterLifecycleMode> = modeFlow.asStateFlow()
     public val coordinates: SelfOwnedAllocationCoordinatesV1 get() = custody.coordinates
     public val scope: BranchScope get() = custody.coordinates.scope
+    public val compositionProfile: LocalCompositionSdkProfileV1 = when (custody.composition.mode) {
+        LocalSetupCompositionMode.LIVE -> LocalMasterSdkProfileV1
+        LocalSetupCompositionMode.TRAINING -> LocalTrainingSdkProfileV1(requireNotNull(custody.composition.trainingSlot))
+    }
     public val endpoint: LocalMasterEndpoint
         get() = checkNotNull(activeComposition) {
             "iOS Master operational composition is not active before branch installation"
@@ -119,11 +176,37 @@ public class IosSelfOwnedMasterService private constructor(
     public val branchName: String get() = custody.branchName
     public val companyName: String get() = custody.companyName
 
+    private val devicePairings = IosMasterDevicePairingCustody(custody, boot, bootId, issuerContextId)
+    private val employeeEnrollments = IosMasterEmployeeEnrollmentCustody(custody, boot, bootId, issuerContextId)
+    private val employeePolicies = IosMasterEmployeePolicyCustody(custody, boot, bootId, issuerContextId)
+    private val rpcRuntimeOwner: LocalMasterRpcRuntimeOwner = object : LocalMasterRpcRuntimeOwner {
+        override val operational: Boolean get() = isOperationalForRuntime()
+        override val originalScope: BranchScope get() = scope
+        override val compositionProfile: LocalCompositionSdkProfileV1 get() = this@IosSelfOwnedMasterService.compositionProfile
+    }
+    private val rpcPeerRegistry: LocalMasterRpcPeerRegistry = LocalMasterRpcPeerRegistry(
+        owner = rpcRuntimeOwner,
+        localPeer = localPeer,
+        entropy = IosLocalAuthenticationEntropy,
+        environment = authEnvironment,
+        sessionFence = rpcSessionFence,
+    )
+    private val rpcRegistrationLifetime: LocalMasterRpcPeerRegistrationLifetime =
+        object : LocalMasterRpcPeerRegistrationLifetime {
+            override val cleanupScope: CoroutineScope get() = rpcCleanupScope
+            override fun isCurrent(): Boolean = isOperationalForRuntime()
+        }
+    private var cachedRpcTrust: LocalMasterRpcTrust? = null
+    private var cachedRpcRegistration: LocalMasterRpcPeerRegistration? = null
+
     private var retainedSnapshot: LocalBranchInstallationSnapshotV2? = null
     private var pendingAckContext: PendingAckContext? = null
     private var committedReceipt: LocalBranchInstallationReceiptV2? = initialReceipt
     @Volatile private var denied = false
     @Volatile private var closed = false
+
+    internal suspend fun captureRpcPeer(connectionId: DomainId): LocalAuthenticatedPeer? =
+        rpcPeerRegistry.capture(connectionId)
 
     private fun ensureCompositionLocked(receipt: LocalBranchInstallationReceiptV2) {
         val c = custody.coordinates
@@ -359,7 +442,7 @@ public class IosSelfOwnedMasterService private constructor(
                         "iOS Room readback receipt wire bytes differ from committed original"
                     }
 
-                    val observedBinding = room.observeCurrentBinding()
+                    val observedBinding = room.observeCurrentBindingSuspend()
                     val childFacts = LocalInstallationCompletedChildFactsV2(
                         originalAllocationDigest = snapshot.allocationDigest,
                         definitionDigest = snapshot.definitionDigest,
@@ -443,7 +526,7 @@ public class IosSelfOwnedMasterService private constructor(
         } else {
             // Reopen after process loss before ACK: reconstruct canonical ACK frame bound to
             // the committed Room receipt + target custody identity.
-            val observedBinding = room.observeCurrentBinding()
+            val observedBinding = room.observeCurrentBindingSuspend()
             val historyDigest = sha256(
                 "ios-room-v10|${observedBinding.historyAnchor.roomIdentityHash}|${receipt.digest.value}".encodeToByteArray(),
             )
@@ -620,6 +703,1016 @@ public class IosSelfOwnedMasterService private constructor(
         try { dynamicPeers.remove(connectionId) } finally { peerLock.unlock() }
     }
 
+    /** Reads the persisted iOS Master SDK original identity, or null if not yet captured. */
+    public suspend fun readMasterSdkOriginal(): LocalMasterSdkOriginalV3? = gate.withLock {
+        if (closed || denied || lifecycleOnly) return@withLock null
+        custody.readMasterSdkOriginal()
+    }
+
+    /** Captures and persists the immutable iOS Master SDK original identity once. */
+    public suspend fun ensureMasterSdkOriginal(
+        capture: suspend (AppId, String) -> LocalMasterSdkOriginalV3,
+    ): LocalMasterSdkOriginalV3 {
+        gate.withLock {
+            check(isOperationalForRuntime()) { "iOS Master is not operational" }
+            custody.readMasterSdkOriginal()?.let { return it }
+        }
+        val expectedAppId = compositionProfile.appId(scope)
+        val defaultDeviceName = compositionProfile.deviceName(coordinates.deviceId)
+        val captured = capture(expectedAppId, defaultDeviceName)
+        return gate.withLock {
+            check(isOperationalForRuntime()) { "iOS Master is not operational" }
+            custody.readMasterSdkOriginal()?.let { return@withLock it }
+            custody.persistMasterSdkOriginal(captured)
+            captured
+        }
+    }
+
+    /**
+     * Genuine [LocalMasterRpcTrust] backed by this iOS Master's Room v10 `protected_device_admission`
+     * table joined with [IosMasterDevicePairingCustody]. Emits invalidations on every admission change
+     * so the running P2pKit `RpcHost` calls `reloadTrustFromStore()` live.
+     */
+    public fun acquireRpcTrust(): LocalMasterRpcTrust {
+        cachedRpcTrust?.let { return it }
+        val controller = object : LocalMasterRpcTrustController {
+            override val hostClientInvalidations: Flow<Unit> get() = admissionGeneration.map { Unit }
+
+            override suspend fun readCurrent(
+                exactAppId: AppId,
+                expected: Set<PeerFingerprint>?,
+            ): Set<PeerFingerprint> {
+                check(isOperationalForRuntime() && exactAppId == compositionProfile.appId(scope)) {
+                    "iOS Master RPC trust unavailable"
+                }
+                val admissions = gate.withLock {
+                    room.assertActive()
+                    security.originalStore.transaction { tx ->
+                        tx.ensureAuthorizationHealthy()
+                        tx.readAdmissions(scope)
+                    }
+                }
+                val pins = LinkedHashSet<PeerFingerprint>()
+                for (admission in admissions) {
+                    if (!admission.admitted || admission.deviceId == coordinates.deviceId) continue
+                    val sdk = devicePairings.findApprovedSdkIdentityForDevice(admission.deviceId)
+                    if (sdk != null) {
+                        if (sdk.appId == exactAppId) pins.add(sdk.fingerprint)
+                    } else {
+                        admission.publicFingerprint?.takeIf { it.isNotBlank() }?.let { raw ->
+                            runCatching { PeerFingerprint(raw) }.getOrNull()?.let { pins.add(it) }
+                        }
+                    }
+                }
+                if (expected != null && expected != pins) throw LocalMasterRpcTrustSetChanged()
+                return pins.toSet()
+            }
+
+            override suspend fun readPeerAssociation(
+                exactAppId: AppId,
+                peer: PeerIdentity,
+            ): LocalMasterRpcPeerAssociation? {
+                if (!isOperationalForRuntime() || exactAppId != compositionProfile.appId(scope)) return null
+                val (expectedAdmission, sdkIdentity) =
+                    devicePairings.findApprovedSdkIdentityByPeer(exactAppId, peer.peerId, peer.fingerprint)
+                        ?: return null
+                val currentAdmission = gate.withLock {
+                    if (!isOperationalForRuntime()) return@withLock null
+                    room.assertActive()
+                    security.originalStore.transaction { tx ->
+                        tx.ensureAuthorizationHealthy()
+                        tx.readAdmission(scope, expectedAdmission.deviceId)
+                    }
+                } ?: return null
+                if (!currentAdmission.admitted ||
+                    currentAdmission.publicKeyIdentifier != expectedAdmission.publicKeyIdentifier ||
+                    currentAdmission.publicFingerprint != expectedAdmission.publicFingerprint
+                ) {
+                    return null
+                }
+                return LocalMasterRpcPeerAssociation(
+                    admission = currentAdmission,
+                    sdkIdentity = sdkIdentity,
+                    ownerRef = rpcRuntimeOwner,
+                    currentCheck = { isOperationalForRuntime() },
+                    belongsCheck = { original -> original === rpcRuntimeOwner },
+                )
+            }
+        }
+        return LocalMasterRpcTrust(controller).also { cachedRpcTrust = it }
+    }
+
+    /**
+     * Binds and returns this operational iOS Master's [LocalMasterRpcPeerRegistration] for
+     * [com.ukkera.pos.rpc.LocalRpcMasterSessionIngress], enabling full POS auth, session, catalog,
+     * orders, food, purchasing, management, dashboard, and self-registration RPCs over mTLS.
+     */
+    public fun acquireRpcPeerRegistration(appId: AppId): LocalMasterRpcPeerRegistration {
+        check(isOperationalForRuntime()) { "iOS Master is not operational" }
+        cachedRpcRegistration?.let { return it }
+        val bound = rpcPeerRegistry.bind(
+            lifetime = rpcRegistrationLifetime,
+            trust = acquireRpcTrust(),
+            appId = appId,
+            client = endpoint,
+            principals = security.principalFactory,
+        )
+        cachedRpcRegistration = bound
+        return bound
+    }
+
+    private suspend fun buildCeremonyAnchorLocked(): IosMasterCeremonyAnchor {
+        room.assertActive()
+        val receipt = committedReceipt ?: security.originalStore.transaction { tx ->
+            tx.readOriginalInstallationReceipt(scope, coordinates.installationId)
+        } ?: error("iOS Master installation receipt missing")
+        committedReceipt = receipt
+        val binding = room.observeCurrentBindingSuspend()
+        val historySeq = binding.historyAnchor.journalEnvelopeCount.coerceAtLeast(1L)
+        val historyDigest = sha256(
+            "ios-room-v10|${binding.historyAnchor.roomIdentityHash}|${receipt.digest.value}|$historySeq".encodeToByteArray(),
+        )
+        return IosMasterCeremonyAnchor(
+            installationRequestId = receipt.core.originalRequestId,
+            installationDefinitionDigest = receipt.core.definitionDigest,
+            installationReceiptDigest = receipt.digest,
+            installationGenesisDigest = receipt.genesis,
+            authorityEpoch = receipt.core.authorityEpoch,
+            historySequence = historySeq,
+            historyDigest = historyDigest,
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // Full iOS-as-Master Device Pairing & Admission (Option 2 Parity)
+    // -------------------------------------------------------------------------
+
+    public suspend fun prepareSdkBoundDevicePairing(
+        requestId: DomainId,
+        identity: LocalDevicePairingSdkIdentityV2,
+        captureMasterSdk: suspend (AppId, String) -> LocalMasterSdkOriginalV3,
+    ): LocalCompanyAuthorityResult<LocalDevicePairingAction> {
+        if (!isOperationalForRuntime()) {
+            return LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        val masterSdk = try {
+            ensureMasterSdkOriginal(captureMasterSdk)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            return LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.STATE_UNCERTAIN,
+            )
+        }
+        return gate.withLock {
+            if (!isOperationalForRuntime()) {
+                return@withLock LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                    SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+                )
+            }
+            try {
+                room.assertActive()
+                val admission = identity.target.admission
+                if (!admission.admitted || admission.scope != scope ||
+                    admission.revision != Revision(0L) || admission.deviceId == coordinates.deviceId
+                ) {
+                    return@withLock LocalCompanyAuthorityResult.Unavailable(
+                        LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                        SelfOwnedInstallationFailureV1.INVALID_INPUT,
+                    )
+                }
+                val census = security.originalStore.transaction { tx ->
+                    tx.ensureAuthorizationHealthy()
+                    if (tx.readAuthEvent(scope, requestId) != null ||
+                        tx.readAdmission(scope, admission.deviceId) != null
+                    ) {
+                        tx.refuse()
+                    }
+                    tx.readAdmissions(scope).sortedBy { it.deviceId.value }
+                }
+                if (census.isEmpty() || census.size >= 256 || census.any {
+                        it.deviceId == admission.deviceId ||
+                            it.publicKeyIdentifier == admission.publicKeyIdentifier ||
+                            it.publicFingerprint == admission.publicFingerprint
+                    }
+                ) {
+                    return@withLock LocalCompanyAuthorityResult.Unavailable(
+                        LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                        SelfOwnedInstallationFailureV1.CONFLICT,
+                    )
+                }
+                val serviceBytes = ProtectedLocalSecurityCodec.encodeAdmission(admission)
+                val definition = try {
+                    LocalDevicePairingDefinition.captureMasterBound(
+                        requestId = requestId,
+                        target = identity.target,
+                        canonicalServiceAdmission = serviceBytes,
+                        retainedAdmissions = census,
+                        sdkIdentity = identity,
+                        masterSdkOriginal = masterSdk,
+                    )
+                } finally {
+                    serviceBytes.fill(0)
+                }
+                devicePairings.prepare(definition, buildCeremonyAnchorLocked())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                    SelfOwnedInstallationFailureV1.CONFLICT,
+                )
+            }
+        }
+    }
+
+    public suspend fun prepareDeviceReadmissionData(
+        requestId: DomainId,
+        retiredDeviceId: DomainId,
+        identity: LocalDevicePairingSdkIdentityV2,
+        mode: LocalDeviceReadmissionModeV1,
+    ): LocalCompanyAuthorityResult<LocalDeviceReadmissionDefinitionV1> = gate.withLock {
+        if (!isOperationalForRuntime()) {
+            return@withLock LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        try {
+            room.assertActive()
+            val previousOrigin = devicePairings.findApprovedOriginForDevice(retiredDeviceId)
+                ?: return@withLock LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED,
+                )
+            val census = security.originalStore.transaction { tx ->
+                tx.ensureAuthorizationHealthy()
+                if (tx.readAuthEvent(scope, requestId) != null) tx.refuse()
+                tx.readAdmissions(scope).sortedBy { it.deviceId.value }
+            }
+            val retired = census.singleOrNull { it.deviceId == retiredDeviceId && !it.admitted }
+                ?: return@withLock LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                    SelfOwnedInstallationFailureV1.CONFLICT,
+                )
+            LocalCompanyAuthorityResult.Value(
+                LocalDeviceReadmissionDefinitionV1.capture(
+                    requestId = requestId,
+                    mode = mode,
+                    previousOriginal = previousOrigin,
+                    retiredAdmission = retired,
+                    sdkIdentity = identity,
+                    retainedAdmissions = census,
+                ),
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.CONFLICT,
+            )
+        }
+    }
+
+    public suspend fun prepareDeviceReadmission(
+        requested: LocalDeviceReadmissionDefinitionV1,
+    ): LocalCompanyAuthorityResult<LocalDevicePairingAction> = gate.withLock {
+        if (!isOperationalForRuntime()) {
+            return@withLock LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        try {
+            room.assertActive()
+            val definition = LocalDevicePairingDefinition.captureReadmission(requested)
+            devicePairings.prepare(definition, buildCeremonyAnchorLocked())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.CONFLICT,
+            )
+        }
+    }
+
+    public suspend fun proveDevicePairingTarget(
+        action: LocalDevicePairingAction,
+        possession: LocalDevicePairingPossession,
+    ): LocalCompanyAuthorityResult<LocalDevicePairingAction> = gate.withLock {
+        if (!isOperationalForRuntime()) {
+            return@withLock LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        devicePairings.proveTarget(action, possession)
+    }
+
+    public suspend fun retainedDevicePairings(): LocalCompanyAuthorityResult<List<LocalDevicePairingReference>> =
+        gate.withLock {
+            if (!isOperationalForRuntime()) {
+                return@withLock LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                    SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+                )
+            }
+            devicePairings.retained()
+        }
+
+    public suspend fun reviewDevicePairing(
+        originalActionId: DomainId,
+    ): LocalCompanyAuthorityResult<LocalDevicePairingAction> = gate.withLock {
+        if (!isOperationalForRuntime()) {
+            return@withLock LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        devicePairings.review(originalActionId)
+    }
+
+    public suspend fun approveDevicePairing(
+        action: LocalDevicePairingAction,
+        headLogin: String,
+        headSecret: CharArray,
+    ): LocalCompanyAuthorityResult<LocalDevicePairingApproval> {
+        val own = headSecret.copyOf()
+        headSecret.fill('\u0000')
+        return try {
+            gate.withLock {
+                if (!isOperationalForRuntime()) {
+                    return@withLock LocalCompanyAuthorityResult.Unavailable(
+                        LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                        SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+                    )
+                }
+                devicePairings.approve(action, headLogin, own)
+            }
+        } finally {
+            own.fill('\u0000')
+        }
+    }
+
+    public suspend fun recoverDevicePairingApproval(
+        originalActionId: DomainId,
+    ): LocalCompanyAuthorityResult<LocalDevicePairingApproval> = gate.withLock {
+        if (!isOperationalForRuntime()) {
+            return@withLock LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        devicePairings.recoverApproval(originalActionId)
+    }
+
+    public suspend fun retireKnownUnsignedDevicePairing(
+        originalActionId: DomainId,
+    ): LocalCompanyAuthorityResult<LocalDevicePairingUnsignedRetirement> = gate.withLock {
+        if (!isOperationalForRuntime()) {
+            return@withLock LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        devicePairings.retireKnownUnsigned(originalActionId)
+    }
+
+    public suspend fun recoverUnsignedDevicePairingRetirement(
+        originalActionId: DomainId,
+    ): LocalCompanyAuthorityResult<LocalDevicePairingUnsignedRetirement> = gate.withLock {
+        if (!isOperationalForRuntime()) {
+            return@withLock LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        devicePairings.recoverUnsignedRetirement(originalActionId)
+    }
+
+    public suspend fun admitOriginalDevice(
+        approval: LocalDevicePairingApproval,
+    ): LocalCredentialAdministrationResult = gate.withLock {
+        if (!isOperationalForRuntime()) return@withLock LocalCredentialAdministrationResult.Unavailable
+        try {
+            room.assertActive()
+            val retained = when (val r = devicePairings.recoverApproval(approval.originalActionId)) {
+                is LocalCompanyAuthorityResult.Value -> r.value
+                is LocalCompanyAuthorityResult.Unavailable -> return@withLock LocalCredentialAdministrationResult.Unavailable
+            }
+            if (retained.authorityDigest != approval.authorityDigest ||
+                retained.requested.definitionDigest != approval.requested.definitionDigest
+            ) {
+                return@withLock LocalCredentialAdministrationResult.Denied
+            }
+            val requested = retained.requested
+            val admission = requested.admission
+            val requestId = requested.request.requestId
+            if (!admission.admitted || admission.scope != scope || admission.deviceId == coordinates.deviceId) {
+                return@withLock LocalCredentialAdministrationResult.Denied
+            }
+            val existingEvent = security.originalStore.transaction { tx ->
+                tx.readAuthEvent(scope, requestId)
+            }
+            if (existingEvent != null) {
+                return@withLock if (existingEvent.kind == LocalAuthEventKind.DEVICE_ADMITTED &&
+                    existingEvent.targetId == admission.deviceId &&
+                    existingEvent.contentDigest == requested.request.contentDigest
+                ) {
+                    devicePairings.markAdmitted(approval.originalActionId, requestId, admission.deviceId, existingEvent.eventId)
+                    LocalCredentialAdministrationResult.Applied(existingEvent.eventId)
+                } else {
+                    LocalCredentialAdministrationResult.Denied
+                }
+            }
+            val moment = MonotonicMoment(bootId, boot.elapsedMillis())
+            val event = LocalAuthEvent(
+                scope = scope,
+                eventId = requestId,
+                kind = LocalAuthEventKind.DEVICE_ADMITTED,
+                targetId = admission.deviceId,
+                operatorId = null,
+                sessionId = null,
+                accountRevision = null,
+                recordedAt = moment,
+                contentDigest = requested.request.contentDigest,
+            )
+            val applied = security.originalStore.transaction { tx ->
+                tx.ensureAuthorizationHealthy()
+                if (tx.readAuthEvent(scope, requestId) != null) return@transaction false
+                val previous = tx.readAdmission(scope, admission.deviceId)
+                if (previous == null) {
+                    if (admission.revision != Revision(0L)) return@transaction false
+                    tx.insertAdmission(admission)
+                } else {
+                    if (previous.admitted || admission.revision != previous.revision.next()) return@transaction false
+                    if (!tx.readmitAdmission(previous.revision, admission)) tx.refuse()
+                }
+                val actors = mutableListOf<ProtectedLocalAccount>()
+                tx.forEachAccount(scope) { acct -> actors += acct }
+                for (acct in actors) {
+                    val key = ThrottleKey(scope, acct.state.actorId, ThrottleDimension.Device(admission.deviceId))
+                    if (previous == null) {
+                        if (tx.readThrottle(key) == null) {
+                            tx.insertThrottle(PersistentThrottleState(key, Revision(0L), 0, moment, 0L, null))
+                        }
+                    } else {
+                        val oldSessions = acct.state.sessions.filter {
+                            it.deviceId == admission.deviceId && it.status == SessionStatus.ACTIVE
+                        }.map { it.sessionId }.toSet()
+                        if (oldSessions.isNotEmpty()) {
+                            val next = LocalSessions.revokeSelected(acct.state, oldSessions) as? SessionTransition.Applied
+                                ?: tx.refuse()
+                            if (!tx.replaceAccount(acct.state.revision, next.state)) tx.refuse()
+                        }
+                    }
+                }
+                tx.insertAuthEvent(event)
+                true
+            }
+            if (!applied) return@withLock LocalCredentialAdministrationResult.Denied
+            devicePairings.markAdmitted(approval.originalActionId, requestId, admission.deviceId, event.eventId)
+            admissionGeneration.value += 1L
+            LocalCredentialAdministrationResult.Applied(event.eventId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            LocalCredentialAdministrationResult.Unavailable
+        }
+    }
+
+    public suspend fun lookupOriginalDeviceAdmission(originalActionId: DomainId): LocalProvisioningStatus =
+        gate.withLock {
+            if (!isOperationalForRuntime()) return@withLock LocalProvisioningStatus.Unavailable
+            try {
+                room.assertActive()
+                val retained = when (val r = devicePairings.recoverApproval(originalActionId)) {
+                    is LocalCompanyAuthorityResult.Value -> r.value
+                    is LocalCompanyAuthorityResult.Unavailable -> return@withLock LocalProvisioningStatus.Unavailable
+                }
+                val req = retained.requested.request
+                val event = security.originalStore.transaction { tx ->
+                    tx.ensureAuthorizationHealthy()
+                    tx.readAuthEvent(scope, req.requestId)
+                }
+                when {
+                    event == null -> LocalProvisioningStatus.NotRecorded
+                    event.kind == LocalAuthEventKind.DEVICE_ADMITTED &&
+                        event.targetId == req.targetId &&
+                        event.contentDigest == req.contentDigest -> LocalProvisioningStatus.Applied(event.eventId)
+                    else -> LocalProvisioningStatus.Denied
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                LocalProvisioningStatus.Unavailable
+            }
+        }
+
+    // -------------------------------------------------------------------------
+    // Full iOS-as-Master Employee Enrollment (Option 2 Parity)
+    // -------------------------------------------------------------------------
+
+    public suspend fun prepareEmployeeEnrollment(
+        requestId: DomainId,
+        definition: LocalAccountProvisioning,
+        credentialWasProvided: Boolean = true,
+    ): LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAction> = gate.withLock {
+        if (!isOperationalForRuntime()) {
+            return@withLock LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        try {
+            room.assertActive()
+            if (definition.policy.scope != scope || definition.actorId == coordinates.firstActorId) {
+                return@withLock LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                    SelfOwnedInstallationFailureV1.INVALID_INPUT,
+                )
+            }
+            val requested = security.originalStore.transaction { tx ->
+                tx.ensureAuthorizationHealthy()
+                if (tx.readAuthEvent(scope, requestId) != null ||
+                    tx.readProtectedAccount(scope, definition.actorId) != null ||
+                    tx.readPolicy(scope, definition.actorId) != null ||
+                    tx.readAuthConfiguration(scope, definition.actorId) != null ||
+                    tx.resolveLogin(scope, definition.login) != null
+                ) {
+                    tx.refuse()
+                }
+                val admissions = tx.readAdmissions(scope).sortedBy { it.deviceId.value }
+                val admittedSet = admissions.filter { it.admitted }.map { it.deviceId }.toSet()
+                if (admittedSet != definition.admittedDeviceIds) tx.refuse()
+                val accounts = mutableSetOf<DomainId>()
+                tx.forEachAccount(scope) { acct -> accounts.add(acct.state.actorId) }
+                if (accounts.size >= 4096 || definition.actorId in accounts) tx.refuse()
+                val policyBytes = LocalEffectivePolicyCodec.encodePolicy(definition.policy)
+                val configBytes = LocalAuthenticationCodec.encodeConfiguration(
+                    LocalAuthConfiguration(scope, definition.actorId, Revision(0L), definition.login, definition.tokenPolicy),
+                )
+                try {
+                    LocalEmployeeEnrollmentDefinition.capture(
+                        requestId = requestId,
+                        definition = definition,
+                        credentialWasProvided = credentialWasProvided,
+                        canonicalPolicy = policyBytes,
+                        canonicalConfiguration = configBytes,
+                        retainedAdmissions = admissions,
+                    )
+                } finally {
+                    policyBytes.fill(0)
+                    configBytes.fill(0)
+                }
+            }
+            employeeEnrollments.prepare(requested, buildCeremonyAnchorLocked())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.CONFLICT,
+            )
+        }
+    }
+
+    public suspend fun approveEmployeeEnrollment(
+        action: LocalEmployeeEnrollmentAction,
+        headLogin: String,
+        headSecret: CharArray,
+    ): LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAuthorityReceipt> {
+        val own = headSecret.copyOf()
+        headSecret.fill('\u0000')
+        return try {
+            gate.withLock {
+                if (!isOperationalForRuntime()) {
+                    return@withLock LocalCompanyAuthorityResult.Unavailable(
+                        LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                        SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+                    )
+                }
+                employeeEnrollments.approve(action, headLogin, own)
+            }
+        } finally {
+            own.fill('\u0000')
+        }
+    }
+
+    public suspend fun recoverEmployeeEnrollmentApproval(
+        originalActionId: DomainId,
+    ): LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAuthorityReceipt> = gate.withLock {
+        if (!isOperationalForRuntime()) {
+            return@withLock LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        employeeEnrollments.recoverApproval(originalActionId)
+    }
+
+    public suspend fun recoverEmployeeEnrollmentConnection(
+        originalActionId: DomainId,
+    ): LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAuthorityReceipt> = gate.withLock {
+        if (!isOperationalForRuntime()) {
+            return@withLock LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        employeeEnrollments.recoverConnection(originalActionId)
+    }
+
+    public suspend fun reviewEmployeeEnrollment(
+        originalActionId: DomainId,
+    ): LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAction> = gate.withLock {
+        if (!isOperationalForRuntime()) {
+            return@withLock LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        employeeEnrollments.review(originalActionId)
+    }
+
+    public suspend fun retainedEmployeeEnrollments(): LocalCompanyAuthorityResult<List<LocalEmployeeEnrollmentReference>> =
+        gate.withLock {
+            if (!isOperationalForRuntime()) {
+                return@withLock LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                    SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+                )
+            }
+            employeeEnrollments.retained()
+        }
+
+    public suspend fun enrollApprovedEmployee(
+        originalRequestId: DomainId,
+        password: CharArray,
+    ): LocalCredentialAdministrationResult {
+        val own = password.copyOf()
+        password.fill('\u0000')
+        return try {
+            if (!isOperationalForRuntime()) return LocalCredentialAdministrationResult.Unavailable
+            if (own.size !in 4..1024) return LocalCredentialAdministrationResult.Denied
+            val approvedReceipt = gate.withLock {
+                if (!isOperationalForRuntime()) return@withLock null
+                employeeEnrollments.findApprovedByRequestId(originalRequestId)
+            } ?: run {
+                val existing = lookupEmployeeEnrollment(originalRequestId)
+                return when (existing) {
+                    is LocalProvisioningStatus.Applied -> LocalCredentialAdministrationResult.Applied(existing.eventId)
+                    LocalProvisioningStatus.NotRecorded, LocalProvisioningStatus.Denied -> LocalCredentialAdministrationResult.Denied
+                    LocalProvisioningStatus.Busy -> LocalCredentialAdministrationResult.Busy
+                    LocalProvisioningStatus.StorageUncertain -> LocalCredentialAdministrationResult.StorageUncertain
+                    LocalProvisioningStatus.Unavailable -> LocalCredentialAdministrationResult.Unavailable
+                }
+            }
+            val requested = approvedReceipt.requested
+            val def = requested.definition
+            val credentialBinding = CredentialBinding(scope, def.actorId, Revision(0L))
+            val passwordHasher = IosLocalPasswordHasher(
+                pepper = custody.pepperKey.asDeviceProtectedPepper(ProtectedPepperReference(coordinates.pepperKeyId)),
+                entropy = IosLocalAuthenticationEntropy,
+            )
+            val passwordRecord = when (val hashed = passwordHasher.create(
+                own.copyOf(),
+                credentialBinding,
+                ProtectedPepperReference(coordinates.pepperKeyId),
+            )) {
+                is PasswordHashingResult.Created -> hashed.record
+                is PasswordHashingResult.Unavailable -> return LocalCredentialAdministrationResult.Unavailable
+            }
+            gate.withLock {
+                if (!isOperationalForRuntime()) return@withLock LocalCredentialAdministrationResult.Unavailable
+                room.assertActive()
+                val now = MonotonicMoment(bootId, boot.elapsedMillis())
+                val applied = security.originalStore.transaction { tx ->
+                    tx.ensureAuthorizationHealthy()
+                    if (tx.readAuthEvent(scope, originalRequestId) != null ||
+                        tx.readProtectedAccount(scope, def.actorId) != null ||
+                        tx.resolveLogin(scope, def.login) != null
+                    ) {
+                        return@transaction false
+                    }
+                    val admissions = tx.readAdmissions(scope).sortedBy { it.deviceId.value }
+                    val admitted = admissions.filter { it.admitted }.map { it.deviceId }.toSet()
+                    if (admitted != def.admittedDeviceIds) return@transaction false
+                    val seed = RuntimeEmployeeCreationSeed.companyHead(
+                        request = requested.request,
+                        definition = def,
+                        credential = passwordRecord,
+                        moment = now,
+                        admissions = admissions,
+                    )
+                    tx.insertAccount(seed.account)
+                    tx.insertPolicy(seed.policy)
+                    tx.insertAuthConfiguration(seed.configuration)
+                    for (throttle in seed.throttles) tx.insertThrottle(throttle)
+                    tx.insertAuthEvent(seed.event)
+                    true
+                }
+                if (applied) {
+                    employeeEnrollments.markConsumed(
+                        originalActionId = approvedReceipt.originalActionId,
+                        originalRequestId = originalRequestId,
+                        actorId = def.actorId,
+                        eventId = originalRequestId,
+                    )
+                    LocalCredentialAdministrationResult.Applied(originalRequestId)
+                } else {
+                    employeeEnrollments.markRejected(
+                        originalActionId = approvedReceipt.originalActionId,
+                        originalRequestId = originalRequestId,
+                        actorId = def.actorId,
+                    )
+                    LocalCredentialAdministrationResult.Denied
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            LocalCredentialAdministrationResult.Unavailable
+        } finally {
+            own.fill('\u0000')
+        }
+    }
+
+    public suspend fun lookupEmployeeEnrollment(originalRequestId: DomainId): LocalProvisioningStatus =
+        gate.withLock {
+            if (!isOperationalForRuntime()) return@withLock LocalProvisioningStatus.Unavailable
+            try {
+                room.assertActive()
+                val (receipt, phase) = employeeEnrollments.findAnyByRequestId(originalRequestId)
+                    ?: return@withLock LocalProvisioningStatus.Unavailable
+                val req = receipt.requested.request
+                val event = security.originalStore.transaction { tx ->
+                    tx.ensureAuthorizationHealthy()
+                    tx.readAuthEvent(scope, originalRequestId)
+                }
+                when {
+                    event == null && phase == LocalEmployeeEnrollmentPhase.REJECTED -> LocalProvisioningStatus.NotRecorded
+                    event == null -> LocalProvisioningStatus.NotRecorded
+                    event.kind == LocalAuthEventKind.ACCOUNT_PROVISIONED &&
+                        event.targetId == req.targetId &&
+                        event.contentDigest == req.contentDigest -> LocalProvisioningStatus.Applied(event.eventId)
+                    else -> LocalProvisioningStatus.Denied
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                LocalProvisioningStatus.Unavailable
+            }
+        }
+
+    public suspend fun enrolledEmployeeJournalMeta(originalRequestId: DomainId): IosEnrolledEmployeeJournalMeta? =
+        gate.withLock {
+            if (!isOperationalForRuntime()) return@withLock null
+            employeeEnrollments.journalMetaForConsumedRequest(originalRequestId)
+        }
+
+    public suspend fun markEmployeeJournalEnrollmentStarted(originalRequestId: DomainId): Boolean =
+        gate.withLock {
+            if (!isOperationalForRuntime()) return@withLock false
+            employeeEnrollments.markJournalEnrollmentStarted(originalRequestId)
+        }
+
+    // -------------------------------------------------------------------------
+    // Full iOS-as-Master Employee Policy Activation (Option 2 Parity)
+    // -------------------------------------------------------------------------
+
+    public suspend fun prepareEmployeePolicy(
+        requestId: DomainId,
+        nextPolicy: ActivatedLocalPolicy,
+    ): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAction> = gate.withLock {
+        if (!isOperationalForRuntime()) {
+            return@withLock LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        try {
+            room.assertActive()
+            if (nextPolicy.scope != scope || nextPolicy.revision.value <= 0L) {
+                return@withLock LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                    SelfOwnedInstallationFailureV1.INVALID_INPUT,
+                )
+            }
+            val requested = security.originalStore.transaction { tx ->
+                tx.ensureAuthorizationHealthy()
+                if (tx.readAuthEvent(scope, requestId) != null) tx.refuse()
+                val account = tx.readProtectedAccount(scope, nextPolicy.actorId) ?: tx.refuse()
+                val previous = tx.readPolicy(scope, nextPolicy.actorId) ?: tx.refuse()
+                if (previous.revision.value == Long.MAX_VALUE || previous.revision.next() != nextPolicy.revision) {
+                    tx.refuse()
+                }
+                if (account.state.sessions.count { it.status == SessionStatus.ACTIVE } >
+                    nextPolicy.sessionPolicy.maximumConcurrentSessions &&
+                    LocalSessions.revokeAll(account.state) !is SessionTransition.Applied
+                ) {
+                    tx.refuse()
+                }
+                val policyBytes = LocalEffectivePolicyCodec.encodePolicy(nextPolicy)
+                try {
+                    LocalEmployeePolicyActivationDefinition.capture(requestId, nextPolicy, policyBytes)
+                } finally {
+                    policyBytes.fill(0)
+                }
+            }
+            employeePolicies.prepare(requested, buildCeremonyAnchorLocked())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.CONFLICT,
+            )
+        }
+    }
+
+    public suspend fun approveEmployeePolicy(
+        action: LocalEmployeePolicyActivationAction,
+        headLogin: String,
+        headSecret: CharArray,
+    ): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAuthorityReceipt> {
+        val own = headSecret.copyOf()
+        headSecret.fill('\u0000')
+        return try {
+            gate.withLock {
+                if (!isOperationalForRuntime()) {
+                    return@withLock LocalCompanyAuthorityResult.Unavailable(
+                        LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                        SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+                    )
+                }
+                employeePolicies.approve(action, headLogin, own)
+            }
+        } finally {
+            own.fill('\u0000')
+        }
+    }
+
+    public suspend fun reviewEmployeePolicy(
+        originalActionId: DomainId,
+    ): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAction> = gate.withLock {
+        if (!isOperationalForRuntime()) {
+            return@withLock LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        employeePolicies.review(originalActionId)
+    }
+
+    public suspend fun recoverEmployeePolicyApproval(
+        originalActionId: DomainId,
+    ): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAuthorityReceipt> = gate.withLock {
+        if (!isOperationalForRuntime()) {
+            return@withLock LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        employeePolicies.recoverApproval(originalActionId)
+    }
+
+    public suspend fun recoverEmployeePolicyConnection(
+        originalActionId: DomainId,
+    ): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAuthorityReceipt> = gate.withLock {
+        if (!isOperationalForRuntime()) {
+            return@withLock LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        }
+        employeePolicies.recoverConnection(originalActionId)
+    }
+
+    public suspend fun retainedEmployeePolicies(): LocalCompanyAuthorityResult<List<LocalEmployeePolicyActivationReference>> =
+        gate.withLock {
+            if (!isOperationalForRuntime()) {
+                return@withLock LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                    SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+                )
+            }
+            employeePolicies.retained()
+        }
+
+    public suspend fun activateEmployeePolicy(
+        approval: LocalEmployeePolicyActivationAuthorityReceipt,
+        nextPolicy: ActivatedLocalPolicy,
+    ): LocalCredentialAdministrationResult = gate.withLock {
+        if (!isOperationalForRuntime()) return@withLock LocalCredentialAdministrationResult.Unavailable
+        try {
+            room.assertActive()
+            val requestId = approval.requested.request.requestId
+            val policyBytes = LocalEffectivePolicyCodec.encodePolicy(nextPolicy)
+            val expectedDef = try {
+                LocalEmployeePolicyActivationDefinition.capture(requestId, nextPolicy, policyBytes)
+            } finally {
+                policyBytes.fill(0)
+            }
+            if (expectedDef.definitionDigest != approval.requested.definitionDigest) {
+                return@withLock LocalCredentialAdministrationResult.Denied
+            }
+            val retained = when (val r = employeePolicies.recoverApproval(approval.originalActionId)) {
+                is LocalCompanyAuthorityResult.Value -> r.value
+                is LocalCompanyAuthorityResult.Unavailable -> return@withLock LocalCredentialAdministrationResult.Unavailable
+            }
+            if (retained.authorityDigest != approval.authorityDigest ||
+                retained.requested.definitionDigest != expectedDef.definitionDigest
+            ) {
+                return@withLock LocalCredentialAdministrationResult.Denied
+            }
+            val now = MonotonicMoment(bootId, boot.elapsedMillis())
+            val applied = security.originalStore.transaction { tx ->
+                tx.ensureAuthorizationHealthy()
+                if (tx.readAuthEvent(scope, requestId) != null) return@transaction false
+                val account = tx.readProtectedAccount(scope, nextPolicy.actorId) ?: return@transaction false
+                val previous = tx.readPolicy(scope, nextPolicy.actorId) ?: return@transaction false
+                if (previous.revision.value == Long.MAX_VALUE || previous.revision.next() != nextPolicy.revision) {
+                    return@transaction false
+                }
+                var state = account.state
+                val revokeSessions = state.sessions.count { it.status == SessionStatus.ACTIVE } >
+                    nextPolicy.sessionPolicy.maximumConcurrentSessions
+                if (revokeSessions) {
+                    val revoked = LocalSessions.revokeAll(state) as? SessionTransition.Applied ?: tx.refuse()
+                    state = revoked.state
+                }
+                val event = LocalAuthEvent(
+                    scope = scope,
+                    eventId = requestId,
+                    kind = LocalAuthEventKind.POLICY_ACTIVATED,
+                    targetId = nextPolicy.actorId,
+                    operatorId = null,
+                    sessionId = null,
+                    accountRevision = state.revision,
+                    recordedAt = now,
+                    contentDigest = retained.requested.request.contentDigest,
+                )
+                if (!tx.replacePolicy(previous.revision, nextPolicy)) tx.refuse()
+                if (revokeSessions && !tx.replaceAccount(account.state.revision, state)) tx.refuse()
+                tx.insertAuthEvent(event)
+                true
+            }
+            if (applied) {
+                employeePolicies.markConsumed(approval.originalActionId, requestId, nextPolicy.actorId, requestId)
+                LocalCredentialAdministrationResult.Applied(requestId)
+            } else {
+                employeePolicies.markRejected(approval.originalActionId, requestId, nextPolicy.actorId)
+                LocalCredentialAdministrationResult.Denied
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            LocalCredentialAdministrationResult.Unavailable
+        }
+    }
+
+    public suspend fun lookupEmployeePolicy(
+        approval: LocalEmployeePolicyActivationAuthorityReceipt,
+        nextPolicy: ActivatedLocalPolicy,
+    ): LocalProvisioningStatus = gate.withLock {
+        if (!isOperationalForRuntime()) return@withLock LocalProvisioningStatus.Unavailable
+        try {
+            room.assertActive()
+            val req = approval.requested.request
+            val policyBytes = LocalEffectivePolicyCodec.encodePolicy(nextPolicy)
+            val expectedDef = try {
+                LocalEmployeePolicyActivationDefinition.capture(req.requestId, nextPolicy, policyBytes)
+            } finally {
+                policyBytes.fill(0)
+            }
+            if (expectedDef.definitionDigest != approval.requested.definitionDigest) {
+                return@withLock LocalProvisioningStatus.Denied
+            }
+            val event = security.originalStore.transaction { tx ->
+                tx.ensureAuthorizationHealthy()
+                tx.readAuthEvent(scope, req.requestId)
+            }
+            when {
+                event == null -> LocalProvisioningStatus.NotRecorded
+                event.kind == LocalAuthEventKind.POLICY_ACTIVATED &&
+                    event.targetId == req.targetId &&
+                    event.contentDigest == req.contentDigest -> LocalProvisioningStatus.Applied(event.eventId)
+                else -> LocalProvisioningStatus.Denied
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            LocalProvisioningStatus.Unavailable
+        }
+    }
+
     /**
      * Consistent full-state SQLite snapshot via `VACUUM INTO` under this Master's writer gate,
      * paired with the exact Room binding & history anchor at that cut. DATA only; null when
@@ -756,6 +1849,7 @@ public class IosSelfOwnedMasterService private constructor(
                 }
             }
             step { custody.denyNewCeremonies() }
+            step { rpcPeerRegistry.retireAll() }
             val currentEndpoint = activeComposition?.endpoint
             step { currentEndpoint?.stopAccepting() }
             try {
@@ -764,6 +1858,13 @@ public class IosSelfOwnedMasterService private constructor(
                 val existing = firstError
                 if (existing == null) firstError = t else if (existing !== t) existing.addSuppressed(t)
             }
+            try {
+                rpcPeerRegistry.awaitCleanup()
+            } catch (t: Throwable) {
+                val existing = firstError
+                if (existing == null) firstError = t else if (existing !== t) existing.addSuppressed(t)
+            }
+            step { rpcCleanupScope.cancel() }
             step { room.close() }
             step { custody.close() }
             if (firstError == null) {
@@ -816,9 +1917,14 @@ public class IosSelfOwnedMasterService private constructor(
                     publicFingerprint = targetFingerprint,
                     currentLifetime = { activeFlag && runCatching { openedRoom.assertActive(); true }.getOrDefault(false) },
                 )
+                val runtimeState = object {
+                    @Volatile var active: Boolean = true
+                    @Volatile var authority: AuthorityIdentity? = null
+                    @Volatile var service: IosSelfOwnedMasterService? = null
+                }
                 val peerSource = LocalAuthenticatedPeerSource { id ->
                     if (id == localPeer.connectionId) localPeer
-                    else {
+                    else runtimeState.service?.captureRpcPeer(id) ?: run {
                         peerLock.lock()
                         try { dynamicPeers[id] } finally { peerLock.unlock() }
                     }
@@ -832,29 +1938,29 @@ public class IosSelfOwnedMasterService private constructor(
                     pepper = custody.pepperKey.asDeviceProtectedPepper(ProtectedPepperReference(c.pepperKeyId)),
                     entropy = IosLocalAuthenticationEntropy,
                 )
+                val authEnvironment = LocalAuthenticationEnvironment {
+                    LocalAuthenticationObservation(issuerContextId, MonotonicMoment(bootId, boot.elapsedMillis()))
+                }
+                val rpcSessionFence = LocalMasterRpcSessionFence()
                 val securityDeps = LocalMasterSecurityDependencies(
                     protection = protection,
                     storageKey = ProtectedStorageKeyReference(c.storageKeyId),
                     passwords = passwords,
                     pepperReference = ProtectedPepperReference(c.pepperKeyId),
                     entropy = IosLocalAuthenticationEntropy,
-                    environment = { LocalAuthenticationObservation(issuerContextId, MonotonicMoment(bootId, boot.elapsedMillis())) },
+                    environment = authEnvironment,
                     peers = peerSource,
                     maximumConcurrentAuthentication = 8,
                 )
-                val bootstrapSecurity = LocalMasterSecurity(openedRoom.database, c.scope, securityDeps)
+                val bootstrapSecurity = LocalMasterSecurity(openedRoom.database, c.scope, securityDeps, rpcSessionFence)
                 val existingReceipt = bootstrapSecurity.originalStore.transaction { tx ->
                     tx.readOriginalInstallationReceipt(c.scope, c.installationId)
                 }
                 val initialAuthority = existingReceipt?.let {
                     AuthorityIdentity(c.assignmentId, c.deviceId, it.core.authorityEpoch)
                 }
+                runtimeState.authority = initialAuthority
                 val modeFlow = MutableStateFlow(LocalMasterLifecycleMode.ALLOCATION_ONLY)
-                val runtimeState = object {
-                    @Volatile var active: Boolean = true
-                    @Volatile var authority: AuthorityIdentity? = initialAuthority
-                    @Volatile var service: IosSelfOwnedMasterService? = null
-                }
                 val runtimeVerifier: MasterRuntimeVerifier = if (lifecycleOnly) {
                     UnqualifiedMasterRuntime
                 } else {
@@ -932,6 +2038,7 @@ public class IosSelfOwnedMasterService private constructor(
                         maximumRequestMillis = 15_000L,
                         physicalRecordingGate = if (lifecycleOnly) UnavailablePhysicalRecordingExecutionGate else physicalRecordingGate,
                         stockProjection = if (lifecycleOnly) null else stockProjection,
+                        rpcSessionFence = rpcSessionFence,
                     )
                 }
                 val initialComposition = initialAuthority?.let(compositionFactory)
@@ -971,6 +2078,8 @@ public class IosSelfOwnedMasterService private constructor(
                     boot = boot,
                     bootId = bootId,
                     issuerContextId = issuerContextId,
+                    authEnvironment = authEnvironment,
+                    rpcSessionFence = rpcSessionFence,
                     peerLock = peerLock,
                     dynamicPeers = dynamicPeers,
                     lifecycleOnly = lifecycleOnly,

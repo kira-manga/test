@@ -235,6 +235,13 @@ internal interface LocalMasterRpcPeerRegistrationLifetime {
     fun isCurrent(): Boolean
 }
 
+/** Narrow operational/scope identity shared by Desktop/Android and iOS original Master owners. */
+internal interface LocalMasterRpcRuntimeOwner {
+    val operational: Boolean
+    val originalScope: com.ukkera.pos.security.BranchScope
+    val compositionProfile: com.ukkera.pos.security.LocalCompositionSdkProfileV1
+}
+
 /**
  * This original Master's sole cohost/remote identity source. The private StateFlow has no
  * collectors and acts only as a referential CAS atom. Native checks, SDK calls and coroutine
@@ -245,7 +252,7 @@ internal interface LocalMasterRpcPeerRegistrationLifetime {
  * exact SDK capability's irreversible Closed state; incomplete close remains retained.
  */
 internal class LocalMasterRpcPeerRegistry(
-    private val owner: RoomRuntimeHistoryOwner,
+    private val owner: LocalMasterRpcRuntimeOwner,
     private val localPeer: LocalAuthenticatedPeer,
     private val entropy: LocalAuthenticationEntropy,
     private val environment: LocalAuthenticationEnvironment,

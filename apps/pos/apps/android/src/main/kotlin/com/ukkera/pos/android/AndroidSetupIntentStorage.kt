@@ -88,7 +88,7 @@ internal class AndroidSetupIntentStorage(
                 val child = File(root, name)
                 val stat = Os.lstat(child.path)
                 if (!OsConstants.S_ISREG(stat.st_mode)) return@runCatching false
-                Os.unlink(child.path)
+                Os.remove(child.path)
             }
             forceDirectory(root)
             true

@@ -78,7 +78,7 @@ public object PosDiagRedactor {
     private val BEARER_REGEX: Regex = Regex("Bearer\\s+[A-Za-z0-9._\\-+/=]{8,}", RegexOption.IGNORE_CASE)
     private val PEM_REGEX: Regex = Regex("-----BEGIN [A-Z ]+PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]+PRIVATE KEY-----")
     private val INLINE_KV_REGEX: Regex = Regex(
-        "(password|passwd|pwd|passphrase|passcode|secret|token|pin|otp|jwt|headSecret|bearer|authorization|apiKey|api_key|privateKey|hmac|pairingCode)\\s*[=:]\\s*\"?[^\\s,;\"'&\\]\\}]+\"?",
+        "[\"']?(password|passwd|pwd|passphrase|passcode|secret|token|pin|otp|jwt|headSecret|bearer|authorization|apiKey|api_key|privateKey|hmac|pairingCode)[\"']?\\s*[=:]\\s*[\"']?[^\\s,;\"'&\\]\\}]+[\"']?",
         RegexOption.IGNORE_CASE,
     )
     private val PAIRING_INVITE_REGEX: Regex = Regex("\\bUKK[0-9]-[A-Za-z0-9._\\-+/=]{16,}\\b")

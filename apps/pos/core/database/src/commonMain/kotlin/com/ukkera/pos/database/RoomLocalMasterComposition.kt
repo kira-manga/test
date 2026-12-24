@@ -38,6 +38,7 @@ internal class RoomLocalMasterComposition(
     runtimeHistoryOwner: RoomRuntimeHistoryOwner? = null,
     nativeOriginalImports: List<NativeOriginalImportInterpreter> = emptyList(),
     stockProjection: StockCanonicalProjectionV2? = null,
+    rpcSessionFence: LocalMasterRpcSessionFence = LocalMasterRpcSessionFence(),
 ) {
     init {
         if (installationContext != null) {
@@ -52,7 +53,7 @@ internal class RoomLocalMasterComposition(
         }
     }
 
-    private val sameSecurity = LocalMasterSecurity(database, scope, security)
+    private val sameSecurity = LocalMasterSecurity(database, scope, security, rpcSessionFence)
     internal val masterSecurity: LocalMasterSecurity get() = sameSecurity
     private val store = AtomicMasterStore(database, scope, authority, handlers,
         sameSecurity.authorization, runtime, clock, readHandlers = readHandlers,

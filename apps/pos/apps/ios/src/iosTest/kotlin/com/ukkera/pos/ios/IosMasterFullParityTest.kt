@@ -1,0 +1,420 @@
+package com.ukkera.pos.ios
+
+import com.ukkera.pos.app.LocalEnrollmentResult
+import com.ukkera.pos.app.SignInResult
+import com.ukkera.pos.app.gateway.LocalOriginalClientJournalAction
+import com.ukkera.pos.app.gateway.setup.IosLocalSetupNativeServices
+import com.ukkera.pos.app.gateway.setup.LocalSetupCoordinator
+import com.ukkera.pos.app.gateway.setup.LocalSetupFreshDeviceTargetOpenResult
+import com.ukkera.pos.app.gateway.setup.LocalSetupFreshDeviceTargetResult
+import com.ukkera.pos.app.gateway.setup.LocalSetupMasterOpenResult
+import com.ukkera.pos.app.setup.LocalSetupBranchReview
+import com.ukkera.pos.app.setup.LocalSetupFirstAccountInput
+import com.ukkera.pos.app.setup.LocalSetupNewCompanyInput
+import com.ukkera.pos.app.setup.LocalSetupPhase
+import com.ukkera.pos.app.setup.LocalSetupView
+import com.ukkera.pos.security.ActivatedLocalPolicy
+import com.ukkera.pos.security.BranchScope
+import com.ukkera.pos.security.GrantEffect
+import com.ukkera.pos.security.LocalAccountProvisioning
+import com.ukkera.pos.security.LocalCompanyAuthorityResult
+import com.ukkera.pos.security.LocalCredentialAdministrationResult
+import com.ukkera.pos.security.LocalDevicePairingMasterTransfer
+import com.ukkera.pos.security.LocalDevicePairingPhase
+import com.ukkera.pos.security.LocalLoginIdentifier
+import com.ukkera.pos.security.LocalMasterSdkOriginalV3
+import com.ukkera.pos.security.LocalMasterSdkProfileV1
+import com.ukkera.pos.security.LocalProvisioningStatus
+import com.ukkera.pos.security.LocalSessionPolicy
+import com.ukkera.pos.security.LocalSetupCompositionMode
+import com.ukkera.pos.security.LocalTokenPolicy
+import com.ukkera.pos.security.NativeEmployeeClientJournalAction
+import com.ukkera.pos.security.Permission
+import com.ukkera.pos.security.PermissionGrant
+import com.ukkera.pos.security.PermissionVerb
+import com.ukkera.pos.security.SecurityAction
+import com.ukkera.pos.security.SelfOwnedIosActiveAppIdentityV2
+import com.ukkera.pos.security.SelfOwnedIosCompositionNamespaceV1
+import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
+import com.ukkera.pos.security.SelfOwnedNativeOpenResult
+import com.ukkera.pos.security.ThrottlePolicy
+import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Revision
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSTemporaryDirectory
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlin.test.fail
+
+/**
+ * Full Option-2 iOS-as-Master parity tests exercising genuine Apple Keychain P-256 + AES-256-GCM
+ * custody, Room v10, `RpcPlatform.ios()`, and cross-device cryptographic verification on iOS Simulator:
+ * 1. iOS Master multi-device pairing (`prepareSdkBoundDevicePairing` -> `respond` ->
+ *    `proveDevicePairingTarget` -> `approveDevicePairing` -> `admitOriginalDevice` ->
+ *    `importApprovedMaster` verified via `NativeDevicePairingApprovedMasterPolicyV1`).
+ * 2. iOS Master employee enrollment (`prepare` -> `approve` -> `enrollApprovedEmployee` ->
+ *    `acquireEmployeeIntentJournal`), duplicate-username rejection, cohost sign-in, and
+ *    employee policy activation (`Revision(0) -> Revision(1)`).
+ * 3. iOS unlinked fresh-device target purge (`purgeUnlinkedFreshDeviceTarget`) vs linked-device refusal.
+ */
+@OptIn(ExperimentalForeignApi::class)
+class IosMasterFullParityTest {
+    private val expectedTarget = SelfOwnedIosActiveAppIdentityV2(
+        bundleIdentifier = "com.ukkera.pos.local",
+        appIdGroup = "TESTTEAM01.com.ukkera.pos.local",
+    )
+    private val composition = SelfOwnedIosCompositionNamespaceV1(LocalSetupCompositionMode.LIVE, null)
+    private val installerSecret = "SyntheticIosParityInst-2026!Aa"
+    private val headSecret = "SyntheticIosParityHead-2026!Bb"
+    private val ownerPassword = "SyntheticIosParityOwner-2026!Cc"
+
+    private fun createTempRoot(tag: String): String {
+        val dir = "${NSTemporaryDirectory().trimEnd('/')}/ukkera-ios-parity-$tag-${DomainId.random().value}"
+        check(
+            NSFileManager.defaultManager.createDirectoryAtPath(
+                dir,
+                withIntermediateDirectories = true,
+                attributes = null,
+                error = null,
+            ),
+        ) { "Failed to create temp root: $dir" }
+        return dir
+    }
+
+    private fun removeTempRoot(path: String) {
+        NSFileManager.defaultManager.removeItemAtPath(path, error = null)
+    }
+
+    private suspend fun LocalSetupCoordinator.settle(expectedPhase: LocalSetupPhase, label: String): LocalSetupView {
+        val settled = withTimeoutOrNull(180_000L) {
+            state.first { it.work == null }
+        } ?: fail("$label did not settle; phase=${state.value.phase} work=${state.value.work}")
+        if (settled.phase != expectedPhase) {
+            fail("$label: expected $expectedPhase, got ${settled.phase} problem=${settled.problem} native=${settled.nativeProblem}")
+        }
+        return settled
+    }
+
+    private fun firstAccount(review: LocalSetupBranchReview): LocalAccountProvisioning {
+        val scope = BranchScope(review.organizationId, review.companyId, review.branchId)
+        return LocalAccountProvisioning(
+            actorId = review.firstActorId,
+            login = LocalLoginIdentifier("owner.one"),
+            policy = ActivatedLocalPolicy(
+                scope = scope,
+                actorId = review.firstActorId,
+                revision = Revision(0),
+                grants = listOf(
+                    PermissionGrant(Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
+                    PermissionGrant(Permission(SecurityAction.MASTER_LIFECYCLE, PermissionVerb.ADMINISTER), scope, GrantEffect.ALLOW),
+                ),
+                sessionPolicy = LocalSessionPolicy(2),
+                throttlePolicy = ThrottlePolicy(),
+                approvalPolicy = null,
+            ),
+            tokenPolicy = LocalTokenPolicy(30L * 60_000L, 8L * 3_600_000L),
+            admittedDeviceIds = setOf(review.deviceId),
+        )
+    }
+
+    private suspend fun bootstrapMaster(
+        services: IosLocalSetupNativeServices,
+        companyName: String,
+        branchName: String,
+    ): LocalSetupBranchReview {
+        val coordinator = services.createCoordinator()
+        try {
+            coordinator.settle(LocalSetupPhase.CHOOSE_ROUTE, "initial empty")
+            coordinator.chooseNewLocalCompany()
+            coordinator.prepareNewLocalCompany(
+                LocalSetupNewCompanyInput(
+                    companyName = companyName,
+                    installerName = "Synthetic Installer",
+                    installerLogin = "installer.one",
+                    headName = "Synthetic Head",
+                    headLogin = "head.one",
+                    protection = SelfOwnedKeyProtectionV1.OS_ISOLATED,
+                ),
+            )
+            val company = assertNotNull(coordinator.settle(LocalSetupPhase.COMPANY_REVIEW, "company review").companyReview)
+            coordinator.completeNewLocalCompany(company.reviewId, installerSecret.toCharArray(), headSecret.toCharArray())
+            coordinator.settle(LocalSetupPhase.COMPANY_RETAINED, "company retained")
+
+            coordinator.prepareOriginalBranch(branchName)
+            val branch = assertNotNull(coordinator.settle(LocalSetupPhase.BRANCH_REVIEW, "branch review").branchReview)
+            coordinator.issueOriginalBranch(branch.reviewId, installerSecret.toCharArray())
+            coordinator.settle(LocalSetupPhase.ORIGINAL_PREPARATION_RETAINED, "prep retained")
+
+            coordinator.prepareOriginalNativeTarget()
+            coordinator.settle(LocalSetupPhase.ORIGINAL_TARGET_RETAINED, "target retained")
+
+            coordinator.openOriginalFirstAccount()
+            coordinator.settle(LocalSetupPhase.FIRST_ACCOUNT_DETAILS, "open master")
+            val account = firstAccount(branch)
+            coordinator.prepareFirstAccount(LocalSetupFirstAccountInput(account, Revision(1)))
+            val review = assertNotNull(coordinator.settle(LocalSetupPhase.FIRST_ACCOUNT_REVIEW, "first account review").definitionReview)
+
+            coordinator.installFirstAccount(review.reviewId, headSecret.toCharArray(), ownerPassword.toCharArray())
+            coordinator.settle(LocalSetupPhase.INSTALLATION_RETAINED, "installed")
+
+            coordinator.enrollOriginalLocalClient()
+            assertTrue(coordinator.settle(LocalSetupPhase.INSTALLATION_RETAINED, "enrolled cohost").localClientConnected)
+            return branch
+        } finally {
+            coordinator.closeConfirmed()
+        }
+    }
+
+    @Test
+    fun iosMasterMultiDevicePairingAdmissionAndUnlinkedResetRefusal(): Unit = runBlocking {
+        val masterDir = createTempRoot("master-pair")
+        val clientDir = createTempRoot("client-pair")
+        try {
+            val bootstrapServices = IosLocalSetupNativeServices.forSimulatorFixture(composition, expectedTarget, masterDir)
+            val branch = bootstrapMaster(bootstrapServices, "Synthetic iOS Master Pair Co", "iOS Pair Branch")
+            val scope = BranchScope(branch.organizationId, branch.companyId, branch.branchId)
+
+            // Reopen operational iOS Master + cohost Client directly.
+            val masterServices = IosLocalSetupNativeServices.forSimulatorFixture(composition, expectedTarget, masterDir)
+            val targetOpen = assertIs<SelfOwnedNativeOpenResult.Opened>(masterServices.openTarget(preparation = false))
+            val masterOpen = assertIs<LocalSetupMasterOpenResult.Opened>(masterServices.openMaster(targetOpen.context))
+            val masterClient = assertNotNull(
+                masterServices.connectClient(masterOpen.master, LocalOriginalClientJournalAction.REOPEN_EXISTING_CLIENT),
+            )
+
+            // Prepare fresh Client target in completely separate container.
+            val clientServices = IosLocalSetupNativeServices.forSimulatorFixture(composition, expectedTarget, clientDir)
+            val freshOpen = assertIs<LocalSetupFreshDeviceTargetOpenResult.Opened>(
+                clientServices.prepareFreshDeviceTarget(scope, emptySet()),
+            )
+            val freshTarget = freshOpen.target
+            try {
+                val appId = LocalMasterSdkProfileV1.appId(scope)
+                val sdkRes = assertIs<LocalSetupFreshDeviceTargetResult.Value<*>>(
+                    freshTarget.acquireSdkIdentity(appId, "iPad Counter 2"),
+                )
+                val clientSdk = assertIs<com.ukkera.pos.security.LocalDevicePairingSdkIdentityV2>(sdkRes.value)
+
+                // 1. iOS Master prepares SDK-bound + Master-bound pairing challenge.
+                val requestId = DomainId.random()
+                val prepared = assertIs<LocalCompanyAuthorityResult.Value<*>>(
+                    masterClient.prepareSdkBoundDevicePairing(requestId, clientSdk),
+                ).value as com.ukkera.pos.security.LocalDevicePairingAction
+                assertEquals(LocalDevicePairingPhase.PREPARED, prepared.phase)
+                assertIs<LocalMasterSdkOriginalV3>(prepared.requested.masterSdkOriginal)
+
+                // 2. Client proves private-key possession over the Master's challenge.
+                val possession = assertIs<LocalSetupFreshDeviceTargetResult.Value<*>>(
+                    freshTarget.respond(prepared.challenge),
+                ).value as com.ukkera.pos.security.LocalDevicePairingPossession
+
+                // 3. iOS Master cryptographically verifies possession and approves with Company Head + Root P-256.
+                val proved = assertIs<LocalCompanyAuthorityResult.Value<*>>(
+                    masterClient.proveDevicePairingTarget(prepared, possession),
+                ).value as com.ukkera.pos.security.LocalDevicePairingAction
+                assertEquals(LocalDevicePairingPhase.TARGET_PROVED, proved.phase)
+
+                val approval = assertIs<LocalCompanyAuthorityResult.Value<*>>(
+                    masterClient.approveDevicePairing(proved, "head.one", headSecret.toCharArray()),
+                ).value as com.ukkera.pos.security.LocalDevicePairingApproval
+                assertIs<LocalMasterSdkOriginalV3>(approval.masterSdkOriginal)
+
+                // 4. iOS Master admits the Client into Room v10.
+                val admitted = assertIs<LocalCredentialAdministrationResult.Applied>(
+                    masterClient.admitOriginalDevice(approval),
+                )
+                assertEquals(requestId, admitted.eventId)
+                assertIs<LocalProvisioningStatus.Applied>(
+                    masterClient.lookupOriginalDeviceAdmission(approval.originalActionId),
+                )
+                val admittedDevices = assertNotNull(masterClient.currentAdmittedDeviceIds())
+                assertTrue(clientSdk.target.admission.deviceId in admittedDevices)
+
+                // 5. Client imports Master transfer -> full dual P-256 signature verification succeeds!
+                val transfer = LocalDevicePairingMasterTransfer.capture(approval)
+                val imported = assertIs<LocalSetupFreshDeviceTargetResult.Value<*>>(
+                    freshTarget.importApprovedMaster(transfer),
+                ).value as com.ukkera.pos.security.LocalDevicePairingApprovedMaster
+                assertEquals(approval.originalActionId, imported.originalPairingActionId)
+                assertEquals(approval.masterSdkOriginal?.fingerprint, imported.masterSdkOriginal.fingerprint)
+            } finally {
+                freshTarget.close()
+                // Once approvedMaster is imported, purgeUnlinked MUST refuse (return false)!
+                assertFalse(
+                    clientServices.purgeUnlinkedFreshDeviceTarget(),
+                    "purgeUnlinkedFreshDeviceTarget must refuse an already-linked Client target",
+                )
+                masterClient.close()
+                assertTrue(masterOpen.master.quiesceAndClose())
+            }
+        } finally {
+            removeTempRoot(masterDir)
+            removeTempRoot(clientDir)
+        }
+    }
+
+    @Test
+    fun iosMasterEmployeeEnrollmentDuplicateRejectionSignInAndPolicyActivation(): Unit = runBlocking {
+        val masterDir = createTempRoot("master-emp")
+        try {
+            val bootstrapServices = IosLocalSetupNativeServices.forSimulatorFixture(composition, expectedTarget, masterDir)
+            val branch = bootstrapMaster(bootstrapServices, "Synthetic iOS Staff Co", "iOS Staff Branch")
+            val scope = BranchScope(branch.organizationId, branch.companyId, branch.branchId)
+
+            val masterServices = IosLocalSetupNativeServices.forSimulatorFixture(composition, expectedTarget, masterDir)
+            val targetOpen = assertIs<SelfOwnedNativeOpenResult.Opened>(masterServices.openTarget(preparation = false))
+            val masterOpen = assertIs<LocalSetupMasterOpenResult.Opened>(masterServices.openMaster(targetOpen.context))
+            val masterClient = assertNotNull(
+                masterServices.connectClient(masterOpen.master, LocalOriginalClientJournalAction.REOPEN_EXISTING_CLIENT),
+            )
+            try {
+                // Duplicate username check on existing owner vs fresh login.
+                assertEquals(true, masterClient.isEmployeeLoginTaken(LocalLoginIdentifier("owner.one")))
+                assertEquals(false, masterClient.isEmployeeLoginTaken(LocalLoginIdentifier("cashier.two")))
+
+                val admittedDevices = assertNotNull(masterClient.currentAdmittedDeviceIds())
+                val newActorId = DomainId.random()
+                val newDef = LocalAccountProvisioning(
+                    actorId = newActorId,
+                    login = LocalLoginIdentifier("cashier.two"),
+                    policy = ActivatedLocalPolicy(
+                        scope = scope,
+                        actorId = newActorId,
+                        revision = Revision(0),
+                        grants = listOf(
+                            PermissionGrant(Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
+                        ),
+                        sessionPolicy = LocalSessionPolicy(2),
+                        throttlePolicy = ThrottlePolicy(),
+                        approvalPolicy = null,
+                    ),
+                    tokenPolicy = LocalTokenPolicy(30L * 60_000L, 8L * 3_600_000L),
+                    admittedDeviceIds = admittedDevices,
+                )
+
+                val enrollRequestId = DomainId.random()
+                val preparedEmp = assertIs<LocalCompanyAuthorityResult.Value<*>>(
+                    masterClient.prepareEmployeeEnrollment(enrollRequestId, newDef),
+                ).value as com.ukkera.pos.security.LocalEmployeeEnrollmentAction
+                val approvedConn = assertIs<LocalCompanyAuthorityResult.Value<*>>(
+                    masterClient.approveEmployeeEnrollment(preparedEmp, "head.one", headSecret.toCharArray()),
+                ).value as com.ukkera.pos.app.gateway.setup.LocalSetupEmployeeConnection
+                assertTrue(masterServices.ownsEmployeeConnection(approvedConn))
+
+                val cashierPw = "CashierTwo-2026!Zz"
+                assertEquals(
+                    LocalEnrollmentResult.Created,
+                    masterClient.enrollApprovedEmployee(enrollRequestId, cashierPw.toCharArray()),
+                )
+                assertEquals(LocalEnrollmentResult.Created, masterClient.lookupEmployeeEnrollment(enrollRequestId))
+                assertTrue(
+                    masterClient.acquireEmployeeIntentJournal(
+                        enrollRequestId,
+                        NativeEmployeeClientJournalAction.ENROLL_EMPLOYEE,
+                    ),
+                )
+                assertEquals(true, masterClient.isEmployeeLoginTaken(LocalLoginIdentifier("cashier.two")))
+
+                // Duplicate login preparation must be refused cleanly.
+                val dupActorId = DomainId.random()
+                val dupDef = LocalAccountProvisioning(
+                    actorId = dupActorId,
+                    login = LocalLoginIdentifier("cashier.two"),
+                    policy = ActivatedLocalPolicy(
+                        scope = scope,
+                        actorId = dupActorId,
+                        revision = Revision(0),
+                        grants = newDef.policy.grants,
+                        sessionPolicy = newDef.policy.sessionPolicy,
+                        throttlePolicy = newDef.policy.throttlePolicy,
+                        approvalPolicy = null,
+                    ),
+                    tokenPolicy = newDef.tokenPolicy,
+                    admittedDeviceIds = admittedDevices,
+                )
+                assertIs<LocalCompanyAuthorityResult.Unavailable>(
+                    masterClient.prepareEmployeeEnrollment(DomainId.random(), dupDef),
+                )
+
+                // Publish cohost client and sign in as the newly enrolled employee!
+                val pubOwner = Any()
+                masterServices.publishClient(pubOwner, masterClient)
+                try {
+                    val gateway = assertNotNull(masterServices.localClient.active.value?.gateway)
+                    val signIn = assertIs<SignInResult.SignedIn>(
+                        gateway.signIn(LocalLoginIdentifier("cashier.two"), cashierPw.toCharArray()),
+                    )
+                    assertEquals(newActorId, signIn.session.actorId)
+                    signIn.session.signOut()
+                } finally {
+                    masterServices.withdrawClient(pubOwner)
+                }
+
+                // Activate replacement policy Revision(0) -> Revision(1) on iOS Master!
+                val nextPolicy = ActivatedLocalPolicy(
+                    scope = scope,
+                    actorId = newActorId,
+                    revision = Revision(1),
+                    grants = listOf(
+                        PermissionGrant(Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
+                        PermissionGrant(Permission(SecurityAction.SALE_CHECKOUT, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
+                    ),
+                    sessionPolicy = LocalSessionPolicy(1),
+                    throttlePolicy = ThrottlePolicy(),
+                    approvalPolicy = null,
+                )
+                val policyReqId = DomainId.random()
+                val prepPolicy = assertIs<LocalCompanyAuthorityResult.Value<*>>(
+                    masterClient.prepareEmployeePolicy(policyReqId, nextPolicy),
+                ).value as com.ukkera.pos.security.LocalEmployeePolicyActivationAction
+                val approvedPolicy = assertIs<LocalCompanyAuthorityResult.Value<*>>(
+                    masterClient.approveEmployeePolicy(prepPolicy, "head.one", headSecret.toCharArray()),
+                ).value as com.ukkera.pos.security.LocalEmployeePolicyActivationAuthorityReceipt
+                val activated = assertIs<LocalCredentialAdministrationResult.Applied>(
+                    masterClient.activateEmployeePolicy(approvedPolicy, nextPolicy),
+                )
+                assertEquals(policyReqId, activated.eventId)
+                assertIs<LocalProvisioningStatus.Applied>(
+                    masterClient.lookupEmployeePolicy(approvedPolicy, nextPolicy),
+                )
+            } finally {
+                masterClient.close()
+                assertTrue(masterOpen.master.quiesceAndClose())
+            }
+        } finally {
+            removeTempRoot(masterDir)
+        }
+    }
+
+    @Test
+    fun iosUnlinkedFreshDeviceTargetPurgesCleanly(): Unit = runBlocking {
+        val clientDir = createTempRoot("client-unlinked-reset")
+        try {
+            val clientServices = IosLocalSetupNativeServices.forSimulatorFixture(composition, expectedTarget, clientDir)
+            val scope = BranchScope(DomainId.random(), DomainId.random(), DomainId.random())
+            val opened = assertIs<LocalSetupFreshDeviceTargetOpenResult.Opened>(
+                clientServices.prepareFreshDeviceTarget(scope, emptySet()),
+            )
+            opened.target.close()
+
+            assertTrue(
+                clientServices.purgeUnlinkedFreshDeviceTarget(),
+                "Never-linked iOS fresh target must purge cleanly",
+            )
+            val reopen = assertIs<LocalSetupFreshDeviceTargetOpenResult.Unresolved>(
+                clientServices.openOriginalFreshDeviceTarget(),
+            )
+            assertTrue(reopen.cleanPreOpenRefusal, "After purge, reopen must report cleanPreOpenRefusal=true")
+        } finally {
+            removeTempRoot(clientDir)
+        }
+    }
+}

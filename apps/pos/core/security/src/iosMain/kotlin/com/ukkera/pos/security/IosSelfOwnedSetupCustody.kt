@@ -6,7 +6,6 @@ import dev.p2pkit.core.AppId
 import dev.p2pkit.core.PeerFingerprint
 import dev.p2pkit.core.PeerId
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
@@ -202,6 +201,34 @@ private fun iosEnsureSubdirectory(parent: String, child: String): String {
 private fun iosSubdirectoryExists(parent: String, child: String): Boolean {
     val path = "${parent.trimEnd('/')}/$child"
     return NSFileManager.defaultManager.fileExistsAtPath(path)
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun resolveIosCustodyKeyId(
+    lease: IosPrivateNamespaceLease,
+    keyRefFile: String,
+    existingStateFile: String,
+    composition: SelfOwnedIosCompositionNamespaceV1,
+    legacyLane: String,
+    allowCreate: Boolean,
+): DomainId {
+    val existingRef = lease.readFile(keyRefFile, 128)
+    if (existingRef != null) {
+        val text = existingRef.decodeToString().trim()
+        return DomainId(text)
+    }
+    val hasLegacyState = lease.readFile(existingStateFile, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES) != null
+    if (hasLegacyState || !allowCreate) {
+        return iosProfileKeyId(composition, legacyLane)
+    }
+    val fresh = DomainId.random()
+    val bytes = fresh.value.encodeToByteArray()
+    try {
+        lease.replaceFileAtomic(keyRefFile, bytes, 128)
+    } finally {
+        bytes.fill(0)
+    }
+    return fresh
 }
 
 public fun iosProfileKeyId(composition: SelfOwnedIosCompositionNamespaceV1, lane: String): DomainId {
@@ -423,9 +450,11 @@ private fun acceptProductionIosTargetBinding(
 public object IosSelfOwnedEnrollmentSource {
     private const val LANE_DIR = "provisioner-v1"
     private const val STATE_FILE = "ios-provisioner-state.enc"
+    private const val STATE_KEY_REF_FILE = "ios-prov-state.keyref"
+    private const val PEPPER_KEY_REF_FILE = "ios-prov-pepper.keyref"
     private const val AAD_PREFIX = "ukkera.ios.provisioner.state/v1|"
     private val activeLock = NSRecursiveLock()
-    private val activeOwners = mutableSetOf<String>()
+    private val activeProvisioners = mutableMapOf<String, IosLocalProvisionerV1?>()
 
     /** Production preparation/open; refuses simulator or unverified app code signature. */
     public suspend fun open(
@@ -486,7 +515,7 @@ public object IosSelfOwnedEnrollmentSource {
         val slotKey = "$containerBase|${composition.directoryLabel}|$LANE_DIR"
         activeLock.lock()
         val acquiredSlot = try {
-            if (slotKey in activeOwners) false else { activeOwners += slotKey; true }
+            if (slotKey in activeProvisioners) false else { activeProvisioners[slotKey] = null; true }
         } finally { activeLock.unlock() }
         if (!acquiredSlot) return LocalProvisionerOpenResult.Unavailable(SelfOwnedInstallationFailureV1.BUSY)
 
@@ -525,8 +554,22 @@ public object IosSelfOwnedEnrollmentSource {
             }
 
             val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
-            val stateKeyId = iosProfileKeyId(composition, "prov-state-$keySalt")
-            val pepperKeyId = iosProfileKeyId(composition, "prov-pepper-$keySalt")
+            val stateKeyId = resolveIosCustodyKeyId(
+                lease = lease,
+                keyRefFile = STATE_KEY_REF_FILE,
+                existingStateFile = STATE_FILE,
+                composition = composition,
+                legacyLane = "prov-state-$keySalt",
+                allowCreate = !originalOnly,
+            )
+            val pepperKeyId = resolveIosCustodyKeyId(
+                lease = lease,
+                keyRefFile = PEPPER_KEY_REF_FILE,
+                existingStateFile = STATE_FILE,
+                composition = composition,
+                legacyLane = "prov-pepper-$keySalt",
+                allowCreate = !originalOnly,
+            )
             val statePurpose = "ios-prov-s-$keySalt"
             val pepperPurpose = "ios-prov-p-$keySalt"
             stateKey = openOrCreateStorageKey(composition, statePurpose, stateKeyId, appIdGroup, allowCreate = !originalOnly)
@@ -543,6 +586,8 @@ public object IosSelfOwnedEnrollmentSource {
                 isSimulatorFixture = isSimulatorFixture,
                 onConfirmedClose = { releaseSlot(slotKey) },
             )
+            activeLock.lock()
+            try { activeProvisioners[slotKey] = provisioner } finally { activeLock.unlock() }
             return LocalProvisionerOpenResult.Opened(provisioner)
         } catch (entitlement: IosKeychainEntitlementUnavailableException) {
             runCatching { pepperKey?.close() }
@@ -561,7 +606,78 @@ public object IosSelfOwnedEnrollmentSource {
 
     private fun releaseSlot(slotKey: String) {
         activeLock.lock()
-        try { activeOwners.remove(slotKey) } finally { activeLock.unlock() }
+        try { activeProvisioners.remove(slotKey) } finally { activeLock.unlock() }
+    }
+
+    /**
+     * Executes [block] against the provisioner custody lane, reusing any open [IosLocalProvisionerV1]
+     * in this process under its [NSRecursiveLock] to avoid POSIX `flock(LOCK_EX | LOCK_NB)`
+     * self-contention while keeping clean open/close isolation when the provisioner is closed.
+     */
+    private fun <T> withProvisionerLane(
+        composition: SelfOwnedIosCompositionNamespaceV1,
+        targetBinding: SelfOwnedIosInstalledTargetBindingV1,
+        containerBase: String,
+        appIdGroup: String?,
+        isSimulatorFixture: Boolean,
+        needPepper: Boolean,
+        onMissingLane: () -> T,
+        block: (IosPrivateNamespaceLease, IosSelfOwnedStorageKey, IosSelfOwnedStorageKey?, DomainId) -> T,
+    ): T {
+        val slotKey = "$containerBase|${composition.directoryLabel}|$LANE_DIR"
+        activeLock.lock()
+        val live = try { activeProvisioners[slotKey] } finally { activeLock.unlock() }
+        if (live != null) {
+            val borrowed = live.tryBorrowLane(block)
+            if (borrowed != null) return borrowed.value
+        }
+        val laneParent = "${containerBase.trimEnd('/')}/$LANE_DIR"
+        if (!iosSubdirectoryExists(containerBase, LANE_DIR)) return onMissingLane()
+        val requireProtection = !isSimulatorFixture && iosInstalledIdentityPhysicalDeviceTarget
+        val lease = IosPrivateNamespaceLease.openExisting(
+            expectedTarget = targetBinding.target,
+            composition = composition,
+            containerBase = laneParent,
+            requireObservedFileProtection = requireProtection,
+        )
+        var stateKey: IosSelfOwnedStorageKey? = null
+        var pepperKey: IosSelfOwnedStorageKey? = null
+        try {
+            val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
+            val stateKeyId = resolveIosCustodyKeyId(
+                lease = lease,
+                keyRefFile = STATE_KEY_REF_FILE,
+                existingStateFile = STATE_FILE,
+                composition = composition,
+                legacyLane = "prov-state-$keySalt",
+                allowCreate = false,
+            )
+            val pepperKeyId = resolveIosCustodyKeyId(
+                lease = lease,
+                keyRefFile = PEPPER_KEY_REF_FILE,
+                existingStateFile = STATE_FILE,
+                composition = composition,
+                legacyLane = "prov-pepper-$keySalt",
+                allowCreate = false,
+            )
+            stateKey = IosSelfOwnedStorageKey.reopenExistingOnly(composition, "ios-prov-s-$keySalt", stateKeyId, appIdGroup)
+            if (needPepper) {
+                pepperKey = IosSelfOwnedStorageKey.reopenExistingOnly(composition, "ios-prov-p-$keySalt", pepperKeyId, appIdGroup)
+            }
+            return block(lease, stateKey, pepperKey, pepperKeyId)
+        } finally {
+            var closeError: Throwable? = null
+            fun closeStep(stepBlock: () -> Unit) {
+                runCatching(stepBlock).onFailure { err ->
+                    val existing = closeError
+                    if (existing == null) closeError = err else if (existing !== err) existing.addSuppressed(err)
+                }
+            }
+            closeStep { pepperKey?.close() }
+            closeStep { stateKey?.close() }
+            closeStep { lease.close() }
+            if (closeError != null) throw closeError
+        }
     }
 
     private fun openOrCreateStorageKey(
@@ -588,43 +704,34 @@ public object IosSelfOwnedEnrollmentSource {
         containerBase: String,
         appIdGroup: String?,
         isSimulatorFixture: Boolean,
-    ): IosPreparedCompanyAndBranchBundle? {
-        val laneParent = "${containerBase.trimEnd('/')}/$LANE_DIR"
-        if (!iosSubdirectoryExists(containerBase, LANE_DIR)) return null
-        val requireProtection = !isSimulatorFixture && iosInstalledIdentityPhysicalDeviceTarget
-        val lease = IosPrivateNamespaceLease.openExisting(
-            expectedTarget = targetBinding.target,
-            composition = composition,
-            containerBase = laneParent,
-            requireObservedFileProtection = requireProtection,
+    ): IosPreparedCompanyAndBranchBundle? = withProvisionerLane(
+        composition = composition,
+        targetBinding = targetBinding,
+        containerBase = containerBase,
+        appIdGroup = appIdGroup,
+        isSimulatorFixture = isSimulatorFixture,
+        needPepper = false,
+        onMissingLane = { null },
+    ) { lease, stateKey, _, _ ->
+        val aad = "$AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
+        val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES) ?: return@withProvisionerLane null
+        val plain = stateKey.open(sealed, aad)
+        val state = try {
+            iosSetupJson.decodeFromString<IosProvisionerPersistedStateV1>(plain.decodeToString())
+        } finally { plain.fill(0) }
+        val prepHex = state.preparationDocumentHex ?: return@withProvisionerLane null
+        val rootHex = state.rootDocumentHex ?: return@withProvisionerLane null
+        val delHex = state.delegationDocumentHex ?: return@withProvisionerLane null
+        val coordIds = state.coordinatesIds ?: return@withProvisionerLane null
+        val branchName = state.branchName ?: return@withProvisionerLane null
+        IosPreparedCompanyAndBranchBundle(
+            state = state,
+            coordinates = decodeCoordinatesList(coordIds),
+            branchName = branchName,
+            rootDocBytes = IosP256LowS.hexToBytes(rootHex),
+            delegationDocBytes = IosP256LowS.hexToBytes(delHex),
+            preparationDocBytes = IosP256LowS.hexToBytes(prepHex),
         )
-        val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
-        val stateKeyId = iosProfileKeyId(composition, "prov-state-$keySalt")
-        val stateKey = IosSelfOwnedStorageKey.reopenExistingOnly(composition, "ios-prov-s-$keySalt", stateKeyId, appIdGroup)
-        try {
-            val aad = "$AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
-            val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES) ?: return null
-            val plain = stateKey.open(sealed, aad)
-            val state = try {
-                iosSetupJson.decodeFromString<IosProvisionerPersistedStateV1>(plain.decodeToString())
-            } finally { plain.fill(0) }
-            val prepHex = state.preparationDocumentHex ?: return null
-            val rootHex = state.rootDocumentHex ?: return null
-            val delHex = state.delegationDocumentHex ?: return null
-            val coordIds = state.coordinatesIds ?: return null
-            val branchName = state.branchName ?: return null
-            return IosPreparedCompanyAndBranchBundle(
-                state = state,
-                coordinates = decodeCoordinatesList(coordIds),
-                branchName = branchName,
-                rootDocBytes = IosP256LowS.hexToBytes(rootHex),
-                delegationDocBytes = IosP256LowS.hexToBytes(delHex),
-                preparationDocBytes = IosP256LowS.hexToBytes(prepHex),
-            )
-        } finally {
-            stateKey.close()
-            lease.close()
-        }
     }
 
     /** Verifies head credentials and produces the real signed human approval / root ACK via the persisted provisioner. */
@@ -637,33 +744,28 @@ public object IosSelfOwnedEnrollmentSource {
         headLogin: String,
         headSecret: CharArray,
         approvalFrame: LocalInstallationApprovalFrameV2,
-    ): LocalInstallationSignedApprovalV2? {
-        val laneParent = "${containerBase.trimEnd('/')}/$LANE_DIR"
-        if (!iosSubdirectoryExists(containerBase, LANE_DIR)) return null
-        val requireProtection = !isSimulatorFixture && iosInstalledIdentityPhysicalDeviceTarget
-        val lease = IosPrivateNamespaceLease.openExisting(
-            expectedTarget = targetBinding.target,
-            composition = composition,
-            containerBase = laneParent,
-            requireObservedFileProtection = requireProtection,
-        )
-        val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
-        val stateKeyId = iosProfileKeyId(composition, "prov-state-$keySalt")
-        val pepperKeyId = iosProfileKeyId(composition, "prov-pepper-$keySalt")
-        val stateKey = IosSelfOwnedStorageKey.reopenExistingOnly(composition, "ios-prov-s-$keySalt", stateKeyId, appIdGroup)
-        val pepperKey = IosSelfOwnedStorageKey.reopenExistingOnly(composition, "ios-prov-p-$keySalt", pepperKeyId, appIdGroup)
+    ): LocalInstallationSignedApprovalV2? = withProvisionerLane(
+        composition = composition,
+        targetBinding = targetBinding,
+        containerBase = containerBase,
+        appIdGroup = appIdGroup,
+        isSimulatorFixture = isSimulatorFixture,
+        needPepper = true,
+        onMissingLane = { null },
+    ) { lease, stateKey, pepperKey, pepperKeyId ->
+        val actualPepper = checkNotNull(pepperKey)
         var headSigningKey: IosSelfOwnedSigningKey? = null
         try {
             val aad = "$AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
-            val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES) ?: return null
+            val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES) ?: return@withProvisionerLane null
             val plain = stateKey.open(sealed, aad)
             val state = try {
                 iosSetupJson.decodeFromString<IosProvisionerPersistedStateV1>(plain.decodeToString())
             } finally { plain.fill(0) }
-            if (!state.enrollmentRetained || !state.headEnabled || !state.installationIssuanceEnabled) return null
-            if (state.headLogin != headLogin) return null
-            val storedHash = state.headPassword ?: return null
-            if (!verifyStoredPassword(pepperKey, pepperKeyId, storedHash, headSecret)) return null
+            if (!state.enrollmentRetained || !state.headEnabled || !state.installationIssuanceEnabled) return@withProvisionerLane null
+            if (state.headLogin != headLogin) return@withProvisionerLane null
+            val storedHash = state.headPassword ?: return@withProvisionerLane null
+            if (!verifyStoredPassword(actualPepper, pepperKeyId, storedHash, headSecret)) return@withProvisionerLane null
             val protection = SelfOwnedKeyProtectionV1.valueOf(state.protection)
             headSigningKey = IosSelfOwnedSigningKey.reopenExistingOnly(
                 binding = IosSelfOwnedSigningKeyBinding(
@@ -679,12 +781,9 @@ public object IosSelfOwnedEnrollmentSource {
             val sig = try {
                 signDocumentP1363(headSigningKey, SelfOwnedIosNativeProfileV1.JOURNAL_SIGNATURE_DOMAIN, frameBytes)
             } finally { frameBytes.fill(0) }
-            return LocalBranchInstallationWireV2.signedApproval(approvalFrame, sig)
+            LocalBranchInstallationWireV2.signedApproval(approvalFrame, sig)
         } finally {
             headSigningKey?.close()
-            pepperKey.close()
-            stateKey.close()
-            lease.close()
         }
     }
 
@@ -696,28 +795,24 @@ public object IosSelfOwnedEnrollmentSource {
         appIdGroup: String?,
         isSimulatorFixture: Boolean,
         ackFrame: LocalInstallationCommitAcknowledgementV2,
-    ): LocalInstallationSignedAcknowledgementV2? {
-        val laneParent = "${containerBase.trimEnd('/')}/$LANE_DIR"
-        if (!iosSubdirectoryExists(containerBase, LANE_DIR)) return null
-        val requireProtection = !isSimulatorFixture && iosInstalledIdentityPhysicalDeviceTarget
-        val lease = IosPrivateNamespaceLease.openExisting(
-            expectedTarget = targetBinding.target,
-            composition = composition,
-            containerBase = laneParent,
-            requireObservedFileProtection = requireProtection,
-        )
-        val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
-        val stateKeyId = iosProfileKeyId(composition, "prov-state-$keySalt")
-        val stateKey = IosSelfOwnedStorageKey.reopenExistingOnly(composition, "ios-prov-s-$keySalt", stateKeyId, appIdGroup)
+    ): LocalInstallationSignedAcknowledgementV2? = withProvisionerLane(
+        composition = composition,
+        targetBinding = targetBinding,
+        containerBase = containerBase,
+        appIdGroup = appIdGroup,
+        isSimulatorFixture = isSimulatorFixture,
+        needPepper = false,
+        onMissingLane = { null },
+    ) { lease, stateKey, _, _ ->
         var rootSigningKey: IosSelfOwnedSigningKey? = null
         try {
             val aad = "$AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
-            val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES) ?: return null
+            val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES) ?: return@withProvisionerLane null
             val plain = stateKey.open(sealed, aad)
             val state = try {
                 iosSetupJson.decodeFromString<IosProvisionerPersistedStateV1>(plain.decodeToString())
             } finally { plain.fill(0) }
-            if (!state.enrollmentRetained) return null
+            if (!state.enrollmentRetained) return@withProvisionerLane null
             val protection = SelfOwnedKeyProtectionV1.valueOf(state.protection)
             rootSigningKey = IosSelfOwnedSigningKey.reopenExistingOnly(
                 binding = IosSelfOwnedSigningKeyBinding(
@@ -746,11 +841,9 @@ public object IosSelfOwnedEnrollmentSource {
                 val nextSealed = stateKey.seal(encoded, aad)
                 lease.replaceFileAtomic(STATE_FILE, nextSealed, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
             } finally { encoded.fill(0) }
-            return signedAck
+            signedAck
         } finally {
             rootSigningKey?.close()
-            stateKey.close()
-            lease.close()
         }
     }
 
@@ -761,123 +854,108 @@ public object IosSelfOwnedEnrollmentSource {
         containerBase: String,
         appIdGroup: String?,
         isSimulatorFixture: Boolean,
-    ): IosCompanyPublicationSnapshot? {
-        val laneParent = "${containerBase.trimEnd('/')}/$LANE_DIR"
-        if (!iosSubdirectoryExists(containerBase, LANE_DIR)) return null
-        val requireProtection = !isSimulatorFixture && iosInstalledIdentityPhysicalDeviceTarget
-        val lease = IosPrivateNamespaceLease.openExisting(
-            expectedTarget = targetBinding.target,
-            composition = composition,
-            containerBase = laneParent,
-            requireObservedFileProtection = requireProtection,
+    ): IosCompanyPublicationSnapshot? = withProvisionerLane(
+        composition = composition,
+        targetBinding = targetBinding,
+        containerBase = containerBase,
+        appIdGroup = appIdGroup,
+        isSimulatorFixture = isSimulatorFixture,
+        needPepper = false,
+        onMissingLane = { null },
+    ) { lease, stateKey, _, _ ->
+        val aad = "$AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
+        val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES) ?: return@withProvisionerLane null
+        val plain = stateKey.open(sealed, aad)
+        val state = try {
+            iosSetupJson.decodeFromString<IosProvisionerPersistedStateV1>(plain.decodeToString())
+        } finally { plain.fill(0) }
+        if (!state.enrollmentRetained) return@withProvisionerLane null
+        val storedHead = state.headPassword ?: return@withProvisionerLane null
+        val protection = SelfOwnedKeyProtectionV1.valueOf(state.protection)
+        val rootId = DomainId(state.rootId)
+        val rootKeyId = DomainId(state.rootKeyId)
+        val issuerKeyId = DomainId(state.issuerKeyId)
+        val headInstallKeyId = DomainId(state.headInstallationKeyId)
+        val organizationId = DomainId(state.organizationId)
+        val companyId = DomainId(state.companyId)
+        val issuerId = DomainId(state.issuerId)
+        val foundingActionId = DomainId(state.foundingActionId)
+        val headAuthorityId = DomainId(state.headAuthorityId)
+        val headEnrollmentId = DomainId(state.headEnrollmentId)
+        val installerId = DomainId(state.installerId)
+        val facts = SelfOwnedCompanyFactsV1(
+            companyName = state.companyName,
+            responsiblePersonName = state.responsiblePersonName,
+            installerLogin = state.installerLogin,
+            protection = protection,
         )
-        var stateKey: IosSelfOwnedStorageKey? = null
-        try {
-            val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
-            val stateKeyId = iosProfileKeyId(composition, "prov-state-$keySalt")
-            stateKey = IosSelfOwnedStorageKey.reopenExistingOnly(composition, "ios-prov-s-$keySalt", stateKeyId, appIdGroup)
-            val aad = "$AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
-            val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES) ?: return null
-            val plain = stateKey.open(sealed, aad)
-            val state = try {
-                iosSetupJson.decodeFromString<IosProvisionerPersistedStateV1>(plain.decodeToString())
-            } finally { plain.fill(0) }
-            if (!state.enrollmentRetained) return null
-            val storedHead = state.headPassword ?: return null
-            val protection = SelfOwnedKeyProtectionV1.valueOf(state.protection)
-            val rootId = DomainId(state.rootId)
-            val rootKeyId = DomainId(state.rootKeyId)
-            val issuerKeyId = DomainId(state.issuerKeyId)
-            val headInstallKeyId = DomainId(state.headInstallationKeyId)
-            val organizationId = DomainId(state.organizationId)
-            val companyId = DomainId(state.companyId)
-            val issuerId = DomainId(state.issuerId)
-            val foundingActionId = DomainId(state.foundingActionId)
-            val headAuthorityId = DomainId(state.headAuthorityId)
-            val headEnrollmentId = DomainId(state.headEnrollmentId)
-            val installerId = DomainId(state.installerId)
-            val facts = SelfOwnedCompanyFactsV1(
-                companyName = state.companyName,
-                responsiblePersonName = state.responsiblePersonName,
-                installerLogin = state.installerLogin,
-                protection = protection,
-            )
-            val foundingView = SelfOwnedCompanyFoundingView(
-                rootId = rootId,
-                actionId = foundingActionId,
-                organizationId = organizationId,
-                companyId = companyId,
-                issuerId = issuerId,
-                facts = facts,
-                keyIds = mapOf(
-                    SelfOwnedNativeKeyRoleV1.ROOT to rootKeyId,
-                    SelfOwnedNativeKeyRoleV1.ISSUER to issuerKeyId,
-                ),
-            )
-            val allIds = listOf(
-                rootId, rootKeyId, issuerId, issuerKeyId, foundingActionId,
-                organizationId, companyId, installerId, headAuthorityId, headEnrollmentId, headInstallKeyId,
-            )
-            val bootstrap = SelfOwnedCompanyBootstrapView(
-                original = foundingView,
+        val foundingView = SelfOwnedCompanyFoundingView(
+            rootId = rootId,
+            actionId = foundingActionId,
+            organizationId = organizationId,
+            companyId = companyId,
+            issuerId = issuerId,
+            facts = facts,
+            keyIds = mapOf(
+                SelfOwnedNativeKeyRoleV1.ROOT to rootKeyId,
+                SelfOwnedNativeKeyRoleV1.ISSUER to issuerKeyId,
+            ),
+        )
+        val allIds = listOf(
+            rootId, rootKeyId, issuerId, issuerKeyId, foundingActionId,
+            organizationId, companyId, installerId, headAuthorityId, headEnrollmentId, headInstallKeyId,
+        )
+        val bootstrap = SelfOwnedCompanyBootstrapView(
+            original = foundingView,
+            headAuthorityId = headAuthorityId,
+            headEnrollmentId = headEnrollmentId,
+            headName = state.headName,
+            headLogin = state.headLogin,
+            ids = allIds,
+        )
+        val rawSalt = IosP256LowS.hexToBytes(storedHead.saltHex)
+        val rawVerifier = IosP256LowS.hexToBytes(storedHead.verifierHex)
+        val salt32 = try {
+            if (rawSalt.size == 32) rawSalt.copyOf() else IosP256LowS.hexToBytes(sha256(rawSalt).value)
+        } finally { rawSalt.fill(0) }
+        val verifier32 = try {
+            if (rawVerifier.size == 32) rawVerifier.copyOf() else IosP256LowS.hexToBytes(sha256(rawVerifier).value)
+        } finally { rawVerifier.fill(0) }
+        val failedAttempts = state.headFailedAttempts.coerceIn(0, SelfOwnedInstallationProfileV1.MAXIMUM_FAILED_ATTEMPTS)
+        val cooldown = if (failedAttempts == 0) 0L else state.headCooldownMillis.coerceIn(1L, SelfOwnedInstallationProfileV1.MAXIMUM_COOLDOWN_MILLIS)
+        val headAccount = try {
+            LocalCompanyHeadAccountV1(
                 headAuthorityId = headAuthorityId,
                 headEnrollmentId = headEnrollmentId,
-                headName = state.headName,
-                headLogin = state.headLogin,
-                ids = allIds,
-            )
-            val rawSalt = IosP256LowS.hexToBytes(storedHead.saltHex)
-            val rawVerifier = IosP256LowS.hexToBytes(storedHead.verifierHex)
-            val salt32 = try {
-                if (rawSalt.size == 32) rawSalt.copyOf() else IosP256LowS.hexToBytes(sha256(rawSalt).value)
-            } finally { rawSalt.fill(0) }
-            val verifier32 = try {
-                if (rawVerifier.size == 32) rawVerifier.copyOf() else IosP256LowS.hexToBytes(sha256(rawVerifier).value)
-            } finally { rawVerifier.fill(0) }
-            val failedAttempts = state.headFailedAttempts.coerceIn(0, SelfOwnedInstallationProfileV1.MAXIMUM_FAILED_ATTEMPTS)
-            val cooldown = if (failedAttempts == 0) 0L else state.headCooldownMillis.coerceIn(1L, SelfOwnedInstallationProfileV1.MAXIMUM_COOLDOWN_MILLIS)
-            val headAccount = try {
-                LocalCompanyHeadAccountV1(
-                    headAuthorityId = headAuthorityId,
-                    headEnrollmentId = headEnrollmentId,
-                    name = state.headName,
-                    login = state.headLogin,
-                    accountRevision = 0L,
-                    credentialRevision = 0L,
-                    enabled = state.headEnabled,
-                    policyRevision = 0L,
-                    policyEnabled = state.headEnabled && state.policyIssuanceEnabled,
-                    installationRevision = 0L,
-                    installationEnabled = state.headEnabled && state.installationIssuanceEnabled,
-                    salt = SelfOwnedOctetsV1(salt32),
-                    verifier = SelfOwnedOctetsV1(verifier32),
-                    failedAttempts = failedAttempts,
-                    reservationId = null,
-                    throttleBoot = 0,
-                    nextAllowedElapsedMillis = state.headNextAllowedElapsedMillis.coerceAtLeast(0L),
-                    cooldownMillis = cooldown,
-                )
-            } finally {
-                salt32.fill(0)
-                verifier32.fill(0)
-            }
-            return IosCompanyPublicationSnapshot(
-                bootstrap = bootstrap,
-                head = headAccount,
-                rootKeyId = rootKeyId,
-                rootPublicPointHex = state.rootPublicPointHex,
-                rootFingerprint = state.rootFingerprint,
-                protection = protection,
+                name = state.headName,
+                login = state.headLogin,
+                accountRevision = 0L,
+                credentialRevision = 0L,
+                enabled = state.headEnabled,
+                policyRevision = 0L,
+                policyEnabled = state.headEnabled && state.policyIssuanceEnabled,
+                installationRevision = 0L,
+                installationEnabled = state.headEnabled && state.installationIssuanceEnabled,
+                salt = SelfOwnedOctetsV1(salt32),
+                verifier = SelfOwnedOctetsV1(verifier32),
+                failedAttempts = failedAttempts,
+                reservationId = null,
+                throttleBoot = 0,
+                nextAllowedElapsedMillis = state.headNextAllowedElapsedMillis.coerceAtLeast(0L),
+                cooldownMillis = cooldown,
             )
         } finally {
-            var closeError: Throwable? = null
-            runCatching { stateKey?.close() }.onFailure { closeError = it }
-            runCatching { lease.close() }.onFailure { err ->
-                val existing = closeError
-                if (existing == null) closeError = err else if (existing !== err) existing.addSuppressed(err)
-            }
-            if (closeError != null) throw closeError
+            salt32.fill(0)
+            verifier32.fill(0)
         }
+        IosCompanyPublicationSnapshot(
+            bootstrap = bootstrap,
+            head = headAccount,
+            rootKeyId = rootKeyId,
+            rootPublicPointHex = state.rootPublicPointHex,
+            rootFingerprint = state.rootFingerprint,
+            protection = protection,
+        )
     }
 
     /**
@@ -894,99 +972,218 @@ public object IosSelfOwnedEnrollmentSource {
         headLogin: String,
         headSecret: CharArray,
         bootSession: IosOriginalBootSession,
-    ): SelfOwnedInstallationFailureV1? {
-        val laneParent = "${containerBase.trimEnd('/')}/$LANE_DIR"
-        if (!iosSubdirectoryExists(containerBase, LANE_DIR)) {
-            return SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE
-        }
-        val requireProtection = !isSimulatorFixture && iosInstalledIdentityPhysicalDeviceTarget
-        val lease = IosPrivateNamespaceLease.openExisting(
-            expectedTarget = targetBinding.target,
+    ): SelfOwnedInstallationFailureV1? = withProvisionerLane(
+        composition = composition,
+        targetBinding = targetBinding,
+        containerBase = containerBase,
+        appIdGroup = appIdGroup,
+        isSimulatorFixture = isSimulatorFixture,
+        needPepper = true,
+        onMissingLane = { SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE },
+    ) { lease, stateKey, pepperKey, pepperKeyId ->
+        val actualPepper = checkNotNull(pepperKey)
+        verifyHeadCredentialsInLane(
             composition = composition,
-            containerBase = laneParent,
-            requireObservedFileProtection = requireProtection,
-        )
-        var stateKey: IosSelfOwnedStorageKey? = null
-        var pepperKey: IosSelfOwnedStorageKey? = null
-        try {
-            val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
-            val stateKeyId = iosProfileKeyId(composition, "prov-state-$keySalt")
-            val pepperKeyId = iosProfileKeyId(composition, "prov-pepper-$keySalt")
-            stateKey = IosSelfOwnedStorageKey.reopenExistingOnly(composition, "ios-prov-s-$keySalt", stateKeyId, appIdGroup)
-            pepperKey = IosSelfOwnedStorageKey.reopenExistingOnly(composition, "ios-prov-p-$keySalt", pepperKeyId, appIdGroup)
-            val aad = "$AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
-            fun persist(updated: IosProvisionerPersistedStateV1) {
-                val encoded = iosSetupJson.encodeToString(updated).encodeToByteArray()
-                try {
-                    val nextSealed = stateKey.seal(encoded, aad)
-                    lease.replaceFileAtomic(STATE_FILE, nextSealed, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
-                } finally { encoded.fill(0) }
-            }
-            val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
-                ?: return SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE
-            val plain = stateKey.open(sealed, aad)
-            var state = try {
-                iosSetupJson.decodeFromString<IosProvisionerPersistedStateV1>(plain.decodeToString())
-            } finally { plain.fill(0) }
-            if (!state.enrollmentRetained) return SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE
-            if (!state.headEnabled) return SelfOwnedInstallationFailureV1.ISSUANCE_WITHDRAWN
-            val storedHash = state.headPassword ?: return SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE
+            targetBinding = targetBinding,
+            lease = lease,
+            stateKey = stateKey,
+            pepperKey = actualPepper,
+            pepperKeyId = pepperKeyId,
+            headLogin = headLogin,
+            headSecret = headSecret,
+            bootSession = bootSession,
+        ).first
+    }
 
-            val currentBootUuid = bootSession.identity.bootSessionUuid
-            val now = bootSession.elapsedMillis()
-            if (state.headThrottleBootUuid != null && state.headThrottleBootUuid != currentBootUuid) {
-                // Elapsed monotonic clock does not compare across Darwin boots: re-arm full retained cooldown.
-                val rearmed = state.copy(
-                    headThrottleBootUuid = currentBootUuid,
-                    headNextAllowedElapsedMillis = localNativeCredentialDeadlineMillis(now, state.headCooldownMillis),
-                )
-                persist(rearmed)
-                state = rearmed
-                if (state.headCooldownMillis > 0L) return SelfOwnedInstallationFailureV1.THROTTLED
-            }
-            if (bootSession.elapsedMillis() < state.headNextAllowedElapsedMillis) {
-                return SelfOwnedInstallationFailureV1.THROTTLED
-            }
+    private fun verifyHeadCredentialsInLane(
+        composition: SelfOwnedIosCompositionNamespaceV1,
+        targetBinding: SelfOwnedIosInstalledTargetBindingV1,
+        lease: IosPrivateNamespaceLease,
+        stateKey: IosSelfOwnedStorageKey,
+        pepperKey: IosSelfOwnedStorageKey,
+        pepperKeyId: DomainId,
+        headLogin: String,
+        headSecret: CharArray,
+        bootSession: IosOriginalBootSession,
+    ): Pair<SelfOwnedInstallationFailureV1?, IosProvisionerPersistedStateV1?> {
+        val aad = "$AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
+        fun persist(updated: IosProvisionerPersistedStateV1) {
+            val encoded = iosSetupJson.encodeToString(updated).encodeToByteArray()
+            try {
+                val nextSealed = stateKey.seal(encoded, aad)
+                lease.replaceFileAtomic(STATE_FILE, nextSealed, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+            } finally { encoded.fill(0) }
+        }
+        val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+            ?: return SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE to null
+        val plain = stateKey.open(sealed, aad)
+        var state = try {
+            iosSetupJson.decodeFromString<IosProvisionerPersistedStateV1>(plain.decodeToString())
+        } finally { plain.fill(0) }
+        if (!state.enrollmentRetained) return SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE to null
+        if (!state.headEnabled) return SelfOwnedInstallationFailureV1.ISSUANCE_WITHDRAWN to null
+        val storedHash = state.headPassword ?: return SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE to null
 
-            // Durably reserve the failure penalty BEFORE PBKDF2 executes.
-            val failures = localNativeCredentialNextFailureCount(state.headFailedAttempts)
-            val delay = localNativeCredentialFailureDelayMillis(failures)
-            val penalized = state.copy(
-                headFailedAttempts = failures,
-                headCooldownMillis = delay,
+        val currentBootUuid = bootSession.identity.bootSessionUuid
+        val now = bootSession.elapsedMillis()
+        if (state.headThrottleBootUuid != null && state.headThrottleBootUuid != currentBootUuid) {
+            val rearmed = state.copy(
                 headThrottleBootUuid = currentBootUuid,
+                headNextAllowedElapsedMillis = localNativeCredentialDeadlineMillis(now, state.headCooldownMillis),
+            )
+            persist(rearmed)
+            state = rearmed
+            if (state.headCooldownMillis > 0L) return SelfOwnedInstallationFailureV1.THROTTLED to null
+        }
+        if (bootSession.elapsedMillis() < state.headNextAllowedElapsedMillis) {
+            return SelfOwnedInstallationFailureV1.THROTTLED to null
+        }
+
+        val failures = localNativeCredentialNextFailureCount(state.headFailedAttempts)
+        val delay = localNativeCredentialFailureDelayMillis(failures)
+        val penalized = state.copy(
+            headFailedAttempts = failures,
+            headCooldownMillis = delay,
+            headThrottleBootUuid = currentBootUuid,
+            headNextAllowedElapsedMillis = localNativeCredentialDeadlineMillis(bootSession.elapsedMillis(), delay),
+        )
+        persist(penalized)
+
+        val secretMatched = verifyStoredPassword(pepperKey, pepperKeyId, storedHash, headSecret)
+        val matched = secretMatched && state.headLogin == headLogin
+        val settled = if (matched) {
+            penalized.copy(
+                headFailedAttempts = 0,
+                headCooldownMillis = 0L,
+                headNextAllowedElapsedMillis = bootSession.elapsedMillis(),
+            )
+        } else {
+            penalized.copy(
                 headNextAllowedElapsedMillis = localNativeCredentialDeadlineMillis(bootSession.elapsedMillis(), delay),
             )
-            persist(penalized)
+        }
+        persist(settled)
+        return if (matched) null to settled else SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED to null
+    }
 
-            // Always execute PBKDF2 before combining login equality to avoid login-existence timing leaks.
-            val secretMatched = verifyStoredPassword(pepperKey, pepperKeyId, storedHash, headSecret)
-            val matched = secretMatched && state.headLogin == headLogin
-            val settled = if (matched) {
-                penalized.copy(
-                    headFailedAttempts = 0,
-                    headCooldownMillis = 0L,
-                    headNextAllowedElapsedMillis = bootSession.elapsedMillis(),
-                )
-            } else {
-                penalized.copy(
-                    headNextAllowedElapsedMillis = localNativeCredentialDeadlineMillis(bootSession.elapsedMillis(), delay),
-                )
-            }
-            persist(settled)
-            return if (matched) null else SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED
+    /**
+     * Authenticates the named company head with durable failure throttling and signs a canonical
+     * wire-spec ceremony endorsement message with the actual Keychain Company Root P-256 key.
+     */
+    internal fun authenticateHeadAndSignRootCanonical(
+        composition: SelfOwnedIosCompositionNamespaceV1,
+        targetBinding: SelfOwnedIosInstalledTargetBindingV1,
+        containerBase: String,
+        appIdGroup: String?,
+        isSimulatorFixture: Boolean,
+        headLogin: String,
+        headSecret: CharArray,
+        canonicalMessage: ByteArray,
+        bootSession: IosOriginalBootSession,
+    ): LocalCompanyAuthorityResult<ByteArray> = withProvisionerLane(
+        composition = composition,
+        targetBinding = targetBinding,
+        containerBase = containerBase,
+        appIdGroup = appIdGroup,
+        isSimulatorFixture = isSimulatorFixture,
+        needPepper = true,
+        onMissingLane = {
+            LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        },
+    ) { lease, stateKey, pepperKey, pepperKeyId ->
+        val actualPepper = checkNotNull(pepperKey)
+        val (refusal, verifiedState) = verifyHeadCredentialsInLane(
+            composition = composition,
+            targetBinding = targetBinding,
+            lease = lease,
+            stateKey = stateKey,
+            pepperKey = actualPepper,
+            pepperKeyId = pepperKeyId,
+            headLogin = headLogin,
+            headSecret = headSecret,
+            bootSession = bootSession,
+        )
+        if (refusal != null || verifiedState == null) {
+            return@withProvisionerLane LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                refusal ?: SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED,
+            )
+        }
+        val protection = SelfOwnedKeyProtectionV1.valueOf(verifiedState.protection)
+        val rootSigningKey = IosSelfOwnedSigningKey.reopenExistingOnly(
+            binding = IosSelfOwnedSigningKeyBinding(
+                composition = composition,
+                rootId = DomainId(verifiedState.rootId),
+                signingKeyId = DomainId(verifiedState.rootKeyId),
+                appIdGroup = appIdGroup,
+            ),
+            protection = protection,
+            expectedPublicPoint = IosP256LowS.hexToBytes(verifiedState.rootPublicPointHex),
+        )
+        try {
+            val sig = rootSigningKey.signCanonicalLowSP1363(canonicalMessage)
+            LocalCompanyAuthorityResult.Value(sig)
         } finally {
-            var closeError: Throwable? = null
-            fun closeStep(block: () -> Unit) {
-                runCatching(block).onFailure { err ->
-                    val existing = closeError
-                    if (existing == null) closeError = err else if (existing !== err) existing.addSuppressed(err)
-                }
-            }
-            closeStep { pepperKey?.close() }
-            closeStep { stateKey?.close() }
-            closeStep { lease.close() }
-            if (closeError != null) throw closeError
+            rootSigningKey.close()
+        }
+    }
+
+    /** Signs a canonical wire-spec terminal message (such as known-unsigned device-pairing retirement) with Company Root. */
+    internal fun signRootCanonical(
+        composition: SelfOwnedIosCompositionNamespaceV1,
+        targetBinding: SelfOwnedIosInstalledTargetBindingV1,
+        containerBase: String,
+        appIdGroup: String?,
+        isSimulatorFixture: Boolean,
+        canonicalMessage: ByteArray,
+    ): LocalCompanyAuthorityResult<ByteArray> = withProvisionerLane(
+        composition = composition,
+        targetBinding = targetBinding,
+        containerBase = containerBase,
+        appIdGroup = appIdGroup,
+        isSimulatorFixture = isSimulatorFixture,
+        needPepper = false,
+        onMissingLane = {
+            LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        },
+    ) { lease, stateKey, _, _ ->
+        val aad = "$AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
+        val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+            ?: return@withProvisionerLane LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED,
+                SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE,
+            )
+        val plain = stateKey.open(sealed, aad)
+        val state = try {
+            iosSetupJson.decodeFromString<IosProvisionerPersistedStateV1>(plain.decodeToString())
+        } finally { plain.fill(0) }
+        if (!state.enrollmentRetained || !state.headEnabled) {
+            return@withProvisionerLane LocalCompanyAuthorityResult.Unavailable(
+                LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
+                SelfOwnedInstallationFailureV1.ISSUANCE_WITHDRAWN,
+            )
+        }
+        val protection = SelfOwnedKeyProtectionV1.valueOf(state.protection)
+        val rootSigningKey = IosSelfOwnedSigningKey.reopenExistingOnly(
+            binding = IosSelfOwnedSigningKeyBinding(
+                composition = composition,
+                rootId = DomainId(state.rootId),
+                signingKeyId = DomainId(state.rootKeyId),
+                appIdGroup = appIdGroup,
+            ),
+            protection = protection,
+            expectedPublicPoint = IosP256LowS.hexToBytes(state.rootPublicPointHex),
+        )
+        try {
+            LocalCompanyAuthorityResult.Value(rootSigningKey.signCanonicalLowSP1363(canonicalMessage))
+        } finally {
+            rootSigningKey.close()
         }
     }
 
@@ -998,29 +1195,24 @@ public object IosSelfOwnedEnrollmentSource {
         appIdGroup: String?,
         isSimulatorFixture: Boolean,
         endorsementMessage: ByteArray,
-    ): ByteArray? {
-        val laneParent = "${containerBase.trimEnd('/')}/$LANE_DIR"
-        if (!iosSubdirectoryExists(containerBase, LANE_DIR)) return null
-        val requireProtection = !isSimulatorFixture && iosInstalledIdentityPhysicalDeviceTarget
-        val lease = IosPrivateNamespaceLease.openExisting(
-            expectedTarget = targetBinding.target,
-            composition = composition,
-            containerBase = laneParent,
-            requireObservedFileProtection = requireProtection,
-        )
-        var stateKey: IosSelfOwnedStorageKey? = null
+    ): ByteArray? = withProvisionerLane(
+        composition = composition,
+        targetBinding = targetBinding,
+        containerBase = containerBase,
+        appIdGroup = appIdGroup,
+        isSimulatorFixture = isSimulatorFixture,
+        needPepper = false,
+        onMissingLane = { null },
+    ) { lease, stateKey, _, _ ->
         var rootSigningKey: IosSelfOwnedSigningKey? = null
         try {
-            val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
-            val stateKeyId = iosProfileKeyId(composition, "prov-state-$keySalt")
-            stateKey = IosSelfOwnedStorageKey.reopenExistingOnly(composition, "ios-prov-s-$keySalt", stateKeyId, appIdGroup)
             val aad = "$AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
-            val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES) ?: return null
+            val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES) ?: return@withProvisionerLane null
             val plain = stateKey.open(sealed, aad)
             val state = try {
                 iosSetupJson.decodeFromString<IosProvisionerPersistedStateV1>(plain.decodeToString())
             } finally { plain.fill(0) }
-            if (!state.enrollmentRetained || !state.headEnabled) return null
+            if (!state.enrollmentRetained || !state.headEnabled) return@withProvisionerLane null
             val protection = SelfOwnedKeyProtectionV1.valueOf(state.protection)
             rootSigningKey = IosSelfOwnedSigningKey.reopenExistingOnly(
                 binding = IosSelfOwnedSigningKeyBinding(
@@ -1032,60 +1224,71 @@ public object IosSelfOwnedEnrollmentSource {
                 protection = protection,
                 expectedPublicPoint = IosP256LowS.hexToBytes(state.rootPublicPointHex),
             )
-            return signDocumentP1363(rootSigningKey, SelfOwnedIosNativeProfileV1.JOURNAL_SIGNATURE_DOMAIN, endorsementMessage)
+            signDocumentP1363(rootSigningKey, SelfOwnedIosNativeProfileV1.JOURNAL_SIGNATURE_DOMAIN, endorsementMessage)
         } finally {
-            var closeError: Throwable? = null
-            fun closeStep(block: () -> Unit) {
-                runCatching(block).onFailure { err ->
-                    val existing = closeError
-                    if (existing == null) closeError = err else if (existing !== err) existing.addSuppressed(err)
-                }
-            }
-            closeStep { rootSigningKey?.close() }
-            closeStep { stateKey?.close() }
-            closeStep { lease.close() }
-            if (closeError != null) throw closeError
+            rootSigningKey?.close()
         }
     }
 
     private fun provisionerCredentialBinding(pepperKeyId: DomainId): CredentialBinding =
         CredentialBinding(BranchScope(pepperKeyId, pepperKeyId, pepperKeyId), pepperKeyId, Revision(0L))
 
+    private fun deriveCredentialTagSync(
+        pepperKey: IosSelfOwnedStorageKey,
+        binding: CredentialBinding,
+        iterations: Int,
+        salt: ByteArray,
+        secret: CharArray,
+    ): ByteArray {
+        val derived = ByteArray(32)
+        return try {
+            IosPasswordKeyDerivation.deriveIntoSync(secret, salt, iterations, derived)
+            val header = (
+                "ukkera-local-credential-v1\u0000" + binding.scope.organizationId.value + "\u0000" +
+                    binding.scope.companyId.value + "\u0000" + binding.scope.branchId.value + "\u0000" +
+                    binding.actorId.value + "\u0000" + binding.credentialRevision.value + "\u0000" +
+                    iterations + "\u0000"
+                ).encodeToByteArray()
+            try {
+                val message = header + salt + derived
+                try {
+                    pepperKey.hmacSha256Sync(message)
+                } finally {
+                    message.fill(0)
+                }
+            } finally {
+                header.fill(0)
+            }
+        } finally {
+            derived.fill(0)
+        }
+    }
+
     internal fun hashSecret(
         pepperKey: IosSelfOwnedStorageKey,
         pepperKeyId: DomainId,
         secret: CharArray,
     ): IosStoredPasswordHashV1 {
+        check(validLocalPasswordInput(secret)) { "Invalid iOS provisioner credential input" }
         val params = PasswordHashParameters()
-        val pepperRef = ProtectedPepperReference(pepperKeyId)
-        val hasher = IosLocalPasswordHasher(
-            pepper = pepperKey.asDeviceProtectedPepper(pepperRef),
-            parameters = params,
-            entropy = IosLocalAuthenticationEntropy,
-        )
         val binding = provisionerCredentialBinding(pepperKeyId)
+        val salt = ByteArray(16)
         val ownSecret = secret.copyOf()
-        val record = try {
-            when (val result = runBlocking { hasher.create(ownSecret, binding, pepperRef) }) {
-                is PasswordHashingResult.Created -> result.record
-                is PasswordHashingResult.Unavailable -> error("iOS PBKDF2 password hashing unavailable")
-            }
-        } finally {
-            ownSecret.fill('\u0000')
-        }
-        val salt = record.copySalt()
-        val verifier = record.copyVerifier()
+        var tag: ByteArray? = null
         return try {
+            IosLocalAuthenticationEntropy.fill(salt)
+            tag = deriveCredentialTagSync(pepperKey, binding, params.iterations, salt, ownSecret)
             IosStoredPasswordHashV1(
-                algorithm = record.algorithm,
-                iterations = record.parameters.iterations,
+                algorithm = PasswordHashRecord.ALGORITHM_V1,
+                iterations = params.iterations,
                 saltHex = IosP256LowS.bytesToHex(salt),
-                verifierHex = IosP256LowS.bytesToHex(verifier),
+                verifierHex = IosP256LowS.bytesToHex(tag),
                 pepperKeyId = pepperKeyId.value,
             )
         } finally {
+            ownSecret.fill('\u0000')
             salt.fill(0)
-            verifier.fill(0)
+            tag?.fill(0)
         }
     }
 
@@ -1095,33 +1298,22 @@ public object IosSelfOwnedEnrollmentSource {
         stored: IosStoredPasswordHashV1,
         candidate: CharArray,
     ): Boolean {
-        if (stored.pepperKeyId != pepperKeyId.value) return false
+        if (stored.pepperKeyId != pepperKeyId.value || !validLocalPasswordInput(candidate)) return false
         val salt = IosP256LowS.hexToBytes(stored.saltHex)
         val expected = IosP256LowS.hexToBytes(stored.verifierHex)
         val ownCandidate = candidate.copyOf()
-        val pepperRef = ProtectedPepperReference(pepperKeyId)
         val binding = provisionerCredentialBinding(pepperKeyId)
+        var actual: ByteArray? = null
         return try {
-            val params = PasswordHashParameters(iterations = stored.iterations)
-            val record = PasswordHashRecord(
-                binding = binding,
-                parameters = params,
-                pepperReference = pepperRef,
-                salt = salt,
-                verifier = expected,
-            )
-            val hasher = IosLocalPasswordHasher(
-                pepper = pepperKey.asDeviceProtectedPepper(pepperRef),
-                parameters = params,
-                entropy = IosLocalAuthenticationEntropy,
-            )
-            runBlocking { hasher.verify(ownCandidate, binding, record) } is PasswordVerificationResult.Match
+            actual = deriveCredentialTagSync(pepperKey, binding, stored.iterations, salt, ownCandidate)
+            equalLocalAccessDigests(expected, actual)
         } catch (_: Throwable) {
             false
         } finally {
             ownCandidate.fill('\u0000')
             salt.fill(0)
             expected.fill(0)
+            actual?.fill(0)
         }
     }
 
@@ -1148,27 +1340,36 @@ internal class IosLocalProvisionerV1(
     private val onConfirmedClose: () -> Unit,
 ) : LocalProvisioner, LocalCompanyAuthority {
     private val gate = Mutex()
+    private val laneSyncLock = NSRecursiveLock()
     private var closed = false
     private var issuanceDenied = false
     private var headDenied = false
     private val aad: ByteArray =
         "ukkera.ios.provisioner.state/v1|${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
 
+    internal class BorrowedResult<T>(val value: T)
+
+    internal fun <T> tryBorrowLane(
+        block: (IosPrivateNamespaceLease, IosSelfOwnedStorageKey, IosSelfOwnedStorageKey, DomainId) -> T,
+    ): BorrowedResult<T>? = laneSyncLock.withRecursiveLock {
+        if (closed) null else BorrowedResult(block(lease, stateKey, pepperKey, pepperKeyId))
+    }
+
     override val companyAuthority: LocalCompanyAuthority get() = this
     override val issuesNativePreparationIosV1: Boolean get() = true
 
-    private fun readStateLocked(): IosProvisionerPersistedStateV1? {
+    private fun readStateLocked(): IosProvisionerPersistedStateV1? = laneSyncLock.withRecursiveLock {
         check(!closed) { "iOS provisioner is closed" }
         lease.assertContinuity()
         val sealed = lease.readFile("ios-provisioner-state.enc", SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
-            ?: return null
+            ?: return@withRecursiveLock null
         val plain = stateKey.open(sealed, aad)
-        return try {
+        try {
             iosSetupJson.decodeFromString<IosProvisionerPersistedStateV1>(plain.decodeToString())
         } finally { plain.fill(0) }
     }
 
-    private fun writeStateLocked(state: IosProvisionerPersistedStateV1) {
+    private fun writeStateLocked(state: IosProvisionerPersistedStateV1) = laneSyncLock.withRecursiveLock {
         check(!closed) { "iOS provisioner is closed" }
         lease.assertContinuity()
         val plain = iosSetupJson.encodeToString(state).encodeToByteArray()
@@ -1388,7 +1589,30 @@ internal class IosLocalProvisionerV1(
                 val foundingActionId = DomainId.random()
                 val headAuthorityId = DomainId.random()
                 val headEnrollmentId = DomainId.random()
-                val rootFingerprint = sha256(rootPub).value
+                val previewRootBody = SelfOwnedRootBodyV1(
+                    rootId = rootId,
+                    rootKeyId = rootKeyId,
+                    organizationId = organizationId,
+                    companyId = companyId,
+                    installerId = installerId,
+                    companyName = facts.company.companyName,
+                    responsiblePersonName = facts.company.responsiblePersonName,
+                    installerLogin = facts.company.installerLogin,
+                    rootPublicKey = SelfOwnedOctetsV1(rootPub),
+                    protection = protection,
+                    bootstrapActionId = foundingActionId,
+                )
+                val previewRootBodyBytes = SelfOwnedInstallationWireV1.encodeRoot(previewRootBody)
+                val previewRootMessage = try {
+                    SelfOwnedInstallationWireV1.signingMessage(SelfOwnedDocumentRoleV1.ROOT_ANNOUNCEMENT, previewRootBodyBytes)
+                } finally {
+                    previewRootBodyBytes.fill(0)
+                }
+                val rootFingerprint = try {
+                    sha256(previewRootMessage).value
+                } finally {
+                    previewRootMessage.fill(0)
+                }
                 val foundingBodyDigest = sha256(
                     "ukkera.ios.founding/v1|${rootId.value}|${organizationId.value}|${companyId.value}|${headAuthorityId.value}|${headEnrollmentId.value}".encodeToByteArray(),
                 ).value
@@ -1473,7 +1697,15 @@ internal class IosLocalProvisionerV1(
                         bootstrapActionId = DomainId(state.foundingActionId),
                     )
                     val rootBodyBytes = SelfOwnedInstallationWireV1.encodeRoot(rootBody)
-                    val rootSig = signDocumentP1363(rootKey, SelfOwnedIosNativeProfileV1.BINDING_BODY_DOMAIN, rootBodyBytes)
+                    val rootSigningMessage = SelfOwnedInstallationWireV1.signingMessage(
+                        SelfOwnedDocumentRoleV1.ROOT_ANNOUNCEMENT,
+                        rootBodyBytes,
+                    )
+                    val rootSig = try {
+                        rootKey.signCanonicalLowSP1363(rootSigningMessage)
+                    } finally {
+                        rootSigningMessage.fill(0)
+                    }
                     val rootDoc = SelfOwnedSignedDocumentV1(SelfOwnedDocumentRoleV1.ROOT_ANNOUNCEMENT, rootBodyBytes, rootSig)
                     val rootDocBytes = rootDoc.copyWireBytes()
                     val rootDocDigest = sha256(rootDocBytes).value
@@ -1492,7 +1724,15 @@ internal class IosLocalProvisionerV1(
                         protection = protection,
                     )
                     val delBodyBytes = SelfOwnedInstallationWireV1.encodeDelegation(delegationBody)
-                    val delSig = signDocumentP1363(rootKey, SelfOwnedIosNativeProfileV1.BINDING_BODY_DOMAIN, delBodyBytes)
+                    val delSigningMessage = SelfOwnedInstallationWireV1.signingMessage(
+                        SelfOwnedDocumentRoleV1.ISSUER_DELEGATION,
+                        delBodyBytes,
+                    )
+                    val delSig = try {
+                        rootKey.signCanonicalLowSP1363(delSigningMessage)
+                    } finally {
+                        delSigningMessage.fill(0)
+                    }
                     val delDoc = SelfOwnedSignedDocumentV1(SelfOwnedDocumentRoleV1.ISSUER_DELEGATION, delBodyBytes, delSig)
                     val delDocBytes = delDoc.copyWireBytes()
 
@@ -1739,22 +1979,24 @@ internal class IosLocalProvisionerV1(
         LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
 
     override suspend fun close() = gate.withLock {
-        if (closed) return@withLock
-        var firstError: Throwable? = null
-        fun step(block: () -> Unit) {
-            try { block() } catch (t: Throwable) {
-                val existing = firstError
-                if (existing == null) firstError = t else if (existing !== t) existing.addSuppressed(t)
+        laneSyncLock.withRecursiveLock {
+            if (closed) return@withRecursiveLock
+            var firstError: Throwable? = null
+            fun step(block: () -> Unit) {
+                try { block() } catch (t: Throwable) {
+                    val existing = firstError
+                    if (existing == null) firstError = t else if (existing !== t) existing.addSuppressed(t)
+                }
             }
-        }
-        step { pepperKey.close() }
-        step { stateKey.close() }
-        step { lease.close() }
-        if (firstError == null) {
             closed = true
-            onConfirmedClose()
-        } else {
-            throw firstError!!
+            step { pepperKey.close() }
+            step { stateKey.close() }
+            step { lease.close() }
+            if (firstError == null) {
+                onConfirmedClose()
+            } else {
+                throw firstError!!
+            }
         }
     }
 }
@@ -1781,6 +2023,14 @@ public class IosOriginalTargetCustody internal constructor(
     public val containerBase: String,
     public val appIdGroup: String?,
     public val isSimulatorFixture: Boolean,
+    rootDocumentBytes: ByteArray,
+    public val rootPublicPointHex: String,
+    public val rootFingerprint: String,
+    private val isNewCeremoniesAllowedFn: () -> Boolean,
+    private val readMasterSdkOriginalFn: () -> LocalMasterSdkOriginalV3?,
+    private val persistMasterSdkOriginalFn: (LocalMasterSdkOriginalV3) -> Unit,
+    private val authenticateHeadAndSignRootCanonicalFn: (String, CharArray, ByteArray, IosOriginalBootSession) -> LocalCompanyAuthorityResult<ByteArray>,
+    private val signRootCanonicalFn: (ByteArray) -> LocalCompanyAuthorityResult<ByteArray>,
     private val verifyHeadApprovalFn: (String, CharArray, LocalInstallationApprovalFrameV2) -> LocalInstallationSignedApprovalV2?,
     private val signRootAckFn: (LocalInstallationCommitAcknowledgementV2) -> LocalInstallationSignedAcknowledgementV2?,
     private val persistTargetAckFn: (LocalBranchInstallationReceiptV2, LocalInstallationSignedAcknowledgementV2) -> Unit,
@@ -1788,6 +2038,24 @@ public class IosOriginalTargetCustody internal constructor(
     private val denyNewCeremoniesFn: () -> Unit,
     private val closeCustodyFn: () -> Unit,
 ) {
+    private val rootDocWire = rootDocumentBytes.copyOf()
+
+    public fun copyRootDocumentBytes(): ByteArray = rootDocWire.copyOf()
+    public fun isNewCeremoniesAllowed(): Boolean = isNewCeremoniesAllowedFn()
+    public fun readMasterSdkOriginal(): LocalMasterSdkOriginalV3? = readMasterSdkOriginalFn()
+    public fun persistMasterSdkOriginal(original: LocalMasterSdkOriginalV3): Unit = persistMasterSdkOriginalFn(original)
+
+    internal fun authenticateHeadAndSignRootCanonical(
+        headLogin: String,
+        headSecret: CharArray,
+        canonicalMessage: ByteArray,
+        bootSession: IosOriginalBootSession,
+    ): LocalCompanyAuthorityResult<ByteArray> =
+        authenticateHeadAndSignRootCanonicalFn(headLogin, headSecret, canonicalMessage, bootSession)
+
+    internal fun signRootCanonical(canonicalMessage: ByteArray): LocalCompanyAuthorityResult<ByteArray> =
+        signRootCanonicalFn(canonicalMessage)
+
     public fun databaseDirectoryPath(): String = lease.databaseDirectoryPath()
     public fun assertContinuity() { lease.assertContinuity() }
     public fun applyAndVerifyDatabaseFileProtection(path: String): Unit = lease.applyAndVerifyDatabaseFileProtection(path)
@@ -1892,6 +2160,7 @@ public class IosOriginalTargetCustody internal constructor(
 public object IosSelfOwnedInstallationOwner {
     private const val TARGET_LANE_DIR = "master-target-v1"
     private const val BINDING_FILE = "ios-target-binding.enc"
+    private const val META_KEY_REF_FILE = "ios-target-meta.keyref"
     private const val ACK_FILE = "ios-original-ack.enc"
     private val activeLock = NSRecursiveLock()
     private val activeOwners = mutableSetOf<String>()
@@ -2030,7 +2299,14 @@ public object IosSelfOwnedInstallationOwner {
             }
 
             val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
-            val metaKeyId = iosProfileKeyId(composition, "target-meta-$keySalt")
+            val metaKeyId = resolveIosCustodyKeyId(
+                lease = lease,
+                keyRefFile = META_KEY_REF_FILE,
+                existingStateFile = BINDING_FILE,
+                composition = composition,
+                legacyLane = "target-meta-$keySalt",
+                allowCreate = preparation,
+            )
             val metaPurpose = "ios-tgt-m-$keySalt"
             metaKey = try {
                 IosSelfOwnedStorageKey.reopenExistingOnly(composition, metaPurpose, metaKeyId, appIdGroup)
@@ -2251,6 +2527,8 @@ internal class IosSelfOwnedNativeContextController(
     private val coordinates: SelfOwnedAllocationCoordinatesV1 = decodeCoordinatesList(persisted.coordinatesIds)
     private val ackAad: ByteArray =
         "ukkera.ios.target.ack/v1|${composition.directoryLabel}|${coordinates.installationId.value}".encodeToByteArray()
+    private val masterSdkAad: ByteArray =
+        "ukkera.ios.target.master-sdk-original/v3|${composition.directoryLabel}|${coordinates.installationId.value}".encodeToByteArray()
 
     override val compositionProfile: LocalCompositionSdkProfileV1 = iosCompositionProfile(composition)
 
@@ -2464,6 +2742,39 @@ internal class IosSelfOwnedNativeContextController(
                 containerBase = containerBase,
                 appIdGroup = appIdGroup,
                 isSimulatorFixture = isSimulatorFixture,
+                rootDocumentBytes = IosP256LowS.hexToBytes(s.rootDocumentHex),
+                rootPublicPointHex = s.rootPublicPointHex,
+                rootFingerprint = s.rootFingerprint,
+                isNewCeremoniesAllowedFn = {
+                    lock.lock()
+                    try { !closed && !deniedData && !deniedCeremonies && persisted.newCeremoniesAllowed }
+                    finally { lock.unlock() }
+                },
+                readMasterSdkOriginalFn = { readMasterSdkOriginalLocked() },
+                persistMasterSdkOriginalFn = { original -> persistMasterSdkOriginalLocked(original) },
+                authenticateHeadAndSignRootCanonicalFn = { login, secret, message, boot ->
+                    IosSelfOwnedEnrollmentSource.authenticateHeadAndSignRootCanonical(
+                        composition = composition,
+                        targetBinding = targetBinding,
+                        containerBase = containerBase,
+                        appIdGroup = appIdGroup,
+                        isSimulatorFixture = isSimulatorFixture,
+                        headLogin = login,
+                        headSecret = secret,
+                        canonicalMessage = message,
+                        bootSession = boot,
+                    )
+                },
+                signRootCanonicalFn = { message ->
+                    IosSelfOwnedEnrollmentSource.signRootCanonical(
+                        composition = composition,
+                        targetBinding = targetBinding,
+                        containerBase = containerBase,
+                        appIdGroup = appIdGroup,
+                        isSimulatorFixture = isSimulatorFixture,
+                        canonicalMessage = message,
+                    )
+                },
                 verifyHeadApprovalFn = { login, secret, frame ->
                     IosSelfOwnedEnrollmentSource.verifyHeadAndSignApproval(
                         composition = composition,
@@ -2501,6 +2812,41 @@ internal class IosSelfOwnedNativeContextController(
                     try { closeOwnedLocked() } finally { lock.unlock() }
                 },
             )
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    private fun persistMasterSdkOriginalLocked(original: LocalMasterSdkOriginalV3) {
+        lock.lock()
+        try {
+            check(!closed) { "iOS target custody is closed" }
+            lease.assertContinuity()
+            val wire = original.copyWireBytes()
+            try {
+                val sealed = storageKey.seal(wire, masterSdkAad)
+                lease.replaceFileAtomic("ios-master-sdk-original.enc", sealed, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+            } finally {
+                wire.fill(0)
+            }
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    private fun readMasterSdkOriginalLocked(): LocalMasterSdkOriginalV3? {
+        lock.lock()
+        try {
+            check(!closed) { "iOS target custody is closed" }
+            lease.assertContinuity()
+            val sealed = lease.readFile("ios-master-sdk-original.enc", SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
+                ?: return null
+            val plain = storageKey.open(sealed, masterSdkAad)
+            return try {
+                LocalMasterSdkOriginalV3.decode(plain)
+            } finally {
+                plain.fill(0)
+            }
         } finally {
             lock.unlock()
         }

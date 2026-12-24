@@ -21,16 +21,28 @@ import kotlinx.coroutines.flow.emptyFlow
 public class LocalMasterRpcPeerAssociation internal constructor(
     public val admission: LocalDeviceAdmission,
     public val sdkIdentity: LocalDevicePairingSdkIdentityV2,
-    private val owner: RoomRuntimeHistoryOwner,
-    private val native: LocalCompanyDevicePairings,
-    private val originalReceipt: LocalDeviceAdmissionReceiptPermit,
+    private val ownerRef: LocalMasterRpcRuntimeOwner,
+    private val currentCheck: () -> Boolean,
+    private val belongsCheck: (LocalMasterRpcRuntimeOwner) -> Boolean,
 ) {
-    /** Exact original owner/receipt lifetime only; current grants still require the Master. */
-    public fun isCurrent(): Boolean = owner.operational && native.belongsTo(owner.originalCustody) &&
-        originalReceipt.isCurrent()
+    internal constructor(
+        admission: LocalDeviceAdmission,
+        sdkIdentity: LocalDevicePairingSdkIdentityV2,
+        owner: RoomRuntimeHistoryOwner,
+        native: LocalCompanyDevicePairings,
+        originalReceipt: LocalDeviceAdmissionReceiptPermit,
+    ) : this(
+        admission = admission,
+        sdkIdentity = sdkIdentity,
+        ownerRef = owner,
+        currentCheck = { owner.operational && native.belongsTo(owner.originalCustody) && originalReceipt.isCurrent() },
+        belongsCheck = { original -> owner === original && native.belongsTo(owner.originalCustody) },
+    )
 
-    internal fun belongsTo(original: RoomRuntimeHistoryOwner): Boolean = owner === original &&
-        native.belongsTo(original.originalCustody)
+    /** Exact original owner/receipt lifetime only; current grants still require the Master. */
+    public fun isCurrent(): Boolean = currentCheck()
+
+    internal fun belongsTo(original: LocalMasterRpcRuntimeOwner): Boolean = belongsCheck(original)
 
     override fun toString(): String = "LocalMasterRpcPeerAssociation([REDACTED])"
 }
