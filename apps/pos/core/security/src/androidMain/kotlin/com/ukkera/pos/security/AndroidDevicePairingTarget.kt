@@ -312,6 +312,9 @@ public class AndroidDevicePairingTarget private constructor(
                     var lock: FileLock? = null
                     var deletedContent = false
                     try {
+                        if (!AndroidNativeFiles.closeOnExec(lockFd)) {
+                            return@withContext false
+                        }
                         val lockFdStat = Os.fstat(lockFd)
                         val lockPathStat = Os.lstat(lockFile.path)
                         if (!OsConstants.S_ISREG(lockFdStat.st_mode) ||
@@ -360,9 +363,8 @@ public class AndroidDevicePairingTarget private constructor(
                         deletedContent = true
                     } finally {
                         runCatching { lock?.release() }
-                        if (lockStream != null) {
-                            runCatching { lockStream.close() }
-                        } else {
+                        runCatching { lockStream?.close() }
+                        if (lockFd.valid()) {
                             runCatching { Os.close(lockFd) }
                         }
                     }

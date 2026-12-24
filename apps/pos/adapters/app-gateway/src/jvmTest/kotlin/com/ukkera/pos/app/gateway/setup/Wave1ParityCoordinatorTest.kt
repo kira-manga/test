@@ -402,10 +402,12 @@ class Wave1ParityCoordinatorTest {
                 assertNull(settledRapid.clientRegistrationError)
                 assertEquals(1, settledRapid.pendingEmployeeRegistrations.count { it.login == "rapid.user.b" })
 
-                // 6. Missing head custody must fail closed with AUTHENTICATION_REFUSED.
+                // 6. Missing head custody must fail closed with AUTHENTICATION_REFUSED and clear
+                //    quickOwnerCustodyAvailable so the UI immediately falls back to manual head password.
                 headCustody.clear()
                 coordinator.approveEmployeeEnrollmentWithCustody(DomainId.random())
                 assertEquals(LocalSetupProblem.AUTHENTICATION_REFUSED, coordinator.state.value.problem)
+                assertEquals(false, coordinator.state.value.quickOwnerCustodyAvailable)
             } finally {
                 withTimeout(60_000L) { coordinator.requestRetirement().await() }
             }

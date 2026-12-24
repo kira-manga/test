@@ -764,7 +764,11 @@ public class LocalSetupCoordinator(
         val secret = headCustody.readHeadSecretCopy()
         if (secret == null) {
             PosDiag.warn("setup.coordinator", "approve_device_custody_missing", fields = mapOf("reviewId" to reviewId.value))
-            withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+            withSetupLock(gate) {
+                readQuickProfileCachedLocked()
+                cachedHasCustody = false
+                problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED)
+            }
             return
         }
         PosDiag.info("setup.coordinator", "approve_device_with_custody", fields = mapOf("reviewId" to reviewId.value))
@@ -3478,7 +3482,11 @@ public class LocalSetupCoordinator(
         val secret = headCustody.readHeadSecretCopy()
         if (secret == null) {
             PosDiag.warn("setup.coordinator", "approve_employee_enrollment_custody_missing", fields = mapOf("reviewId" to reviewId.value))
-            withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+            withSetupLock(gate) {
+                readQuickProfileCachedLocked()
+                cachedHasCustody = false
+                problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED)
+            }
             return
         }
         PosDiag.info("setup.coordinator", "approve_employee_enrollment_with_custody", fields = mapOf("reviewId" to reviewId.value))
@@ -3696,7 +3704,11 @@ public class LocalSetupCoordinator(
         val secret = headCustody.readHeadSecretCopy()
         if (secret == null) {
             PosDiag.warn("setup.coordinator", "approve_employee_policy_custody_missing", fields = mapOf("reviewId" to reviewId.value))
-            withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+            withSetupLock(gate) {
+                readQuickProfileCachedLocked()
+                cachedHasCustody = false
+                problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED)
+            }
             return
         }
         PosDiag.info("setup.coordinator", "approve_employee_policy_with_custody", fields = mapOf("reviewId" to reviewId.value))
