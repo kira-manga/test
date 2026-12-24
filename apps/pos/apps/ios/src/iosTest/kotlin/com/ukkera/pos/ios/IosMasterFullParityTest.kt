@@ -396,7 +396,7 @@ class IosMasterFullParityTest {
                     revision = Revision(1),
                     grants = listOf(
                         PermissionGrant(Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
-                        PermissionGrant(Permission(SecurityAction.SALE_CHECKOUT, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
+                        PermissionGrant(Permission(SecurityAction.ORDER_CREATE, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
                         PermissionGrant(
                             Permission(SecurityAction.KITCHEN_TASK, PermissionVerb.PERFORM),
                             scope,

@@ -306,8 +306,20 @@ class Wave1ParityCoordinatorTest {
 
                 // 3. Immediately retry with a fresh username and approve using 1-click OS custody
                 //    (approveEmployeeEnrollmentWithCustody — zero manual Company Head password!).
-                val cashierAccount = dupAccount.copy(
+                val cashierAccount = LocalAccountProvisioning(
+                    actorId = employeeActorId,
                     login = LocalLoginIdentifier("cashier.custody"),
+                    policy = ActivatedLocalPolicy(
+                        scope = scope,
+                        actorId = employeeActorId,
+                        revision = Revision(0),
+                        grants = listOf(PermissionGrant(Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW)),
+                        sessionPolicy = LocalSessionPolicy(2),
+                        throttlePolicy = ThrottlePolicy(),
+                        approvalPolicy = null,
+                    ),
+                    tokenPolicy = LocalTokenPolicy(30L * 60_000L, 8L * 3_600_000L),
+                    admittedDeviceIds = enrollmentDef.admittedDeviceIds,
                 )
                 coordinator.prepareEmployeeEnrollment(cashierAccount)
                 awaitIdle(coordinator)
@@ -347,12 +359,17 @@ class Wave1ParityCoordinatorTest {
                 awaitIdle(coordinator)
                 val policyDef = assertNotNull(coordinator.state.value.employeePolicy)
                 assertEquals(LocalSetupEmployeePolicyStage.DEFINITION, policyDef.stage)
-                val nextPolicy = cashierAccount.policy.copy(
+                val nextPolicy = ActivatedLocalPolicy(
+                    scope = scope,
+                    actorId = employeeActorId,
                     revision = Revision(1),
                     grants = listOf(
                         PermissionGrant(Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
-                        PermissionGrant(Permission(SecurityAction.SALE_CHECKOUT, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
+                        PermissionGrant(Permission(SecurityAction.ORDER_CREATE, PermissionVerb.PERFORM), scope, GrantEffect.ALLOW),
                     ),
+                    sessionPolicy = LocalSessionPolicy(2),
+                    throttlePolicy = ThrottlePolicy(),
+                    approvalPolicy = null,
                 )
                 coordinator.prepareEmployeePolicy(policyDef.reviewId, nextPolicy)
                 awaitIdle(coordinator)

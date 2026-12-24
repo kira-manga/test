@@ -375,11 +375,11 @@ class DesktopMasterEmployeeApprovalRestartRegressionTest {
                 "duplicate login must never be stranded in pendingEmployeeRegistrations",
             )
             assertTrue(
-                afterDupRefusal.clientRegistrationError!!.en.contains("already taken", ignoreCase = true),
-                "expected clear duplicate-username EN error, got: ${afterDupRefusal.clientRegistrationError?.en}",
+                afterDupRefusal.clientRegistrationError!!.english.contains("already taken", ignoreCase = true),
+                "expected clear duplicate-username EN error, got: ${afterDupRefusal.clientRegistrationError?.english}",
             )
             assertTrue(
-                afterDupRefusal.clientRegistrationError!!.ar.isNotBlank(),
+                afterDupRefusal.clientRegistrationError!!.arabic.isNotBlank(),
                 "expected localized AR duplicate-username error",
             )
 
