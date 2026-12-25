@@ -489,6 +489,87 @@ class PosLiveUiSession:
             best = min(nodes, key=lambda n: self._node_rank(n, text_contains))
         return {"snapshot_id": res["snapshot_id"], "node": best, "matched": len(nodes)}
 
+    def _resolve_android_editable_target(
+        self,
+        label_contains: str,
+        *,
+        exact_only: bool = False,
+    ) -> dict | None:
+        """On Android Compose, OutlinedTextField renders a `textbox` parent/sibling with a separate
+        non-editable `text` label node. Resolve the exact enclosing/adjacent editable `textbox`
+        so `element.click` and scoped `text.replace` always hit the intended field."""
+        snap = self.cmd("tree.snapshot", {}, check=False) or {}
+        snap_id = snap.get("snapshot_id", "")
+        nodes = snap.get("nodes") or []
+        q = label_contains.strip().lower()
+        label_indices: list[int] = []
+        for idx, n in enumerate(nodes):
+            if not n.get("visible", True):
+                continue
+            texts = [str(n.get(k) or "").strip().lower() for k in ("text", "name", "label")]
+            if exact_only:
+                matched = any(t == q for t in texts if t)
+            else:
+                matched = any(q in t for t in texts if t)
+            if matched:
+                label_indices.append(idx)
+        if not label_indices:
+            return None
+
+        # If any matched node is itself editable, prefer it directly.
+        for idx in label_indices:
+            if self._is_editable_node(nodes[idx]):
+                return {"snapshot_id": snap_id, "node": nodes[idx]}
+
+        editable_indices = [
+            idx for idx, n in enumerate(nodes)
+            if n.get("visible", True) and n.get("enabled", True) and self._is_editable_node(n)
+        ]
+        if not editable_indices:
+            return None
+
+        lbl_idx = label_indices[0]
+        lbl_node = nodes[lbl_idx]
+        lb = lbl_node.get("bounds") or {}
+        has_lb = bool(lb and lb.get("width", 0) > 0 and lb.get("height", 0) > 0)
+        if has_lb:
+            lcx = lb["x"] + lb["width"] / 2.0
+            lcy = lb["y"] + lb["height"] / 2.0
+            # 1) Smallest editable textbox whose bounds contain the label center (Compose OutlinedTextField).
+            containing = []
+            for eidx in editable_indices:
+                eb = nodes[eidx].get("bounds") or {}
+                if (
+                    eb.get("width", 0) > 0
+                    and eb.get("height", 0) > 0
+                    and eb["x"] - 12 <= lcx <= eb["x"] + eb["width"] + 12
+                    and eb["y"] - 28 <= lcy <= eb["y"] + eb["height"] + 28
+                ):
+                    area = eb["width"] * eb["height"]
+                    containing.append((area, abs(eidx - lbl_idx), eidx))
+            if containing:
+                containing.sort()
+                return {"snapshot_id": snap_id, "node": nodes[containing[0][2]]}
+
+            # 2) Nearest editable textbox vertically overlapping or directly adjacent (<= 110px).
+            nearby = []
+            for eidx in editable_indices:
+                eb = nodes[eidx].get("bounds") or {}
+                if eb.get("width", 0) > 0 and eb.get("height", 0) > 0:
+                    ecy = eb["y"] + eb["height"] / 2.0
+                    dy = abs(ecy - lcy)
+                    if dy <= 110:
+                        nearby.append((dy, abs(eidx - lbl_idx), eidx))
+            if nearby:
+                nearby.sort()
+                return {"snapshot_id": snap_id, "node": nodes[nearby[0][2]]}
+
+        # 3) Tree-order fallback: Compose emits `textbox`, `view`, `text | <label>` in sequence.
+        preceding = [eidx for eidx in editable_indices if eidx < lbl_idx and lbl_idx - eidx <= 5]
+        if preceding:
+            return {"snapshot_id": snap_id, "node": nodes[preceding[-1]]}
+        return None
+
     def find_node(
         self,
         text_contains: str,
@@ -1035,6 +1116,52 @@ class PosLiveUiSession:
             )
             return
 
+        if self.platform == "android":
+            # Ensure label is scrolled into view, then resolve the exact Compose `textbox` container
+            # and apply scoped `text.replace` directly to that node ID (zero IME/focus shift!).
+            found = self.find_node(
+                label_contains,
+                timeout_ms=8000,
+                scroll_attempts=scroll_attempts,
+                direction=direction,
+                exact_only=exact_only,
+                prefer_editable=True,
+            )
+            if not found:
+                slug = label_contains[:24].replace(" ", "_").replace("/", "_")
+                self.screenshot("diagnostics", f"missing_field_{slug}", f"Missing field: {label_contains}")
+                self._dump_diagnostic_tree(f"missing_field_{slug}")
+                raise AssertionError(f"[android] Could not find field '{label_contains}'")
+            # Bring the matched node into the safe viewport first if needed.
+            if not self._is_onscreen(found["node"], for_input=True):
+                self._bring_onscreen_and_click(
+                    label_contains,
+                    timeout_ms=6000,
+                    scroll_attempts=scroll_attempts,
+                    direction=direction,
+                    exact_only=exact_only,
+                    prefer_editable=True,
+                )
+            resolved = self._resolve_android_editable_target(label_contains, exact_only=exact_only)
+            target = resolved or found
+            tid = target["node"]["id"]
+            sid = target["snapshot_id"]
+            self.cmd("element.click", self._click_params(sid, tid), check=False)
+            time.sleep(0.25)
+            fresh = self._resolve_android_editable_target(label_contains, exact_only=exact_only)
+            if fresh:
+                sid = fresh["snapshot_id"]
+                tid = fresh["node"]["id"]
+            r = self.cmd(
+                "text.replace" if replace else "text.insert",
+                {"snapshot_id": sid, "id": tid, "text": value},
+                check=False,
+            )
+            if isinstance(r, dict) and r.get("ok") is False:
+                self._enter_focused_text(value, replace=replace)
+            time.sleep(0.25)
+            return
+
         node = self._bring_onscreen_and_click(
             label_contains,
             timeout_ms=8000,
@@ -1079,6 +1206,23 @@ class PosLiveUiSession:
         # Fast path: unredacted label match (desktop, iOS, & v4.x)
         found = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
         if found:
+            if self.platform == "android":
+                resolved = self._resolve_android_editable_target(label_contains)
+                if resolved and self._is_editable_node(resolved["node"]):
+                    sid = resolved["snapshot_id"]
+                    tid = resolved["node"]["id"]
+                    self.cmd("element.click", self._click_params(sid, tid), check=False)
+                    time.sleep(0.25)
+                    fresh = self._resolve_android_editable_target(label_contains) or resolved
+                    r = self.cmd(
+                        "text.replace" if replace else "text.insert",
+                        {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"], "text": value},
+                        check=False,
+                    )
+                    if isinstance(r, dict) and r.get("ok") is False:
+                        self._enter_focused_text(value, replace=replace, is_password=True)
+                    time.sleep(0.25)
+                    return
             self._bring_onscreen_and_click(
                 label_contains,
                 timeout_ms=5000,
@@ -1153,6 +1297,17 @@ class PosLiveUiSession:
                     )
                     return
                 self.cmd("element.click", self._click_params(snap_id, target["id"]))
+                if self.platform == "android":
+                    time.sleep(0.25)
+                    r = self.cmd(
+                        "text.replace" if replace else "text.insert",
+                        {"snapshot_id": snap_id, "id": target["id"], "text": value},
+                        check=False,
+                    )
+                    if isinstance(r, dict) and r.get("ok") is False:
+                        self._enter_focused_text(value, replace=replace, is_password=True)
+                    time.sleep(0.25)
+                    return
                 self._enter_focused_text(value, replace=replace, is_password=True)
                 return
             if attempt < scroll_attempts:

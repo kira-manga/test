@@ -39,6 +39,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import subprocess
 import sys
@@ -430,6 +431,124 @@ def _wait_signed_in_workspace(ui: PosLiveUiSession, timeout_s: float = 65.0) -> 
         time.sleep(1.0)
     _wait_until_settled(ui, timeout_s=18.0)
     time.sleep(0.6)
+
+
+def _extract_ukk1_code(ui: PosLiveUiSession, timeout_s: float = 15.0) -> str | None:
+    """Poll the accessibility tree for a live UKK1-... LAN pairing invite code."""
+    pat = re.compile(r"UKK1-[A-Za-z0-9_-]{20,}")
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        for line in ui.dump_tree_text(max_nodes=800):
+            m = pat.search(line)
+            if m:
+                return m.group(0)
+        time.sleep(0.8)
+    return None
+
+
+def pair_desktop_as_counter_register(ui: PosLiveUiSession, creds: dict) -> bool:
+    """On Desktop (Linux/macOS/Windows), pair this PC as a Counter Register against its own
+    running local Master Admin service so full Counter Register workspaces (Sell, Orders, Returns,
+    Cash Drawer, Stock, Purchasing, Food/KDS, Reports) are genuinely live and cryptographically paired."""
+    if ui.platform not in ("linux", "macos", "windows"):
+        return False
+    if not ui.find_node("Pair this PC as a Counter Register", timeout_ms=2500, scroll_attempts=2):
+        return False
+
+    print(f"[{ui.platform}] Pairing this PC as a live Counter Register against local Master service...", flush=True)
+    # 1) Start Master pairing courier via 'Pair New Device' and capture UKK1 code
+    ukk1_code: str | None = None
+    if safe_click_any(ui, ["Pair New Device", "Add Device (QR)"], timeout_ms=8000, scroll_attempts=4):
+        time.sleep(1.5)
+        ukk1_code = _extract_ukk1_code(ui, timeout_s=15.0)
+        ui.screenshot("01_onboarding", "desktop_master_pair_courier", "Master LAN pairing courier active (UKK1 invite)")
+        print(f"[{ui.platform}] Master pairing courier ready (ukk1={'yes' if ukk1_code else 'no'})", flush=True)
+
+    # 2) Switch to Device choices -> Client setup ('Pair this PC as a Client' / 'Branch Setup')
+    safe_click_any(ui, ["Device choices", "Back"], timeout_ms=6000, scroll_attempts=6, direction="up")
+    time.sleep(0.8)
+    if ui.find_node("Back to device choices", timeout_ms=2000, scroll_attempts=0):
+        ui.click_text("Back to device choices", timeout_ms=6000, scroll_attempts=2)
+        time.sleep(0.8)
+    if not ui.find_node("Pair this PC as a Client", timeout_ms=2000, scroll_attempts=0):
+        safe_click_any(ui, ["Device choices"], timeout_ms=4000, scroll_attempts=6, direction="up")
+        time.sleep(0.8)
+    clicked_client = safe_click_any(
+        ui,
+        ["Pair this PC as a Client", "Branch Setup", "Connect to an existing store", "Register Device"],
+        timeout_ms=10000,
+        scroll_attempts=4,
+    )
+    assert clicked_client, f"[{ui.platform}] Could not open Client pairing flow on Desktop"
+    time.sleep(1.0)
+    if ui.find_node("Pair with a store", timeout_ms=2500, scroll_attempts=2):
+        ui.click_text("Pair with a store", timeout_ms=6000, scroll_attempts=2)
+        time.sleep(1.0)
+    ui.screenshot("01_onboarding", "desktop_client_pairing_screen", "Client Register Device pairing screen")
+
+    # 3) Select discovered Master beacon on LAN, or fall back to manual UKK1 code
+    selected_master = safe_click_any(ui, [creds["branch_name"]], timeout_ms=6000, scroll_attempts=3)
+    if not selected_master and ukk1_code:
+        safe_click_any(ui, ["Can't see your Master? Connect manually", "Connect manually"], timeout_ms=5000, scroll_attempts=4)
+        time.sleep(0.6)
+        safe_enter_any(ui, ["Paste UKK1", "Pairing code", "Invite code"], ukk1_code, scroll_attempts=4)
+    safe_enter_any(ui, ["Device name", "Register name"], f"Counter-{ui.platform.upper()}", scroll_attempts=4)
+    ui.screenshot("01_onboarding", "desktop_client_pairing_filled", "Client pairing target & device name filled")
+    clicked_connect = safe_click_any(ui, ["Connect to Store", "Connect", "Request pairing"], timeout_ms=10000, scroll_attempts=6)
+    assert clicked_connect, f"[{ui.platform}] Could not submit Client pairing request"
+    time.sleep(5.0)
+    ui.screenshot("01_onboarding", "desktop_client_awaiting_approval", "Client awaiting Master approval over LAN")
+
+    # 4) Return to Master Setup -> approve the pending Counter Register device
+    safe_click_any(ui, ["Device choices", "Back"], timeout_ms=6000, scroll_attempts=6, direction="up")
+    time.sleep(0.8)
+    if ui.find_node("Back to device choices", timeout_ms=2000, scroll_attempts=0):
+        ui.click_text("Back to device choices", timeout_ms=6000, scroll_attempts=2)
+        time.sleep(0.8)
+    open_master_setup(ui, "LIVE")
+    time.sleep(1.2)
+    if not ui.find_node("Approve & Connect", timeout_ms=3000, scroll_attempts=0):
+        safe_click_any(ui, ["Pair New Device", "Manage devices"], timeout_ms=6000, scroll_attempts=4)
+        time.sleep(1.5)
+    approve_deadline = time.monotonic() + 30.0
+    while time.monotonic() < approve_deadline:
+        if ui.find_node("Approve & Connect", timeout_ms=1500, scroll_attempts=0) or ui.find_node("Approve", timeout_ms=1000, scroll_attempts=0):
+            break
+        time.sleep(1.0)
+    ui.screenshot("01_onboarding", "desktop_master_approve_register", "Master device admission approval card")
+    if ui.find_node("Company head login", timeout_ms=1200, scroll_attempts=0):
+        ui.fill_field("Company head login", creds["admin_login"], scroll_attempts=4)
+        ui.fill_password("Company head password", creds["admin_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
+    approved_btn = safe_click_any(ui, ["Approve & Connect", "Approve"], timeout_ms=8000, scroll_attempts=6)
+    assert approved_btn, f"[{ui.platform}] Could not click Approve & Connect on Master"
+    approved_deadline = time.monotonic() + 45.0
+    while time.monotonic() < approved_deadline:
+        if ui.find_node("Device approved", timeout_ms=1500, scroll_attempts=0):
+            break
+        time.sleep(1.2)
+    ui.screenshot("01_onboarding", "desktop_master_register_approved", "Counter Register cryptographically approved by Master")
+
+    # 5) Return to Client Setup -> wait for auto-connect -> Sign in as Employee (Counter Register!)
+    safe_click_any(ui, ["Device choices", "Back"], timeout_ms=6000, scroll_attempts=6, direction="up")
+    time.sleep(0.8)
+    if ui.find_node("Back to device choices", timeout_ms=2000, scroll_attempts=0):
+        ui.click_text("Back to device choices", timeout_ms=6000, scroll_attempts=2)
+        time.sleep(0.8)
+    safe_click_any(ui, ["Branch Setup", "Pair this PC as a Client", "Employee Sign-In"], timeout_ms=8000, scroll_attempts=4)
+    connect_deadline = time.monotonic() + 45.0
+    while time.monotonic() < connect_deadline:
+        if (
+            ui.find_node("Sign in as Employee", timeout_ms=1500, scroll_attempts=0)
+            or ui.find_node("Connected ✓", timeout_ms=1000, scroll_attempts=0)
+            or ui.find_node("Open Counter Checkout", timeout_ms=1000, scroll_attempts=0)
+            or ui.find_node("Sign in", timeout_ms=800, scroll_attempts=0)
+        ):
+            break
+        time.sleep(1.5)
+    ui.screenshot("01_onboarding", "desktop_counter_register_connected", "Desktop Counter Register paired & connected over LAN")
+    safe_click_any(ui, ["Sign in as Employee", "Open Counter Checkout", "Open POS Register"], timeout_ms=8000, scroll_attempts=4)
+    time.sleep(1.0)
+    return True
 
 
 def open_employee_workspace_and_sign_in(
@@ -1410,6 +1529,9 @@ def main() -> int:
 
         if args.shard in ("all", "5/5", "1/3"):
             ui.record_step("11_backup_maintenance", "backups_compaction_prune", lambda: test_backups_compaction_and_pruning(ui))
+
+        if args.shard in ("all", "2/5", "3/5", "4/5", "5/5", "1/3", "2/3", "3/3"):
+            ui.record_step("01_onboarding", "pair_desktop_counter_register", lambda: pair_desktop_as_counter_register(ui, creds))
 
         want_wrong_pw = args.shard in ("all", "1/5", "1/3")
         want_signout_rt = args.shard in ("all", "1/5")

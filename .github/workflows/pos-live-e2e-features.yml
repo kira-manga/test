@@ -196,7 +196,7 @@ jobs:
           fi
           bash scripts/pos/darwinkit/pull-private-sdk.sh "ghcr.io/kira-bots/darwinkit-apple-sdk:xcode-26" "/mnt/darwinkit"
           x86sim ctl xip applesim "/mnt/darwinkit/inputs/XcodeSystemResources.pkg" --out "$X86SIM_APPLESIM"
-          rm -rf /mnt/darwinkit
+          sudo rm -rf /mnt/darwinkit
           x86sim runtime fetch "$IOS_BUILD"
           if ! gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test \
             --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}-${{ inputs.ios_artifact_attempt }}" --dir "$work/pkg"; then
@@ -345,7 +345,7 @@ jobs:
         if: always() && matrix.platform == 'ios'
         run: |
           x86sim stop pos-sim >/dev/null 2>&1 || true
-          rm -rf -- /mnt/darwinkit /mnt/x86sim 2>/dev/null || true
+          sudo rm -rf -- /mnt/darwinkit /mnt/x86sim 2>/dev/null || true
           if [[ "${X86SIM_RESTORE_USERNS:-0}" == "1" ]]; then
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || true
           fi
