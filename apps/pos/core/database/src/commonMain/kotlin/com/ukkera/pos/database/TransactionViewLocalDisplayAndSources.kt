@@ -174,13 +174,23 @@ internal class TransactionViewHistoricalSourceAdapter(
     internal suspend fun originalNativeBusinessPublications(): NativeCompanyBusinessPublicationSnapshot? {
         view.ensureBody()
         // Detached DAO readers and native-original mirrors cannot create this employee
-        // command observation. Only the actual borrowed writer has a registered frame.
+        // command observation. Only the actual borrowed writer has a registered frame
+        // (or, on native owners without JCA RuntimeHistoryFrame such as iOS Master, a
+        // kernel-bound verified NativeCompanyPublicationTrust).
         val owner = view.writer ?: return null
-        val frame = owner.historyFrame ?: return null
+        val frame = owner.historyFrame
+        if (frame != null) {
+            val actual = currentCoroutineContext()
+            actual.ensureActive()
+            check(owner.principal.scope == view.scope && actual == owner.coroutineContext)
+            return frame.originalBusinessPublications(view, actual)
+        }
+        val trust = view.nativeBusinessPublicationTrust ?: return null
         val actual = currentCoroutineContext()
         actual.ensureActive()
         check(owner.principal.scope == view.scope && actual == owner.coroutineContext)
-        return frame.originalBusinessPublications(view, actual)
+        if (trust.company != view.scope.company()) return null
+        return trust.currentCompletedSnapshot()
     }
 
     internal suspend fun qualifiedSerialRegistrationTime(): QualifiedSerialRegistrationTime? {

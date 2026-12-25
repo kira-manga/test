@@ -1977,6 +1977,7 @@ public class IosSelfOwnedMasterService private constructor(
             physicalRecordingGate: PhysicalRecordingExecutionGate = UnavailablePhysicalRecordingExecutionGate,
             nativeOriginalImports: List<NativeOriginalImportInterpreter> = emptyList(),
             stockProjection: StockCanonicalProjectionV2? = null,
+            nativeBusinessPublicationTrust: com.ukkera.pos.security.NativeCompanyPublicationTrust? = null,
             lifecycleOnly: Boolean = false,
             pauseBeforeExplicitAck: Boolean = false,
             dispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -2134,6 +2135,7 @@ public class IosSelfOwnedMasterService private constructor(
                         nativeOriginalImports = if (lifecycleOnly) emptyList() else nativeOriginalImports,
                         stockProjection = if (lifecycleOnly) null else stockProjection,
                         rpcSessionFence = rpcSessionFence,
+                        nativeBusinessPublicationTrust = if (lifecycleOnly) null else nativeBusinessPublicationTrust,
                     )
                 }
                 val initialComposition = initialAuthority?.let(compositionFactory)

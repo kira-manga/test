@@ -10,6 +10,7 @@ import com.ukkera.pos.security.AuthorizationSnapshot
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.LocalEmployeePrincipal
 import com.ukkera.pos.security.NativeCompanyBusinessPublicationSnapshot
+import com.ukkera.pos.security.NativeCompanyPublicationTrust
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.UtcInstant
@@ -57,6 +58,8 @@ internal class TransactionView private constructor(
     private var failure: Failure? = null
     private var cancellation: CancellationException? = null
     internal var serialRegistrationClock: SerialRegistrationClockOwner? = null
+        private set
+    internal var nativeBusinessPublicationTrust: NativeCompanyPublicationTrust? = null
         private set
     private var returnEntitlementWitness = false
     private var returnEntitlementWitnessReplay = false
@@ -120,6 +123,22 @@ internal class TransactionView private constructor(
                 actual.historyFrame?.recordedPaymentStock(this, original, producers, interactiveStart)
             },
         )
+    }
+
+    internal fun bindNativeBusinessPublicationTrust(
+        store: AtomicMasterStore,
+        database: MasterRoomDatabase,
+        trust: NativeCompanyPublicationTrust,
+    ) {
+        ensureBody()
+        val actual = writer ?: unavailable()
+        check(actual.database === database && actual.principal.scope == store.scope && scope == store.scope)
+        val existing = nativeBusinessPublicationTrust
+        if (existing != null) {
+            check(existing === trust)
+            return
+        }
+        nativeBusinessPublicationTrust = trust
     }
 
     /** Called by the actual kernel with its existing clock, never a handler-supplied source. */

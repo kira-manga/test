@@ -39,6 +39,7 @@ internal class RoomLocalMasterComposition(
     nativeOriginalImports: List<NativeOriginalImportInterpreter> = emptyList(),
     stockProjection: StockCanonicalProjectionV2? = null,
     rpcSessionFence: LocalMasterRpcSessionFence = LocalMasterRpcSessionFence(),
+    nativeBusinessPublicationTrust: com.ukkera.pos.security.NativeCompanyPublicationTrust? = null,
 ) {
     init {
         if (installationContext != null) {
@@ -49,7 +50,7 @@ internal class RoomLocalMasterComposition(
             // operational work, including authentication/admin that bypass the command registry.
             check(handlers.isEmpty() && readHandlers.isEmpty() && runtime === UnqualifiedMasterRuntime)
             check(physicalRecordingGate === UnavailablePhysicalRecordingExecutionGate)
-            check(runtimeHistoryOwner == null && nativeOriginalImports.isEmpty() && stockProjection == null)
+            check(runtimeHistoryOwner == null && nativeOriginalImports.isEmpty() && stockProjection == null && nativeBusinessPublicationTrust == null)
         }
     }
 
@@ -60,7 +61,8 @@ internal class RoomLocalMasterComposition(
         approvalSource = sameSecurity.transactionApprovals, physicalRecordingGate = physicalRecordingGate,
         physicalInstructionRegistry = sameSecurity.physicalInstructionRegistry,
         runtimeHistoryOwner = runtimeHistoryOwner, nativeOriginalImports = nativeOriginalImports,
-        stockProjection = stockProjection)
+        stockProjection = stockProjection,
+        nativeBusinessPublicationTrust = nativeBusinessPublicationTrust)
     // Capture this exact kernel's preparation ONCE, using that same protected store/source.
     private val actionApprovals = sameSecurity.createApprovalService(store.approvalCommandPreparation())
     private val initializer = installationContext?.let(sameSecurity::createOfflineBranchInitializer)

@@ -62,6 +62,8 @@ public class AtomicMasterStore internal constructor(
     private val retailReturnEntitlementWitness: RetailReturnEntitlementWitnessProfile = RetailReturnEntitlementWitnessProfile.NONE,
     /** Separate held reader switch; nothing selects it outside named qualification routes. */
     private val retailReturnEntitlementReplay: RetailReturnEntitlementReplayProfile = RetailReturnEntitlementReplayProfile.FULL_WALK,
+    /** Optional genuine native publication trust bound directly on native owners without JCA RuntimeHistoryFrame (e.g. iOS Master). */
+    private val nativeBusinessPublicationTrust: com.ukkera.pos.security.NativeCompanyPublicationTrust? = null,
 ) {
     private val handlers: Map<CommandKey, MasterCommandHandler>
     internal val permanence: BusinessPermanencePerimeterV1
@@ -469,6 +471,7 @@ public class AtomicMasterStore internal constructor(
     ): TransactionView =
         TransactionView.forWriter(scope, dao, database, connection, currentCoroutineContext(), principal, physicalTrace).also {
             it.bindSerialRegistrationClock(this, database, clock)
+            nativeBusinessPublicationTrust?.let { trust -> it.bindNativeBusinessPublicationTrust(this, database, trust) }
             stockProjection?.let { codec -> it.bindStock(this, database, codec) }
             localDisplayDelivery.value?.let { owner -> it.bindLocalDisplayDelivery(this, database, owner) }
         }
