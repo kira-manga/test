@@ -506,18 +506,18 @@ def pair_desktop_as_counter_register(ui: PosLiveUiSession, creds: dict) -> bool:
     assert clicked_request, f"[{ui.platform}] Could not click Request Pairing on discovered Master card"
     time.sleep(1.5)
 
-    # 3) Master pane (left): wait for 6-digit match code + Approve & Connect button
+    # 3) Master pane (left): wait for 6-digit match code + Accept Device button
     approve_deadline = time.monotonic() + 35.0
     while time.monotonic() < approve_deadline:
-        if ui.find_node("Approve & Connect", timeout_ms=1500, scroll_attempts=0) or ui.find_node("Approve", timeout_ms=1000, scroll_attempts=0):
+        if ui.find_node("Accept Device", timeout_ms=1500, scroll_attempts=0) or ui.find_node("Approve & Connect", timeout_ms=1000, scroll_attempts=0):
             break
         time.sleep(1.0)
-    ui.screenshot("01_onboarding", "desktop_master_approve_register", "Master & Client 6-digit match code + Approve & Connect")
+    ui.screenshot("01_onboarding", "desktop_master_approve_register", "Master & Client 6-digit match code + Accept Device")
     if ui.find_node("Company head login", timeout_ms=1200, scroll_attempts=0):
         ui.fill_field("Company head login", creds["admin_login"], scroll_attempts=4)
         ui.fill_password("Company head password", creds["admin_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
-    approved_btn = safe_click_any(ui, ["Approve & Connect", "Approve"], timeout_ms=8000, scroll_attempts=6)
-    assert approved_btn, f"[{ui.platform}] Could not click Approve & Connect on Master"
+    approved_btn = safe_click_any(ui, ["Accept Device", "Approve & Connect"], timeout_ms=8000, scroll_attempts=6)
+    assert approved_btn, f"[{ui.platform}] Could not click Accept Device on Master"
 
     # 4) Wait for Master cryptographic admission + Client auto-connect to LAN Host -> Open Counter Checkout
     connect_deadline = time.monotonic() + 60.0
