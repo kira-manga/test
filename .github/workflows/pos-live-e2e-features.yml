@@ -170,7 +170,7 @@ jobs:
         with:
           install_xtool: 'false'
           install_x86sim: 'true'
-          install_rcodesign: 'false'
+          install_rcodesign: 'true'
           install_packaging_tools: 'false'
 
       - name: Boot Linux x86sim iPhone & install Simulator .app
@@ -208,6 +208,18 @@ jobs:
           unzip -q "$ZIP" -d "$work/app"
           APP_BUNDLE="$(find "$work/app" -maxdepth 4 -name '*.app' -print -quit)"
           test -d "$APP_BUNDLE"
+          # Opt this ephemeral simulator-only .app copy into IosPosSceneHost.sharedSimulatorQualification
+          # (strictly guarded behind #if targetEnvironment(simulator) && !iosPhysicalDeviceTarget)
+          python3 - "$APP_BUNDLE/Info.plist" <<'PY'
+import plistlib, sys
+p = sys.argv[1]
+with open(p, "rb") as f:
+    data = plistlib.load(f)
+data["UkkeraSimulatorQualificationE2E"] = True
+with open(p, "wb") as f:
+    plistlib.dump(data, f)
+PY
+          rcodesign sign "$APP_BUNDLE"
           BUNDLE_ID="$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1],"rb"))["CFBundleIdentifier"])' "$APP_BUNDLE/Info.plist")"
           x86sim device create --model "iPhone 17 Pro" --ios "$IOS_BUILD" pos-sim
           x86sim --phone pos-sim fidelity 1x

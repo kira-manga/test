@@ -986,12 +986,21 @@ class PosLiveUiSession:
                                 ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]}
                     if ref is None:
                         sec_y = self._x86sim_find_secure_refs_with_y()
+                        picked_y = None
                         if sec_y and clicked_cy is not None:
                             sec_y.sort(key=lambda item: abs(item[0] - clicked_cy))
                             if abs(sec_y[0][0] - clicked_cy) <= 120.0:
-                                ref = sec_y[0][1]
+                                picked_y, ref = sec_y[0]
                         elif sec_y and secret_index < len(sec_y):
-                            ref = sec_y[secret_index][1]
+                            picked_y, ref = sec_y[secret_index]
+                        if attempt >= 1 and picked_y is not None and 124 <= picked_y <= 460:
+                            self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(picked_y)}, check=False)
+                            time.sleep(0.35)
+                            sec_y2 = self._x86sim_find_secure_refs_with_y()
+                            if sec_y2:
+                                sec_y2.sort(key=lambda item: abs(item[0] - picked_y))
+                                if abs(sec_y2[0][0] - picked_y) <= 120.0:
+                                    ref = sec_y2[0][1]
                 if ref:
                     r = self.cmd(
                         "text.insert",

@@ -26,6 +26,7 @@ import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.PosSecondaryButton
 import com.ukkera.pos.app.ui.PosTopAppBar
+import com.ukkera.pos.app.ui.PosTopBarIconButton
 import com.ukkera.pos.app.ui.PosTopBarPillButton
 import com.ukkera.pos.app.ui.StatusPill
 import com.ukkera.pos.app.ui.touchTarget
@@ -52,6 +53,7 @@ internal fun SetupToolbar(
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compact = maxWidth < 600.dp
+        val narrowPhone = maxWidth < 460.dp
         PosTopAppBar(
             title = title ?: posText(Res.string.pos_setup_store_setup_en, Res.string.pos_setup_store_setup_ar),
             showBrandMark = back == null,
@@ -72,11 +74,20 @@ internal fun SetupToolbar(
             },
             actions = {
                 if (!locked) {
-                    PosTopBarPillButton(
-                        text = posText(Res.string.pos_setup_lock_setup_en, Res.string.pos_setup_lock_setup_ar),
-                        glyph = if (compact) null else Glyph.LOCK,
-                        onClick = controller::lockPresentation,
-                    )
+                    val lockLabel = posText(Res.string.pos_setup_lock_setup_en, Res.string.pos_setup_lock_setup_ar)
+                    if (narrowPhone && back != null) {
+                        PosTopBarIconButton(
+                            glyph = Glyph.LOCK,
+                            contentDescription = lockLabel,
+                            onClick = controller::lockPresentation,
+                        )
+                    } else {
+                        PosTopBarPillButton(
+                            text = lockLabel,
+                            glyph = if (compact) null else Glyph.LOCK,
+                            onClick = controller::lockPresentation,
+                        )
+                    }
                 }
                 PosTopBarPillButton(
                     text = posText(Res.string.arabic_en, Res.string.english_en),

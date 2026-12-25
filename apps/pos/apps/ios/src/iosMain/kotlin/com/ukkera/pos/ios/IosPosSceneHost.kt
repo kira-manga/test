@@ -978,8 +978,12 @@ public class IosPosSceneHost private constructor(
             check(!iosPhysicalDeviceTarget) {
                 "Simulator qualification scene host is refused on physical iOS targets"
             }
-            val simUdid = (NSProcessInfo.processInfo.environment["SIMULATOR_UDID"] as? String)?.trim().orEmpty()
-            check(simUdid.isNotEmpty()) {
+            val env = NSProcessInfo.processInfo.environment
+            val hasSimEnv = listOf("SIMULATOR_UDID", "SIMULATOR_ROOT", "SIMULATOR_DEVICE_NAME").any { key ->
+                !(env[key] as? String).isNullOrBlank()
+            }
+            val hasPlistOptIn = (NSBundle.mainBundle.objectForInfoDictionaryKey("UkkeraSimulatorQualificationE2E") as? Boolean) == true
+            check(hasSimEnv || hasPlistOptIn) {
                 "Simulator qualification scene host is refused outside an iOS Simulator environment"
             }
             require(containerBase.isNotBlank()) { "Simulator qualification container path must not be blank" }

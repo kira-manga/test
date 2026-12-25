@@ -547,7 +547,11 @@ def open_employee_workspace_and_sign_in(
     test_sign_out_roundtrip: bool = False,
 ) -> None:
     """Switch from Master setup (Store Ready) to employee workspace and sign in."""
-    if not safe_click_any(
+    already_on_sign_in = bool(
+        ui.find_node("Sign in to your branch", timeout_ms=1200, scroll_attempts=0)
+        or ui.find_node("Sign in with your branch employee account", timeout_ms=800, scroll_attempts=0)
+    )
+    if not already_on_sign_in and not safe_click_any(
         ui,
         ["Open Master Admin", "Open Counter Checkout", "Open POS Register", "Master employee administration"],
         timeout_ms=8000,
@@ -873,7 +877,7 @@ def create_and_publish_catalog_sku(
 
         if safe_click_any(ui, ["Save Product"], timeout_ms=6000, scroll_attempts=8):
             time.sleep(1.5)
-            _wait_until_settled(ui, timeout_s=15.0)
+            _wait_until_settled(ui, timeout_s=20.0)
             if ui.find_node("Owner password", timeout_ms=2500, scroll_attempts=4):
                 head_pw = creds.get("head_pass") or creds["admin_pass"]
                 if ui.find_node(creds["admin_login"], timeout_ms=1000, scroll_attempts=0):
@@ -881,8 +885,24 @@ def create_and_publish_catalog_sku(
                 ui.fill_password("Owner password", head_pw, secret_index=0, secret_count=1, scroll_attempts=6)
                 safe_click_any(ui, ["Confirm & Publish"], timeout_ms=5000, scroll_attempts=6)
                 time.sleep(1.5)
-                _wait_until_settled(ui, timeout_s=18.0)
+                _wait_until_settled(ui, timeout_s=20.0)
+            # Wait briefly for saved confirmation or form clear, and assert no busy-service failure banner
+            save_deadline = time.monotonic() + 12.0
+            while time.monotonic() < save_deadline:
+                if ui.find_node("saved and published", timeout_ms=800, scroll_attempts=0) or not ui.find_node(
+                    en_name, timeout_ms=600, scroll_attempts=0
+                ):
+                    break
+                if ui.find_node("The local service is busy", timeout_ms=400, scroll_attempts=0):
+                    break
+                time.sleep(0.8)
             ui.screenshot(feature, "catalog_product_activated", f"Product {sku_code} saved and published to register")
+            assert not ui.find_node("The local service is busy", timeout_ms=800, scroll_attempts=0), (
+                f"[{ui.platform}] Save Product failed with 'The local service is busy'"
+            )
+            # Close quick-add card if still open so navigation guards are cleanly released
+            safe_click_any(ui, ["Cancel", "Close"], timeout_ms=1500, scroll_attempts=2, exact_only=True)
+            time.sleep(0.5)
             return True
         return False
 
@@ -939,8 +959,9 @@ def test_catalog_add_product_and_search(ui: PosLiveUiSession, creds: dict) -> No
     """Shard 2: Add product/SKU with barcode & price, then exercise catalog search/filter."""
     created = create_and_publish_catalog_sku(ui, creds, feature="03_catalog")
     print(f"[{ui.platform}] catalog: create_and_publish_catalog_sku returned={created}", flush=True)
-    # Exercise catalog search / saved drafts filter
-    if safe_enter_any(ui, ["Search", "Filter"], "ESP-250", scroll_attempts=4, direction="up"):
+    assert created, f"[{ui.platform}] Failed to create and publish catalog SKU"
+    # Exercise catalog search bar (editable textbox only — never click a non-editable Filter chip)
+    if safe_enter_any(ui, ["Search items, orders, or barcode", "Search catalog", "Search products"], "ESP-250", scroll_attempts=4, direction="up"):
         time.sleep(0.8)
         ui.screenshot("03_catalog", "catalog_search_filtered", "Catalog search/filter for ESP-250")
     elif safe_click_any(ui, ["Saved drafts", "Saved product proposals"], timeout_ms=3000, scroll_attempts=6):

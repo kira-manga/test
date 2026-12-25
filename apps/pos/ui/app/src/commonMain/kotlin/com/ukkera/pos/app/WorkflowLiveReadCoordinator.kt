@@ -100,8 +100,9 @@ internal class WorkflowLiveReadCoordinator(
                     views.readUpdates(query, pollingAllowed = {
                         when (query.workflow) {
                             LocalWorkflow.ORDERS, LocalWorkflow.CHECKOUT -> checkoutCanPoll()
-                            else -> !context.state.working && context.state.form == null &&
-                                context.state.formInput == null && !context.state.formFrozen
+                            else -> !context.state.working && !context.blocksParentWork() &&
+                                context.state.form == null && context.state.formInput == null &&
+                                !context.state.formFrozen
                         }
                     }).collect { update ->
                         currentCoroutineContext().ensureActive()

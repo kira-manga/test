@@ -49,6 +49,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
@@ -239,8 +240,26 @@ internal fun LocalQuickAddProductCard(
         errorNotice = null
     }
 
+    suspend fun <T> retryTransientBusy(
+        isRetryLater: (T) -> Boolean,
+        block: suspend () -> T,
+    ): T {
+        val backoffMs = longArrayOf(200L, 400L, 650L)
+        var result = block()
+        for (waitMs in backoffMs) {
+            if (!isRetryLater(result)) return result
+            delay(waitMs)
+            currentCoroutineContext().ensureActive()
+            result = block()
+        }
+        return result
+    }
+
     suspend fun finishActivation(originalActionId: DomainId) {
-        when (val staged = gateway.stageActivation(originalActionId)) {
+        val staged = retryTransientBusy(
+            isRetryLater = { it is LocalStageResult.NotStaged && it.problem == LocalServiceProblem.RETRY_LATER },
+        ) { gateway.stageActivation(originalActionId) }
+        when (staged) {
             is LocalStageResult.Staged -> {
                 val opId = staged.operation.operationId
                 when (val submitted = session.workflows.submit(opId)) {
@@ -329,14 +348,20 @@ internal fun LocalQuickAddProductCard(
             },
         ) {
             try {
-                when (val prepared = gateway.prepare(draft)) {
+                val prepared = retryTransientBusy(
+                    isRetryLater = { it is LocalCompanyCatalogReviewResult.Unavailable && it.problem == LocalServiceProblem.RETRY_LATER },
+                ) { gateway.prepare(draft) }
+                when (prepared) {
                     is LocalCompanyCatalogReviewResult.Completed -> {
                         finishActivation(prepared.publication.originalActionId)
                     }
                     is LocalCompanyCatalogReviewResult.Review -> {
                         val review = prepared.review
                         if (gateway.supportsAutoSign) {
-                            when (val approved = gateway.autoApprove(review)) {
+                            val approved = retryTransientBusy(
+                                isRetryLater = { it is LocalCompanyCatalogApprovalResult.Unavailable && it.problem == LocalServiceProblem.RETRY_LATER },
+                            ) { gateway.autoApprove(review) }
+                            when (approved) {
                                 is LocalCompanyCatalogApprovalResult.Completed -> {
                                     finishActivation(approved.publication.originalActionId)
                                 }

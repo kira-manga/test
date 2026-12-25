@@ -20,7 +20,10 @@ final class AppBridge: ObservableObject {
 
     private static func makeSceneHost() -> IosPosSceneHost {
         #if targetEnvironment(simulator)
-        if ProcessInfo.processInfo.environment["UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E"] == "1",
+        let simQualification =
+            ProcessInfo.processInfo.environment["UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E"] == "1" ||
+            (Bundle.main.object(forInfoDictionaryKey: "UkkeraSimulatorQualificationE2E") as? Bool) == true
+        if simQualification,
            let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
             let dir = appSupport.appendingPathComponent("ukkera-simulator-qualification", isDirectory: true)
             if (try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)) != nil {
