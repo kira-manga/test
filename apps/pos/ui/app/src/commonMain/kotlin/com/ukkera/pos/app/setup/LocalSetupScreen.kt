@@ -115,9 +115,10 @@ public fun LocalSetupScreen(
                 return@LaunchedEffect
             }
         }
-        if (enterMasterPairing && !advanced) {
+        if (enterMasterPairing) {
             enterMasterPairing = false
             if (view.phase == LocalSetupPhase.INSTALLATION_RETAINED && view.localClientConnected && view.problem == null) {
+                advanced = false
                 pairing.openMaster()
                 controller.openFreshDevicePairing()
                 return@LaunchedEffect
