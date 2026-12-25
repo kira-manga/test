@@ -428,6 +428,7 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
                     flush=True,
                 )
                 safe_click_any(ui, ["Reconnect to setup"], timeout_ms=5000, scroll_attempts=2)
+                deadline = max(deadline, time.monotonic() + 90.0)
                 time.sleep(4.0)
                 continue
             ui.screenshot("01_onboarding", "post_install_ipc_disconnected", "Post-install IPC disconnect diagnostic")
@@ -1002,6 +1003,15 @@ def create_and_publish_catalog_sku(
         time.sleep(0.4)
         ui.screenshot(feature, f"{slug_prefix}_add_product_filled", f"Filled Add Product form ({sku_code} @ {price})")
 
+        prev_rev = -1
+        try:
+            for _ln in ui.dump_tree_text(max_nodes=500):
+                _m = re.search(r"Synced\s*·\s*rev\s+(\d+)", _ln)
+                if _m:
+                    prev_rev = int(_m.group(1))
+                    break
+        except Exception:
+            pass
         if safe_click_any(ui, ["Save Product"], timeout_ms=6000, scroll_attempts=8):
             time.sleep(1.5)
             _wait_until_settled(ui, timeout_s=20.0)
@@ -1015,10 +1025,8 @@ def create_and_publish_catalog_sku(
                 time.sleep(1.5)
                 _wait_until_settled(ui, timeout_s=20.0)
             # Wait for quick-add save/activation to complete before closing or searching.
-            # On narrow mobile viewports (iPhone), the English name field is scrolled above the fold
-            # while Save Product is in flight, so NEVER break just because `en_name` is offscreen!
-            # On macOS (3-vCPU VM), Argon2id/Keychain catalog publishing can take 50-90s, during
-            # which Save Product & Cancel remain disabled — NEVER exit while either is disabled!
+            # On macOS AX, inner statictext inside a disabled button can report enabled=True,
+            # so NEVER break just because old "Synced · rev 0" is visible while Save Product is open!
             save_deadline = time.monotonic() + (120.0 if ui.platform == "macos" else (28.0 if ui.platform == "ios" else 16.0))
             save_started = time.monotonic()
             while time.monotonic() < save_deadline:
@@ -1032,26 +1040,25 @@ def create_and_publish_catalog_sku(
                 if ui.find_node("Saving and publishing", timeout_ms=250, scroll_attempts=0):
                     time.sleep(1.0)
                     continue
+                # Check if branch revision incremented past pre-save rev
+                if prev_rev >= 0 and (time.monotonic() - save_started) >= 3.0:
+                    try:
+                        curr_rev = -1
+                        for _ln in ui.dump_tree_text(max_nodes=500):
+                            _m = re.search(r"Synced\s*·\s*rev\s+(\d+)", _ln)
+                            if _m:
+                                curr_rev = int(_m.group(1))
+                                break
+                        if curr_rev > prev_rev:
+                            break
+                    except Exception:
+                        pass
                 save_btn = ui.find_node("Save Product", timeout_ms=400, scroll_attempts=0)
                 cancel_btn = ui.find_node("Cancel", timeout_ms=250, scroll_attempts=0, exact_only=True)
-                if save_btn is not None and not save_btn["node"].get("enabled", True):
-                    # Save Product is still actively in-flight; keep waiting
-                    time.sleep(1.0)
-                    continue
-                if cancel_btn is not None and not cancel_btn["node"].get("enabled", True):
-                    # Form is still actively saving (Cancel disabled); keep waiting
-                    time.sleep(1.0)
-                    continue
                 if save_btn is None and cancel_btn is None:
                     # Form closed cleanly after save
                     break
-                if save_btn is not None and save_btn["node"].get("enabled", True) and (time.monotonic() - save_started) >= 4.0:
-                    # Save button re-enabled after work settled
-                    if ui.find_node("Synced · rev", timeout_ms=400, scroll_attempts=0) or ui.find_node(
-                        sku_code, timeout_ms=400, scroll_attempts=0
-                    ):
-                        break
-                time.sleep(0.8)
+                time.sleep(1.0)
             _wait_until_settled(ui, timeout_s=15.0)
             ui.screenshot(feature, f"{slug_prefix}_product_activated", f"Product {sku_code} saved and published to register")
             assert not ui.find_node("unit_definition_conflict", timeout_ms=600, scroll_attempts=0), (
@@ -1974,8 +1981,16 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession, creds: dict | None
             try:
                 ui.fill_password("Current employee password", creds["admin_pass"], secret_index=0, secret_count=1, scroll_attempts=8)
             except Exception as exc:
-                print(f"[{ui.platform}] backup: Stop Master password fill skipped cleanly: {exc}", flush=True)
-                return
+                if ui.platform == "linux":
+                    # On Linux AT-SPI, Compose Desktop JPasswordField may omit bounds/name; Tab from focused login field
+                    print(f"[linux] backup: using Tab focus fallback for Stop Master password ({exc})", flush=True)
+                    ui.press_key("Tab")
+                    time.sleep(0.25)
+                    ui._enter_focused_text(creds["admin_pass"], replace=True, is_password=True)
+                    time.sleep(0.3)
+                else:
+                    print(f"[{ui.platform}] backup: Stop Master password fill skipped cleanly: {exc}", flush=True)
+                    return
             if safe_click_any(ui, ["Authenticate and continue"], timeout_ms=5000, scroll_attempts=6, direction="down"):
                 stop_deadline = time.monotonic() + (90.0 if ui.platform == "macos" else 30.0)
                 while time.monotonic() < stop_deadline:
@@ -2002,7 +2017,16 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession, creds: dict | None
                 # Resume Master cleanly so subsequent Employee Sign-In / Reports / Training run live
                 if ui.find_node("Resume Master", timeout_ms=3000, scroll_attempts=8, direction="up"):
                     safe_enter_any(ui, ["Current employee login"], creds["admin_login"], scroll_attempts=6)
-                    ui.fill_password("Current employee password", creds["admin_pass"], secret_index=0, secret_count=1, scroll_attempts=8)
+                    try:
+                        ui.fill_password("Current employee password", creds["admin_pass"], secret_index=0, secret_count=1, scroll_attempts=8)
+                    except Exception:
+                        if ui.platform == "linux":
+                            ui.press_key("Tab")
+                            time.sleep(0.25)
+                            ui._enter_focused_text(creds["admin_pass"], replace=True, is_password=True)
+                            time.sleep(0.3)
+                        else:
+                            raise
                     safe_click_any(ui, ["Authenticate and continue"], timeout_ms=5000, scroll_attempts=6)
                     resume_deadline = time.monotonic() + (90.0 if ui.platform == "macos" else 40.0)
                     while time.monotonic() < resume_deadline:
