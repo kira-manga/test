@@ -502,17 +502,17 @@ class PosLiveUiSession:
         snap_id = snap.get("snapshot_id", "")
         nodes = snap.get("nodes") or []
         q = label_contains.strip().lower()
-        label_indices: list[int] = []
+        exact_indices: list[int] = []
+        sub_indices: list[int] = []
         for idx, n in enumerate(nodes):
             if not n.get("visible", True):
                 continue
             texts = [str(n.get(k) or "").strip().lower() for k in ("text", "name", "label")]
-            if exact_only:
-                matched = any(t == q for t in texts if t)
-            else:
-                matched = any(q in t for t in texts if t)
-            if matched:
-                label_indices.append(idx)
+            if any(t == q for t in texts if t):
+                exact_indices.append(idx)
+            elif not exact_only and any(q in t for t in texts if t):
+                sub_indices.append(idx)
+        label_indices = exact_indices + sub_indices
         if not label_indices:
             return None
 
@@ -528,46 +528,46 @@ class PosLiveUiSession:
         if not editable_indices:
             return None
 
-        lbl_idx = label_indices[0]
-        lbl_node = nodes[lbl_idx]
-        lb = lbl_node.get("bounds") or {}
-        has_lb = bool(lb and lb.get("width", 0) > 0 and lb.get("height", 0) > 0)
-        if has_lb:
-            lcx = lb["x"] + lb["width"] / 2.0
-            lcy = lb["y"] + lb["height"] / 2.0
-            # 1) Smallest editable textbox whose bounds contain the label center (Compose OutlinedTextField).
-            containing = []
-            for eidx in editable_indices:
-                eb = nodes[eidx].get("bounds") or {}
-                if (
-                    eb.get("width", 0) > 0
-                    and eb.get("height", 0) > 0
-                    and eb["x"] - 12 <= lcx <= eb["x"] + eb["width"] + 12
-                    and eb["y"] - 28 <= lcy <= eb["y"] + eb["height"] + 28
-                ):
-                    area = eb["width"] * eb["height"]
-                    containing.append((area, abs(eidx - lbl_idx), eidx))
-            if containing:
-                containing.sort()
-                return {"snapshot_id": snap_id, "node": nodes[containing[0][2]]}
+        for lbl_idx in label_indices:
+            lbl_node = nodes[lbl_idx]
+            lb = lbl_node.get("bounds") or {}
+            has_lb = bool(lb and lb.get("width", 0) > 0 and lb.get("height", 0) > 0)
+            if has_lb:
+                lcx = lb["x"] + lb["width"] / 2.0
+                lcy = lb["y"] + lb["height"] / 2.0
+                # 1) Smallest editable textbox whose bounds contain the label center (Compose OutlinedTextField).
+                containing = []
+                for eidx in editable_indices:
+                    eb = nodes[eidx].get("bounds") or {}
+                    if (
+                        eb.get("width", 0) > 0
+                        and eb.get("height", 0) > 0
+                        and eb["x"] - 12 <= lcx <= eb["x"] + eb["width"] + 12
+                        and eb["y"] - 28 <= lcy <= eb["y"] + eb["height"] + 28
+                    ):
+                        area = eb["width"] * eb["height"]
+                        containing.append((area, abs(eidx - lbl_idx), eidx))
+                if containing:
+                    containing.sort()
+                    return {"snapshot_id": snap_id, "node": nodes[containing[0][2]]}
 
-            # 2) Nearest editable textbox vertically overlapping or directly adjacent (<= 110px).
-            nearby = []
-            for eidx in editable_indices:
-                eb = nodes[eidx].get("bounds") or {}
-                if eb.get("width", 0) > 0 and eb.get("height", 0) > 0:
-                    ecy = eb["y"] + eb["height"] / 2.0
-                    dy = abs(ecy - lcy)
-                    if dy <= 110:
-                        nearby.append((dy, abs(eidx - lbl_idx), eidx))
-            if nearby:
-                nearby.sort()
-                return {"snapshot_id": snap_id, "node": nodes[nearby[0][2]]}
+                # 2) Nearest editable textbox vertically overlapping or directly adjacent (<= 110px).
+                nearby = []
+                for eidx in editable_indices:
+                    eb = nodes[eidx].get("bounds") or {}
+                    if eb.get("width", 0) > 0 and eb.get("height", 0) > 0:
+                        ecy = eb["y"] + eb["height"] / 2.0
+                        dy = abs(ecy - lcy)
+                        if dy <= 110:
+                            nearby.append((dy, abs(eidx - lbl_idx), eidx))
+                if nearby:
+                    nearby.sort()
+                    return {"snapshot_id": snap_id, "node": nodes[nearby[0][2]]}
 
-        # 3) Tree-order fallback: Compose emits `textbox`, `view`, `text | <label>` in sequence.
-        preceding = [eidx for eidx in editable_indices if eidx < lbl_idx and lbl_idx - eidx <= 5]
-        if preceding:
-            return {"snapshot_id": snap_id, "node": nodes[preceding[-1]]}
+            # 3) Tree-order fallback: Compose emits `textbox`, `view`, `text | <label>` in sequence.
+            preceding = [eidx for eidx in editable_indices if eidx < lbl_idx and lbl_idx - eidx <= 5]
+            if preceding:
+                return {"snapshot_id": snap_id, "node": nodes[preceding[-1]]}
         return None
 
     def find_node(
