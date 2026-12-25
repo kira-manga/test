@@ -1022,8 +1022,22 @@ def configure_tcp9100_peripherals(ui: PosLiveUiSession, *, feature: str = "04_pe
 
     printer_host = "10.0.2.2" if ui.platform == "android" else "127.0.0.1"
     ui.click_text("Enable thermal printer on this station", timeout_ms=6000, scroll_attempts=8)
+    if ui.platform == "ios":
+        time.sleep(0.4)
+        # Verify the thermal printer section flipped from Off -> Enabled on iOS; retry tap on checkbox if absorbed.
+        if ui.find_node("Off", timeout_ms=800, scroll_attempts=0, exact_only=True):
+            chk = ui.find_node("Enable thermal printer on this station", timeout_ms=2000, scroll_attempts=0)
+            if chk:
+                cb = chk["node"].get("bounds") or {}
+                if cb.get("height", 0) > 0:
+                    ui.cmd("pointer.click", {"x": int(cb["x"] + 24), "y": int(cb["y"] + cb["height"] / 2.0)}, check=False)
+                    time.sleep(0.4)
     safe_click_any(ui, ["TCP/IP 9100"], timeout_ms=4000, scroll_attempts=6)
     ui.fill_field("Printer IP / Hostname", printer_host, scroll_attempts=8)
+    if ui.platform == "ios":
+        # Dismiss iOS software keyboard before clicking lower checkboxes / Save button.
+        ui.press_key("Return")
+        time.sleep(0.4)
     if ui.platform not in ("android", "windows", "ios"):
         ui.fill_field("Port", "9100", scroll_attempts=6, exact_only=True)
     ui.click_text("Enable RJ-11 cash drawer kick", timeout_ms=6000, scroll_attempts=8)
