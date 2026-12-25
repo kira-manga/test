@@ -798,8 +798,12 @@ class PosLiveUiSession:
                         found = refound
                     continue
                 if "stale" in msg:
-                    time.sleep(0.3)
-                    refound = self.find_node(text_contains, timeout_ms=4000, scroll_attempts=0, exact_only=exact_only, prefer_editable=prefer_editable)
+                    time.sleep(0.4)
+                    refound = (
+                        self.find_node(text_contains, timeout_ms=4000, scroll_attempts=0, exact_only=exact_only, prefer_editable=prefer_editable)
+                        or self.find_node(text_contains, timeout_ms=3000, scroll_attempts=2, direction="up", exact_only=exact_only, prefer_editable=prefer_editable)
+                        or self.find_node(text_contains, timeout_ms=3000, scroll_attempts=2, direction="down", exact_only=exact_only, prefer_editable=prefer_editable)
+                    )
                     if refound:
                         found = refound
                         continue
