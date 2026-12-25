@@ -34,7 +34,7 @@ concurrency:
 
 env:
   AUTHORIZED_REPOSITORY: kira-manga/test
-  DARWINKIT_REF: v1.1.11
+  DARWINKIT_REF: v1.1.13
   GRADLE_OPTS: >-
     -Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dorg.gradle.vfs.watch=false -Dfile.encoding=UTF-8
 
@@ -71,7 +71,7 @@ jobs:
           gradle-home-cache-cleanup: true
 
       - name: Install DarwinKit rcodesign + macOS UDIF packaging tools
-        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.11
+        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.13
         with:
           install_xtool: 'false'
           install_x86sim: 'false'
@@ -156,8 +156,8 @@ jobs:
             "${{ matrix.arch }}" \
             "$RUNNER_TEMP/apple-desktop-${{ matrix.arch }}"
 
-      - name: Sign UkkeraPOS.app & package genuine UDIF .dmg via DarwinKit v1.1.11
-        uses: ios-linux/darwinkit/actions/package-macos@v1.1.11
+      - name: Sign UkkeraPOS.app & package genuine UDIF .dmg via DarwinKit v1.1.13
+        uses: ios-linux/darwinkit/actions/package-macos@v1.1.13
         with:
           app_name: UkkeraPOS
           bundle_id: com.ukkera.pos.local.desktop
