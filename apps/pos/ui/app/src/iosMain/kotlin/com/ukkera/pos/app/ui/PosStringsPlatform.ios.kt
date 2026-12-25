@@ -35,7 +35,9 @@ internal actual suspend fun prewarmPosStringResource(resource: StringResource) {
     try {
         val resolved = getString(resource)
         iosStringCacheLock.withCacheLock {
-            iosStringCache.putIfAbsent(cacheKey, resolved)
+            if (!iosStringCache.containsKey(cacheKey)) {
+                iosStringCache[cacheKey] = resolved
+            }
         }
     } catch (cancelled: CancellationException) {
         throw cancelled

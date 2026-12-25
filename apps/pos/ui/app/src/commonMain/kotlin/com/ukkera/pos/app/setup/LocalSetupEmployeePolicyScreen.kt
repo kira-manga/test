@@ -143,7 +143,7 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                 }
                 itemsIndexed(
                     policy?.grants.orEmpty(),
-                    key = { index, grant -> "${grant.action.name}:${grant.verb.name}:$index" },
+                    key = { index, grant -> "grant-$index-${grant.hashCode()}" },
                 ) { index, grant -> GrantDetails(index, grant) }
                 item {
                     if (policy != null) LocalSetupPolicyConfigurationReview(policy)

@@ -4,6 +4,7 @@ import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.AppRoute
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.PosStringPair
+import com.ukkera.pos.types.DomainId
 
 /**
  * Data-driven policy table mapping each [LocalSessionWorkspaceMode] to its allowed routes,
@@ -46,6 +47,64 @@ internal class WorkspaceModePolicy(
                 LocalPurchasingSection.SUPPLIERS
             },
         )
+
+    /**
+     * Single source of truth for restricted-mode screen incompatibility checks shared between
+     * [LocalWorkflowController] and `LocalWorkflowModeGuards`.
+     */
+    fun screenIncompatibleNotice(controller: LocalWorkflowController, state: LocalWorkspaceState): PosStringPair? = when (mode) {
+        LocalSessionWorkspaceMode.INVOICE_CAPTURE_ONLY ->
+            if (!controller.invoiceWorkspaceCompatible()) PosStringPair(
+                Res.string.pos_workflow_this_capture_only_connection_cannot_en,
+                Res.string.pos_workflow_this_capture_only_connection_cannot_ar,
+            ) else null
+        LocalSessionWorkspaceMode.INVOICE_MATCHING_ONLY ->
+            if (!controller.invoiceWorkspaceCompatible()) PosStringPair(
+                Res.string.pos_workflow_this_matching_only_connection_cannot_en,
+                Res.string.pos_workflow_this_matching_only_connection_cannot_ar,
+            ) else null
+        LocalSessionWorkspaceMode.FOOD_TABLE_ASSIGNMENTS_ONLY ->
+            if (!controller.foodTableAssignmentWorkspaceCompatible()) PosStringPair(
+                Res.string.pos_workflow_review_this_retained_selection_or_re_en,
+                Res.string.pos_workflow_review_this_retained_selection_or_re_ar,
+            ) else null
+        LocalSessionWorkspaceMode.FOOD_CHECKS_ONLY ->
+            if (!controller.foodCheckWorkspaceCompatible()) PosStringPair(
+                Res.string.pos_workflow_review_this_retained_selection_or_re_44a97d_en,
+                Res.string.pos_workflow_review_this_retained_selection_or_re_44a97d_ar,
+            ) else null
+        LocalSessionWorkspaceMode.FOOD_CASH_FINANCIAL_ONLY ->
+            if (!controller.foodCashFinancialWorkspaceCompatible()) PosStringPair(
+                Res.string.pos_workflow_this_financial_only_connection_canno_en,
+                Res.string.pos_workflow_this_financial_only_connection_canno_ar,
+            ) else null
+        LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY ->
+            if (!controller.paymentCorrectionWorkspaceCompatible()) PosStringPair(
+                Res.string.pos_workflow_review_this_retained_selection_or_re_cbb49b_en,
+                Res.string.pos_workflow_review_this_retained_selection_or_re_cbb49b_ar,
+            ) else null
+        LocalSessionWorkspaceMode.KITCHEN_ONLY ->
+            if (!isKitchenOnlyWorkspaceCompatible(state)) PosStringPair(
+                Res.string.pos_workflow_review_this_retained_selection_or_re_969c24_en,
+                Res.string.pos_workflow_review_this_retained_selection_or_re_969c24_ar,
+            ) else null
+        LocalSessionWorkspaceMode.SUPPLIER_ONLY ->
+            if (!isSupplierOnlyWorkspaceCompatible(state)) PosStringPair(
+                Res.string.pos_workflow_the_retained_selection_or_draft_is_o_en,
+                Res.string.pos_workflow_the_retained_selection_or_draft_is_o_ar,
+            ) else null
+        LocalSessionWorkspaceMode.WAREHOUSE_ONLY ->
+            if (!isWarehouseOnlyWorkspaceCompatible(state)) PosStringPair(
+                Res.string.pos_workflow_review_this_retained_selection_or_dr_en,
+                Res.string.pos_workflow_review_this_retained_selection_or_dr_ar,
+            ) else null
+        LocalSessionWorkspaceMode.STOCK_TRANSFERS_ONLY ->
+            if (!isStockTransfersOnlyWorkspaceCompatible(state)) PosStringPair(
+                Res.string.pos_workflow_review_this_retained_selection_or_re_edb5a2_en,
+                Res.string.pos_workflow_review_this_retained_selection_or_re_edb5a2_ar,
+            ) else null
+        else -> null
+    }
 
     companion object {
         private val byMode: Map<LocalSessionWorkspaceMode, WorkspaceModePolicy> = listOf(
@@ -278,3 +337,166 @@ internal class WorkspaceModePolicy(
 
 internal val LocalSessionWorkspaceMode.policy: WorkspaceModePolicy
     get() = WorkspaceModePolicy.forMode(this)
+
+internal fun isPaymentCorrectionWorkspaceCompatible(
+    state: LocalWorkspaceState,
+    originalAction: LocalAction?,
+    frozen: LocalCommandIntent?,
+): Boolean = state.isPaymentCorrectionUiWorkspace() &&
+    originalAction?.let { it == LocalAction.PAYMENT_CLASSIFICATION_CORRECT } != false &&
+    frozen?.let { it.action == LocalAction.PAYMENT_CLASSIFICATION_CORRECT && it.formVersion == 1 &&
+        it.lineField == null && it.lines.isEmpty() } != false
+
+internal fun isInvoiceWorkspaceCompatible(
+    invoiceAction: LocalAction?,
+    state: LocalWorkspaceState,
+    originalAction: LocalAction?,
+    frozen: LocalCommandIntent?,
+    hasRetainedPhysical: Boolean,
+): Boolean {
+    val action = invoiceAction ?: return true
+    return state.workflow == LocalWorkflow.PURCHASING && state.purchasingQuery.section in invoiceUiSections &&
+        state.reference?.isInvoiceUiSelection(state.purchasingQuery.section) != false &&
+        state.form?.isInvoiceUiDraft(action, state.reference) != false &&
+        state.formInput?.isInvoiceUiInput(action, state.reference) != false &&
+        state.referencePicker?.source?.kind?.let { action == LocalAction.SUPPLIER_INVOICE_CAPTURE &&
+            it in setOf(LocalRecordKind.SUPPLIER, LocalRecordKind.SKU) } != false &&
+        state.page?.isInvoiceUiPage(state.purchasingQuery.section, action, state.reference) != false &&
+        state.pending.all { it.isInvoiceUiPending(action) } &&
+        state.operation?.isInvoiceUiResult(action) != false && state.actionApproval == null && !state.purchasingDocuments.hasDraft &&
+        state.openingCounts == null && state.priceDraft == null && state.pricePreview == null && state.foodPricePreview == null &&
+        originalAction?.let { it == action } != false &&
+        frozen?.let { it.isInvoiceUiIntent(action) && it.operationId == state.operationId && it.action == originalAction } != false &&
+        !hasRetainedPhysical
+}
+
+internal fun isFoodCheckWorkspaceCompatible(
+    foodChecksOnly: Boolean,
+    state: LocalWorkspaceState,
+    originalAction: LocalAction?,
+    frozen: LocalCommandIntent?,
+): Boolean = !foodChecksOnly || state.isFoodCheckUiWorkspace() &&
+    originalAction?.let { it in foodCheckUiActions } != false &&
+    frozen?.let { it.isFoodCheckUiIntent() && it.operationId == state.operationId && it.action == originalAction } != false &&
+    state.operation?.isFoodCheckUiResult(originalAction, frozen) != false
+
+internal fun isFoodCashFinancialWorkspaceCompatible(
+    foodCashFinancialOnly: Boolean,
+    state: LocalWorkspaceState,
+    originalAction: LocalAction?,
+    frozen: LocalCommandIntent?,
+    actorId: DomainId,
+    hasRetainedPhysical: Boolean,
+): Boolean = !foodCashFinancialOnly ||
+    state.isFoodCashFinancialUiWorkspace() && originalAction?.let { it in foodCashFinancialUiActions } != false &&
+        frozen?.let { it.isFoodCashFinancialUiIntent() && it.operationId == state.operationId && it.action == originalAction } != false &&
+        state.operation?.isFoodCashFinancialUiResult(originalAction, frozen) != false &&
+        (state.operation as? LocalOperationResult.Recorded)?.foodCashFinancial?.originalActorId?.let {
+            it == actorId
+        } != false && !hasRetainedPhysical
+
+internal fun isFoodTableAssignmentWorkspaceCompatible(
+    foodTableAssignmentsOnly: Boolean,
+    state: LocalWorkspaceState,
+    originalAction: LocalAction?,
+    frozen: LocalCommandIntent?,
+): Boolean = !foodTableAssignmentsOnly ||
+    state.isFoodTableAssignmentUiWorkspace() && originalAction?.let { it == LocalAction.FOOD_ASSIGN_TABLE } != false &&
+        frozen?.let { it.isFoodTableAssignmentUiIntent() && it.operationId == state.operationId && it.action == originalAction } != false &&
+        state.operation?.let { result ->
+            val operationId = when (result) {
+                is LocalOperationResult.Pending -> result.operation.operationId
+                is LocalOperationResult.Recorded -> result.operationId
+                is LocalOperationResult.Unresolved -> result.operationId
+            }
+            operationId == state.operationId && result.isFoodTableAssignmentUiResult(originalAction, frozen) &&
+                (result !is LocalOperationResult.Recorded || originalAction == LocalAction.FOOD_ASSIGN_TABLE)
+        } != false
+
+internal fun isCustomerReceiptWorkspaceCompatible(
+    customerReceiptsOnly: Boolean,
+    state: LocalWorkspaceState,
+    originalAction: LocalAction?,
+    frozen: LocalCommandIntent?,
+): Boolean = !customerReceiptsOnly ||
+    state.isCustomerReceiptUiWorkspace() &&
+        originalAction?.let { it == LocalAction.RETAIL_CUSTOMER_RECEIPT } != false &&
+        frozen?.let { it.action == LocalAction.RETAIL_CUSTOMER_RECEIPT && it.formVersion in 1..2 &&
+            it.reference?.isCustomerReceiptUiSelection() == true && it.arrivalEvidence == null &&
+            (if (it.formVersion == 1) it.lineField == null && it.lines.isEmpty() else it.lineField == LocalField.LINES) } != false
+
+internal fun isReportsOnlyWorkspaceCompatible(state: LocalWorkspaceState): Boolean =
+    !(state.workflow != LocalWorkflow.REPORTS || state.search.isNotEmpty() || state.reference != null ||
+        state.form != null || state.formInput != null || state.referencePicker != null || state.openingCounts != null ||
+        state.priceDraft != null || state.pricePreview != null || state.foodPricePreview != null ||
+        state.operation != null || state.operationId != null || state.pending.isNotEmpty() || state.pendingCursor != null ||
+        state.actionApproval != null || state.purchasingDocuments.hasDraft ||
+        state.page?.let { page -> page.workflow != LocalWorkflow.REPORTS || page.branchReport == null ||
+            page.records.isNotEmpty() || page.forms.isNotEmpty() || page.nextCursor != null ||
+            page.priceControls != null || page.food != null || page.openingAllocations != null ||
+            page.managerQuoteDetails != null || page.returnRights != null } == true)
+
+internal fun isKitchenOnlyWorkspaceCompatible(state: LocalWorkspaceState): Boolean {
+    val kitchenActions = setOf(LocalAction.FOOD_STATION_START, LocalAction.FOOD_STATION_READY)
+    return !(state.workflow != LocalWorkflow.KITCHEN || !state.foodQuery.canAppearIn(LocalWorkflow.KITCHEN) ||
+        state.search.isNotEmpty() || state.reference != null ||
+        state.form?.descriptor?.let { it.action !in kitchenActions || it.version != 1 } == true ||
+        state.formInput?.let { it.action !in kitchenActions || it.version != 1 } == true ||
+        state.page?.let { page -> page.workflow != LocalWorkflow.KITCHEN || page.food == null ||
+            !page.food.query.canAppearIn(LocalWorkflow.KITCHEN) || page.records.isNotEmpty() || page.nextCursor != null ||
+            page.forms.any { it.action !in kitchenActions || it.version != 1 } || page.priceControls != null ||
+            page.returnRights != null || page.branchReport != null || page.openingAllocations != null ||
+            page.managerQuoteDetails != null } == true ||
+        state.pending.any { it.action !in kitchenActions } ||
+        (state.operation as? LocalOperationResult.Pending)?.operation?.action?.let { it !in kitchenActions } == true ||
+        (state.operation as? LocalOperationResult.Recorded)?.let { it.food == null ||
+            it.food.followUp?.canAppearIn(LocalWorkflow.KITCHEN) == false || it.result != null || it.returnStock != null } == true ||
+        state.referencePicker != null || state.openingCounts != null || state.priceDraft != null ||
+        state.pricePreview != null || state.foodPricePreview != null || state.actionApproval != null ||
+        state.purchasingDocuments.hasDraft)
+}
+
+internal fun isSupplierOnlyWorkspaceCompatible(state: LocalWorkspaceState): Boolean =
+    !(state.workflow != LocalWorkflow.PURCHASING ||
+        state.purchasingQuery.section != LocalPurchasingSection.SUPPLIERS || state.purchasingQuery.includeCosts ||
+        state.reference?.let { it.kind != LocalRecordKind.SUPPLIER || it.parentId != null } == true ||
+        state.form?.descriptor?.let { it.action !in setOf(LocalAction.SUPPLIER_CREATE, LocalAction.SUPPLIER_UPDATE) || it.version != 1 } == true ||
+        state.formInput?.let { it.action !in setOf(LocalAction.SUPPLIER_CREATE, LocalAction.SUPPLIER_UPDATE) || it.version != 1 } == true ||
+        state.actionApproval != null || state.purchasingDocuments.hasDraft)
+
+internal fun isWarehouseOnlyWorkspaceCompatible(state: LocalWorkspaceState): Boolean =
+    !(state.workflow != LocalWorkflow.SETUP ||
+        state.reference?.let { it.kind != LocalRecordKind.WAREHOUSE || it.parentId != null } == true ||
+        state.form?.descriptor?.let { it.action != LocalAction.WAREHOUSE_CONFIGURE || it.version != 1 } == true ||
+        state.formInput?.let { it.action != LocalAction.WAREHOUSE_CONFIGURE || it.version != 1 } == true ||
+        state.page?.let { page -> page.workflow != LocalWorkflow.SETUP ||
+            page.records.any { it.reference.kind != LocalRecordKind.WAREHOUSE || it.reference.parentId != null } ||
+            page.forms.any { it.action != LocalAction.WAREHOUSE_CONFIGURE || it.version != 1 } || page.returnRights != null ||
+            page.priceControls != null || page.food != null || page.openingAllocations != null ||
+            page.branchReport != null || page.managerQuoteDetails != null } == true ||
+        state.pending.any { it.action != LocalAction.WAREHOUSE_CONFIGURE } ||
+        state.referencePicker?.source?.kind?.let { it != LocalRecordKind.WAREHOUSE } == true ||
+        state.actionApproval != null || state.purchasingDocuments.hasDraft)
+
+internal fun isStockTransfersOnlyWorkspaceCompatible(state: LocalWorkspaceState): Boolean =
+    !(state.workflow != LocalWorkflow.INVENTORY ||
+        state.inventorySection !in setOf(LocalInventorySection.QUANTITIES, LocalInventorySection.COSTS) ||
+        state.reference?.let { reference -> when (reference.kind) {
+            LocalRecordKind.SKU, LocalRecordKind.TRANSFER -> reference.parentId != null || reference.revision != null
+            LocalRecordKind.STOCK_CUT -> reference.parentId == null || reference.revision != null
+            else -> true
+        } } == true ||
+        state.form?.descriptor?.let { it.action != LocalAction.WAREHOUSE_TRANSFER || it.version != 1 } == true ||
+        state.formInput?.let { it.action != LocalAction.WAREHOUSE_TRANSFER || it.version != 1 } == true ||
+        state.page?.let { page -> page.workflow != LocalWorkflow.INVENTORY ||
+            page.forms.any { it.action != LocalAction.WAREHOUSE_TRANSFER || it.version != 1 } ||
+            page.records.any { record -> record.reference.kind !in setOf(LocalRecordKind.SKU, LocalRecordKind.STOCK_CUT,
+                LocalRecordKind.TRANSFER, LocalRecordKind.STOCK_VALUE_POOL) &&
+                !(record.reference.kind == LocalRecordKind.RECEIPT_LINE && !record.selectable && record.reference.parentId != null) } ||
+            page.returnRights != null || page.priceControls != null || page.food != null || page.openingAllocations != null ||
+            page.branchReport != null || page.managerQuoteDetails != null } == true ||
+        state.pending.any { it.action != LocalAction.WAREHOUSE_TRANSFER } ||
+        (state.operation as? LocalOperationResult.Pending)?.operation?.action?.let { it != LocalAction.WAREHOUSE_TRANSFER } == true ||
+        (state.operation as? LocalOperationResult.Recorded)?.result?.reference?.kind?.let { it != LocalRecordKind.TRANSFER } == true ||
+        state.referencePicker?.source?.let { it.kind != LocalRecordKind.WAREHOUSE || it.excludedId == null } == true ||
+        state.actionApproval != null || state.purchasingDocuments.hasDraft || state.openingCounts != null)
