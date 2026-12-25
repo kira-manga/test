@@ -906,16 +906,30 @@ def create_and_publish_catalog_sku(
                 safe_click_any(ui, ["Confirm & Publish"], timeout_ms=5000, scroll_attempts=6)
                 time.sleep(1.5)
                 _wait_until_settled(ui, timeout_s=20.0)
-            # Wait briefly for saved confirmation or form clear, and assert no busy-service failure banner
-            save_deadline = time.monotonic() + 12.0
+            # Wait for quick-add save/activation to complete before closing or searching.
+            # On narrow mobile viewports (iPhone), the English name field is scrolled above the fold
+            # while Save Product is in flight, so NEVER break just because `en_name` is offscreen!
+            save_deadline = time.monotonic() + (28.0 if ui.platform == "ios" else 16.0)
+            save_started = time.monotonic()
             while time.monotonic() < save_deadline:
-                if ui.find_node("saved and published", timeout_ms=800, scroll_attempts=0) or not ui.find_node(
-                    en_name, timeout_ms=600, scroll_attempts=0
+                if (
+                    ui.find_node("Product saved and ready to sell", timeout_ms=700, scroll_attempts=0)
+                    or ui.find_node("saved and published", timeout_ms=300, scroll_attempts=0)
+                    or ui.find_node("The local service is busy", timeout_ms=300, scroll_attempts=0)
                 ):
                     break
-                if ui.find_node("The local service is busy", timeout_ms=400, scroll_attempts=0):
+                save_btn = ui.find_node("Save Product", timeout_ms=400, scroll_attempts=0)
+                if save_btn is None:
+                    # Form closed cleanly after save
                     break
+                if save_btn["node"].get("enabled", True) and (time.monotonic() - save_started) >= 4.0:
+                    # Save button re-enabled after work settled
+                    if ui.find_node("Synced · rev 1", timeout_ms=400, scroll_attempts=0) or ui.find_node(
+                        sku_code, timeout_ms=400, scroll_attempts=0
+                    ):
+                        break
                 time.sleep(0.8)
+            _wait_until_settled(ui, timeout_s=15.0)
             ui.screenshot(feature, "catalog_product_activated", f"Product {sku_code} saved and published to register")
             assert not ui.find_node("The local service is busy", timeout_ms=800, scroll_attempts=0), (
                 f"[{ui.platform}] Save Product failed with 'The local service is busy'"
