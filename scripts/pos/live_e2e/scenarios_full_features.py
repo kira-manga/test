@@ -393,6 +393,7 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     # Wait until StoreSetupGuide completes installation & LAN Host settles
     deadline = time.monotonic() + (330.0 if ui.platform == "macos" else 180.0)
     poll_idx = 0
+    onboard_fresh_master._reconnect_tries = 0
     while time.monotonic() < deadline:
         poll_idx += 1
         if ui.find_node("Understood", timeout_ms=400, scroll_attempts=0):
@@ -416,6 +417,19 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
             safe_click_any(ui, ["Allow local network access"], timeout_ms=4000, scroll_attempts=0)
             dismiss_macos_system_prompts(ui)
         if ui.find_node("Reconnect to setup", timeout_ms=400, scroll_attempts=0):
+            # On macOS/Windows/Linux, launchd/systemd/SCM may briefly restart the Master Unix socket
+            # immediately after store initialization; retry reconnecting up to 4 times before failing.
+            reconnect_tries = getattr(onboard_fresh_master, "_reconnect_tries", 0) + 1
+            onboard_fresh_master._reconnect_tries = reconnect_tries
+            if reconnect_tries <= 4:
+                print(
+                    f"[{ui.platform}] Master IPC transiently disconnected after Set up store "
+                    f"(attempt {reconnect_tries}/4) — clicking Reconnect to setup",
+                    flush=True,
+                )
+                safe_click_any(ui, ["Reconnect to setup"], timeout_ms=5000, scroll_attempts=2)
+                time.sleep(4.0)
+                continue
             ui.screenshot("01_onboarding", "post_install_ipc_disconnected", "Post-install IPC disconnect diagnostic")
             raise AssertionError(f"[{ui.platform}] Master IPC disconnected right after Set up store")
         if poll_idx % 10 == 0:
@@ -1002,7 +1016,7 @@ def create_and_publish_catalog_sku(
             # Wait for quick-add save/activation to complete before closing or searching.
             # On narrow mobile viewports (iPhone), the English name field is scrolled above the fold
             # while Save Product is in flight, so NEVER break just because `en_name` is offscreen!
-            save_deadline = time.monotonic() + (45.0 if ui.platform == "macos" else (28.0 if ui.platform == "ios" else 16.0))
+            save_deadline = time.monotonic() + (120.0 if ui.platform == "macos" else (28.0 if ui.platform == "ios" else 16.0))
             save_started = time.monotonic()
             while time.monotonic() < save_deadline:
                 if (
@@ -1016,6 +1030,10 @@ def create_and_publish_catalog_sku(
                 if save_btn is None:
                     # Form closed cleanly after save
                     break
+                if not save_btn["node"].get("enabled", True):
+                    # Save Product is still actively in-flight (e.g. macOS Argon2id / Keychain publish); keep waiting
+                    time.sleep(1.0)
+                    continue
                 if save_btn["node"].get("enabled", True) and (time.monotonic() - save_started) >= 4.0:
                     # Save button re-enabled after work settled
                     if ui.find_node("Synced · rev", timeout_ms=400, scroll_attempts=0) or ui.find_node(

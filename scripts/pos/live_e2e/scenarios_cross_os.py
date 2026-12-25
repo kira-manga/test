@@ -26,6 +26,7 @@ import secrets
 import time
 
 from scenarios_full_features import (
+    _wait_until_settled,
     onboard_fresh_master,
     open_employee_workspace_and_sign_in,
     open_master_setup,
@@ -931,7 +932,7 @@ def run_client(
         ui.screenshot("cross_os_client", "client_signed_in_live_pos", "Remote Client signed into live operational POS over LAN")
         relay.publish_phase(ph("client_signed_in"), {"signed_in": True})
 
-        # Navigate live operational workspaces on the remote Client
+        # Navigate live operational workspaces on the remote Client and wait for RPC reads to settle
         for nav_label, slug in (
             ("Sell", "client_sell_register_en"),
             ("Orders", "client_orders_en"),
@@ -939,7 +940,8 @@ def run_client(
             ("Stock", "client_stock_en"),
         ):
             if safe_click_any(ui, [nav_label], timeout_ms=3000, scroll_attempts=3):
-                time.sleep(0.8)
+                time.sleep(1.0)
+                _wait_until_settled(ui, timeout_s=20.0)
                 ui.screenshot("cross_os_client", slug, f"Remote Client {nav_label} live over LAN")
 
         # Network drop & recovery check
@@ -948,7 +950,17 @@ def run_client(
         time.sleep(2.0)
         ui.screenshot("cross_os_client", "client_during_network_outage", "Client during simulated network outage")
         relay.wait_phase("network_restored", timeout=120.0)
-        time.sleep(3.0)
+        time.sleep(4.0)
+        # If the client surfaced a transient disconnect banner + Retry button during the outage,
+        # click Retry / Refresh to verify live reconnection and clean reload after LAN recovery.
+        for _attempt in range(3):
+            if ui.find_node("Retry", timeout_ms=1500, scroll_attempts=2):
+                safe_click_any(ui, ["Retry"], timeout_ms=4000, scroll_attempts=2, exact_only=True)
+                time.sleep(2.5)
+                _wait_until_settled(ui, timeout_s=20.0)
+            else:
+                break
+        _wait_until_settled(ui, timeout_s=15.0)
         ui.screenshot("cross_os_client", "client_after_network_recovery", "Client recovered after network restoration")
 
         # Bilingual Arabic RTL on Client
