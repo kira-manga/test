@@ -230,15 +230,49 @@ jobs:
 
           TCP_BIND_HOST="127.0.0.1"
           if [[ "$POS_PLATFORM" == "android" ]]; then TCP_BIND_HOST="0.0.0.0"; fi
-          python scripts/pos/live_e2e/tcp9100_listener.py \
-            --host "$TCP_BIND_HOST" --port 9100 --control-port 19100 \
-            --output "$logs/tcp9100-raw.json" > "$logs/tcp9100-listener.log" 2>&1 &
-          TCP_PID=$!
+          LINUX_NETNS_ACTIVE=0
+          LINUX_RUN_USER="$(id -un)"
+          if [[ "$POS_PLATFORM" == "linux" ]]; then
+            # Provision genuine two-host LAN isolation via Linux network namespaces + veth pair
+            # (Master in pos-master @ 192.168.77.1/24, Counter Register Client in pos-client @ 192.168.77.2/24)
+            # so P2pKit 0.8.0-rc13 OrganizationLan self-hairpin rejection (remote !in localAddresses)
+            # is genuinely satisfied over real TCP/mTLS + UDP multicast while preserving SO_PEERCRED Unix IPC!
+            sudo ip netns del pos-master 2>/dev/null || true
+            sudo ip netns del pos-client 2>/dev/null || true
+            sudo ip netns add pos-master
+            sudo ip netns add pos-client
+            sudo ip link add poslan0 type veth peer name poslan1
+            sudo ip link set poslan0 netns pos-master
+            sudo ip link set poslan1 netns pos-client
+            sudo ip -n pos-master link set lo up
+            sudo ip -n pos-master link set poslan0 name eth0
+            sudo ip -n pos-master addr add 192.168.77.1/24 dev eth0
+            sudo ip -n pos-master link set eth0 up
+            sudo ip -n pos-client link set lo up
+            sudo ip -n pos-client link set poslan1 name eth0
+            sudo ip -n pos-client addr add 192.168.77.2/24 dev eth0
+            sudo ip -n pos-client link set eth0 up
+            LINUX_NETNS_ACTIVE=1
+            sudo ip netns exec pos-client sudo -E --preserve-env=PATH -u "$LINUX_RUN_USER" \
+              python scripts/pos/live_e2e/tcp9100_listener.py \
+                --host "$TCP_BIND_HOST" --port 9100 --control-port 19100 \
+                --output "$logs/tcp9100-raw.json" > "$logs/tcp9100-listener.log" 2>&1 &
+            TCP_PID=$!
+          else
+            python scripts/pos/live_e2e/tcp9100_listener.py \
+              --host "$TCP_BIND_HOST" --port 9100 --control-port 19100 \
+              --output "$logs/tcp9100-raw.json" > "$logs/tcp9100-listener.log" 2>&1 &
+            TCP_PID=$!
+          fi
           MASTER_SVC_PID=""
           cleanup_procs() {
-            kill "$TCP_PID" 2>/dev/null || true
+            kill "$TCP_PID" 2>/dev/null || sudo kill "$TCP_PID" 2>/dev/null || true
             if [[ -n "$MASTER_SVC_PID" ]]; then
-              kill "$MASTER_SVC_PID" 2>/dev/null || true
+              kill "$MASTER_SVC_PID" 2>/dev/null || sudo kill "$MASTER_SVC_PID" 2>/dev/null || true
+            fi
+            if [[ "$LINUX_NETNS_ACTIVE" == "1" ]]; then
+              sudo ip netns del pos-master 2>/dev/null || true
+              sudo ip netns del pos-client 2>/dev/null || true
             fi
           }
           trap cleanup_procs EXIT
@@ -253,7 +287,9 @@ jobs:
 
           case "$POS_PLATFORM" in
             linux)
-              JAVA_TOOL_OPTIONS='-Ddev.p2pkit.lan.trace=true' "$POS_BIN" --service > "$logs/pos-service.log" 2>&1 &
+              sudo ip netns exec pos-master sudo -E --preserve-env=PATH -u "$LINUX_RUN_USER" \
+                env JAVA_TOOL_OPTIONS='-Ddev.p2pkit.lan.trace=true' \
+                "$POS_BIN" --service > "$logs/pos-service.log" 2>&1 &
               MASTER_SVC_PID=$!
               sleep 2
               LAUNCH_CMD="openbox >/dev/null 2>&1 & sleep 1; (dbus-send --session --dest=org.a11y.Bus --print-reply /org/a11y/bus org.a11y.Status.IsEnabled || true; env | grep -iE 'DISPLAY|DBUS|AT_SPI|ATK' || true) > '$logs/atspi-bus.log' 2>&1; JAVA_TOOL_OPTIONS='-Ddev.p2pkit.lan.trace=true -Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar -Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni' '$POS_BIN' > '$logs/pos-app.log' 2>&1 &"
@@ -268,15 +304,28 @@ jobs:
           esac
 
           set -o pipefail
-          python -u scripts/pos/live_e2e/scenarios_full_features.py \
-            --platform "$POS_PLATFORM" \
-            --shard "$POS_SHARD" \
-            --uita-dir "$GITHUB_WORKSPACE/ui-client" \
-            --work-dir "$work/uita" \
-            --report-dir "$report" \
-            --launch-cmd "$LAUNCH_CMD" \
-            --ready-cmd "$READY_CMD" \
-            ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} 2>&1 | tee "$logs/driver-transcript.log"
+          if [[ "$POS_PLATFORM" == "linux" ]]; then
+            sudo ip netns exec pos-client sudo -E --preserve-env=PATH -u "$LINUX_RUN_USER" \
+              python -u scripts/pos/live_e2e/scenarios_full_features.py \
+                --platform "$POS_PLATFORM" \
+                --shard "$POS_SHARD" \
+                --uita-dir "$GITHUB_WORKSPACE/ui-client" \
+                --work-dir "$work/uita" \
+                --report-dir "$report" \
+                --launch-cmd "$LAUNCH_CMD" \
+                --ready-cmd "$READY_CMD" \
+                ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} 2>&1 | tee "$logs/driver-transcript.log"
+          else
+            python -u scripts/pos/live_e2e/scenarios_full_features.py \
+              --platform "$POS_PLATFORM" \
+              --shard "$POS_SHARD" \
+              --uita-dir "$GITHUB_WORKSPACE/ui-client" \
+              --work-dir "$work/uita" \
+              --report-dir "$report" \
+              --launch-cmd "$LAUNCH_CMD" \
+              --ready-cmd "$READY_CMD" \
+              ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} 2>&1 | tee "$logs/driver-transcript.log"
+          fi
 
       - name: Collect complete untruncated logs across all platforms
         if: always()
