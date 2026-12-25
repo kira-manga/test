@@ -232,7 +232,11 @@ jobs:
           if [[ "$POS_PLATFORM" == "android" ]]; then TCP_BIND_HOST="0.0.0.0"; fi
           LINUX_NETNS_ACTIVE=0
           LINUX_RUN_USER="$(id -un)"
+          PYTHON_BIN="$(command -v python)"
           if [[ "$POS_PLATFORM" == "linux" ]]; then
+            # Pre-install Pillow BEFORE entering the offline pos-client network namespace so
+            # ui-test-actions's server bootstrap never tries to reach PyPI inside the netns.
+            "$PYTHON_BIN" -m pip install -q Pillow==12.2.0 || true
             # Provision genuine two-host LAN isolation via Linux network namespaces + veth pair
             # (Master in pos-master @ 192.168.77.1/24, Counter Register Client in pos-client @ 192.168.77.2/24)
             # so P2pKit 0.8.0-rc13 OrganizationLan self-hairpin rejection (remote !in localAddresses)
@@ -254,7 +258,7 @@ jobs:
             sudo ip -n pos-client link set eth0 up
             LINUX_NETNS_ACTIVE=1
             sudo ip netns exec pos-client sudo -E --preserve-env=PATH -u "$LINUX_RUN_USER" \
-              python scripts/pos/live_e2e/tcp9100_listener.py \
+              "$PYTHON_BIN" scripts/pos/live_e2e/tcp9100_listener.py \
                 --host "$TCP_BIND_HOST" --port 9100 --control-port 19100 \
                 --output "$logs/tcp9100-raw.json" > "$logs/tcp9100-listener.log" 2>&1 &
             TCP_PID=$!
@@ -306,7 +310,7 @@ jobs:
           set -o pipefail
           if [[ "$POS_PLATFORM" == "linux" ]]; then
             sudo ip netns exec pos-client sudo -E --preserve-env=PATH -u "$LINUX_RUN_USER" \
-              python -u scripts/pos/live_e2e/scenarios_full_features.py \
+              "$PYTHON_BIN" -u scripts/pos/live_e2e/scenarios_full_features.py \
                 --platform "$POS_PLATFORM" \
                 --shard "$POS_SHARD" \
                 --uita-dir "$GITHUB_WORKSPACE/ui-client" \

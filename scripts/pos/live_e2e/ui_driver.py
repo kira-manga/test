@@ -946,22 +946,14 @@ class PosLiveUiSession:
                         fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
                         if not fresh and clicked_cy is None:
                             for _ in range(2):
-                                self.cmd(
-                                    "pointer.swipe",
-                                    {"x": 24, "y": int(self.height * 0.50), "end_x": 24, "end_y": int(self.height * 0.18), "duration_ms": 280},
-                                    check=False,
-                                )
+                                self.scroll_down(multiplier=2)
                                 time.sleep(0.35)
                                 fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
                                 if fresh:
                                     break
                         elif fresh and ((fresh["node"].get("bounds") or {}).get("y", 0) + (fresh["node"].get("bounds") or {}).get("height", 0) / 2.0) > 460:
                             for _ in range(2):
-                                self.cmd(
-                                    "pointer.swipe",
-                                    {"x": 24, "y": int(self.height * 0.50), "end_x": 24, "end_y": int(self.height * 0.18), "duration_ms": 280},
-                                    check=False,
-                                )
+                                self.scroll_down(multiplier=2)
                                 time.sleep(0.35)
                                 fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
                                 if fresh:
@@ -973,7 +965,9 @@ class PosLiveUiSession:
                             fresh_node = fresh["node"]
                             b = fresh_node.get("bounds") or {}
                             cy = (b["y"] + b["height"] / 2.0) if b.get("height", 0) > 0 else 0
-                            if 124 <= cy <= 460:
+                            # Only pointer-click to move focus when retrying (attempt >= 1) and unobstructed,
+                            # so attempt=0 doesn't trigger the iOS Select/Select All callout on an already-focused field.
+                            if attempt >= 1 and 124 <= cy <= 460:
                                 cx = int(b["x"] + b["width"] / 2.0)
                                 clicked_cy = cy
                                 self.cmd("pointer.click", {"x": cx, "y": int(cy)}, check=False)
@@ -983,7 +977,6 @@ class PosLiveUiSession:
                                     fresh = fresh2
                                     ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]}
                                 else:
-                                    # Field was just focused and renamed to "Secure field" — match by closest y!
                                     sec_y = self._x86sim_find_secure_refs_with_y()
                                     if sec_y:
                                         sec_y.sort(key=lambda item: abs(item[0] - cy))
@@ -1017,15 +1010,7 @@ class PosLiveUiSession:
                         time.sleep(0.35)
                         continue
                     if "element_not_actionable" in err_str or "offscreen" in err_str:
-                        # Scroll left-margin above keyboard if occluded
-                        b = (fresh_node or {}).get("bounds") or {}
-                        cy = (b["y"] + b["height"] / 2.0) if b.get("height", 0) > 0 else 600
-                        if cy > 460:
-                            self.cmd(
-                                "pointer.swipe",
-                                {"x": 24, "y": int(self.height * 0.50), "end_x": 24, "end_y": int(self.height * 0.18), "duration_ms": 280},
-                                check=False,
-                            )
+                        self.scroll_down(multiplier=2)
                     time.sleep(0.4)
             # Last-resort fallback: type via x86sim focused text.insert (or clipboard Paste)
             if replace:
