@@ -1579,7 +1579,7 @@ class PosLiveUiSession:
 
         # Redacted password path: find visible editable password controls by top-to-bottom bounds order
         for attempt in range(scroll_attempts + 1):
-            snap = self.cmd("tree.snapshot", {}, check=False) or {}
+            snap = self.tree_snapshot(max_nodes=800) or {}
             nodes = snap.get("nodes") or []
             snap_id = snap.get("snapshot_id", "")
             pw_nodes = []
