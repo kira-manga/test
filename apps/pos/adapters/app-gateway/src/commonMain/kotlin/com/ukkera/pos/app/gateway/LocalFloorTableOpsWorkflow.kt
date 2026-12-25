@@ -31,11 +31,27 @@ internal suspend fun readFloorTableStateForUi(
     access: GatewayAccess,
     tableId: DomainId,
 ): LocalFloorTableStateV1? {
+    val perm = Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM)
     if (!access.installed.has(LocalFloorTableOpsCodec.QUERY) ||
-        !access.hasHint(Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM), tableId)
+        !access.hasHint(perm, tableId)
     ) return null
+    val scope = access.view.scope
+    val matchingGrants = access.view.policy.grants.filter { grant ->
+        val scopeMatches = when (val gs = grant.scope) {
+            is com.ukkera.pos.security.BranchScope -> gs == scope
+            is com.ukkera.pos.security.CompanyScope -> gs == scope.company()
+        }
+        scopeMatches &&
+            (grant.namedSubjectId == null || grant.namedSubjectId == tableId) &&
+            grant.permission == perm
+    }
+    val anyOwnerHint = matchingGrants.none { it.effect == com.ukkera.pos.security.GrantEffect.DENY } &&
+        matchingGrants.any {
+            it.effect == com.ukkera.pos.security.GrantEffect.ALLOW &&
+                it.ownerAccess == com.ukkera.pos.security.OwnerAccess.ANY_OWNER
+        }
     val reply = try {
-        access.read(LocalFloorTableOpsCodec.read(tableId))
+        access.read(LocalFloorTableOpsCodec.read(tableId, anyOwnerRead = anyOwnerHint))
     } catch (failure: GatewayFailure) {
         if (failure.problem == LocalServiceProblem.DENIED) return null
         throw failure

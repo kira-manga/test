@@ -73,6 +73,8 @@ internal object RuntimeHistoricalSuppliedUnpaidRejectionProfile : RuntimeHistori
             ) &&
             requirement.verb == PermissionVerb.PERFORM &&
             requirement.reasonCode in setOf("unpaid.incident.record", "unpaid.incident.collect", "unpaid.incident.writeoff") &&
-            requirement.limitKind == "none" && requirement.amount == null && requirement.baseAmount == null
+            ((requirement.limitKind == "none" && requirement.amount == null) ||
+                (requirement.reasonCode == "unpaid.incident.collect" && requirement.limitKind == "monetary" && requirement.amount != null)) &&
+            requirement.baseAmount == null
     }
 }

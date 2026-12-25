@@ -161,6 +161,7 @@ enum class LocalAction(val workflow: LocalWorkflow) {
         ORDER_CREATE, ORDER_REPLACE, COLLECTION_PREPARE, SALE_FINALIZE, RETAIL_COLLECTION_BEGIN,
         RETAIL_PAYMENT_START, RETAIL_PAYMENT_APPLY, RETAIL_PAYMENT_RESOLUTION,
         PAYMENT_CLASSIFICATION_CORRECT -> target == LocalWorkflow.ORDERS
+        ORDER_CANCEL -> target == LocalWorkflow.CHECKOUT
         DOCUMENT_REPRINT_BEGIN, DOCUMENT_REPRINT_RECORD_OUTCOME -> target == LocalWorkflow.CHECKOUT || target == LocalWorkflow.RETURNS
         FOOD_SERVE, FOOD_PAID_PICKUP -> target == LocalWorkflow.FULFILLMENT
         RETAIL_CUSTOMER_RECEIPT -> target == LocalWorkflow.CHECKOUT || target == LocalWorkflow.RETURNS

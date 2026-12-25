@@ -664,7 +664,24 @@ def open_employee_workspace_and_sign_in(
 def _click_workspace_tab(ui: PosLiveUiSession, candidates: list[str], *, rtl: bool = False) -> str | None:
     """Click a top/bottom workspace navigation tab across Linux, Android, and iOS (x86sim & CoreSim)."""
     if ui.platform != "ios":
-        hit = safe_click_any(ui, candidates, timeout_ms=5000, scroll_attempts=4, exact_only=True)
+        hit = safe_click_any(ui, candidates, timeout_ms=2500, scroll_attempts=0, exact_only=True)
+        if hit:
+            return hit
+        # On Desktop (especially Windows 1024x768), the navigation rail has its own vertical
+        # scrollarea at x~110 (or width-110 in RTL), independent of the center content pane.
+        if ui.platform in ("windows", "macos", "linux"):
+            rail_x = max(60, ui.width - 110) if rtl else min(110, max(40, ui.width // 8))
+            rail_y = max(160, ui.height // 2)
+            step_dy = 4 if ui.platform == "windows" else 10
+            # Scan UP to top of nav rail, then DOWN through the entire nav rail
+            for dy in (-step_dy, step_dy):
+                for _ in range(7):
+                    ui.cmd("pointer.scroll", {"x": rail_x, "y": rail_y, "dy": dy}, check=False)
+                    time.sleep(0.12)
+                    hit = safe_click_any(ui, candidates, timeout_ms=800, scroll_attempts=0, exact_only=True)
+                    if hit:
+                        return hit
+        hit = safe_click_any(ui, candidates, timeout_ms=3500, scroll_attempts=3, exact_only=True)
         if hit:
             return hit
         # Compact Android viewport may place overflow destinations inside "More" / "المزيد"

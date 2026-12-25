@@ -544,7 +544,7 @@ def run_master(
                         break
                     time.sleep(1.0)
 
-            clicked_qr = safe_click_any(ui, ["Add Device (QR)"], timeout_ms=12000, scroll_attempts=6)
+            clicked_qr = safe_click_any(ui, ["Pair New Device", "Add Device (QR)"], timeout_ms=12000, scroll_attempts=6)
             assert clicked_qr, f"[master:{ui.platform}] Could not find 'Add Device (QR)' on Store Ready"
             time.sleep(2.5)
             code, host, port = extract_ukk1_from_ui(ui)

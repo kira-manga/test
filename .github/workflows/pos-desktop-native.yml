@@ -138,11 +138,16 @@ jobs:
             trap 'rm -f "$tmp_p12"' EXIT
             printf '%s' "$P12_B64" | base64 --decode > "$tmp_p12"
             subj="$(openssl pkcs12 -in "$tmp_p12" -clcerts -nokeys -passin env:P12_PW 2>/dev/null | openssl x509 -noout -subject 2>/dev/null || true)"
-            team="$(printf '%s' "$subj" | sed -nE 's/.*OU *= *([A-Z0-9]{10}).*/\1/p' | head -n 1 || true)"
-            if [[ -n "$team" ]]; then
-              echo "::add-mask::$team"
-              echo "UKKERA_EXPECTED_TEAM_ID=$team" >> "$GITHUB_ENV"
+            if [[ -z "$subj" ]]; then
+              subj="$(openssl pkcs12 -legacy -in "$tmp_p12" -clcerts -nokeys -passin env:P12_PW 2>/dev/null | openssl x509 -noout -subject 2>/dev/null || true)"
             fi
+            team="$(printf '%s' "$subj" | sed -nE 's/.*OU *= *([A-Z0-9]{10}).*/\1/p' | head -n 1 || true)"
+            if [[ -z "$team" ]]; then
+              echo "::error::Failed to extract 10-char Apple Team ID (OU) from MACOS_CERTIFICATE_P12"
+              exit 1
+            fi
+            echo "::add-mask::$team"
+            echo "UKKERA_EXPECTED_TEAM_ID=$team" >> "$GITHUB_ENV"
           fi
 
       - name: Cross-build and assemble UkkeraPOS.app (${{ matrix.arch }}) on Ubuntu 24.04

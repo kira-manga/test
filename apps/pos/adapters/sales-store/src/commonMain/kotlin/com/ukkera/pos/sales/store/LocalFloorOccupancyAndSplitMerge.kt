@@ -161,7 +161,10 @@ public sealed interface LocalFloorTableOpsResultV1 {
 }
 
 @Serializable
-public data class LocalFloorTableOpsQueryV1(public val tableId: DomainId)
+public data class LocalFloorTableOpsQueryV1(
+    public val tableId: DomainId,
+    public val anyOwnerRead: Boolean = false,
+)
 
 @Serializable
 public sealed interface LocalFloorTableOpsReadResultV1 {
@@ -186,8 +189,8 @@ public object LocalFloorTableOpsCodec {
     public fun normalize(body: StoredBytes): StoredBytes = encode(decode(body))
     public fun decodeResult(body: StoredBytes): LocalFloorTableOpsResultV1 =
         localSalesDecode(body, LocalFloorTableOpsResultV1.serializer(), 32_768)
-    public fun read(tableId: DomainId): ReadRequest =
-        ReadRequest(QUERY, localSalesEncode(LocalFloorTableOpsQueryV1(tableId), LocalFloorTableOpsQueryV1.serializer(), 512))
+    public fun read(tableId: DomainId, anyOwnerRead: Boolean = false): ReadRequest =
+        ReadRequest(QUERY, localSalesEncode(LocalFloorTableOpsQueryV1(tableId, anyOwnerRead), LocalFloorTableOpsQueryV1.serializer(), 512))
     public fun decodeRead(body: StoredBytes): LocalFloorTableOpsReadResultV1 =
         localSalesDecode(body, LocalFloorTableOpsReadResultV1.serializer(), 32_768)
 
@@ -1790,10 +1793,13 @@ public class LocalFloorTableOpsReadHandler : MasterReadHandler {
         val isOpenAvailable = found != null &&
             found.occupancy == LocalTableOccupancyStateV1.AVAILABLE &&
             found.checks.isEmpty()
+        val isOwnOrAvailable = found != null && (found.ownerActorId == context.actorId || isOpenAvailable)
         val visible = when {
             found == null -> null
             isOpenAvailable -> found.copy(ownerActorId = context.actorId)
-            else -> found
+            found.ownerActorId == context.actorId -> found
+            query.anyOwnerRead -> found
+            else -> null
         }
         // Hydrate active checks with the live authoritative Food order portionIds so portions added
         // after seating are immediately visible on the floor UI and eligible for Split.
@@ -1807,7 +1813,7 @@ public class LocalFloorTableOpsReadHandler : MasterReadHandler {
         }
         val result: LocalFloorTableOpsReadResultV1 = if (hydrated == null) LocalFloorTableOpsReadResultV1.NotFound
             else LocalFloorTableOpsReadResultV1.Found(hydrated)
-        val requiredOwner = if (found == null || isOpenAvailable) context.actorId else found.ownerActorId
+        val requiredOwner = if (found != null && !isOwnOrAvailable && query.anyOwnerRead) found.ownerActorId else context.actorId
         val binding = ActionBinding(query.tableId, Revision(0), context.semanticDigest, null, "floor.table.read")
         val required = listOf(AuthorizationRequirement(
             Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM),
