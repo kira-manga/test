@@ -725,8 +725,19 @@ def _click_workspace_tab(ui: PosLiveUiSession, candidates: list[str], *, rtl: bo
     if hit:
         return hit
 
-    # CompactBottomBar overflow sheet ("More" / "المزيد")
+    # On iOS (#862), CompactBottomBar is intentionally hidden while software IME is open;
+    # dismiss the keyboard cleanly if bottom bar / More button isn't visible yet.
     more_label = "المزيد" if rtl else "More"
+    if not ui.find_node(more_label, timeout_ms=800, scroll_attempts=0, exact_only=True):
+        ui.press_key("Return")
+        time.sleep(0.35)
+        ui.cmd("pointer.click", {"x": max(40, ui.width // 2), "y": 145}, check=False)
+        time.sleep(0.5)
+        hit = _try_click_visible_tab()
+        if hit:
+            return hit
+
+    # CompactBottomBar overflow sheet ("More" / "المزيد")
     more_node = ui.find_node(more_label, timeout_ms=1200, scroll_attempts=0, exact_only=True)
     if more_node:
         mb = (more_node.get("node") or {}).get("bounds") or {}
@@ -1487,12 +1498,24 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
             _wait_until_settled(ui, timeout_s=10.0)
             if safe_click_any(ui, ["Initialize proved-empty stock storage"], timeout_ms=3000, scroll_attempts=6):
                 time.sleep(0.6)
-                safe_enter_any(ui, ["Reason"], "Fresh branch E2E stock initialization", scroll_attempts=4)
+                safe_enter_any(ui, ["Reason"], "fresh_branch_e2e_init", scroll_attempts=4)
+                if ui.platform == "ios":
+                    ui.press_key("Return")
+                    time.sleep(0.35)
+                    ui.cmd("pointer.click", {"x": 200, "y": 145}, check=False)
+                    time.sleep(0.4)
                 safe_click_any(ui, ["I understand this is empty-stock initialization"], timeout_ms=4000, scroll_attempts=6)
-                if safe_click_any(ui, ["Submit", "Stage", "Initialize"], timeout_ms=4000, scroll_attempts=6):
+                if safe_click_any(ui, ["Save operation for review", "Submit", "Stage", "Initialize"], timeout_ms=4000, scroll_attempts=6):
                     time.sleep(1.8)
                     _wait_until_settled(ui, timeout_s=15.0)
+                    if safe_click_any(ui, ["Submit saved operation", "Submit operation", "Submit"], timeout_ms=3000, scroll_attempts=4):
+                        time.sleep(1.8)
+                        _wait_until_settled(ui, timeout_s=15.0)
                     ui.screenshot("05_cashier", "stock_initialized_fresh", "Fresh branch normalized stock initialized")
+                if ui.platform == "ios":
+                    # Ensure keyboard is dismissed and any unsubmitted draft is discarded so CompactBottomBar is visible
+                    ui.cmd("pointer.click", {"x": 200, "y": 145}, check=False)
+                    time.sleep(0.4)
 
     # Open cash drawer shift so Pay Cash completes end-to-end
     if _click_workspace_tab(ui, ["Cash drawer", "Drawer"]):
