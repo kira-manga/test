@@ -659,13 +659,15 @@ def open_employee_workspace_and_sign_in(
             if ui.find_node("Branch sign-in is unavailable", timeout_ms=600, scroll_attempts=0):
                 print(f"[{ui.platform}] Sign-in shows unavailable after Resume Master — clicking Open Master POS / re-entering", flush=True)
                 if safe_click_any(ui, ["Open Master POS"], timeout_ms=3000, scroll_attempts=2):
-                    time.sleep(3.0)
-                    if ui.find_node("Open Master Admin", timeout_ms=4000, scroll_attempts=3):
-                        safe_click_any(ui, ["Open Master Admin"], timeout_ms=5000, scroll_attempts=3)
-                        time.sleep(2.0)
-                    elif ui.find_node("Sign in", timeout_ms=2000, scroll_attempts=2):
+                    time.sleep(4.0)
+                    ui.scroll_up(multiplier=8)
+                    time.sleep(1.0)
+                    if ui.find_node("Open Master Admin", timeout_ms=5000, scroll_attempts=4, direction="up"):
+                        safe_click_any(ui, ["Open Master Admin"], timeout_ms=5000, scroll_attempts=4, direction="up")
+                        time.sleep(2.5)
+                    if ui.find_node("Choose your workspace", timeout_ms=2500, scroll_attempts=0) or ui.find_node("Sign in", timeout_ms=2500, scroll_attempts=2):
                         safe_click_any(ui, ["Sign in"], timeout_ms=4000, scroll_attempts=2)
-                        time.sleep(1.5)
+                        time.sleep(2.0)
                     continue
             try:
                 if safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4):
@@ -1062,7 +1064,6 @@ def create_and_publish_catalog_sku(
                     pass
                 if (
                     "Product saved and ready to sell" in tree_txt
-                    or "saved and published" in tree_txt
                     or "The local service is busy" in tree_txt
                     or "unit_definition_conflict" in tree_txt
                 ):
@@ -2071,6 +2072,10 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession, creds: dict | None
                             break
                         time.sleep(1.0)
                     print(f"[{ui.platform}] backup: Master resumed cleanly after Restore to held candidate", flush=True)
+                    if ui.platform == "macos":
+                        time.sleep(4.0)
+                        ui.scroll_up(multiplier=10)
+                        time.sleep(1.0)
 
 
 def test_reports_and_csv_export(ui: PosLiveUiSession) -> None:
