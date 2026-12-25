@@ -434,12 +434,16 @@ def _wait_signed_in_workspace(ui: PosLiveUiSession, timeout_s: float = 65.0) -> 
 
 
 def _extract_manual_pair_address(ui: PosLiveUiSession, timeout_s: float = 15.0) -> tuple[str, str] | None:
-    """Poll the accessibility tree on Pair New Device for `Manual address: <IP>:<PORT>`."""
+    """Poll the accessibility tree on Pair New Device for `Manual address: <IP>:<PORT>`,
+    stripping Unicode Bidi isolate markers (U+2066..U+2069, U+200E/F) inserted for RTL safety."""
+    bidi_strip = re.compile(r"[\u2066-\u2069\u200e\u200f]")
     pat = re.compile(r"Manual address:\s*([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+):(\d+)")
+    fallback_pat = re.compile(r"\b((?:10|172|192)\.[0-9]+\.[0-9]+\.[0-9]+):(\d{4,5})\b")
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
-        for line in ui.dump_tree_text(max_nodes=800):
-            m = pat.search(line)
+        for raw_line in ui.dump_tree_text(max_nodes=800):
+            line = bidi_strip.sub("", raw_line)
+            m = pat.search(line) or fallback_pat.search(line)
             if m:
                 return (m.group(1), m.group(2))
         time.sleep(0.8)
