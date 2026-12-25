@@ -1149,8 +1149,9 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
         time.sleep(1.0)
         assert (
-            ui.find_node("must be between 1 and 65535", timeout_ms=4000, scroll_attempts=4, direction="up")
-            or ui.find_node("must be between 1 and 65535", timeout_ms=3000, scroll_attempts=4, direction="down")
+            ui.find_node("Invalid peripheral configuration", timeout_ms=4000, scroll_attempts=4, direction="down")
+            or ui.find_node("Invalid peripheral configuration", timeout_ms=2000, scroll_attempts=4, direction="up")
+            or ui.find_node("must be between 1 and 65535", timeout_ms=1500, scroll_attempts=0)
         ), "[ios] Expected fail-closed invalid TCP port validation banner"
         ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Fail-closed invalid TCP port rejected; saved 127.0.0.1:9100 preserved")
     else:
@@ -1173,7 +1174,11 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     # Cash Drawer workspace: open shift float, pay-in/pay-out, safe destinations, No-Sale kick, summary
     nav_drawer = _click_workspace_tab(ui, ["Cash drawer", "Drawer"])
     assert nav_drawer, f"[{ui.platform}] Could not open Cash drawer workspace"
-    time.sleep(0.9)
+    time.sleep(0.6)
+    if ui.find_node("Discard and leave", timeout_ms=1800, scroll_attempts=0):
+        safe_click_any(ui, ["Discard and leave"], timeout_ms=3000, scroll_attempts=0)
+        time.sleep(0.7)
+    time.sleep(0.5)
     _wait_until_settled(ui, timeout_s=12.0)
     ui.screenshot("04_peripherals_drawer", "cash_drawer_initial", "Cash Drawer initial workspace")
 
