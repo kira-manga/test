@@ -735,7 +735,7 @@ def _click_workspace_tab(ui: PosLiveUiSession, candidates: list[str], *, rtl: bo
             if picked:
                 return picked
             ui.press_key("Escape")
-        return safe_click_any(ui, candidates, timeout_ms=2500, scroll_attempts=2)
+        return None
 
     def _try_click_visible_tab() -> str | None:
         for label in candidates:
@@ -2041,6 +2041,9 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession, creds: dict | None
                     print(f"[{ui.platform}] backup: clicked Restore to held candidate", flush=True)
                     time.sleep(2.5)
                     _wait_until_settled(ui, timeout_s=12.0)
+                    if ui.platform == "macos":
+                        ui.scroll_down(multiplier=4)
+                        time.sleep(0.5)
                     ui.screenshot("11_backup_maintenance", "backup_restore_held", "Verified restore to separate HELD candidate (nothing live changed)")
                 # Resume Master cleanly so subsequent Employee Sign-In / Reports / Training run live
                 if ui.find_node("Resume Master", timeout_ms=3000, scroll_attempts=8, direction="up"):
@@ -2142,8 +2145,13 @@ def test_reports_and_csv_export(ui: PosLiveUiSession) -> None:
 def test_training_mode_isolation(ui: PosLiveUiSession, tcp9100: Tcp9100Client) -> None:
     """Shard 5: Enter Training / Demo Mode, perform training basket/quote + error check, assert ZERO TCP-9100 bytes emitted."""
     tcp9100.reset()
+    _wait_until_settled(ui, timeout_s=10.0)
     if safe_click_any(ui, ["Sign out"], timeout_ms=3500, scroll_attempts=2, direction="up"):
-        time.sleep(0.9)
+        time.sleep(1.0)
+        if ui.find_node("Sign out", timeout_ms=800, scroll_attempts=0, exact_only=True):
+            _wait_until_settled(ui, timeout_s=10.0)
+            safe_click_any(ui, ["Sign out"], timeout_ms=3500, scroll_attempts=0, exact_only=True)
+            time.sleep(1.0)
     if not ui.find_node("Try Demo Mode", timeout_ms=1500, scroll_attempts=0):
         # Employee Welcome screen ("Choose your workspace") navigates back via "Device setup" -> "Device choices"
         if safe_click_any(ui, ["Device setup"], timeout_ms=3500, scroll_attempts=4):
@@ -2168,6 +2176,12 @@ def test_training_mode_isolation(ui: PosLiveUiSession, tcp9100: Tcp9100Client) -
             entered = safe_click_any(ui, ["SYNTHETIC TRAINING 1 - NOT LIVE"], timeout_ms=5000, scroll_attempts=3)
 
     time.sleep(1.5)
+    assert (
+        entered
+        or ui.find_node("Demo Store Setup", timeout_ms=3000, scroll_attempts=0)
+        or ui.find_node("Demo mode", timeout_ms=2000, scroll_attempts=0)
+        or ui.find_node("Training", timeout_ms=2000, scroll_attempts=0)
+    ), f"[{ui.platform}] Failed to exit workspace and enter Training / Demo Mode"
     ui.screenshot("12_training_isolation", "training_mode_active", "Training / Demo Mode isolated workspace")
 
     # Exercise training cashier basket + review quote + unknown-barcode error banner
@@ -2340,6 +2354,17 @@ def test_desktop_master_admin_operations(ui: PosLiveUiSession) -> None:
     assert nav_devices, f"[{ui.platform}] Could not open Devices workspace"
     time.sleep(0.9)
     _wait_until_settled(ui, timeout_s=12.0)
+    if not (
+        ui.find_node("Branch devices", timeout_ms=2500, scroll_attempts=0)
+        or ui.find_node("Station peripherals", timeout_ms=1500, scroll_attempts=0)
+    ):
+        _click_workspace_tab(ui, ["Devices"])
+        time.sleep(1.0)
+        _wait_until_settled(ui, timeout_s=12.0)
+    assert (
+        ui.find_node("Branch devices", timeout_ms=4000, scroll_attempts=2, direction="up")
+        or ui.find_node("Station peripherals", timeout_ms=2000, scroll_attempts=2, direction="up")
+    ), f"[{ui.platform}] Devices workspace did not render Branch devices / Station peripherals after click"
     ui.screenshot("02_people_devices", "master_devices_overview", "Master Admin Devices & Peripherals overview")
     if safe_click_any(ui, ["Device details"], timeout_ms=3500, scroll_attempts=8):
         time.sleep(0.8)
@@ -2349,6 +2374,18 @@ def test_desktop_master_admin_operations(ui: PosLiveUiSession) -> None:
     assert nav_setup, f"[{ui.platform}] Could not open Setup workspace"
     time.sleep(0.9)
     _wait_until_settled(ui, timeout_s=12.0)
+    if not (
+        ui.find_node("Configure warehouse", timeout_ms=2500, scroll_attempts=0)
+        or ui.find_node("Installed setup acknowledgement", timeout_ms=1500, scroll_attempts=0)
+    ):
+        _click_workspace_tab(ui, ["Setup", "Settings"])
+        time.sleep(1.0)
+        _wait_until_settled(ui, timeout_s=12.0)
+    assert (
+        ui.find_node("Configure warehouse", timeout_ms=4000, scroll_attempts=2, direction="up")
+        or ui.find_node("Installed setup acknowledgement", timeout_ms=2000, scroll_attempts=2, direction="up")
+        or ui.find_node("Return-rights documentary policy", timeout_ms=2000, scroll_attempts=2, direction="up")
+    ), f"[{ui.platform}] Setup workspace did not render Setup controls after click"
     ui.screenshot("11_backup_maintenance", "master_setup_workspace", "Master Admin Setup workspace")
     if safe_click_any(ui, ["Installed setup acknowledgement", "Setup acknowledgement"], timeout_ms=3500, scroll_attempts=6):
         time.sleep(0.8)

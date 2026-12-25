@@ -274,8 +274,8 @@
     <string name="pos_diag_svc_stopped_detail_ar">قم بتشغيل الخدمة الخلفية ليتمكن هذا الجهاز من تشغيل الفرع واستقبال أجهزة الكاشير.</string>
     <string name="pos_diag_svc_not_installed_title_en">Master background service is not installed</string>
     <string name="pos_diag_svc_not_installed_title_ar">خدمة الماستر الخلفية غير مثبّتة</string>
-    <string name="pos_diag_svc_not_installed_detail_en">Install the Master service using the button below (or re-run Install-UkkeraPOS-Test.cmd as Administrator on Windows).</string>
-    <string name="pos_diag_svc_not_installed_detail_ar">ثبّت خدمة الماستر عبر الزر أدناه (أو أعد تشغيل ملف التثبيت كمسؤول على Windows).</string>
+    <string name="pos_diag_svc_not_installed_detail_en">Install the Master background service using the button below so this station can host your branch.</string>
+    <string name="pos_diag_svc_not_installed_detail_ar">ثبّت خدمة الماستر الخلفية عبر الزر أدناه ليتمكن هذا الجهاز من تشغيل الفرع.</string>
     <string name="pos_diag_firewall_public_title_en">Network is set to Public — LAN pairing may be blocked</string>
     <string name="pos_diag_firewall_public_title_ar">الشبكة مضبوطة كشبكة عامة — قد يتم حظر الاتصال المحلي</string>
     <string name="pos_diag_firewall_public_detail_en">Switch your store Wi-Fi or Ethernet network to Private in OS settings so nearby cashiers can discover and connect to this Master.</string>

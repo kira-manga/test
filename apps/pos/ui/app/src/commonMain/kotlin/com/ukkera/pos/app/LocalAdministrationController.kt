@@ -883,7 +883,11 @@ internal class LocalAdministrationController(
     private fun syncGuard() {
         if (!current()) return
         val desired = when {
-            state.value.busy !in setOf(LocalAdministrationBusy.NONE, LocalAdministrationBusy.READING) -> LeaveGuard.CRITICAL
+            state.value.busy !in setOf(
+                LocalAdministrationBusy.NONE,
+                LocalAdministrationBusy.READING,
+                LocalAdministrationBusy.RECOVERING,
+            ) -> LeaveGuard.CRITICAL
             state.value.passwordEntryOpen || state.value.creation.passwordEntryOpen || state.value.creation.target != null || peripheralsDirty -> LeaveGuard.DIRTY
             else -> LeaveGuard.CLEAN // Durable pending metadata survives navigation; no secret does.
         }
