@@ -589,12 +589,13 @@ class PosLiveUiSession:
             picked = self._pick_best_node(res, text_contains, exact_only=exact_only, prefer_editable=prefer_editable)
             if picked is not None:
                 return picked
+        settle = 0.55 if self.platform == "ios" else 0.4
         for _ in range(scroll_attempts):
             if direction == "up":
                 self.scroll_up()
             else:
                 self.scroll_down()
-            time.sleep(0.4)
+            time.sleep(settle)
             res = self.cmd(
                 "element.wait",
                 {"selector": {"text_contains": text_contains}, "state": "present", "timeout_ms": 2000},
@@ -604,6 +605,25 @@ class PosLiveUiSession:
                 picked = self._pick_best_node(res, text_contains, exact_only=exact_only, prefer_editable=prefer_editable)
                 if picked is not None:
                     return picked
+        # If scanning in `direction` overshot (e.g., iOS swipe inertia or keyboard shift pushed the
+        # target above the viewport), scan back in the opposite direction before giving up.
+        if scroll_attempts > 0 and self.platform == "ios":
+            reverse_dir = "down" if direction == "up" else "up"
+            for _ in range(scroll_attempts + 2):
+                if reverse_dir == "up":
+                    self.scroll_up()
+                else:
+                    self.scroll_down()
+                time.sleep(settle)
+                res = self.cmd(
+                    "element.wait",
+                    {"selector": {"text_contains": text_contains}, "state": "present", "timeout_ms": 2000},
+                    check=False,
+                )
+                if res.get("matched", 0) >= 1 and res.get("nodes"):
+                    picked = self._pick_best_node(res, text_contains, exact_only=exact_only, prefer_editable=prefer_editable)
+                    if picked is not None:
+                        return picked
         return None
 
     def _is_onscreen(self, node: dict, *, for_input: bool = False) -> bool:
