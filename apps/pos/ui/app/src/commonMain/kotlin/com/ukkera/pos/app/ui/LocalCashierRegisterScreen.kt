@@ -647,6 +647,7 @@ internal fun LocalCashierRegisterScreen(
                                     onPayCash = payCash,
                                     onPayCard = payCard,
                                     modifier = Modifier.weight(1f).fillMaxWidth(),
+                                    compactScrollable = true,
                                 )
                             }
                         } else {

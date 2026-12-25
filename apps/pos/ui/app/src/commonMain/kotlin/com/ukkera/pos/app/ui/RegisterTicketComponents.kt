@@ -84,6 +84,7 @@ internal fun RegisterTicketPanel(
     onPayCash: () -> Unit,
     onPayCard: () -> Unit,
     modifier: Modifier = Modifier,
+    compactScrollable: Boolean = false,
 ) {
     val language = LocalAppLanguage.current
     var confirmClearOpen by remember { mutableStateOf(false) }
@@ -115,240 +116,236 @@ internal fun RegisterTicketPanel(
         )
     }
 
-    Surface(
-        modifier = modifier,
-        color = SurfaceWhite,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, Outline),
-        shadowElevation = 2.dp,
-    ) {
-        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    posText(Res.string.pos_register_current_ticket_en, Res.string.pos_register_current_ticket_ar),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = TextPrimary,
-                    modifier = Modifier.weight(1f),
-                )
-                if (cart.isNotEmpty()) {
-                    StatusPill(registerTicketCountLabel(registerCartUnitCount(cart), language))
-                    TextButton(
-                        onClick = {
-                            if (cart.size >= 2 || hasActiveDraftOrder) {
-                                confirmClearOpen = true
-                            } else {
-                                onClear()
-                            }
-                        },
-                        enabled = !busy,
-                        colors = ButtonDefaults.textButtonColors(contentColor = ErrorText),
-                        modifier = Modifier.touchTarget(),
-                    ) {
-                        Text(posText(Res.string.pos_register_clear_en, Res.string.pos_register_clear_ar))
-                    }
+    val ticketHeader: @Composable () -> Unit = {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                posText(Res.string.pos_register_current_ticket_en, Res.string.pos_register_current_ticket_ar),
+                style = MaterialTheme.typography.titleLarge,
+                color = TextPrimary,
+                modifier = Modifier.weight(1f),
+            )
+            if (cart.isNotEmpty()) {
+                StatusPill(registerTicketCountLabel(registerCartUnitCount(cart), language))
+                TextButton(
+                    onClick = {
+                        if (cart.size >= 2 || hasActiveDraftOrder) {
+                            confirmClearOpen = true
+                        } else {
+                            onClear()
+                        }
+                    },
+                    enabled = !busy,
+                    colors = ButtonDefaults.textButtonColors(contentColor = ErrorText),
+                    modifier = Modifier.touchTarget(),
+                ) {
+                    Text(posText(Res.string.pos_register_clear_en, Res.string.pos_register_clear_ar))
                 }
             }
-            if (channels.size > 1) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
+        }
+    }
+
+    val ticketChannels: @Composable () -> Unit = {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            channels.forEach { choice ->
+                PosChip(
+                    selected = channel == choice.code,
+                    enabled = !busy,
+                    onClick = { onSelectChannel(choice.code) },
+                    label = language.text(choice.label),
+                )
+            }
+        }
+    }
+
+    val ticketEmpty: @Composable (Modifier) -> Unit = { emptyModifier ->
+        Column(
+            emptyModifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Surface(color = SurfaceSubtle, shape = CircleShape) {
+                PosIcon(Glyph.BAG, tint = Muted, modifier = Modifier.padding(16.dp).size(28.dp))
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                posText(Res.string.pos_register_ticket_is_empty_en, Res.string.pos_register_ticket_is_empty_ar),
+                style = MaterialTheme.typography.titleMedium,
+                color = TextPrimary,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                posText(Res.string.pos_register_tap_a_product_or_scan_a_barcode_to_s_en, Res.string.pos_register_tap_a_product_or_scan_a_barcode_to_s_ar),
+                style = MaterialTheme.typography.bodySmall,
+                color = Muted,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+
+    val ticketItemCard: @Composable (RegisterCartItem) -> Unit = { item ->
+        val unitMinor = remember(item.unitPrice) { extractEgpMinorFromLocalText(item.unitPrice) }
+        val extendedLineMinor = remember(item.quantity, item.unitPrice) {
+            computeExtendedLineMinorFromUnitPrice(item.quantity, item.unitPrice)
+        }
+        val unitCalcText = remember(item.quantity, unitMinor, extendedLineMinor, language) {
+            if (unitMinor != null && extendedLineMinor != null) {
+                formatUnitCalculationForLocale(item.quantity, unitMinor, language)
+            } else {
+                null
+            }
+        }
+        val extendedLineText = remember(extendedLineMinor, item.unitPrice, language) {
+            when {
+                extendedLineMinor != null -> formatMoneyGrouped(Money(Currency.EGP, extendedLineMinor), language)
+                item.unitPrice != null -> {
+                    val raw = language.text(item.unitPrice).ifBlank { item.unitPrice.english }.trim()
+                    formatAmountForLocale(raw, language)
+                }
+                else -> null
+            }
+        }
+        val qtyFieldDisplay = remember(item.quantity, language) {
+            if (language == AppLanguage.ARABIC) {
+                language.digits(item.quantity.replace('.', '٫'))
+            } else {
+                item.quantity
+            }
+        }
+        Surface(
+            color = SurfaceSubtle,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, Outline),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    channels.forEach { choice ->
-                        PosChip(
-                            selected = channel == choice.code,
-                            enabled = !busy,
-                            onClick = { onSelectChannel(choice.code) },
-                            label = language.text(choice.label),
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            language.text(item.title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (unitCalcText != null) {
+                            Text(
+                                unitCalcText,
+                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                color = Muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (!extendedLineText.isNullOrBlank()) {
+                        Text(
+                            extendedLineText,
+                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
+                            color = PrimaryEmerald,
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
                         )
                     }
                 }
-            }
-            HorizontalDivider(color = Outline)
-            if (cart.isEmpty()) {
-                Column(
-                    Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Surface(color = SurfaceSubtle, shape = CircleShape) {
-                        PosIcon(Glyph.BAG, tint = Muted, modifier = Modifier.padding(16.dp).size(28.dp))
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        posText(Res.string.pos_register_ticket_is_empty_en, Res.string.pos_register_ticket_is_empty_ar),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        posText(Res.string.pos_register_tap_a_product_or_scan_a_barcode_to_s_en, Res.string.pos_register_tap_a_product_or_scan_a_barcode_to_s_ar),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Muted,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            } else {
-                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(cart, key = { it.skuRef.id.value }) { item ->
-                        val unitMinor = remember(item.unitPrice) { extractEgpMinorFromLocalText(item.unitPrice) }
-                        val extendedLineMinor = remember(item.quantity, item.unitPrice) {
-                            computeExtendedLineMinorFromUnitPrice(item.quantity, item.unitPrice)
-                        }
-                        val unitCalcText = remember(item.quantity, unitMinor, extendedLineMinor, language) {
-                            if (unitMinor != null && extendedLineMinor != null) {
-                                formatUnitCalculationForLocale(item.quantity, unitMinor, language)
-                            } else {
-                                null
-                            }
-                        }
-                        val extendedLineText = remember(extendedLineMinor, item.unitPrice, language) {
-                            when {
-                                extendedLineMinor != null -> formatMoneyGrouped(Money(Currency.EGP, extendedLineMinor), language)
-                                item.unitPrice != null -> {
-                                    val raw = language.text(item.unitPrice).ifBlank { item.unitPrice.english }.trim()
-                                    formatAmountForLocale(raw, language)
-                                }
-                                else -> null
-                            }
-                        }
-                        val qtyFieldDisplay = remember(item.quantity, language) {
-                            if (language == AppLanguage.ARABIC) {
-                                language.digits(item.quantity.replace('.', '٫'))
-                            } else {
-                                item.quantity
-                            }
-                        }
-                        Surface(
-                            color = SurfaceSubtle,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, Outline),
-                        ) {
-                            Column(
-                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.Top,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    Surface(
+                        color = SurfaceWhite,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, Outline),
+                    ) {
+                        val itemName = language.text(item.title)
+                        val decreaseDesc = posText(Res.string.pos_register_decrease_qty_for_en, Res.string.pos_register_decrease_qty_for_ar, itemName)
+                        val quantityDesc = posText(Res.string.pos_register_quantity_for_en, Res.string.pos_register_quantity_for_ar, itemName)
+                        val increaseDesc = posText(Res.string.pos_register_increase_qty_for_en, Res.string.pos_register_increase_qty_for_ar, itemName)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(
+                                onClick = { onStepQty(item.skuRef.id, -1) },
+                                enabled = !busy,
+                                shape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp),
+                                colors = ButtonDefaults.textButtonColors(contentColor = TextPrimary),
+                                contentPadding = PaddingValues(0.dp),
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .visibleKeyboardFocus()
+                                    .semantics { contentDescription = decreaseDesc },
+                            ) { Text("−", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                            Box(Modifier.width(1.dp).height(24.dp).background(Outline))
+                            BasicTextField(
+                                value = qtyFieldDisplay,
+                                onValueChange = { onEditQty(item.skuRef.id, it) },
+                                enabled = !busy,
+                                singleLine = true,
+                                modifier = Modifier.semantics { contentDescription = quantityDesc },
+                                textStyle = MaterialTheme.typography.titleSmall.copy(
+                                    color = TextPrimary,
+                                    textDirection = TextDirection.Ltr,
+                                    textAlign = TextAlign.Center,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                cursorBrush = SolidColor(PrimaryEmerald),
+                                decorationBox = { innerTextField ->
+                                    Box(
+                                        modifier = Modifier.widthIn(min = 42.dp, max = 64.dp).height(48.dp).padding(horizontal = 4.dp),
+                                        contentAlignment = Alignment.Center,
                                     ) {
-                                        Text(
-                                            language.text(item.title),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = TextPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        if (unitCalcText != null) {
-                                            Text(
-                                                unitCalcText,
-                                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                                                color = Muted,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
+                                        innerTextField()
                                     }
-                                    if (!extendedLineText.isNullOrBlank()) {
-                                        Text(
-                                            extendedLineText,
-                                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                                            fontWeight = FontWeight.Bold,
-                                            color = PrimaryEmerald,
-                                            textAlign = TextAlign.End,
-                                            maxLines = 1,
-                                        )
-                                    }
-                                }
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Surface(
-                                        color = SurfaceWhite,
-                                        shape = RoundedCornerShape(10.dp),
-                                        border = BorderStroke(1.dp, Outline),
-                                    ) {
-                                        val itemName = language.text(item.title)
-                                        val decreaseDesc = posText(Res.string.pos_register_decrease_qty_for_en, Res.string.pos_register_decrease_qty_for_ar, itemName)
-                                        val quantityDesc = posText(Res.string.pos_register_quantity_for_en, Res.string.pos_register_quantity_for_ar, itemName)
-                                        val increaseDesc = posText(Res.string.pos_register_increase_qty_for_en, Res.string.pos_register_increase_qty_for_ar, itemName)
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            TextButton(
-                                                onClick = { onStepQty(item.skuRef.id, -1) },
-                                                enabled = !busy,
-                                                shape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp),
-                                                colors = ButtonDefaults.textButtonColors(contentColor = TextPrimary),
-                                                contentPadding = PaddingValues(0.dp),
-                                                modifier = Modifier
-                                                    .size(48.dp)
-                                                    .visibleKeyboardFocus()
-                                                    .semantics { contentDescription = decreaseDesc },
-                                            ) { Text("−", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-                                            Box(Modifier.width(1.dp).height(24.dp).background(Outline))
-                                            BasicTextField(
-                                                value = qtyFieldDisplay,
-                                                onValueChange = { onEditQty(item.skuRef.id, it) },
-                                                enabled = !busy,
-                                                singleLine = true,
-                                                modifier = Modifier.semantics { contentDescription = quantityDesc },
-                                                textStyle = MaterialTheme.typography.titleSmall.copy(
-                                                    color = TextPrimary,
-                                                    textDirection = TextDirection.Ltr,
-                                                    textAlign = TextAlign.Center,
-                                                    fontFeatureSettings = "tnum",
-                                                ),
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                                cursorBrush = SolidColor(PrimaryEmerald),
-                                                decorationBox = { innerTextField ->
-                                                    Box(
-                                                        modifier = Modifier.widthIn(min = 42.dp, max = 64.dp).height(48.dp).padding(horizontal = 4.dp),
-                                                        contentAlignment = Alignment.Center,
-                                                    ) {
-                                                        innerTextField()
-                                                    }
-                                                },
-                                            )
-                                            Box(Modifier.width(1.dp).height(24.dp).background(Outline))
-                                            TextButton(
-                                                onClick = { onStepQty(item.skuRef.id, +1) },
-                                                enabled = !busy,
-                                                shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp),
-                                                colors = ButtonDefaults.textButtonColors(contentColor = PrimaryEmerald),
-                                                contentPadding = PaddingValues(0.dp),
-                                                modifier = Modifier
-                                                    .size(48.dp)
-                                                    .visibleKeyboardFocus()
-                                                    .semantics { contentDescription = increaseDesc },
-                                            ) { Text("+", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-                                        }
-                                    }
-                                    Spacer(Modifier.weight(1f))
-                                    TextButton(
-                                        onClick = { onRemove(item.skuRef.id) },
-                                        enabled = !busy,
-                                        colors = ButtonDefaults.textButtonColors(contentColor = Muted),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                        modifier = Modifier.touchTarget(),
-                                    ) { Text(posText(Res.string.pos_register_remove_en, Res.string.pos_register_remove_ar), style = MaterialTheme.typography.labelMedium) }
-                                }
-                            }
+                                },
+                            )
+                            Box(Modifier.width(1.dp).height(24.dp).background(Outline))
+                            TextButton(
+                                onClick = { onStepQty(item.skuRef.id, +1) },
+                                enabled = !busy,
+                                shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp),
+                                colors = ButtonDefaults.textButtonColors(contentColor = PrimaryEmerald),
+                                contentPadding = PaddingValues(0.dp),
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .visibleKeyboardFocus()
+                                    .semantics { contentDescription = increaseDesc },
+                            ) { Text("+", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
                         }
                     }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(
+                        onClick = { onRemove(item.skuRef.id) },
+                        enabled = !busy,
+                        colors = ButtonDefaults.textButtonColors(contentColor = Muted),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.touchTarget(),
+                    ) { Text(posText(Res.string.pos_register_remove_en, Res.string.pos_register_remove_ar), style = MaterialTheme.typography.labelMedium) }
                 }
             }
-            val provisionalSubtotalMinor = remember(cart) { computeProvisionalBasketMinor(cart) }
+        }
+    }
+
+    val ticketFooter: @Composable () -> Unit = {
+        val provisionalSubtotalMinor = remember(cart) { computeProvisionalBasketMinor(cart) }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             HorizontalDivider(color = Outline)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (provisionalSubtotalMinor != null) {
@@ -428,6 +425,50 @@ internal fun RegisterTicketPanel(
                     posText(Res.string.pos_register_pay_card_external_en, Res.string.pos_register_pay_card_external_ar),
                     style = MaterialTheme.typography.labelLarge,
                 )
+            }
+        }
+    }
+
+    Surface(
+        modifier = modifier,
+        color = SurfaceWhite,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, Outline),
+        shadowElevation = 2.dp,
+    ) {
+        if (compactScrollable) {
+            // Single cohesive scrollable list on compact phones so error banners and channel chips
+            // never compress line-item steppers or crush the Pay Cash / Pay Card CTAs (#866).
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item(key = "ticket-header") { ticketHeader() }
+                if (channels.size > 1) {
+                    item(key = "ticket-channels") { ticketChannels() }
+                }
+                item(key = "ticket-top-divider") { HorizontalDivider(color = Outline) }
+                if (cart.isEmpty()) {
+                    item(key = "ticket-empty") { ticketEmpty(Modifier) }
+                } else {
+                    items(cart, key = { it.skuRef.id.value }) { item -> ticketItemCard(item) }
+                }
+                item(key = "ticket-footer") { ticketFooter() }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ticketHeader()
+                if (channels.size > 1) ticketChannels()
+                HorizontalDivider(color = Outline)
+                if (cart.isEmpty()) {
+                    ticketEmpty(Modifier.weight(1f))
+                } else {
+                    LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(cart, key = { it.skuRef.id.value }) { item -> ticketItemCard(item) }
+                    }
+                }
+                ticketFooter()
             }
         }
     }
@@ -597,6 +638,7 @@ internal fun CashierRegisterHeader(
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 StatusPill(text = syncLabel, info = busy)
                 PosTopBarIconButton(
