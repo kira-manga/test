@@ -255,10 +255,18 @@ internal class LocalRpcOriginalHostOwner(
             if (!stillReady) return@withLock
             if (current != retainedFactory.servingTrustSnapshot()) {
                 retainedFactory.reloadServingHostTrust()
+                val loadedAfter = retainedFactory.servingTrustSnapshot()
                 PosDiag.info(
                     component = "rpc.host",
                     event = "trust_reloaded",
-                    fields = mapOf("peerCount" to current.size.toString(), "sync" to "true"),
+                    fields = mapOf(
+                        "peerCount" to current.size.toString(),
+                        "loadedCount" to loadedAfter.size.toString(),
+                        "hostFpPrefix" to original.fingerprint.value.take(12),
+                        "peersPrefix" to loadedAfter.joinToString(",") { it.value.take(12) },
+                        "appId" to original.appId.value,
+                        "sync" to "true",
+                    ),
                 )
             }
         }
@@ -308,10 +316,17 @@ internal class LocalRpcOriginalHostOwner(
                                 gate.withLock { requireReady() }
                                 if (current != retainedFactory.servingTrustSnapshot()) {
                                     retainedFactory.reloadServingHostTrust()
+                                    val loadedAfter = retainedFactory.servingTrustSnapshot()
                                     PosDiag.info(
                                         component = "rpc.host",
                                         event = "trust_reloaded",
-                                        fields = mapOf("peerCount" to current.size.toString()),
+                                        fields = mapOf(
+                                            "peerCount" to current.size.toString(),
+                                            "loadedCount" to loadedAfter.size.toString(),
+                                            "hostFpPrefix" to original.fingerprint.value.take(12),
+                                            "peersPrefix" to loadedAfter.joinToString(",") { it.value.take(12) },
+                                            "appId" to original.appId.value,
+                                        ),
                                     )
                                 }
                             }
