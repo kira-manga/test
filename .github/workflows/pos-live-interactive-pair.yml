@@ -1,17 +1,17 @@
-name: POS live interactive cross-runner pair (ui-test-actions v5.7.3, auxiliary)
+name: POS live interactive cross-runner pair (ui-test-actions v5.7.4, Ubuntu 24.04, auxiliary)
 
 on:
   workflow_dispatch:
     inputs:
       master_os:
-        description: OS runner hosting the live Master POS application
+        description: Target OS hosting the live Master POS application (runs on ubuntu-24.04)
         type: choice
-        options: [linux, windows, macos, android, ios]
+        options: [linux, android, ios]
         required: true
       client_os:
-        description: OS runner hosting the live Client POS application (separate job)
+        description: Target OS hosting the live Client POS application (runs on ubuntu-24.04)
         type: choice
-        options: [linux, windows, macos, android, ios]
+        options: [linux, android, ios]
         required: true
       master_token_sha256:
         description: SHA-256 hex digest of locally generated session token for Master runner
@@ -22,16 +22,10 @@ on:
         type: string
         required: true
       duration_minutes:
-        description: Interactive session hold duration in minutes (1-90)
+        description: Interactive session hold duration in minutes (1-20)
         type: string
-        default: '45'
+        default: '15'
       linux_run_id:
-        type: string
-        default: ''
-      windows_service_msi_run_id:
-        type: string
-        default: ''
-      macos_run_id:
         type: string
         default: ''
       android_run_id:
@@ -43,24 +37,50 @@ on:
       ios_artifact_attempt:
         type: string
         default: '1'
+      x86sim_ios_build:
+        type: string
+        default: '24B8117'
 
 permissions:
   contents: read
   actions: read
 
+concurrency:
+  group: pos-live-interactive-pair-${{ github.ref }}-${{ inputs.master_os }}-${{ inputs.client_os }}
+  cancel-in-progress: true
+
 jobs:
-  master:
-    if: github.repository == 'kira-manga/test'
-    name: Interactive Master (${{ inputs.master_os }})
-    timeout-minutes: 95
-    runs-on: ${{ fromJSON('{"linux":"ubuntu-24.04","windows":"windows-2025","macos":"macos-15","android":"ubuntu-24.04","ios":"macos-15"}')[inputs.master_os] }}
+  pair:
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
+    name: Interactive ${{ matrix.role }} (${{ matrix.os }}, Ubuntu 24.04)
+    timeout-minutes: 28
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - role: master
+            peer_role: client
+            os: ${{ inputs.master_os }}
+            token_sha256: ${{ inputs.master_token_sha256 }}
+          - role: client
+            peer_role: master
+            os: ${{ inputs.client_os }}
+            token_sha256: ${{ inputs.client_token_sha256 }}
     env:
       GH_TOKEN: ${{ github.token }}
-      POS_ROLE: master
-      POS_PEER_ROLE: client
-      POS_PLATFORM: ${{ inputs.master_os }}
-      POS_LOCAL_IP: ${{ fromJSON('{"android":"192.168.137.10","linux":"192.168.137.20","windows":"192.168.137.21","macos":"192.168.137.22","ios":"192.168.137.2"}')[inputs.master_os] }}
-      POS_PEER_IP: ${{ fromJSON('{"android":"192.168.137.10","linux":"192.168.137.30","windows":"192.168.137.31","macos":"192.168.137.32","ios":"192.168.137.2"}')[inputs.client_os] }}
+      POS_ROLE: ${{ matrix.role }}
+      POS_PEER_ROLE: ${{ matrix.peer_role }}
+      POS_PLATFORM: ${{ matrix.os }}
+      POS_LOCAL_IP: ${{ matrix.role == 'master' && fromJSON('{"android":"192.168.137.10","linux":"192.168.137.20","ios":"192.168.137.2"}')[inputs.master_os] || fromJSON('{"android":"192.168.137.10","linux":"192.168.137.30","ios":"192.168.137.2"}')[inputs.client_os] }}
+      POS_PEER_IP: ${{ matrix.role == 'master' && fromJSON('{"android":"192.168.137.10","linux":"192.168.137.30","ios":"192.168.137.2"}')[inputs.client_os] || fromJSON('{"android":"192.168.137.10","linux":"192.168.137.20","ios":"192.168.137.2"}')[inputs.master_os] }}
+      X86SIM_DATA: /mnt/x86sim/data
+      X86SIM_CACHE: /mnt/x86sim/cache
+      X86SIM_APPLESIM: /mnt/x86sim/data/applesim
+      X86SIM_NO_AUTO_AOT: '1'
+      X86SIM_APP_AOT: '0'
+      A64_BOOTWATCH: '0'
+      A64_DROP: com.apple.PosterBoard
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -68,13 +88,13 @@ jobs:
           sparse-checkout: |
             scripts/pos/live_e2e
             scripts/pos/ui
-            apps/pos/apps/desktop/packaging/windows
+            scripts/pos/darwinkit
             SOURCE-REVISION.txt
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: 96e02df01030533adb06d64368ab1a5dbdc2b405 # v5.7.3
+          ref: 9e494aa5b9c696e839c8f62d8c190d3be9f16efd # v5.7.4
           persist-credentials: false
           path: ui-client
 
@@ -86,15 +106,28 @@ jobs:
         shell: bash
         run: python -m pip install --disable-pip-version-check --quiet Pillow==12.2.0 websockets==15.0.1 aiohttp cryptography
 
+      - name: Prepare /mnt/x86sim directory before setup-toolchain (workaround ios-linux/darwinkit#80)
+        if: matrix.os == 'ios'
+        run: sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
+
+      - name: Install DarwinKit v1.1.11 x86sim (iOS on Ubuntu 24.04)
+        if: matrix.os == 'ios'
+        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.11
+        with:
+          install_xtool: 'false'
+          install_x86sim: 'true'
+          install_rcodesign: 'false'
+          install_packaging_tools: 'false'
+
       - name: Configure isolated L3 private LAN & packet bridge
         shell: bash
         run: |
           set -euo pipefail
           relay="$RUNNER_TEMP/pos-relay"
           mkdir -p "$relay"
+          cc -O2 ui-client/verification/mobile-lan/frame-port.c -o "$relay/frame-port"
           case "$POS_PLATFORM" in
-            linux)
-              cc -O2 ui-client/verification/mobile-lan/frame-port.c -o "$relay/frame-port"
+            linux|ios)
               sudo ip netns del posapp 2>/dev/null || true
               sudo ip link del veth_pos 2>/dev/null || true
               sudo ip netns add posapp
@@ -111,79 +144,7 @@ jobs:
               echo "L3_IFNAME=veth_pos" >> "$GITHUB_ENV"
               echo "L3_GUEST_MAC=$GUEST_MAC" >> "$GITHUB_ENV"
               ;;
-            windows)
-              powershell.exe -NoProfile -Command "
-                \$ErrorActionPreference = 'Stop'
-                \$wdDir = Join-Path \$env:RUNNER_TEMP 'pos-relay\windivert'
-                New-Item -ItemType Directory -Force -Path \$wdDir | Out-Null
-                \$zip = Join-Path \$wdDir 'WinDivert.zip'
-                Invoke-WebRequest -Uri 'https://github.com/basil00/WinDivert/releases/download/v2.2.2/WinDivert-2.2.2-A.zip' -OutFile \$zip
-                Expand-Archive -Path \$zip -DestinationPath \$wdDir -Force
-                \$dll = (Get-ChildItem -Path \$wdDir -Recurse -Filter 'WinDivert.dll' | Where-Object { \$_.FullName -match 'x64' } | Select-Object -First 1).FullName
-                \$defRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -AddressFamily IPv4 | Sort-Object RouteMetric | Select-Object -First 1
-                \$ifIdx = \$defRoute.InterfaceIndex
-                \$ifName = (Get-NetAdapter -InterfaceIndex \$ifIdx).Name
-                \$curIpObj = Get-NetIPAddress -InterfaceIndex \$ifIdx -AddressFamily IPv4 | Where-Object { \$_.IPAddress -notlike '127.*' -and \$_.IPAddress -notlike '169.254.*' } | Select-Object -First 1
-                \$curIp = \$curIpObj.IPAddress
-                \$curPrefix = [int]\$curIpObj.PrefixLength
-                \$maskInt = ([uint32]::MaxValue -shl (32 - \$curPrefix)) -band [uint32]::MaxValue
-                \$curMask = '{0}.{1}.{2}.{3}' -f ((\$maskInt -shr 24) -band 255), ((\$maskInt -shr 16) -band 255), ((\$maskInt -shr 8) -band 255), (\$maskInt -band 255)
-                \$curGw = \$defRoute.NextHop
-                \$curDns = @((Get-DnsClientServerAddress -InterfaceIndex \$ifIdx -AddressFamily IPv4).ServerAddresses | Where-Object { \$_ })
-                & netsh interface teredo set state disabled 2>\$null | Out-Null
-                & netsh interface 6to4 set state disabled 2>\$null | Out-Null
-                & netsh interface isatap set state disabled 2>\$null | Out-Null
-                Get-NetAdapter -IncludeHidden | Where-Object { \$_.Status -eq 'Up' -and \$_.InterfaceIndex -ne \$ifIdx -and \$_.InterfaceDescription -notmatch 'Loopback' -and \$_.Name -notmatch 'Loopback' } | ForEach-Object {
-                  Disable-NetAdapter -Name \$_.Name -IncludeHidden -Confirm:\$false -ErrorAction SilentlyContinue
-                }
-                & netsh interface ipv4 set address name=\"\$ifName\" source=static address=\$curIp mask=\$curMask gateway=\$curGw gwmetric=1 | Out-Host
-                if (\$curDns.Count -gt 0) {
-                  \$dns0 = \$curDns[0]
-                  & netsh interface ipv4 set dnsservers name=\"\$ifName\" source=static address=\$dns0 register=primary validate=no | Out-Host
-                  for (\$i = 1; \$i -lt \$curDns.Count; \$i++) {
-                    \$dnsI = \$curDns[\$i]
-                    \$idxI = \$i + 1
-                    & netsh interface ipv4 add dnsservers name=\"\$ifName\" address=\$dnsI index=\$idxI validate=no | Out-Host
-                  }
-                }
-                if (-not (Get-NetIPAddress -InterfaceIndex \$ifIdx -IPAddress '$POS_LOCAL_IP' -ErrorAction SilentlyContinue)) {
-                  & netsh interface ipv4 add address name=\"\$ifName\" address=$POS_LOCAL_IP mask=255.255.255.0 skipassource=true | Out-Host
-                }
-                \$octets = '$POS_PEER_IP'.Split('.')
-                \$peerMac = ('02-55-{0:X2}-{1:X2}-{2:X2}-{3:X2}' -f [int]\$octets[0], [int]\$octets[1], [int]\$octets[2], [int]\$octets[3])
-                Remove-NetNeighbor -InterfaceIndex \$ifIdx -IPAddress '$POS_PEER_IP' -Confirm:\$false -ErrorAction SilentlyContinue
-                New-NetNeighbor -InterfaceIndex \$ifIdx -IPAddress '$POS_PEER_IP' -LinkLayerAddress \$peerMac -State Permanent | Out-Null
-                New-NetFirewallRule -DisplayName 'UkkeraPOS-E2E-LAN-In' -Direction Inbound -RemoteAddress '192.168.137.0/24' -Action Allow -ErrorAction SilentlyContinue | Out-Null
-                New-NetFirewallRule -DisplayName 'UkkeraPOS-E2E-LAN-Out' -Direction Outbound -RemoteAddress '192.168.137.0/24' -Action Allow -ErrorAction SilentlyContinue | Out-Null
-                'L3_NIC_MODE=windivert' | Out-File -FilePath \$env:GITHUB_ENV -Append -Encoding utf8
-                \"L3_IFINDEX=\$ifIdx\" | Out-File -FilePath \$env:GITHUB_ENV -Append -Encoding utf8
-                \"L3_WINDIVERT_DLL=\$dll\" | Out-File -FilePath \$env:GITHUB_ENV -Append -Encoding utf8
-              "
-              ;;
-            macos|ios)
-              cc -O2 ui-client/verification/mobile-lan/frame-port.c -o "$relay/frame-port"
-              for u in $(ifconfig -l | tr ' ' '\n' | grep -E '^utun|^awdl|^llw|^bridge'); do
-                sudo ifconfig "$u" down 2>/dev/null || true
-                for a6 in $(ifconfig "$u" 2>/dev/null | awk '/inet6 /{print $2}'); do
-                  sudo ifconfig "$u" inet6 "$a6" delete 2>/dev/null || true
-                done
-              done
-              sudo ifconfig en0 alias "$POS_LOCAL_IP" 255.255.255.0
-              sudo ifconfig bridge0 destroy 2>/dev/null || true
-              sudo ifconfig feth80 destroy 2>/dev/null || true
-              sudo ifconfig feth81 destroy 2>/dev/null || true
-              sudo ifconfig feth80 create && sudo ifconfig feth81 create
-              sudo ifconfig feth80 peer feth81
-              sudo ifconfig feth80 up && sudo ifconfig feth81 up
-              sudo ifconfig bridge0 create && sudo ifconfig bridge0 addm en0 addm feth80 up
-              GUEST_MAC="$(ifconfig en0 | awk '/ether/{print $2}')"
-              echo "L3_NIC_MODE=frame-port" >> "$GITHUB_ENV"
-              echo "L3_FRAME_PORT_BIN=$relay/frame-port" >> "$GITHUB_ENV"
-              echo "L3_IFNAME=feth81" >> "$GITHUB_ENV"
-              echo "L3_GUEST_MAC=$GUEST_MAC" >> "$GITHUB_ENV"
-              ;;
             android)
-              cc -O2 ui-client/verification/mobile-lan/frame-port.c -o "$relay/frame-port"
               echo "L3_NIC_MODE=frame-port" >> "$GITHUB_ENV"
               echo "L3_FRAME_PORT_BIN=$relay/frame-port" >> "$GITHUB_ENV"
               echo "L3_IFNAME=uilan0" >> "$GITHUB_ENV"
@@ -191,14 +152,19 @@ jobs:
           esac
 
       - name: Install Linux X11 + AT-SPI2 + Java ATK Wrapper
-        if: inputs.master_os == 'linux'
+        if: matrix.os == 'linux'
         shell: bash
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb x11-utils xdotool xclip wmctrl dbus-x11 at-spi2-core python3-pyatspi libatk-wrapper-java libatk-wrapper-java-jni openbox
 
-      - name: Download & install Master OS package
+      - name: Download & install OS package
         shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.DARWINKIT_GHCR_TOKEN }}
+          IOS_BUILD: ${{ inputs.x86sim_ios_build }}
+          KEEP_SYSTEM_RESOURCES: 'true'
+          UNPACK_XCODE: 'false'
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/pos-qa"
@@ -212,43 +178,8 @@ jobs:
               sudo ln -sf /usr/lib/x86_64-linux-gnu/jni/libatk-wrapper.so* /opt/ukkerapos/lib/runtime/lib/ || true
               ELF="$(command -v UkkeraPOS || find /opt/ukkerapos -type f -name 'UkkeraPOS' -print -quit)"
               mkdir -p /tmp/pos-netns-runtime && chmod 0700 /tmp/pos-netns-runtime
-              echo "LAUNCH_CMD=openbox >/dev/null 2>&1 & sleep 1; sudo ip netns exec posapp sudo -u $(id -un) env HOME='$HOME' DISPLAY=\"\$DISPLAY\" XAUTHORITY=\"\${XAUTHORITY:-}\" DBUS_SESSION_BUS_ADDRESS=\"\${DBUS_SESSION_BUS_ADDRESS:-}\" XDG_RUNTIME_DIR=/tmp/pos-netns-runtime JAVA_TOOL_OPTIONS='-Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar -Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni -Dukkera.lan.verifierDiagnostics=true' '$ELF' >'$work/report/master-app.log' 2>&1 &" >> "$GITHUB_ENV"
+              echo "LAUNCH_CMD=openbox >/dev/null 2>&1 & sleep 1; sudo ip netns exec posapp sudo -u $(id -un) env HOME='$HOME' DISPLAY=\"\$DISPLAY\" XAUTHORITY=\"\${XAUTHORITY:-}\" DBUS_SESSION_BUS_ADDRESS=\"\${DBUS_SESSION_BUS_ADDRESS:-}\" XDG_RUNTIME_DIR=/tmp/pos-netns-runtime JAVA_TOOL_OPTIONS='-Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar -Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni -Dukkera.lan.verifierDiagnostics=true' '$ELF' >'$work/report/${POS_ROLE}-app.log' 2>&1 &" >> "$GITHUB_ENV"
               echo "READY_CMD=for i in \$(seq 1 40); do wmctrl -l 2>/dev/null | grep -qi 'Ukkera' && exit 0; sleep 0.5; done; exit 1" >> "$GITHUB_ENV"
-              ;;
-            windows)
-              powershell.exe -NoProfile -Command '
-                $ErrorActionPreference = "Stop"
-                $work = Join-Path $env:RUNNER_TEMP "pos-qa"
-                New-Item -ItemType Directory -Force -Path "$work\msi" | Out-Null
-                $cer = Join-Path $env:GITHUB_WORKSPACE "apps\pos\apps\desktop\packaging\windows\UkkeraPOS-Test-Signing.cer"
-                Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
-                Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-                Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
-                gh run download "${{ inputs.windows_service_msi_run_id }}" --repo kira-manga/test --name "pos-windows-fresh-service-test-msi-${{ inputs.windows_service_msi_run_id }}" --dir "$work\msi"
-                $msi = Get-ChildItem -Path "$work\msi" -Recurse -Filter "*.msi" | Select-Object -First 1
-                $p = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart" -Wait -PassThru
-                if ($p.ExitCode -ne 0) { throw "msiexec failed $($p.ExitCode)" }
-                $app = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\ukkera-pos-test.exe"
-                $jab = Get-ChildItem -Path $env:JAVA_HOME, "C:\Program Files\Java", "C:\Program Files\Eclipse Adoptium" -Recurse -Filter "jabswitch.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-                if ($jab) { & $jab.FullName -enable }
-                "LAUNCH_CMD=pwsh -NoProfile -Command `"Start-Process -FilePath '\''$app'\''`"" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-                "READY_CMD=pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/pos/live_e2e/maximize_windows_pos.ps1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-              '
-              ;;
-            macos)
-              mkdir -p "$work/mount" "$work/installed"
-              gh run download "${{ inputs.macos_run_id }}" --repo kira-manga/test --name "pos-macos-dmg-arm64-${{ inputs.macos_run_id }}-1" --dir "$work/pkg"
-              DMG="$(find "$work/pkg" -name '*.dmg' -print -quit)"
-              hdiutil attach -nobrowse -readonly -mountpoint "$work/mount" "$DMG" >/dev/null
-              APP="$(find "$work/mount" -maxdepth 2 -name '*.app' -print -quit)"
-              ditto "$APP" "$work/installed/UkkeraPOS.app"
-              hdiutil detach "$work/mount" >/dev/null || true
-              KC="$HOME/Library/Keychains/ukkera-qa.keychain-db"; rm -f "$KC"
-              KC_PASS="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
-              security create-keychain -p "$KC_PASS" "$KC" && security set-keychain-settings "$KC" && security unlock-keychain -p "$KC_PASS" "$KC"
-              security list-keychains -d user -s "$KC" && security default-keychain -d user -s "$KC"
-              echo "LAUNCH_CMD=open '$work/installed/UkkeraPOS.app'" >> "$GITHUB_ENV"
-              echo "READY_CMD=for i in \$(seq 1 40); do pgrep -f 'UkkeraPOS.app/Contents/MacOS/UkkeraPOS' >/dev/null && exit 0; sleep 0.5; done; exit 1" >> "$GITHUB_ENV"
               ;;
             android)
               gh run download "${{ inputs.android_run_id }}" --repo kira-manga/test --name "pos-android-fresh-apk-${{ inputs.android_run_id }}" --dir "$work/pkg"
@@ -267,41 +198,59 @@ jobs:
               echo "UI_DEVICE=emulator-5554" >> "$GITHUB_ENV"
               ;;
             ios)
+              umask 077
               mkdir -p "$work/app"
+              sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
+              sudo apt-get -o Acquire::Retries=3 update -qq
+              sudo apt-get -o DPkg::Lock::Timeout=60 install -y -qq --no-install-recommends mesa-vulkan-drivers zstd unzip >/dev/null
+              if [[ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]] && \
+                 [[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" == 1 ]]; then
+                sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+                echo 'X86SIM_RESTORE_USERNS=1' >> "$GITHUB_ENV"
+              fi
+              bash scripts/pos/darwinkit/pull-private-sdk.sh "ghcr.io/kira-bots/darwinkit-apple-sdk:xcode-26" "/mnt/darwinkit"
+              x86sim ctl xip applesim "/mnt/darwinkit/inputs/XcodeSystemResources.pkg" --out "$X86SIM_APPLESIM"
+              rm -rf /mnt/darwinkit
+              x86sim runtime fetch "$IOS_BUILD"
               gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}-${{ inputs.ios_artifact_attempt }}" --dir "$work/pkg"
               unzip -q "$(find "$work/pkg" -name '*.zip' -print -quit)" -d "$work/app"
               APP_BUNDLE="$(find "$work/app" -maxdepth 4 -name '*.app' -print -quit)"
-              BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_BUNDLE/Info.plist")"
-              xcrun simctl list devices available -j > "$work/sims.json"
-              SIM_UDID="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["devices"]; print(next(x["udid"] for k in reversed(sorted(d)) if ".iOS-" in k for x in d[k] if x["name"].startswith("iPhone") and x["isAvailable"]))' "$work/sims.json")"
-              xcrun simctl bootstatus "$SIM_UDID" -b && xcrun simctl install "$SIM_UDID" "$APP_BUNDLE"
-              SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
-              echo "UI_DEVICE=$SIM_UDID" >> "$GITHUB_ENV"
+              BUNDLE_ID="$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1],"rb"))["CFBundleIdentifier"])' "$APP_BUNDLE/Info.plist")"
+              x86sim device create --model "iPhone 17 Pro" --ios "$IOS_BUILD" pos-sim
+              x86sim --phone pos-sim fidelity 1x
+              x86sim start pos-sim > "$work/report/x86sim-boot.log" 2>&1
+              x86sim --phone pos-sim wait home 600
+              x86sim --phone pos-sim install "$APP_BUNDLE"
+              x86sim --phone pos-sim launch "$BUNDLE_ID" > "$work/report/x86sim-launch.log" 2>&1 || true
+              echo "UI_DEVICE=pos-sim" >> "$GITHUB_ENV"
               echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
+              echo "POS_X86SIM_BIN=$(command -v x86sim)" >> "$GITHUB_ENV"
               ;;
           esac
 
-      - name: Start Master Ed25519 relay tunnel & publish cert
+      - name: Start Ed25519 relay identity & WSS tunnel (master)
         shell: bash
         run: |
           set -euo pipefail
           relay="$RUNNER_TEMP/pos-relay"
           mkdir -p "$relay/public"
           python scripts/pos/live_e2e/lan_relay.py identity --work-dir "$relay"
-          python scripts/pos/live_e2e/open_relay_tunnel.py "$relay/tunnel" "$relay/public/origin" 8788 \
-            ui-client/verification/mobile-lan/open-tunnel.py > "$relay/tunnel.log" 2>&1 &
-          for _ in $(seq 1 90); do [[ -s "$relay/public/origin" ]] && break; sleep 1; done
-          test -s "$relay/public/origin"
-          python scripts/pos/live_e2e/lan_relay.py wait-dns --origin-file "$relay/public/origin" --timeout 4
+          if [[ "$POS_ROLE" == "master" ]]; then
+            python scripts/pos/live_e2e/open_relay_tunnel.py "$relay/tunnel" "$relay/public/origin" 8788 \
+              ui-client/verification/mobile-lan/open-tunnel.py > "$relay/tunnel.log" 2>&1 &
+            for _ in $(seq 1 90); do [[ -s "$relay/public/origin" ]] && break; sleep 1; done
+            test -s "$relay/public/origin"
+            python scripts/pos/live_e2e/lan_relay.py wait-dns --origin-file "$relay/public/origin" --timeout 4
+          fi
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pos-interactive-relay-master-${{ github.run_attempt }}
+          name: pos-interactive-relay-${{ matrix.role }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pos-relay/public
           if-no-files-found: error
           retention-days: 1
 
-      - name: Bridge L3 private LAN with Client runner
+      - name: Bridge L3 private LAN with peer runner
         shell: bash
         run: |
           set -euo pipefail
@@ -310,61 +259,45 @@ jobs:
           mkdir -p "$relay/peer" "$report"
           for _ in $(seq 1 200); do
             gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
-              --name "pos-interactive-relay-client-${GITHUB_RUN_ATTEMPT}" --dir "$relay/peer" >/dev/null 2>&1 || true
+              --name "pos-interactive-relay-${POS_PEER_ROLE}-${GITHUB_RUN_ATTEMPT}" --dir "$relay/peer" >/dev/null 2>&1 || true
             [[ -s "$relay/peer/cert.pem" ]] && break
             sleep 3
           done
           test -s "$relay/peer/cert.pem"
-          L3_ARGS=(--l3-nic-mode "$L3_NIC_MODE" --l3-local-ip "$POS_LOCAL_IP" --l3-peer-ip "$POS_PEER_IP")
-          if [[ "$L3_NIC_MODE" == "frame-port" ]]; then
-            L3_ARGS+=(--l3-frame-port-bin "$L3_FRAME_PORT_BIN" --l3-ifname "$L3_IFNAME")
-            [[ -n "${L3_GUEST_MAC:-}" ]] && L3_ARGS+=(--l3-guest-mac "$L3_GUEST_MAC")
-          elif [[ "$L3_NIC_MODE" == "windivert" ]]; then
-            L3_ARGS+=(--l3-windivert-dll "$L3_WINDIVERT_DLL" --l3-ifindex "$L3_IFINDEX")
+          L3_ARGS=(--l3-nic-mode "$L3_NIC_MODE" --l3-local-ip "$POS_LOCAL_IP" --l3-peer-ip "$POS_PEER_IP" --l3-frame-port-bin "$L3_FRAME_PORT_BIN" --l3-ifname "$L3_IFNAME")
+          [[ -n "${L3_GUEST_MAC:-}" ]] && L3_ARGS+=(--l3-guest-mac "$L3_GUEST_MAC")
+          RELAY_ROLE="server"
+          ORIGIN_ARGS=()
+          if [[ "$POS_ROLE" == "client" ]]; then
+            RELAY_ROLE="client"
+            test -s "$relay/peer/origin"
+            ORIGIN_ARGS=(--origin "$(tr -d '\r\n' < "$relay/peer/origin")")
           fi
+          UNIX_ARGS=()
           if [[ "$POS_PLATFORM" == "linux" ]]; then
             UNIX_ARGS=(--control-unix-socket /tmp/pos-relay-control.sock)
-            nohup python scripts/pos/live_e2e/lan_relay.py server \
-              --cert "$relay/public/cert.pem" --key "$relay/key.pem" --peer-cert "$relay/peer/cert.pem" \
-              --bind-ip "127.0.0.1" --control-port 19440 --ws-port 8788 \
-              --ready "$relay/ready" --stats "$report/relay-stats-master.json" \
-              "${UNIX_ARGS[@]}" "${L3_ARGS[@]}" > "$report/relay-master.log" 2>&1 </dev/null &
+          fi
+          nohup python scripts/pos/live_e2e/lan_relay.py "$RELAY_ROLE" \
+            --cert "$relay/public/cert.pem" --key "$relay/key.pem" --peer-cert "$relay/peer/cert.pem" \
+            --bind-ip "127.0.0.1" --control-port 19440 --ws-port 8788 \
+            --ready "$relay/ready" --stats "$report/relay-stats-${POS_ROLE}.json" \
+            ${UNIX_ARGS[@]+"${UNIX_ARGS[@]}"} "${L3_ARGS[@]}" ${ORIGIN_ARGS[@]+"${ORIGIN_ARGS[@]}"} > "$report/relay-${POS_ROLE}.log" 2>&1 </dev/null &
+          if [[ "$POS_PLATFORM" == "linux" ]]; then
             mkdir -p "$RUNNER_TEMP/pos-netctrl" && chmod 0700 "$RUNNER_TEMP/pos-netctrl"
             nohup python scripts/pos/live_e2e/netctrl_bridge.py \
               --socket "$RUNNER_TEMP/pos-netctrl/ctrl.sock" \
-              --relay-url "http://127.0.0.1:19440" > "$report/netctrl-master.log" 2>&1 </dev/null &
+              --relay-url "http://127.0.0.1:19440" > "$report/netctrl-${POS_ROLE}.log" 2>&1 </dev/null &
             echo "NETCTRL_SOCK=$RUNNER_TEMP/pos-netctrl/ctrl.sock" >> "$GITHUB_ENV"
-          elif [[ "$POS_PLATFORM" == "windows" ]]; then
-            PY_EXE="$(cygpath -aw "$(command -v python)")"
-            SCRIPT_WIN="$(cygpath -aw scripts/pos/live_e2e/lan_relay.py)"
-            CERT_WIN="$(cygpath -aw "$relay/public/cert.pem")"
-            KEY_WIN="$(cygpath -aw "$relay/key.pem")"
-            PEER_WIN="$(cygpath -aw "$relay/peer/cert.pem")"
-            READY_WIN="$(cygpath -aw "$relay/ready")"
-            STATS_WIN="$(cygpath -aw "$report/relay-stats-master.json")"
-            LOG_WIN="$(cygpath -aw "$report/relay-master.log")"
-            ERR_WIN="$(cygpath -aw "$report/relay-master.err.log")"
-            powershell.exe -NoProfile -Command "Start-Process -FilePath '$PY_EXE' -ArgumentList @('$SCRIPT_WIN','server','--cert','$CERT_WIN','--key','$KEY_WIN','--peer-cert','$PEER_WIN','--bind-ip','127.0.0.1','--control-port','19440','--ws-port','8788','--ready','$READY_WIN','--stats','$STATS_WIN','--l3-nic-mode','windivert','--l3-local-ip','$POS_LOCAL_IP','--l3-peer-ip','$POS_PEER_IP','--l3-windivert-dll','$L3_WINDIVERT_DLL','--l3-ifindex','$L3_IFINDEX') -WindowStyle Hidden -RedirectStandardOutput '$LOG_WIN' -RedirectStandardError '$ERR_WIN'"
-          else
-            nohup python scripts/pos/live_e2e/lan_relay.py server \
-              --cert "$relay/public/cert.pem" --key "$relay/key.pem" --peer-cert "$relay/peer/cert.pem" \
-              --bind-ip "127.0.0.1" --control-port 19440 --ws-port 8788 \
-              --ready "$relay/ready" --stats "$report/relay-stats-master.json" \
-              "${L3_ARGS[@]}" > "$report/relay-master.log" 2>&1 </dev/null &
           fi
           for _ in $(seq 1 360); do [[ -f "$relay/ready" ]] && break; sleep 1; done
           test -f "$relay/ready"
-          echo "MASTER_RELAY_READY=true"
-          if [[ "$POS_PLATFORM" == "linux" ]]; then
-            sudo ip netns exec posapp ping -c 2 -W 3 "$POS_PEER_IP" || true
-          fi
 
-      - name: Open live ui-test-actions v5.7.3 session (Master Desktop)
-        if: inputs.master_os == 'linux' || inputs.master_os == 'windows' || inputs.master_os == 'macos'
-        uses: ui-test-actions/ui-test-actions@96e02df01030533adb06d64368ab1a5dbdc2b405
+      - name: Open live ui-test-actions v5.7.4 session (Linux Desktop)
+        if: matrix.os == 'linux'
+        uses: ui-test-actions/ui-test-actions@9e494aa5b9c696e839c8f62d8c190d3be9f16efd
         with:
-          target: ${{ inputs.master_os }}
-          token-sha256: ${{ inputs.master_token_sha256 }}
+          target: linux
+          token-sha256: ${{ matrix.token_sha256 }}
           duration-minutes: ${{ inputs.duration_minutes }}
           transport: cloudflare-quick
           live-view: 'true'
@@ -373,368 +306,38 @@ jobs:
           launch: ${{ env.LAUNCH_CMD }}
           ready: ${{ env.READY_CMD }}
 
-      - name: Open live ui-test-actions v5.7.3 session (Master Android)
-        if: inputs.master_os == 'android'
-        uses: ui-test-actions/ui-test-actions@96e02df01030533adb06d64368ab1a5dbdc2b405
+      - name: Open live ui-test-actions v5.7.4 session (Android)
+        if: matrix.os == 'android'
+        uses: ui-test-actions/ui-test-actions@9e494aa5b9c696e839c8f62d8c190d3be9f16efd
         with:
           target: android
           device: ${{ env.UI_DEVICE }}
-          token-sha256: ${{ inputs.master_token_sha256 }}
+          token-sha256: ${{ matrix.token_sha256 }}
           duration-minutes: ${{ inputs.duration_minutes }}
           transport: cloudflare-quick
           live-view: 'true'
           android-ime: '1'
           app-ids: com.ukkera.pos.local.testing
 
-      - name: Open live ui-test-actions v5.7.3 session (Master iOS)
-        if: inputs.master_os == 'ios'
-        uses: ui-test-actions/ui-test-actions@96e02df01030533adb06d64368ab1a5dbdc2b405
+      - name: Open live ui-test-actions v5.7.4 session (iOS x86sim on Linux)
+        if: matrix.os == 'ios'
+        uses: ui-test-actions/ui-test-actions@9e494aa5b9c696e839c8f62d8c190d3be9f16efd
         with:
           target: ios
+          ios-backend: x86sim
+          ios-x86sim-path: ${{ env.POS_X86SIM_BIN }}
           device: ${{ env.UI_DEVICE }}
-          token-sha256: ${{ inputs.master_token_sha256 }}
+          token-sha256: ${{ matrix.token_sha256 }}
           duration-minutes: ${{ inputs.duration_minutes }}
-          transport: cloudflare-quick
+          transport: local
           live-view: 'true'
           app-ids: ${{ env.POS_BUNDLE_ID }}
 
-  client:
-    if: github.repository == 'kira-manga/test'
-    name: Interactive Client (${{ inputs.client_os }})
-    timeout-minutes: 95
-    runs-on: ${{ fromJSON('{"linux":"ubuntu-24.04","windows":"windows-2025","macos":"macos-15","android":"ubuntu-24.04","ios":"macos-15"}')[inputs.client_os] }}
-    env:
-      GH_TOKEN: ${{ github.token }}
-      POS_ROLE: client
-      POS_PEER_ROLE: master
-      POS_PLATFORM: ${{ inputs.client_os }}
-      POS_LOCAL_IP: ${{ fromJSON('{"android":"192.168.137.10","linux":"192.168.137.30","windows":"192.168.137.31","macos":"192.168.137.32","ios":"192.168.137.2"}')[inputs.client_os] }}
-      POS_PEER_IP: ${{ fromJSON('{"android":"192.168.137.10","linux":"192.168.137.20","windows":"192.168.137.21","macos":"192.168.137.22","ios":"192.168.137.2"}')[inputs.master_os] }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            scripts/pos/live_e2e
-            scripts/pos/ui
-            apps/pos/apps/desktop/packaging/windows
-            SOURCE-REVISION.txt
-
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          repository: ui-test-actions/ui-test-actions
-          ref: 96e02df01030533adb06d64368ab1a5dbdc2b405 # v5.7.3
-          persist-credentials: false
-          path: ui-client
-
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.12'
-
-      - name: Install Python relay dependencies
-        shell: bash
-        run: python -m pip install --disable-pip-version-check --quiet Pillow==12.2.0 websockets==15.0.1 aiohttp cryptography
-
-      - name: Configure isolated L3 private LAN & packet bridge
-        shell: bash
+      - name: Scrub temporary Apple SDK & x86sim state
+        if: always() && matrix.os == 'ios'
         run: |
-          set -euo pipefail
-          relay="$RUNNER_TEMP/pos-relay"
-          mkdir -p "$relay"
-          case "$POS_PLATFORM" in
-            linux)
-              cc -O2 ui-client/verification/mobile-lan/frame-port.c -o "$relay/frame-port"
-              sudo ip netns del posapp 2>/dev/null || true
-              sudo ip link del veth_pos 2>/dev/null || true
-              sudo ip netns add posapp
-              sudo ip link add veth_pos type veth peer name eth0 netns posapp
-              sudo ip link set veth_pos up
-              sudo ethtool -K veth_pos tx off rx off 2>/dev/null || true
-              sudo ip netns exec posapp ip link set lo up
-              sudo ip netns exec posapp ip link set eth0 up
-              sudo ip netns exec posapp ethtool -K eth0 tx off rx off 2>/dev/null || true
-              sudo ip netns exec posapp ip addr replace "$POS_LOCAL_IP/24" broadcast 192.168.137.255 dev eth0
-              GUEST_MAC="$(sudo ip netns exec posapp cat /sys/class/net/eth0/address)"
-              echo "L3_NIC_MODE=frame-port" >> "$GITHUB_ENV"
-              echo "L3_FRAME_PORT_BIN=$relay/frame-port" >> "$GITHUB_ENV"
-              echo "L3_IFNAME=veth_pos" >> "$GITHUB_ENV"
-              echo "L3_GUEST_MAC=$GUEST_MAC" >> "$GITHUB_ENV"
-              ;;
-            windows)
-              powershell.exe -NoProfile -Command "
-                \$ErrorActionPreference = 'Stop'
-                \$wdDir = Join-Path \$env:RUNNER_TEMP 'pos-relay\windivert'
-                New-Item -ItemType Directory -Force -Path \$wdDir | Out-Null
-                \$zip = Join-Path \$wdDir 'WinDivert.zip'
-                Invoke-WebRequest -Uri 'https://github.com/basil00/WinDivert/releases/download/v2.2.2/WinDivert-2.2.2-A.zip' -OutFile \$zip
-                Expand-Archive -Path \$zip -DestinationPath \$wdDir -Force
-                \$dll = (Get-ChildItem -Path \$wdDir -Recurse -Filter 'WinDivert.dll' | Where-Object { \$_.FullName -match 'x64' } | Select-Object -First 1).FullName
-                \$defRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -AddressFamily IPv4 | Sort-Object RouteMetric | Select-Object -First 1
-                \$ifIdx = \$defRoute.InterfaceIndex
-                \$ifName = (Get-NetAdapter -InterfaceIndex \$ifIdx).Name
-                \$curIpObj = Get-NetIPAddress -InterfaceIndex \$ifIdx -AddressFamily IPv4 | Where-Object { \$_.IPAddress -notlike '127.*' -and \$_.IPAddress -notlike '169.254.*' } | Select-Object -First 1
-                \$curIp = \$curIpObj.IPAddress
-                \$curPrefix = [int]\$curIpObj.PrefixLength
-                \$maskInt = ([uint32]::MaxValue -shl (32 - \$curPrefix)) -band [uint32]::MaxValue
-                \$curMask = '{0}.{1}.{2}.{3}' -f ((\$maskInt -shr 24) -band 255), ((\$maskInt -shr 16) -band 255), ((\$maskInt -shr 8) -band 255), (\$maskInt -band 255)
-                \$curGw = \$defRoute.NextHop
-                \$curDns = @((Get-DnsClientServerAddress -InterfaceIndex \$ifIdx -AddressFamily IPv4).ServerAddresses | Where-Object { \$_ })
-                & netsh interface teredo set state disabled 2>\$null | Out-Null
-                & netsh interface 6to4 set state disabled 2>\$null | Out-Null
-                & netsh interface isatap set state disabled 2>\$null | Out-Null
-                Get-NetAdapter -IncludeHidden | Where-Object { \$_.Status -eq 'Up' -and \$_.InterfaceIndex -ne \$ifIdx -and \$_.InterfaceDescription -notmatch 'Loopback' -and \$_.Name -notmatch 'Loopback' } | ForEach-Object {
-                  Disable-NetAdapter -Name \$_.Name -IncludeHidden -Confirm:\$false -ErrorAction SilentlyContinue
-                }
-                & netsh interface ipv4 set address name=\"\$ifName\" source=static address=\$curIp mask=\$curMask gateway=\$curGw gwmetric=1 | Out-Host
-                if (\$curDns.Count -gt 0) {
-                  \$dns0 = \$curDns[0]
-                  & netsh interface ipv4 set dnsservers name=\"\$ifName\" source=static address=\$dns0 register=primary validate=no | Out-Host
-                  for (\$i = 1; \$i -lt \$curDns.Count; \$i++) {
-                    \$dnsI = \$curDns[\$i]
-                    \$idxI = \$i + 1
-                    & netsh interface ipv4 add dnsservers name=\"\$ifName\" address=\$dnsI index=\$idxI validate=no | Out-Host
-                  }
-                }
-                if (-not (Get-NetIPAddress -InterfaceIndex \$ifIdx -IPAddress '$POS_LOCAL_IP' -ErrorAction SilentlyContinue)) {
-                  & netsh interface ipv4 add address name=\"\$ifName\" address=$POS_LOCAL_IP mask=255.255.255.0 skipassource=true | Out-Host
-                }
-                \$octets = '$POS_PEER_IP'.Split('.')
-                \$peerMac = ('02-55-{0:X2}-{1:X2}-{2:X2}-{3:X2}' -f [int]\$octets[0], [int]\$octets[1], [int]\$octets[2], [int]\$octets[3])
-                Remove-NetNeighbor -InterfaceIndex \$ifIdx -IPAddress '$POS_PEER_IP' -Confirm:\$false -ErrorAction SilentlyContinue
-                New-NetNeighbor -InterfaceIndex \$ifIdx -IPAddress '$POS_PEER_IP' -LinkLayerAddress \$peerMac -State Permanent | Out-Null
-                New-NetFirewallRule -DisplayName 'UkkeraPOS-E2E-LAN-In' -Direction Inbound -RemoteAddress '192.168.137.0/24' -Action Allow -ErrorAction SilentlyContinue | Out-Null
-                New-NetFirewallRule -DisplayName 'UkkeraPOS-E2E-LAN-Out' -Direction Outbound -RemoteAddress '192.168.137.0/24' -Action Allow -ErrorAction SilentlyContinue | Out-Null
-                'L3_NIC_MODE=windivert' | Out-File -FilePath \$env:GITHUB_ENV -Append -Encoding utf8
-                \"L3_IFINDEX=\$ifIdx\" | Out-File -FilePath \$env:GITHUB_ENV -Append -Encoding utf8
-                \"L3_WINDIVERT_DLL=\$dll\" | Out-File -FilePath \$env:GITHUB_ENV -Append -Encoding utf8
-              "
-              ;;
-            macos|ios)
-              cc -O2 ui-client/verification/mobile-lan/frame-port.c -o "$relay/frame-port"
-              for u in $(ifconfig -l | tr ' ' '\n' | grep -E '^utun|^awdl|^llw|^bridge'); do
-                sudo ifconfig "$u" down 2>/dev/null || true
-                for a6 in $(ifconfig "$u" 2>/dev/null | awk '/inet6 /{print $2}'); do
-                  sudo ifconfig "$u" inet6 "$a6" delete 2>/dev/null || true
-                done
-              done
-              sudo ifconfig en0 alias "$POS_LOCAL_IP" 255.255.255.0
-              sudo ifconfig bridge0 destroy 2>/dev/null || true
-              sudo ifconfig feth80 destroy 2>/dev/null || true
-              sudo ifconfig feth81 destroy 2>/dev/null || true
-              sudo ifconfig feth80 create && sudo ifconfig feth81 create
-              sudo ifconfig feth80 peer feth81
-              sudo ifconfig feth80 up && sudo ifconfig feth81 up
-              sudo ifconfig bridge0 create && sudo ifconfig bridge0 addm en0 addm feth80 up
-              GUEST_MAC="$(ifconfig en0 | awk '/ether/{print $2}')"
-              echo "L3_NIC_MODE=frame-port" >> "$GITHUB_ENV"
-              echo "L3_FRAME_PORT_BIN=$relay/frame-port" >> "$GITHUB_ENV"
-              echo "L3_IFNAME=feth81" >> "$GITHUB_ENV"
-              echo "L3_GUEST_MAC=$GUEST_MAC" >> "$GITHUB_ENV"
-              ;;
-            android)
-              cc -O2 ui-client/verification/mobile-lan/frame-port.c -o "$relay/frame-port"
-              echo "L3_NIC_MODE=frame-port" >> "$GITHUB_ENV"
-              echo "L3_FRAME_PORT_BIN=$relay/frame-port" >> "$GITHUB_ENV"
-              echo "L3_IFNAME=uilan0" >> "$GITHUB_ENV"
-              ;;
-          esac
-
-      - name: Install Linux X11 + AT-SPI2 + Java ATK Wrapper
-        if: inputs.client_os == 'linux'
-        shell: bash
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb x11-utils xdotool xclip wmctrl dbus-x11 at-spi2-core python3-pyatspi libatk-wrapper-java libatk-wrapper-java-jni openbox
-
-      - name: Download & install Client OS package
-        shell: bash
-        run: |
-          set -euo pipefail
-          work="$RUNNER_TEMP/pos-qa"
-          mkdir -p "$work/pkg" "$work/report"
-          case "$POS_PLATFORM" in
-            linux)
-              gh run download "${{ inputs.linux_run_id }}" --repo kira-manga/test --name "pos-linux-deb-x64-${{ inputs.linux_run_id }}-1" --dir "$work/pkg"
-              DEB="$(find "$work/pkg" -name '*.deb' -print -quit)"
-              sudo mkdir -p /usr/share/desktop-directories
-              sudo apt-get install -y -qq "$DEB"
-              sudo ln -sf /usr/lib/x86_64-linux-gnu/jni/libatk-wrapper.so* /opt/ukkerapos/lib/runtime/lib/ || true
-              ELF="$(command -v UkkeraPOS || find /opt/ukkerapos -type f -name 'UkkeraPOS' -print -quit)"
-              mkdir -p /tmp/pos-netns-runtime && chmod 0700 /tmp/pos-netns-runtime
-              echo "LAUNCH_CMD=openbox >/dev/null 2>&1 & sleep 1; sudo ip netns exec posapp sudo -u $(id -un) env HOME='$HOME' DISPLAY=\"\$DISPLAY\" XAUTHORITY=\"\${XAUTHORITY:-}\" DBUS_SESSION_BUS_ADDRESS=\"\${DBUS_SESSION_BUS_ADDRESS:-}\" XDG_RUNTIME_DIR=/tmp/pos-netns-runtime JAVA_TOOL_OPTIONS='-Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar -Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni -Dukkera.lan.verifierDiagnostics=true' '$ELF' >'$work/report/client-app.log' 2>&1 &" >> "$GITHUB_ENV"
-              echo "READY_CMD=for i in \$(seq 1 40); do wmctrl -l 2>/dev/null | grep -qi 'Ukkera' && exit 0; sleep 0.5; done; exit 1" >> "$GITHUB_ENV"
-              ;;
-            windows)
-              powershell.exe -NoProfile -Command '
-                $ErrorActionPreference = "Stop"
-                $work = Join-Path $env:RUNNER_TEMP "pos-qa"
-                New-Item -ItemType Directory -Force -Path "$work\msi" | Out-Null
-                $cer = Join-Path $env:GITHUB_WORKSPACE "apps\pos\apps\desktop\packaging\windows\UkkeraPOS-Test-Signing.cer"
-                Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
-                Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-                Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
-                gh run download "${{ inputs.windows_service_msi_run_id }}" --repo kira-manga/test --name "pos-windows-fresh-service-test-msi-${{ inputs.windows_service_msi_run_id }}" --dir "$work\msi"
-                $msi = Get-ChildItem -Path "$work\msi" -Recurse -Filter "*.msi" | Select-Object -First 1
-                $p = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart" -Wait -PassThru
-                if ($p.ExitCode -ne 0) { throw "msiexec failed $($p.ExitCode)" }
-                $app = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\ukkera-pos-test.exe"
-                $jab = Get-ChildItem -Path $env:JAVA_HOME, "C:\Program Files\Java", "C:\Program Files\Eclipse Adoptium" -Recurse -Filter "jabswitch.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-                if ($jab) { & $jab.FullName -enable }
-                "LAUNCH_CMD=pwsh -NoProfile -Command `"Start-Process -FilePath '\''$app'\''`"" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-                "READY_CMD=pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/pos/live_e2e/maximize_windows_pos.ps1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-              '
-              ;;
-            macos)
-              mkdir -p "$work/mount" "$work/installed"
-              gh run download "${{ inputs.macos_run_id }}" --repo kira-manga/test --name "pos-macos-dmg-arm64-${{ inputs.macos_run_id }}-1" --dir "$work/pkg"
-              DMG="$(find "$work/pkg" -name '*.dmg' -print -quit)"
-              hdiutil attach -nobrowse -readonly -mountpoint "$work/mount" "$DMG" >/dev/null
-              APP="$(find "$work/mount" -maxdepth 2 -name '*.app' -print -quit)"
-              ditto "$APP" "$work/installed/UkkeraPOS.app"
-              hdiutil detach "$work/mount" >/dev/null || true
-              KC="$HOME/Library/Keychains/ukkera-qa.keychain-db"; rm -f "$KC"
-              KC_PASS="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
-              security create-keychain -p "$KC_PASS" "$KC" && security set-keychain-settings "$KC" && security unlock-keychain -p "$KC_PASS" "$KC"
-              security list-keychains -d user -s "$KC" && security default-keychain -d user -s "$KC"
-              echo "LAUNCH_CMD=open '$work/installed/UkkeraPOS.app'" >> "$GITHUB_ENV"
-              echo "READY_CMD=for i in \$(seq 1 40); do pgrep -f 'UkkeraPOS.app/Contents/MacOS/UkkeraPOS' >/dev/null && exit 0; sleep 0.5; done; exit 1" >> "$GITHUB_ENV"
-              ;;
-            android)
-              gh run download "${{ inputs.android_run_id }}" --repo kira-manga/test --name "pos-android-fresh-apk-${{ inputs.android_run_id }}" --dir "$work/pkg"
-              APK="$(find "$work/pkg" -name '*.apk' -print -quit)"
-              (cd ui-client && LAN_KEEP=1 bash verification/mobile-lan/preflight-android.sh)
-              export PATH="$ANDROID_HOME/platform-tools:$PATH"
-              echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-              GUEST_MAC="$(ip neigh show 192.168.137.10 dev uilan0 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="lladdr"){print $(i+1); exit}}' || true)"
-              [[ -n "$GUEST_MAC" ]] && echo "L3_GUEST_MAC=$GUEST_MAC" >> "$GITHUB_ENV"
-              adb -s emulator-5554 shell "ip route replace 192.168.137.0/24 dev wlan0 src 192.168.137.10 table 137 && (ip rule del to 192.168.137.0/24 lookup 137 2>/dev/null || true) && ip rule add to 192.168.137.0/24 lookup 137 pref 100" || \
-                (adb -s emulator-5554 root && sleep 2 && adb -s emulator-5554 shell "ip route replace 192.168.137.0/24 dev wlan0 src 192.168.137.10 table 137 && (ip rule del to 192.168.137.0/24 lookup 137 2>/dev/null || true) && ip rule add to 192.168.137.0/24 lookup 137 pref 100")
-              adb -s emulator-5554 shell wm size 1080x1920 && adb -s emulator-5554 shell wm density 420 && adb -s emulator-5554 shell svc power stayon true
-              adb -s emulator-5554 install -r "$APK"
-              adb -s emulator-5554 shell pm grant com.ukkera.pos.local.testing android.permission.CAMERA || true
-              adb -s emulator-5554 shell am start -W -n com.ukkera.pos.local.testing/com.ukkera.pos.android.MainActivity
-              echo "UI_DEVICE=emulator-5554" >> "$GITHUB_ENV"
-              ;;
-            ios)
-              mkdir -p "$work/app"
-              gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}-${{ inputs.ios_artifact_attempt }}" --dir "$work/pkg"
-              unzip -q "$(find "$work/pkg" -name '*.zip' -print -quit)" -d "$work/app"
-              APP_BUNDLE="$(find "$work/app" -maxdepth 4 -name '*.app' -print -quit)"
-              BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_BUNDLE/Info.plist")"
-              xcrun simctl list devices available -j > "$work/sims.json"
-              SIM_UDID="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["devices"]; print(next(x["udid"] for k in reversed(sorted(d)) if ".iOS-" in k for x in d[k] if x["name"].startswith("iPhone") and x["isAvailable"]))' "$work/sims.json")"
-              xcrun simctl bootstatus "$SIM_UDID" -b && xcrun simctl install "$SIM_UDID" "$APP_BUNDLE"
-              SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
-              echo "UI_DEVICE=$SIM_UDID" >> "$GITHUB_ENV"
-              echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
-              ;;
-          esac
-
-      - name: Generate Client Ed25519 relay cert
-        shell: bash
-        run: |
-          set -euo pipefail
-          relay="$RUNNER_TEMP/pos-relay"
-          mkdir -p "$relay/public"
-          python scripts/pos/live_e2e/lan_relay.py identity --work-dir "$relay"
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: pos-interactive-relay-client-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/pos-relay/public
-          if-no-files-found: error
-          retention-days: 1
-
-      - name: Bridge L3 private LAN with Master runner
-        shell: bash
-        run: |
-          set -euo pipefail
-          relay="$RUNNER_TEMP/pos-relay"
-          report="$RUNNER_TEMP/pos-qa/report"
-          mkdir -p "$relay/peer" "$report"
-          for _ in $(seq 1 200); do
-            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
-              --name "pos-interactive-relay-master-${GITHUB_RUN_ATTEMPT}" --dir "$relay/peer" >/dev/null 2>&1 || true
-            [[ -s "$relay/peer/cert.pem" && -s "$relay/peer/origin" ]] && break
-            sleep 3
-          done
-          test -s "$relay/peer/cert.pem"
-          test -s "$relay/peer/origin"
-          L3_ARGS=(--l3-nic-mode "$L3_NIC_MODE" --l3-local-ip "$POS_LOCAL_IP" --l3-peer-ip "$POS_PEER_IP")
-          if [[ "$L3_NIC_MODE" == "frame-port" ]]; then
-            L3_ARGS+=(--l3-frame-port-bin "$L3_FRAME_PORT_BIN" --l3-ifname "$L3_IFNAME")
-            [[ -n "${L3_GUEST_MAC:-}" ]] && L3_ARGS+=(--l3-guest-mac "$L3_GUEST_MAC")
-          elif [[ "$L3_NIC_MODE" == "windivert" ]]; then
-            L3_ARGS+=(--l3-windivert-dll "$L3_WINDIVERT_DLL" --l3-ifindex "$L3_IFINDEX")
+          x86sim stop pos-sim >/dev/null 2>&1 || true
+          rm -rf -- /mnt/darwinkit /mnt/x86sim 2>/dev/null || true
+          if [[ "${X86SIM_RESTORE_USERNS:-0}" == "1" ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || true
           fi
-          ORIGIN_STR="$(tr -d '\r\n' < "$relay/peer/origin")"
-          if [[ "$POS_PLATFORM" == "windows" ]]; then
-            PY_EXE="$(cygpath -aw "$(command -v python)")"
-            SCRIPT_WIN="$(cygpath -aw scripts/pos/live_e2e/lan_relay.py)"
-            CERT_WIN="$(cygpath -aw "$relay/public/cert.pem")"
-            KEY_WIN="$(cygpath -aw "$relay/key.pem")"
-            PEER_WIN="$(cygpath -aw "$relay/peer/cert.pem")"
-            READY_WIN="$(cygpath -aw "$relay/ready")"
-            STATS_WIN="$(cygpath -aw "$report/relay-stats-client.json")"
-            LOG_WIN="$(cygpath -aw "$report/relay-client.log")"
-            ERR_WIN="$(cygpath -aw "$report/relay-client.err.log")"
-            powershell.exe -NoProfile -Command "Start-Process -FilePath '$PY_EXE' -ArgumentList @('$SCRIPT_WIN','client','--cert','$CERT_WIN','--key','$KEY_WIN','--peer-cert','$PEER_WIN','--origin','$ORIGIN_STR','--bind-ip','127.0.0.1','--control-port','19440','--ws-port','8788','--ready','$READY_WIN','--stats','$STATS_WIN','--l3-nic-mode','windivert','--l3-local-ip','$POS_LOCAL_IP','--l3-peer-ip','$POS_PEER_IP','--l3-windivert-dll','$L3_WINDIVERT_DLL','--l3-ifindex','$L3_IFINDEX') -WindowStyle Hidden -RedirectStandardOutput '$LOG_WIN' -RedirectStandardError '$ERR_WIN'"
-          else
-            UNIX_ARGS=()
-            if [[ "$POS_PLATFORM" == "linux" ]]; then
-              UNIX_ARGS=(--control-unix-socket /tmp/pos-relay-control.sock)
-            fi
-            nohup python scripts/pos/live_e2e/lan_relay.py client \
-              --cert "$relay/public/cert.pem" --key "$relay/key.pem" --peer-cert "$relay/peer/cert.pem" \
-              --origin "$ORIGIN_STR" \
-              --bind-ip "127.0.0.1" --control-port 19440 --ws-port 8788 \
-              --ready "$relay/ready" --stats "$report/relay-stats-client.json" \
-              ${UNIX_ARGS[@]+"${UNIX_ARGS[@]}"} "${L3_ARGS[@]}" > "$report/relay-client.log" 2>&1 </dev/null &
-          fi
-          for _ in $(seq 1 360); do [[ -f "$relay/ready" ]] && break; sleep 1; done
-          test -f "$relay/ready"
-          echo "CLIENT_RELAY_READY=true"
-          if [[ "$POS_PLATFORM" == "windows" ]]; then
-            ping -n 2 -w 3000 -S "$POS_LOCAL_IP" "$POS_PEER_IP" || true
-          elif [[ "$POS_PLATFORM" == "linux" ]]; then
-            sudo ip netns exec posapp ping -c 2 -W 3 "$POS_PEER_IP" || true
-          fi
-
-      - name: Open live ui-test-actions v5.7.3 session (Client Desktop)
-        if: inputs.client_os == 'linux' || inputs.client_os == 'windows' || inputs.client_os == 'macos'
-        uses: ui-test-actions/ui-test-actions@96e02df01030533adb06d64368ab1a5dbdc2b405
-        with:
-          target: ${{ inputs.client_os }}
-          token-sha256: ${{ inputs.client_token_sha256 }}
-          duration-minutes: ${{ inputs.duration_minutes }}
-          transport: cloudflare-quick
-          live-view: 'true'
-          display-size: '1366x840'
-          network-control-socket: ${{ env.NETCTRL_SOCK }}
-          launch: ${{ env.LAUNCH_CMD }}
-          ready: ${{ env.READY_CMD }}
-
-      - name: Open live ui-test-actions v5.7.3 session (Client Android)
-        if: inputs.client_os == 'android'
-        uses: ui-test-actions/ui-test-actions@96e02df01030533adb06d64368ab1a5dbdc2b405
-        with:
-          target: android
-          device: ${{ env.UI_DEVICE }}
-          token-sha256: ${{ inputs.client_token_sha256 }}
-          duration-minutes: ${{ inputs.duration_minutes }}
-          transport: cloudflare-quick
-          live-view: 'true'
-          android-ime: '1'
-          app-ids: com.ukkera.pos.local.testing
-
-      - name: Open live ui-test-actions v5.7.3 session (Client iOS)
-        if: inputs.client_os == 'ios'
-        uses: ui-test-actions/ui-test-actions@96e02df01030533adb06d64368ab1a5dbdc2b405
-        with:
-          target: ios
-          device: ${{ env.UI_DEVICE }}
-          token-sha256: ${{ inputs.client_token_sha256 }}
-          duration-minutes: ${{ inputs.duration_minutes }}
-          transport: cloudflare-quick
-          live-view: 'true'
-          app-ids: ${{ env.POS_BUNDLE_ID }}

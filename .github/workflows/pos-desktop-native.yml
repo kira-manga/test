@@ -1,4 +1,4 @@
-name: POS desktop native packages (manual, auxiliary)
+name: POS desktop native packages (Ubuntu 24.04 Linux + DarwinKit macOS, auxiliary)
 
 on:
   workflow_dispatch:
@@ -9,13 +9,18 @@ on:
         default: ""
         type: string
       platforms:
-        description: Build all desktop platforms or only the platform being requalified
+        description: Build Linux + macOS (via DarwinKit on Ubuntu 24.04) or a single target
         type: choice
-        options: [all, macos, macos-arm64, windows, linux]
+        options: [all, macos, macos_arm64, linux]
         default: all
         required: true
+      macos_sign_mode:
+        description: macOS signing mode via rcodesign (auto uses MACOS_CERTIFICATE_P12 if set, else adhoc)
+        type: choice
+        options: [auto, adhoc, p12, none]
+        default: auto
       desktop_smoke:
-        description: Launch the packaged app with --smoke-exit after packaging
+        description: Launch the packaged Linux app with --smoke-exit after packaging
         required: true
         default: false
         type: boolean
@@ -25,35 +30,27 @@ permissions:
 
 concurrency:
   group: pos-desktop-native-${{ github.ref }}-${{ inputs.platforms }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 env:
   AUTHORIZED_REPOSITORY: kira-manga/test
+  DARWINKIT_REF: v1.1.11
   GRADLE_OPTS: >-
     -Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dorg.gradle.vfs.watch=false -Dfile.encoding=UTF-8
 
 jobs:
   macos:
-    if: inputs.platforms == 'all' || inputs.platforms == 'macos' || inputs.platforms == 'macos-arm64'
-    name: macOS DMG (${{ matrix.arch }})
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/')) && (inputs.platforms == 'all' || inputs.platforms == 'macos' || inputs.platforms == 'macos_arm64')
+    name: macOS DMG via DarwinKit (${{ matrix.arch }}, Ubuntu 24.04)
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.platforms == 'macos-arm64' && '[{"runner":"macos-15","arch":"arm64"}]' || '[{"runner":"macos-15","arch":"arm64"},{"runner":"macos-26-intel","arch":"x64"}]') }}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 120
+        arch: ${{ fromJSON(inputs.platforms == 'macos_arm64' && '["arm64"]' || '["arm64","x64"]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
     steps:
-      - name: Verify authorized auxiliary repository
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ "${GITHUB_REPOSITORY}" != "${AUTHORIZED_REPOSITORY}" ]]; then
-            echo "::error::This workflow is restricted to ${AUTHORIZED_REPOSITORY}; current repository is ${GITHUB_REPOSITORY}."
-            exit 1
-          fi
-
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -63,351 +60,182 @@ jobs:
             qa
             SOURCE-REVISION.txt
 
-      - name: Locate POS independent Gradle build
-        id: pos
-        shell: bash
-        run: |
-          set -euo pipefail
-          WORKSPACE="$(pwd)"
-          if [[ -x "$WORKSPACE/apps/pos/gradlew" ]]; then
-            echo "root=$WORKSPACE/apps/pos" >> "$GITHUB_OUTPUT"
-          elif [[ -x "$WORKSPACE/gradlew" ]] && grep -q 'ukkera-pos' "$WORKSPACE/settings.gradle.kts"; then
-            echo "root=$WORKSPACE" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::Could not locate the POS Gradle wrapper. Snapshot the repository root including apps/pos and .github/workflows."
-            exit 1
-          fi
-
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Show runner native toolchain
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "runner.os=${RUNNER_OS} runner.arch=${RUNNER_ARCH}"
-          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
-          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}"
-          if [[ -z "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}" ]]; then
-            echo "::error::Android SDK is not configured; the POS Gradle settings include Android modules."
-            exit 1
-          fi
-          uname -m
-          sw_vers
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
 
-      - name: Cache Gradle dependencies (shared immutable)
-        uses: actions/cache@v4
+      - name: Install DarwinKit rcodesign + macOS UDIF packaging tools
+        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.11
+        with:
+          install_xtool: 'false'
+          install_x86sim: 'false'
+          install_rcodesign: 'true'
+          install_packaging_tools: 'true'
+
+      - name: Cache matched Temurin JDK 21 Linux + macOS (${{ matrix.arch }})
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ runner.temp }}/temurin21-cache
+          key: pos-temurin21-cross-v1-${{ matrix.arch }}
+
+      - name: Cache Android compile SDK 37 metadata
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: |
-            ~/.gradle/wrapper/dists
-            ~/.gradle/caches/modules-2/files-2.1
-            ~/.gradle/caches/modules-2/metadata-2.*
-          key: pos-desktop-deps-v2-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/settings.gradle.kts') }}
-          restore-keys: |
-            pos-desktop-deps-v2-${{ runner.os }}-${{ matrix.arch }}-
+            /usr/local/lib/android/sdk/platforms/android-37.0
+            /usr/local/lib/android/sdk/build-tools/37.0.0
+          key: pos-android-sdk-37-min-${{ runner.os }}-${{ runner.arch }}
 
-      - name: Cache Gradle build cache (rolling)
-        uses: actions/cache@v4
-        with:
-          path: ~/.gradle/caches/build-cache-1
-          key: pos-desktop-bc-v2-${{ runner.os }}-${{ matrix.arch }}-${{ github.run_id }}
-          restore-keys: |
-            pos-desktop-bc-v2-${{ runner.os }}-${{ matrix.arch }}-
-
-      - name: Import Developer ID signing certificate
-        shell: bash
-        env:
-          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
-          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      - name: Ensure Android compile SDK 37 metadata
         run: |
           set -euo pipefail
-          if [[ -z "${MACOS_CERTIFICATE_P12:-}" ]]; then echo "No macOS signing certificate configured"; exit 0; fi
-          KEYCHAIN="$RUNNER_TEMP/pos-signing.keychain-db"
-          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
-          echo "::add-mask::$KEYCHAIN_PASSWORD"
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          P12="$RUNNER_TEMP/pos-signing.p12"
-          printf '%s' "$MACOS_CERTIFICATE_P12" | base64 --decode > "$P12"
-          security import "$P12" -k "$KEYCHAIN" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security > /dev/null
-          rm -f "$P12"
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
-          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
-          LINE="$(security find-identity -v -p codesigning "$KEYCHAIN" | grep -E '"(Developer ID Application|Apple Development): ' | head -n 1 || true)"
-          if [[ -z "$LINE" ]]; then echo "::error::No Developer ID/Apple Development signing identity in the certificate"; exit 1; fi
-          KIND="$(echo "$LINE" | sed -E 's/.*"(Developer ID Application|Apple Development): .*/\1/')"
-          NAME="$(echo "$LINE" | sed -E 's/.*"(Developer ID Application|Apple Development): (.*)"$/\2/')"
-          TEAM="$(echo "$NAME" | sed -E 's/.*\(([A-Z0-9]{10})\)$/\1/')"
-          echo "::add-mask::$NAME"
-          echo "Signing certificate kind: $KIND"
-          {
-            echo "POS_MAC_SIGNING_IDENTITY=$NAME"
-            echo "POS_MAC_KEYCHAIN=$KEYCHAIN"
-            echo "UKKERA_EXPECTED_TEAM_ID=$TEAM"
-          } >> "$GITHUB_ENV"
+          if [[ ! -d "$ANDROID_HOME/platforms/android-37.0" || ! -d "$ANDROID_HOME/build-tools/37.0.0" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
+          fi
+          if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
 
       - name: Configure build-time diagnostic log shipper (optional)
         shell: bash
         env:
-          POS_ROOT: ${{ steps.pos.outputs.root }}
           UKKERA_POS_DIAG_TOKEN: ${{ secrets.UKKERA_POS_DIAG_TOKEN }}
         run: |
           set -euo pipefail
           if [[ -n "${UKKERA_POS_DIAG_TOKEN:-}" ]]; then
             umask 077
-            mkdir -p "$POS_ROOT/apps/desktop/src/main/resources"
-            printf 'endpoint=https://terminal.abdelrahmanfahmy.dev/pos-logs/v1/ingest\ntoken=%s\n' "$UKKERA_POS_DIAG_TOKEN" > "$POS_ROOT/apps/desktop/src/main/resources/ukkera-pos-diag.properties"
+            mkdir -p "apps/pos/apps/desktop/src/main/resources"
+            printf 'endpoint=https://terminal.abdelrahmanfahmy.dev/pos-logs/v1/ingest\ntoken=%s\n' "$UKKERA_POS_DIAG_TOKEN" > "apps/pos/apps/desktop/src/main/resources/ukkera-pos-diag.properties"
           fi
 
-      - name: Build macOS DMG and collect diagnostics
+      - name: Resolve signing mode and Team ID (if Developer ID P12 present)
+        id: sign
         shell: bash
         env:
-          POS_ROOT: ${{ steps.pos.outputs.root }}
-          DESKTOP_SMOKE: ${{ inputs.desktop_smoke && '1' || '0' }}
-          SOURCE_REVISION: ${{ inputs.source_revision }}
-          # Designated-requirement digest of the owner's signed app (from a prior identity probe).
+          REQ_MODE: ${{ inputs.macos_sign_mode }}
+          P12_B64: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          P12_PW: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          eff="$REQ_MODE"
+          if [[ "$eff" == "auto" ]]; then
+            if [[ -n "${P12_B64:-}" ]]; then eff="p12"; else eff="adhoc"; fi
+          fi
+          if [[ "$eff" == "p12" && -z "${P12_B64:-}" ]]; then
+            echo "::error::macos_sign_mode=p12 requested but MACOS_CERTIFICATE_P12 is not configured"
+            exit 1
+          fi
+          echo "effective_mode=$eff" >> "$GITHUB_OUTPUT"
+          if [[ "$eff" == "p12" ]]; then
+            tmp_p12="$RUNNER_TEMP/team-probe.p12"
+            trap 'rm -f "$tmp_p12"' EXIT
+            printf '%s' "$P12_B64" | base64 --decode > "$tmp_p12"
+            subj="$(openssl pkcs12 -in "$tmp_p12" -clcerts -nokeys -passin env:P12_PW 2>/dev/null | openssl x509 -noout -subject 2>/dev/null || true)"
+            team="$(printf '%s' "$subj" | sed -nE 's/.*OU *= *([A-Z0-9]{10}).*/\1/p' | head -n 1 || true)"
+            if [[ -n "$team" ]]; then
+              echo "::add-mask::$team"
+              echo "UKKERA_EXPECTED_TEAM_ID=$team" >> "$GITHUB_ENV"
+            fi
+          fi
+
+      - name: Cross-build and assemble UkkeraPOS.app (${{ matrix.arch }}) on Ubuntu 24.04
+        env:
+          POS_GRADLE_WORKERS: '4'
+          POS_TEMURIN_CACHE_DIR: ${{ runner.temp }}/temurin21-cache
           POS_MAC_DESIGNATED_REQUIREMENT_SHA256: ${{ vars.POS_MAC_DESIGNATED_REQUIREMENT_SHA256 }}
         run: |
           set -euo pipefail
-          bash "$PWD/scripts/pos/desktop/package-desktop.sh" \
-            --pos-root "$POS_ROOT" \
-            --format dmg \
-            --arch "${{ matrix.arch }}" \
-            --source-revision "${SOURCE_REVISION:-}"
+          bash scripts/pos/darwinkit/build-macos-desktop-linux.sh \
+            "${{ matrix.arch }}" \
+            "$RUNNER_TEMP/apple-desktop-${{ matrix.arch }}"
 
-      - name: Validate public artifact staging
+      - name: Sign UkkeraPOS.app & package genuine UDIF .dmg via DarwinKit v1.1.11
+        uses: ios-linux/darwinkit/actions/package-macos@v1.1.11
+        with:
+          app_name: UkkeraPOS
+          bundle_id: com.ukkera.pos.local.desktop
+          version: '1.0.0'
+          min_macos: '15.0'
+          app_bundle: ${{ runner.temp }}/apple-desktop-${{ matrix.arch }}/image/UkkeraPOS.app
+          sign_mode: ${{ steps.sign.outputs.effective_mode }}
+          p12_base64: ${{ steps.sign.outputs.effective_mode == 'p12' && secrets.MACOS_CERTIFICATE_P12 || '' }}
+          p12_password: ${{ steps.sign.outputs.effective_mode == 'p12' && secrets.MACOS_CERTIFICATE_PASSWORD || '' }}
+          make_dmg: 'true'
+          make_pkg: 'false'
+          out_dir: ${{ runner.temp }}/apple-desktop-${{ matrix.arch }}/dist
+
+      - name: Stage public-safe macOS DMG artifact and manifest
         id: public_safe
-        if: always()
         shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+          SIGN_MODE: ${{ steps.sign.outputs.effective_mode }}
+          SOURCE_REV: ${{ inputs.source_revision }}
         run: |
           set -euo pipefail
-          PYTHON="$(command -v python3 || command -v python)"
-          "$PYTHON" scripts/pos/publish_public_artifact.py \
-            --candidate "build/pos-artifacts/desktop-macos-${{ matrix.arch }}" \
-            --output "build/pos-public-artifacts/desktop-macos-${{ matrix.arch }}"
+          DIST="$RUNNER_TEMP/apple-desktop-$ARCH/dist"
+          CAND="build/pos-artifacts/desktop-apple-$ARCH"
+          rm -rf "$CAND"
+          mkdir -p "$CAND/diagnostics"
+          DMG_PATH="$(find "$DIST" -maxdepth 1 -type f -name '*.dmg' | head -n 1)"
+          [[ -n "$DMG_PATH" && -s "$DMG_PATH" ]] || { echo "::error::No .dmg produced in $DIST"; exit 1; }
+          DMG_NAME="UkkeraPOS-1.0.0-mac_${ARCH}.dmg"
+          cp "$DMG_PATH" "$CAND/$DMG_NAME"
+          python3 - "$CAND/$DMG_NAME" <<'PY'
+          import sys
+          from pathlib import Path
+          p = Path(sys.argv[1])
+          data = p.read_bytes()
+          assert len(data) > 512 and data[-512:-508] == b"koly", f"Missing UDIF koly trailer in {p}"
+          print(f"Verified genuine Apple UDIF .dmg ({len(data)} bytes, koly trailer present)")
+          PY
+          rev="${SOURCE_REV:-$(git rev-parse HEAD)}"
+          cat > "$CAND/diagnostics/summary.txt" <<EOF
+          ### Ukkera POS macOS DMG (${ARCH}) — Cross-Packaged on Ubuntu 24.04 via DarwinKit ${DARWINKIT_REF}
+
+          - Host runner: \`ubuntu-24.04\` (zero macOS runner minutes)
+          - Package: \`${DMG_NAME}\`
+          - Signing: \`${SIGN_MODE}\` via \`rcodesign\`
+          - Source revision: \`${rev}\`
+          - Note: Windows MSIX native Authenticode signing & service probes require a dedicated Windows host and are separated from this Linux-only packaging workflow (the dead unpackaged \`:apps:desktop:packageMsi\` step was removed).
+          EOF
+          python3 scripts/pos/artifact_manifest.py \
+            --root "$CAND" \
+            --label "desktop-apple-${ARCH}" \
+            --metadata "host_os=linux-darwinkit" \
+            --metadata "target_os=macos" \
+            --metadata "target_arch=${ARCH}" \
+            --metadata "signing=${SIGN_MODE}" \
+            --metadata "source_revision=${rev}"
+          python3 scripts/pos/publish_public_artifact.py \
+            --candidate "$CAND" \
+            --output "build/pos-public-artifacts/desktop-apple-${ARCH}"
+          cat "build/pos-public-artifacts/desktop-apple-${ARCH}/diagnostics/summary.txt" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload macOS DMG and diagnostics
-        if: always() && steps.public_safe.outcome == 'success'
+        if: steps.public_safe.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: pos-macos-dmg-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: build/pos-public-artifacts/desktop-macos-${{ matrix.arch }}
+          name: pos-mac-dmg-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/pos-public-artifacts/desktop-apple-${{ matrix.arch }}
           if-no-files-found: warn
           retention-days: 14
-
-      - name: Publish job summary
-        if: always() && steps.public_safe.outcome == 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          summary="build/pos-public-artifacts/desktop-macos-${{ matrix.arch }}/diagnostics/summary.txt"
-          if [[ -f "$summary" ]]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
-
-  windows:
-    if: inputs.platforms == 'all' || inputs.platforms == 'windows'
-    name: Windows MSI (x64)
-    runs-on: windows-2025
-    timeout-minutes: 120
-    steps:
-      - name: Verify authorized auxiliary repository
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ "${GITHUB_REPOSITORY}" != "${AUTHORIZED_REPOSITORY}" ]]; then
-            echo "::error::This workflow is restricted to ${AUTHORIZED_REPOSITORY}; current repository is ${GITHUB_REPOSITORY}."
-            exit 1
-          fi
-
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            apps/pos
-            scripts/pos
-            docs/pos
-            qa
-            SOURCE-REVISION.txt
-
-      - name: Locate POS independent Gradle build
-        id: pos
-        shell: bash
-        run: |
-          set -euo pipefail
-          WORKSPACE="$(pwd)"
-          if [[ -x "$WORKSPACE/apps/pos/gradlew" ]]; then
-            echo "root=$WORKSPACE/apps/pos" >> "$GITHUB_OUTPUT"
-          elif [[ -x "$WORKSPACE/gradlew" ]] && grep -q 'ukkera-pos' "$WORKSPACE/settings.gradle.kts"; then
-            echo "root=$WORKSPACE" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::Could not locate the POS Gradle wrapper. Snapshot the repository root including apps/pos and .github/workflows."
-            exit 1
-          fi
-
-      - name: Exclude CI build directories from Windows Defender
-        shell: pwsh
-        run: |
-          Add-MpPreference -ExclusionPath "$env:RUNNER_TEMP", "$env:GITHUB_WORKSPACE", "$env:USERPROFILE\.gradle" -ErrorAction SilentlyContinue
-
-      - name: Set up JDK 17 (bundled Windows runtime for P2pKit OrganizationLan compatibility)
-        id: jdk17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Show runner native toolchain
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "runner.os=${RUNNER_OS} runner.arch=${RUNNER_ARCH}"
-          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
-          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}"
-          if [[ -z "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}" ]]; then
-            echo "::error::Android SDK is not configured; the POS Gradle settings include Android modules."
-            exit 1
-          fi
-          uname -m
-
-      - name: Cache Gradle dependencies (shared immutable)
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/wrapper/dists
-            ~/.gradle/caches/modules-2/files-2.1
-            ~/.gradle/caches/modules-2/metadata-2.*
-          key: pos-desktop-deps-v2-${{ runner.os }}-x64-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/settings.gradle.kts') }}
-          restore-keys: |
-            pos-desktop-deps-v2-${{ runner.os }}-x64-
-
-      - name: Cache Gradle build cache (rolling)
-        uses: actions/cache@v4
-        with:
-          path: ~/.gradle/caches/build-cache-1
-          key: pos-desktop-bc-v2-${{ runner.os }}-x64-${{ github.run_id }}
-          restore-keys: |
-            pos-desktop-bc-v2-${{ runner.os }}-x64-
-
-      - name: Configure build-time diagnostic log shipper (optional)
-        shell: bash
-        env:
-          POS_ROOT: ${{ steps.pos.outputs.root }}
-          UKKERA_POS_DIAG_TOKEN: ${{ secrets.UKKERA_POS_DIAG_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [[ -n "${UKKERA_POS_DIAG_TOKEN:-}" ]]; then
-            umask 077
-            mkdir -p "$POS_ROOT/apps/desktop/src/main/resources"
-            printf 'endpoint=https://terminal.abdelrahmanfahmy.dev/pos-logs/v1/ingest\ntoken=%s\n' "$UKKERA_POS_DIAG_TOKEN" > "$POS_ROOT/apps/desktop/src/main/resources/ukkera-pos-diag.properties"
-          fi
-
-      - name: Build unsigned Windows MSI and collect diagnostics
-        shell: bash
-        env:
-          POS_ROOT: ${{ steps.pos.outputs.root }}
-          DESKTOP_SMOKE: ${{ inputs.desktop_smoke && '1' || '0' }}
-          SOURCE_REVISION: ${{ inputs.source_revision }}
-          UKKERA_DESKTOP_RUNTIME_JAVA_HOME: ${{ steps.jdk17.outputs.path }}
-        run: |
-          set -euo pipefail
-          bash "$PWD/scripts/pos/desktop/package-desktop.sh" \
-            --pos-root "$POS_ROOT" \
-            --format msi \
-            --arch x64 \
-            --source-revision "${SOURCE_REVISION:-}"
-
-      - name: Build, sign and probe test MSIX
-        shell: pwsh
-        env:
-          PFX_BASE64: ${{ secrets.POS_WINDOWS_TEST_PFX_BASE64 }}
-          POS_MSIX_PFX_PASSWORD: ${{ secrets.POS_WINDOWS_TEST_PFX_PASSWORD }}
-          UKKERA_DESKTOP_RUNTIME_JAVA_HOME: ${{ steps.jdk17.outputs.path }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          # The bash step output is a POSIX-style path; PowerShell needs the native workspace path.
-          $env:POS_ROOT = Join-Path $env:GITHUB_WORKSPACE 'apps/pos'
-          Push-Location $env:POS_ROOT
-          ./gradlew.bat --no-daemon --build-cache --parallel --max-workers=4 "-Dorg.gradle.vfs.watch=false" "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :apps:desktop:createDistributable --console=plain
-          if ($LASTEXITCODE -ne 0) { throw "createDistributable failed ($LASTEXITCODE)" }
-          Pop-Location
-          $relFile = "$env:POS_ROOT/apps/desktop/build/compose/binaries/main/app/UkkeraPOS/runtime/release"
-          $relContent = Get-Content -LiteralPath $relFile -Raw
-          Write-Host "Bundled Windows runtime/release:`n$relContent"
-          if ($relContent -notmatch 'JAVA_VERSION="17\.') { throw "Expected bundled JDK 17 runtime in $relFile, got: $relContent" }
-          $pfx = Join-Path $env:RUNNER_TEMP 'pos-test-signing.pfx'
-          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
-          $env:POS_MSIX_PFX_PATH = $pfx
-          try {
-            & "$PWD/scripts/pos/desktop/package-msix.ps1" `
-              -AppImage "$env:POS_ROOT/apps/desktop/build/compose/binaries/main/app/UkkeraPOS" `
-              -Version "0.1.${{ github.run_number }}.0" `
-              -ManifestTemplate "$env:POS_ROOT/apps/desktop/packaging/windows/AppxManifest.xml.template" `
-              -Certificate "$env:POS_ROOT/apps/desktop/packaging/windows/UkkeraPOS-Test-Signing.cer" `
-              -OutputDir "build/pos-artifacts/desktop-windows-x64" -Probe
-          } finally {
-            Remove-Item -Force $pfx -ErrorAction SilentlyContinue
-          }
-          # Option A: Retire the unpackaged standalone jpackage .msi from public distribution so
-          # users can never accidentally install an unpackaged build lacking MSIX/Service identity.
-          # Keep the signed .msix payload here as input for the unified Windows Service MSI job.
-          Get-ChildItem -LiteralPath "build/pos-artifacts/desktop-windows-x64" -Filter "*.msi" -ErrorAction SilentlyContinue |
-            Remove-Item -Force -ErrorAction SilentlyContinue
-
-      - name: Validate public artifact staging
-        id: public_safe
-        if: always()
-        shell: bash
-        run: |
-          set -euo pipefail
-          PYTHON="$(command -v python3 || command -v python)"
-          "$PYTHON" scripts/pos/publish_public_artifact.py \
-            --candidate "build/pos-artifacts/desktop-windows-x64" \
-            --output "build/pos-public-artifacts/desktop-windows-x64"
-
-      - name: Upload Windows MSI and diagnostics
-        if: always() && steps.public_safe.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: pos-windows-msi-${{ github.run_id }}-${{ github.run_attempt }}
-          path: build/pos-public-artifacts/desktop-windows-x64
-          if-no-files-found: warn
-          retention-days: 14
-
-      - name: Publish job summary
-        if: always() && steps.public_safe.outcome == 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          summary="build/pos-public-artifacts/desktop-windows-x64/diagnostics/summary.txt"
-          if [[ -f "$summary" ]]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
 
   linux:
-    if: inputs.platforms == 'all' || inputs.platforms == 'linux'
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/')) && (inputs.platforms == 'all' || inputs.platforms == 'linux')
     name: Linux DEB + Distributable (x64)
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 28
     steps:
-      - name: Verify authorized auxiliary repository
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ "${GITHUB_REPOSITORY}" != "${AUTHORIZED_REPOSITORY}" ]]; then
-            echo "::error::This workflow is restricted to ${AUTHORIZED_REPOSITORY}; current repository is ${GITHUB_REPOSITORY}."
-            exit 1
-          fi
-
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -428,15 +256,19 @@ jobs:
           elif [[ -x "$WORKSPACE/gradlew" ]] && grep -q 'ukkera-pos' "$WORKSPACE/settings.gradle.kts"; then
             echo "root=$WORKSPACE" >> "$GITHUB_OUTPUT"
           else
-            echo "::error::Could not locate the POS Gradle wrapper. Snapshot the repository root including apps/pos and .github/workflows."
+            echo "::error::Could not locate the POS Gradle wrapper."
             exit 1
           fi
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
           java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
 
       - name: Install Linux packaging and headless display tools (only if missing)
         shell: bash
@@ -447,34 +279,23 @@ jobs:
             sudo apt-get install -y -qq --no-install-recommends fakeroot dpkg-dev binutils xvfb
           fi
 
-      - name: Show runner native toolchain
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "runner.os=${RUNNER_OS} runner.arch=${RUNNER_ARCH}"
-          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
-          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}"
-          uname -a
-          jpackage --version
-
-      - name: Cache Gradle dependencies (shared immutable)
-        uses: actions/cache@v4
+      - name: Cache Android compile SDK 37 metadata
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: |
-            ~/.gradle/wrapper/dists
-            ~/.gradle/caches/modules-2/files-2.1
-            ~/.gradle/caches/modules-2/metadata-2.*
-          key: pos-desktop-deps-v2-${{ runner.os }}-x64-${{ hashFiles('apps/pos/gradle/wrapper/gradle-wrapper.properties', 'apps/pos/gradle/libs.versions.toml', 'apps/pos/settings.gradle.kts') }}
-          restore-keys: |
-            pos-desktop-deps-v2-${{ runner.os }}-x64-
+            /usr/local/lib/android/sdk/platforms/android-37.0
+            /usr/local/lib/android/sdk/build-tools/37.0.0
+          key: pos-android-sdk-37-min-${{ runner.os }}-${{ runner.arch }}
 
-      - name: Cache Gradle build cache (rolling)
-        uses: actions/cache@v4
-        with:
-          path: ~/.gradle/caches/build-cache-1
-          key: pos-desktop-bc-v2-${{ runner.os }}-x64-${{ github.run_id }}
-          restore-keys: |
-            pos-desktop-bc-v2-${{ runner.os }}-x64-
+      - name: Ensure Android compile SDK 37 metadata
+        run: |
+          set -euo pipefail
+          if [[ ! -d "$ANDROID_HOME/platforms/android-37.0" || ! -d "$ANDROID_HOME/build-tools/37.0.0" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
+          fi
+          if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
 
       - name: Configure build-time diagnostic log shipper (optional)
         shell: bash
@@ -495,6 +316,7 @@ jobs:
           POS_ROOT: ${{ steps.pos.outputs.root }}
           DESKTOP_SMOKE: ${{ inputs.desktop_smoke && '1' || '0' }}
           SOURCE_REVISION: ${{ inputs.source_revision }}
+          POS_INCLUDE_ANDROID: 'false'
         run: |
           set -euo pipefail
           bash "$PWD/scripts/pos/desktop/package-desktop.sh" \

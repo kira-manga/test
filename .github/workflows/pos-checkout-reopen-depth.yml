@@ -1,4 +1,4 @@
-name: POS checkout-reopen depth matrix (manual, auxiliary)
+name: POS checkout-reopen depth matrix (parallel Ubuntu 24.04, auxiliary)
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ on:
         required: false
         default: '0'
       modes:
-        description: Comma-separated probe modes (subset of warm,same,fresh)
+        description: Comma-separated probe modes to shard in parallel (subset of warm,same,fresh)
         type: string
         required: false
         default: 'same,warm,fresh'
@@ -37,21 +37,48 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: pos-checkout-reopen-depth-${{ github.ref }}-${{ inputs.prior_paid_sales }}-${{ inputs.prior_settled_refunds }}
+  cancel-in-progress: true
+
 jobs:
-  checkout-reopen-depth:
+  plan-shards:
     if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
-    name: Checkout-reopen depth (${{ inputs.prior_paid_sales }} paid / ${{ inputs.prior_settled_refunds }} refunds)
+    name: Resolve parallel depth shards
     runs-on: ubuntu-24.04
-    timeout-minutes: 355
+    timeout-minutes: 5
+    outputs:
+      modes_json: ${{ steps.split.outputs.modes_json }}
+    steps:
+      - name: Split depth modes into parallel matrix shards
+        id: split
+        env:
+          MODES_CSV: ${{ inputs.modes }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          raw = [m.strip() for m in os.environ.get("MODES_CSV", "same,warm,fresh").split(",") if m.strip()]
+          if not raw:
+              raw = ["same", "warm", "fresh"]
+          print("modes_json=" + json.dumps(raw))
+          PY
+
+  checkout-reopen-depth:
+    needs: plan-shards
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
+    name: Checkout-reopen depth (${{ inputs.prior_paid_sales }} paid / ${{ matrix.mode }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: ${{ fromJSON(needs.plan-shards.outputs.modes_json) }}
     steps:
       - name: Reclaim unused disk space (optional, for large depths)
         if: ${{ inputs.free_disk_space }}
         run: |
           set -euo pipefail
-          echo "=== Disk before cleanup ==="
-          df -h
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk || true
-          echo "=== Disk after cleanup ==="
           df -h
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -68,27 +95,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Compute dependency cache fingerprint
-        id: fp
-        run: |
-          set -euo pipefail
-          cd apps/pos
-          fp="$(sha256sum gradle/wrapper/gradle-wrapper.properties gradle/libs.versions.toml settings.gradle.kts | sha256sum | awk '{print $1}')"
-          echo "dep_fingerprint=$fp" >> "$GITHUB_OUTPUT"
-
-      - name: Restore Gradle dependencies and build cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          path: |
-            ~/.gradle/wrapper/dists
-            ~/.gradle/caches/modules-2/files-2.1
-            ~/.gradle/caches/modules-2/metadata-2.*
-            ~/.gradle/caches/build-cache-1
-          key: pos-depth-gradle-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-comp-core-database-
-            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-fast-
-            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-
+          gradle-home-cache-cleanup: true
 
       - name: Cache Android compile SDK 37 metadata
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
@@ -108,14 +117,14 @@ jobs:
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
 
-      - name: Execute open Room v10 checkout-reopen depth matrix
+      - name: Execute open Room v10 checkout-reopen depth shard (${{ matrix.mode }})
         id: depth
         env:
           POS_CHECKOUT_DEPTH_RUN: 'true'
           POS_HISTORY_PROFILE: '1'
           POS_CHECKOUT_DEPTH_PRIOR_PAID_SALES: ${{ inputs.prior_paid_sales }}
           POS_CHECKOUT_DEPTH_PRIOR_SETTLED_REFUNDS: ${{ inputs.prior_settled_refunds }}
-          POS_CHECKOUT_DEPTH_MODES: ${{ inputs.modes }}
+          POS_CHECKOUT_DEPTH_MODES: ${{ matrix.mode }}
           POS_CHECKOUT_DEPTH_ENFORCE_SLA: ${{ inputs.enforce_sla }}
           POS_CHECKOUT_DEPTH_SCOPE: ${{ inputs.scope }}
         run: |
@@ -130,8 +139,6 @@ jobs:
           export POS_CHECKOUT_DEPTH_SOURCE_TREE="$SOURCE_TREE"
           export POS_CHECKOUT_DEPTH_REPORT_PATH="${GITHUB_WORKSPACE}/checkout-depth-output/reopen-checkout.json"
 
-          # Choose partition with largest free space for Room v10 store directory (owner-only 0700).
-          df -h
           ROOT_AVAIL=$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')
           MNT_AVAIL=0
           if [[ -d /mnt ]]; then
@@ -141,14 +148,13 @@ jobs:
             sudo mkdir -p /mnt/pos-depth-work
             sudo chown "$(id -u):$(id -g)" /mnt/pos-depth-work
             chmod 700 /mnt/pos-depth-work
-            STORE_BASE="/mnt/pos-depth-work/store-${GITHUB_RUN_ID}"
+            STORE_BASE="/mnt/pos-depth-work/store-${GITHUB_RUN_ID}-${POS_CHECKOUT_DEPTH_MODES}"
           else
-            STORE_BASE="${RUNNER_TEMP}/pos-depth-store-${GITHUB_RUN_ID}"
+            STORE_BASE="${RUNNER_TEMP}/pos-depth-store-${GITHUB_RUN_ID}-${POS_CHECKOUT_DEPTH_MODES}"
           fi
           mkdir -p "$STORE_BASE"
           chmod 700 "$STORE_BASE"
           export POS_CHECKOUT_DEPTH_STORE_DIR="$STORE_BASE"
-          echo "Using store dir: $STORE_BASE (source_rev=$SOURCE_REV, apps/pos_tree=$SOURCE_TREE)"
 
           cat > "${RUNNER_TEMP}/depth-log.init.gradle" <<'EOF'
           allprojects {
@@ -176,18 +182,20 @@ jobs:
 
           cd apps/pos
           set +e
-          ./gradlew --no-daemon --max-workers=4 \
+          ./gradlew --no-daemon --parallel --build-cache --max-workers=4 \
             -I "${RUNNER_TEMP}/depth-log.init.gradle" \
+            -Ppos.includeAndroid=false \
             '-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m' \
             :core:database:jvmTest --rerun \
             --tests "com.ukkera.pos.database.CheckoutReopenDepthMatrixNativeSupportingTest.checkoutReopenDepthConfiguredMatrix" \
             --console=plain 2>&1 | tee ../../checkout-depth-output/gradle.log
           status="${PIPESTATUS[0]}"
           if [[ "$status" -ne 0 ]] && grep -Eq "status code 429 from server|Too Many Requests|was not found in any of the following sources|Could not resolve all artifacts|Could not resolve all files for configuration|Read timed out|Connection reset" ../../checkout-depth-output/gradle.log; then
-            echo "POS_CI_MAVEN_RETRY=1 (retrying once via Google Maven Central mirror after transient resolution failure)" >&2
-            ./gradlew --no-daemon --max-workers=4 \
+            echo "POS_CI_MAVEN_RETRY=1 (retrying once via Google Maven Central mirror)" >&2
+            ./gradlew --no-daemon --parallel --build-cache --max-workers=4 \
               -I "${RUNNER_TEMP}/depth-log.init.gradle" \
               -I "${RUNNER_TEMP}/depth-mirror.init.gradle" \
+              -Ppos.includeAndroid=false \
               '-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m' \
               :core:database:jvmTest --rerun \
               --tests "com.ukkera.pos.database.CheckoutReopenDepthMatrixNativeSupportingTest.checkoutReopenDepthConfiguredMatrix" \
@@ -196,88 +204,6 @@ jobs:
           fi
           set -e
           printf '%s\n' "$status" > ../../checkout-depth-output/gradle-exit-status.txt
-          python3 - "$STORE_BASE" "../../checkout-depth-output/dbstat.txt" <<'PYDBSTAT' || true
-          import os, sqlite3, sys
-          base, out_path = sys.argv[1], sys.argv[2]
-          lines = []
-          dbs = []
-          for root, _, files in os.walk(base):
-              for f in sorted(files):
-                  p = os.path.join(root, f)
-                  sz = os.path.getsize(p)
-                  if f.endswith(".db") or f.endswith(".sqlite") or sz > 1_000_000:
-                      lines.append(f"FILE {sz:>14d} {os.path.relpath(p, base)}")
-                  if f.endswith(".db"):
-                      dbs.append(p)
-          for db_path in dbs:
-              lines.append(f"\n=== SQLITE DB: {os.path.relpath(db_path, base)} ({os.path.getsize(db_path)} bytes) ===")
-              try:
-                  conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-                  cur = conn.cursor()
-                  ps = cur.execute("PRAGMA page_size").fetchone()[0]
-                  pc = cur.execute("PRAGMA page_count").fetchone()[0]
-                  fl = cur.execute("PRAGMA freelist_count").fetchone()[0]
-                  lines.append(f"page_size={ps} page_count={pc} freelist_count={fl} total_pages_bytes={ps*pc} free_bytes={ps*fl}")
-                  try:
-                      rows = cur.execute("SELECT name, COUNT(*) AS pages, SUM(pgsize) AS bytes, SUM(unused) AS unused FROM dbstat GROUP BY name ORDER BY bytes DESC").fetchall()
-                      lines.append("-- dbstat --")
-                      for name, pages, nbytes, unused in rows:
-                          lines.append(f"  {name:45s} pages={pages:>8d} bytes={nbytes:>12d} unused={unused:>10d}")
-                  except Exception as e:
-                      lines.append(f"-- dbstat unavailable: {e} --")
-                  tables = [r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()]
-                  lines.append("-- table row counts & payload bytes --")
-                  for t in tables:
-                      cols = [r[1] for r in cur.execute(f'PRAGMA table_info("{t}")').fetchall()]
-                      sum_expr = " + ".join(f'COALESCE(length(CAST("{c}" AS BLOB)), 0)' for c in cols) if cols else "0"
-                      cnt, total_b = cur.execute(f'SELECT COUNT(*), COALESCE(SUM({sum_expr}), 0) FROM "{t}"').fetchone()
-                      avg_b = (total_b // cnt) if cnt else 0
-                      lines.append(f"  {t:45s} rows={cnt:>8d} payload_bytes={total_b:>12d} avg_row={avg_b:>8d}")
-                      if total_b > 1_000_000 and cols:
-                          col_parts = []
-                          for c in cols:
-                              cb = cur.execute(f'SELECT COALESCE(SUM(COALESCE(length(CAST("{c}" AS BLOB)), 0)), 0) FROM "{t}"').fetchone()[0]
-                              if cb > 100_000:
-                                  col_parts.append(f"{c}={cb}")
-                          if col_parts:
-                              lines.append("    cols: " + ", ".join(col_parts))
-                  # Detailed per-kind / per-command / compressibility attribution (#693)
-                  import zlib
-                  try:
-                      lines.append("-- aggregate_state by kind --")
-                      for kind, cnt, raw_b, avg_b, max_b in cur.execute("SELECT kind, COUNT(*), SUM(length(payload)), AVG(length(payload)), MAX(length(payload)) FROM aggregate_state GROUP BY kind ORDER BY SUM(length(payload)) DESC").fetchall():
-                          lines.append(f"  {kind:45s} rows={cnt:>6d} payload={raw_b:>10d} avg={int(avg_b):>7d} max={max_b:>8d}")
-                      lines.append("-- journal_envelope by command --")
-                      for cmd, cnt, raw_b, avg_b, max_b in cur.execute("SELECT o.command, COUNT(*), SUM(length(j.envelope)), AVG(length(j.envelope)), MAX(length(j.envelope)) FROM journal_envelope j JOIN operation_result o ON o.scope=j.scope AND o.operationId=j.operationId GROUP BY o.command ORDER BY SUM(length(j.envelope)) DESC").fetchall():
-                          lines.append(f"  {cmd:45s} rows={cnt:>6d} bytes={raw_b:>10d} avg={int(avg_b):>7d} max={max_b:>8d}")
-                      lines.append("-- journal_fragment_v2 by command --")
-                      for cmd, cnt, raw_b, avg_b, max_b in cur.execute("SELECT o.command, COUNT(*), SUM(length(f.payload)), AVG(length(f.payload)), MAX(length(f.payload)) FROM journal_fragment_v2 f JOIN operation_result o ON o.scope=f.scope AND o.operationId=f.operationId GROUP BY o.command ORDER BY SUM(length(f.payload)) DESC").fetchall():
-                          lines.append(f"  {cmd:45s} frags={cnt:>6d} bytes={raw_b:>10d} avg={int(avg_b):>7d} max={max_b:>8d}")
-                      lines.append("-- runtime_history_row_version_v2 by tableTag --")
-                      for tag, cnt, raw_b in cur.execute("SELECT tableTag, COUNT(*), SUM(length(key)+COALESCE(length(beforeDigest),0)+COALESCE(length(afterDigest),0)) FROM runtime_history_row_version_v2 GROUP BY tableTag ORDER BY COUNT(*) DESC").fetchall():
-                          lines.append(f"  tableTag={tag:>3d} rows={cnt:>7d} meta_bytes={raw_b:>10d}")
-                      lines.append("-- zlib compressibility check (level 6) --")
-                      for tbl, col in [("runtime_history_chunk_v2", "bytes"), ("journal_fragment_v2", "payload"), ("journal_envelope", "envelope"), ("aggregate_state", "payload"), ("runtime_history_state_node_v1", "bytes")]:
-                          raw_sum = 0
-                          z_sum = 0
-                          for (blob,) in cur.execute(f'SELECT "{col}" FROM "{tbl}"'):
-                              if blob:
-                                  b = bytes(blob)
-                                  raw_sum += len(b)
-                                  z_sum += len(zlib.compress(b, 6))
-                          ratio = (100.0 * z_sum / raw_sum) if raw_sum else 0.0
-                          lines.append(f"  {tbl}.{col:15s} raw={raw_sum:>10d} zlib={z_sum:>10d} ({ratio:.1f}%)")
-                  except Exception as e:
-                      lines.append(f"-- detailed attribution error: {e} --")
-                  conn.close()
-              except Exception as e:
-                  lines.append(f"ERROR inspecting {db_path}: {e}")
-          text = "\n".join(lines) + "\n"
-          with open(out_path, "w", encoding="utf-8") as f:
-              f.write(text)
-          print(text)
-          PYDBSTAT
-          df -h
           rm -rf "$STORE_BASE" || true
           exit "$status"
 
@@ -295,28 +221,19 @@ jobs:
           import json
           with open("checkout-depth-output/reopen-checkout.json") as f:
               data = json.load(f)
-          print("### Checkout-Reopen Depth Matrix Report")
-          print(f"- **Classification**: {data['classification']}")
-          print(f"- **Scope**: `{data['scope']}`")
-          print(f"- **Source revision**: `{data['source_revision']}`")
-          print(f"- **apps/pos tree**: `{data['source_tree']}`")
+          print("### Checkout-Reopen Depth Shard Report")
           print(f"- **All within 3s**: `{data['all_within_3_seconds']}`")
-          print()
-          print("| Mode | Prior Paid | Prior Refunds | Prior Cmds | `checkout_ms` | `open_and_sign_in_ms` | <=3s | Processes | `database_bytes` | `closed_wal_bytes` | Replay | Receipt | Cash | Stock |")
-          print("|---|---:|---:|---:|---:|---:|:---:|---:|---:|---:|:---:|:---:|:---:|:---:|")
+          print("| Mode | Prior Paid | `checkout_ms` | `open_and_sign_in_ms` | <=3s |")
+          print("|---|---:|---:|---:|:---:|")
           for r in data["matrix"]:
               o = "null" if r["open_and_sign_in_ms"] is None else f"{r['open_and_sign_in_ms']:.3f}"
-              print(f"| `{r['mode']}` | {r['prior_paid_sales']} | {r['prior_settled_refunds']} | {r['prior_durable_commands']} | {r['checkout_ms']:.3f} | {o} | {r['within_1_to_3_seconds']} | {r['distinct_processes']} | {r['database_bytes']} | {r['closed_wal_bytes']} | {r['exact_finalization_replay_verified']} | {r['receipt_verified']} | {r['cash_session_totals_verified']} | {r['stock_totals_verified']} |")
-          print()
-          print("```json")
-          print(json.dumps(data, indent=2))
-          print("```")
+              print(f"| `{r['mode']}` | {r['prior_paid_sales']} | {r['checkout_ms']:.3f} | {o} | {r['within_1_to_3_seconds']} |")
           PY
           fi
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pos-checkout-reopen-depth-${{ inputs.prior_paid_sales }}paid-${{ inputs.prior_settled_refunds }}refund-${{ github.run_id }}
+          name: pos-checkout-reopen-depth-${{ inputs.prior_paid_sales }}paid-${{ matrix.mode }}-${{ github.run_id }}
           path: checkout-depth-output
           retention-days: 14

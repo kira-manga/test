@@ -31,11 +31,23 @@ def discover_test_classes(classes_dir: Path) -> list[str]:
     return sorted(discovered)
 
 
+DEFAULT_HEAVY_MARKERS: tuple[str, ...] = (
+    "/supporting/resolver/",
+    "ThreeProcessNativeSupportingTest",
+)
+
+
+def is_heavy_class(rel_path: str, heavy_markers: tuple[str, ...]) -> bool:
+    normalized = f"/{rel_path}"
+    return any(marker in normalized for marker in heavy_markers)
+
+
 def partition_classes(
     classes: list[str],
     shard_index: int,
     shard_total: int,
-    heavy_marker: str = "/supporting/resolver/",
+    heavy_marker: str | None = None,
+    heavy_markers: tuple[str, ...] = DEFAULT_HEAVY_MARKERS,
     isolated_classes: tuple[str, ...] = (),
     mode: str = "normal",
 ) -> tuple[list[str], int, int]:
@@ -52,9 +64,10 @@ def partition_classes(
     if not (0 <= shard_index < shard_total):
         raise ValueError(f"shard_index {shard_index} out of range [0, {shard_total})")
 
+    markers = (heavy_marker,) if heavy_marker is not None else heavy_markers
     remaining = [c for c in classes if c not in isolated_set]
-    heavy = sorted(c for c in remaining if heavy_marker in f"/{c}")
-    standard = sorted(c for c in remaining if heavy_marker not in f"/{c}")
+    heavy = sorted(c for c in remaining if is_heavy_class(c, markers))
+    standard = sorted(c for c in remaining if not is_heavy_class(c, markers))
 
     selected_heavy = [c for idx, c in enumerate(heavy) if idx % shard_total == shard_index]
     selected_standard = [c for idx, c in enumerate(standard) if idx % shard_total == shard_index]

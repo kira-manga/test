@@ -29,11 +29,16 @@ on:
         default: false
 permissions:
   contents: read
+
+concurrency:
+  group: pos-android-cold-original-${{ github.ref }}-${{ inputs.api_level }}
+  cancel-in-progress: true
+
 jobs:
   cold-original:
-    if: github.repository == 'kira-manga/test'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
         with:

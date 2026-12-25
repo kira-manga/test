@@ -1,31 +1,23 @@
-name: POS live interactive QA session (ui-test-actions v5.6.0, auxiliary)
+name: POS live interactive QA session (ui-test-actions v5.7.4, Ubuntu 24.04, auxiliary)
 
 on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Target OS for live interactive human-like QA session
+        description: Target OS for live interactive QA session (runs on ubuntu-24.04; iOS uses x86sim)
         type: choice
-        options: [linux, windows, macos, android, ios]
+        options: [linux, android, ios]
         required: true
       token_sha256:
         description: SHA-256 digest of locally generated session token (never the raw token)
         type: string
         required: true
       duration_minutes:
-        description: Session hold duration in minutes (1-90)
+        description: Session hold duration in minutes (1-20)
         type: string
-        default: '45'
+        default: '15'
       linux_run_id:
         description: pos-desktop-native run ID supplying pos-linux-deb-x64-<id>-1
-        type: string
-        default: ''
-      windows_service_msi_run_id:
-        description: pos-hosted-ui run ID supplying pos-windows-fresh-service-test-msi-<id>
-        type: string
-        default: ''
-      macos_run_id:
-        description: pos-desktop-native run ID supplying pos-macos-dmg-arm64-<id>-1
         type: string
         default: ''
       android_run_id:
@@ -33,27 +25,42 @@ on:
         type: string
         default: ''
       ios_run_id:
-        description: pos-ios-native run ID supplying pos-ios-simulator-app-<id>-<attempt>
+        description: Run ID supplying pos-ios-simulator-app-<id>-<attempt>
         type: string
         default: ''
       ios_artifact_attempt:
         description: Attempt suffix on pos-ios-simulator-app-<id>-<attempt>
         type: string
         default: '1'
+      x86sim_ios_build:
+        description: Apple iOS Simulator runtime build ID for Linux x86sim
+        type: string
+        default: '24B8117'
 
 permissions:
   contents: read
   actions: read
 
+concurrency:
+  group: pos-live-interactive-qa-${{ github.ref }}-${{ inputs.platform }}
+  cancel-in-progress: true
+
 jobs:
   interactive-qa:
-    if: github.repository == 'kira-manga/test'
-    name: Live Interactive QA (${{ inputs.platform }})
-    runs-on: ${{ fromJSON('{"linux":"ubuntu-24.04","windows":"windows-2025","macos":"macos-26","android":"ubuntu-24.04","ios":"macos-26"}')[inputs.platform] }}
-    timeout-minutes: 95
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
+    name: Live Interactive QA (${{ inputs.platform }}, Ubuntu 24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
     env:
       GH_TOKEN: ${{ github.token }}
       POS_PLATFORM: ${{ inputs.platform }}
+      X86SIM_DATA: /mnt/x86sim/data
+      X86SIM_CACHE: /mnt/x86sim/cache
+      X86SIM_APPLESIM: /mnt/x86sim/data/applesim
+      X86SIM_NO_AUTO_AOT: '1'
+      X86SIM_APP_AOT: '0'
+      A64_BOOTWATCH: '0'
+      A64_DROP: com.apple.PosterBoard
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -61,7 +68,7 @@ jobs:
           sparse-checkout: |
             scripts/pos/live_e2e
             scripts/pos/ui
-            apps/pos/apps/desktop/packaging/windows
+            scripts/pos/darwinkit
             SOURCE-REVISION.txt
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
@@ -100,56 +107,6 @@ jobs:
           echo "LAUNCH_CMD=openbox >/dev/null 2>&1 & sleep 1; JAVA_TOOL_OPTIONS='-Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar -Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni' '$ELF' >/tmp/pos-app.log 2>&1 &" >> "$GITHUB_ENV"
           echo "READY_CMD=for i in \$(seq 1 40); do wmctrl -l 2>/dev/null | grep -qi 'Ukkera' && exit 0; sleep 0.5; done; exit 1" >> "$GITHUB_ENV"
 
-      - name: Download & install Windows Unified Service MSI + Java Access Bridge
-        if: inputs.platform == 'windows'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $work = Join-Path $env:RUNNER_TEMP 'pos-qa'
-          New-Item -ItemType Directory -Force -Path "$work\msi" | Out-Null
-          $cer = Join-Path $env:GITHUB_WORKSPACE 'apps\pos\apps\desktop\packaging\windows\UkkeraPOS-Test-Signing.cer'
-          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
-          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
-          gh run download "${{ inputs.windows_service_msi_run_id }}" --repo kira-manga/test `
-            --name "pos-windows-fresh-service-test-msi-${{ inputs.windows_service_msi_run_id }}" --dir "$work\msi"
-          $msi = Get-ChildItem -Path "$work\msi" -Recurse -Filter '*Service*.msi' | Select-Object -First 1
-          $proc = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart" -Wait -PassThru
-          if ($proc.ExitCode -ne 0) { throw "msiexec failed with $($proc.ExitCode)" }
-          $app = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\ukkera-pos-test.exe'
-          $jab = Get-ChildItem -Path $env:JAVA_HOME, "C:\Program Files\Java", "C:\Program Files\Eclipse Adoptium" -Recurse -Filter 'jabswitch.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($jab) { & $jab.FullName -enable }
-          "LAUNCH_CMD=pwsh -NoProfile -Command `"Start-Process -FilePath '$app'`"" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "READY_CMD=pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/pos/live_e2e/maximize_windows_pos.ps1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-
-      - name: Download & install macOS ARM64 DMG
-        if: inputs.platform == 'macos'
-        shell: bash
-        run: |
-          set -euo pipefail
-          work="$RUNNER_TEMP/pos-qa"
-          mkdir -p "$work/pkg" "$work/mount" "$work/installed"
-          gh run download "${{ inputs.macos_run_id }}" --repo kira-manga/test \
-            --name "pos-macos-dmg-arm64-${{ inputs.macos_run_id }}-1" --dir "$work/pkg"
-          DMG="$(find "$work/pkg" -name '*.dmg' -print -quit)"
-          hdiutil attach -nobrowse -readonly -mountpoint "$work/mount" "$DMG" >/dev/null
-          APP="$(find "$work/mount" -maxdepth 2 -name '*.app' -print -quit)"
-          ditto "$APP" "$work/installed/UkkeraPOS.app"
-          hdiutil detach "$work/mount" >/dev/null || true
-          KC="$HOME/Library/Keychains/ukkera-qa.keychain-db"
-          rm -f "$KC"
-          KC_PASS="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
-          security create-keychain -p "$KC_PASS" "$KC"
-          security set-keychain-settings "$KC"
-          security unlock-keychain -p "$KC_PASS" "$KC"
-          security list-keychains -d user -s "$KC"
-          security default-keychain -d user -s "$KC"
-          sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security unlock-keychain -p "$KC_PASS" "$KC" || true
-          sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security list-keychains -d user -s "$KC" || true
-          sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security default-keychain -d user -s "$KC" || true
-          echo "LAUNCH_CMD=open '$work/installed/UkkeraPOS.app'" >> "$GITHUB_ENV"
-          echo "READY_CMD=for i in \$(seq 1 40); do pgrep -f 'UkkeraPOS.app/Contents/MacOS/UkkeraPOS' >/dev/null && exit 0; sleep 0.5; done; exit 1" >> "$GITHUB_ENV"
-
       - name: Boot Android KVM emulator & install APK
         if: inputs.platform == 'android'
         shell: bash
@@ -170,44 +127,65 @@ jobs:
           adb -s emulator-5554 shell pm grant com.ukkera.pos.local.testing android.permission.CAMERA || true
           adb -s emulator-5554 shell am start -W -n com.ukkera.pos.local.testing/com.ukkera.pos.android.MainActivity
           echo "UI_DEVICE=emulator-5554" >> "$GITHUB_ENV"
-          echo "POS_APK=$APK" >> "$GITHUB_ENV"
 
-      - name: Boot iOS Simulator & install Simulator .app
+      - name: Prepare /mnt/x86sim directory before setup-toolchain (workaround ios-linux/darwinkit#80)
+        if: inputs.platform == 'ios'
+        run: sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
+
+      - name: Install DarwinKit v1.1.11 x86sim (iOS on Ubuntu 24.04)
+        if: inputs.platform == 'ios'
+        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.11
+        with:
+          install_xtool: 'false'
+          install_x86sim: 'true'
+          install_rcodesign: 'false'
+          install_packaging_tools: 'false'
+
+      - name: Boot Linux x86sim iPhone & install Simulator .app
         if: inputs.platform == 'ios'
         shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.DARWINKIT_GHCR_TOKEN }}
+          IOS_BUILD: ${{ inputs.x86sim_ios_build }}
+          KEEP_SYSTEM_RESOURCES: 'true'
+          UNPACK_XCODE: 'false'
         run: |
           set -euo pipefail
+          umask 077
           work="$RUNNER_TEMP/pos-qa"
           mkdir -p "$work/pkg" "$work/app"
+          sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o DPkg::Lock::Timeout=60 install -y -qq --no-install-recommends mesa-vulkan-drivers zstd unzip >/dev/null
+          if [[ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]] && \
+             [[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" == 1 ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+            echo 'X86SIM_RESTORE_USERNS=1' >> "$GITHUB_ENV"
+          fi
+          bash scripts/pos/darwinkit/pull-private-sdk.sh "ghcr.io/kira-bots/darwinkit-apple-sdk:xcode-26" "/mnt/darwinkit"
+          x86sim ctl xip applesim "/mnt/darwinkit/inputs/XcodeSystemResources.pkg" --out "$X86SIM_APPLESIM"
+          rm -rf /mnt/darwinkit
+          x86sim runtime fetch "$IOS_BUILD"
           gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test \
             --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}-${{ inputs.ios_artifact_attempt }}" --dir "$work/pkg"
-          ZIP="$(find "$work/pkg" -name '*.zip' -print -quit)"
-          unzip -q "$ZIP" -d "$work/app"
+          unzip -q "$(find "$work/pkg" -name '*.zip' -print -quit)" -d "$work/app"
           APP_BUNDLE="$(find "$work/app" -maxdepth 4 -name '*.app' -print -quit)"
-          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_BUNDLE/Info.plist")"
-          xcrun simctl list devices available -j > "$work/sims.json"
-          SIM_UDID="$(python3 -c '
-          import json
-          data = json.load(open("'"$work"'/sims.json"))["devices"]
-          print(next(
-              d["udid"]
-              for k in reversed(sorted(data)) if ".iOS-" in k
-              for d in data[k]
-              if d["name"].startswith("iPhone") and d["isAvailable"]
-          ))
-          ')"
-          xcrun simctl bootstatus "$SIM_UDID" -b
-          xcrun simctl install "$SIM_UDID" "$APP_BUNDLE"
-          SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
-          echo "UI_DEVICE=$SIM_UDID" >> "$GITHUB_ENV"
+          BUNDLE_ID="$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1],"rb"))["CFBundleIdentifier"])' "$APP_BUNDLE/Info.plist")"
+          x86sim device create --model "iPhone 17 Pro" --ios "$IOS_BUILD" pos-sim
+          x86sim --phone pos-sim fidelity 1x
+          x86sim start pos-sim > "$work/x86sim-boot.log" 2>&1
+          x86sim --phone pos-sim wait home 600
+          x86sim --phone pos-sim install "$APP_BUNDLE"
+          x86sim --phone pos-sim launch "$BUNDLE_ID" > "$work/x86sim-launch.log" 2>&1 || true
+          echo "UI_DEVICE=pos-sim" >> "$GITHUB_ENV"
           echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
-          echo "POS_APP_BUNDLE=$APP_BUNDLE" >> "$GITHUB_ENV"
+          echo "POS_X86SIM_BIN=$(command -v x86sim)" >> "$GITHUB_ENV"
 
-      - name: Open live ui-test-actions session (Desktop)
-        if: inputs.platform == 'linux' || inputs.platform == 'windows' || inputs.platform == 'macos'
-        uses: ui-test-actions/ui-test-actions@aade6360de4e7c91c26607ce370ec293f663fd6a
+      - name: Open live ui-test-actions v5.7.4 session (Linux Desktop)
+        if: inputs.platform == 'linux'
+        uses: ui-test-actions/ui-test-actions@9e494aa5b9c696e839c8f62d8c190d3be9f16efd
         with:
-          target: ${{ inputs.platform }}
+          target: linux
           token-sha256: ${{ inputs.token_sha256 }}
           duration-minutes: ${{ inputs.duration_minutes }}
           transport: cloudflare-quick
@@ -216,9 +194,9 @@ jobs:
           launch: ${{ env.LAUNCH_CMD }}
           ready: ${{ env.READY_CMD }}
 
-      - name: Open live ui-test-actions session (Android)
+      - name: Open live ui-test-actions v5.7.4 session (Android)
         if: inputs.platform == 'android'
-        uses: ui-test-actions/ui-test-actions@aade6360de4e7c91c26607ce370ec293f663fd6a
+        uses: ui-test-actions/ui-test-actions@9e494aa5b9c696e839c8f62d8c190d3be9f16efd
         with:
           target: android
           device: ${{ env.UI_DEVICE }}
@@ -231,16 +209,25 @@ jobs:
           launch: adb -s emulator-5554 shell am start -W -n com.ukkera.pos.local.testing/com.ukkera.pos.android.MainActivity
           ready: adb -s emulator-5554 shell dumpsys activity activities | grep -q 'ResumedActivity.*com.ukkera.pos.local.testing'
 
-      - name: Open live ui-test-actions session (iOS)
+      - name: Open live ui-test-actions v5.7.4 session (iOS x86sim on Linux)
         if: inputs.platform == 'ios'
-        uses: ui-test-actions/ui-test-actions@aade6360de4e7c91c26607ce370ec293f663fd6a
+        uses: ui-test-actions/ui-test-actions@9e494aa5b9c696e839c8f62d8c190d3be9f16efd
         with:
           target: ios
+          ios-backend: x86sim
+          ios-x86sim-path: ${{ env.POS_X86SIM_BIN }}
           device: ${{ env.UI_DEVICE }}
           token-sha256: ${{ inputs.token_sha256 }}
           duration-minutes: ${{ inputs.duration_minutes }}
-          transport: cloudflare-quick
+          transport: local
           live-view: 'true'
           app-ids: ${{ env.POS_BUNDLE_ID }}
-          launch: SIMCTL_CHILD_UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E=1 xcrun simctl launch "${{ env.UI_DEVICE }}" "${{ env.POS_BUNDLE_ID }}"
-          ready: xcrun simctl spawn "${{ env.UI_DEVICE }}" launchctl list | grep -q "UIKitApplication:${{ env.POS_BUNDLE_ID }}"
+
+      - name: Scrub temporary Apple SDK & x86sim state
+        if: always() && inputs.platform == 'ios'
+        run: |
+          x86sim stop pos-sim >/dev/null 2>&1 || true
+          rm -rf -- /mnt/darwinkit /mnt/x86sim 2>/dev/null || true
+          if [[ "${X86SIM_RESTORE_USERNS:-0}" == "1" ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || true
+          fi

@@ -19,11 +19,11 @@ on:
         default: x86_64
         options: [x86_64, x86]
       runner:
-        description: Explicit supported emulator host; preserves the same APKs and assertions
+        description: Supported Ubuntu Linux emulator host
         required: true
         type: choice
-        default: ubuntu-latest
-        options: [ubuntu-latest, macos-15-intel]
+        default: ubuntu-24.04
+        options: [ubuntu-24.04]
       aot_compile:
         description: Explicitly compile both unchanged APKs before the selected native run
         required: true
@@ -37,11 +37,16 @@ on:
         options: [BOTH, INSTALLATION_ONLY_CONFIRMED_READ_REPEAT, CONFIRMED_CLOSE_REOPEN_REPEAT]
 permissions:
   contents: read
+
+concurrency:
+  group: pos-android-original-ack-${{ github.ref }}-${{ inputs.api_level }}-${{ inputs.segment }}
+  cancel-in-progress: true
+
 jobs:
   original-ack:
-    if: github.repository == 'kira-manga/test'
-    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
-    timeout-minutes: 40
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
     strategy:
       fail-fast: false
       matrix:
@@ -64,15 +69,7 @@ jobs:
             exit 2
           fi
       - name: Enable disposable hosted emulator on Linux
-        if: runner.os == 'Linux'
         run: sudo chmod 666 /dev/kvm
-      - name: Provide portable GNU shell utilities on macOS
-        if: runner.os == 'macOS'
-        run: |
-          if ! brew list coreutils >/dev/null 2>&1; then
-            brew install coreutils
-          fi
-          echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           POS_DISPOSABLE_ANDROID: 'true'

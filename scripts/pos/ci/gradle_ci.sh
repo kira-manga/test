@@ -21,6 +21,9 @@ test_forks="${POS_TEST_MAX_PARALLEL_FORKS:-1}"
 test_max_heap="${POS_TEST_MAX_HEAP:-}"
 test_sysprops="${POS_TEST_SYSPROPS:-}"
 test_show_streams="${POS_TEST_SHOW_STREAMS:-false}"
+test_timeout_seconds="${POS_TEST_TIMEOUT_SECONDS:-}"
+include_android="${POS_INCLUDE_ANDROID:-true}"
+gradle_info="${POS_GRADLE_INFO:-false}"
 extra_init="${POS_GRADLE_EXTRA_INIT:-}"
 
 cd "$pos_dir"
@@ -36,6 +39,14 @@ declare -a cmd=(
   "-Dorg.gradle.jvmargs=$jvmargs"
   "-Pkotlin.incremental=$incremental"
 )
+
+if [[ "$include_android" == "false" ]]; then
+  cmd+=(-Ppos.includeAndroid=false)
+fi
+
+if [[ "$gradle_info" == "true" ]]; then
+  cmd+=(--info)
+fi
 
 if [[ -n "$extra_init" ]]; then
   cmd+=(-I "$extra_init")
@@ -62,6 +73,9 @@ if { [[ "$test_forks" =~ ^[0-9]+$ ]] && (( test_forks > 1 )); } || [[ -n "$test_
     fi
     if [[ -n "$test_max_heap" ]]; then
       echo "            maxHeapSize = '${test_max_heap}'"
+    fi
+    if [[ -n "$test_timeout_seconds" ]]; then
+      echo "            systemProperty 'junit.jupiter.execution.timeout.default', '${test_timeout_seconds}s'"
     fi
     if [[ -n "$test_sysprops" ]]; then
       for kv in $test_sysprops; do

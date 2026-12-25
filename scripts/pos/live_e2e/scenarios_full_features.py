@@ -125,11 +125,25 @@ def open_master_setup(ui: PosLiveUiSession, mode: str = "LIVE") -> None:
             ui.screenshot("01_onboarding", "macos_install_service_prompt", "macOS LaunchAgent install prompt")
             ui.click_text("Install Master service", timeout_ms=8000, scroll_attempts=2)
             time.sleep(2.5)
-    elif ui.platform == "linux":
-        if ui.find_node("Install & start Master service", timeout_ms=3000):
-            ui.screenshot("01_onboarding", "linux_install_service_prompt", "Linux systemd/supervisor install prompt")
-            ui.click_text("Install & start Master service", timeout_ms=8000, scroll_attempts=2)
-            time.sleep(2.5)
+    # Wait for Master setup connection probe to settle (service diagnostics or live setup screen).
+    if ui.platform == "linux":
+        deadline = time.monotonic() + 18.0
+        while time.monotonic() < deadline:
+            if ui.find_node("Create Store", timeout_ms=400) or \
+               ui.find_node("Create a company", timeout_ms=400) or \
+               ui.find_node("Resume setup", timeout_ms=400):
+                break
+            clicked_install = False
+            for install_lbl in ("Install & Start Master Service", "Install & start Master service", "Start Master Service"):
+                if ui.find_node(install_lbl, timeout_ms=600):
+                    ui.screenshot("01_onboarding", "linux_install_service_prompt", "Linux systemd/supervisor install prompt")
+                    ui.click_text(install_lbl, timeout_ms=8000, scroll_attempts=2)
+                    time.sleep(3.5)
+                    clicked_install = True
+                    break
+            if clicked_install:
+                break
+            time.sleep(0.5)
 
     # Reconnect if setup controller settled after service start, or resume if paused/locked.
     if ui.find_node("Reconnect to setup", timeout_ms=2500):
@@ -145,122 +159,132 @@ def open_master_setup(ui: PosLiveUiSession, mode: str = "LIVE") -> None:
 
 
 def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
-    """Complete full blank-device guided Master onboarding (PR #799/#801 StoreSetupGuide)."""
+    """Complete full blank-device Master onboarding (1-step Create Store wizard or legacy Create a company)."""
     for resume_lbl in ("Resume setup", "Review setup again"):
         if ui.find_node(resume_lbl, timeout_ms=1200):
             ui.click_text(resume_lbl, timeout_ms=6000, scroll_attempts=2)
             time.sleep(1.2)
             break
 
-    clicked_create = safe_click_any(
-        ui,
-        ["Create a company", "Create a new local company"],
-        timeout_ms=15000,
-        scroll_attempts=6,
-    )
-    assert clicked_create, f"[{ui.platform}] Could not find 'Create a company' button"
-    time.sleep(0.6)
-    ui.screenshot("01_onboarding", "create_company_form", "Blank-device company & head form")
+    if ui.find_node("Create Store", timeout_ms=3000):
+        ui.click_text("Create Store", timeout_ms=8000, scroll_attempts=3)
+        time.sleep(0.8)
+        assert ui.find_node("Create your store", timeout_ms=12000, scroll_attempts=4) or \
+            ui.find_node("Store / Branch name", timeout_ms=8000, scroll_attempts=4), \
+            f"[{ui.platform}] Create your store form did not open"
+        ui.screenshot("01_onboarding", "create_store_form", "1-step Create your store form")
+        ui.fill_field("Store / Branch name", creds["branch_name"], scroll_attempts=6, replace=(ui.platform != "ios"))
+        ui.fill_field("Manager full name", creds["head_name"], scroll_attempts=6, replace=(ui.platform != "ios"))
+        ui.fill_field("Username", creds["admin_login"], scroll_attempts=6, replace=(ui.platform != "ios"))
+        ui.fill_password("Password", creds["admin_pass"], secret_index=0, secret_count=2, scroll_attempts=8)
+        ui.fill_password("Confirm password", creds["admin_pass"], secret_index=1, secret_count=2, scroll_attempts=8)
+        ui.screenshot("01_onboarding", "create_store_filled", "Filled 1-step Create your store form")
+        ui.click_text("Create Store", timeout_ms=8000, scroll_attempts=6)
+    else:
+        clicked_create = safe_click_any(
+            ui,
+            ["Create a company", "Create a new local company"],
+            timeout_ms=15000,
+            scroll_attempts=6,
+        )
+        assert clicked_create, f"[{ui.platform}] Could not find 'Create Store' or 'Create a company' button"
+        time.sleep(0.6)
+        ui.screenshot("01_onboarding", "create_company_form", "Blank-device company & head form")
 
-    company_fields = (
-        ("Company name", creds["company_name"]),
-        ("Installer name", creds["installer_name"]),
-        ("Installer login", creds["installer_login"]),
-        ("Company head name", creds["head_name"]),
-        ("Company head login", creds["head_login"]),
-    )
-    for field_label, val in company_fields:
-        if ui.platform == "ios" and field_label == "Company head login":
-            # Scroll above the iOS software keyboard so Company head login is visible immediately.
+        company_fields = (
+            ("Company name", creds["company_name"]),
+            ("Installer name", creds["installer_name"]),
+            ("Installer login", creds["installer_login"]),
+            ("Company head name", creds["head_name"]),
+            ("Company head login", creds["head_login"]),
+        )
+        for field_label, val in company_fields:
+            if ui.platform == "ios" and field_label == "Company head login":
+                ui.scroll_down()
+                time.sleep(0.35)
+            ui.fill_field(field_label, val, scroll_attempts=5, replace=(ui.platform != "ios"))
+        if ui.platform == "ios":
             ui.scroll_down()
-            time.sleep(0.35)
-        ui.fill_field(field_label, val, scroll_attempts=5, replace=(ui.platform != "ios"))
-    if ui.platform == "ios":
-        # Scroll down above the keyboard so Continue is cleanly visible before tapping it.
-        ui.scroll_down()
+            time.sleep(0.4)
+
+        ui.screenshot("01_onboarding", "create_company_filled", "Filled company & head form")
+        ui.click_text("Continue", timeout_ms=8000, scroll_attempts=6)
+        time.sleep(1.0)
+        assert ui.find_node("Create company", timeout_ms=20000, scroll_attempts=8), \
+            "Company review screen ('Create company') did not appear"
+        ui.screenshot("01_onboarding", "confirm_company_root", "Original company root review")
+
+        ui.fill_password("Installer password", creds["installer_pass"], secret_index=0, secret_count=2, scroll_attempts=10)
+        ui.fill_password("Company head password", creds["head_pass"], secret_index=1, secret_count=2, scroll_attempts=8)
+        ui.click_text("The company head can approve installation and publish policies.", timeout_ms=8000, scroll_attempts=6)
+        ui.click_text("Create company", timeout_ms=8000, scroll_attempts=6)
+
+        branch_ready = ui.find_node("Branch name", timeout_ms=35000, scroll_attempts=6)
+        assert branch_ready, "Branch name form did not appear after creating company"
+        ui.screenshot("01_onboarding", "company_retained", "Local company & head retained; branch form ready")
+
+        ui.fill_field("Branch name", creds["branch_name"], scroll_attempts=8)
+        ui.click_text("Continue", timeout_ms=8000, scroll_attempts=6)
+        time.sleep(1.0)
+        assert ui.find_node("Set up branch", timeout_ms=20000, scroll_attempts=8), \
+            "Branch review screen ('Set up branch') did not appear"
+        ui.screenshot("01_onboarding", "branch_allocation_review", "Original branch allocation review")
+
+        ui.fill_password("Installer password", creds["installer_pass"], secret_index=0, secret_count=1, scroll_attempts=10)
+        ui.click_text("Set up this device for this branch", timeout_ms=8000, scroll_attempts=6)
+        ui.click_text("Set up branch", timeout_ms=8000, scroll_attempts=6)
+
+        emp_deadline = time.monotonic() + 90.0
+        while time.monotonic() < emp_deadline:
+            if ui.find_node("First employee", timeout_ms=1500, scroll_attempts=0) or \
+               ui.find_node("Employee login", timeout_ms=1500, scroll_attempts=0):
+                break
+            time.sleep(1.2)
+        assert ui.find_node("First employee", timeout_ms=8000, scroll_attempts=4) or \
+            ui.find_node("Employee login", timeout_ms=4000, scroll_attempts=4), \
+            "First employee screen did not appear after Set up branch"
+        ui.screenshot("01_onboarding", "native_target_retained", "First employee step reached automatically")
+
+        for _ in range(3):
+            ui.scroll_up(multiplier=2)
+            time.sleep(0.15)
+        safe_enter_any(ui, ["Employee login", "Exact employee login"], creds["admin_login"], scroll_attempts=10)
+
+        grant_presets = [
+            ("Manager", False, "Add 3 grants"),
+            ("Cashier", True, "Add 15 grants"),
+            ("Inventory", True, "Add 9 grants"),
+        ]
+        for idx, (preset_label, needs_ceiling, add_btn_substr) in enumerate(grant_presets):
+            clicked_preset = safe_click_any(ui, [preset_label], timeout_ms=6000, scroll_attempts=12, direction="down", exact_only=True)
+            if not clicked_preset:
+                clicked_preset = safe_click_any(ui, [preset_label], timeout_ms=6000, scroll_attempts=12, direction="up", exact_only=True)
+            assert clicked_preset, f"[{ui.platform}] Failed to click preset chip: {preset_label!r}"
+            time.sleep(0.5)
+            if needs_ceiling:
+                clicked_ceil = safe_click_any(ui, ["No ceiling"], timeout_ms=6000, scroll_attempts=10, direction="down", exact_only=True)
+                assert clicked_ceil, f"[{ui.platform}] Failed to click 'No ceiling' for preset {preset_label!r}"
+                time.sleep(0.3)
+            added = safe_click_any(ui, [add_btn_substr, "grants to the review"], timeout_ms=6000, scroll_attempts=10, direction="down")
+            assert added, f"[{ui.platform}] Failed to click {add_btn_substr!r} for preset {preset_label!r}"
+            time.sleep(0.5)
+
+        ui.screenshot("01_onboarding", "first_employee_grants_defaults", "First employee preset grants added")
+
+        ui.click_text("I confirm the selected permissions", timeout_ms=8000, scroll_attempts=20, direction="down")
         time.sleep(0.4)
+        ui.click_text("Review account", timeout_ms=8000, scroll_attempts=10, direction="down")
+        time.sleep(1.0)
+        assert ui.find_node("Confirm store setup", timeout_ms=15000, scroll_attempts=8) or \
+            ui.find_node("Set up store", timeout_ms=8000, scroll_attempts=8), \
+            f"[{ui.platform}] Confirm store setup screen did not open"
+        ui.screenshot("01_onboarding", "first_employee_complete_review", "Confirm store setup review")
 
-    ui.screenshot("01_onboarding", "create_company_filled", "Filled company & head form")
-    ui.click_text("Continue", timeout_ms=8000, scroll_attempts=6)
-    time.sleep(1.0)
-    assert ui.find_node("Create company", timeout_ms=20000, scroll_attempts=8), \
-        "Company review screen ('Create company') did not appear"
-    ui.screenshot("01_onboarding", "confirm_company_root", "Original company root review")
-
-    ui.fill_password("Installer password", creds["installer_pass"], secret_index=0, secret_count=2, scroll_attempts=10)
-    ui.fill_password("Company head password", creds["head_pass"], secret_index=1, secret_count=2, scroll_attempts=8)
-    ui.click_text("The company head can approve installation and publish policies.", timeout_ms=8000, scroll_attempts=6)
-    ui.click_text("Create company", timeout_ms=8000, scroll_attempts=6)
-
-    # Branch step (auto-advances from COMPANY_RETAINED)
-    branch_ready = ui.find_node("Branch name", timeout_ms=35000, scroll_attempts=6)
-    assert branch_ready, "Branch name form did not appear after creating company"
-    ui.screenshot("01_onboarding", "company_retained", "Local company & head retained; branch form ready")
-
-    ui.fill_field("Branch name", creds["branch_name"], scroll_attempts=8)
-    ui.click_text("Continue", timeout_ms=8000, scroll_attempts=6)
-    time.sleep(1.0)
-    assert ui.find_node("Set up branch", timeout_ms=20000, scroll_attempts=8), \
-        "Branch review screen ('Set up branch') did not appear"
-    ui.screenshot("01_onboarding", "branch_allocation_review", "Original branch allocation review")
-
-    ui.fill_password("Installer password", creds["installer_pass"], secret_index=0, secret_count=1, scroll_attempts=10)
-    ui.click_text("Set up this device for this branch", timeout_ms=8000, scroll_attempts=6)
-    ui.click_text("Set up branch", timeout_ms=8000, scroll_attempts=6)
-
-    # StoreSetupGuide automatically prepares the native target and opens First employee!
-    emp_deadline = time.monotonic() + 90.0
-    while time.monotonic() < emp_deadline:
-        if ui.find_node("First employee", timeout_ms=1500, scroll_attempts=0) or \
-           ui.find_node("Employee login", timeout_ms=1500, scroll_attempts=0):
-            break
-        time.sleep(1.2)
-    assert ui.find_node("First employee", timeout_ms=8000, scroll_attempts=4) or \
-        ui.find_node("Employee login", timeout_ms=4000, scroll_attempts=4), \
-        "First employee screen did not appear after Set up branch"
-    ui.screenshot("01_onboarding", "native_target_retained", "First employee step reached automatically")
-
-    for _ in range(3):
-        ui.scroll_up(multiplier=2)
-        time.sleep(0.15)
-    safe_enter_any(ui, ["Employee login", "Exact employee login"], creds["admin_login"], scroll_attempts=10)
-
-    # Add Manager (3 grants), Cashier (15 grants, No ceiling), and Inventory (9 new grants, No ceiling, including CATALOG_ACTIVATE)
-    grant_presets = [
-        ("Manager", False, "Add 3 grants"),
-        ("Cashier", True, "Add 15 grants"),
-        ("Inventory", True, "Add 9 grants"),
-    ]
-    for idx, (preset_label, needs_ceiling, add_btn_substr) in enumerate(grant_presets):
-        clicked_preset = safe_click_any(ui, [preset_label], timeout_ms=6000, scroll_attempts=12, direction="down", exact_only=True)
-        if not clicked_preset:
-            clicked_preset = safe_click_any(ui, [preset_label], timeout_ms=6000, scroll_attempts=12, direction="up", exact_only=True)
-        assert clicked_preset, f"[{ui.platform}] Failed to click preset chip: {preset_label!r}"
-        time.sleep(0.5)
-        if needs_ceiling:
-            clicked_ceil = safe_click_any(ui, ["No ceiling"], timeout_ms=6000, scroll_attempts=10, direction="down", exact_only=True)
-            assert clicked_ceil, f"[{ui.platform}] Failed to click 'No ceiling' for preset {preset_label!r}"
-            time.sleep(0.3)
-        added = safe_click_any(ui, [add_btn_substr, "grants to the review"], timeout_ms=6000, scroll_attempts=10, direction="down")
-        assert added, f"[{ui.platform}] Failed to click {add_btn_substr!r} for preset {preset_label!r}"
-        time.sleep(0.5)
-
-    ui.screenshot("01_onboarding", "first_employee_grants_defaults", "First employee preset grants added")
-
-    ui.click_text("I confirm the selected permissions", timeout_ms=8000, scroll_attempts=20, direction="down")
-    time.sleep(0.4)
-    ui.click_text("Review account", timeout_ms=8000, scroll_attempts=10, direction="down")
-    time.sleep(1.0)
-    assert ui.find_node("Confirm store setup", timeout_ms=15000, scroll_attempts=8) or \
-        ui.find_node("Set up store", timeout_ms=8000, scroll_attempts=8), \
-        f"[{ui.platform}] Confirm store setup screen did not open"
-    ui.screenshot("01_onboarding", "first_employee_complete_review", "Confirm store setup review")
-
-    ui.fill_password("Company head password", creds["head_pass"], secret_index=0, secret_count=3, scroll_attempts=12)
-    ui.fill_password("Employee password", creds["admin_pass"], secret_index=1, secret_count=3, scroll_attempts=12)
-    ui.fill_password("Confirm employee password", creds["admin_pass"], secret_index=2, secret_count=3, scroll_attempts=12)
-    ui.click_text("Approve these permissions, set up the register and start the local network.", timeout_ms=8000, scroll_attempts=10)
-    ui.click_text("Set up store", timeout_ms=8000, scroll_attempts=8)
+        ui.fill_password("Company head password", creds["head_pass"], secret_index=0, secret_count=3, scroll_attempts=12)
+        ui.fill_password("Employee password", creds["admin_pass"], secret_index=1, secret_count=3, scroll_attempts=12)
+        ui.fill_password("Confirm employee password", creds["admin_pass"], secret_index=2, secret_count=3, scroll_attempts=12)
+        ui.click_text("Approve these permissions, set up the register and start the local network.", timeout_ms=8000, scroll_attempts=10)
+        ui.click_text("Set up store", timeout_ms=8000, scroll_attempts=8)
 
     # StoreSetupGuide automatically installs first account, enrolls local client, activates Master,
     # discovers private LAN, starts LAN Host, and lands on "Store Ready"!
@@ -640,9 +664,9 @@ def _wait_until_settled(ui: PosLiveUiSession, timeout_s: float = 15.0) -> None:
         time.sleep(0.7)
 
 
-def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
-    """Navigate every workspace area live in English (LTR) and Arabic (RTL) using exact strings.xml labels."""
-    workspace_tour = [
+def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession, *, include_en: bool = True, include_ar: bool = True) -> None:
+    """Navigate every workspace area live in English (LTR) and/or Arabic (RTL) using exact strings.xml labels."""
+    workspace_tour = [] if not include_en else ([
         ("03_catalog", ["Catalog & prices", "Catalog"], "catalog_workspace_en", "Catalog & 3-step pricing stepper (EN)"),
         ("05_cashier", ["Sell", "Cashier"], "cashier_register_en", "Fast Touch Cashier Register (EN)"),
         ("06_orders_returns", ["Orders"], "orders_returns_en", "Orders, Returns, Food, Kitchen, Fulfillment, Exceptions (EN)"),
@@ -656,7 +680,7 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
         ("02_people_roles", ["People & access", "People"], "people_roles_en", "People & Custom Branch Role Templates (EN)"),
         ("04_peripherals_drawer", ["Setup"], "branch_setup_en", "Branch Setup workspace (EN)"),
         ("10_reports_csv", ["Reports"], "reports_utc_presets_en", "Reports & Native CSV Export (EN)"),
-    ]
+    ])
     for feature, nav_labels, slug, caption in workspace_tour:
         if _click_workspace_tab(ui, nav_labels):
             time.sleep(0.9)
@@ -734,7 +758,7 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession) -> None:
 
     # Toggle to Arabic (RTL) and capture Arabic RTL screenshots across key workspaces using exact strings.xml AR labels!
     # On macOS AXUIElement, contentDescriptionText="Change language" overrides visible text "العربية", so match both.
-    if safe_click_any(ui, ["العربية", "Change language", "Switch language"], timeout_ms=5000, scroll_attempts=4, direction="up"):
+    if include_ar and safe_click_any(ui, ["العربية", "Change language", "Switch language"], timeout_ms=5000, scroll_attempts=4, direction="up"):
         time.sleep(1.0)
         ui.screenshot("13_bilingual_rtl", "arabic_rtl_active", "Arabic RTL active workspace")
         ar_tour = (
@@ -833,6 +857,9 @@ def main() -> int:
     parser.add_argument("--ready-cmd", default="")
     parser.add_argument("--app-ids", default="")
     parser.add_argument("--ios-axe-path", default="")
+    parser.add_argument("--ios-backend", default="auto")
+    parser.add_argument("--ios-x86sim-path", default="")
+    parser.add_argument("--shard", default="all", choices=["all", "1/3", "2/3", "3/3"])
     parser.add_argument("--tcp9100-control", default="http://127.0.0.1:19100")
     args = parser.parse_args()
 
@@ -845,9 +872,11 @@ def main() -> int:
         device=args.device,
         launch_cmd=args.launch_cmd,
         ready_cmd=args.ready_cmd,
-        duration_minutes=55 if args.platform == "ios" else 35,
+        duration_minutes=24,
         app_ids=args.app_ids,
         ios_axe_path=args.ios_axe_path,
+        ios_backend=args.ios_backend,
+        ios_x86sim_path=args.ios_x86sim_path,
     )
 
     creds = {
@@ -867,11 +896,19 @@ def main() -> int:
         ui.start()
         ui.record_step("01_onboarding", "open_master_setup", lambda: open_master_setup(ui, "LIVE"))
         ui.record_step("01_onboarding", "onboard_fresh_master", lambda: onboard_fresh_master(ui, creds))
-        ui.record_step("11_backup_maintenance", "backups_compaction_prune", lambda: test_backups_compaction_and_pruning(ui))
+        if args.shard in ("all", "1/3"):
+            ui.record_step("11_backup_maintenance", "backups_compaction_prune", lambda: test_backups_compaction_and_pruning(ui))
         ui.record_step("02_auth", "employee_sign_in_and_throttle", lambda: open_employee_workspace_and_sign_in(ui, creds["admin_login"], creds["admin_pass"]))
-        ui.record_step("04_peripherals_drawer", "peripherals_tcp9100_and_drawer", lambda: test_peripherals_and_cash_drawer(ui, tcp9100))
-        ui.record_step("03_to_13_workspaces", "explore_all_workspaces_en_ar", lambda: explore_all_workspaces_en_and_ar(ui))
-        ui.record_step("12_training_isolation", "training_isolation_zero_tcp9100", lambda: test_training_mode_isolation(ui, tcp9100))
+        if args.shard in ("all", "1/3"):
+            ui.record_step("04_peripherals_drawer", "peripherals_tcp9100_and_drawer", lambda: test_peripherals_and_cash_drawer(ui, tcp9100))
+        if args.shard == "all":
+            ui.record_step("03_to_13_workspaces", "explore_all_workspaces_en_ar", lambda: explore_all_workspaces_en_and_ar(ui, include_en=True, include_ar=True))
+        elif args.shard == "2/3":
+            ui.record_step("03_to_10_workspaces_en", "explore_workspaces_en", lambda: explore_all_workspaces_en_and_ar(ui, include_en=True, include_ar=False))
+        elif args.shard == "3/3":
+            ui.record_step("13_bilingual_rtl", "explore_workspaces_ar", lambda: explore_all_workspaces_en_and_ar(ui, include_en=False, include_ar=True))
+        if args.shard in ("all", "1/3"):
+            ui.record_step("12_training_isolation", "training_isolation_zero_tcp9100", lambda: test_training_mode_isolation(ui, tcp9100))
 
         # Dump final TCP-9100 capture summary into report dir
         (Path(args.report_dir) / f"tcp9100-{args.platform}.json").write_text(

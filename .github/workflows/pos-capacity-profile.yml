@@ -1,4 +1,4 @@
-name: POS capacity workload profile (manual, auxiliary)
+name: POS capacity workload profile (Ubuntu 24.04, auxiliary)
 
 on:
   workflow_dispatch:
@@ -31,12 +31,16 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: pos-capacity-profile-${{ github.ref }}-${{ inputs.profile }}
+  cancel-in-progress: true
+
 jobs:
   capacity-workload:
     if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
     name: Capacity workload (${{ inputs.profile }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 28
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -53,26 +57,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Compute dependency cache fingerprint
-        id: fp
-        run: |
-          set -euo pipefail
-          cd apps/pos
-          fp="$(sha256sum gradle/wrapper/gradle-wrapper.properties gradle/libs.versions.toml settings.gradle.kts | sha256sum | awk '{print $1}')"
-          echo "dep_fingerprint=$fp" >> "$GITHUB_OUTPUT"
-
-      - name: Restore Gradle dependencies and build cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          path: |
-            ~/.gradle/wrapper/dists
-            ~/.gradle/caches/modules-2/files-2.1
-            ~/.gradle/caches/modules-2/metadata-2.*
-            ~/.gradle/caches/build-cache-1
-          key: pos-capacity-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-${{ github.run_id }}
-          restore-keys: |
-            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-adapters-app-gateway-
-            pos-targeted-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fp.outputs.dep_fingerprint }}-
+          gradle-home-cache-cleanup: true
 
       - name: Cache Android compile SDK 37 metadata
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
@@ -128,8 +115,9 @@ jobs:
 
           cd apps/pos
           set +e
-          ./gradlew --no-daemon --max-workers=4 \
+          ./gradlew --no-daemon --parallel --build-cache --max-workers=4 \
             -I "${RUNNER_TEMP}/capacity-log.init.gradle" \
+            -Ppos.includeAndroid=false \
             '-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m' \
             "-Dpos.capacity.profile=${{ inputs.profile }}" \
             "-Dpos.capacity.minCashiers=${{ inputs.min_cashiers }}" \
@@ -140,10 +128,11 @@ jobs:
             --console=plain 2>&1 | tee ../../capacity-output/gradle.log
           status="${PIPESTATUS[0]}"
           if [[ "$status" -ne 0 ]] && grep -Eq "status code 429 from server|Too Many Requests|was not found in any of the following sources|Could not resolve all artifacts|Could not resolve all files for configuration|Read timed out|Connection reset" ../../capacity-output/gradle.log; then
-            echo "POS_CI_MAVEN_RETRY=1 (retrying once via Google Maven Central mirror after transient resolution failure)" >&2
-            ./gradlew --no-daemon --max-workers=4 \
+            echo "POS_CI_MAVEN_RETRY=1 (retrying once via Google Maven Central mirror)" >&2
+            ./gradlew --no-daemon --parallel --build-cache --max-workers=4 \
               -I "${RUNNER_TEMP}/capacity-log.init.gradle" \
               -I "${RUNNER_TEMP}/capacity-mirror.init.gradle" \
+              -Ppos.includeAndroid=false \
               '-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m' \
               "-Dpos.capacity.profile=${{ inputs.profile }}" \
               "-Dpos.capacity.minCashiers=${{ inputs.min_cashiers }}" \
@@ -177,17 +166,11 @@ jobs:
               data = json.load(f)
           print("### Local Business Workload Capacity Report")
           print(f"- **Source revision**: `{data['sourceRevision']}`")
-          print(f"- **Runtime**: `{data['environment']['runtimeName']}` on `{data['environment']['osName']}/{data['environment']['osArch']}`")
-          print()
           print("| Gate | Dataset | SKUs | Count | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | Within Target | Exact |")
           print("|---|---|---:|---:|---:|---:|---:|---:|:---:|:---:|")
           for m in data["loadMetrics"]:
               s = m["summary"]
               print(f"| `{m['gateId']}` | `{m['datasetProfile']}` | {m['skuCount']} | {s['count']} | {s['p50Ms']:.2f} | {s['p95Ms']:.2f} | {s['p99Ms']:.2f} | {s['maxMs']:.2f} | {m['withinProvisionalTarget']} | {m['reconciliationExact']} |")
-          print()
-          print("```json")
-          print(json.dumps(data, indent=2))
-          print("```")
           PY
           fi
 

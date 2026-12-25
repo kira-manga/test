@@ -926,6 +926,8 @@ def main() -> int:
     parser.add_argument("--ready-cmd", default="")
     parser.add_argument("--app-ids", default="")
     parser.add_argument("--ios-axe-path", default="")
+    parser.add_argument("--ios-backend", default="auto")
+    parser.add_argument("--ios-x86sim-path", default="")
     parser.add_argument("--relay-control", default="http://127.0.0.1:19440")
     parser.add_argument("--tcp9100-control", default="http://127.0.0.1:19100")
     args = parser.parse_args()
@@ -940,8 +942,11 @@ def main() -> int:
         device=args.device,
         launch_cmd=args.launch_cmd,
         ready_cmd=args.ready_cmd,
+        duration_minutes=24,
         app_ids=args.app_ids,
         ios_axe_path=args.ios_axe_path,
+        ios_backend=args.ios_backend,
+        ios_x86sim_path=args.ios_x86sim_path,
     )
 
     try:

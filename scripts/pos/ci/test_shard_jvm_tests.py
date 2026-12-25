@@ -65,6 +65,31 @@ class ShardJvmTestsTest(unittest.TestCase):
                 ],
             )
 
+    def test_partition_balances_three_process_database_suites(self) -> None:
+        isolated = (
+            "com/ukkera/pos/database/FrozenLanL02ThreeProcessNativeSupportingTest.class",
+            "com/ukkera/pos/database/FrozenLanC11Lag4097ThreeProcessNativeSupportingTest.class",
+        )
+        classes = [
+            *isolated,
+            *(f"com/ukkera/pos/database/FrozenLanX{i:02d}ThreeProcessNativeSupportingTest.class" for i in range(18)),
+            *(f"com/ukkera/pos/database/Unit{i:02d}Test.class" for i in range(40)),
+        ]
+        seen: list[str] = []
+        heavy_counts: list[int] = []
+        for idx in range(8):
+            selected, h_count, _ = partition_classes(classes, idx, 8, isolated_classes=isolated, mode="normal")
+            for iso_cls in isolated:
+                self.assertNotIn(iso_cls, selected)
+            seen.extend(selected)
+            heavy_counts.append(h_count)
+        for iso_cls in isolated:
+            iso, _, _ = partition_classes(classes, 0, 1, isolated_classes=(iso_cls,), mode="isolated")
+            self.assertEqual(iso, [iso_cls])
+            seen.extend(iso)
+        self.assertEqual(sorted(seen), sorted(classes))
+        self.assertLessEqual(max(heavy_counts) - min(heavy_counts), 1)
+
     def test_render_gradle_init_sets_includes(self) -> None:
         script = render_gradle_init(["com/ukkera/pos/FooTest.class"])
         self.assertIn("gradle.projectsEvaluated {", script)

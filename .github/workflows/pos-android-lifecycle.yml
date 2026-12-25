@@ -25,11 +25,16 @@ on:
         options: [ALL, STOP_RESUME, LOCK_BACKGROUND_REOPEN, STOP_CLOSE_ACCOUNTING]
 permissions:
   contents: read
+
+concurrency:
+  group: pos-android-lifecycle-${{ github.ref }}-${{ inputs.api_level }}-${{ inputs.segment }}
+  cancel-in-progress: true
+
 jobs:
   lifecycle:
-    if: github.repository == 'kira-manga/test'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
     strategy:
       fail-fast: false
       matrix:
