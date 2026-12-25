@@ -1212,12 +1212,15 @@ class PosLiveUiSession:
             if self.find_node("Paste", timeout_ms=600, scroll_attempts=0, exact_only=True) or \
                self.find_node("Select All", timeout_ms=400, scroll_attempts=0, exact_only=True):
                 break
-            self._bring_onscreen_and_click(
-                label_contains,
-                timeout_ms=4000,
-                scroll_attempts=4,
-                prefer_editable=True,
-            )
+            found_lbl = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
+            if found_lbl:
+                fb = (found_lbl["node"].get("bounds") or {})
+                if fb.get("height", 0) > 0 and (fb["y"] + fb["height"] / 2.0) > 470:
+                    self.scroll_down(multiplier=2)
+                    time.sleep(0.35)
+                    found_lbl = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
+                if found_lbl:
+                    self.cmd("element.click", self._click_params(found_lbl["snapshot_id"], found_lbl["node"]["id"]), check=False)
             time.sleep(0.35)
         sel_all = self.find_node("Select All", timeout_ms=800, scroll_attempts=0, exact_only=True)
         if sel_all:
@@ -1225,12 +1228,9 @@ class PosLiveUiSession:
             time.sleep(0.35)
         paste = self.find_node("Paste", timeout_ms=1500, scroll_attempts=0, exact_only=True)
         if not paste:
-            self._bring_onscreen_and_click(
-                label_contains,
-                timeout_ms=4000,
-                scroll_attempts=4,
-                prefer_editable=True,
-            )
+            found_lbl2 = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
+            if found_lbl2:
+                self.cmd("element.click", self._click_params(found_lbl2["snapshot_id"], found_lbl2["node"]["id"]), check=False)
             time.sleep(0.35)
             paste = self.find_node("Paste", timeout_ms=1500, scroll_attempts=0, exact_only=True)
         if paste:

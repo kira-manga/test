@@ -610,6 +610,10 @@ def open_employee_workspace_and_sign_in(
         safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4)
     ui.fill_password("Password", password, secret_index=0, secret_count=1, scroll_attempts=4)
     ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=3)
+    if ui.platform == "ios":
+        time.sleep(2.5)
+        if ui.find_node("Sign in to your branch", timeout_ms=800, scroll_attempts=0) and not ui.find_node("Checking your account", timeout_ms=400, scroll_attempts=0):
+            safe_click_any(ui, ["Sign in"], timeout_ms=4000, scroll_attempts=2)
     _wait_signed_in_workspace(ui)
     ui.screenshot(feature, "workspace_signed_in", f"Signed in as {login}")
 
@@ -1447,7 +1451,10 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
 
     if safe_click_any(ui, ["Back up now", "Create encrypted backup", "Create backup"], timeout_ms=5000, scroll_attempts=14):
         print(f"[{ui.platform}] backup: clicked Back up now", flush=True)
-        time.sleep(3.0)
+        time.sleep(4.0 if ui.platform == "ios" else 3.0)
+        if ui.platform == "ios" and not ui.find_node("Verify", timeout_ms=3000, scroll_attempts=2):
+            safe_click_any(ui, ["Back up now"], timeout_ms=3000, scroll_attempts=2)
+            time.sleep(5.0)
         if ui.platform == "linux":
             # Ensure the Encrypted Master backups card + created row are visibly centered in the viewport
             ui.scroll_down(multiplier=3)
