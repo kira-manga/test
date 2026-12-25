@@ -652,9 +652,21 @@ def open_employee_workspace_and_sign_in(
                 time.sleep(0.8)
 
     if not ui.find_node(login, timeout_ms=600, scroll_attempts=0):
-        # After Stop Master -> Resume Master on macOS, IPC/session readiness can take up to 60s
+        # After Stop Master -> Resume Master on macOS, BranchGateway may briefly show
+        # "Branch sign-in is unavailable on this device." with an "Open Master POS" repair button.
         acc_deadline = time.monotonic() + (65.0 if ui.platform == "macos" else 20.0)
         while time.monotonic() < acc_deadline:
+            if ui.find_node("Branch sign-in is unavailable", timeout_ms=600, scroll_attempts=0):
+                print(f"[{ui.platform}] Sign-in shows unavailable after Resume Master — clicking Open Master POS / re-entering", flush=True)
+                if safe_click_any(ui, ["Open Master POS"], timeout_ms=3000, scroll_attempts=2):
+                    time.sleep(3.0)
+                    if ui.find_node("Open Master Admin", timeout_ms=4000, scroll_attempts=3):
+                        safe_click_any(ui, ["Open Master Admin"], timeout_ms=5000, scroll_attempts=3)
+                        time.sleep(2.0)
+                    elif ui.find_node("Sign in", timeout_ms=2000, scroll_attempts=2):
+                        safe_click_any(ui, ["Sign in"], timeout_ms=4000, scroll_attempts=2)
+                        time.sleep(1.5)
+                    continue
             try:
                 if safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4):
                     break
@@ -1018,7 +1030,7 @@ def create_and_publish_catalog_sku(
 
         prev_rev = -1
         try:
-            for _ln in ui.dump_tree_text(max_nodes=500):
+            for _ln in ui.dump_tree_text(max_nodes=3000):
                 _m = re.search(r"Synced\s*·\s*rev\s+(\d+)", _ln)
                 if _m:
                     prev_rev = int(_m.group(1))
@@ -1038,14 +1050,14 @@ def create_and_publish_catalog_sku(
                 time.sleep(1.5)
                 _wait_until_settled(ui, timeout_s=20.0)
             # Wait for quick-add save/activation to complete before closing or searching.
-            # On macOS AX, inner statictext inside a disabled button can report enabled=True,
-            # so NEVER break just because old "Synced · rev 0" is visible while Save Product is open!
+            # On macOS AX, wrapper group nodes exceed 500, so always snapshot max_nodes=3000,
+            # and wait until save banner appears, rev increments, OR form controls truly vanish!
             save_deadline = time.monotonic() + (120.0 if ui.platform == "macos" else (28.0 if ui.platform == "ios" else 16.0))
             save_started = time.monotonic()
             while time.monotonic() < save_deadline:
                 tree_txt = ""
                 try:
-                    tree_txt = "\n".join(ui.dump_tree_text(max_nodes=500))
+                    tree_txt = "\n".join(ui.dump_tree_text(max_nodes=3000))
                 except Exception:
                     pass
                 if (
@@ -1063,9 +1075,8 @@ def create_and_publish_catalog_sku(
                     _m = re.search(r"Synced\s*·\s*rev\s+(\d+)", tree_txt)
                     if _m and int(_m.group(1)) > prev_rev:
                         break
-                # On macOS AX, disabled buttons return None from find_node; NEVER treat the form
-                # as closed while Save Product or Allow ordering this product is still in the tree!
-                if "Save Product" not in tree_txt and "Allow ordering this product" not in tree_txt and (time.monotonic() - save_started) >= 3.0:
+                # Only treat form as closed if NEITHER Save Product NOR Allow ordering this product is in the full tree
+                if tree_txt and "Save Product" not in tree_txt and "Allow ordering this product" not in tree_txt and (time.monotonic() - save_started) >= 3.0:
                     break
                 time.sleep(1.2)
             _wait_until_settled(ui, timeout_s=15.0)

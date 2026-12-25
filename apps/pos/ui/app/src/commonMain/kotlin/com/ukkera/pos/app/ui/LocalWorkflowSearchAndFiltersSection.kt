@@ -646,7 +646,7 @@ private fun WorkflowSearchAndFiltersSection(
                 }
             }
         }
-        val searchLabel = when (state.workflow) {
+        val searchLabel = if (paymentCorrectionsOnly || customerReceiptsOnly) copy(Copy.LOCAL_SEARCH) else when (state.workflow) {
             LocalWorkflow.CASH -> posText(Res.string.pos_workflow_search_drawers_or_shifts_en, Res.string.pos_workflow_search_drawers_or_shifts_ar)
             LocalWorkflow.RECEIVING -> posText(Res.string.pos_workflow_search_deliveries_suppliers_or_seria_en, Res.string.pos_workflow_search_deliveries_suppliers_or_seria_ar)
             LocalWorkflow.RETURNS -> posText(Res.string.pos_workflow_search_by_receipt_or_return_number_en, Res.string.pos_workflow_search_by_receipt_or_return_number_ar)
