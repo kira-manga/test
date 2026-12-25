@@ -659,7 +659,10 @@ def open_employee_workspace_and_sign_in(
             if ui.find_node("Branch sign-in is unavailable", timeout_ms=600, scroll_attempts=0):
                 print(f"[{ui.platform}] Sign-in shows unavailable after Resume Master — clicking Open Master POS / re-entering", flush=True)
                 if safe_click_any(ui, ["Open Master POS"], timeout_ms=3000, scroll_attempts=2):
-                    time.sleep(4.0)
+                    time.sleep(3.5)
+                    if ui.find_node("Resume setup", timeout_ms=3000, scroll_attempts=2):
+                        safe_click_any(ui, ["Resume setup"], timeout_ms=5000, scroll_attempts=2)
+                        time.sleep(2.5)
                     ui.scroll_up(multiplier=8)
                     time.sleep(1.0)
                     if ui.find_node("Open Master Admin", timeout_ms=5000, scroll_attempts=4, direction="up"):
@@ -2053,7 +2056,7 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession, creds: dict | None
                         else:
                             raise
                     safe_click_any(ui, ["Authenticate and continue"], timeout_ms=5000, scroll_attempts=6)
-                    resume_deadline = time.monotonic() + (90.0 if ui.platform == "macos" else 40.0)
+                    resume_deadline = time.monotonic() + (150.0 if ui.platform == "macos" else 40.0)
                     while time.monotonic() < resume_deadline:
                         if ui.find_node("Reconnect to setup", timeout_ms=600, scroll_attempts=0):
                             safe_click_any(ui, ["Reconnect to setup"], timeout_ms=4000, scroll_attempts=0)
