@@ -634,7 +634,11 @@ class PosLiveUiSession:
             top_margin = 55 if is_sticky_header else 124
         else:
             top_margin = 20 if self.platform == "windows" else (28 if self.platform == "macos" else 30)
-        bottom_margin = 110 if self.platform == "ios" else (95 if self.platform in ("macos", "windows") else (65 if self.platform == "android" else 55))
+        if self.platform == "ios":
+            # Keep text inputs well above the 350pt iOS software keyboard when for_input=True.
+            bottom_margin = 390 if for_input else 110
+        else:
+            bottom_margin = 95 if self.platform in ("macos", "windows") else (65 if self.platform == "android" else 55)
         return top_margin <= cy <= max(top_margin + 50, self.height - bottom_margin)
 
     def _dump_diagnostic_tree(self, slug: str) -> None:
@@ -953,6 +957,9 @@ class PosLiveUiSession:
                         time.sleep(0.35)
                         return
                     print(f"[ios/x86sim] scoped password text.insert attempt={attempt} retry: {err_str}", flush=True)
+                    if "element_not_actionable" in err_str or "offscreen" in err_str:
+                        # Field is likely occluded behind the iOS software keyboard; scroll it up into view.
+                        self.scroll_down(multiplier=2)
                     time.sleep(0.45)
             # Last-resort fallback: type via x86sim focused text.insert (or clipboard Paste)
             if replace:
