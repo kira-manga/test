@@ -153,37 +153,7 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                 } else {
                     if (!automatic) host.lanLaunchRecord?.retainClient(actionId, settings, endpoint)
                     withSetupLock(host.gate) { attachment.selectedEndpoint = endpoint; attachment.discoveryActive = false }
-                    // Right after Master admission, the Master's serving host trust table reloads
-                    // asynchronously from Room invalidation (~100-500ms). Retry transient P2pKit
-                    // Noise Negotiation handshakes with bounded backoff before failing closed.
-                    var connectAttempt = 0
-                    while (true) {
-                        try {
-                            attachment.value.connect(endpoint)
-                            break
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (failure: Throwable) {
-                            val isNegotiationRace = failure.message?.contains("Negotiation", ignoreCase = true) == true
-                            val stillCurrent = withSetupLock(host.gate) {
-                                !host.retiring && lanOwnerCurrentLocked(attachment)
-                            }
-                            if (!isNegotiationRace || connectAttempt >= 6 || !stillCurrent) {
-                                throw failure
-                            }
-                            connectAttempt++
-                            PosDiag.info(
-                                "setup.lan_client",
-                                "direct_connect_negotiation_retry",
-                                fields = mapOf(
-                                    "attempt" to connectAttempt.toString(),
-                                    "address" to endpoint.address,
-                                    "port" to endpoint.port.toString(),
-                                ),
-                            )
-                            delay(300L)
-                        }
-                    }
+                    attachment.value.connect(endpoint)
                     publishLanAuthentication(attachment)
                     publishLanEndpoint(attachment, endpoint)
                     PosDiag.info("setup.lan_client", "direct_connected",

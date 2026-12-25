@@ -928,14 +928,17 @@ class PosLiveUiSession:
             for attempt in range(3):
                 ref = candidate_refs[attempt] if attempt < len(candidate_refs) else None
                 if ref is None:
-                    fresh_refs = self._x86sim_find_secure_refs()
-                    if fresh_refs:
-                        idx = min(secret_index, len(fresh_refs) - 1)
-                        ref = fresh_refs[idx]
-                    elif label_contains:
-                        fresh = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
+                    # Prefer matching the exact field label first (e.g. "Confirm password" stays
+                    # labeled until focused, whereas an already-filled Password becomes "Secure field").
+                    if label_contains:
+                        fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
                         if fresh:
                             ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]}
+                    if ref is None:
+                        fresh_refs = self._x86sim_find_secure_refs()
+                        if fresh_refs:
+                            idx = min(secret_index, len(fresh_refs) - 1)
+                            ref = fresh_refs[idx]
                 if ref:
                     r = self.cmd(
                         "text.insert",
@@ -1194,8 +1197,17 @@ class PosLiveUiSession:
             target = resolved or found
             tid = target["node"]["id"]
             sid = target["snapshot_id"]
+            # Try direct scoped ACTION_SET_TEXT first (avoids IME focus/scroll races on Compose fields).
+            r0 = self.cmd(
+                "text.replace" if replace else "text.insert",
+                {"snapshot_id": sid, "id": tid, "text": value},
+                check=False,
+            )
+            if not (isinstance(r0, dict) and r0.get("ok") is False):
+                time.sleep(0.25)
+                return
             self.cmd("element.click", self._click_params(sid, tid), check=False)
-            time.sleep(0.25)
+            time.sleep(0.35)
             fresh = self._resolve_android_editable_target(label_contains, exact_only=exact_only)
             if fresh:
                 sid = fresh["snapshot_id"]
@@ -1206,6 +1218,19 @@ class PosLiveUiSession:
                 check=False,
             )
             if isinstance(r, dict) and r.get("ok") is False:
+                # Scroll once to ensure field isn't occluded by soft keyboard/nav bar, then retry scoped replace
+                self.scroll_down(multiplier=1)
+                time.sleep(0.3)
+                fresh2 = self._resolve_android_editable_target(label_contains, exact_only=exact_only)
+                if fresh2:
+                    r2 = self.cmd(
+                        "text.replace" if replace else "text.insert",
+                        {"snapshot_id": fresh2["snapshot_id"], "id": fresh2["node"]["id"], "text": value},
+                        check=False,
+                    )
+                    if not (isinstance(r2, dict) and r2.get("ok") is False):
+                        time.sleep(0.25)
+                        return
                 self._enter_focused_text(value, replace=replace)
             time.sleep(0.25)
             return

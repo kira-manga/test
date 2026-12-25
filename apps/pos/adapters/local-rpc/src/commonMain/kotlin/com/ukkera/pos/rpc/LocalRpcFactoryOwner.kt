@@ -307,7 +307,7 @@ public class LocalRpcFactoryOwner private constructor(
                     val retained = gate.withLock { requireReady(); checkNotNull(role as? OwnedRole.Client) }
                     trustStore.replace(appId, RpcTrustPurpose.SelectedHosts, setOf(expectedFingerprint))
                     gate.withLock { requireReady() }
-                    retained.connect(host)
+                    connectWithNegotiationRetry { retained.connect(host) }
                     trustStore.replace(appId, RpcTrustPurpose.SelectedHosts, setOf(expectedFingerprint))
                     gate.withLock {
                         requireReady()
@@ -349,7 +349,7 @@ public class LocalRpcFactoryOwner private constructor(
                     }
                     trustStore.replace(appId, RpcTrustPurpose.SelectedHosts, setOf(selectedHost.fingerprint))
                     gate.withLock { requireReady() }
-                    retained.connect(selectedHost)
+                    connectWithNegotiationRetry { retained.connect(selectedHost) }
                     // The selected native owner must still be current after actual negotiation.
                     trustStore.replace(appId, RpcTrustPurpose.SelectedHosts, setOf(selectedHost.fingerprint))
                     gate.withLock {
@@ -376,6 +376,29 @@ public class LocalRpcFactoryOwner private constructor(
             error("Original RPC Client is not connected")
         }
         currentCoroutineContext().ensureActive()
+    }
+
+    /**
+     * Right after Master device admission, the Master's serving host trust table reloads
+     * asynchronously from Room invalidation (~100-500ms). Retry transient P2pKit Noise Negotiation
+     * rejections before retiring the client factory owner.
+     */
+    private suspend fun connectWithNegotiationRetry(connectOp: suspend () -> Unit) {
+        var attempt = 0
+        while (true) {
+            try {
+                connectOp()
+                return
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
+                val isNegotiationRace = failure.message?.contains("Negotiation", ignoreCase = true) == true
+                if (!isNegotiationRace || attempt >= 8) throw failure
+                gate.withLock { requireReady() }
+                attempt++
+                delay(350L)
+            }
+        }
     }
 
     /** Local lifetime sample, not admission/session/permission authority or a connection attempt. */
