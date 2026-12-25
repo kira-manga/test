@@ -52,9 +52,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Internal shared host handle owning the single coordinator lock, mutable state, and collaborators. */
@@ -584,9 +586,11 @@ public class LocalSetupCoordinator(
                     publishLocked()
                 }
                 result.complete(Unit); execution.stopWatching(); scope.cancel()
-            } catch (cancelled: CancellationException) {
-                result.completeExceptionally(cancelled); throw cancelled
-            } catch (_: Throwable) {
+            } catch (failure: Throwable) {
+                if (failure is CancellationException && !currentCoroutineContext().isActive) {
+                    result.completeExceptionally(failure)
+                    throw failure
+                }
                 withSetupLock(gate) { problemLocked(LocalSetupProblem.CLOSE_UNCONFIRMED) }
                 result.completeExceptionally(IllegalStateException("Setup native close remains unconfirmed"))
             }

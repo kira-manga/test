@@ -239,7 +239,11 @@ class MainActivity : ComponentActivity() {
         language = AppLanguage.entries.firstOrNull { it.name == savedInstanceState?.getString("local.entry.language") }
             ?: if (resources.configuration.locales[0]?.language == "ar") AppLanguage.ARABIC else AppLanguage.ENGLISH
         syncLanguageForRoute(route, language)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // Preserve FLAG_SECURE for all production builds; only the isolated `.testing` variant
+        // allows automated UI screenshot capture on Android emulators for visual verification.
+        if (!packageName.endsWith(".testing")) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(
                 android.graphics.Color.TRANSPARENT,

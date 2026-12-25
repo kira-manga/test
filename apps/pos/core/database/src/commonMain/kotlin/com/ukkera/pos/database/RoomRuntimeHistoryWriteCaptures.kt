@@ -285,7 +285,14 @@ internal class RoomRuntimeHistoryWriteCaptures(
     ) {
         frame.body()
         when (slot) {
-            FrameEvidenceSlot.None -> Unit
+            FrameEvidenceSlot.None,
+            is FrameEvidenceSlot.ApprovalIssuance,
+            is FrameEvidenceSlot.SerialPublication,
+            is FrameEvidenceSlot.Installation -> Unit
+            is FrameEvidenceSlot.MasterLifecycle -> check(
+                value == purpose && actor == actorId && request == requestId &&
+                    (contentDigest == null || contentDigest == requestDigest),
+            )
             is FrameEvidenceSlot.Authentication.Completed -> check(
                 value == purpose && actor == actorId && request == requestId && contentDigest == null,
             )

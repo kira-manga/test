@@ -7,6 +7,7 @@ import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.pricing.StoredPricingSnapshotCodec
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
+import com.ukkera.pos.sales.FoodCollectionStatus
 import com.ukkera.pos.sales.FoodFulfillmentStatus
 import com.ukkera.pos.sales.FoodPreparationStatus
 import com.ukkera.pos.security.*
@@ -304,6 +305,7 @@ internal interface FloorTableOpsAccess {
     suspend fun findActiveTableHoldingCheck(orderId: DomainId): DomainId?
     suspend fun readLegacyPr524CheckAssignment(orderId: DomainId): FloorCheckAssignmentBefore? = null
     suspend fun readFood(kind: String, id: DomainId): FloorFoodBefore?
+    suspend fun readFoodCollectionStatus(collectionId: DomainId): FoodCollectionStatus? = null
     suspend fun readClaim(claim: ClaimKey): DomainId?
 }
 
@@ -1280,11 +1282,16 @@ internal suspend fun planFloorTableOps(
                 if (orderRow != null) {
                     extraResources += orderResource(chk.orderId)
                     val body = orderRow.envelope.body as FoodBodyV1.Order
-                    if (body.financialCollectionId != null && body.closedByOperationId == null) {
-                        return refuse(LocalFloorTableOpsRefusalV1.PAYMENT_LOCKED)
-                    }
-                    if (!replay.legacyAllowActiveChecksOnRelease && body.closedByOperationId == null) {
-                        return refuse(LocalFloorTableOpsRefusalV1.ACTIVE_CHECKS_REMAINING)
+                    if (body.closedByOperationId == null && !replay.legacyAllowActiveChecksOnRelease) {
+                        val colId = body.financialCollectionId
+                        if (colId != null) {
+                            val colStatus = access.readFoodCollectionStatus(colId)
+                            if (colStatus != FoodCollectionStatus.FINALIZED_PAID) {
+                                return refuse(LocalFloorTableOpsRefusalV1.PAYMENT_LOCKED)
+                            }
+                        } else {
+                            return refuse(LocalFloorTableOpsRefusalV1.ACTIVE_CHECKS_REMAINING)
+                        }
                     }
                 }
                 // Note: if `orderRow == null`, the check is a legacy pre-#522 optional-order seat with no
@@ -1353,6 +1360,10 @@ private class LiveFloorTableOpsAccess(
         val row = foodRead(loan, kind, id) ?: return null
         return FloorFoodBefore(row.row.key, row.row.revision, row.row.schema, row.row.digest, row.envelope, liveRow = row.row)
     }
+    override suspend fun readFoodCollectionStatus(collectionId: DomainId): FoodCollectionStatus? {
+        val row = foodFinancialRead(loan, LocalFoodFinancialProfileV1.COLLECTION, collectionId) ?: return null
+        return foodFinancialCollection(row.envelope).status
+    }
     override suspend fun readClaim(claim: ClaimKey): DomainId? = loan.claim(claim)
 }
 
@@ -1398,6 +1409,43 @@ private class ProofFloorTableOpsAccess(private val proof: CommerceProof) : Floor
         proof.sources.aggregateOriginal(key, value.operationId)
         return FloorFoodBefore(key, row.generation, row.schema, row.digest, value, originalRow = row).also { foodCache[key] = it }
     }
+    override suspend fun readFoodCollectionStatus(collectionId: DomainId): FoodCollectionStatus? {
+        val kind = LocalFoodFinancialProfileV1.COLLECTION
+        val key = AggregateKey(kind, collectionId)
+        val row = proof.sources.aggregateOriginal(key)
+        val owner = proof.sources.claim(foodSourceClaim(key))
+        if (row == null) {
+            check(owner == null)
+            return null
+        }
+        check(owner == collectionId)
+        val value = when (row.schema) {
+            foodStockSchema(kind) -> {
+                val root = foodStockDocument(row.payload)
+                val source = (proof.sources.original(root.operationId) as? RetainedOriginalV2.Streamed)?.evidence
+                    ?: error("food.floor.collection_original_missing")
+                foodStockReadDocument(source, row.payload)
+            }
+            foodFinancialSchemaV2(kind) -> {
+                val root = foodFinancialRootV2(row.payload)
+                val source = (proof.sources.original(root.operationId) as? RetainedOriginalV2.Legacy)?.evidence
+                    ?: error("food.floor.collection_legacy_bundle_missing")
+                if (isFoodPaymentFinancialProducer(source)) {
+                    FoodFinancialBundleReaderV2(source, foodPaymentStoredEvent(source).framing, allowStockInputs = true).document(row.payload)
+                } else if (isPaidFoodHandoffProducer(source)) {
+                    FoodFinancialBundleReaderV2(source, paidFoodHandoffEvent(source).framing, allowStockInputs = true).document(row.payload)
+                } else {
+                    val event = foodFinancialStoredEvent(source)
+                    FoodFinancialBundleReaderV2(source, checkNotNull(event.framing)).document(row.payload)
+                }
+            }
+            LocalFoodFinancialProfileV1.schema(kind) -> foodFinancialEnvelope(row.payload)
+            else -> error("food.floor.collection_document_schema")
+        }
+        check(value.scope == scope && value.kind == kind && value.id == collectionId && value.revision == row.generation)
+        proof.sources.aggregateOriginal(key, value.operationId)
+        return foodFinancialCollection(value).status
+    }
     override suspend fun readClaim(claim: ClaimKey): DomainId? = proof.sources.claim(claim)
 }
 
@@ -1432,6 +1480,42 @@ internal class HistoricalRejectedFloorTableOpsAccess(private val command: Runtim
         val value = foodStoredEnvelope(row.schema, row.payload)
         check(value.scope == scope && value.kind == kind && value.id == id && value.revision == row.revision)
         return FloorFoodBefore(key, row.revision, row.schema, row.digest, value, liveRow = row)
+    }
+    override suspend fun readFoodCollectionStatus(collectionId: DomainId): FoodCollectionStatus? {
+        val kind = LocalFoodFinancialProfileV1.COLLECTION
+        val key = AggregateKey(kind, collectionId)
+        val row = command.aggregateSource(key)?.row
+        val owner = command.claim(foodSourceClaim(key))
+        if (row == null) {
+            check(owner == null)
+            return null
+        }
+        check(owner == collectionId)
+        val value = when (row.schema) {
+            foodStockSchema(kind) -> {
+                val root = foodStockDocument(row.payload)
+                val source = (command.earlierOriginal(root.operationId) as? RetainedOriginalV2.Streamed)?.evidence
+                    ?: error("food.floor.rejected_collection_original_missing")
+                foodStockReadDocument(source, row.payload)
+            }
+            foodFinancialSchemaV2(kind) -> {
+                val root = foodFinancialRootV2(row.payload)
+                val source = (command.earlierOriginal(root.operationId) as? RetainedOriginalV2.Legacy)?.evidence
+                    ?: error("food.floor.rejected_collection_legacy_bundle_missing")
+                if (isFoodPaymentFinancialProducer(source)) {
+                    FoodFinancialBundleReaderV2(source, foodPaymentStoredEvent(source).framing, allowStockInputs = true).document(row.payload)
+                } else if (isPaidFoodHandoffProducer(source)) {
+                    FoodFinancialBundleReaderV2(source, paidFoodHandoffEvent(source).framing, allowStockInputs = true).document(row.payload)
+                } else {
+                    val event = foodFinancialStoredEvent(source)
+                    FoodFinancialBundleReaderV2(source, checkNotNull(event.framing)).document(row.payload)
+                }
+            }
+            LocalFoodFinancialProfileV1.schema(kind) -> foodFinancialEnvelope(row.payload)
+            else -> error("food.floor.rejected_collection_document_schema")
+        }
+        check(value.scope == scope && value.kind == kind && value.id == collectionId && value.revision == row.revision)
+        return foodFinancialCollection(value).status
     }
     override suspend fun readClaim(claim: ClaimKey): DomainId? = command.claim(claim)
 }
