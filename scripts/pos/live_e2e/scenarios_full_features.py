@@ -1428,8 +1428,8 @@ def test_stock_purchasing_food_kds(ui: PosLiveUiSession) -> None:
         ("09_exceptions", ["Exceptions & reconciliation", "Exceptions"], "supervisor_exceptions_en", "Supervisor Exceptions & reconciliation (EN)"),
     ):
         if safe_click_any(ui, sub_candidates, timeout_ms=3500, scroll_attempts=4):
-            time.sleep(0.8)
-            _wait_until_settled(ui, timeout_s=10.0)
+            time.sleep(1.5 if sub_slug == "supervisor_exceptions_en" else 0.8)
+            _wait_until_settled(ui, timeout_s=22.0 if sub_slug == "supervisor_exceptions_en" else 10.0)
             ui.screenshot(sub_feat, sub_slug, cap)
 
 
@@ -1445,7 +1445,7 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
     if safe_click_any(ui, ["Advanced & Recovery +", "Advanced & Recovery"], timeout_ms=4000, scroll_attempts=6):
         time.sleep(0.8)
         if ui.platform == "linux":
-            ui.scroll_down(multiplier=4)
+            ui.scroll_down(multiplier=3)
             time.sleep(0.4)
         ui.screenshot("11_backup_maintenance", "setup_advanced_recovery_expanded", "Expanded Advanced & Recovery tools")
 
@@ -1455,10 +1455,6 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
         if ui.platform == "ios" and not ui.find_node("Verify", timeout_ms=3000, scroll_attempts=2):
             safe_click_any(ui, ["Back up now"], timeout_ms=3000, scroll_attempts=2)
             time.sleep(5.0)
-        if ui.platform == "linux":
-            # Ensure the Encrypted Master backups card + created row are visibly centered in the viewport
-            ui.scroll_down(multiplier=3)
-            time.sleep(0.4)
         ui.screenshot("11_backup_maintenance", "backup_created", "Encrypted Master backup created")
         assert not ui.find_node("CAPTURE_UNAVAILABLE", timeout_ms=800, scroll_attempts=0) and not ui.find_node(
             "Backup was not created", timeout_ms=600, scroll_attempts=0

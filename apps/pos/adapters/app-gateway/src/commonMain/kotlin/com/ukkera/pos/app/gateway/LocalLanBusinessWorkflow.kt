@@ -26,6 +26,11 @@ internal val lanBusinessActions: Set<LocalAction> = cashActions + safeFloatActio
     )
 
 internal fun requireLanBusinessWorkflow(query: LocalWorkflowQuery) {
+    if (query.workflow == LocalWorkflow.RETURNS && query.returns == null &&
+        query.reference?.kind !in immutableDocumentRecordKinds && !isImmutableDocumentSearch(query.search)
+    ) {
+        throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
+    }
     if (query.workflow !in setOf(LocalWorkflow.CHECKOUT, LocalWorkflow.ORDERS, LocalWorkflow.RETURNS, LocalWorkflow.CASH,
             LocalWorkflow.CATALOG, LocalWorkflow.INVENTORY, LocalWorkflow.PURCHASING, LocalWorkflow.REPORTS,
             LocalWorkflow.SETUP, LocalWorkflow.FOOD, LocalWorkflow.KITCHEN, LocalWorkflow.FULFILLMENT, LocalWorkflow.EXCEPTIONS)) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)

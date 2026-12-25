@@ -2153,13 +2153,20 @@ public class AndroidSelfOwnedMasterService private constructor(
     /** Host retirement only; not UI locking, SQL fate, native close or lease release. */
     public fun denyNewWork() { retire() }
     private fun retire() {
-        synchronized(lifecycleGate) {
+        val hadComposition = synchronized(lifecycleGate) {
             if(life.value==LocalMasterLifecycleMode.CLOSED) return
             (physical as? PhysicalRecordingOwnedExecutionGate)?.denyNewWork()
-            composition?.deny()
+            val active = composition
+            active?.deny()
             if(closing.get()==null) life.value=LocalMasterLifecycleMode.UNRESOLVED
+            active != null
         }
-        custody.denyDataUse() // Native retains exclusion/actual pending roots, never a new owner.
+        // When an active Room composition exists, composition.deny() synchronously rejects all new
+        // endpoint/RPC admissions while letting quiesceAndClose() drain any already-admitted Room
+        // frame cleanly before closing custody (avoiding mid-step NATIVE_CLOSURE_UNKNOWN).
+        if (!hadComposition) {
+            custody.denyDataUse() // Native retains exclusion/actual pending roots, never a new owner.
+        }
     }
     /** True only after actual retained Host/worker drain, Room close and original P2 close. */
     public suspend fun quiesceAndClose(): Boolean {
