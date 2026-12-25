@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.collect
@@ -57,6 +58,11 @@ import com.ukkera.pos.database.LocalMasterLifecycleMode
 import com.ukkera.pos.database.LocalOriginalInstallationSetup
 import com.ukkera.pos.rpc.AndroidOriginalRpcClientOwner
 import com.ukkera.pos.rpc.AndroidOriginalRpcHostOwner
+import dev.p2pkit.rpc.RpcEndpoint
+import dev.p2pkit.rpc.RpcExecutionEvidence
+import dev.p2pkit.rpc.RpcFailure
+import dev.p2pkit.rpc.RpcFailureKind
+import dev.p2pkit.rpc.RpcFailurePhase
 import com.ukkera.pos.security.AndroidSelfOwnedEnrollmentSource
 import com.ukkera.pos.security.AndroidSelfOwnedInstallationOwner
 import com.ukkera.pos.security.AndroidDevicePairingTarget
@@ -631,12 +637,6 @@ internal class AndroidLocalSetupNativeServices(
             return LocalSetupLanEndpoint(endpoint.address, endpoint.port)
         }
 
-        override suspend fun syncTrustNow() {
-            currentCoroutineContext().ensureActive()
-            val ready = gate.withLock { closing == null && constructorEntered && captured.isCompleted }
-            if (ready) captured.await().syncTrustNow()
-        }
-
         override suspend fun close(): Unit = withContext(NonCancellable) {
             val selected = gate.withLock {
                 closing?.let { it to false } ?: CompletableDeferred<Unit>().let {
@@ -792,7 +792,7 @@ internal class AndroidLocalSetupNativeServices(
                 connecting ?: owned.async(start = CoroutineStart.LAZY) {
                     val rpc = prepareOwned()
                     AndroidLocalNetworkPermission.requireGranted(application)
-                    if (endpoint != null) rpc.connect(activeSettings.validateEndpoint(endpoint))
+                    if (endpoint != null) connectEndpointWithRecovery(rpc, activeSettings.validateEndpoint(endpoint))
                     else rpc.connectDiscovered(checkNotNull(candidateId))
                     publishAuthentication(rpc)
                 }.also {
@@ -811,6 +811,39 @@ internal class AndroidLocalSetupNativeServices(
             if (endpoint != null) rpc.connect(activeSettings.validateEndpoint(endpoint))
             else rpc.connectDiscovered(checkNotNull(candidateId))
             authentication.get()?.let { check(it.isCurrent()) }
+        }
+
+        private suspend fun connectEndpointWithRecovery(
+            rpc: AndroidOriginalRpcClientOwner,
+            endpoint: RpcEndpoint,
+        ) {
+            var attempt = 0
+            var waitMs = 250L
+            while (true) {
+                if (attempt > 0) rpc.recoverTransport()
+                try {
+                    rpc.connect(endpoint)
+                    return
+                } catch (failure: RpcFailure) {
+                    val isNegotiationRace = failure.kind == RpcFailureKind.NotConnected &&
+                        failure.phase == RpcFailurePhase.Negotiation &&
+                        failure.executionEvidence == RpcExecutionEvidence.NotSent
+                    if (!isNegotiationRace || ++attempt >= 6) throw failure
+                    PosDiag.warn(
+                        component = "setup.lan_client",
+                        event = "connect_negotiation_retry",
+                        fields = mapOf(
+                            "address" to endpoint.address,
+                            "port" to endpoint.port.toString(),
+                            "attempt" to attempt.toString(),
+                            "nextDelayMs" to waitMs.toString(),
+                        ),
+                        error = failure,
+                    )
+                    delay(waitMs)
+                    waitMs = minOf(2_000L, waitMs * 2L)
+                }
+            }
         }
 
         private suspend fun publishAuthentication(rpc: AndroidOriginalRpcClientOwner) {

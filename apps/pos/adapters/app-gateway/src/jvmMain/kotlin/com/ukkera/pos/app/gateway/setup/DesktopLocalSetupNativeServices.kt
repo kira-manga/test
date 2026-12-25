@@ -16,8 +16,14 @@ import com.ukkera.pos.app.gateway.LocalOriginalClientJournalAction
 import com.ukkera.pos.app.setup.LocalSetupLanEndpoint
 import com.ukkera.pos.app.setup.LocalSetupLanWorkflow
 import com.ukkera.pos.database.LocalMasterInstallationReceiptOpenResult
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.rpc.DesktopOriginalRpcClientOwner
 import com.ukkera.pos.rpc.LocalOriginalRpcClientOwner
+import dev.p2pkit.rpc.RpcEndpoint
+import dev.p2pkit.rpc.RpcExecutionEvidence
+import dev.p2pkit.rpc.RpcFailure
+import dev.p2pkit.rpc.RpcFailureKind
+import dev.p2pkit.rpc.RpcFailurePhase
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.DesktopClientTargetHandle
 import com.ukkera.pos.security.LocalCompositionSdkProfileV1
@@ -54,6 +60,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -350,7 +357,7 @@ public class DesktopLocalSetupNativeServices(
                 }
                 connecting ?: owned.async(start = CoroutineStart.LAZY) {
                     val rpc = prepareOwned()
-                    if (endpoint != null) rpc.connect(activeSettings.validateEndpoint(endpoint))
+                    if (endpoint != null) connectEndpointWithRecovery(rpc, activeSettings.validateEndpoint(endpoint))
                     else rpc.connectDiscovered(checkNotNull(candidateId))
                     publishAuthentication(rpc)
                 }.also {
@@ -369,6 +376,39 @@ public class DesktopLocalSetupNativeServices(
             if (endpoint != null) rpc.connect(activeSettings.validateEndpoint(endpoint))
             else rpc.connectDiscovered(checkNotNull(candidateId))
             authentication.get()?.let { check(it.isCurrent()) }
+        }
+
+        private suspend fun connectEndpointWithRecovery(
+            rpc: LocalOriginalRpcClientOwner,
+            endpoint: RpcEndpoint,
+        ) {
+            var attempt = 0
+            var waitMs = 250L
+            while (true) {
+                if (attempt > 0) rpc.recoverTransport()
+                try {
+                    rpc.connect(endpoint)
+                    return
+                } catch (failure: RpcFailure) {
+                    val isNegotiationRace = failure.kind == RpcFailureKind.NotConnected &&
+                        failure.phase == RpcFailurePhase.Negotiation &&
+                        failure.executionEvidence == RpcExecutionEvidence.NotSent
+                    if (!isNegotiationRace || ++attempt >= 6) throw failure
+                    PosDiag.warn(
+                        component = "setup.lan_client",
+                        event = "connect_negotiation_retry",
+                        fields = mapOf(
+                            "address" to endpoint.address,
+                            "port" to endpoint.port.toString(),
+                            "attempt" to attempt.toString(),
+                            "nextDelayMs" to waitMs.toString(),
+                        ),
+                        error = failure,
+                    )
+                    delay(waitMs)
+                    waitMs = minOf(2_000L, waitMs * 2L)
+                }
+            }
         }
 
         private suspend fun publishAuthentication(rpc: LocalOriginalRpcClientOwner) {

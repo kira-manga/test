@@ -931,15 +931,37 @@ class PosLiveUiSession:
             candidate_refs: list[dict] = []
             if target_ref:
                 candidate_refs.append(target_ref)
-            for attempt in range(3):
+            for attempt in range(6):
                 ref = candidate_refs[attempt] if attempt < len(candidate_refs) else None
+                fresh_node = None
                 if ref is None:
                     # Prefer matching the exact field label first (e.g. "Confirm password" stays
                     # labeled until focused, whereas an already-filled Password becomes "Secure field").
                     if label_contains:
                         fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
                         if fresh:
-                            ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]}
+                            fresh_node = fresh["node"]
+                            b = fresh_node.get("bounds") or {}
+                            cy = (b["y"] + b["height"] / 2.0) if b.get("height", 0) > 0 else 0
+                            # If occluded behind the iOS software keyboard (y > 470 on 402x874), scroll up first.
+                            if cy > 470:
+                                self.scroll_down(multiplier=1)
+                                time.sleep(0.35)
+                                fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
+                                if fresh:
+                                    fresh_node = fresh["node"]
+                                    b = fresh_node.get("bounds") or {}
+                                    cy = (b["y"] + b["height"] / 2.0) if b.get("height", 0) > 0 else 0
+                            # Ensure focus moves onto the target field if it is unobstructed above the keyboard.
+                            if fresh and attempt >= 1 and 124 <= cy <= 470:
+                                cx = int(b["x"] + b["width"] / 2.0)
+                                self.cmd("pointer.click", {"x": cx, "y": int(cy)}, check=False)
+                                time.sleep(0.35)
+                                fresh2 = self.find_node(label_contains, timeout_ms=1200, scroll_attempts=0, prefer_editable=True)
+                                if fresh2:
+                                    fresh = fresh2
+                            if fresh:
+                                ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]}
                     if ref is None:
                         fresh_refs = self._x86sim_find_secure_refs()
                         if fresh_refs:
@@ -959,10 +981,16 @@ class PosLiveUiSession:
                         time.sleep(0.35)
                         return
                     print(f"[ios/x86sim] scoped password text.insert attempt={attempt} retry: {err_str}", flush=True)
+                    if "stale_snapshot" in err_str or "foreground_changed" in err_str:
+                        time.sleep(0.35)
+                        continue
                     if "element_not_actionable" in err_str or "offscreen" in err_str:
-                        # Field is likely occluded behind the iOS software keyboard; scroll it up into view.
-                        self.scroll_down(multiplier=2)
-                    time.sleep(0.45)
+                        # Only scroll if the field is actually near/below the keyboard.
+                        b = (fresh_node or {}).get("bounds") or {}
+                        cy = (b["y"] + b["height"] / 2.0) if b.get("height", 0) > 0 else 600
+                        if cy > 460:
+                            self.scroll_down(multiplier=1)
+                    time.sleep(0.4)
             # Last-resort fallback: type via x86sim focused text.insert (or clipboard Paste)
             if replace:
                 self.cmd("text.clear", {}, check=False)
