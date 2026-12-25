@@ -948,7 +948,7 @@ public class LocalBranchSummaryReadHandler(
                     currency = cur,
                     // Deterministic across RPC auth-check & execution cuts on the same branch revision;
                     // ReadReply.Data.observedAt carries the authoritative live observation timestamp.
-                    observedAt = UtcInstant(0L),
+                    observedAt = UtcInstant.parseCanonical("1970-01-01T00:00:00Z"),
                     truncated = truncated,
                     costAndMarginRedacted = true,
                     paidSaleCount = paidSaleCount,
