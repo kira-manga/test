@@ -1,18 +1,18 @@
-name: POS live interactive UI feature E2E (ui-test-actions v5.7.4, Ubuntu 24.04 parallel shards, auxiliary)
+name: POS live interactive UI feature E2E (ui-test-actions v5.7.4, 3-platform 5-shard Ubuntu 24.04, auxiliary)
 
 on:
   workflow_dispatch:
     inputs:
-      platform:
-        description: Target OS to run live interactive UI feature E2E on (all on ubuntu-24.04; iOS uses x86sim)
+      platforms:
+        description: Target platforms to run live interactive UI feature E2E on (100% ubuntu-24.04; iOS uses x86sim)
         type: choice
-        options: [linux, android, ios]
-        required: true
+        options: [all, linux, android, ios]
+        default: all
       shard_mode:
-        description: Run 3 parallel feature shards (~10-15m wall clock) or a single shard
+        description: Run 5 balanced parallel shards (~8-22m wall clock) or a single shard
         type: choice
-        options: [parallel-3, '1/3', '2/3', '3/3', all]
-        default: parallel-3
+        options: [parallel-5, '1/5', '2/5', '3/5', '4/5', '5/5', all]
+        default: parallel-5
       linux_run_id:
         description: pos-desktop-native run ID supplying pos-linux-deb-x64-<id>-1
         type: string
@@ -39,22 +39,23 @@ permissions:
   actions: read
 
 concurrency:
-  group: pos-live-e2e-features-${{ github.ref }}-${{ inputs.platform }}
+  group: pos-live-e2e-features-${{ github.ref }}-${{ inputs.platforms }}-${{ inputs.shard_mode }}
   cancel-in-progress: true
 
 jobs:
   live-ui-features:
     if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
-    name: Live UI Feature E2E (${{ inputs.platform }} shard ${{ matrix.shard }})
+    name: Live UI Feature E2E (${{ matrix.platform }} shard ${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 28
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(inputs.shard_mode == 'parallel-3' && '["1/3","2/3","3/3"]' || format('["{0}"]', inputs.shard_mode)) }}
+        platform: ${{ fromJSON(inputs.platforms == 'all' && '["linux","android","ios"]' || format('["{0}"]', inputs.platforms)) }}
+        shard: ${{ fromJSON(inputs.shard_mode == 'parallel-5' && '["1/5","2/5","3/5","4/5","5/5"]' || format('["{0}"]', inputs.shard_mode)) }}
     env:
       GH_TOKEN: ${{ github.token }}
-      POS_PLATFORM: ${{ inputs.platform }}
+      POS_PLATFORM: ${{ matrix.platform }}
       POS_SHARD: ${{ matrix.shard }}
       X86SIM_DATA: /mnt/x86sim/data
       X86SIM_CACHE: /mnt/x86sim/cache
@@ -90,7 +91,7 @@ jobs:
           python -m pip install --disable-pip-version-check --quiet pillow
 
       - name: Install Linux X11 + AT-SPI2 + Java ATK Wrapper dependencies
-        if: inputs.platform == 'linux'
+        if: matrix.platform == 'linux'
         shell: bash
         run: |
           set -euo pipefail
@@ -102,14 +103,17 @@ jobs:
             openbox
 
       - name: Download & install packaged Linux .deb build
-        if: inputs.platform == 'linux'
+        if: matrix.platform == 'linux'
         shell: bash
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/pos-e2e"
-          mkdir -p "$work/pkg" "$work/report"
-          gh run download "${{ inputs.linux_run_id }}" --repo kira-manga/test \
-            --name "pos-linux-deb-x64-${{ inputs.linux_run_id }}-1" --dir "$work/pkg"
+          mkdir -p "$work/pkg" "$work/report/logs"
+          if ! gh run download "${{ inputs.linux_run_id }}" --repo kira-manga/test \
+            --name "pos-linux-deb-x64-${{ inputs.linux_run_id }}-1" --dir "$work/pkg"; then
+            gh run download "${{ inputs.linux_run_id }}" --repo kira-manga/test \
+              --name "pos-linux-deb-x64-${{ inputs.linux_run_id }}" --dir "$work/pkg"
+          fi
           DEB="$(find "$work/pkg" -name '*.deb' -print -quit)"
           test -f "$DEB"
           sudo mkdir -p /usr/share/desktop-directories
@@ -121,7 +125,7 @@ jobs:
           echo "Installed Linux binary: $ELF"
 
       - name: Cache Android Emulator 36.5+ and API 35 x86_64 system image
-        if: inputs.platform == 'android'
+        if: matrix.platform == 'android'
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: |
@@ -129,36 +133,39 @@ jobs:
             /usr/local/lib/android/sdk/system-images/android-35/google_apis/x86_64
           key: pos-android-emu365-api35-v2-${{ runner.os }}-${{ runner.arch }}
 
-      - name: Boot Android KVM emulator & install fresh APK
-        if: inputs.platform == 'android'
+      - name: Boot Android KVM emulator & install fresh APK (single install)
+        if: matrix.platform == 'android'
         shell: bash
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/pos-e2e"
-          mkdir -p "$work/pkg" "$work/report"
-          gh run download "${{ inputs.android_run_id }}" --repo kira-manga/test \
-            --name "pos-android-fresh-apk-${{ inputs.android_run_id }}" --dir "$work/pkg"
+          mkdir -p "$work/pkg" "$work/report/logs"
+          if ! gh run download "${{ inputs.android_run_id }}" --repo kira-manga/test \
+            --name "pos-android-fresh-apk-${{ inputs.android_run_id }}" --dir "$work/pkg"; then
+            gh run download "${{ inputs.android_run_id }}" --repo kira-manga/test \
+              --name "pos-android-fresh-apk-${{ inputs.android_run_id }}-1" --dir "$work/pkg"
+          fi
           APK="$(find "$work/pkg" -name '*.apk' -print -quit)"
           test -f "$APK"
           mkdir -p "$RUNNER_TEMP/pos-ui"
           printf '%s' "$APK" > "$RUNNER_TEMP/pos-ui/package-path"
+          # android-emulator.sh boots the KVM AVD and installs $APK once cleanly
           bash scripts/pos/ui/android-emulator.sh
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb -s emulator-5554 shell wm size 1080x1920
           adb -s emulator-5554 shell wm density 180
           adb -s emulator-5554 shell svc power stayon true
-          adb -s emulator-5554 install -r "$APK"
           adb -s emulator-5554 shell pm grant com.ukkera.pos.local.testing android.permission.CAMERA || true
           adb -s emulator-5554 reverse tcp:9100 tcp:9100 || true
           adb -s emulator-5554 shell am start -W -n com.ukkera.pos.local.testing/com.ukkera.pos.android.MainActivity
           echo "POS_DEVICE=emulator-5554" >> "$GITHUB_ENV"
 
       - name: Prepare /mnt/x86sim directory before setup-toolchain (workaround ios-linux/darwinkit#80)
-        if: inputs.platform == 'ios'
+        if: matrix.platform == 'ios'
         run: sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
 
       - name: Install DarwinKit v1.1.11 x86sim (iOS on Ubuntu 24.04)
-        if: inputs.platform == 'ios'
+        if: matrix.platform == 'ios'
         uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.11
         with:
           install_xtool: 'false'
@@ -167,7 +174,7 @@ jobs:
           install_packaging_tools: 'false'
 
       - name: Boot Linux x86sim iPhone & install Simulator .app
-        if: inputs.platform == 'ios'
+        if: matrix.platform == 'ios'
         shell: bash
         env:
           GHCR_TOKEN: ${{ secrets.DARWINKIT_GHCR_TOKEN }}
@@ -178,7 +185,7 @@ jobs:
           set -euo pipefail
           umask 077
           work="$RUNNER_TEMP/pos-e2e"
-          mkdir -p "$work/pkg" "$work/app" "$work/report"
+          mkdir -p "$work/pkg" "$work/app" "$work/report/logs"
           sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
           sudo apt-get -o Acquire::Retries=3 update -qq
           sudo apt-get -o DPkg::Lock::Timeout=60 install -y -qq --no-install-recommends mesa-vulkan-drivers zstd unzip >/dev/null
@@ -191,8 +198,11 @@ jobs:
           x86sim ctl xip applesim "/mnt/darwinkit/inputs/XcodeSystemResources.pkg" --out "$X86SIM_APPLESIM"
           rm -rf /mnt/darwinkit
           x86sim runtime fetch "$IOS_BUILD"
-          gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test \
-            --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}-${{ inputs.ios_artifact_attempt }}" --dir "$work/pkg"
+          if ! gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test \
+            --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}-${{ inputs.ios_artifact_attempt }}" --dir "$work/pkg"; then
+            gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test \
+              --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}" --dir "$work/pkg"
+          fi
           ZIP="$(find "$work/pkg" -name '*.zip' -print -quit)"
           test -f "$ZIP"
           unzip -q "$ZIP" -d "$work/app"
@@ -201,10 +211,10 @@ jobs:
           BUNDLE_ID="$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1],"rb"))["CFBundleIdentifier"])' "$APP_BUNDLE/Info.plist")"
           x86sim device create --model "iPhone 17 Pro" --ios "$IOS_BUILD" pos-sim
           x86sim --phone pos-sim fidelity 1x
-          x86sim start pos-sim > "$work/report/x86sim-boot.log" 2>&1
+          x86sim start pos-sim > "$work/report/logs/x86sim-boot.log" 2>&1
           x86sim --phone pos-sim wait home 600
           x86sim --phone pos-sim install "$APP_BUNDLE"
-          x86sim --phone pos-sim launch "$BUNDLE_ID" > "$work/report/x86sim-launch.log" 2>&1 || true
+          x86sim --phone pos-sim launch "$BUNDLE_ID" > "$work/report/logs/x86sim-app.log" 2>&1 || true
           echo "POS_DEVICE=pos-sim" >> "$GITHUB_ENV"
           echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
           echo "POS_X86SIM_BIN=$(command -v x86sim)" >> "$GITHUB_ENV"
@@ -215,15 +225,23 @@ jobs:
           set -euo pipefail
           work="$RUNNER_TEMP/pos-e2e"
           report="$work/report"
-          mkdir -p "$report"
+          logs="$report/logs"
+          mkdir -p "$report" "$logs"
 
           TCP_BIND_HOST="127.0.0.1"
           if [[ "$POS_PLATFORM" == "android" ]]; then TCP_BIND_HOST="0.0.0.0"; fi
           python scripts/pos/live_e2e/tcp9100_listener.py \
             --host "$TCP_BIND_HOST" --port 9100 --control-port 19100 \
-            --output "$report/tcp9100-raw.json" > "$report/tcp9100.log" 2>&1 &
+            --output "$logs/tcp9100-raw.json" > "$logs/tcp9100-listener.log" 2>&1 &
           TCP_PID=$!
-          trap 'rc=$?; if [[ "$POS_PLATFORM" == "linux" ]]; then mkdir -p "$report/linux-service-logs"; cp -f "$HOME/.local/share/ukkera-pos/master-service.log" "$report/linux-service-logs/" 2>/dev/null || true; journalctl --user -u ukkera-pos-master.service --no-pager -n 200 > "$report/linux-service-logs/systemd-journal.log" 2>&1 || true; fi; if [[ "$POS_PLATFORM" == "android" ]]; then mkdir -p "$report/android-logs"; adb -s "$POS_DEVICE" logcat -d -b crash > "$report/android-logs/crash.log" 2>&1 || true; adb -s "$POS_DEVICE" logcat -d | tail -n 250 > "$report/android-logs/logcat-tail.log" 2>&1 || true; fi; kill "$TCP_PID" 2>/dev/null || true; exit "$rc"' EXIT
+          MASTER_SVC_PID=""
+          cleanup_procs() {
+            kill "$TCP_PID" 2>/dev/null || true
+            if [[ -n "$MASTER_SVC_PID" ]]; then
+              kill "$MASTER_SVC_PID" 2>/dev/null || true
+            fi
+          }
+          trap cleanup_procs EXIT
           sleep 1
           if [[ "$POS_PLATFORM" == "android" ]]; then
             "$ANDROID_HOME/platform-tools/adb" -s "$POS_DEVICE" reverse tcp:9100 tcp:9100 || true
@@ -235,12 +253,11 @@ jobs:
 
           case "$POS_PLATFORM" in
             linux)
-              mkdir -p "$report/linux-service-logs"
-              "$POS_BIN" --service > "$report/linux-service-logs/master-service.log" 2>&1 &
+              "$POS_BIN" --service > "$logs/pos-service.log" 2>&1 &
               MASTER_SVC_PID=$!
               sleep 2
-              LAUNCH_CMD="openbox >/dev/null 2>&1 & sleep 1; JAVA_TOOL_OPTIONS='-Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar -Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni' '$POS_BIN' > '$report/app-stdout.log' 2>&1 &"
-              READY_CMD="for i in \$(seq 1 40); do wmctrl -l 2>/dev/null | grep -qi 'Ukkera' && exit 0; sleep 0.5; done; exit 1"
+              LAUNCH_CMD="openbox >/dev/null 2>&1 & sleep 1; (dbus-send --session --dest=org.a11y.Bus --print-reply /org/a11y/bus org.a11y.Status.IsEnabled || true; env | grep -iE 'DISPLAY|DBUS|AT_SPI|ATK' || true) > '$logs/atspi-bus.log' 2>&1; JAVA_TOOL_OPTIONS='-Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar -Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni' '$POS_BIN' > '$logs/pos-app.log' 2>&1 &"
+              READY_CMD="for i in \$(seq 1 40); do wmctrl -l 2>/dev/null | grep -qi 'Ukkera' && (wmctrl -l >> '$logs/atspi-bus.log' 2>&1 || true) && exit 0; sleep 0.5; done; exit 1"
               ;;
             android)
               EXTRA_ARGS+=(--device "$POS_DEVICE" --app-ids com.ukkera.pos.local.testing)
@@ -250,7 +267,8 @@ jobs:
               ;;
           esac
 
-          python scripts/pos/live_e2e/scenarios_full_features.py \
+          set -o pipefail
+          python -u scripts/pos/live_e2e/scenarios_full_features.py \
             --platform "$POS_PLATFORM" \
             --shard "$POS_SHARD" \
             --uita-dir "$GITHUB_WORKSPACE/ui-client" \
@@ -258,10 +276,73 @@ jobs:
             --report-dir "$report" \
             --launch-cmd "$LAUNCH_CMD" \
             --ready-cmd "$READY_CMD" \
-            ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
+            ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} 2>&1 | tee "$logs/driver-transcript.log"
+
+      - name: Collect complete untruncated logs across all platforms
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          work="$RUNNER_TEMP/pos-e2e"
+          report="$work/report"
+          logs="$report/logs"
+          mkdir -p "$logs"
+
+          # Common ui-test-actions logs
+          if [[ -f "$work/uita/uita-startup.log" ]]; then
+            cp -f "$work/uita/uita-startup.log" "$logs/uita-startup.log"
+          fi
+          find "$work/uita" -maxdepth 3 -type f -name '*.log' ! -name 'uita-startup.log' -exec cp -f {} "$logs/" \; 2>/dev/null || true
+
+          case "$POS_PLATFORM" in
+            linux)
+              if [[ -f "$HOME/.local/share/ukkera-pos/master-service.log" ]]; then
+                cat "$HOME/.local/share/ukkera-pos/master-service.log" >> "$logs/pos-service.log"
+              fi
+              journalctl --user -u ukkera-pos-master.service --no-pager > "$logs/systemd-journal.log" 2>&1 || true
+              {
+                echo "=== ps snapshot ==="
+                ps -ef | grep -iE 'ukkera|at-spi|dbus|openbox|xvfb' || true
+              } >> "$logs/atspi-bus.log" 2>&1
+              ;;
+            android)
+              export PATH="$ANDROID_HOME/platform-tools:$PATH"
+              if [[ -n "${POS_DEVICE:-}" ]]; then
+                adb -s "$POS_DEVICE" logcat -d -v threadtime > "$logs/logcat-full.txt" 2>&1 || true
+                adb -s "$POS_DEVICE" logcat -d -b crash -v threadtime > "$logs/logcat-crash.txt" 2>&1 || true
+              fi
+              if [[ -f "$RUNNER_TEMP/pos-ui/emulator.log" ]]; then
+                cp -f "$RUNNER_TEMP/pos-ui/emulator.log" "$logs/emulator.log"
+              fi
+              ;;
+            ios)
+              if command -v x86sim >/dev/null 2>&1 && [[ -n "${POS_DEVICE:-}" ]]; then
+                {
+                  echo "=== x86sim app-state ==="
+                  x86sim --phone "$POS_DEVICE" app-state "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --json 2>&1 || true
+                } >> "$logs/x86sim-app.log"
+                x86sim --phone "$POS_DEVICE" log --last 30m > "$logs/x86sim-syslog.log" 2>&1 || \
+                  x86sim --phone "$POS_DEVICE" syslog > "$logs/x86sim-syslog.log" 2>&1 || true
+              fi
+              # Collect any simulator system.log files if x86sim log CLI did not populate x86sim-syslog.log
+              if [[ ! -s "$logs/x86sim-syslog.log" && -d /mnt/x86sim/data ]]; then
+                find /mnt/x86sim/data -maxdepth 6 -type f \( -name 'system.log*' -o -name '*.syslog' -o -name 'sim*.log' \) \
+                  -exec sh -c 'for f; do echo "=== $f ==="; cat "$f"; done' _ {} + > "$logs/x86sim-syslog.log" 2>/dev/null || true
+              fi
+              # Collect any .ips or .crash reports BEFORE scrubbing /mnt/x86sim
+              mkdir -p "$logs/crashes"
+              find /mnt/x86sim "$HOME/Library/Logs/DiagnosticReports" "$RUNNER_TEMP" \
+                -maxdepth 7 -type f \( -name '*.ips' -o -name '*.crash' \) \
+                -exec cp -f {} "$logs/crashes/" \; 2>/dev/null || true
+              rmdir "$logs/crashes" 2>/dev/null || true
+              ;;
+          esac
+
+          echo "=== Collected report inventory ==="
+          find "$report" -maxdepth 4 -type f | sort | head -n 120 || true
 
       - name: Scrub temporary Apple SDK & x86sim state
-        if: always() && inputs.platform == 'ios'
+        if: always() && matrix.platform == 'ios'
         run: |
           x86sim stop pos-sim >/dev/null 2>&1 || true
           rm -rf -- /mnt/darwinkit /mnt/x86sim 2>/dev/null || true
@@ -272,6 +353,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: pos-live-e2e-features-${{ inputs.platform }}-s${{ matrix.shard == 'all' && 'all' || format('{0}', matrix.shard == '1/3' && '1' || (matrix.shard == '2/3' && '2' || '3')) }}-${{ github.run_id }}
+          name: pos-live-e2e-features-${{ matrix.platform }}-s${{ matrix.shard == 'all' && 'all' || (matrix.shard == '1/5' && '1' || (matrix.shard == '2/5' && '2' || (matrix.shard == '3/5' && '3' || (matrix.shard == '4/5' && '4' || '5')))) }}-${{ github.run_id }}
           path: ${{ runner.temp }}/pos-e2e/report
           retention-days: 14

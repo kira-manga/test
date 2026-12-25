@@ -15,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import struct
 import subprocess
 import sys
@@ -145,6 +146,7 @@ class PosLiveUiSession:
         ios_axe_path: str = "",
         ios_backend: str = "auto",
         ios_x86sim_path: str = "",
+        shard_label: str = "",
     ):
         self.platform = platform_name  # windows | macos | linux | android | ios
         self.library_dir = library_dir
@@ -159,10 +161,16 @@ class PosLiveUiSession:
         self.ios_axe_path = ios_axe_path
         self.ios_backend = ios_backend
         self.ios_x86sim_path = ios_x86sim_path
+        self.shard_label = shard_label.strip()
 
         self.work_dir.mkdir(parents=True, exist_ok=True)
         self.report_dir.mkdir(parents=True, exist_ok=True)
-        self.screenshots_dir = self.report_dir / "screenshots" / self.platform
+        self.logs_dir = self.report_dir / "logs"
+        self.logs_dir.mkdir(parents=True, exist_ok=True)
+        if self.shard_label:
+            self.screenshots_dir = self.report_dir / "screenshots" / self.platform / self.shard_label
+        else:
+            self.screenshots_dir = self.report_dir / "screenshots" / self.platform
         self.screenshots_dir.mkdir(parents=True, exist_ok=True)
 
         self.token_file = self.work_dir / "session.token"
@@ -175,6 +183,17 @@ class PosLiveUiSession:
         self.screenshots: list[dict] = []
         self.steps: list[dict] = []
         self.findings: list[dict] = []
+
+    def is_ios_x86sim(self) -> bool:
+        """True when running iOS on Linux via DarwinKit x86sim (no macOS xcrun/CoreSimulator)."""
+        if self.platform != "ios":
+            return False
+        backend = (self.ios_backend or "").strip().lower()
+        if backend == "x86sim":
+            return True
+        if self.ios_x86sim_path:
+            return True
+        return shutil.which("xcrun") is None
 
     def start(self) -> None:
         Client, _, HoldLease = _import_uita(self.library_dir)
@@ -311,9 +330,16 @@ class PosLiveUiSession:
             except Exception:
                 pass
         self.screenshot_seq += 1
-        feat_dir = self.screenshots_dir / feature
-        feat_dir.mkdir(parents=True, exist_ok=True)
-        filename = f"{self.screenshot_seq:03d}_{slug}.png"
+        if self.shard_label:
+            feat_dir = self.screenshots_dir
+            feat_dir.mkdir(parents=True, exist_ok=True)
+            filename = f"{self.screenshot_seq:03d}_{slug}.png"
+            rel_path = f"screenshots/{self.platform}/{self.shard_label}/{filename}"
+        else:
+            feat_dir = self.screenshots_dir / feature
+            feat_dir.mkdir(parents=True, exist_ok=True)
+            filename = f"{self.screenshot_seq:03d}_{slug}.png"
+            rel_path = f"screenshots/{self.platform}/{feature}/{filename}"
         path = feat_dir / filename
         path.write_bytes(raw)
         w, h = struct.unpack_from(">II", raw, 16)
@@ -321,10 +347,11 @@ class PosLiveUiSession:
         entry = {
             "seq": self.screenshot_seq,
             "platform": self.platform,
+            "shard": self.shard_label or None,
             "feature": feature,
             "slug": slug,
             "caption": caption or slug.replace("_", " "),
-            "rel_path": f"screenshots/{self.platform}/{feature}/{filename}",
+            "rel_path": rel_path,
             "width": w,
             "height": h,
             "bytes": len(raw),
@@ -334,6 +361,48 @@ class PosLiveUiSession:
         }
         self.screenshots.append(entry)
         return path
+
+    def capture_failure_screenshot(self, reason: str = "") -> Path | None:
+        """Capture 999_failure_state.png and accessibility tree dump on any test failure."""
+        if self.session is None:
+            return None
+        try:
+            raw = self.session.fetch("/v1/screenshot")
+            if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+                return None
+            self.screenshots_dir.mkdir(parents=True, exist_ok=True)
+            path = self.screenshots_dir / "999_failure_state.png"
+            path.write_bytes(raw)
+            w, h = struct.unpack_from(">II", raw, 16)
+            rel_path = (
+                f"screenshots/{self.platform}/{self.shard_label}/999_failure_state.png"
+                if self.shard_label
+                else f"screenshots/{self.platform}/999_failure_state.png"
+            )
+            self.screenshots.append({
+                "seq": 999,
+                "platform": self.platform,
+                "shard": self.shard_label or None,
+                "feature": "failure",
+                "slug": "failure_state",
+                "caption": f"FAILURE: {reason[:160]}" if reason else "FAILURE STATE",
+                "rel_path": rel_path,
+                "width": w,
+                "height": h,
+                "bytes": len(raw),
+                "sha256": hashlib.sha256(raw).hexdigest(),
+                "capture_ms": 0.0,
+                "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            })
+            self._dump_diagnostic_tree("failure_state")
+            try:
+                lines = self.dump_tree_text(max_nodes=1200)
+                (self.logs_dir / "failure-tree.txt").write_text("\n".join(lines), encoding="utf-8")
+            except Exception:
+                pass
+            return path
+        except Exception:
+            return None
 
     def tree_snapshot(self, max_nodes: int = 800) -> dict:
         return self.cmd("tree.snapshot", {}, check=False)
@@ -355,7 +424,8 @@ class PosLiveUiSession:
         interactive = role in (
             "button", "push button", "push_button", "toggle button", "toggle_button",
             "check box", "checkbox", "check_box", "radio button", "radio_button",
-            "text", "textbox", "edit", "text_field", "password", "password text",
+            "text", "textbox", "textfield", "textview", "searchfield", "securefield",
+            "edit", "text_field", "password", "password text",
             "password_field", "secure_text_field", "menu item", "menu_item",
             "page tab", "page_tab", "tab", "switch", "link", "combo box", "combobox",
         ) or bool((node.get("properties") or {}).get("clickable")) or bool((node.get("properties") or {}).get("editable"))
@@ -381,7 +451,8 @@ class PosLiveUiSession:
         if props.get("editable") is True:
             return True
         if role in (
-            "textbox", "edit", "text_field", "edit_text", "edittext",
+            "textbox", "textfield", "textview", "searchfield", "securefield",
+            "edit", "text_field", "edit_text", "edittext",
             "password", "password text", "password_field", "secure_text_field",
             "search_field", "searchbox", "entry",
         ):
@@ -637,14 +708,179 @@ class PosLiveUiSession:
     def click_text(self, text_contains: str, *, timeout_ms: int = 10000, scroll_attempts: int = 10, direction: str = "down") -> dict:
         return self._bring_onscreen_and_click(text_contains, timeout_ms=timeout_ms, scroll_attempts=scroll_attempts, direction=direction)
 
+    def press_key(self, key_name: str) -> dict:
+        """Press a single named key across all platforms, routing x86sim through keyboard.press."""
+        if self.is_ios_x86sim():
+            key_map = {
+                "BackSpace": "backspace",
+                "Delete": "delete",
+                "Return": "return",
+                "Enter": "enter",
+                "Escape": "escape",
+                "Tab": "tab",
+                "space": "space",
+            }
+            mapped = key_map.get(key_name, key_name.strip().lower())
+            return self.cmd("keyboard.press", {"keys": [mapped]}, check=False)
+        return self.cmd("key.press", {"key": key_name}, check=False)
+
+    def clear_field(
+        self,
+        label_contains: str | None = None,
+        *,
+        scroll_attempts: int = 8,
+        direction: str = "down",
+        exact_only: bool = False,
+    ) -> None:
+        """Clear a focused or labeled text field cleanly across Linux, Android, and iOS (x86sim & CoreSim)."""
+        target_ref: dict | None = None
+        if label_contains:
+            found = self.find_node(
+                label_contains,
+                timeout_ms=6000,
+                scroll_attempts=scroll_attempts,
+                direction=direction,
+                exact_only=exact_only,
+                prefer_editable=True,
+            )
+            if found:
+                target_ref = {"snapshot_id": found["snapshot_id"], "id": found["node"]["id"]}
+            self._bring_onscreen_and_click(
+                label_contains,
+                timeout_ms=6000,
+                scroll_attempts=scroll_attempts,
+                direction=direction,
+                exact_only=exact_only,
+                prefer_editable=True,
+            )
+            time.sleep(0.3)
+
+        if self.is_ios_x86sim():
+            if target_ref:
+                r = self.cmd("text.clear", target_ref, check=False)
+                if not (isinstance(r, dict) and r.get("ok") is False):
+                    time.sleep(0.25)
+                    return
+            r = self.cmd("text.clear", {}, check=False)
+            if isinstance(r, dict) and r.get("ok") is False:
+                for _ in range(16):
+                    self.cmd("keyboard.press", {"keys": ["backspace"]}, check=False)
+            time.sleep(0.25)
+            return
+
+        if self.platform == "ios":
+            self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
+            time.sleep(0.15)
+            self.cmd("key.press", {"key": "BackSpace"}, check=False)
+            time.sleep(0.2)
+            return
+
+        r = self.cmd("text.clear", {}, check=False)
+        if isinstance(r, dict) and r.get("ok") is False:
+            if self.platform in ("linux", "windows", "macos"):
+                mod = "Meta" if self.platform == "macos" else "Control"
+                self.cmd("key.combo", {"keys": [mod, "a"]}, check=False)
+                time.sleep(0.1)
+                self.cmd("key.press", {"key": "BackSpace"}, check=False)
+        time.sleep(0.2)
+
+    def type_text(
+        self,
+        value: str,
+        *,
+        replace: bool = False,
+        is_password: bool = False,
+    ) -> None:
+        """Type text into the currently focused field across all backends."""
+        self._enter_focused_text(value, replace=replace, is_password=is_password)
+
+    def _x86sim_enter_text(
+        self,
+        value: str,
+        *,
+        replace: bool = True,
+        is_password: bool = False,
+        target_ref: dict | None = None,
+        label_contains: str | None = None,
+    ) -> None:
+        """Route text entry on Linux DarwinKit x86sim strictly through ui-test-actions v5.7.4 (zero xcrun)."""
+        time.sleep(0.55)
+        if is_password:
+            # Scoped text.insert on a password node triggers automation._scoped_text -> _sensitive=True
+            # -> ios_x86sim.secure_entry (native secure typing, never touches pasteboard).
+            if target_ref:
+                r = self.cmd(
+                    "text.insert",
+                    {**target_ref, "text": value, "replace": replace},
+                    check=False,
+                )
+                if not (isinstance(r, dict) and r.get("ok") is False):
+                    time.sleep(0.35)
+                    return
+                err_str = str(r.get("error") or r)
+                if "text_mismatch" in err_str:
+                    time.sleep(0.35)
+                    return
+                print(f"[ios/x86sim] scoped password text.insert fallback: {err_str}", flush=True)
+            # Fallback: field is already focused; clear if requested, then insert directly.
+            if replace:
+                self.cmd("text.clear", {}, check=False)
+                time.sleep(0.15)
+            r = self.cmd("text.insert", {"text": value}, check=False)
+            if isinstance(r, dict) and r.get("ok") is False:
+                err_str = str(r.get("error") or r)
+                if "text_mismatch" not in err_str:
+                    raise RuntimeError(f"[ios/x86sim] password text.insert failed: {r}")
+            time.sleep(0.35)
+            return
+
+        # Plain text field on x86sim:
+        # 1) Try native verified text.replace (x86sim type --into @ref --clear) when replace=True.
+        if replace:
+            replace_params: dict = {"text": value}
+            if target_ref:
+                replace_params.update(target_ref)
+            r = self.cmd("text.replace", replace_params, check=False)
+            if not (isinstance(r, dict) and r.get("ok") is False):
+                time.sleep(0.3)
+                return
+            err_str = str(r.get("error") or r)
+            if "text_mismatch" in err_str and label_contains and self._ios_field_has_value(label_contains, value):
+                time.sleep(0.3)
+                return
+            print(f"[ios/x86sim] text.replace fallback -> clear+insert for {label_contains or 'focused'!r}: {err_str}", flush=True)
+            self.cmd("text.clear", target_ref or {}, check=False)
+            time.sleep(0.2)
+
+        # 2) Append via text.insert (works for printable ASCII on x86sim).
+        r = self.cmd("text.insert", {"text": value}, check=False)
+        if not (isinstance(r, dict) and r.get("ok") is False):
+            time.sleep(0.3)
+            return
+        err_str = str(r.get("error") or r)
+        if "text_mismatch" in err_str:
+            time.sleep(0.3)
+            return
+
+        # 3) Last-resort fallback for non-ASCII (e.g. Arabic) or unsupported characters:
+        #    use ui-test-actions clipboard.set (backed by x86sim pbcopy — zero xcrun!) + Paste callout.
+        print(f"[ios/x86sim] text.insert fallback -> clipboard.set+Paste for {label_contains or 'focused'!r}: {err_str}", flush=True)
+        if label_contains and self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
+            time.sleep(0.3)
+            return
+        raise RuntimeError(f"[ios/x86sim] text entry failed for {label_contains or 'focused'!r}: {r}")
+
     def _enter_focused_text(self, value: str, *, replace: bool = True, is_password: bool = False) -> None:
-        # On iOS Simulator (Compose Multiplatform UITextInput), tapping fields in the lower
+        if self.is_ios_x86sim():
+            self._x86sim_enter_text(value, replace=replace, is_password=is_password)
+            return
+        # On macOS CoreSimulator (Compose Multiplatform UITextInput), tapping fields in the lower
         # half of the screen (y > 500) triggers BringIntoViewRequester / keyboard-inset focus
         # transitions (~0.8-1.1s); wait 1.5s so UITextInput is 100% settled as first responder
         # before AXe sends the first character.
         time.sleep(1.5 if self.platform == "ios" else 0.2)
         if self.platform == "ios":
-            # On iOS Simulator (Compose Multiplatform UITextInput + AXe v2.1.1), text.replace
+            # On macOS iOS Simulator (Compose Multiplatform UITextInput + AXe v2.1.1), text.replace
             # silently no-ops on freshly focused fields, whereas direct text.insert works reliably.
             # Password fields expose masked bullets in UIAccessibility, causing text.insert's
             # read-back check to return HTTP 409 (text_mismatch: different) even when all chars land.
@@ -692,17 +928,8 @@ class PosLiveUiSession:
                 return True
         return False
 
-    def _ios_pbcopy_paste(self, value: str, label_contains: str, *, already_focused: bool = False) -> bool:
-        """Copy exact text to iOS Simulator pasteboard and paste via native iOS Select All -> Paste callout."""
-        if not self.device:
-            return False
-        subprocess.run(
-            ["xcrun", "simctl", "pbcopy", self.device],
-            input=value.encode("utf-8"),
-            check=False,
-        )
-        time.sleep(0.2)
-        # Always focus label_contains first if not guaranteed already focused.
+    def _ios_tap_paste_callout(self, label_contains: str, *, already_focused: bool = False) -> bool:
+        """Invoke native iOS Select All -> Paste callout on an already-copied pasteboard."""
         if not already_focused:
             self._bring_onscreen_and_click(
                 label_contains,
@@ -711,7 +938,6 @@ class PosLiveUiSession:
                 prefer_editable=True,
             )
             time.sleep(0.5)
-        # Tap label_contains again to pop open the native iOS edit callout ('Select All' / 'Paste').
         for _ in range(2):
             if self.find_node("Paste", timeout_ms=600, scroll_attempts=0, exact_only=True) or \
                self.find_node("Select All", timeout_ms=400, scroll_attempts=0, exact_only=True):
@@ -743,6 +969,31 @@ class PosLiveUiSession:
             return True
         return False
 
+    def _ios_x86sim_clipboard_paste(self, value: str, label_contains: str, *, already_focused: bool = False) -> bool:
+        """Set guest pasteboard through ui-test-actions clipboard.set (zero xcrun) and paste."""
+        res = self.cmd("clipboard.set", {"text": value}, check=False)
+        if isinstance(res, dict) and res.get("ok") is False:
+            return False
+        time.sleep(0.2)
+        return self._ios_tap_paste_callout(label_contains, already_focused=already_focused)
+
+    def _ios_pbcopy_paste(self, value: str, label_contains: str, *, already_focused: bool = False) -> bool:
+        """Copy exact text to macOS CoreSimulator pasteboard and paste via native iOS callout.
+
+        Never invokes `xcrun` on Linux/x86sim; returns False cleanly when `xcrun` is absent.
+        """
+        if self.is_ios_x86sim() or shutil.which("xcrun") is None:
+            return False
+        if not self.device:
+            return False
+        subprocess.run(
+            ["xcrun", "simctl", "pbcopy", self.device],
+            input=value.encode("utf-8"),
+            check=False,
+        )
+        time.sleep(0.2)
+        return self._ios_tap_paste_callout(label_contains, already_focused=already_focused)
+
     def fill_field(
         self,
         label_contains: str,
@@ -753,6 +1004,37 @@ class PosLiveUiSession:
         direction: str = "down",
         exact_only: bool = False,
     ) -> None:
+        if self.is_ios_x86sim():
+            node = self._bring_onscreen_and_click(
+                label_contains,
+                timeout_ms=8000,
+                scroll_attempts=scroll_attempts,
+                direction=direction,
+                exact_only=exact_only,
+                prefer_editable=True,
+            )
+            # Re-fetch fresh snapshot_id after bring-onscreen click so scoped text.replace targets the exact ref.
+            fresh = self.find_node(
+                label_contains,
+                timeout_ms=3000,
+                scroll_attempts=0,
+                exact_only=exact_only,
+                prefer_editable=True,
+            )
+            target_ref = (
+                {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]}
+                if fresh
+                else None
+            )
+            self._x86sim_enter_text(
+                value,
+                replace=replace,
+                is_password=False,
+                target_ref=target_ref,
+                label_contains=label_contains,
+            )
+            return
+
         node = self._bring_onscreen_and_click(
             label_contains,
             timeout_ms=8000,
@@ -762,8 +1044,8 @@ class PosLiveUiSession:
             prefer_editable=True,
         )
         if self.platform == "ios":
-            # Prefer atomic simctl pbcopy + native iOS Paste callout so multi-char fields
-            # (like login inputs with live validation supportingText) never drop keystrokes!
+            # Prefer atomic simctl pbcopy + native iOS Paste callout on macOS CoreSimulator
+            # so multi-char fields (like login inputs with live validation) never drop keystrokes!
             time.sleep(0.45)
             pasted = self._ios_pbcopy_paste(value, label_contains, already_focused=True)
             if pasted and self._ios_field_has_value(label_contains, value):
@@ -803,6 +1085,11 @@ class PosLiveUiSession:
                 scroll_attempts=max(scroll_attempts, 8),
                 prefer_editable=True,
             )
+            if self.is_ios_x86sim():
+                fresh = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
+                target_ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]} if fresh else None
+                self._x86sim_enter_text(value, replace=replace, is_password=True, target_ref=target_ref, label_contains=label_contains)
+                return
             self._enter_focused_text(value, replace=replace, is_password=True)
             return
 
@@ -817,7 +1104,7 @@ class PosLiveUiSession:
                     continue
                 props = n.get("properties") or {}
                 role = str(n.get("role") or "").lower()
-                is_pw = bool(props.get("password")) or role in ("password_field", "secure_text_field", "password")
+                is_pw = bool(props.get("password")) or bool(n.get("password")) or role in ("password_field", "secure_text_field", "password")
                 is_edit = bool(props.get("editable", True))
                 b = n.get("bounds") or {}
                 if is_pw and is_edit and b.get("height", 0) >= 24 and self._is_onscreen(n):
@@ -833,19 +1120,38 @@ class PosLiveUiSession:
             editable_labeled = [
                 n for n in labeled
                 if str(n.get("role") or "").lower() in (
-                    "textbox", "text_field", "edit_text", "password_field",
+                    "textbox", "textfield", "text_field", "edit_text", "password_field",
                     "secure_text_field", "text_box", "edit",
                 )
                 or any((n.get("properties") or {}).get(p) for p in ("editable", "password"))
             ]
             if editable_labeled:
                 editable_labeled.sort(key=lambda n: (n["bounds"]["y"], n["bounds"]["x"]))
-                self.cmd("element.click", self._click_params(snap_id, editable_labeled[0]["id"]))
+                chosen = editable_labeled[0]
+                if self.is_ios_x86sim():
+                    self._x86sim_enter_text(
+                        value,
+                        replace=replace,
+                        is_password=True,
+                        target_ref={"snapshot_id": snap_id, "id": chosen["id"]},
+                        label_contains=label_contains,
+                    )
+                    return
+                self.cmd("element.click", self._click_params(snap_id, chosen["id"]))
                 self._enter_focused_text(value, replace=replace, is_password=True)
                 return
             if len(pw_nodes) >= secret_count and secret_index < len(pw_nodes):
                 pw_nodes.sort(key=lambda n: (n["bounds"]["y"], n["bounds"]["x"]))
                 target = pw_nodes[secret_index]
+                if self.is_ios_x86sim():
+                    self._x86sim_enter_text(
+                        value,
+                        replace=replace,
+                        is_password=True,
+                        target_ref={"snapshot_id": snap_id, "id": target["id"]},
+                        label_contains=label_contains,
+                    )
+                    return
                 self.cmd("element.click", self._click_params(snap_id, target["id"]))
                 self._enter_focused_text(value, replace=replace, is_password=True)
                 return
@@ -863,16 +1169,24 @@ class PosLiveUiSession:
 
     def scroll_down(self, multiplier: int = 1) -> None:
         if self.platform == "ios":
-            # Keep drag start strictly above the iOS software keyboard (y >= 530 on 402x874)
+            # Keep swipe start strictly above the iOS software keyboard (y >= 530 on 402x874)
             # so scroll_down always scrolls the Compose LazyColumn even while a text field is focused.
             cx = max(100, self.width // 2)
             y1 = int(self.height * 0.48)
             y2 = int(self.height * 0.22)
-            self.cmd(
-                "pointer.drag",
-                {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 240, "steps": 14, "end_hold_ms": 120},
-                check=False,
-            )
+            if self.is_ios_x86sim():
+                # x86sim controls swipe interpolation and refuses `steps` / `end_hold_ms` on pointer.drag.
+                self.cmd(
+                    "pointer.swipe",
+                    {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 280},
+                    check=False,
+                )
+            else:
+                self.cmd(
+                    "pointer.drag",
+                    {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 240, "steps": 14, "end_hold_ms": 120},
+                    check=False,
+                )
         elif self.platform == "android":
             cx = max(100, self.width // 2)
             y1 = int(self.height * 0.72)
@@ -911,11 +1225,18 @@ class PosLiveUiSession:
             cx = max(100, self.width // 2)
             y1 = int(self.height * 0.22)
             y2 = int(self.height * 0.48)
-            self.cmd(
-                "pointer.drag",
-                {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 240, "steps": 14, "end_hold_ms": 120},
-                check=False,
-            )
+            if self.is_ios_x86sim():
+                self.cmd(
+                    "pointer.swipe",
+                    {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 280},
+                    check=False,
+                )
+            else:
+                self.cmd(
+                    "pointer.drag",
+                    {"x": cx, "y": y1, "end_x": cx, "end_y": y2, "duration_ms": 240, "steps": 14, "end_hold_ms": 120},
+                    check=False,
+                )
         elif self.platform == "android":
             cx = max(100, self.width // 2)
             y1 = int(self.height * 0.28)
@@ -959,11 +1280,16 @@ class PosLiveUiSession:
                 self.screenshot(feature, f"FAIL_{name[:28]}", f"FAILURE: {detail[:120]}")
             except Exception:
                 pass
+            try:
+                self.capture_failure_screenshot(f"{feature}/{name}: {detail}")
+            except Exception:
+                pass
             raise
         finally:
             elapsed_ms = round((time.monotonic() - t0) * 1000.0, 1)
             self.steps.append({
                 "platform": self.platform,
+                "shard": self.shard_label or None,
                 "feature": feature,
                 "name": name,
                 "status": status,
@@ -974,12 +1300,20 @@ class PosLiveUiSession:
             print(f"[{self.platform}] STEP {feature}/{name}: {status} ({elapsed_ms} ms)", flush=True)
 
     def save_reports(self) -> None:
-        (self.report_dir / f"steps-{self.platform}.json").write_text(
-            json.dumps(self.steps, indent=2, ensure_ascii=False), encoding="utf-8"
-        )
-        (self.report_dir / f"screenshots-{self.platform}.json").write_text(
-            json.dumps(self.screenshots, indent=2, ensure_ascii=False), encoding="utf-8"
-        )
-        (self.report_dir / f"findings-{self.platform}.json").write_text(
-            json.dumps(self.findings, indent=2, ensure_ascii=False), encoding="utf-8"
-        )
+        self.logs_dir.mkdir(parents=True, exist_ok=True)
+        suffix = f"{self.platform}-{self.shard_label}" if self.shard_label else self.platform
+        steps_json = json.dumps(self.steps, indent=2, ensure_ascii=False)
+        shots_json = json.dumps(self.screenshots, indent=2, ensure_ascii=False)
+        findings_json = json.dumps(self.findings, indent=2, ensure_ascii=False)
+        (self.report_dir / f"steps-{self.platform}.json").write_text(steps_json, encoding="utf-8")
+        (self.report_dir / f"screenshots-{self.platform}.json").write_text(shots_json, encoding="utf-8")
+        (self.report_dir / f"findings-{self.platform}.json").write_text(findings_json, encoding="utf-8")
+        (self.logs_dir / f"steps-{suffix}.json").write_text(steps_json, encoding="utf-8")
+        (self.logs_dir / f"screenshots-{suffix}.json").write_text(shots_json, encoding="utf-8")
+        (self.logs_dir / f"findings-{suffix}.json").write_text(findings_json, encoding="utf-8")
+        startup_log = self.work_dir / "uita-startup.log"
+        if startup_log.is_file():
+            try:
+                shutil.copy2(startup_log, self.logs_dir / "uita-startup.log")
+            except OSError:
+                pass
