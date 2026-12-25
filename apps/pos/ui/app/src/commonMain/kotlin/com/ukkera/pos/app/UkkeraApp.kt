@@ -256,7 +256,7 @@ fun UkkeraApp(
                             shape = RoundedCornerShape(20.dp),
                             containerColor = SurfaceWhite,
                             title = { Text(copy(Copy.DISCARD_TITLE)) },
-                            text = { Text(copy(Copy.DISCARD_BODY)) },
+                            text = { Text(copy(if (trainingSurface) Copy.DISCARD_BODY else Copy.LIVE_DISCARD_BODY)) },
                             confirmButton = {
                                 Button(
                                     onClick = { runtime.confirmLeave(pending.id, onExitRequest) },

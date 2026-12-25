@@ -547,7 +547,7 @@ internal fun DiscardFormDialog(
         shape = RoundedCornerShape(20.dp),
         containerColor = SurfaceWhite,
         title = { Text(copy(Copy.DISCARD_TITLE)) },
-        text = { Text(copy(Copy.DISCARD_BODY)) },
+        text = { Text(copy(Copy.LIVE_DISCARD_BODY)) },
         confirmButton = {
             TextButton(onClick = onConfirm, modifier = Modifier.touchTarget()) {
                 Text(copy(Copy.DISCARD_LEAVE))

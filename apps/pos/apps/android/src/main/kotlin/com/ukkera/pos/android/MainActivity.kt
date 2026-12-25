@@ -64,6 +64,15 @@ import kotlinx.coroutines.launch
 open class PosApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        // BundledSQLiteDriver runs PRAGMA temp_store = FILE (required by AndroidSelfOwnedRoomDriver)
+        // and VACUUM main INTO ? needs a writable private directory because Android has no /tmp.
+        runCatching {
+            val sqliteTmp = java.io.File(noBackupFilesDir, "ukkera-sqlite-tmp").apply { mkdirs() }
+            if (sqliteTmp.isDirectory) {
+                android.system.Os.chmod(sqliteTmp.absolutePath, 0b111_000_000)
+                android.system.Os.setenv("SQLITE_TMPDIR", sqliteTmp.absolutePath, true)
+            }
+        }
         PosDiagAndroidBootstrap.initialize(this)
         PosDiag.configure(role = "android-app")
         com.ukkera.pos.app.gateway.setup.LocalLanDiscoveryPlatformHooks.registerMulticastLockAcquirer {

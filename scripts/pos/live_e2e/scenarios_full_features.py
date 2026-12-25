@@ -980,7 +980,8 @@ def test_catalog_add_product_and_search(ui: PosLiveUiSession, creds: dict) -> No
         ui.screenshot("03_catalog", "catalog_client_fail_closed_boundary", "Remote Counter Register fail-closed catalog authoring boundary")
     # Exercise catalog search bar (editable textbox only — never click a non-editable Filter chip)
     if safe_enter_any(ui, ["Search items, orders, or barcode", "Search catalog", "Search products"], "ESP-250", scroll_attempts=4, direction="up"):
-        time.sleep(0.8)
+        time.sleep(1.2)
+        _wait_until_settled(ui, timeout_s=12.0)
         ui.screenshot("03_catalog", "catalog_search_filtered", "Catalog search/filter for ESP-250")
     elif safe_click_any(ui, ["Saved drafts", "Saved product proposals"], timeout_ms=3000, scroll_attempts=6):
         time.sleep(0.8)
@@ -1320,6 +1321,15 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
     nav_orders = _click_workspace_tab(ui, ["Orders"])
     assert nav_orders, f"[{ui.platform}] Could not open Orders workspace"
     time.sleep(0.9)
+    # If leaving Cashier with an active draft ticket triggers the live discard confirmation dialog,
+    # capture it (asserting zero leaked Training Mode copy!) and confirm leaving to enter Orders.
+    if ui.find_node("Leave this draft?", timeout_ms=2000, scroll_attempts=0):
+        ui.screenshot("06_orders_returns", "cashier_leave_draft_dialog", "Live Cashier leave-draft confirmation dialog")
+        assert not ui.find_node("Training baskets are not saved", timeout_ms=600, scroll_attempts=0), (
+            f"[{ui.platform}] Live discard dialog leaked Training Mode copy!"
+        )
+        safe_click_any(ui, ["Discard and leave"], timeout_ms=4000, scroll_attempts=2)
+        time.sleep(1.0)
     _wait_until_settled(ui, timeout_s=15.0)
     ui.screenshot("06_orders_returns", "orders_list_overview", "Orders list workspace (EN)")
 
@@ -1421,12 +1431,16 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
 
     if safe_click_any(ui, ["Back up now", "Create encrypted backup", "Create backup"], timeout_ms=5000, scroll_attempts=14):
         print(f"[{ui.platform}] backup: clicked Back up now", flush=True)
-        time.sleep(2.5)
+        time.sleep(3.0)
         ui.screenshot("11_backup_maintenance", "backup_created", "Encrypted Master backup created")
-        if safe_click_any(ui, ["Verify"], timeout_ms=5000, scroll_attempts=6):
-            print(f"[{ui.platform}] backup: clicked Verify", flush=True)
-            time.sleep(2.0)
-            ui.screenshot("11_backup_maintenance", "backup_verified", "Encrypted Master backup verified")
+        assert not ui.find_node("CAPTURE_UNAVAILABLE", timeout_ms=800, scroll_attempts=0) and not ui.find_node(
+            "Backup was not created", timeout_ms=600, scroll_attempts=0
+        ), f"[{ui.platform}] Encrypted Master backup failed (CAPTURE_UNAVAILABLE)"
+        verified_clicked = safe_click_any(ui, ["Verify"], timeout_ms=6000, scroll_attempts=6)
+        assert verified_clicked, f"[{ui.platform}] Expected retained encrypted backup with Verify action after Back up now"
+        print(f"[{ui.platform}] backup: clicked Verify", flush=True)
+        time.sleep(2.0)
+        ui.screenshot("11_backup_maintenance", "backup_verified", "Encrypted Master backup verified")
         if safe_click_any(ui, ["Restore to held candidate"], timeout_ms=3000, scroll_attempts=4):
             print(f"[{ui.platform}] backup: clicked Restore to held candidate", flush=True)
             time.sleep(2.0)

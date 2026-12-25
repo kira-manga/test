@@ -172,6 +172,8 @@
     <string name="discard_title_ar">هل تريد ترك المسودة؟</string>
     <string name="discard_body_en">Unsubmitted edits will be discarded. Training baskets are not saved after you leave training.</string>
     <string name="discard_body_ar">ستُحذف التعديلات غير المحفوظة. لا تُحفظ سلال التدريب بعد الخروج منه.</string>
+    <string name="live_discard_body_en">Unsubmitted edits will be discarded if you leave this screen.</string>
+    <string name="live_discard_body_ar">ستُحذف التعديلات غير المرسلة إذا غادرت هذه الشاشة.</string>
     <string name="discard_leave_en">Discard and leave</string>
     <string name="discard_leave_ar">حذف ومغادرة</string>
     <string name="integration_required_en">Integration required</string>
