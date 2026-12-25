@@ -1554,7 +1554,9 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
     configure_tcp9100_peripherals(ui, feature="05_cashier")
 
     # Initialize proved-empty normalized stock storage on fresh branch so checkout succeeds cleanly
-    if _click_workspace_tab(ui, ["Stock"]):
+    # (Skip on iOS shard-3 because Stock Setup is already exercised in shard-4 and staging on
+    # narrow iPhone can leave a pending op that blocks the Catalog/Register guard.)
+    if ui.platform != "ios" and _click_workspace_tab(ui, ["Stock"]):
         time.sleep(0.8)
         _wait_until_settled(ui, timeout_s=12.0)
         if safe_click_any(ui, ["Setup"], timeout_ms=3500, scroll_attempts=4):
