@@ -176,10 +176,17 @@ jobs:
                   "lan-c16-4096",
                   "core-database-lan-c16-4096",
               ))
-          targets = []
+          if has_class("FrozenLanC11C12C16ThreeProcessNativeSupportingTest.kt", "FrozenLanC12ThreeProcessNativeSupportingTest"):
+              db_outliers.append((
+                  "com/ukkera/pos/database/FrozenLanC12ThreeProcessNativeSupportingTest.class",
+                  "lan-c12",
+                  "core-database-lan-c12",
+              ))
+          priority_targets = []
+          normal_targets = []
           for mod in modules:
               if test_filter:
-                  targets.append({
+                  normal_targets.append({
                       "module": mod,
                       "shard_index": 0,
                       "shard_total": 1,
@@ -188,22 +195,10 @@ jobs:
                       "label": f"{mod} [filtered]",
                       "cache_tag": mod.lstrip(":").replace(":", "-"),
                       "forks": 1,
-                      "max_heap": "1536m" if mod == ":adapters:app-gateway" else "",
+                      "max_heap": "1536m" if mod in (":adapters:app-gateway", ":core:database") else "",
                   })
               elif mod == ":adapters:app-gateway" and gw_shards > 1:
-                  for idx in range(gw_shards):
-                      targets.append({
-                          "module": mod,
-                          "shard_index": idx,
-                          "shard_total": gw_shards,
-                          "mode": "normal",
-                          "isolate_class": outlier,
-                          "label": f"{mod} [{idx + 1}/{gw_shards}]",
-                          "cache_tag": f"app-gateway-s{idx}of{gw_shards}",
-                          "forks": 1,
-                          "max_heap": "1536m",
-                      })
-                  targets.append({
+                  priority_targets.append({
                       "module": mod,
                       "shard_index": 0,
                       "shard_total": 1,
@@ -214,22 +209,22 @@ jobs:
                       "forks": 1,
                       "max_heap": "1536m",
                   })
-              elif mod == ":core:database" and db_shards > 1:
-                  db_iso_all = ",".join(cls for cls, _, _ in db_outliers)
-                  for idx in range(db_shards):
-                      targets.append({
+                  for idx in range(gw_shards):
+                      normal_targets.append({
                           "module": mod,
                           "shard_index": idx,
-                          "shard_total": db_shards,
+                          "shard_total": gw_shards,
                           "mode": "normal",
-                          "isolate_class": db_iso_all,
-                          "label": f"{mod} [{idx + 1}/{db_shards}]",
-                          "cache_tag": f"core-database-s{idx}of{db_shards}",
+                          "isolate_class": outlier,
+                          "label": f"{mod} [{idx + 1}/{gw_shards}]",
+                          "cache_tag": f"app-gateway-s{idx}of{gw_shards}",
                           "forks": 1,
                           "max_heap": "1536m",
                       })
+              elif mod == ":core:database" and db_shards > 1:
+                  db_iso_all = ",".join(cls for cls, _, _ in db_outliers)
                   for cls, short_label, cache_tag in db_outliers:
-                      targets.append({
+                      priority_targets.append({
                           "module": mod,
                           "shard_index": 0,
                           "shard_total": 1,
@@ -240,8 +235,20 @@ jobs:
                           "forks": 1,
                           "max_heap": "1536m",
                       })
+                  for idx in range(db_shards):
+                      normal_targets.append({
+                          "module": mod,
+                          "shard_index": idx,
+                          "shard_total": db_shards,
+                          "mode": "normal",
+                          "isolate_class": db_iso_all,
+                          "label": f"{mod} [{idx + 1}/{db_shards}]",
+                          "cache_tag": f"core-database-s{idx}of{db_shards}",
+                          "forks": 1,
+                          "max_heap": "1536m",
+                      })
               else:
-                  targets.append({
+                  normal_targets.append({
                       "module": mod,
                       "shard_index": 0,
                       "shard_total": 1,
@@ -250,8 +257,9 @@ jobs:
                       "label": mod,
                       "cache_tag": mod.lstrip(":").replace(":", "-"),
                       "forks": 1,
-                      "max_heap": "1536m" if mod == ":adapters:app-gateway" else "",
+                      "max_heap": "1536m" if mod in (":adapters:app-gateway", ":core:database") else "",
                   })
+          targets = priority_targets + normal_targets
           compile_tasks = " ".join(f"{m}:compileTestKotlinJvm" for m in modules)
           print("component_compile_tasks=" + compile_tasks)
           print("component_targets_json=" + json.dumps(targets))
