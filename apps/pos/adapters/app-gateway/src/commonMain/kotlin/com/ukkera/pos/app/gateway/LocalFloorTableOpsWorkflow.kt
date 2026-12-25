@@ -112,7 +112,7 @@ internal suspend fun floorTableOpsForms(
             access.installed.has(LocalFoodCheckKitchenCodecV3.QUERY) ||
                 access.installed.has(LocalFoodCheckKitchenCodecV2.QUERY) ||
                 access.installed.has(LocalFoodCheckKitchenCodecV1.QUERY) ||
-                access.installed.has(LocalFoodReadCodecV1.QUERY)
+                access.installed.has(LocalFoodProfileV1.QUERY)
             ) && access.hasHint(Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM), tableId)
         val livePortionCounts: Map<DomainId, Int> = state.checks.associate { check ->
             val liveCount = if (canReadLiveFoodOrder) {

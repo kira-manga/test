@@ -302,6 +302,8 @@
     <string name="pos_diag_fix_install_start_ar">تثبيت وتشغيل خدمة الماستر</string>
     <string name="pos_diag_fix_running_en">Starting Master service…</string>
     <string name="pos_diag_fix_running_ar">جارٍ تشغيل خدمة الماستر…</string>
+    <string name="pos_diag_fix_autostart_failed_en">Could not start the Master service automatically. Check service status and try again.</string>
+    <string name="pos_diag_fix_autostart_failed_ar">تعذر بدء خدمة الجهاز الرئيسي تلقائيًا. يرجى التحقق من حالة الخدمة والمحاولة مرة أخرى.</string>
     <string name="pos_diag_manual_cmd_label_en">Manual repair command (Administrator / Terminal):</string>
     <string name="pos_diag_manual_cmd_label_ar">أمر الإصلاح اليدوي (مسؤول / الطرفية):</string>
     <string name="pos_diag_copy_cmd_en">Copy command</string>

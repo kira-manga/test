@@ -61,6 +61,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posResolvedText
 import com.ukkera.pos.app.ui.posText
 
 /**
@@ -163,11 +164,11 @@ internal fun DesktopMasterConsole(
                                                 PosDiag.warn("desktop.master_console", "auto_fix_failed", error = fixFailure)
                                             }
                                             val fixErr = if (fixFailure != null) {
-                                                if (language == AppLanguage.ARABIC) {
-                                                    "تعذر بدء خدمة الجهاز الرئيسي تلقائيًا. يرجى التحقق من حالة الخدمة والمحاولة مرة أخرى."
-                                                } else {
-                                                    "Could not start the Master service automatically. Check service status and try again."
-                                                }
+                                                posResolvedText(
+                                                    language,
+                                                    Res.string.pos_diag_fix_autostart_failed_en,
+                                                    Res.string.pos_diag_fix_autostart_failed_ar,
+                                                )
                                             } else null
                                             if (fixErr == null) {
                                                 // Give the newly started Master service up to 5s to bind its IPC channel.
