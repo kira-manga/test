@@ -324,6 +324,7 @@ public class IosLocalSetupNativeServices private constructor(
             handlers = commerce.commands,
             readHandlers = commerce.reads,
             physicalRecordingGate = UnavailablePhysicalRecordingExecutionGate,
+            nativeOriginalImports = commerce.nativeOriginalImports,
             stockProjection = commerce.stockProjection,
             lifecycleOnly = false,
             pauseBeforeExplicitAck = pauseBeforeExplicitAck,

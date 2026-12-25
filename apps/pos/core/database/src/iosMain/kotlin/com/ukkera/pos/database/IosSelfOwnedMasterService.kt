@@ -1975,6 +1975,7 @@ public class IosSelfOwnedMasterService private constructor(
             handlers: List<MasterCommandHandler>,
             readHandlers: List<MasterReadHandler>,
             physicalRecordingGate: PhysicalRecordingExecutionGate = UnavailablePhysicalRecordingExecutionGate,
+            nativeOriginalImports: List<NativeOriginalImportInterpreter> = emptyList(),
             stockProjection: StockCanonicalProjectionV2? = null,
             lifecycleOnly: Boolean = false,
             pauseBeforeExplicitAck: Boolean = false,
@@ -2130,6 +2131,7 @@ public class IosSelfOwnedMasterService private constructor(
                         maximumQueuedRequests = 192,
                         maximumRequestMillis = 15_000L,
                         physicalRecordingGate = if (lifecycleOnly) UnavailablePhysicalRecordingExecutionGate else physicalRecordingGate,
+                        nativeOriginalImports = if (lifecycleOnly) emptyList() else nativeOriginalImports,
                         stockProjection = if (lifecycleOnly) null else stockProjection,
                         rpcSessionFence = rpcSessionFence,
                     )
