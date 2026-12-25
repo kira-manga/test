@@ -741,12 +741,8 @@ def run_client(
         if ui.find_node("Resume setup", timeout_ms=2000, scroll_attempts=0):
             ui.click_text("Resume setup", timeout_ms=8000, scroll_attempts=2)
             time.sleep(1.2)
-        if ui.find_node("Pair with a store", timeout_ms=6000, scroll_attempts=4):
-            ui.click_text("Pair with a store", timeout_ms=10000, scroll_attempts=4)
-            time.sleep(1.0)
-        elif ui.find_node("Connect to an Existing Store", timeout_ms=4000, scroll_attempts=4):
-            ui.click_text("Connect to an Existing Store", timeout_ms=10000, scroll_attempts=4)
-            time.sleep(1.0)
+        if safe_click_any(ui, ["Register Device", "Pair with a store", "Connect to an Existing Store"], timeout_ms=8000, scroll_attempts=4):
+            time.sleep(1.2)
         if ui.find_node("Allow local network access", timeout_ms=2000, scroll_attempts=0):
             safe_click_any(ui, ["Allow local network access"], timeout_ms=5000, scroll_attempts=2)
             _dismiss_macos_local_network_prompt(ui)
