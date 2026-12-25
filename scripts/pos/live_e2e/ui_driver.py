@@ -878,6 +878,31 @@ class PosLiveUiSession:
         """Type text into the currently focused field across all backends."""
         self._enter_focused_text(value, replace=replace, is_password=is_password)
 
+    def _x86sim_find_secure_refs(self) -> list[dict]:
+        """Return fresh snapshot refs for visible iOS x86sim password/secure fields sorted top-to-bottom."""
+        snap = self.cmd("tree.snapshot", {}, check=False) or {}
+        snap_id = snap.get("snapshot_id", "")
+        if not snap_id:
+            return []
+        refs: list[tuple[float, float, dict]] = []
+        for n in (snap.get("nodes") or []):
+            if not n.get("visible", True) or not n.get("enabled", True):
+                continue
+            props = n.get("properties") or {}
+            role = str(n.get("role") or "").lower()
+            lbl = " ".join(str(n.get(k) or "") for k in ("name", "label", "text")).strip().lower()
+            is_pw = (
+                bool(props.get("password"))
+                or bool(n.get("password"))
+                or role in ("password_field", "secure_text_field", "password")
+                or "secure field" in lbl
+            )
+            if is_pw:
+                b = n.get("bounds") or {}
+                refs.append((float(b.get("y", 0)), float(b.get("x", 0)), {"snapshot_id": snap_id, "id": n["id"]}))
+        refs.sort(key=lambda item: (item[0], item[1]))
+        return [item[2] for item in refs]
+
     def _x86sim_enter_text(
         self,
         value: str,
@@ -886,27 +911,47 @@ class PosLiveUiSession:
         is_password: bool = False,
         target_ref: dict | None = None,
         label_contains: str | None = None,
+        secret_index: int = 0,
     ) -> None:
-        """Route text entry on Linux DarwinKit x86sim strictly through ui-test-actions v5.7.4 (zero xcrun)."""
+        """Route text entry on Linux DarwinKit x86sim strictly through ui-test-actions v5.8.1 (zero xcrun)."""
         time.sleep(0.55)
         if is_password:
             # Scoped text.insert on a password node triggers automation._scoped_text -> _sensitive=True
             # -> ios_x86sim.secure_entry (native secure typing, never touches pasteboard).
+            # Note: tapping a Compose iOS password field changes its AX label from "Password" to
+            # "Secure field" and shifts bounds when the software keyboard animates in, causing
+            # HTTP 409 stale_snapshot: target_changed on an older ref. Always retry once with a
+            # freshly snapshotted Secure field ref!
+            candidate_refs: list[dict] = []
             if target_ref:
-                r = self.cmd(
-                    "text.insert",
-                    {**target_ref, "text": value, "replace": replace},
-                    check=False,
-                )
-                if not (isinstance(r, dict) and r.get("ok") is False):
-                    time.sleep(0.35)
-                    return
-                err_str = str(r.get("error") or r)
-                if "text_mismatch" in err_str:
-                    time.sleep(0.35)
-                    return
-                print(f"[ios/x86sim] scoped password text.insert fallback: {err_str}", flush=True)
-            # Fallback: field is already focused; clear if requested, then insert directly.
+                candidate_refs.append(target_ref)
+            for attempt in range(3):
+                ref = candidate_refs[attempt] if attempt < len(candidate_refs) else None
+                if ref is None:
+                    fresh_refs = self._x86sim_find_secure_refs()
+                    if fresh_refs:
+                        idx = min(secret_index, len(fresh_refs) - 1)
+                        ref = fresh_refs[idx]
+                    elif label_contains:
+                        fresh = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
+                        if fresh:
+                            ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]}
+                if ref:
+                    r = self.cmd(
+                        "text.insert",
+                        {**ref, "text": value, "replace": replace},
+                        check=False,
+                    )
+                    if not (isinstance(r, dict) and r.get("ok") is False):
+                        time.sleep(0.35)
+                        return
+                    err_str = str(r.get("error") or r)
+                    if "text_mismatch" in err_str:
+                        time.sleep(0.35)
+                        return
+                    print(f"[ios/x86sim] scoped password text.insert attempt={attempt} retry: {err_str}", flush=True)
+                    time.sleep(0.45)
+            # Last-resort fallback: type via x86sim focused text.insert (or clipboard Paste)
             if replace:
                 self.cmd("text.clear", {}, check=False)
                 time.sleep(0.15)
@@ -1234,17 +1279,40 @@ class PosLiveUiSession:
                         self._enter_focused_text(value, replace=replace, is_password=True)
                     time.sleep(0.25)
                     return
+            if self.is_ios_x86sim():
+                if self._is_onscreen(found["node"], for_input=True):
+                    self._x86sim_enter_text(
+                        value,
+                        replace=replace,
+                        is_password=True,
+                        target_ref={"snapshot_id": found["snapshot_id"], "id": found["node"]["id"]},
+                        label_contains=label_contains,
+                        secret_index=secret_index,
+                    )
+                    return
+                self._bring_onscreen_and_click(
+                    label_contains,
+                    timeout_ms=5000,
+                    scroll_attempts=max(scroll_attempts, 8),
+                    prefer_editable=True,
+                )
+                fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
+                target_ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]} if fresh else None
+                self._x86sim_enter_text(
+                    value,
+                    replace=replace,
+                    is_password=True,
+                    target_ref=target_ref,
+                    label_contains=label_contains,
+                    secret_index=secret_index,
+                )
+                return
             self._bring_onscreen_and_click(
                 label_contains,
                 timeout_ms=5000,
                 scroll_attempts=max(scroll_attempts, 8),
                 prefer_editable=True,
             )
-            if self.is_ios_x86sim():
-                fresh = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
-                target_ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]} if fresh else None
-                self._x86sim_enter_text(value, replace=replace, is_password=True, target_ref=target_ref, label_contains=label_contains)
-                return
             self._enter_focused_text(value, replace=replace, is_password=True)
             return
 
@@ -1259,7 +1327,13 @@ class PosLiveUiSession:
                     continue
                 props = n.get("properties") or {}
                 role = str(n.get("role") or "").lower()
-                is_pw = bool(props.get("password")) or bool(n.get("password")) or role in ("password_field", "secure_text_field", "password")
+                lbl_l = " ".join(str(n.get(k) or "") for k in ("name", "label", "text")).strip().lower()
+                is_pw = (
+                    bool(props.get("password"))
+                    or bool(n.get("password"))
+                    or role in ("password_field", "secure_text_field", "password")
+                    or "secure field" in lbl_l
+                )
                 is_edit = bool(props.get("editable", True))
                 b = n.get("bounds") or {}
                 if is_pw and is_edit and b.get("height", 0) >= 24 and self._is_onscreen(n):
@@ -1290,6 +1364,7 @@ class PosLiveUiSession:
                         is_password=True,
                         target_ref={"snapshot_id": snap_id, "id": chosen["id"]},
                         label_contains=label_contains,
+                        secret_index=secret_index,
                     )
                     return
                 self.cmd("element.click", self._click_params(snap_id, chosen["id"]))
@@ -1305,6 +1380,7 @@ class PosLiveUiSession:
                         is_password=True,
                         target_ref={"snapshot_id": snap_id, "id": target["id"]},
                         label_contains=label_contains,
+                        secret_index=secret_index,
                     )
                     return
                 if self.platform == "android":
