@@ -7,7 +7,6 @@ import com.ukkera.pos.types.Revision
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 
 /** A distinct image vocabulary: admission/account UPDATEs and one original audit INSERT.
  * The old authentication/session serializers and their native table selection do not change.
@@ -240,10 +239,7 @@ internal fun deviceRevocationDigestV1(bytes: ByteArray): PayloadDigest = try { s
 
 internal object RuntimeDeviceRevocationEvidenceCodec {
     private const val MAX_BYTES: Int = RuntimeHistoryProfileV2.MAX_CAPSULE_BYTES
-    private val json = Json {
-        encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false
-        coerceInputValues = false; allowSpecialFloatingPointValues = false; allowStructuredMapKeys = false; prettyPrint = false
-    }
+    private val json = CanonicalDatabaseJson
     private val prefix = ("{\"schema\":\"" + RuntimeDeviceRevocationEvidenceV1.PROFILE + "\",").encodeToByteArray()
     fun hasProfile(bytes: ByteArray): Boolean = bytes.size in prefix.size..MAX_BYTES && prefix.indices.all { bytes[it] == prefix[it] }
     fun encode(value: RuntimeDeviceRevocationEvidenceV1): ByteArray = guarded {

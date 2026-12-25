@@ -5,7 +5,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -74,22 +75,31 @@ internal actual fun startLanPairingServer(
     }
 }
 
-private suspend fun handleJcaClient(socket: Socket, state: LanPairingCourierState) {
-    runCatching {
+private suspend fun handleJcaClient(socket: Socket, state: LanPairingCourierState): Unit = coroutineScope {
+    val finished = AtomicBoolean(false)
+    val deadlineWatcher = launch(start = CoroutineStart.UNDISPATCHED) {
+        try {
+            delay(LAN_PAIRING_CONNECTION_DEADLINE)
+            if (!finished.get()) runCatching { socket.close() }
+        } finally {
+            if (!finished.get()) runCatching { socket.close() }
+        }
+    }
+    try {
         val deadline = TimeSource.Monotonic.markNow() + LAN_PAIRING_CONNECTION_DEADLINE
         socket.soTimeout = LAN_PAIRING_CONNECTION_DEADLINE.inWholeMilliseconds.toInt()
         val input = BufferedInputStream(socket.getInputStream())
-        val magic = readBoundedLine(socket, input, 32, deadline) ?: return
-        if (magic != LAN_PAIRING_PROTOCOL_MAGIC) return
-        val token = readBoundedLine(socket, input, 64, deadline) ?: return
-        val verbWire = readBoundedLine(socket, input, 32, deadline) ?: return
-        val lengthStr = readBoundedLine(socket, input, 16, deadline) ?: return
-        val length = lengthStr.toIntOrNull() ?: return
+        val magic = readBoundedLine(socket, input, 32, deadline) ?: return@coroutineScope
+        if (magic != LAN_PAIRING_PROTOCOL_MAGIC) return@coroutineScope
+        val token = readBoundedLine(socket, input, 64, deadline) ?: return@coroutineScope
+        val verbWire = readBoundedLine(socket, input, 32, deadline) ?: return@coroutineScope
+        val lengthStr = readBoundedLine(socket, input, 16, deadline) ?: return@coroutineScope
+        val length = lengthStr.toIntOrNull() ?: return@coroutineScope
         // Validate TTL, token, verb, and verb-specific payload cap BEFORE reading/allocating body.
         val response = when (val check = state.validateHeader(token, verbWire, length)) {
             is LanPairingHeaderValidation.Rejected -> check.response
             is LanPairingHeaderValidation.Accepted -> {
-                val payload = readExactBytes(socket, input, length, deadline) ?: return
+                val payload = readExactBytes(socket, input, length, deadline) ?: return@coroutineScope
                 try {
                     val remainingWait = ((-deadline.elapsedNow()).inWholeMilliseconds - 1_500L)
                         .coerceIn(0L, LAN_PAIRING_LONG_POLL_WAIT_MILLIS)
@@ -99,9 +109,17 @@ private suspend fun handleJcaClient(socket: Socket, state: LanPairingCourierStat
                 }
             }
         }
+        if (!applyRemainingTimeout(socket, deadline)) return@coroutineScope
         val output = socket.getOutputStream()
         output.write(response)
         output.flush()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        coroutineContext.ensureActive()
+    } finally {
+        finished.set(true)
+        deadlineWatcher.cancel()
     }
 }
 
@@ -119,7 +137,8 @@ internal actual suspend fun executeLanPairingClientRequest(
             val finished = AtomicBoolean(false)
             val cancelWatcher = launch(start = CoroutineStart.UNDISPATCHED) {
                 try {
-                    awaitCancellation()
+                    delay(LAN_PAIRING_CONNECTION_DEADLINE)
+                    if (!finished.get()) runCatching { socket.close() }
                 } finally {
                     if (!finished.get()) runCatching { socket.close() }
                 }
@@ -174,7 +193,8 @@ internal actual suspend fun probeLanPairingEndpointInfo(
             val finished = AtomicBoolean(false)
             val cancelWatcher = launch(start = CoroutineStart.UNDISPATCHED) {
                 try {
-                    awaitCancellation()
+                    delay(LAN_PAIRING_CONNECTION_DEADLINE)
+                    if (!finished.get()) runCatching { socket.close() }
                 } finally {
                     if (!finished.get()) runCatching { socket.close() }
                 }
@@ -188,13 +208,13 @@ internal actual suspend fun probeLanPairingEndpointInfo(
                 out.flush()
                 val input = BufferedInputStream(socket.getInputStream())
                 val status = readBoundedLine(socket, input, 32, deadline)
-                    ?: return@withContext LanPairingClientResult.Failed("No response from Master")
+                    ?: run { coroutineContext.ensureActive(); return@withContext LanPairingClientResult.Failed("No response from Master") }
                 val lengthStr = readBoundedLine(socket, input, 16, deadline)
-                    ?: return@withContext LanPairingClientResult.Failed("Invalid response from Master")
+                    ?: run { coroutineContext.ensureActive(); return@withContext LanPairingClientResult.Failed("Invalid response from Master") }
                 val length = lengthStr.toIntOrNull()?.takeIf { it in 0..4096 }
                     ?: return@withContext LanPairingClientResult.Failed("Invalid response length")
                 val body = readExactBytes(socket, input, length, deadline)
-                    ?: return@withContext LanPairingClientResult.Failed("Incomplete response from Master")
+                    ?: run { coroutineContext.ensureActive(); return@withContext LanPairingClientResult.Failed("Incomplete response from Master") }
                 if (status == "OK") LanPairingClientResult.Ok(body) else LanPairingClientResult.Failed("Master returned $status")
             } finally {
                 finished.set(true)

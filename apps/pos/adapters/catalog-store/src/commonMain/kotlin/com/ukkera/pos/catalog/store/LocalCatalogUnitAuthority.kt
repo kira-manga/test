@@ -6,6 +6,8 @@ import com.ukkera.pos.catalog.ProductUnitConversion
 import com.ukkera.pos.catalog.UnitDimension
 import com.ukkera.pos.database.CommandReadView
 import com.ukkera.pos.database.StoredAggregate
+import com.ukkera.pos.inventory.store.StoreCursorInvariantException
+import com.ukkera.pos.inventory.store.StoreCursorPaginator
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.security.CompanyBusinessPublicationKind
 import com.ukkera.pos.security.CompanyBusinessPublicationProfileV1
@@ -233,23 +235,20 @@ internal fun localCatalogDocumentaryUnitCarriersV2(target: LocalPublishedSkuV1, 
 /** Complete real keyset membership, never a limited first page or an empty fallback. */
 private suspend fun readCompleteKind(view: CommandReadView, kind: String): List<StoredAggregate>? {
     val rows = mutableListOf<StoredAggregate>()
-    var after: DomainId? = null
-    while (true) {
-        val page = try { view.aggregateKeys(kind, after, 50) }
-        catch (_: UnsupportedOperationException) { return null }
-        if (page.keys.size > 50 || page.keys.any { it.kind != kind } ||
-            page.keys.map { it.id }.distinct().size != page.keys.size ||
-            page.keys != page.keys.sortedBy { it.id.value } ||
-            after?.let { cursor -> page.keys.any { it.id.value <= cursor.value } } == true ||
-            (page.nextAfter != null && page.nextAfter != page.keys.lastOrNull()?.id)) return null
-        if (rows.size + page.keys.size > CompanyBusinessPublicationProfileV1.MAXIMUM_PUBLICATIONS) return null
-        for (key in page.keys) {
-            val row = view.aggregate(key) ?: return null
-            if (row.key != key) return null
+    val completed = try {
+        StoreCursorPaginator.scanAggregateKeys(view, kind, pageSize = 50) { key ->
+            if (rows.size >= CompanyBusinessPublicationProfileV1.MAXIMUM_PUBLICATIONS) return@scanAggregateKeys false
+            val row = view.aggregate(key) ?: return@scanAggregateKeys false
+            if (row.key != key) return@scanAggregateKeys false
             rows += row
+            true
         }
-        after = page.nextAfter ?: return rows
+    } catch (_: UnsupportedOperationException) {
+        return null
+    } catch (_: StoreCursorInvariantException) {
+        return null
     }
+    return if (completed) rows else null
 }
 
 internal fun localCatalogUnitShapeRejection(sku: LocalPublishedSkuV1): String? {

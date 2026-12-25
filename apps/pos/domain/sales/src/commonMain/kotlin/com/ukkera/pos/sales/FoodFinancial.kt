@@ -591,7 +591,7 @@ internal fun allocateFoodTenders(collection: FoodCollection): List<OriginalCompo
 
 internal fun sameFoodQuote(first: FoodFinancialQuote, second: FoodFinancialQuote): Boolean = first.batches.size == second.batches.size &&
     first.batches.zip(second.batches).all { (a, b) -> a.id == b.id && a.sourceDigest == b.sourceDigest &&
-        StoredPricingSnapshotCodec.encode(a.quote) == StoredPricingSnapshotCodec.encode(b.quote) }
+        StoredPricingSnapshotCodec.sameSnapshot(a.quote, b.quote) }
 
 internal fun validateFoodCollection(value: FoodCollection) {
     requireSales(value.portions.map { it.portionId } == value.quote.portionIds && value.portions.map { it.reservationId }.distinct().size == value.portions.size,

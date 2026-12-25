@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -122,7 +123,7 @@ internal fun LocalBranchReportScreen(
     val canRead = capabilityCurrent && !state.working
     val problem = state.readProblem ?: if (!capabilityCurrent) LocalServiceProblem.SESSION_ENDED else null
 
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.fillMaxSize().testTag(PosTestTags.REPORTS_SCREEN), contentAlignment = Alignment.TopCenter) {
         val compact = maxWidth < 600.dp
         LazyColumn(
             modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(if (compact) 12.dp else 20.dp),
@@ -231,6 +232,7 @@ internal fun LocalBranchReportScreen(
                                 glyph = Glyph.CHART,
                                 onClick = { if (periodInputValid) selectReportPeriod(parsedFrom, parsedThrough) },
                                 enabled = canRead && periodInputValid,
+                                modifier = Modifier.testTag(PosTestTags.REPORTS_REFRESH_BUTTON),
                             )
                         }
                     }
@@ -513,6 +515,7 @@ internal fun LocalBranchReportScreen(
                             },
                             onClick = { export(null) },
                             enabled = canRead && filesBound && page != null,
+                            modifier = Modifier.testTag(PosTestTags.REPORTS_EXPORT_BUTTON),
                         )
                         if (!selectedReport) {
                             OutlinedButton(

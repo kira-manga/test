@@ -227,8 +227,16 @@ internal fun ReportWholePeriodSummaryCard(summary: LocalBranchWholePeriodSummary
             initiallyExpanded = false,
         ) {
             ReportScalar(posText(Res.string.pos_reports_period_window_utc_en, Res.string.pos_reports_period_window_utc_ar), periodLabel)
-            ReportScalar(posText(Res.string.pos_reports_truncated_en, Res.string.pos_reports_truncated_ar), if (summary.truncated) "true" else "false")
-            ReportScalar(posText(Res.string.pos_reports_cost_margin_redacted_en, Res.string.pos_reports_cost_margin_redacted_ar), if (summary.costAndMarginRedacted) "true" else "false")
+            ReportScalar(
+                posText(Res.string.pos_reports_truncated_en, Res.string.pos_reports_truncated_ar),
+                if (summary.truncated) posText(Res.string.pos_admin_yes_en, Res.string.pos_admin_yes_ar)
+                else posText(Res.string.pos_admin_no_en, Res.string.pos_admin_no_ar),
+            )
+            ReportScalar(
+                posText(Res.string.pos_reports_cost_margin_redacted_en, Res.string.pos_reports_cost_margin_redacted_ar),
+                if (summary.costAndMarginRedacted) posText(Res.string.pos_admin_yes_en, Res.string.pos_admin_yes_ar)
+                else posText(Res.string.pos_admin_no_en, Res.string.pos_admin_no_ar),
+            )
             HorizontalDivider(color = Outline)
             Text(posText(Res.string.pos_reports_paid_sales_immutable_paid_documents_en, Res.string.pos_reports_paid_sales_immutable_paid_documents_ar), style = MaterialTheme.typography.titleSmall)
             ReportScalar(posText(Res.string.pos_reports_paid_sale_count_en, Res.string.pos_reports_paid_sale_count_ar), language.digits(summary.paidSaleCount.toString()))

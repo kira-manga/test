@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.gateway.setup
 
 import com.ukkera.pos.app.setup.LocalBusinessType
+import com.ukkera.pos.diagnostics.PosDiag
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
@@ -80,7 +81,13 @@ public class IosKeychainMasterHeadCustody(
     private val fallback = InMemoryLocalMasterHeadCustody()
 
     override fun hasHeadCustody(): Boolean = withSetupLock(lock) {
-        fallback.hasHeadCustody() || readPayloadLocked() != null
+        if (fallback.hasHeadCustody()) return@withSetupLock true
+        val payload = readPayloadLocked() ?: return@withSetupLock false
+        try {
+            true
+        } finally {
+            payload.secret.fill('\u0000')
+        }
     }
 
     override fun saveHeadCustody(
@@ -89,21 +96,14 @@ public class IosKeychainMasterHeadCustody(
         profile: LocalMasterQuickBranchProfile,
     ) {
         withSetupLock(lock) {
-            fallback.saveHeadCustody(headLogin, headSecret, profile)
-            val lines = listOf(
-                FORMAT_V1,
-                sanitize(headLogin),
-                headSecret.concatToString(),
-                sanitize(profile.branchName),
-                profile.businessType.name,
-                sanitize(profile.currencyCode),
-                sanitize(profile.taxRatePercent),
-                sanitize(profile.ownerLogin),
-                sanitize(profile.ownerDisplayName),
-            )
-            val raw = lines.joinToString("\n", postfix = "\n")
-            deleteKeychainItem()
-            writeKeychainItem(raw)
+            val rawBytes = encodePayloadBytes(headLogin, headSecret, profile)
+            try {
+                fallback.saveHeadCustody(headLogin, headSecret, profile)
+                deleteKeychainItem()
+                writeKeychainItem(rawBytes)
+            } finally {
+                rawBytes.fill(0)
+            }
         }
     }
 
@@ -139,25 +139,198 @@ public class IosKeychainMasterHeadCustody(
     )
 
     private fun readPayloadLocked(): Payload? {
-        val raw = readKeychainItem() ?: return null
-        val lines = raw.trimEnd('\n').split('\n')
-        if (lines.size < 9 || lines[0] != FORMAT_V1) return null
-        val type = LocalBusinessType.entries.firstOrNull { it.name == lines[4] } ?: LocalBusinessType.RETAIL
-        val secret = lines[2].toCharArray()
-        val profile = LocalMasterQuickBranchProfile(
-            branchName = lines[3],
-            businessType = type,
-            currencyCode = lines[5].ifBlank { "EGP" },
-            taxRatePercent = lines[6].ifBlank { "0" },
-            ownerLogin = lines[7],
-            ownerDisplayName = lines[8],
-        )
-        fallback.saveHeadCustody(lines[1], secret, profile)
-        return Payload(lines[1], secret, profile)
+        val rawBytes = readKeychainItemBytes() ?: return null
+        return try {
+            val ranges = splitByteLines(rawBytes)
+            if (ranges.size < 9) return null
+            fun decodeMeta(index: Int): String {
+                val (start, end) = ranges[index]
+                return rawBytes.decodeToString(startIndex = start, endIndex = end, throwOnInvalidSequence = true)
+            }
+            if (decodeMeta(0) != FORMAT_V1) return null
+            val (secretStart, secretEnd) = ranges[2]
+            val secret = decodeUtf8SliceToChars(rawBytes, secretStart, secretEnd) ?: return null
+            val type = LocalBusinessType.entries.firstOrNull { it.name == decodeMeta(4) } ?: LocalBusinessType.RETAIL
+            val headLogin = decodeMeta(1)
+            val profile = LocalMasterQuickBranchProfile(
+                branchName = decodeMeta(3),
+                businessType = type,
+                currencyCode = decodeMeta(5).ifBlank { "EGP" },
+                taxRatePercent = decodeMeta(6).ifBlank { "0" },
+                ownerLogin = decodeMeta(7),
+                ownerDisplayName = decodeMeta(8),
+            )
+            fallback.saveHeadCustody(headLogin, secret, profile)
+            Payload(headLogin, secret, profile)
+        } catch (_: Exception) {
+            null
+        } finally {
+            rawBytes.fill(0)
+        }
     }
 
-    private fun writeKeychainItem(value: String) {
-        val rawBytes = value.encodeToByteArray()
+    private fun encodePayloadBytes(
+        headLogin: String,
+        headSecret: CharArray,
+        profile: LocalMasterQuickBranchProfile,
+    ): ByteArray {
+        val secretBytes = encodeCharsToUtf8Bytes(headSecret)
+        try {
+            val parts = arrayOf(
+                FORMAT_V1.encodeToByteArray(),
+                sanitize(headLogin).encodeToByteArray(),
+                secretBytes,
+                sanitize(profile.branchName).encodeToByteArray(),
+                profile.businessType.name.encodeToByteArray(),
+                sanitize(profile.currencyCode).encodeToByteArray(),
+                sanitize(profile.taxRatePercent).encodeToByteArray(),
+                sanitize(profile.ownerLogin).encodeToByteArray(),
+                sanitize(profile.ownerDisplayName).encodeToByteArray(),
+            )
+            var totalSize = 0
+            for (part in parts) totalSize += part.size + 1
+            val out = ByteArray(totalSize)
+            var offset = 0
+            for (part in parts) {
+                part.copyInto(out, offset)
+                offset += part.size
+                out[offset++] = '\n'.code.toByte()
+            }
+            return out
+        } finally {
+            secretBytes.fill(0)
+        }
+    }
+
+    private fun splitByteLines(bytes: ByteArray): List<Pair<Int, Int>> {
+        var effectiveEnd = bytes.size
+        while (effectiveEnd > 0 && bytes[effectiveEnd - 1] == '\n'.code.toByte()) {
+            effectiveEnd--
+        }
+        val lines = ArrayList<Pair<Int, Int>>(10)
+        var start = 0
+        for (i in 0 until effectiveEnd) {
+            if (bytes[i] == '\n'.code.toByte()) {
+                lines.add(start to i)
+                start = i + 1
+            }
+        }
+        lines.add(start to effectiveEnd)
+        return lines
+    }
+
+    private fun encodeCharsToUtf8Bytes(chars: CharArray): ByteArray {
+        var i = 0
+        var byteLen = 0
+        while (i < chars.size) {
+            val c = chars[i].code
+            require(c != '\n'.code && c != '\r'.code) {
+                "Master head custody secret must not contain line breaks"
+            }
+            when {
+                c <= 0x7F -> { byteLen += 1; i++ }
+                c <= 0x7FF -> { byteLen += 2; i++ }
+                c in 0xD800..0xDBFF -> {
+                    require(i + 1 < chars.size && chars[i + 1].code in 0xDC00..0xDFFF) {
+                        "Master head custody secret contains an unpaired UTF-16 high surrogate"
+                    }
+                    byteLen += 4; i += 2
+                }
+                c in 0xDC00..0xDFFF -> {
+                    throw IllegalArgumentException("Master head custody secret contains an unpaired UTF-16 low surrogate")
+                }
+                else -> { byteLen += 3; i++ }
+            }
+        }
+        val out = ByteArray(byteLen)
+        var pos = 0
+        i = 0
+        while (i < chars.size) {
+            val c = chars[i].code
+            when {
+                c <= 0x7F -> {
+                    out[pos++] = c.toByte()
+                    i++
+                }
+                c <= 0x7FF -> {
+                    out[pos++] = (0xC0 or (c ushr 6)).toByte()
+                    out[pos++] = (0x80 or (c and 0x3F)).toByte()
+                    i++
+                }
+                c in 0xD800..0xDBFF -> {
+                    val low = chars[i + 1].code
+                    val cp = 0x10000 + ((c - 0xD800) shl 10) + (low - 0xDC00)
+                    out[pos++] = (0xF0 or (cp ushr 18)).toByte()
+                    out[pos++] = (0x80 or ((cp ushr 12) and 0x3F)).toByte()
+                    out[pos++] = (0x80 or ((cp ushr 6) and 0x3F)).toByte()
+                    out[pos++] = (0x80 or (cp and 0x3F)).toByte()
+                    i += 2
+                }
+                else -> {
+                    out[pos++] = (0xE0 or (c ushr 12)).toByte()
+                    out[pos++] = (0x80 or ((c ushr 6) and 0x3F)).toByte()
+                    out[pos++] = (0x80 or (c and 0x3F)).toByte()
+                    i++
+                }
+            }
+        }
+        return out
+    }
+
+    private fun decodeUtf8SliceToChars(bytes: ByteArray, start: Int, end: Int): CharArray? {
+        val buf = CharArray(end - start)
+        var result: CharArray? = null
+        try {
+            var charPos = 0
+            var i = start
+            while (i < end) {
+                val b0 = bytes[i].toInt() and 0xFF
+                when {
+                    b0 <= 0x7F -> {
+                        buf[charPos++] = b0.toChar()
+                        i += 1
+                    }
+                    b0 in 0xC2..0xDF -> {
+                        if (i + 1 >= end) return null
+                        val b1 = bytes[i + 1].toInt() and 0xFF
+                        if ((b1 and 0xC0) != 0x80) return null
+                        buf[charPos++] = (((b0 and 0x1F) shl 6) or (b1 and 0x3F)).toChar()
+                        i += 2
+                    }
+                    b0 in 0xE0..0xEF -> {
+                        if (i + 2 >= end) return null
+                        val b1 = bytes[i + 1].toInt() and 0xFF
+                        val b2 = bytes[i + 2].toInt() and 0xFF
+                        if ((b1 and 0xC0) != 0x80 || (b2 and 0xC0) != 0x80) return null
+                        val cp = ((b0 and 0x0F) shl 12) or ((b1 and 0x3F) shl 6) or (b2 and 0x3F)
+                        if (cp < 0x800 || cp in 0xD800..0xDFFF) return null
+                        buf[charPos++] = cp.toChar()
+                        i += 3
+                    }
+                    b0 in 0xF0..0xF4 -> {
+                        if (i + 3 >= end) return null
+                        val b1 = bytes[i + 1].toInt() and 0xFF
+                        val b2 = bytes[i + 2].toInt() and 0xFF
+                        val b3 = bytes[i + 3].toInt() and 0xFF
+                        if ((b1 and 0xC0) != 0x80 || (b2 and 0xC0) != 0x80 || (b3 and 0xC0) != 0x80) return null
+                        val cp = ((b0 and 0x07) shl 18) or ((b1 and 0x3F) shl 12) or ((b2 and 0x3F) shl 6) or (b3 and 0x3F)
+                        if (cp !in 0x10000..0x10FFFF) return null
+                        val adj = cp - 0x10000
+                        buf[charPos++] = (0xD800 + (adj ushr 10)).toChar()
+                        buf[charPos++] = (0xDC00 + (adj and 0x3FF)).toChar()
+                        i += 4
+                    }
+                    else -> return null
+                }
+            }
+            result = if (charPos == buf.size) buf else buf.copyOf(charPos)
+            return result
+        } finally {
+            if (result !== buf) buf.fill('\u0000')
+        }
+    }
+
+    private fun writeKeychainItem(rawBytes: ByteArray) {
         if (rawBytes.isEmpty()) return
         val owned = mutableListOf<CFTypeRef>()
         val dict: CFMutableDictionaryRef = CFDictionaryCreateMutable(
@@ -165,10 +338,7 @@ public class IosKeychainMasterHeadCustody(
             0,
             kCFTypeDictionaryKeyCallBacks.ptr,
             kCFTypeDictionaryValueCallBacks.ptr,
-        ) ?: run {
-            rawBytes.fill(0)
-            return
-        }
+        ) ?: return
         try {
             fun setStr(k: CFStringRef?, v: String) = memScoped {
                 val cf = CFStringCreateWithCString(kCFAllocatorDefault, v.cstr.ptr, kCFStringEncodingUTF8) ?: return@memScoped
@@ -185,15 +355,21 @@ public class IosKeychainMasterHeadCustody(
             CFDictionarySetValue(dict, checkNotNull(kSecAttrAccessible), checkNotNull(kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly))
             CFDictionarySetValue(dict, checkNotNull(kSecAttrSynchronizable), checkNotNull(kCFBooleanFalse))
             CFDictionarySetValue(dict, checkNotNull(kSecValueData), cfData)
-            SecItemAdd(dict, null)
+            val status = SecItemAdd(dict, null)
+            if (status != errSecSuccess) {
+                PosDiag.warn(
+                    component = "ios.head_custody",
+                    event = "keychain_sec_item_add_failed",
+                    fields = mapOf("status" to status.toString()),
+                )
+            }
         } finally {
-            rawBytes.fill(0)
             CFRelease(dict)
             owned.asReversed().forEach { CFRelease(it) }
         }
     }
 
-    private fun readKeychainItem(): String? = memScoped {
+    private fun readKeychainItemBytes(): ByteArray? = memScoped {
         val owned = mutableListOf<CFTypeRef>()
         val dict: CFMutableDictionaryRef = CFDictionaryCreateMutable(
             kCFAllocatorDefault,
@@ -225,12 +401,7 @@ public class IosKeychainMasterHeadCustody(
                 val len = CFDataGetLength(cfData).toInt()
                 if (len <= 0) return null
                 val ptr = CFDataGetBytePtr(cfData) ?: return null
-                val bytes = ptr.readBytes(len)
-                try {
-                    bytes.decodeToString(throwOnInvalidSequence = true)
-                } finally {
-                    bytes.fill(0)
-                }
+                ptr.readBytes(len)
             } finally {
                 CFRelease(result)
             }

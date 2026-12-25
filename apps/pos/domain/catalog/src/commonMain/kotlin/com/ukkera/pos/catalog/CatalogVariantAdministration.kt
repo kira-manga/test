@@ -212,7 +212,15 @@ public object CatalogVariantMatrixPlanner {
         }
 
         val existingProductSkus = def.skus.filter { it.productId == productId }
-        val existingByCombo = existingProductSkus.associateBy { canonicalCombo(it.variantValues) }
+        val existingByCombo = buildMap<List<VariantValue>, CatalogSku> {
+            for (sku in existingProductSkus) {
+                val combo = canonicalCombo(sku.variantValues)
+                val prev = get(combo)
+                if (prev == null || (prev.status != CatalogStatus.ACTIVE && sku.status == CatalogStatus.ACTIVE)) {
+                    put(combo, sku)
+                }
+            }
+        }
         val allExistingSkuIds = idx.skus.keys
         val allExistingSkuKeys = def.skus.associateBy { it.key }
         val existingBarcodes = def.barcodes.map { it.namespaceId to it.value.normalizedKey }.toMutableSet()
@@ -445,11 +453,15 @@ public object CatalogVariantMatrixPlanner {
             val existingBarcode = def.barcodes.firstOrNull { it.skuId == sku.id && it.status == CatalogStatus.ACTIVE }
             val resolvedNs = assignedBarcode?.first ?: existingBarcode?.namespaceId
             val resolvedBarcodeText = assignedBarcode?.second?.original ?: existingBarcode?.value?.original
-            val resolvedPrice = request.bulkUnitPrice ?: idx.activePrices
-                .firstOrNull { it.context == def.policy.standardContext && it.target == CatalogPriceTarget.Sku(sku.id) }?.terms?.unitPrice
-                ?: idx.activePrices
-                    .firstOrNull { it.context == def.policy.standardContext && it.target == CatalogPriceTarget.Product(product.id) }?.terms?.unitPrice
-                ?: UnitPrice.parse(Currency.EGP, "0")
+            val matchedPriceTerms = if (request.bulkUnitPrice != null) null else {
+                idx.activePrices
+                    .firstOrNull { it.context == def.policy.standardContext && it.target == CatalogPriceTarget.Sku(sku.id) }?.terms
+                    ?: idx.activePrices
+                        .firstOrNull { it.context == def.policy.standardContext && it.target == CatalogPriceTarget.Product(product.id) }?.terms
+            }
+            val resolvedPrice = request.bulkUnitPrice ?: matchedPriceTerms?.unitPrice ?: UnitPrice.parse(Currency.EGP, "0")
+            val resolvedTaxInclusion = if (request.bulkUnitPrice != null) request.taxInclusion
+                else matchedPriceTerms?.taxInclusion ?: request.taxInclusion
             val summary = canonicalCombo(sku.variantValues).joinToString(" / ") { v ->
                 "${axisCodeById[v.axisId] ?: v.axisId.value}: ${v.value.original}"
             }
@@ -464,7 +476,7 @@ public object CatalogVariantMatrixPlanner {
                 barcodeNamespaceId = resolvedNs,
                 barcodeText = resolvedBarcodeText,
                 displayUnitPrice = resolvedPrice,
-                taxInclusion = request.taxInclusion,
+                taxInclusion = resolvedTaxInclusion,
             )
         }
         return BulkVariantAdministrationResult.Planned(

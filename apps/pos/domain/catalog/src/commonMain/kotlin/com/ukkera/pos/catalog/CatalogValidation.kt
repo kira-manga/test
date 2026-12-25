@@ -346,7 +346,7 @@ private fun validateStructure(i: CatalogIndex, c: CatalogDiagnostics) {
     validatePrices(i, c)
 }
 
-private fun validateCapabilities(i: CatalogIndex, sku: CatalogSku, c: CatalogDiagnostics) {
+internal fun validateCapabilities(i: CatalogIndex, sku: CatalogSku, c: CatalogDiagnostics) {
     val cap = sku.capabilities
     fun invalid(detail: String) = c.add(CatalogIssueCode.INVALID_CAPABILITIES, sku.id, detail = detail)
     val stocked = cap.tracking != StockTracking.NONE

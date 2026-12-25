@@ -13,12 +13,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.ui.BilingualRtlFormatting
 import com.ukkera.pos.app.ui.CardHeading
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Notice
 import com.ukkera.pos.app.ui.PosCard
 import com.ukkera.pos.app.ui.PosPrimaryButton
+import com.ukkera.pos.app.ui.PosTestTags
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.security.BranchScope
@@ -304,24 +307,28 @@ internal fun FastMasterLanPairingCard(
                         enabled = enabled,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth().touchTarget(),
-                    ) { Text("${net.interfaceName} · ${net.localAddress}") }
+                    ) { Text("${BilingualRtlFormatting.isolateCode(net.interfaceName)} · ${BilingualRtlFormatting.isolateCode(net.localAddress)}") }
                 }
             }
             PosPrimaryButton(
                 text = posText(Res.string.pos_setup_add_device_lan_en, Res.string.pos_setup_add_device_lan_ar),
                 onClick = { controller.startLanPairingCourier(trimmedBind) },
                 enabled = enabled && trimmedBind.isNotEmpty() && LocalLanPairingInviteV1.isAllowedLanInviteHost(trimmedBind),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag(PosTestTags.PAIRING_SUBMIT_BUTTON),
             )
         } else {
             courier.matchCode?.let { code ->
                 Text(
-                    text = "${posText(Res.string.pos_setup_confirm_6digit_code_title_en, Res.string.pos_setup_confirm_6digit_code_title_ar)}: $code",
+                    text = "${posText(Res.string.pos_setup_confirm_6digit_code_title_en, Res.string.pos_setup_confirm_6digit_code_title_ar)}: ${BilingualRtlFormatting.isolateCode(code)}",
                 )
             }
             courier.manualHostPortHint?.let { hint ->
                 Text(
-                    text = posText(Res.string.pos_setup_manual_address_help_en, Res.string.pos_setup_manual_address_help_ar, hint),
+                    text = posText(
+                        Res.string.pos_setup_manual_address_help_en,
+                        Res.string.pos_setup_manual_address_help_ar,
+                        BilingualRtlFormatting.isolateCode(hint),
+                    ),
                 )
             }
             if (courier.identityReceivedOnLan &&
@@ -403,7 +410,7 @@ internal fun FastClientLanPairingCard(
             text = posText(Res.string.pos_setup_apply_pairing_code_auto_fill_branch_en, Res.string.pos_setup_apply_pairing_code_auto_fill_branch_ar),
             onClick = { controller.acceptLanPairingInvite(rawInviteInput) },
             enabled = enabled && rawInviteInput.isNotBlank(),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(PosTestTags.PAIRING_SUBMIT_BUTTON),
         )
     }
 }

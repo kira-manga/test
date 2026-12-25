@@ -619,12 +619,14 @@ internal class SelfOwnedDesktopProvisionerV2(
         try {
             val created = work.platform.passwordKeyFactory().generateSecret(specification)
             material = created
-            val bytes = requireNotNull(created.encoded)
-            if (bytes.size != 32) {
-                bytes.fill(0)
+            val rawEncoded = requireNotNull(created.encoded)
+            if (rawEncoded.size != 32) {
+                rawEncoded.fill(0)
                 selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE)
             }
-            return bytes
+            // Copy before finally { material.destroy() } so Destroyable implementations that alias
+            // their internal encoded array cannot zero the returned PBKDF2 key material.
+            return rawEncoded.copyOf()
         } finally {
             specification.clearPassword()
             try { (material as? Destroyable)?.destroy() } catch (_: Exception) { /* best effort provider cleanup */ }

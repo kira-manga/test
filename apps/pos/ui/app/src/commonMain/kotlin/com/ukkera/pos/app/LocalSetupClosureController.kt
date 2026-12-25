@@ -11,6 +11,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posLocalText
@@ -80,18 +81,19 @@ internal class LocalSetupClosureController(
         activation++
         val pendingWork = work
         work = null
-        val previous = state.value
-        mutableState.value = LocalSetupClosureState(
-            availability = previous.availability,
-            acknowledgeOperation = previous.acknowledgeOperation,
-            goLiveOperation = previous.goLiveOperation,
-            configurationOperation = previous.configurationOperation,
-            catalogRowOperation = previous.catalogRowOperation,
-            catalogCompleteOperation = previous.catalogCompleteOperation,
-            openingStockOperation = previous.openingStockOperation,
-            openingFloatOperation = previous.openingFloatOperation,
-            openingCompleteOperation = previous.openingCompleteOperation,
-        )
+        mutableState.update { previous ->
+            LocalSetupClosureState(
+                availability = previous.availability,
+                acknowledgeOperation = previous.acknowledgeOperation,
+                goLiveOperation = previous.goLiveOperation,
+                configurationOperation = previous.configurationOperation,
+                catalogRowOperation = previous.catalogRowOperation,
+                catalogCompleteOperation = previous.catalogCompleteOperation,
+                openingStockOperation = previous.openingStockOperation,
+                openingFloatOperation = previous.openingFloatOperation,
+                openingCompleteOperation = previous.openingCompleteOperation,
+            )
+        }
         pendingWork?.cancel()
     }
 
@@ -113,16 +115,18 @@ internal class LocalSetupClosureController(
         if (!current(token) || state.value.busy) return
         val operation = state.value.acknowledgeOperation ?: OperationId.random()
         launch(token) {
-            mutableState.value = state.value.copy(acknowledgeOperation = operation)
+            mutableState.update { it.copy(acknowledgeOperation = operation) }
             when (val result = observe(token) { gateway.acknowledge(operation) }) {
                 is LocalSetupMutationResult.Recorded -> adoptRecovery(token, result)
-                is LocalSetupMutationResult.Pending -> mutableState.value = state.value.copy(
-                    acknowledgeOperation = operation,
-                    lastMessage = sameOriginalMessage())
-                is LocalSetupMutationResult.NotStaged -> mutableState.value = state.value.copy(
-                    acknowledgeOperation = null, lastProblem = result.problem)
-                is LocalSetupMutationResult.Unresolved -> mutableState.value = state.value.copy(
-                    acknowledgeOperation = operation, lastProblem = result.problem)
+                is LocalSetupMutationResult.Pending -> mutableState.update {
+                    it.copy(acknowledgeOperation = operation, lastMessage = sameOriginalMessage())
+                }
+                is LocalSetupMutationResult.NotStaged -> mutableState.update {
+                    it.copy(acknowledgeOperation = null, lastProblem = result.problem)
+                }
+                is LocalSetupMutationResult.Unresolved -> mutableState.update {
+                    it.copy(acknowledgeOperation = operation, lastProblem = result.problem)
+                }
             }
         }
     }
@@ -131,16 +135,18 @@ internal class LocalSetupClosureController(
         if (!current(token) || state.value.busy) return
         val operation = state.value.goLiveOperation ?: OperationId.random()
         launch(token) {
-            mutableState.value = state.value.copy(goLiveOperation = operation)
+            mutableState.update { it.copy(goLiveOperation = operation) }
             when (val result = observe(token) { gateway.goLive(operation) }) {
                 is LocalSetupMutationResult.Recorded -> adoptRecovery(token, result)
-                is LocalSetupMutationResult.Pending -> mutableState.value = state.value.copy(
-                    goLiveOperation = operation,
-                    lastMessage = sameOriginalMessage())
-                is LocalSetupMutationResult.NotStaged -> mutableState.value = state.value.copy(
-                    goLiveOperation = null, lastProblem = result.problem)
-                is LocalSetupMutationResult.Unresolved -> mutableState.value = state.value.copy(
-                    goLiveOperation = operation, lastProblem = result.problem)
+                is LocalSetupMutationResult.Pending -> mutableState.update {
+                    it.copy(goLiveOperation = operation, lastMessage = sameOriginalMessage())
+                }
+                is LocalSetupMutationResult.NotStaged -> mutableState.update {
+                    it.copy(goLiveOperation = null, lastProblem = result.problem)
+                }
+                is LocalSetupMutationResult.Unresolved -> mutableState.update {
+                    it.copy(goLiveOperation = operation, lastProblem = result.problem)
+                }
             }
         }
     }
@@ -149,16 +155,18 @@ internal class LocalSetupClosureController(
         if (!current(token) || state.value.busy) return
         val operation = state.value.configurationOperation ?: OperationId.random()
         launch(token) {
-            mutableState.value = state.value.copy(configurationOperation = operation)
+            mutableState.update { it.copy(configurationOperation = operation) }
             when (val result = observe(token) { gateway.configure(operation, input) }) {
                 is LocalSetupMutationResult.Recorded -> adoptRecovery(token, result)
-                is LocalSetupMutationResult.Pending -> mutableState.value = state.value.copy(
-                    configurationOperation = operation,
-                    lastMessage = sameOriginalMessage())
-                is LocalSetupMutationResult.NotStaged -> mutableState.value = state.value.copy(
-                    configurationOperation = null, lastProblem = result.problem)
-                is LocalSetupMutationResult.Unresolved -> mutableState.value = state.value.copy(
-                    configurationOperation = operation, lastProblem = result.problem)
+                is LocalSetupMutationResult.Pending -> mutableState.update {
+                    it.copy(configurationOperation = operation, lastMessage = sameOriginalMessage())
+                }
+                is LocalSetupMutationResult.NotStaged -> mutableState.update {
+                    it.copy(configurationOperation = null, lastProblem = result.problem)
+                }
+                is LocalSetupMutationResult.Unresolved -> mutableState.update {
+                    it.copy(configurationOperation = operation, lastProblem = result.problem)
+                }
             }
         }
     }
@@ -167,21 +175,23 @@ internal class LocalSetupClosureController(
         if (!current(token) || state.value.busy) return
         if (state.value.catalogRows.any { it.sourceId == row.sourceId } ||
             state.value.catalogRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS) {
-            mutableState.value = state.value.copy(lastProblem = LocalServiceProblem.INVALID_INPUT)
+            mutableState.update { it.copy(lastProblem = LocalServiceProblem.INVALID_INPUT) }
             return
         }
         val operation = state.value.catalogRowOperation ?: OperationId.random()
         launch(token) {
-            mutableState.value = state.value.copy(catalogRowOperation = operation)
+            mutableState.update { it.copy(catalogRowOperation = operation) }
             when (val result = observe(token) { gateway.recordCatalogRow(operation, row) }) {
                 is LocalSetupMutationResult.Recorded -> adoptRecovery(token, result)
-                is LocalSetupMutationResult.Pending -> mutableState.value = state.value.copy(
-                    catalogRowOperation = operation,
-                    lastMessage = sameOriginalMessage())
-                is LocalSetupMutationResult.NotStaged -> mutableState.value = state.value.copy(
-                    catalogRowOperation = null, lastProblem = result.problem)
-                is LocalSetupMutationResult.Unresolved -> mutableState.value = state.value.copy(
-                    catalogRowOperation = operation, lastProblem = result.problem)
+                is LocalSetupMutationResult.Pending -> mutableState.update {
+                    it.copy(catalogRowOperation = operation, lastMessage = sameOriginalMessage())
+                }
+                is LocalSetupMutationResult.NotStaged -> mutableState.update {
+                    it.copy(catalogRowOperation = null, lastProblem = result.problem)
+                }
+                is LocalSetupMutationResult.Unresolved -> mutableState.update {
+                    it.copy(catalogRowOperation = operation, lastProblem = result.problem)
+                }
             }
         }
     }
@@ -189,15 +199,19 @@ internal class LocalSetupClosureController(
     /** Add an already retained row reference to the completion manifest without dispatching. */
     fun addCatalogReference(token: NavigationToken, row: LocalSetupCatalogRow) {
         if (!current(token)) return
-        if (!state.value.canMutate || state.value.catalogRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS ||
-            state.value.catalogRows.any { it.sourceId == row.sourceId }) return
-        mutableState.value = state.value.copy(catalogRows = state.value.catalogRows + row)
+        mutableState.update { current ->
+            if (!current.canMutate || current.catalogRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS ||
+                current.catalogRows.any { it.sourceId == row.sourceId }) current
+            else current.copy(catalogRows = current.catalogRows + row)
+        }
     }
 
     fun removeCatalogRow(token: NavigationToken, sourceId: com.ukkera.pos.types.DomainId) {
         if (!current(token)) return
-        if (!state.value.canMutate) return
-        mutableState.value = state.value.copy(catalogRows = state.value.catalogRows.filterNot { it.sourceId == sourceId })
+        mutableState.update { current ->
+            if (!current.canMutate) current
+            else current.copy(catalogRows = current.catalogRows.filterNot { it.sourceId == sourceId })
+        }
     }
 
     fun completeCatalogImport(token: NavigationToken, explicitNoImport: Boolean) {
@@ -205,21 +219,23 @@ internal class LocalSetupClosureController(
         val input = try {
             LocalSetupCatalogCompletionInput(explicitNoImport, if (explicitNoImport) emptyList() else state.value.catalogRows)
         } catch (_: IllegalArgumentException) {
-            mutableState.value = state.value.copy(lastProblem = LocalServiceProblem.INVALID_INPUT)
+            mutableState.update { it.copy(lastProblem = LocalServiceProblem.INVALID_INPUT) }
             return
         }
         val operation = state.value.catalogCompleteOperation ?: OperationId.random()
         launch(token) {
-            mutableState.value = state.value.copy(catalogCompleteOperation = operation)
+            mutableState.update { it.copy(catalogCompleteOperation = operation) }
             when (val result = observe(token) { gateway.completeCatalogImport(operation, input) }) {
                 is LocalSetupMutationResult.Recorded -> adoptRecovery(token, result)
-                is LocalSetupMutationResult.Pending -> mutableState.value = state.value.copy(
-                    catalogCompleteOperation = operation,
-                    lastMessage = sameOriginalMessage())
-                is LocalSetupMutationResult.NotStaged -> mutableState.value = state.value.copy(
-                    catalogCompleteOperation = null, lastProblem = result.problem)
-                is LocalSetupMutationResult.Unresolved -> mutableState.value = state.value.copy(
-                    catalogCompleteOperation = operation, lastProblem = result.problem)
+                is LocalSetupMutationResult.Pending -> mutableState.update {
+                    it.copy(catalogCompleteOperation = operation, lastMessage = sameOriginalMessage())
+                }
+                is LocalSetupMutationResult.NotStaged -> mutableState.update {
+                    it.copy(catalogCompleteOperation = null, lastProblem = result.problem)
+                }
+                is LocalSetupMutationResult.Unresolved -> mutableState.update {
+                    it.copy(catalogCompleteOperation = operation, lastProblem = result.problem)
+                }
             }
         }
     }
@@ -228,72 +244,84 @@ internal class LocalSetupClosureController(
         if (!current(token) || state.value.busy) return
         if (state.value.openingStockRows.any { it.sourceId == row.sourceId } ||
             state.value.openingStockRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS) {
-            mutableState.value = state.value.copy(lastProblem = LocalServiceProblem.INVALID_INPUT)
+            mutableState.update { it.copy(lastProblem = LocalServiceProblem.INVALID_INPUT) }
             return
         }
         val operation = state.value.openingStockOperation ?: OperationId.random()
         launch(token) {
-            mutableState.value = state.value.copy(openingStockOperation = operation)
+            mutableState.update { it.copy(openingStockOperation = operation) }
             when (val result = observe(token) { gateway.recordOpeningStockRow(operation, row) }) {
                 is LocalSetupMutationResult.Recorded -> adoptRecovery(token, result)
-                is LocalSetupMutationResult.Pending -> mutableState.value = state.value.copy(
-                    openingStockOperation = operation,
-                    lastMessage = sameOriginalMessage())
-                is LocalSetupMutationResult.NotStaged -> mutableState.value = state.value.copy(
-                    openingStockOperation = null, lastProblem = result.problem)
-                is LocalSetupMutationResult.Unresolved -> mutableState.value = state.value.copy(
-                    openingStockOperation = operation, lastProblem = result.problem)
+                is LocalSetupMutationResult.Pending -> mutableState.update {
+                    it.copy(openingStockOperation = operation, lastMessage = sameOriginalMessage())
+                }
+                is LocalSetupMutationResult.NotStaged -> mutableState.update {
+                    it.copy(openingStockOperation = null, lastProblem = result.problem)
+                }
+                is LocalSetupMutationResult.Unresolved -> mutableState.update {
+                    it.copy(openingStockOperation = operation, lastProblem = result.problem)
+                }
             }
         }
     }
 
     fun addOpeningStockReference(token: NavigationToken, row: LocalSetupOpeningStockRow) {
         if (!current(token)) return
-        if (!state.value.canMutate || state.value.openingStockRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS ||
-            state.value.openingStockRows.any { it.sourceId == row.sourceId }) return
-        mutableState.value = state.value.copy(openingStockRows = state.value.openingStockRows + row)
+        mutableState.update { current ->
+            if (!current.canMutate || current.openingStockRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS ||
+                current.openingStockRows.any { it.sourceId == row.sourceId }) current
+            else current.copy(openingStockRows = current.openingStockRows + row)
+        }
     }
 
     fun recordOpeningFloatRow(token: NavigationToken, row: LocalSetupOpeningFloatRow) {
         if (!current(token) || state.value.busy) return
         if (state.value.openingFloatRows.any { it.sourceId == row.sourceId } ||
             state.value.openingFloatRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS) {
-            mutableState.value = state.value.copy(lastProblem = LocalServiceProblem.INVALID_INPUT)
+            mutableState.update { it.copy(lastProblem = LocalServiceProblem.INVALID_INPUT) }
             return
         }
         val operation = state.value.openingFloatOperation ?: OperationId.random()
         launch(token) {
-            mutableState.value = state.value.copy(openingFloatOperation = operation)
+            mutableState.update { it.copy(openingFloatOperation = operation) }
             when (val result = observe(token) { gateway.recordOpeningFloatRow(operation, row) }) {
                 is LocalSetupMutationResult.Recorded -> adoptRecovery(token, result)
-                is LocalSetupMutationResult.Pending -> mutableState.value = state.value.copy(
-                    openingFloatOperation = operation,
-                    lastMessage = sameOriginalMessage())
-                is LocalSetupMutationResult.NotStaged -> mutableState.value = state.value.copy(
-                    openingFloatOperation = null, lastProblem = result.problem)
-                is LocalSetupMutationResult.Unresolved -> mutableState.value = state.value.copy(
-                    openingFloatOperation = operation, lastProblem = result.problem)
+                is LocalSetupMutationResult.Pending -> mutableState.update {
+                    it.copy(openingFloatOperation = operation, lastMessage = sameOriginalMessage())
+                }
+                is LocalSetupMutationResult.NotStaged -> mutableState.update {
+                    it.copy(openingFloatOperation = null, lastProblem = result.problem)
+                }
+                is LocalSetupMutationResult.Unresolved -> mutableState.update {
+                    it.copy(openingFloatOperation = operation, lastProblem = result.problem)
+                }
             }
         }
     }
 
     fun addOpeningFloatReference(token: NavigationToken, row: LocalSetupOpeningFloatRow) {
         if (!current(token)) return
-        if (!state.value.canMutate || state.value.openingFloatRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS ||
-            state.value.openingFloatRows.any { it.sourceId == row.sourceId }) return
-        mutableState.value = state.value.copy(openingFloatRows = state.value.openingFloatRows + row)
+        mutableState.update { current ->
+            if (!current.canMutate || current.openingFloatRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS ||
+                current.openingFloatRows.any { it.sourceId == row.sourceId }) current
+            else current.copy(openingFloatRows = current.openingFloatRows + row)
+        }
     }
 
     fun removeOpeningStockRow(token: NavigationToken, sourceId: com.ukkera.pos.types.DomainId) {
         if (!current(token)) return
-        if (!state.value.canMutate) return
-        mutableState.value = state.value.copy(openingStockRows = state.value.openingStockRows.filterNot { it.sourceId == sourceId })
+        mutableState.update { current ->
+            if (!current.canMutate) current
+            else current.copy(openingStockRows = current.openingStockRows.filterNot { it.sourceId == sourceId })
+        }
     }
 
     fun removeOpeningFloatRow(token: NavigationToken, sourceId: com.ukkera.pos.types.DomainId) {
         if (!current(token)) return
-        if (!state.value.canMutate) return
-        mutableState.value = state.value.copy(openingFloatRows = state.value.openingFloatRows.filterNot { it.sourceId == sourceId })
+        mutableState.update { current ->
+            if (!current.canMutate) current
+            else current.copy(openingFloatRows = current.openingFloatRows.filterNot { it.sourceId == sourceId })
+        }
     }
 
     fun completeOpening(token: NavigationToken, stockExplicitZero: Boolean, floatExplicitZero: Boolean) {
@@ -306,21 +334,23 @@ internal class LocalSetupClosureController(
                 floatRows = if (floatExplicitZero) emptyList() else state.value.openingFloatRows,
             )
         } catch (_: IllegalArgumentException) {
-            mutableState.value = state.value.copy(lastProblem = LocalServiceProblem.INVALID_INPUT)
+            mutableState.update { it.copy(lastProblem = LocalServiceProblem.INVALID_INPUT) }
             return
         }
         val operation = state.value.openingCompleteOperation ?: OperationId.random()
         launch(token) {
-            mutableState.value = state.value.copy(openingCompleteOperation = operation)
+            mutableState.update { it.copy(openingCompleteOperation = operation) }
             when (val result = observe(token) { gateway.completeOpening(operation, input) }) {
                 is LocalSetupMutationResult.Recorded -> adoptRecovery(token, result)
-                is LocalSetupMutationResult.Pending -> mutableState.value = state.value.copy(
-                    openingCompleteOperation = operation,
-                    lastMessage = sameOriginalMessage())
-                is LocalSetupMutationResult.NotStaged -> mutableState.value = state.value.copy(
-                    openingCompleteOperation = null, lastProblem = result.problem)
-                is LocalSetupMutationResult.Unresolved -> mutableState.value = state.value.copy(
-                    openingCompleteOperation = operation, lastProblem = result.problem)
+                is LocalSetupMutationResult.Pending -> mutableState.update {
+                    it.copy(openingCompleteOperation = operation, lastMessage = sameOriginalMessage())
+                }
+                is LocalSetupMutationResult.NotStaged -> mutableState.update {
+                    it.copy(openingCompleteOperation = null, lastProblem = result.problem)
+                }
+                is LocalSetupMutationResult.Unresolved -> mutableState.update {
+                    it.copy(openingCompleteOperation = operation, lastProblem = result.problem)
+                }
             }
         }
     }
@@ -337,10 +367,12 @@ internal class LocalSetupClosureController(
         when (val result = observe(token) { gateway.acknowledgeRecorded(operationId) }) {
             is LocalAcknowledgementResult.Acknowledged -> {
                 if (!current(token)) return@launch
-                mutableState.value = state.value.copy(lastMessage = posLocalText(Res.string.pos_setup_the_reviewed_client_result_was_archi_en, Res.string.pos_setup_the_reviewed_client_result_was_archi_ar))
+                mutableState.update {
+                    it.copy(lastMessage = posLocalText(Res.string.pos_setup_the_reviewed_client_result_was_archi_en, Res.string.pos_setup_the_reviewed_client_result_was_archi_ar))
+                }
                 loadPendingLocked(token)
             }
-            is LocalAcknowledgementResult.Unresolved -> mutableState.value = state.value.copy(lastProblem = result.problem)
+            is LocalAcknowledgementResult.Unresolved -> mutableState.update { it.copy(lastProblem = result.problem) }
         }
     }
 
@@ -353,59 +385,61 @@ internal class LocalSetupClosureController(
         if (!current(token)) return
         when (result) {
             is LocalSetupMutationResult.Recorded -> {
-                var next = state.value.copy(lastRecorded = result, lastProblem = null)
-                next = when (result.kind) {
-                    LocalSetupOperationKind.ACKNOWLEDGE -> next.copy(acknowledgeOperation = null)
-                    LocalSetupOperationKind.GO_LIVE -> next.copy(goLiveOperation = null)
-                    LocalSetupOperationKind.CONFIGURATION -> next.copy(configurationOperation = null)
-                    LocalSetupOperationKind.CATALOG_IMPORT_ROW -> next.copy(catalogRowOperation = null)
-                    LocalSetupOperationKind.CATALOG_IMPORT_COMPLETE -> next.copy(catalogCompleteOperation = null)
-                    LocalSetupOperationKind.OPENING_STOCK_ROW -> next.copy(openingStockOperation = null)
-                    LocalSetupOperationKind.OPENING_FLOAT_ROW -> next.copy(openingFloatOperation = null)
-                    LocalSetupOperationKind.OPENING_COMPLETE -> next.copy(openingCompleteOperation = null)
-                    LocalSetupOperationKind.UNKNOWN -> next
-                }
-                if (result.committed) {
-                    // Row identities come from the retained actor journal request, including after
-                    // lookup/resume. A terminal rejection never adds rows or clears input manifests.
+                mutableState.update { current ->
+                    var next = current.copy(lastRecorded = result, lastProblem = null)
                     next = when (result.kind) {
-                        LocalSetupOperationKind.CATALOG_IMPORT_ROW -> result.catalogRow?.let { row ->
-                            if (next.catalogRows.any { it.sourceId == row.sourceId && it != row } ||
-                                (next.catalogRows.none { it.sourceId == row.sourceId } &&
-                                    next.catalogRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS)) null
-                            else next.copy(catalogRows = next.catalogRows.filterNot { it.sourceId == row.sourceId } + row)
-                        } ?: next.copy(lastProblem = LocalServiceProblem.STORAGE_UNCERTAIN)
-                        LocalSetupOperationKind.OPENING_STOCK_ROW -> result.stockRow?.let { row ->
-                            if (next.openingStockRows.any { it.sourceId == row.sourceId && it != row } ||
-                                (next.openingStockRows.none { it.sourceId == row.sourceId } &&
-                                    next.openingStockRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS)) null
-                            else next.copy(openingStockRows = next.openingStockRows.filterNot { it.sourceId == row.sourceId } + row)
-                        } ?: next.copy(lastProblem = LocalServiceProblem.STORAGE_UNCERTAIN)
-                        LocalSetupOperationKind.OPENING_FLOAT_ROW -> result.floatRow?.let { row ->
-                            if (next.openingFloatRows.any { it.sourceId == row.sourceId && it != row } ||
-                                (next.openingFloatRows.none { it.sourceId == row.sourceId } &&
-                                    next.openingFloatRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS)) null
-                            else next.copy(openingFloatRows = next.openingFloatRows.filterNot { it.sourceId == row.sourceId } + row)
-                        } ?: next.copy(lastProblem = LocalServiceProblem.STORAGE_UNCERTAIN)
-                        // A recovered older completion can coexist with later editor input.
-                        // Clear only a draft with the exact submitted count/digest. If it has
-                        // changed, preserve it in full; a digest cannot identify an added subset.
-                        LocalSetupOperationKind.CATALOG_IMPORT_COMPLETE -> next.copy(
-                            catalogRows = if (result.catalogCompletion != null &&
-                                gateway.catalogManifestPreview(next.catalogRows) == result.catalogCompletion)
-                                emptyList() else next.catalogRows)
-                        LocalSetupOperationKind.OPENING_COMPLETE -> {
-                            val current = gateway.openingManifestPreview(next.openingStockRows, next.openingFloatRows)
-                            next.copy(
-                                openingStockRows = if (result.openingCompletion != null &&
-                                    current.stock == result.openingCompletion.stock) emptyList() else next.openingStockRows,
-                                openingFloatRows = if (result.openingCompletion != null &&
-                                    current.float == result.openingCompletion.float) emptyList() else next.openingFloatRows)
-                        }
-                        else -> next
+                        LocalSetupOperationKind.ACKNOWLEDGE -> next.copy(acknowledgeOperation = null)
+                        LocalSetupOperationKind.GO_LIVE -> next.copy(goLiveOperation = null)
+                        LocalSetupOperationKind.CONFIGURATION -> next.copy(configurationOperation = null)
+                        LocalSetupOperationKind.CATALOG_IMPORT_ROW -> next.copy(catalogRowOperation = null)
+                        LocalSetupOperationKind.CATALOG_IMPORT_COMPLETE -> next.copy(catalogCompleteOperation = null)
+                        LocalSetupOperationKind.OPENING_STOCK_ROW -> next.copy(openingStockOperation = null)
+                        LocalSetupOperationKind.OPENING_FLOAT_ROW -> next.copy(openingFloatOperation = null)
+                        LocalSetupOperationKind.OPENING_COMPLETE -> next.copy(openingCompleteOperation = null)
+                        LocalSetupOperationKind.UNKNOWN -> next
                     }
+                    if (result.committed) {
+                        // Row identities come from the retained actor journal request, including after
+                        // lookup/resume. A terminal rejection never adds rows or clears input manifests.
+                        next = when (result.kind) {
+                            LocalSetupOperationKind.CATALOG_IMPORT_ROW -> result.catalogRow?.let { row ->
+                                if (next.catalogRows.any { it.sourceId == row.sourceId && it != row } ||
+                                    (next.catalogRows.none { it.sourceId == row.sourceId } &&
+                                        next.catalogRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS)) null
+                                else next.copy(catalogRows = next.catalogRows.filterNot { it.sourceId == row.sourceId } + row)
+                            } ?: next.copy(lastProblem = LocalServiceProblem.STORAGE_UNCERTAIN)
+                            LocalSetupOperationKind.OPENING_STOCK_ROW -> result.stockRow?.let { row ->
+                                if (next.openingStockRows.any { it.sourceId == row.sourceId && it != row } ||
+                                    (next.openingStockRows.none { it.sourceId == row.sourceId } &&
+                                        next.openingStockRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS)) null
+                                else next.copy(openingStockRows = next.openingStockRows.filterNot { it.sourceId == row.sourceId } + row)
+                            } ?: next.copy(lastProblem = LocalServiceProblem.STORAGE_UNCERTAIN)
+                            LocalSetupOperationKind.OPENING_FLOAT_ROW -> result.floatRow?.let { row ->
+                                if (next.openingFloatRows.any { it.sourceId == row.sourceId && it != row } ||
+                                    (next.openingFloatRows.none { it.sourceId == row.sourceId } &&
+                                        next.openingFloatRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS)) null
+                                else next.copy(openingFloatRows = next.openingFloatRows.filterNot { it.sourceId == row.sourceId } + row)
+                            } ?: next.copy(lastProblem = LocalServiceProblem.STORAGE_UNCERTAIN)
+                            // A recovered older completion can coexist with later editor input.
+                            // Clear only a draft with the exact submitted count/digest. If it has
+                            // changed, preserve it in full; a digest cannot identify an added subset.
+                            LocalSetupOperationKind.CATALOG_IMPORT_COMPLETE -> next.copy(
+                                catalogRows = if (result.catalogCompletion != null &&
+                                    gateway.catalogManifestPreview(next.catalogRows) == result.catalogCompletion)
+                                    emptyList() else next.catalogRows)
+                            LocalSetupOperationKind.OPENING_COMPLETE -> {
+                                val opening = gateway.openingManifestPreview(next.openingStockRows, next.openingFloatRows)
+                                next.copy(
+                                    openingStockRows = if (result.openingCompletion != null &&
+                                        opening.stock == result.openingCompletion.stock) emptyList() else next.openingStockRows,
+                                    openingFloatRows = if (result.openingCompletion != null &&
+                                        opening.float == result.openingCompletion.float) emptyList() else next.openingFloatRows)
+                            }
+                            else -> next
+                        }
+                    }
+                    next
                 }
-                mutableState.value = next
                 loadPendingLocked(token)
                 loadResultLocked(token)
                 if (result.committed && state.value.checkpointsLoaded) {
@@ -414,50 +448,60 @@ internal class LocalSetupClosureController(
                     loadCheckpointsLocked(token, restoreRows = false)
                 }
             }
-            is LocalSetupMutationResult.Pending -> mutableState.value = state.value.copy(
-                lastMessage = sameOriginalMessage())
-            is LocalSetupMutationResult.NotStaged -> mutableState.value = state.value.copy(lastProblem = result.problem)
-            is LocalSetupMutationResult.Unresolved -> mutableState.value = state.value.copy(lastProblem = result.problem)
+            is LocalSetupMutationResult.Pending -> mutableState.update { it.copy(lastMessage = sameOriginalMessage()) }
+            is LocalSetupMutationResult.NotStaged -> mutableState.update { it.copy(lastProblem = result.problem) }
+            is LocalSetupMutationResult.Unresolved -> mutableState.update { it.copy(lastProblem = result.problem) }
         }
     }
 
     private suspend fun loadResultLocked(token: NavigationToken) {
         val result = observe(token) { gateway.readResult() }
         if (!current(token)) return
-        mutableState.value = when (result) {
-            is LocalSetupReadResult.Available -> state.value.copy(result = result.value, resultProblem = null)
-            is LocalSetupReadResult.Unavailable -> state.value.copy(result = null, resultProblem = result.problem)
+        mutableState.update { current ->
+            when (result) {
+                is LocalSetupReadResult.Available -> current.copy(result = result.value, resultProblem = null)
+                is LocalSetupReadResult.Unavailable -> current.copy(result = null, resultProblem = result.problem)
+            }
         }
     }
 
     private suspend fun loadCheckpointsLocked(token: NavigationToken, restoreRows: Boolean = true) {
         val result = observe(token) { gateway.readCheckpoints() }
         if (!current(token)) return
-        mutableState.value = when (result) {
-            is LocalSetupReadResult.Available -> state.value.copy(
-                checkpointsLoaded = true, checkpoints = result.value, checkpointProblem = null,
-                catalogRows = if (restoreRows && result.value.retainedRowsLoaded) result.value.retainedCatalogRows else state.value.catalogRows,
-                openingStockRows = if (restoreRows && result.value.retainedRowsLoaded) result.value.retainedStockRows else state.value.openingStockRows,
-                openingFloatRows = if (restoreRows && result.value.retainedRowsLoaded) result.value.retainedFloatRows else state.value.openingFloatRows,
-            )
-            is LocalSetupReadResult.Unavailable -> state.value.copy(
-                checkpointsLoaded = true, checkpoints = null, checkpointProblem = result.problem)
+        mutableState.update { current ->
+            when (result) {
+                is LocalSetupReadResult.Available -> current.copy(
+                    checkpointsLoaded = true,
+                    checkpoints = result.value,
+                    checkpointProblem = null,
+                    catalogRows = if (restoreRows && result.value.retainedRowsLoaded) result.value.retainedCatalogRows else current.catalogRows,
+                    openingStockRows = if (restoreRows && result.value.retainedRowsLoaded) result.value.retainedStockRows else current.openingStockRows,
+                    openingFloatRows = if (restoreRows && result.value.retainedRowsLoaded) result.value.retainedFloatRows else current.openingFloatRows,
+                )
+                is LocalSetupReadResult.Unavailable -> current.copy(
+                    checkpointsLoaded = true,
+                    checkpoints = null,
+                    checkpointProblem = result.problem,
+                )
+            }
         }
     }
 
     private suspend fun loadPendingLocked(token: NavigationToken) {
         val result = observe(token) { gateway.pending() }
         if (!current(token)) return
-        mutableState.value = when (result) {
-            is LocalSetupReadResult.Available -> state.value.copy(pending = result.value, pendingProblem = null)
-            is LocalSetupReadResult.Unavailable -> state.value.copy(pending = emptyList(), pendingProblem = result.problem)
+        mutableState.update { current ->
+            when (result) {
+                is LocalSetupReadResult.Available -> current.copy(pending = result.value, pendingProblem = null)
+                is LocalSetupReadResult.Unavailable -> current.copy(pending = emptyList(), pendingProblem = result.problem)
+            }
         }
     }
 
     private fun launch(token: NavigationToken, block: suspend () -> Unit) {
         if (state.value.busy || !current(token)) return
         val generation = activation
-        mutableState.value = state.value.copy(busy = true, lastProblem = null, lastMessage = null)
+        mutableState.update { it.copy(busy = true, lastProblem = null, lastMessage = null) }
         val job = scope.launch(start = CoroutineStart.LAZY) {
             var failure: LocalServiceProblem? = null
             try {
@@ -474,10 +518,12 @@ internal class LocalSetupClosureController(
                 if (activated && generation == activation) {
                     work = null
                     if (runtime.ownsLocalAttachment(session, owner, attachmentKey)) {
-                        mutableState.value = state.value.copy(
-                            busy = false,
-                            lastProblem = state.value.lastProblem ?: failure?.takeIf { current(token) },
-                        )
+                        mutableState.update { current ->
+                            current.copy(
+                                busy = false,
+                                lastProblem = current.lastProblem ?: failure?.takeIf { current(token) },
+                            )
+                        }
                     }
                 }
             }

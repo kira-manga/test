@@ -4,27 +4,37 @@ import SwiftUI
 import UIKit
 import UkkeraPos
 
-// Each scene retains its own IosPosSceneHost wired to the real local setup/Master and paired
-// Client publication (E3-032 / E3-033, #436). UIKit/SwiftUI contribute no navigation history.
+// Process-wide single owner for IosPosSceneHost wired to the real local setup/Master and paired
+// Client publication (E3-032 / E3-033, #436). Enforces a single shared host across iPadOS Split
+// View / Stage Manager scenes so opening a second WindowGroup never spawns a competing Master
+// Room DB / Keychain / LAN Host instance. UIKit/SwiftUI contribute no navigation history.
 final class AppBridge: ObservableObject {
+    static let shared = AppBridge()
+
     let host: IosPosSceneHost
     @Published var isHostingForeground: Bool = false
     @Published var hostingStateName: String = "INACTIVE"
+    @Published private(set) var primarySceneId: UUID? = nil
+
+    private var activeSceneIds: Set<UUID> = []
 
     private static func makeSceneHost() -> IosPosSceneHost {
         #if targetEnvironment(simulator)
-        if ProcessInfo.processInfo.environment["UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E"] == "1",
+        let simQualification =
+            ProcessInfo.processInfo.environment["UKKERA_IOS_SIMULATOR_QUALIFICATION_E2E"] == "1" ||
+            (Bundle.main.object(forInfoDictionaryKey: "UkkeraSimulatorQualificationE2E") as? Bool) == true
+        if simQualification,
            let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
             let dir = appSupport.appendingPathComponent("ukkera-simulator-qualification", isDirectory: true)
             if (try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)) != nil {
-                return IosPosSceneHost.companion.forSimulatorQualification(containerBase: dir.path)
+                return IosPosSceneHost.companion.sharedSimulatorQualification(containerBase: dir.path)
             }
         }
         #endif
-        return IosPosSceneHost()
+        return IosPosSceneHost.companion.sharedProduction()
     }
 
-    init() {
+    private init() {
         let sceneHost = Self.makeSceneHost()
         self.host = sceneHost
         self.isHostingForeground = sceneHost.isHostingForeground
@@ -35,7 +45,64 @@ final class AppBridge: ObservableObject {
                 guard let self else { return }
                 self.isHostingForeground = hosting
                 self.hostingStateName = stateName
-                UIApplication.shared.isIdleTimerDisabled = hosting
+                UIApplication.shared.isIdleTimerDisabled = hosting && !self.activeSceneIds.isEmpty
+            }
+        }
+    }
+
+    func registerScene(_ sceneId: UUID) {
+        if primarySceneId == nil {
+            primarySceneId = sceneId
+        }
+    }
+
+    func claimPrimaryScene(_ sceneId: UUID) {
+        primarySceneId = sceneId
+        if activeSceneIds.contains(sceneId) {
+            host.resumeForForeground()
+            UIApplication.shared.isIdleTimerDisabled = isHostingForeground
+        }
+    }
+
+    func unregisterScene(_ sceneId: UUID) {
+        activeSceneIds.remove(sceneId)
+        if primarySceneId == sceneId {
+            primarySceneId = activeSceneIds.first
+        }
+        if activeSceneIds.isEmpty {
+            UIApplication.shared.isIdleTimerDisabled = false
+        }
+    }
+
+    func scenePhaseChanged(_ sceneId: UUID, phase: ScenePhase) {
+        switch phase {
+        case .active:
+            activeSceneIds.insert(sceneId)
+            if primarySceneId == nil {
+                primarySceneId = sceneId
+            }
+            if primarySceneId == sceneId {
+                host.resumeForForeground()
+                UIApplication.shared.isIdleTimerDisabled = isHostingForeground
+            }
+        case .background:
+            activeSceneIds.remove(sceneId)
+            if activeSceneIds.isEmpty {
+                UIApplication.shared.isIdleTimerDisabled = false
+                host.lockForBackground()
+            } else if primarySceneId == sceneId {
+                host.flushDiagnostics()
+            }
+        case .inactive:
+            // Keep the privacy shield overlay active without locking out the cashier on
+            // transient permission prompts, Control Center peeks, or iPad Split View focus shifts.
+            UIApplication.shared.isIdleTimerDisabled = false
+            host.flushDiagnostics()
+        @unknown default:
+            activeSceneIds.remove(sceneId)
+            if activeSceneIds.isEmpty {
+                UIApplication.shared.isIdleTimerDisabled = false
+                host.lockForBackground()
             }
         }
     }
@@ -66,7 +133,8 @@ struct NativePosView: UIViewControllerRepresentable {
 }
 
 private struct PosSceneView: View {
-    @StateObject private var bridge = AppBridge()
+    @ObservedObject private var bridge = AppBridge.shared
+    @State private var sceneId = UUID()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -74,7 +142,31 @@ private struct PosSceneView: View {
             // Paint Ukkera light CanvasBg (#F7F9F9) behind all safe areas so iOS never exposes a
             // black UIWindow backdrop above the status bar or below the home indicator.
             Color(red: 0.969, green: 0.976, blue: 0.976).ignoresSafeArea()
-            NativePosView(bridge: bridge).ignoresSafeArea()
+            if bridge.primarySceneId == sceneId || bridge.primarySceneId == nil {
+                NativePosView(bridge: bridge).ignoresSafeArea()
+            } else {
+                let isArabic = Locale.preferredLanguages.first?.hasPrefix("ar") == true
+                VStack(spacing: 16) {
+                    Text("Ukkera POS")
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(Color(red: 0.08, green: 0.24, blue: 0.20))
+                    Text(
+                        isArabic
+                            ? "تطبيق Ukkera POS مفتوح بالفعل في نافذة أخرى على هذا الجهاز."
+                            : "Ukkera POS is already active in another window on this device."
+                    )
+                    .font(.body)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 24)
+                    Button(isArabic ? "نقل نقطة البيع إلى هذه النافذة" : "Move POS to This Window") {
+                        bridge.claimPrimaryScene(sceneId)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color(red: 0.08, green: 0.24, blue: 0.20))
+                }
+                .padding(24)
+            }
             if scenePhase != .active {
                 Color(red: 0.08, green: 0.24, blue: 0.20).ignoresSafeArea()
                 VStack(spacing: 8) {
@@ -89,26 +181,17 @@ private struct PosSceneView: View {
             }
         }
         .preferredColorScheme(.light)
-        .onChange(of: scenePhase) { phase in
-            switch phase {
-            case .active:
-                bridge.host.resumeForForeground()
-                UIApplication.shared.isIdleTimerDisabled = bridge.isHostingForeground
-            case .background:
-                UIApplication.shared.isIdleTimerDisabled = false
-                bridge.host.lockForBackground()
-            case .inactive:
-                // Keep the privacy shield overlay active without locking out the cashier on
-                // transient permission prompts, Control Center peeks, or iPad Split View focus shifts.
-                UIApplication.shared.isIdleTimerDisabled = false
-                bridge.host.flushDiagnostics()
-            @unknown default:
-                UIApplication.shared.isIdleTimerDisabled = false
-                bridge.host.lockForBackground()
+        .onAppear {
+            bridge.registerScene(sceneId)
+            if scenePhase == .active {
+                bridge.scenePhaseChanged(sceneId, phase: .active)
             }
         }
+        .onChange(of: scenePhase) { phase in
+            bridge.scenePhaseChanged(sceneId, phase: phase)
+        }
         .onDisappear {
-            UIApplication.shared.isIdleTimerDisabled = false
+            bridge.unregisterScene(sceneId)
         }
     }
 }

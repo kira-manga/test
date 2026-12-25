@@ -28,6 +28,7 @@ import dev.p2pkit.rpc.RpcSelectedHost
 import dev.p2pkit.rpc.RpcTrustPurpose
 import dev.p2pkit.rpc.RpcTrustStore
 import dev.p2pkit.transport.lan.OrganizationLan
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -349,7 +350,25 @@ public class LocalRpcFactoryOwner private constructor(
                     }
                     trustStore.replace(appId, RpcTrustPurpose.SelectedHosts, setOf(selectedHost.fingerprint))
                     gate.withLock { requireReady() }
-                    retained.connect(selectedHost)
+                    try {
+                        retained.connect(selectedHost)
+                    } catch (connectFailure: Throwable) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn(
+                            component = "rpc.client",
+                            event = "connect_selected_failed",
+                            fields = mapOf(
+                                "clientFpPrefix" to retained.identity.fingerprint.value.take(12),
+                                "targetFpPrefix" to selectedHost.fingerprint.value.take(12),
+                                "appId" to appId.value,
+                                "endpoint" to "${selectedHost.endpoint.address}:${selectedHost.endpoint.port}",
+                                "sdkState" to retained.state.toString(),
+                                "connFailures" to retained.diagnostics.connectionFailures.toString(),
+                                "protoFailures" to retained.diagnostics.protocolFailures.toString(),
+                            ),
+                            error = connectFailure,
+                        )
+                        throw connectFailure
+                    }
                     // The selected native owner must still be current after actual negotiation.
                     trustStore.replace(appId, RpcTrustPurpose.SelectedHosts, setOf(selectedHost.fingerprint))
                     gate.withLock {

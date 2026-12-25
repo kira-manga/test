@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.CanvasBg
@@ -47,6 +48,7 @@ import com.ukkera.pos.app.ui.PosActionRow
 import com.ukkera.pos.app.ui.PosCard
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.PosSecondaryButton
+import com.ukkera.pos.app.ui.PosTestTags
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.PosWizardStepper
 import com.ukkera.pos.app.ui.ScopeDetails
@@ -81,6 +83,7 @@ public fun LocalSetupScreen(
     onOpenMasterAdmin: (() -> Unit)? = null,
     onPairCounterRegister: (() -> Unit)? = null,
     onOpenPeoplePermissions: (() -> Unit)? = null,
+    autoStartMasterPairing: Boolean = false,
 ) {
     val view by controller.state.collectAsState()
     DisposableEffect(controller) { onDispose { controller.lockPresentation() } }
@@ -98,8 +101,9 @@ public fun LocalSetupScreen(
     var advanced by remember(controller, view.locked, interrupted) { mutableStateOf(interrupted) }
     val pairing = remember(controller, view.locked) { PairingJourney() }
     val editable = !view.locked && view.work == null && view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED
-    var enterClient by remember(controller) { mutableStateOf(clientOnlyMode) }
-    LaunchedEffect(controller, view, manual, interrupted, lanPermissionGranted, enterClient) {
+    var enterClient by remember(controller, clientOnlyMode) { mutableStateOf(clientOnlyMode) }
+    var enterMasterPairing by remember(controller, autoStartMasterPairing) { mutableStateOf(autoStartMasterPairing) }
+    LaunchedEffect(controller, view, manual, interrupted, lanPermissionGranted, enterClient, enterMasterPairing) {
         if (controller.state.value != view) return@LaunchedEffect
         if (interrupted || manual) guide.stop()
         if (!editable) return@LaunchedEffect
@@ -108,6 +112,15 @@ public fun LocalSetupScreen(
             if (view.phase == LocalSetupPhase.CHOOSE_ROUTE && view.problem == null && controller.compositionProfile != null) {
                 pairing.reset()
                 controller.chooseFreshDeviceTarget()
+                return@LaunchedEffect
+            }
+        }
+        if (enterMasterPairing) {
+            enterMasterPairing = false
+            if (view.phase == LocalSetupPhase.INSTALLATION_RETAINED && view.localClientConnected && view.problem == null) {
+                advanced = false
+                pairing.openMaster()
+                controller.openFreshDevicePairing()
                 return@LaunchedEffect
             }
         }
@@ -243,7 +256,7 @@ public fun LocalSetupScreen(
                         if (!progressing || !lanPermissionGranted && view.localClientConnected) when (view.phase) {
                             LocalSetupPhase.CHOOSE_ROUTE -> PosCard {
                                 if (!clientOnlyMode) PosPrimaryButton(posText(Res.string.pos_setup_create_store_btn_en, Res.string.pos_setup_create_store_btn_ar),
-                                    controller::chooseNewLocalCompany, Modifier.fillMaxWidth(), editable && !interrupted)
+                                    controller::chooseNewLocalCompany, Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_CREATE_STORE_BUTTON), editable && !interrupted)
                                 if (!masterOnlyMode && controller.compositionProfile != null) {
                                     SetupAction(posText(Res.string.pos_setup_register_device_en, Res.string.pos_setup_register_device_ar), editable && !interrupted) {
                                         pairing.reset()
@@ -322,7 +335,7 @@ public fun LocalSetupScreen(
                                             text = posText(Res.string.pos_setup_open_counter_checkout_en, Res.string.pos_setup_open_counter_checkout_ar),
                                             onClick = onOpenRegister,
                                             glyph = Glyph.BAG,
-                                            modifier = Modifier.fillMaxWidth(),
+                                            modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_OPEN_REGISTER_BUTTON),
                                             enabled = editable,
                                         )
                                     }
@@ -332,7 +345,7 @@ public fun LocalSetupScreen(
                                                 text = posText(Res.string.pos_setup_open_master_admin_en, Res.string.pos_setup_open_master_admin_ar),
                                                 onClick = onOpenMasterAdmin,
                                                 glyph = Glyph.SHIELD,
-                                                modifier = Modifier.fillMaxWidth(),
+                                                modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_OPEN_MASTER_ADMIN_BUTTON),
                                                 enabled = editable,
                                             )
                                         } else {
@@ -340,7 +353,7 @@ public fun LocalSetupScreen(
                                                 text = posText(Res.string.pos_setup_open_master_admin_en, Res.string.pos_setup_open_master_admin_ar),
                                                 onClick = onOpenMasterAdmin,
                                                 glyph = Glyph.SHIELD,
-                                                modifier = Modifier.fillMaxWidth(),
+                                                modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_OPEN_MASTER_ADMIN_BUTTON),
                                                 enabled = editable,
                                             )
                                         }
@@ -373,7 +386,7 @@ public fun LocalSetupScreen(
                                     PosActionRow(
                                         title = posText(Res.string.pos_setup_add_device_lan_en, Res.string.pos_setup_add_device_lan_ar),
                                         subtitle = posText(Res.string.pos_setup_add_device_lan_sub_en, Res.string.pos_setup_add_device_lan_sub_ar),
-                                        glyph = Glyph.PRINTER,
+                                        glyph = Glyph.DEVICES,
                                         accent = true,
                                         enabled = editable,
                                         onClick = {

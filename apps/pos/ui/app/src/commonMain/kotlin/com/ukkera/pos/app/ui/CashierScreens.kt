@@ -108,13 +108,23 @@ internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation
                 }
                 is LocalDecodedScanV1.ScaleEmbeddedWeight -> {
                     scaleScanNotice = language.text(
-                        posLocalText(Res.string.pos_register_scale_label_decoded_plu_kg_en, Res.string.pos_register_scale_label_decoded_plu_kg_ar, decoded.itemCode, formatMicroKg(decoded.weightKg.scaled)),
+                        posLocalText(
+                            Res.string.pos_register_scale_label_decoded_plu_kg_en,
+                            Res.string.pos_register_scale_label_decoded_plu_kg_ar,
+                            BilingualRtlFormatting.isolateCode(decoded.itemCode),
+                            BilingualRtlFormatting.isolateCode(formatMicroKg(decoded.weightKg.scaled)),
+                        ),
                     )
                     decoded.itemCode
                 }
                 is LocalDecodedScanV1.ScaleEmbeddedPrice -> {
                     scaleScanNotice = language.text(
-                        posLocalText(Res.string.pos_register_scale_price_label_decoded_plu_minor_en, Res.string.pos_register_scale_price_label_decoded_plu_minor_ar, decoded.itemCode, decoded.priceMinor),
+                        posLocalText(
+                            Res.string.pos_register_scale_price_label_decoded_plu_minor_en,
+                            Res.string.pos_register_scale_price_label_decoded_plu_minor_ar,
+                            BilingualRtlFormatting.isolateCode(decoded.itemCode),
+                            BilingualRtlFormatting.isolateCode(decoded.priceMinor.toString()),
+                        ),
                     )
                     decoded.itemCode
                 }
@@ -338,6 +348,7 @@ private fun CompactBasketSummary(basket: TrainingBasket, review: () -> Unit) {
     }
 }
 
+@Composable
 private fun trainingCategoryPalette(category: TrainingCategory): Pair<Color, Color> = when (category) {
     TrainingCategory.GROCERY -> Mint to OnMint
     TrainingCategory.BAKERY -> AmberSurface to AmberText

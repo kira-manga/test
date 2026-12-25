@@ -119,6 +119,11 @@ public class LocalReturnCaseReadHandler : MasterReadHandler {
     override public val key: ReadKey get() = LocalReturnCaseReadCodecV1.QUERY
     override public fun normalize(input: StoredBytes): StoredBytes =
         LocalReturnCaseReadCodecV1.encode(localSalesDecode(input, LocalReturnCaseQueryV1.serializer(), 2_048))
+    override public fun supportsRpcWorkflow(
+        profile: com.ukkera.pos.database.LocalMasterRpcWorkflowProfile,
+        normalized: StoredBytes,
+    ): Boolean = profile == com.ukkera.pos.database.LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+        normalize(normalized) == normalized
 
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         check(context.scope == view.scope && context.key == key) { "sales.context.invalid" }

@@ -25,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -44,6 +45,7 @@ import com.ukkera.pos.app.ui.PosCard
 import com.ukkera.pos.app.ui.PosIcon
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.PosSecondaryButton
+import com.ukkera.pos.app.ui.PosTestTags
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.PosTopAppBar
 import com.ukkera.pos.app.ui.PosTopBarPillButton
@@ -87,7 +89,7 @@ public fun LocalEntryScreen(
                 text = posText(Res.string.pos_setup_employee_sign_in_en, Res.string.pos_setup_employee_sign_in_ar),
                 onClick = onEmployee,
                 glyph = Glyph.PERSON,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag(PosTestTags.LOCAL_ENTRY_EMPLOYEE_SIGN_IN_BUTTON),
             )
         }
 

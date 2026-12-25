@@ -140,7 +140,10 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                     OutlinedButton(onClick = { controller.inspectEmployeePolicy(original.originalRequestId) }, enabled = enabled,
                         modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_inspect_only_this_original_en, Res.string.pos_setup_inspect_only_this_original_ar)) }
                 }
-                itemsIndexed(policy?.grants.orEmpty()) { index, grant -> GrantDetails(index, grant) }
+                itemsIndexed(
+                    policy?.grants.orEmpty(),
+                    key = { index, grant -> "grant-$index-${grant.hashCode()}" },
+                ) { index, grant -> GrantDetails(index, grant) }
                 item {
                     if (policy != null) LocalSetupPolicyConfigurationReview(policy)
                     if (selected != null) {

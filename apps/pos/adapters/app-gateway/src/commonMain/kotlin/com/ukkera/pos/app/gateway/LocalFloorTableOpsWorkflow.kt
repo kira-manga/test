@@ -59,7 +59,7 @@ internal fun floorTableStateUi(state: LocalFloorTableStateV1): LocalFoodUiTableS
         },
     )
 
-internal fun floorTableOpsForms(
+internal suspend fun floorTableOpsForms(
     access: GatewayAccess,
     floorId: DomainId,
     tableId: DomainId,
@@ -108,11 +108,32 @@ internal fun floorTableOpsForms(
     }
 
     if (state != null && state.occupancy == LocalTableOccupancyStateV1.SEATED && state.checks.isNotEmpty()) {
+        val canReadLiveFoodOrder = (
+            access.installed.has(LocalFoodCheckKitchenCodecV3.QUERY) ||
+                access.installed.has(LocalFoodCheckKitchenCodecV2.QUERY) ||
+                access.installed.has(LocalFoodCheckKitchenCodecV1.QUERY) ||
+                access.installed.has(LocalFoodProfileV1.QUERY)
+            ) && access.hasHint(Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM), tableId)
+        val livePortionCounts: Map<DomainId, Int> = state.checks.associate { check ->
+            val liveCount = if (canReadLiveFoodOrder) {
+                try {
+                    foodRead(access, LocalFoodQueryV1.Order(check.orderId)).result.detail?.summary?.portionCount
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+            } else {
+                null
+            }
+            check.orderId to (liveCount ?: check.portionIds.size)
+        }
         val checkChoices = state.checks.map { c ->
-            LocalChoice(c.orderId.value, literal("${c.orderId.value.take(8)} (${c.portionIds.size} portions)"))
+            val count = livePortionCounts[c.orderId] ?: c.portionIds.size
+            LocalChoice(c.orderId.value, literal("${c.orderId.value.take(8)} ($count portions)"))
         }
         val unlockedChecks = state.checks.filterNot { it.paymentLocked }
-        val splittable = unlockedChecks.filter { it.portionIds.size >= 2 }
+        val splittable = unlockedChecks.filter { (livePortionCounts[it.orderId] ?: it.portionIds.size) >= 2 }
 
         forms += form(
             LocalAction.FLOOR_ASSIGN_SEAT,
@@ -146,7 +167,8 @@ internal fun floorTableOpsForms(
 
         if (splittable.isNotEmpty()) {
             val splitSourceChoices = splittable.map { c ->
-                LocalChoice(c.orderId.value, literal("${c.orderId.value.take(8)} (${c.portionIds.size} portions)"))
+                val count = livePortionCounts[c.orderId] ?: c.portionIds.size
+                LocalChoice(c.orderId.value, literal("${c.orderId.value.take(8)} ($count portions)"))
             }
             forms += form(
                 LocalAction.FLOOR_SPLIT_CHECK,
@@ -166,7 +188,8 @@ internal fun floorTableOpsForms(
 
         if (unlockedChecks.size >= 2) {
             val mergeChoices = unlockedChecks.map { c ->
-                LocalChoice(c.orderId.value, literal("${c.orderId.value.take(8)} (${c.portionIds.size} portions)"))
+                val count = livePortionCounts[c.orderId] ?: c.portionIds.size
+                LocalChoice(c.orderId.value, literal("${c.orderId.value.take(8)} ($count portions)"))
             }
             forms += form(
                 LocalAction.FLOOR_MERGE_CHECKS,

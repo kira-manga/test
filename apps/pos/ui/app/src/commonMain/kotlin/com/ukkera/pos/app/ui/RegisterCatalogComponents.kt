@@ -35,6 +35,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -172,7 +173,7 @@ internal fun CompactRegisterCheckoutBar(
                 text = posText(Res.string.pos_register_review_pay_en, Res.string.pos_register_review_pay_ar),
                 onClick = onReview,
                 enabled = hasItems && !busy,
-                modifier = Modifier.widthIn(min = 136.dp),
+                modifier = Modifier.widthIn(min = 136.dp).testTag(PosTestTags.REGISTER_REVIEW_PAY_BUTTON),
             )
         }
     }
@@ -223,6 +224,7 @@ internal fun RegisterSearchField(
         keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
         modifier = Modifier
             .fillMaxWidth()
+            .testTag(PosTestTags.REGISTER_SEARCH_INPUT)
             .focusRequester(focusRequester)
             .onFocusChanged { if (!it.isFocused) setEnterHeld(false) }
             .onPreviewKeyEvent { event ->

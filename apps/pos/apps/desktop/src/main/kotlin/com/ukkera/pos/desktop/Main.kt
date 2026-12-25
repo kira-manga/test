@@ -156,15 +156,20 @@ internal suspend fun loadDesktopBootstrap(
     },
 ): DesktopBootstrapResult = withContext(dispatcher) {
     val composition = observeComposition()
-    val livePeripherals = createPeripherals()
-    val dependencies = AppDependencies(
-        platform = PlatformCapabilities(PlatformFamily.DESKTOP),
-        peripherals = livePeripherals,
-    )
-    DesktopBootstrapResult(
-        dependencies = composition?.let { dependencies.copy(branchGateway = it.localClient) } ?: dependencies,
-        composition = composition,
-    )
+    try {
+        val livePeripherals = createPeripherals()
+        val dependencies = AppDependencies(
+            platform = PlatformCapabilities(PlatformFamily.DESKTOP),
+            peripherals = livePeripherals,
+        )
+        DesktopBootstrapResult(
+            dependencies = composition?.let { dependencies.copy(branchGateway = it.localClient) } ?: dependencies,
+            composition = composition,
+        )
+    } catch (failure: Throwable) {
+        composition?.requestRetirement()
+        throw failure
+    }
 }
 
 private enum class DesktopEntryRoute { CHOICE, SETUP, MASTER, EMPLOYEE }
@@ -220,6 +225,8 @@ private fun runUkkeraDesktopShell(
             val loaded = loadBootstrap()
             if (!closingBeforeReady) {
                 bootstrap = loaded
+            } else {
+                loaded.composition?.requestRetirement()
             }
         }
     }
@@ -402,7 +409,7 @@ private fun DesktopReadyShell(
         val number = slot.ordinal + 1
         posResolvedText(presentation.language, Res.string.pos_platform_training_en, Res.string.pos_platform_training_ar, number)
     }.orEmpty()
-    val computedTitle = title + trainingTitle
+    val computedTitle = if (trainingTitle.isNotEmpty()) "$title $trainingTitle" else title
     LaunchedEffect(computedTitle) { onWindowTitleChange(computedTitle) }
     DisposableEffect(window, host) {
         val binding = host.bind(window)
@@ -429,7 +436,6 @@ private fun DesktopReadyShell(
             livePeripherals = dependencies.peripherals,
             onRuntime = { masterRuntime = it },
             onOpenCounterCheckout = { choose(DesktopEntryRoute.EMPLOYEE) },
-            onPairCounterRegister = { choose(DesktopEntryRoute.SETUP) },
             onBack = { route = DesktopEntryRoute.CHOICE },
         )
         DesktopEntryRoute.SETUP -> if (composition == null) {

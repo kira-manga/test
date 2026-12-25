@@ -7,6 +7,7 @@ import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.pricing.StoredPricingSnapshotCodec
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
+import com.ukkera.pos.sales.FoodCollectionStatus
 import com.ukkera.pos.sales.FoodFulfillmentStatus
 import com.ukkera.pos.sales.FoodPreparationStatus
 import com.ukkera.pos.security.*
@@ -225,6 +226,8 @@ internal data class FloorReplayCompatibility(
     val legacyPre522OptionalOrder: Boolean = false,
     val legacyPr524CheckAssignment: Boolean = false,
     val legacyPr524AssignSeatOrderHydration: Boolean = false,
+    val legacySkipOrderLockCheck: Boolean = false,
+    val legacyAllowActiveChecksOnRelease: Boolean = false,
 )
 
 internal suspend fun readFloorTableState(view: BusinessFactRead, id: DomainId): LocalSalesRow<LocalFloorTableStateV1>? =
@@ -302,6 +305,7 @@ internal interface FloorTableOpsAccess {
     suspend fun findActiveTableHoldingCheck(orderId: DomainId): DomainId?
     suspend fun readLegacyPr524CheckAssignment(orderId: DomainId): FloorCheckAssignmentBefore? = null
     suspend fun readFood(kind: String, id: DomainId): FloorFoodBefore?
+    suspend fun readFoodCollectionStatus(collectionId: DomainId): FoodCollectionStatus? = null
     suspend fun readClaim(claim: ClaimKey): DomainId?
 }
 
@@ -692,23 +696,28 @@ internal suspend fun planFloorTableOps(
             if (st.revision != request.expectedRevision) return refuse(LocalFloorTableOpsRefusalV1.STALE_REVISION)
             val chk = st.checks.singleOrNull { it.orderId == request.orderId } ?: return refuse(LocalFloorTableOpsRefusalV1.CHECK_NOT_FOUND)
             if (chk.paymentLocked) return refuse(LocalFloorTableOpsRefusalV1.PAYMENT_LOCKED)
-            val (livePortions, extra) = if (replay.legacyPr524AssignSeatOrderHydration) {
-                val orderRow = access.readFood(LocalFoodProfileV1.ORDER, request.orderId)
-                val orderBody = orderRow?.envelope?.body as? FoodBodyV1.Order
-                val hydrated = if (orderBody != null && orderBody.closedByOperationId == null) orderBody.portionIds else chk.portionIds
-                if (request.portionId !in hydrated) return refuse(LocalFloorTableOpsRefusalV1.PORTION_NOT_FOUND)
-                hydrated to (if (orderRow != null) setOf(orderResource(request.orderId)) else emptySet())
-            } else if (request.portionId in chk.portionIds) {
-                chk.portionIds to emptySet()
-            } else if (replay.legacyPartialTableProjection) {
-                return refuse(LocalFloorTableOpsRefusalV1.PORTION_NOT_FOUND)
+            val (livePortions, extra) = if (replay.legacySkipOrderLockCheck) {
+                if (request.portionId in chk.portionIds) {
+                    chk.portionIds to emptySet()
+                } else if (replay.legacyPartialTableProjection) {
+                    return refuse(LocalFloorTableOpsRefusalV1.PORTION_NOT_FOUND)
+                } else {
+                    val orderRow = access.readFood(LocalFoodProfileV1.ORDER, request.orderId)
+                    val orderBody = orderRow?.envelope?.body as? FoodBodyV1.Order
+                    if (orderBody == null || orderBody.closedByOperationId != null || request.portionId !in orderBody.portionIds) {
+                        return refuse(LocalFloorTableOpsRefusalV1.PORTION_NOT_FOUND)
+                    }
+                    orderBody.portionIds to setOf(orderResource(request.orderId))
+                }
             } else {
                 val orderRow = access.readFood(LocalFoodProfileV1.ORDER, request.orderId)
                 val orderBody = orderRow?.envelope?.body as? FoodBodyV1.Order
-                if (orderBody == null || orderBody.closedByOperationId != null || request.portionId !in orderBody.portionIds) {
-                    return refuse(LocalFloorTableOpsRefusalV1.PORTION_NOT_FOUND)
+                if (orderBody != null && orderBody.financialCollectionId != null && orderBody.closedByOperationId == null) {
+                    return refuse(LocalFloorTableOpsRefusalV1.PAYMENT_LOCKED)
                 }
-                orderBody.portionIds to setOf(orderResource(request.orderId))
+                val hydrated = if (orderBody != null && orderBody.closedByOperationId == null) orderBody.portionIds else chk.portionIds
+                if (request.portionId !in hydrated) return refuse(LocalFloorTableOpsRefusalV1.PORTION_NOT_FOUND)
+                hydrated to (if (orderRow != null) setOf(orderResource(request.orderId)) else emptySet())
             }
             val stripped = chk.seats.map { s -> s.copy(portionIds = s.portionIds.filterNot { it == request.portionId }) }
             val existingSeat = stripped.singleOrNull { it.seatNumber == request.seatNumber }
@@ -728,12 +737,22 @@ internal suspend fun planFloorTableOps(
             val st = current?.state ?: return refuse(LocalFloorTableOpsRefusalV1.NOT_FOUND)
             if (st.revision != request.expectedRevision) return refuse(LocalFloorTableOpsRefusalV1.STALE_REVISION)
             val chk = st.checks.singleOrNull { it.orderId == request.orderId } ?: return refuse(LocalFloorTableOpsRefusalV1.CHECK_NOT_FOUND)
+            val extra = if (replay.legacySkipOrderLockCheck) {
+                emptySet()
+            } else {
+                val orderRow = access.readFood(LocalFoodProfileV1.ORDER, request.orderId)
+                val orderBody = orderRow?.envelope?.body as? FoodBodyV1.Order
+                if (orderBody != null && orderBody.financialCollectionId != null && orderBody.closedByOperationId == null) {
+                    return refuse(LocalFloorTableOpsRefusalV1.PAYMENT_LOCKED)
+                }
+                if (orderRow != null) setOf(orderResource(request.orderId)) else emptySet()
+            }
             val next = st.copy(
                 revision = st.revision.next(),
                 checks = st.checks.map { if (it.orderId == chk.orderId) it.copy(paymentLocked = request.locked) else it },
                 lastUpdatedAt = recordedAt,
             )
-            FloorTableOpsPlan.Apply(next, listOf(tableWritePlan(scope, next, current)), emptyList(), baseResources)
+            FloorTableOpsPlan.Apply(next, listOf(tableWritePlan(scope, next, current)), emptyList(), baseResources + extra)
         }
         is LocalFloorTableOpsRequestV1.SplitCheck -> {
             val st = current?.state ?: return refuse(LocalFloorTableOpsRefusalV1.NOT_FOUND)
@@ -1263,10 +1282,20 @@ internal suspend fun planFloorTableOps(
                 if (orderRow != null) {
                     extraResources += orderResource(chk.orderId)
                     val body = orderRow.envelope.body as FoodBodyV1.Order
-                    if (body.financialCollectionId != null && body.closedByOperationId == null) {
-                        return refuse(LocalFloorTableOpsRefusalV1.PAYMENT_LOCKED)
+                    if (body.closedByOperationId == null && !replay.legacyAllowActiveChecksOnRelease) {
+                        val colId = body.financialCollectionId
+                        if (colId != null) {
+                            val colStatus = access.readFoodCollectionStatus(colId)
+                            if (colStatus != FoodCollectionStatus.FINALIZED_PAID) {
+                                return refuse(LocalFloorTableOpsRefusalV1.PAYMENT_LOCKED)
+                            }
+                        } else {
+                            return refuse(LocalFloorTableOpsRefusalV1.ACTIVE_CHECKS_REMAINING)
+                        }
                     }
                 }
+                // Note: if `orderRow == null`, the check is a legacy pre-#522 optional-order seat with no
+                // authoritative food-order aggregate; allow release so pre-#522 tables are never bricked.
                 if (replay.legacyPr524CheckAssignment) {
                     val chkAssign = access.readLegacyPr524CheckAssignment(chk.orderId)
                     if (chkAssign != null && chkAssign.state.tableId == request.tableId) {
@@ -1331,6 +1360,10 @@ private class LiveFloorTableOpsAccess(
         val row = foodRead(loan, kind, id) ?: return null
         return FloorFoodBefore(row.row.key, row.row.revision, row.row.schema, row.row.digest, row.envelope, liveRow = row.row)
     }
+    override suspend fun readFoodCollectionStatus(collectionId: DomainId): FoodCollectionStatus? {
+        val row = foodFinancialRead(loan, LocalFoodFinancialProfileV1.COLLECTION, collectionId) ?: return null
+        return foodFinancialCollection(row.envelope).status
+    }
     override suspend fun readClaim(claim: ClaimKey): DomainId? = loan.claim(claim)
 }
 
@@ -1376,6 +1409,43 @@ private class ProofFloorTableOpsAccess(private val proof: CommerceProof) : Floor
         proof.sources.aggregateOriginal(key, value.operationId)
         return FloorFoodBefore(key, row.generation, row.schema, row.digest, value, originalRow = row).also { foodCache[key] = it }
     }
+    override suspend fun readFoodCollectionStatus(collectionId: DomainId): FoodCollectionStatus? {
+        val kind = LocalFoodFinancialProfileV1.COLLECTION
+        val key = AggregateKey(kind, collectionId)
+        val row = proof.sources.aggregateOriginal(key)
+        val owner = proof.sources.claim(foodSourceClaim(key))
+        if (row == null) {
+            check(owner == null)
+            return null
+        }
+        check(owner == collectionId)
+        val value = when (row.schema) {
+            foodStockSchema(kind) -> {
+                val root = foodStockDocument(row.payload)
+                val source = (proof.sources.original(root.operationId) as? RetainedOriginalV2.Streamed)?.evidence
+                    ?: error("food.floor.collection_original_missing")
+                foodStockReadDocument(source, row.payload)
+            }
+            foodFinancialSchemaV2(kind) -> {
+                val root = foodFinancialRootV2(row.payload)
+                val source = (proof.sources.original(root.operationId) as? RetainedOriginalV2.Legacy)?.evidence
+                    ?: error("food.floor.collection_legacy_bundle_missing")
+                if (isFoodPaymentFinancialProducer(source)) {
+                    FoodFinancialBundleReaderV2(source, foodPaymentStoredEvent(source).framing, allowStockInputs = true).document(row.payload)
+                } else if (isPaidFoodHandoffProducer(source)) {
+                    FoodFinancialBundleReaderV2(source, paidFoodHandoffEvent(source).framing, allowStockInputs = true).document(row.payload)
+                } else {
+                    val event = foodFinancialStoredEvent(source)
+                    FoodFinancialBundleReaderV2(source, checkNotNull(event.framing)).document(row.payload)
+                }
+            }
+            LocalFoodFinancialProfileV1.schema(kind) -> foodFinancialEnvelope(row.payload)
+            else -> error("food.floor.collection_document_schema")
+        }
+        check(value.scope == scope && value.kind == kind && value.id == collectionId && value.revision == row.generation)
+        proof.sources.aggregateOriginal(key, value.operationId)
+        return foodFinancialCollection(value).status
+    }
     override suspend fun readClaim(claim: ClaimKey): DomainId? = proof.sources.claim(claim)
 }
 
@@ -1410,6 +1480,42 @@ internal class HistoricalRejectedFloorTableOpsAccess(private val command: Runtim
         val value = foodStoredEnvelope(row.schema, row.payload)
         check(value.scope == scope && value.kind == kind && value.id == id && value.revision == row.revision)
         return FloorFoodBefore(key, row.revision, row.schema, row.digest, value, liveRow = row)
+    }
+    override suspend fun readFoodCollectionStatus(collectionId: DomainId): FoodCollectionStatus? {
+        val kind = LocalFoodFinancialProfileV1.COLLECTION
+        val key = AggregateKey(kind, collectionId)
+        val row = command.aggregateSource(key)?.row
+        val owner = command.claim(foodSourceClaim(key))
+        if (row == null) {
+            check(owner == null)
+            return null
+        }
+        check(owner == collectionId)
+        val value = when (row.schema) {
+            foodStockSchema(kind) -> {
+                val root = foodStockDocument(row.payload)
+                val source = (command.earlierOriginal(root.operationId) as? RetainedOriginalV2.Streamed)?.evidence
+                    ?: error("food.floor.rejected_collection_original_missing")
+                foodStockReadDocument(source, row.payload)
+            }
+            foodFinancialSchemaV2(kind) -> {
+                val root = foodFinancialRootV2(row.payload)
+                val source = (command.earlierOriginal(root.operationId) as? RetainedOriginalV2.Legacy)?.evidence
+                    ?: error("food.floor.rejected_collection_legacy_bundle_missing")
+                if (isFoodPaymentFinancialProducer(source)) {
+                    FoodFinancialBundleReaderV2(source, foodPaymentStoredEvent(source).framing, allowStockInputs = true).document(row.payload)
+                } else if (isPaidFoodHandoffProducer(source)) {
+                    FoodFinancialBundleReaderV2(source, paidFoodHandoffEvent(source).framing, allowStockInputs = true).document(row.payload)
+                } else {
+                    val event = foodFinancialStoredEvent(source)
+                    FoodFinancialBundleReaderV2(source, checkNotNull(event.framing)).document(row.payload)
+                }
+            }
+            LocalFoodFinancialProfileV1.schema(kind) -> foodFinancialEnvelope(row.payload)
+            else -> error("food.floor.rejected_collection_document_schema")
+        }
+        check(value.scope == scope && value.kind == kind && value.id == collectionId && value.revision == row.revision)
+        return foodFinancialCollection(value).status
     }
     override suspend fun readClaim(claim: ClaimKey): DomainId? = command.claim(claim)
 }
@@ -1603,6 +1709,8 @@ public class LocalFloorTableOpsCompositeVerifier : LocalStockRelationalComposite
             }
         }
         val request = LocalFloorTableOpsCodec.decode(original.normalized)
+        val skipOrderLockOnLegacyReplay = !hasOrderSourceFrame &&
+            (request is LocalFloorTableOpsRequestV1.AssignSeat || request is LocalFloorTableOpsRequestV1.SetPaymentLock)
         val primaryPlan = planFloorTableOps(
             ProofFloorTableOpsAccess(proof),
             producer.originalActorId,
@@ -1612,6 +1720,7 @@ public class LocalFloorTableOpsCompositeVerifier : LocalStockRelationalComposite
             replay = FloorReplayCompatibility(
                 legacyPr524CheckAssignment = hasPr524AssignmentFrames,
                 legacyPr524AssignSeatOrderHydration = request is LocalFloorTableOpsRequestV1.AssignSeat && hasOrderSourceFrame,
+                legacySkipOrderLockCheck = skipOrderLockOnLegacyReplay,
             ),
         )
         val plan = if (!hasPr524AssignmentFrames &&
@@ -1629,6 +1738,20 @@ public class LocalFloorTableOpsCompositeVerifier : LocalStockRelationalComposite
                 replay = FloorReplayCompatibility(
                     legacyPartialTableProjection = true,
                     legacyPre522OptionalOrder = request is LocalFloorTableOpsRequestV1.SeatGuests,
+                ),
+            )
+        } else if (request is LocalFloorTableOpsRequestV1.ReleaseTable &&
+            (primaryPlan !is FloorTableOpsPlan.Apply || primaryPlan.resultBytes != original.result)
+        ) {
+            planFloorTableOps(
+                ProofFloorTableOpsAccess(proof),
+                producer.originalActorId,
+                producer.operationId,
+                request,
+                original.identity.recordedAt,
+                replay = FloorReplayCompatibility(
+                    legacyPr524CheckAssignment = hasPr524AssignmentFrames,
+                    legacyAllowActiveChecksOnRelease = true,
                 ),
             )
         } else {

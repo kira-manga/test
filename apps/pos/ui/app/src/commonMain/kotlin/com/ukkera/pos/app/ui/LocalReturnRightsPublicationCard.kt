@@ -60,7 +60,8 @@ internal class LocalReturnRightsEntryDrafts {
 internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: NavigationToken,
     drafts: LocalReturnRightsEntryDrafts, parentReady: Boolean, mayStartNew: Boolean,
     guardChanged: (draft: Boolean, working: Boolean) -> Unit, employeeAccessDenied: () -> Unit,
-    activationStaged: (NavigationToken) -> Unit) {
+    activationStaged: (NavigationToken) -> Unit,
+    workHost: PublicationCardWorkHost? = null) {
     val session = runtime.localSessionFor(token) ?: return
     val presentation by runtime.presentation.collectAsState()
     val attachment = presentation.localAttachment
@@ -71,7 +72,10 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
         Notice(posResolvedText(language, Res.string.pos_admin_native_return_rights_authoring_is_un_en, Res.string.pos_admin_native_return_rights_authoring_is_un_ar), caution = true)
         return
     }
-    val scope = rememberCoroutineScope()
+    val fallbackScope = rememberCoroutineScope()
+    val effectiveWorkHost = workHost ?: remember(fallbackScope) { PublicationCardWorkHost(fallbackScope) }
+    val cardWorkKey = "return-rights"
+    val hostWorking by effectiveWorkHost.isWorking(cardWorkKey).collectAsState()
     val latestToken by rememberUpdatedState(token)
     val latestParent by rememberUpdatedState(parentReady)
     val latestMayStart by rememberUpdatedState(mayStartNew)
@@ -80,7 +84,8 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
     val latestStaged by rememberUpdatedState(activationStaged)
     var alive by remember(session, token.entryId, attachment, identity) { mutableStateOf(true) }
     var generation by remember(session, token.entryId, attachment, identity) { mutableStateOf(0L) }
-    var working by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
+    var localWorking by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
+    val working = localWorking || hostWorking
     var work by remember(session, token.entryId, attachment, identity) { mutableStateOf<Job?>(null) }
     var status by remember(session, token.entryId, attachment, identity) { mutableStateOf<LocalReturnRightsPublicationStatus?>(null) }
     var statusRequested by remember(session, token.entryId, attachment, identity) { mutableStateOf(drafts.lifetime.accessDenied) }
@@ -99,8 +104,9 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
     var approvalHeld by drafts.approvalHeld
     var notice by drafts.notice
 
-    fun owns(): Boolean = alive && drafts.lifetime.isCurrent(identity) &&
+    fun entryOwns(): Boolean = drafts.lifetime.isCurrent(identity) &&
         runtime.ownsLocalAttachment(session, latestToken, attachment)
+    fun owns(): Boolean = alive && entryOwns()
     fun callbackCurrent(): Boolean = owns() && runtime.navigator.isCurrent(latestToken)
     fun ready(): Boolean = callbackCurrent() && !working && latestParent
     fun syncGuard() { if (owns()) latestGuard(drafts.hasDraft || review != null, working) }
@@ -130,26 +136,36 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
             is LocalReturnRightsPublicationResult.Unavailable -> unavailable(result.problem, result.nativeReason)
         }
     }
-    fun runAction(secret: CharArray? = null, body: suspend () -> Unit): Boolean {
+    fun runAction(secret: CharArray? = null, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
         if (!ready()) { secret?.fill('\u0000'); return false }
         val ticket = ++generation
-        problem = null; working = true; syncGuard()
-        val job = scope.launch(start = CoroutineStart.LAZY) {
-            try { body() }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { if (owns() && ticket == generation) unavailable(LocalServiceProblem.UNAVAILABLE) }
-            finally {
-                secret?.fill('\u0000')
+        var stagedCompleted = false
+        problem = null; localWorking = true; syncGuard()
+        val launched = effectiveWorkHost.launch(
+            cardKey = cardWorkKey,
+            secret = secret,
+            onFinally = {
                 if (owns() && ticket == generation) {
                     headSecret = ""
                     if (secret != null) headLogin = ""
-                    working = false; work = null; syncGuard()
-                    if (refreshPending) { refreshPending = false; latestStaged(runtime.navigator.token()) }
+                    localWorking = false; work = null; syncGuard()
+                    if (stagedCompleted || refreshPending) { refreshPending = false; latestStaged(runtime.navigator.token()) }
+                } else if (!alive && entryOwns()) {
+                    localWorking = false; work = null
+                    latestGuard(drafts.hasDraft, false)
+                    if (stagedCompleted) latestStaged(runtime.navigator.token())
                 }
-            }
+            },
+        ) {
+            try { body { stagedCompleted = true } }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { if (owns() && ticket == generation) unavailable(LocalServiceProblem.UNAVAILABLE) }
         }
-        job.invokeOnCompletion { secret?.fill('\u0000') }
-        work = job; job.start()
+        if (launched == null) {
+            localWorking = false; syncGuard()
+            return false
+        }
+        work = launched
         return true
     }
     fun readStatus() {
@@ -170,16 +186,29 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
         alive = false; generation++
         val job = work; work = null
         headSecret = ""; headLogin = ""; exactApproved = false
-        review = null; completed = null; status = null; refreshPending = false; working = false
+        review = null; completed = null; status = null; refreshPending = false; localWorking = false
+        effectiveWorkHost.cancel(cardWorkKey)
         job?.cancel()
     }
+    fun detachOnScroll() {
+        alive = false; generation++
+        headSecret = ""; headLogin = ""; exactApproved = false
+        review = null; completed = null; status = null; refreshPending = false; localWorking = false
+    }
     DisposableEffect(session, token.entryId, attachment, identity) {
+        alive = true
         val release = drafts.lifetime.attach(identity, ::retire)
         syncGuard()
         onDispose {
             val wasCurrent = owns()
-            release(); retire()
-            if (wasCurrent) latestGuard(drafts.hasDraft, false)
+            release()
+            if (workHost != null) {
+                detachOnScroll()
+                if (wasCurrent) latestGuard(drafts.hasDraft, effectiveWorkHost.isWorkingNow(cardWorkKey))
+            } else {
+                retire()
+                if (wasCurrent) latestGuard(drafts.hasDraft, false)
+            }
         }
     }
     LaunchedEffect(session, token.entryId, attachment, identity, parentReady) {
@@ -267,19 +296,32 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
             completed?.let { output ->
                 ReturnRightsPreview(output.preview)
                 Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, output.rootFingerprint))
-                Button(onClick = { runAction {
+                Button(onClick = { runAction { markStaged ->
                     val result = gateway.stageActivation(output.originalActionId)
                     currentCoroutineContext().ensureActive()
-                    if (owns()) when (result) {
+                    val entryOwned = entryOwns()
+                    when (result) {
                         is LocalStageResult.Staged -> {
-                            review = null; completed = null; notice = posLocalText(Res.string.pos_admin_original_activation_saved_explicitly_en, Res.string.pos_admin_original_activation_saved_explicitly_ar)
-                            refreshPending = true
+                            if (entryOwned) {
+                                notice = posLocalText(Res.string.pos_admin_original_activation_saved_explicitly_en, Res.string.pos_admin_original_activation_saved_explicitly_ar)
+                                markStaged()
+                            }
+                            if (owns()) {
+                                review = null; completed = null
+                                refreshPending = true
+                            }
                         }
                         is LocalStageResult.Uncertain -> {
-                            review = null; completed = null; notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_ar, result.operationId.value)
-                            refreshPending = true
+                            if (entryOwned) {
+                                notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_ar, result.operationId.value)
+                                markStaged()
+                            }
+                            if (owns()) {
+                                review = null; completed = null
+                                refreshPending = true
+                            }
                         }
-                        is LocalStageResult.NotStaged -> unavailable(result.problem)
+                        is LocalStageResult.NotStaged -> if (owns()) unavailable(result.problem)
                     }
                 } }, enabled = ready(), modifier = Modifier.touchTarget()) {
                     Text(posResolvedText(language, Res.string.pos_admin_stage_separate_employee_activation_n_en, Res.string.pos_admin_stage_separate_employee_activation_n_ar))

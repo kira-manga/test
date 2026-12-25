@@ -6,7 +6,6 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Closed retained DATA for the interactive operator revoking exactly its own session.
  * No password, bearer, policy grants or accepting callback is retained. The authorization
@@ -111,10 +110,7 @@ internal fun sessionRevocationRequirement(scope: BranchScope, operatorId: Domain
 
 internal object RuntimeSessionRevocationEvidenceCodec {
     private const val MAX_BYTES: Int = 16 * 1024
-    private val json = Json {
-        encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false
-        coerceInputValues = false; allowSpecialFloatingPointValues = false; allowStructuredMapKeys = false; prettyPrint = false
-    }
+    private val json = CanonicalDatabaseJson
     private val prefix = ("{\"schema\":\"" + RuntimeSessionRevocationEvidenceV1.PROFILE + "\",").encodeToByteArray()
 
     fun hasProfile(bytes: ByteArray): Boolean = bytes.size in prefix.size..MAX_BYTES && prefix.indices.all { bytes[it] == prefix[it] }

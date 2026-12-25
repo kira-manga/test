@@ -45,7 +45,8 @@ public fun PosTopAppBar(
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    Surface(color = SurfaceWhite, shadowElevation = 0.dp) {
+    val tokens = LocalUkkeraTokens.current
+    Surface(color = tokens.surface.card, shadowElevation = 0.dp) {
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
             Row(
                 modifier = Modifier
@@ -60,12 +61,12 @@ public fun PosTopAppBar(
                 }
                 if (showBrandMark) {
                     Surface(
-                        color = BrandTeal,
-                        shape = RoundedCornerShape(UkkeraLightTokens.radius.lg),
+                        color = tokens.brand.primary,
+                        shape = RoundedCornerShape(tokens.radius.lg),
                     ) {
                         PosIcon(
                             Glyph.BAG,
-                            tint = UkkeraLightTokens.brand.actionOn,
+                            tint = tokens.brand.actionOn,
                             modifier = Modifier.padding(7.dp).size(17.dp),
                         )
                     }
@@ -81,7 +82,7 @@ public fun PosTopAppBar(
                         Text(
                             text = title,
                             style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                            color = TextPrimary,
+                            color = tokens.text.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
@@ -94,7 +95,7 @@ public fun PosTopAppBar(
                         Text(
                             text = subtitle,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Muted,
+                            color = tokens.text.secondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -106,7 +107,7 @@ public fun PosTopAppBar(
                     content = actions,
                 )
             }
-            HorizontalDivider(thickness = 1.dp, color = OutlineSubtle)
+            HorizontalDivider(thickness = 1.dp, color = tokens.border.subtle)
         }
     }
 }
@@ -119,18 +120,20 @@ public fun PosTopBarIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    tint: Color = TextPrimary,
+    tint: Color = Color.Unspecified,
     emphasized: Boolean = false,
 ) {
+    val tokens = LocalUkkeraTokens.current
+    val resolvedTint = if (tint == Color.Unspecified) tokens.text.primary else tint
     val bg = when {
-        !enabled -> SurfaceSubtle.copy(alpha = 0.5f)
-        emphasized -> Mint
-        else -> SurfaceSubtle
+        !enabled -> tokens.surface.sunken.copy(alpha = 0.5f)
+        emphasized -> tokens.brand.container
+        else -> tokens.surface.sunken
     }
     val border = when {
-        !enabled -> Outline.copy(alpha = 0.6f)
-        emphasized -> BrandContainerBorder
-        else -> OutlineSubtle
+        !enabled -> tokens.border.default.copy(alpha = 0.6f)
+        emphasized -> tokens.brand.containerBorder
+        else -> tokens.border.subtle
     }
     Box(
         modifier = modifier
@@ -146,7 +149,7 @@ public fun PosTopBarIconButton(
         ) {
             PosIcon(
                 glyph = glyph,
-                tint = if (enabled) tint else Muted.copy(alpha = 0.5f),
+                tint = if (enabled) resolvedTint else tokens.text.secondary.copy(alpha = 0.5f),
                 modifier = Modifier.padding(8.dp).size(18.dp),
             )
         }
@@ -163,6 +166,7 @@ public fun PosTopBarPillButton(
     glyph: Glyph? = null,
     contentDescriptionText: String? = null,
 ) {
+    val tokens = LocalUkkeraTokens.current
     Box(
         modifier = modifier
             .touchTarget()
@@ -173,9 +177,9 @@ public fun PosTopBarPillButton(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            color = SurfaceSubtle,
+            color = tokens.surface.sunken,
             shape = RoundedCornerShape(999.dp),
-            border = BorderStroke(1.dp, Outline),
+            border = BorderStroke(1.dp, tokens.border.default),
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -185,7 +189,7 @@ public fun PosTopBarPillButton(
                 if (glyph != null) {
                     PosIcon(
                         glyph = glyph,
-                        tint = if (enabled) TextPrimary else Muted,
+                        tint = if (enabled) tokens.text.primary else tokens.text.secondary,
                         modifier = Modifier.size(15.dp),
                     )
                 }
@@ -193,7 +197,7 @@ public fun PosTopBarPillButton(
                     text = text,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (enabled) TextPrimary else Muted,
+                    color = if (enabled) tokens.text.primary else tokens.text.secondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -205,10 +209,11 @@ public fun PosTopBarPillButton(
 /** Subtle vertical hairline separator between Top App Bar action groups. */
 @Composable
 public fun PosTopBarDivider() {
+    val tokens = LocalUkkeraTokens.current
     VerticalDivider(
         modifier = Modifier.height(22.dp).padding(horizontal = 2.dp),
         thickness = 1.dp,
-        color = Outline,
+        color = tokens.border.default,
     )
 }
 
@@ -227,15 +232,16 @@ public fun PosActionRow(
     accent: Boolean = false,
     badge: String? = null,
 ) {
+    val tokens = LocalUkkeraTokens.current
     val iconBg = when {
-        !enabled -> SurfaceSubtle
-        accent -> Mint
-        else -> SurfaceSubtle
+        !enabled -> tokens.surface.sunken
+        accent -> tokens.brand.container
+        else -> tokens.surface.sunken
     }
     val iconTint = when {
-        !enabled -> Muted.copy(alpha = 0.5f)
-        accent -> PrimaryEmerald
-        else -> Forest
+        !enabled -> tokens.text.secondary.copy(alpha = 0.5f)
+        accent -> tokens.brand.action
+        else -> tokens.brand.primaryDark
     }
     Row(
         modifier = modifier
@@ -257,7 +263,7 @@ public fun PosActionRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
-                    color = if (enabled) TextPrimary else Muted,
+                    color = if (enabled) tokens.text.primary else tokens.text.secondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -270,7 +276,7 @@ public fun PosActionRow(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
+                    color = tokens.text.secondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -278,7 +284,7 @@ public fun PosActionRow(
         }
         PosIcon(
             glyph = Glyph.CHEVRON_RIGHT,
-            tint = if (enabled) Muted else Muted.copy(alpha = 0.4f),
+            tint = if (enabled) tokens.text.secondary else tokens.text.secondary.copy(alpha = 0.4f),
             modifier = Modifier.size(18.dp),
         )
     }
@@ -291,21 +297,22 @@ public fun PosActionCardGroup(
     headerTitle: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val tokens = LocalUkkeraTokens.current
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (!headerTitle.isNullOrBlank()) {
             Text(
                 text = headerTitle,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = Muted,
+                color = tokens.text.secondary,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = SurfaceWhite,
+            color = tokens.surface.card,
             shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, Outline),
+            border = BorderStroke(1.dp, tokens.border.default),
             shadowElevation = 1.dp,
         ) {
             Column(Modifier.fillMaxWidth(), content = content)

@@ -6,7 +6,6 @@ import com.ukkera.pos.types.MinorUnitsSerializer
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /**
  * Versioned extension router. Original v1 bytes/meaning stay exact. The v2 envelope contains a
@@ -19,11 +18,7 @@ internal object LocalEffectivePolicyCodec {
     private val prefixV3 = ("{\"schema\":\"$V3\",").encodeToByteArray()
     private const val V2 = "ukkera.activated-local-policy/v2"
     private val prefix = ("{\"schema\":\"$V2\",").encodeToByteArray()
-    private val json = Json {
-        encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false
-        isLenient = false; coerceInputValues = false; allowSpecialFloatingPointValues = false
-        allowStructuredMapKeys = false; prettyPrint = false
-    }
+    private val json = CanonicalDatabaseJson
 
     fun requiresExtension(value: ActivatedLocalPolicy): Boolean = value.employeeCreationConfiguration != null || value.approvalPolicy != null || value.grants.any {
         it.limits.noMonetaryCeiling != null || it.delegationCeiling?.noMonetaryCeiling != null

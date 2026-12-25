@@ -5,6 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.SupervisorJob
@@ -179,7 +180,11 @@ internal class LocalPurchasingDocumentCleanup(
     fun close() {
         update { it.copy(closed = true) }
         retire()
-        check(clear) { "Document output cleanup remains pending" }
+        val isClear = clear
+        if (isClear) {
+            cleanup.cancel()
+        }
+        check(isClear) { "Document output cleanup remains pending" }
     }
 
     private inner class Held(val native: LocalPurchasingDocumentFileDestination, val epoch: Any,

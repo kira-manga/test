@@ -354,7 +354,6 @@ internal fun LocalOrdersRecordQuickActions(
     onApplySelector: (String) -> Unit,
     saleTrailingAction: (@Composable () -> Unit)? = null,
 ) {
-    val language = LocalAppLanguage.current
     when (record.reference.kind) {
         LocalRecordKind.ORDER -> {
             FlowRow(

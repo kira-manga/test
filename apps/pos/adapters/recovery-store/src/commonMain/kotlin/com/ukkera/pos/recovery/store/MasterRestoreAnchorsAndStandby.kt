@@ -3,6 +3,10 @@ package com.ukkera.pos.recovery.store
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.types.DomainId
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -477,26 +481,39 @@ public class MasterEncryptedStandbyCoordinator(
         val copied = mutableListOf<DomainId>()
         for (id in primaryIds) {
             if (id in existingStandbyIds) continue
+            currentCoroutineContext().ensureActive()
             val reader = primaryVault.open(id)
-            val writer = dst.create(id)
+            val writer = try {
+                dst.create(id)
+            } catch (cancelled: CancellationException) {
+                withContext(NonCancellable) { runCatching { reader.close() } }
+                throw cancelled
+            } catch (_: Exception) {
+                withContext(NonCancellable) { runCatching { reader.close() } }
+                return MasterStandbySyncOutcome.Failed(MasterBackupFailure.STORAGE_UNAVAILABLE)
+            }
             var published = false
             try {
                 while (!reader.atEnd()) {
+                    currentCoroutineContext().ensureActive()
                     val chunk = readUpTo(reader, 64 * 1024)
                     if (chunk.isNotEmpty()) writer.append(chunk)
                 }
                 writer.publish()
                 published = true
+            } catch (cancelled: CancellationException) {
+                if (!published) withContext(NonCancellable) { runCatching { writer.abort() } }
+                throw cancelled
             } catch (_: Exception) {
-                if (!published) runCatching { writer.abort() }
+                if (!published) withContext(NonCancellable) { runCatching { writer.abort() } }
                 return MasterStandbySyncOutcome.Failed(MasterBackupFailure.STORAGE_UNAVAILABLE)
             } finally {
-                runCatching { reader.close() }
+                withContext(NonCancellable) { runCatching { reader.close() } }
             }
             when (val check = verifier.verifyBackup(id)) {
                 is MasterBackupVerification.Verified -> copied += id
                 is MasterBackupVerification.Refused -> {
-                    runCatching { dst.delete(id) }
+                    withContext(NonCancellable) { runCatching { dst.delete(id) } }
                     return MasterStandbySyncOutcome.Failed(check.failure)
                 }
             }
@@ -568,12 +585,15 @@ public class MasterEncryptedStandbyCoordinator(
         // Copy in bounded slices without assuming length beyond atEnd().
         var step = minOf(maxBytes, 4096)
         while (out.size < maxBytes && !reader.atEnd()) {
+            currentCoroutineContext().ensureActive()
             val remaining = maxBytes - out.size
             val want = minOf(step, remaining)
             val slice = try {
                 reader.readExactly(want)
-            } catch (_: Exception) {
-                if (want == 1) break
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (shortRead: IllegalStateException) {
+                if (want == 1 || reader.atEnd()) throw shortRead
                 step = (want / 2).coerceAtLeast(1)
                 continue
             }

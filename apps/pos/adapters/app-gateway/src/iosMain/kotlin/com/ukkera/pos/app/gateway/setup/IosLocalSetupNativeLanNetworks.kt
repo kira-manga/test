@@ -67,11 +67,30 @@ public object IosLocalSetupNativeLanNetworks {
                     }
                     cursor = entry.ifa_next
                 }
-                results.distinct().sortedWith(compareBy({ it.interfaceName }, { it.localAddress })).take(64)
+                results.distinct().sortedWith(
+                    compareBy(
+                        { interfaceRank(it.interfaceName) },
+                        { it.interfaceName },
+                        { it.localAddress },
+                    ),
+                ).take(64)
             } finally {
                 freeifaddrs(head)
             }
         }
+    }
+
+    private fun interfaceRank(name: String): Int = when {
+        name == "en0" -> 0
+        name.startsWith("en") -> 1
+        name.startsWith("awdl") ||
+            name.startsWith("ap") ||
+            name.startsWith("anpi") ||
+            name.startsWith("bridge") ||
+            name.startsWith("utun") ||
+            name.startsWith("llw") ||
+            name.startsWith("pdp_ip") -> 3
+        else -> 2
     }
 
     private fun ipv4BytesFromNetworkOrder(raw: UInt): ByteArray {

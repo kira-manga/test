@@ -138,8 +138,6 @@ fun UkkeraApp(
                     val narrowSidebar = maxWidth < 1040.dp
                     val stationHardwareAvailable = !trainingSurface &&
                         navigation.root == SecurityRoot.BRANCH_WORKSPACE &&
-                        AppArea.DEVICES in navigation.stacks.keys &&
-                        AppArea.DEVICES in presentation.display?.allowedAreas.orEmpty() &&
                         runtime.dependencies.peripherals.capabilities.let {
                             it.supportsTcpEscPos || it.supportsUsbEscPos || it.supportsBluetoothEscPos ||
                                 it.supportsSerialScanner || it.supportsSerialScale
@@ -228,7 +226,6 @@ fun UkkeraApp(
                         )
                     }
                     if (stationHardwareOpen && stationHardwareAvailable) {
-                        val language = LocalAppLanguage.current
                         AlertDialog(
                             onDismissRequest = { stationHardwareOpen = false },
                             shape = RoundedCornerShape(20.dp),
@@ -259,7 +256,7 @@ fun UkkeraApp(
                             shape = RoundedCornerShape(20.dp),
                             containerColor = SurfaceWhite,
                             title = { Text(copy(Copy.DISCARD_TITLE)) },
-                            text = { Text(copy(Copy.DISCARD_BODY)) },
+                            text = { Text(copy(if (trainingSurface) Copy.DISCARD_BODY else Copy.LIVE_DISCARD_BODY)) },
                             confirmButton = {
                                 Button(
                                     onClick = { runtime.confirmLeave(pending.id, onExitRequest) },

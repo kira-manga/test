@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal enum class LocalAdministrationBusy { NONE, READING, RECOVERING, PREPARING, SUBMITTING, CANCELLING, ACKNOWLEDGING }
@@ -99,18 +100,23 @@ internal class LocalAdministrationController(
     private var monitor: Job? = null
     private var guard: GuardHandle? = null
     private var guardKind = LeaveGuard.CLEAN
+    private var peripheralsDirty: Boolean = false
     private data class Ticket(val activation: Long, val navigation: NavigationToken)
 
     fun activate(directory: LocalAdministrationDirectory) {
         if (closed || active || !runtime.ownsLocalAttachment(session, owner, attachmentKey)) return
         active = true
         activation++
-        mutableState.value = continuation ?: LocalAdministrationWorkspace(query = LocalAdministrationQuery(directory))
+        mutableState.update { continuation ?: LocalAdministrationWorkspace(query = LocalAdministrationQuery(directory)) }
         continuation = null
         val lifecycle = session.lifecycle
         if (!gateway.configured || lifecycle == null) {
-            mutableState.value = state.value.copy(readProblem = LocalServiceProblem.NOT_CONFIGURED,
-                pendingProblem = LocalServiceProblem.NOT_CONFIGURED)
+            mutableState.update {
+                it.copy(
+                    readProblem = LocalServiceProblem.NOT_CONFIGURED,
+                    pendingProblem = LocalServiceProblem.NOT_CONFIGURED,
+                )
+            }
             return
         }
         val generation = activation
@@ -153,8 +159,9 @@ internal class LocalAdministrationController(
         val cleanup = LocalSessionCleanup()
         cleanup.attempt { work?.cancel(); work = null }
         cleanup.attempt { monitor?.cancel(); monitor = null }
-        mutableState.value = LocalAdministrationWorkspace()
+        mutableState.update { LocalAdministrationWorkspace() }
         continuation = null
+        peripheralsDirty = false
         cleanup.attempt { removeGuard() }
         cleanup.throwIfFailed()
     }
@@ -188,7 +195,7 @@ internal class LocalAdministrationController(
             !state.value.creation.loaded || state.value.creation.restricted || state.value.creation.problem != null) return
         val target = state.value.creation.target ?: LocalEmployeeCreationTargetV1(DomainId.random(), actorId ?: DomainId.random())
         if (target.actorId == operatorId) return
-        mutableState.value = state.value.copy(creation = state.value.creation.copy(target = target, context = null))
+        mutableState.update { it.copy(creation = it.creation.copy(target = target, context = null)) }
         launchCreationWork(LocalAdministrationBusy.READING) { ticket ->
             when (val result = creationGateway.context(target)) {
                 is LocalEmployeeCreationContextResult.Available -> if (current(ticket)) {
@@ -196,7 +203,7 @@ internal class LocalAdministrationController(
                     if (context.target != target || context.operatorId != operatorId ||
                         context.scope.companyId != session.display.companyId || context.scope.branchId != session.display.branchId)
                         creationFailed(LocalServiceProblem.INVALID_INPUT)
-                    else mutableState.value = state.value.copy(creation = state.value.creation.copy(context = context))
+                    else mutableState.update { it.copy(creation = it.creation.copy(context = context)) }
                 }
                 is LocalEmployeeCreationContextResult.Refused -> if (current(ticket)) creationFailed(LocalServiceProblem.INVALID_INPUT)
                 is LocalEmployeeCreationContextResult.Unavailable -> if (current(ticket)) creationFailed(result.problem)
@@ -206,7 +213,7 @@ internal class LocalAdministrationController(
 
     fun discardCreationInputs(token: NavigationToken) {
         if (!creationActionAvailable(token) || state.value.creation.original != null) return
-        mutableState.value = state.value.copy(creation = state.value.creation.copy(target = null, context = null))
+        mutableState.update { it.copy(creation = it.creation.copy(target = null, context = null)) }
         syncGuard()
     }
 
@@ -225,8 +232,18 @@ internal class LocalAdministrationController(
                         creationFailed(LocalServiceProblem.INVALID_INPUT)
                         return@launchCreationWork
                     }
-                    mutableState.value = state.value.copy(creation = state.value.creation.copy(original = original,
-                        target = null, context = null, pending = null, loaded = false, restricted = true))
+                    mutableState.update {
+                        it.copy(
+                            creation = it.creation.copy(
+                                original = original,
+                                target = null,
+                                context = null,
+                                pending = null,
+                                loaded = false,
+                                restricted = true,
+                            ),
+                        )
+                    }
                     val prepared = creationGateway.prepare(original)
                     if (current(ticket)) adoptCreationControl(prepared, original)
                 }
@@ -250,13 +267,13 @@ internal class LocalAdministrationController(
     fun openCreationPasswordEntry(token: NavigationToken) {
         if (!creationActionAvailable(token) || !state.value.creation.canSubmit ||
             state.value.creation.displayed?.original?.copyRequestedDefinition()?.credentialWasProvided != true) return
-        mutableState.value = state.value.copy(creation = state.value.creation.copy(passwordEntryOpen = true))
+        mutableState.update { it.copy(creation = it.creation.copy(passwordEntryOpen = true)) }
         syncGuard()
     }
 
     fun closeCreationPasswordEntry(token: NavigationToken) {
         if (!accepts(token) || state.value.working) return
-        mutableState.value = state.value.copy(creation = state.value.creation.copy(passwordEntryOpen = false))
+        mutableState.update { it.copy(creation = it.creation.copy(passwordEntryOpen = false)) }
         syncGuard()
     }
 
@@ -270,7 +287,7 @@ internal class LocalAdministrationController(
             if (passwordRequired != (password != null) || (passwordRequired &&
                 (!state.value.creation.passwordEntryOpen || password!!.size !in 4..1024))) return
             owned = password?.copyOf()
-            mutableState.value = state.value.copy(creation = state.value.creation.copy(passwordEntryOpen = false))
+            mutableState.update { it.copy(creation = it.creation.copy(passwordEntryOpen = false)) }
             val input = owned
             launchCreationWork(LocalAdministrationBusy.SUBMITTING, secret = input) { ticket ->
                 val result = creationGateway.submit(selected.original, input)
@@ -330,8 +347,14 @@ internal class LocalAdministrationController(
     fun acknowledgeCreation(token: NavigationToken) {
         if (!creationActionAvailable(token)) return
         val selected = state.value.creation.displayed?.takeIf { it.terminal } ?: return
-        mutableState.value = state.value.copy(creation = state.value.creation.copy(
-            acknowledgementAttempted = true, terminalBeforeAcknowledgement = true))
+        mutableState.update {
+            it.copy(
+                creation = it.creation.copy(
+                    acknowledgementAttempted = true,
+                    terminalBeforeAcknowledgement = true,
+                ),
+            )
+        }
         launchCreationWork(LocalAdministrationBusy.ACKNOWLEDGING) { ticket ->
             val result = creationGateway.acknowledge(selected.original)
             if (current(ticket)) adoptCreationControl(result, selected.original)
@@ -343,7 +366,7 @@ internal class LocalAdministrationController(
         state.value.query.directory == LocalAdministrationDirectory.ACCOUNTS
 
     private fun launchCreationWork(kind: LocalAdministrationBusy, secret: CharArray? = null, block: suspend (Ticket) -> Unit) {
-        mutableState.value = state.value.copy(creation = state.value.creation.copy(problem = null, observation = null))
+        mutableState.update { it.copy(creation = it.creation.copy(problem = null, observation = null)) }
         launchWork(kind, secret = secret, failed = { creationFailed(LocalServiceProblem.UNAVAILABLE) }, block = block)
     }
 
@@ -360,16 +383,30 @@ internal class LocalAdministrationController(
                     return
                 }
                 if (before.original == null) {
-                    mutableState.value = state.value.copy(creation = LocalEmployeeCreationWorkspace(
-                        original = selected?.original, pending = selected, loaded = true, restricted = false))
+                    mutableState.update {
+                        it.copy(
+                            creation = LocalEmployeeCreationWorkspace(
+                                original = selected?.original,
+                                pending = selected,
+                                loaded = true,
+                                restricted = false,
+                            ),
+                        )
+                    }
                 } else if (selected != null && sameEmployeeCreationOriginal(before.original, selected.original)) {
                     adoptCreationKnown(selected, before.original)
                 } else if (selected == null && before.acknowledgementAttempted && before.terminalBeforeAcknowledgement) {
                     // Only a previously selected terminal record plus its explicit local ACK
                     // can use this current local absence to retire presentation custody.
-                    mutableState.value = state.value.copy(creation = LocalEmployeeCreationWorkspace(
-                        loaded = true, restricted = false,
-                        observation = LocalEmployeeCreationObservation.TERMINAL_ACKNOWLEDGED))
+                    mutableState.update {
+                        it.copy(
+                            creation = LocalEmployeeCreationWorkspace(
+                                loaded = true,
+                                restricted = false,
+                                observation = LocalEmployeeCreationObservation.TERMINAL_ACKNOWLEDGED,
+                            ),
+                        )
+                    }
                 } else {
                     // Do not replace an unresolved original with another journal row, or
                     // turn local absence into server rollback/cancellation/redispatch.
@@ -386,8 +423,17 @@ internal class LocalAdministrationController(
             creationFailed(LocalServiceProblem.STORAGE_UNCERTAIN)
             return
         }
-        mutableState.value = state.value.copy(creation = before.copy(pending = selected, loaded = true,
-            restricted = false, problem = null, observation = null))
+        mutableState.update {
+            it.copy(
+                creation = it.creation.copy(
+                    pending = selected,
+                    loaded = true,
+                    restricted = false,
+                    problem = null,
+                    observation = null,
+                ),
+            )
+        }
     }
 
     private fun adoptCreationRecovery(result: LocalEmployeeCreationRecoveryResult, original: LocalDelegatedEmployeeCreationV1) {
@@ -395,8 +441,9 @@ internal class LocalAdministrationController(
             is LocalEmployeeCreationRecoveryResult.Known -> adoptCreationKnown(result.operation, original)
             is LocalEmployeeCreationRecoveryResult.NotObserved -> {
                 if (result.requestId != original.requestId) creationFailed(LocalServiceProblem.STORAGE_UNCERTAIN)
-                else mutableState.value = state.value.copy(creation = state.value.creation.copy(
-                    problem = null, observation = LocalEmployeeCreationObservation.NOT_OBSERVED))
+                else mutableState.update {
+                    it.copy(creation = it.creation.copy(problem = null, observation = LocalEmployeeCreationObservation.NOT_OBSERVED))
+                }
             }
             LocalEmployeeCreationRecoveryResult.NoLocalOriginal -> creationFailed(LocalServiceProblem.UNAVAILABLE)
             is LocalEmployeeCreationRecoveryResult.Unresolved -> creationFailed(
@@ -407,12 +454,24 @@ internal class LocalAdministrationController(
     private fun adoptCreationControl(result: LocalEmployeeCreationControlResult, original: LocalDelegatedEmployeeCreationV1) {
         when (result) {
             is LocalEmployeeCreationControlResult.Retained -> adoptCreationKnown(result.operation, original)
-            LocalEmployeeCreationControlResult.RemovedPrepared -> mutableState.value = state.value.copy(
-                creation = LocalEmployeeCreationWorkspace(loaded = true, restricted = false,
-                    observation = LocalEmployeeCreationObservation.PREPARED_REMOVED))
-            LocalEmployeeCreationControlResult.AcknowledgedTerminal -> mutableState.value = state.value.copy(
-                creation = LocalEmployeeCreationWorkspace(loaded = true, restricted = false,
-                    observation = LocalEmployeeCreationObservation.TERMINAL_ACKNOWLEDGED))
+            LocalEmployeeCreationControlResult.RemovedPrepared -> mutableState.update {
+                it.copy(
+                    creation = LocalEmployeeCreationWorkspace(
+                        loaded = true,
+                        restricted = false,
+                        observation = LocalEmployeeCreationObservation.PREPARED_REMOVED,
+                    ),
+                )
+            }
+            LocalEmployeeCreationControlResult.AcknowledgedTerminal -> mutableState.update {
+                it.copy(
+                    creation = LocalEmployeeCreationWorkspace(
+                        loaded = true,
+                        restricted = false,
+                        observation = LocalEmployeeCreationObservation.TERMINAL_ACKNOWLEDGED,
+                    ),
+                )
+            }
             LocalEmployeeCreationControlResult.NoLocalOriginal -> creationFailed(LocalServiceProblem.UNAVAILABLE)
             is LocalEmployeeCreationControlResult.Refused -> creationFailed(LocalServiceProblem.INVALID_INPUT)
             is LocalEmployeeCreationControlResult.NotPrepared -> creationFailed(result.problem)
@@ -422,9 +481,19 @@ internal class LocalAdministrationController(
     }
 
     private fun creationFailed(problem: LocalServiceProblem) {
-        val before = state.value.creation
-        mutableState.value = state.value.copy(creation = before.copy(pending = null, loaded = false,
-            restricted = true, problem = problem, observation = null, context = null, passwordEntryOpen = false))
+        mutableState.update {
+            it.copy(
+                creation = it.creation.copy(
+                    pending = null,
+                    loaded = false,
+                    restricted = true,
+                    problem = problem,
+                    observation = null,
+                    context = null,
+                    passwordEntryOpen = false,
+                ),
+            )
+        }
         handleSessionProblem(problem)
     }
 
@@ -467,28 +536,30 @@ internal class LocalAdministrationController(
 
     fun changeTarget(value: String, token: NavigationToken) {
         if (accepts(token) && !state.value.working && !state.value.passwordEntryOpen && value.length <= 36)
-            mutableState.value = state.value.copy(targetInput = value, invalidTarget = false)
+            mutableState.update { it.copy(targetInput = value, invalidTarget = false) }
     }
 
     /** An exact target can be authorized even when the operator may not enumerate the directory. */
     fun selectExactTarget(token: NavigationToken) {
         if (!accepts(token) || state.value.working || state.value.passwordEntryOpen || state.value.creationOwnsInput) return
         val id = try { DomainId(state.value.targetInput) } catch (_: IllegalArgumentException) {
-            mutableState.value = state.value.copy(invalidTarget = true)
+            mutableState.update { it.copy(invalidTarget = true) }
             return
         }
         read(LocalAdministrationQuery(state.value.query.directory, targetId = id))
     }
 
     private fun read(query: LocalAdministrationQuery, preserveView: Boolean = false) {
-        mutableState.value = state.value.copy(
-            query = query,
-            view = if (preserveView) state.value.view else null,
-            readProblem = null,
-            restartRequired = false,
-            targetInput = query.targetId?.value.orEmpty(),
-            invalidTarget = false,
-        )
+        mutableState.update {
+            it.copy(
+                query = query,
+                view = if (preserveView) it.view else null,
+                readProblem = null,
+                restartRequired = false,
+                targetInput = query.targetId?.value.orEmpty(),
+                invalidTarget = false,
+            )
+        }
         launchWork(LocalAdministrationBusy.READING) { ticket ->
             val result = gateway.read(query)
             if (current(ticket)) adoptRead(result)
@@ -521,8 +592,15 @@ internal class LocalAdministrationController(
                 if (action == LocalAdministrationAction.ACTIVATE_ACCOUNT) LocalAdministrationActivationRevisions(
                     detail.account.policyRevision, detail.account.configurationRevision) else null)
         }
-        mutableState.value = state.value.copy(original = command, pending = null, operationProblem = null,
-            preparationUncertain = true, acknowledgementAttempted = false)
+        mutableState.update {
+            it.copy(
+                original = command,
+                pending = null,
+                operationProblem = null,
+                preparationUncertain = true,
+                acknowledgementAttempted = false,
+            )
+        }
         prepareOriginal(command)
     }
 
@@ -541,13 +619,13 @@ internal class LocalAdministrationController(
 
     fun openPasswordEntry(token: NavigationToken) {
         if (!accepts(token) || !state.value.canSubmit || state.value.original?.action?.requiresNewPassword != true) return
-        mutableState.value = state.value.copy(passwordEntryOpen = true)
+        mutableState.update { it.copy(passwordEntryOpen = true) }
         syncGuard()
     }
 
     fun closePasswordEntry(token: NavigationToken) {
         if (!accepts(token) || state.value.working) return
-        mutableState.value = state.value.copy(passwordEntryOpen = false)
+        mutableState.update { it.copy(passwordEntryOpen = false) }
         syncGuard()
     }
 
@@ -560,7 +638,7 @@ internal class LocalAdministrationController(
             val secretRequired = original.action.requiresNewPassword
             if (secretRequired != (password != null) || (secretRequired && (!state.value.passwordEntryOpen || password!!.size !in 4..1024))) return
             owned = password?.copyOf()
-            mutableState.value = state.value.copy(passwordEntryOpen = false, operationProblem = null)
+            mutableState.update { it.copy(passwordEntryOpen = false, operationProblem = null) }
             val input = owned
             launchWork(LocalAdministrationBusy.SUBMITTING, secret = input) { ticket ->
                 val result = gateway.submit(original.requestId, input)
@@ -596,52 +674,89 @@ internal class LocalAdministrationController(
     fun acknowledge(token: NavigationToken) {
         if (!accepts(token) || state.value.working || state.value.creationOwnsInput || state.value.pending?.terminal != true || state.value.operationProblem != null) return
         val original = state.value.original ?: return
-        mutableState.value = state.value.copy(acknowledgementAttempted = true)
+        mutableState.update { it.copy(acknowledgementAttempted = true) }
         launchWork(LocalAdministrationBusy.ACKNOWLEDGING) { ticket ->
             val acknowledged = gateway.acknowledge(original.requestId)
             if (current(ticket)) {
-                if (acknowledged) mutableState.value = state.value.copy(original = null, pending = null,
-                    pendingLoaded = true, pendingProblem = null, operationProblem = null, acknowledgementAttempted = false,
-                    originalDetailsRestricted = false)
-                else mutableState.value = state.value.copy(operationProblem = LocalServiceProblem.STORAGE_UNCERTAIN)
                 // Old target revisions are not reused after an applied operation or an uncertain ACK.
-                mutableState.value = state.value.copy(view = null)
+                mutableState.update { current ->
+                    if (acknowledged) {
+                        current.copy(
+                            original = null,
+                            pending = null,
+                            pendingLoaded = true,
+                            pendingProblem = null,
+                            operationProblem = null,
+                            acknowledgementAttempted = false,
+                            originalDetailsRestricted = false,
+                            view = null,
+                        )
+                    } else {
+                        current.copy(operationProblem = LocalServiceProblem.STORAGE_UNCERTAIN, view = null)
+                    }
+                }
             }
         }
     }
 
     private fun adoptPending(result: LocalAdministrationPendingResult) {
-        mutableState.value = when (result) {
-            is LocalAdministrationPendingResult.Available -> {
-                val previous = state.value.original
-                // Absence from a refresh never erases a known uncertain, nonterminal intent.
-                if (result.operation == null && previous != null && !state.value.acknowledgementAttempted)
-                    state.value.copy(pendingLoaded = true, pendingProblem = null, operationProblem = LocalServiceProblem.STORAGE_UNCERTAIN)
-                else state.value.copy(pendingLoaded = true, pendingProblem = null, original = result.operation?.command,
-                    pending = result.operation, operationProblem = null, preparationUncertain = false, acknowledgementAttempted = false,
-                    originalDetailsRestricted = false)
+        mutableState.update { current ->
+            when (result) {
+                is LocalAdministrationPendingResult.Available -> {
+                    val previous = current.original
+                    // Absence from a refresh never erases a known uncertain, nonterminal intent.
+                    if (result.operation == null && previous != null && !current.acknowledgementAttempted) {
+                        current.copy(pendingLoaded = true, pendingProblem = null, operationProblem = LocalServiceProblem.STORAGE_UNCERTAIN)
+                    } else {
+                        current.copy(
+                            pendingLoaded = true,
+                            pendingProblem = null,
+                            original = result.operation?.command,
+                            pending = result.operation,
+                            operationProblem = null,
+                            preparationUncertain = false,
+                            acknowledgementAttempted = false,
+                            originalDetailsRestricted = false,
+                        )
+                    }
+                }
+                is LocalAdministrationPendingResult.Unavailable -> current.copy(pendingLoaded = false, pendingProblem = result.problem)
             }
-            is LocalAdministrationPendingResult.Unavailable -> state.value.copy(pendingLoaded = false, pendingProblem = result.problem)
         }
         if (result is LocalAdministrationPendingResult.Unavailable) handleSessionProblem(result.problem)
     }
 
     private fun adopt(result: LocalAdministrationResult, expected: LocalAdministrationCommand) {
-        mutableState.value = when (result) {
-            is LocalAdministrationResult.Known -> {
-                check(result.operation.command == expected)
-                state.value.copy(original = expected, pending = result.operation, pendingLoaded = true, pendingProblem = null,
-                    operationProblem = null, preparationUncertain = false, originalDetailsRestricted = false,
-                    view = if (result.operation.terminal) null else state.value.view)
-            }
-            is LocalAdministrationResult.NotPrepared -> {
-                check(state.value.busy == LocalAdministrationBusy.PREPARING)
-                state.value.copy(original = null, pending = null, preparationUncertain = false, operationProblem = result.problem,
-                    originalDetailsRestricted = false, view = null)
-            }
-            is LocalAdministrationResult.Unresolved -> {
-                check(result.requestId == expected.requestId)
-                state.value.copy(operationProblem = result.problem, view = null)
+        mutableState.update { current ->
+            when (result) {
+                is LocalAdministrationResult.Known -> {
+                    check(result.operation.command == expected)
+                    current.copy(
+                        original = expected,
+                        pending = result.operation,
+                        pendingLoaded = true,
+                        pendingProblem = null,
+                        operationProblem = null,
+                        preparationUncertain = false,
+                        originalDetailsRestricted = false,
+                        view = if (result.operation.terminal) null else current.view,
+                    )
+                }
+                is LocalAdministrationResult.NotPrepared -> {
+                    check(current.busy == LocalAdministrationBusy.PREPARING)
+                    current.copy(
+                        original = null,
+                        pending = null,
+                        preparationUncertain = false,
+                        operationProblem = result.problem,
+                        originalDetailsRestricted = false,
+                        view = null,
+                    )
+                }
+                is LocalAdministrationResult.Unresolved -> {
+                    check(result.requestId == expected.requestId)
+                    current.copy(operationProblem = result.problem, view = null)
+                }
             }
         }
         when (result) {
@@ -652,31 +767,57 @@ internal class LocalAdministrationController(
     }
 
     private fun adoptRead(result: LocalAdministrationReadResult) {
-        mutableState.value = when (result) {
-            is LocalAdministrationReadResult.Available -> state.value.copy(view = result.view, readProblem = null, restartRequired = false)
-            LocalAdministrationReadResult.StaleSnapshot -> state.value.copy(view = null, readProblem = null, restartRequired = true)
-            else -> state.value.copy(view = null, restartRequired = false, readProblem = when (result) {
-                LocalAdministrationReadResult.Denied -> LocalServiceProblem.DENIED
-                LocalAdministrationReadResult.StorageUncertain -> LocalServiceProblem.STORAGE_UNCERTAIN
-                LocalAdministrationReadResult.Busy -> LocalServiceProblem.RETRY_LATER
-                else -> LocalServiceProblem.UNAVAILABLE
-            })
+        mutableState.update { current ->
+            when (result) {
+                is LocalAdministrationReadResult.Available -> current.copy(view = result.view, readProblem = null, restartRequired = false)
+                LocalAdministrationReadResult.StaleSnapshot -> current.copy(view = null, readProblem = null, restartRequired = true)
+                else -> current.copy(
+                    view = null,
+                    restartRequired = false,
+                    readProblem = when (result) {
+                        LocalAdministrationReadResult.Denied -> LocalServiceProblem.DENIED
+                        LocalAdministrationReadResult.StorageUncertain -> LocalServiceProblem.STORAGE_UNCERTAIN
+                        LocalAdministrationReadResult.Busy -> LocalServiceProblem.RETRY_LATER
+                        else -> LocalServiceProblem.UNAVAILABLE
+                    },
+                )
+            }
         }
         if (result == LocalAdministrationReadResult.Denied) handleSessionProblem(LocalServiceProblem.DENIED)
     }
 
     private fun handleSessionProblem(problem: LocalServiceProblem) {
-        if (problem == LocalServiceProblem.DENIED) mutableState.value = state.value.copy(
-            query = LocalAdministrationQuery(state.value.query.directory), view = null,
-            targetInput = "", invalidTarget = false, readProblem = problem, restartRequired = false,
-            // A denied observation cannot erase or acknowledge an already selected original.
-            // Its exact metadata stays negative recovery custody; only an authorized original
-            // lookup may expose it again. Directory recovery alone does not restore that grant.
-            pending = null, pendingLoaded = false, pendingProblem = problem, operationProblem = problem,
-            originalDetailsRestricted = true, preparationUncertain = false, passwordEntryOpen = false,
-            creation = state.value.creation.copy(pending = null, loaded = false, restricted = true,
-                problem = problem, observation = null, target = null, context = null, passwordEntryOpen = false),
-            roleTemplates = LocalRoleTemplatesWorkspace(problem = problem))
+        if (problem == LocalServiceProblem.DENIED) mutableState.update { current ->
+            current.copy(
+                query = LocalAdministrationQuery(current.query.directory),
+                view = null,
+                targetInput = "",
+                invalidTarget = false,
+                readProblem = problem,
+                restartRequired = false,
+                // A denied observation cannot erase or acknowledge an already selected original.
+                // Its exact metadata stays negative recovery custody; only an authorized original
+                // lookup may expose it again. Directory recovery alone does not restore that grant.
+                pending = null,
+                pendingLoaded = false,
+                pendingProblem = problem,
+                operationProblem = problem,
+                originalDetailsRestricted = true,
+                preparationUncertain = false,
+                passwordEntryOpen = false,
+                creation = current.creation.copy(
+                    pending = null,
+                    loaded = false,
+                    restricted = true,
+                    problem = problem,
+                    observation = null,
+                    target = null,
+                    context = null,
+                    passwordEntryOpen = false,
+                ),
+                roleTemplates = LocalRoleTemplatesWorkspace(problem = problem),
+            )
+        }
         if (problem == LocalServiceProblem.SESSION_ENDED) endSession(problem)
     }
 
@@ -691,7 +832,7 @@ internal class LocalAdministrationController(
     private fun launchWork(kind: LocalAdministrationBusy, secret: CharArray? = null,
         failed: (() -> Unit)? = null, block: suspend (Ticket) -> Unit) {
         if (!current() || state.value.working) { secret?.fill('\u0000'); return }
-        mutableState.value = state.value.copy(busy = kind)
+        mutableState.update { it.copy(busy = kind) }
         syncGuard()
         val ticket = Ticket(activation, runtime.navigator.token())
         val job = scope.launch(start = CoroutineStart.LAZY) {
@@ -703,9 +844,16 @@ internal class LocalAdministrationController(
             catch (_: Exception) { if (current(ticket)) { if (failed != null) failed() else unavailable(kind) } }
             finally {
                 if (current(ticket.activation)) {
-                    if (!runtime.navigator.isCurrent(ticket.navigation)) mutableState.value = LocalAdministrationWorkspace(
-                        query = LocalAdministrationQuery(state.value.query.directory), readProblem = LocalServiceProblem.UNAVAILABLE)
-                    mutableState.value = state.value.copy(busy = LocalAdministrationBusy.NONE)
+                    if (!runtime.navigator.isCurrent(ticket.navigation)) {
+                        mutableState.update {
+                            LocalAdministrationWorkspace(
+                                query = LocalAdministrationQuery(it.query.directory),
+                                readProblem = LocalServiceProblem.UNAVAILABLE,
+                            )
+                        }
+                    } else {
+                        mutableState.update { it.copy(busy = LocalAdministrationBusy.NONE) }
+                    }
                     work = null
                     syncGuard()
                 }
@@ -717,18 +865,26 @@ internal class LocalAdministrationController(
     }
 
     private fun unavailable(kind: LocalAdministrationBusy) {
-        mutableState.value = when (kind) {
-            LocalAdministrationBusy.READING -> state.value.copy(view = null, readProblem = LocalServiceProblem.UNAVAILABLE)
-            LocalAdministrationBusy.RECOVERING -> state.value.copy(view = null, pendingLoaded = false, pendingProblem = LocalServiceProblem.UNAVAILABLE)
-            else -> state.value.copy(view = null, passwordEntryOpen = false, operationProblem = LocalServiceProblem.UNAVAILABLE)
+        mutableState.update { current ->
+            when (kind) {
+                LocalAdministrationBusy.READING -> current.copy(view = null, readProblem = LocalServiceProblem.UNAVAILABLE)
+                LocalAdministrationBusy.RECOVERING -> current.copy(view = null, pendingLoaded = false, pendingProblem = LocalServiceProblem.UNAVAILABLE)
+                else -> current.copy(view = null, passwordEntryOpen = false, operationProblem = LocalServiceProblem.UNAVAILABLE)
+            }
         }
+    }
+
+    internal fun updatePeripheralsDirtyGuard(dirty: Boolean) {
+        if (peripheralsDirty == dirty) return
+        peripheralsDirty = dirty
+        syncGuard()
     }
 
     private fun syncGuard() {
         if (!current()) return
         val desired = when {
             state.value.busy !in setOf(LocalAdministrationBusy.NONE, LocalAdministrationBusy.READING) -> LeaveGuard.CRITICAL
-            state.value.passwordEntryOpen || state.value.creation.passwordEntryOpen || state.value.creation.target != null -> LeaveGuard.DIRTY
+            state.value.passwordEntryOpen || state.value.creation.passwordEntryOpen || state.value.creation.target != null || peripheralsDirty -> LeaveGuard.DIRTY
             else -> LeaveGuard.CLEAN // Durable pending metadata survives navigation; no secret does.
         }
         if (desired == guardKind) return
@@ -738,13 +894,15 @@ internal class LocalAdministrationController(
 
     fun refreshRoleTemplates(token: NavigationToken, includeArchived: Boolean = state.value.roleTemplates.includeArchived) {
         if (!roleTemplateActionAvailable(token)) return
-        mutableState.value = state.value.copy(
-            roleTemplates = state.value.roleTemplates.copy(
-                includeArchived = includeArchived,
-                problem = null,
-                rejectedCode = null,
-            ),
-        )
+        mutableState.update {
+            it.copy(
+                roleTemplates = it.roleTemplates.copy(
+                    includeArchived = includeArchived,
+                    problem = null,
+                    rejectedCode = null,
+                ),
+            )
+        }
         launchWork(LocalAdministrationBusy.READING, failed = { roleTemplateFailed(LocalServiceProblem.UNAVAILABLE) }) { ticket ->
             val result = roleTemplatesGateway.listTemplates(includeArchived = includeArchived)
             if (current(ticket)) adoptRoleTemplateList(result, includeArchived)
@@ -757,9 +915,9 @@ internal class LocalAdministrationController(
         expectedRevision: Revision?,
     ) {
         if (!roleTemplateActionAvailable(token)) return
-        mutableState.value = state.value.copy(
-            roleTemplates = state.value.roleTemplates.copy(problem = null, rejectedCode = null),
-        )
+        mutableState.update {
+            it.copy(roleTemplates = it.roleTemplates.copy(problem = null, rejectedCode = null))
+        }
         val operationId = OperationId.random()
         launchWork(LocalAdministrationBusy.SUBMITTING, failed = { roleTemplateFailed(LocalServiceProblem.UNAVAILABLE) }) { ticket ->
             when (val result = roleTemplatesGateway.upsertTemplate(operationId, template, expectedRevision)) {
@@ -768,18 +926,20 @@ internal class LocalAdministrationController(
                     val listed = roleTemplatesGateway.listTemplates(includeArchived = includeArchived)
                     if (current(ticket)) {
                         adoptRoleTemplateList(listed, includeArchived)
-                        mutableState.value = state.value.copy(
-                            roleTemplates = state.value.roleTemplates.copy(
-                                lastSavedTemplateId = result.template.templateId,
-                                rejectedCode = null,
-                            ),
-                        )
+                        mutableState.update {
+                            it.copy(
+                                roleTemplates = it.roleTemplates.copy(
+                                    lastSavedTemplateId = result.template.templateId,
+                                    rejectedCode = null,
+                                ),
+                            )
+                        }
                     }
                 }
                 is LocalRoleTemplateWriteResult.Rejected -> if (current(ticket)) {
-                    mutableState.value = state.value.copy(
-                        roleTemplates = state.value.roleTemplates.copy(rejectedCode = result.code),
-                    )
+                    mutableState.update {
+                        it.copy(roleTemplates = it.roleTemplates.copy(rejectedCode = result.code))
+                    }
                 }
                 is LocalRoleTemplateWriteResult.Unavailable -> if (current(ticket)) {
                     roleTemplateFailed(result.problem)
@@ -794,9 +954,9 @@ internal class LocalAdministrationController(
         expectedRevision: Revision,
     ) {
         if (!roleTemplateActionAvailable(token)) return
-        mutableState.value = state.value.copy(
-            roleTemplates = state.value.roleTemplates.copy(problem = null, rejectedCode = null),
-        )
+        mutableState.update {
+            it.copy(roleTemplates = it.roleTemplates.copy(problem = null, rejectedCode = null))
+        }
         val operationId = OperationId.random()
         launchWork(LocalAdministrationBusy.SUBMITTING, failed = { roleTemplateFailed(LocalServiceProblem.UNAVAILABLE) }) { ticket ->
             when (val result = roleTemplatesGateway.archiveTemplate(operationId, templateId, expectedRevision)) {
@@ -805,18 +965,20 @@ internal class LocalAdministrationController(
                     val listed = roleTemplatesGateway.listTemplates(includeArchived = includeArchived)
                     if (current(ticket)) {
                         adoptRoleTemplateList(listed, includeArchived)
-                        mutableState.value = state.value.copy(
-                            roleTemplates = state.value.roleTemplates.copy(
-                                lastSavedTemplateId = result.template.templateId,
-                                rejectedCode = null,
-                            ),
-                        )
+                        mutableState.update {
+                            it.copy(
+                                roleTemplates = it.roleTemplates.copy(
+                                    lastSavedTemplateId = result.template.templateId,
+                                    rejectedCode = null,
+                                ),
+                            )
+                        }
                     }
                 }
                 is LocalRoleTemplateWriteResult.Rejected -> if (current(ticket)) {
-                    mutableState.value = state.value.copy(
-                        roleTemplates = state.value.roleTemplates.copy(rejectedCode = result.code),
-                    )
+                    mutableState.update {
+                        it.copy(roleTemplates = it.roleTemplates.copy(rejectedCode = result.code))
+                    }
                 }
                 is LocalRoleTemplateWriteResult.Unavailable -> if (current(ticket)) {
                     roleTemplateFailed(result.problem)
@@ -854,21 +1016,23 @@ internal class LocalAdministrationController(
             return
         }
         val requestId = DomainId.random()
-        mutableState.value = state.value.copy(
-            roleTemplates = state.value.roleTemplates.copy(problem = null, rejectedCode = null),
-        )
+        mutableState.update {
+            it.copy(roleTemplates = it.roleTemplates.copy(problem = null, rejectedCode = null))
+        }
         launchWork(LocalAdministrationBusy.SUBMITTING, failed = { roleTemplateFailed(LocalServiceProblem.UNAVAILABLE) }) { ticket ->
             when (val result = roleTemplatesGateway.updateEmployeePolicy(requestId, nextPolicy)) {
                 is LocalEmployeePolicyUpdateResult.Applied -> if (current(ticket)) {
-                    mutableState.value = state.value.copy(
-                        roleTemplates = state.value.roleTemplates.copy(
-                            problem = null,
-                            rejectedCode = null,
-                            lastPolicyUpdateEventId = result.eventId,
-                            lastPolicyUpdateActorId = targetActorId,
-                            lastPolicyUpdateRevision = result.resultingRevision,
-                        ),
-                    )
+                    mutableState.update {
+                        it.copy(
+                            roleTemplates = it.roleTemplates.copy(
+                                problem = null,
+                                rejectedCode = null,
+                                lastPolicyUpdateEventId = result.eventId,
+                                lastPolicyUpdateActorId = targetActorId,
+                                lastPolicyUpdateRevision = result.resultingRevision,
+                            ),
+                        )
+                    }
                     val refreshed = gateway.read(state.value.query)
                     if (current(ticket)) adoptRead(refreshed)
                 }
@@ -887,15 +1051,17 @@ internal class LocalAdministrationController(
 
     private fun adoptRoleTemplateList(result: LocalRoleTemplateListResult, includeArchived: Boolean) {
         when (result) {
-            is LocalRoleTemplateListResult.Available -> mutableState.value = state.value.copy(
-                roleTemplates = state.value.roleTemplates.copy(
-                    loaded = true,
-                    includeArchived = includeArchived,
-                    templates = result.templates,
-                    nextAfter = result.nextAfter,
-                    problem = null,
-                ),
-            )
+            is LocalRoleTemplateListResult.Available -> mutableState.update {
+                it.copy(
+                    roleTemplates = it.roleTemplates.copy(
+                        loaded = true,
+                        includeArchived = includeArchived,
+                        templates = result.templates,
+                        nextAfter = result.nextAfter,
+                        problem = null,
+                    ),
+                )
+            }
             is LocalRoleTemplateListResult.Unavailable -> roleTemplateFailed(result.problem, clearOnDenied = true)
         }
     }
@@ -909,9 +1075,9 @@ internal class LocalAdministrationController(
             handleSessionProblem(LocalServiceProblem.DENIED)
             return
         }
-        mutableState.value = state.value.copy(
-            roleTemplates = state.value.roleTemplates.copy(problem = problem),
-        )
+        mutableState.update {
+            it.copy(roleTemplates = it.roleTemplates.copy(problem = problem))
+        }
     }
 
     private fun removeGuard() { guard?.let(runtime.navigator::removeGuard); guard = null; guardKind = LeaveGuard.CLEAN }

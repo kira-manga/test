@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -48,6 +49,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
@@ -151,6 +153,7 @@ internal fun LocalQuickAddProductCard(
     onPublished: (NavigationToken) -> Unit,
     onPendingRecovery: (NavigationToken) -> Unit,
     onClose: () -> Unit,
+    workHost: PublicationCardWorkHost? = null,
 ) {
     val session = runtime.localSessionFor(token) ?: return
     val presentation by runtime.presentation.collectAsState()
@@ -168,7 +171,10 @@ internal fun LocalQuickAddProductCard(
         return
     }
 
-    val scope = rememberCoroutineScope()
+    val fallbackScope = rememberCoroutineScope()
+    val effectiveWorkHost = workHost ?: remember(fallbackScope) { PublicationCardWorkHost(fallbackScope) }
+    val cardWorkKey = "quick-add-product"
+    val hostWorking by effectiveWorkHost.isWorking(cardWorkKey).collectAsState()
     val latestToken by rememberUpdatedState(token)
     val latestGuard by rememberUpdatedState(guardChanged)
     val latestDenied by rememberUpdatedState(employeeAccessDenied)
@@ -188,7 +194,8 @@ internal fun LocalQuickAddProductCard(
     var taxInclusion by remember(session, attachmentKey) { mutableStateOf(LocalCompanyPriceTaxInclusion.INCLUDED) }
     var canPurchase by remember(session, attachmentKey) { mutableStateOf(true) }
 
-    var working by remember(session, attachmentKey) { mutableStateOf(false) }
+    var localWorking by remember(session, attachmentKey) { mutableStateOf(false) }
+    val working = localWorking || hostWorking
     var activeJob by remember(session, attachmentKey) { mutableStateOf<Job?>(null) }
     var pendingReview by remember(session, attachmentKey) { mutableStateOf<LocalCompanyCatalogReview?>(null) }
     var ownerLogin by remember(session, attachmentKey) { mutableStateOf("") }
@@ -197,17 +204,26 @@ internal fun LocalQuickAddProductCard(
     var errorNotice by remember(session, attachmentKey) { mutableStateOf<LocalText?>(null) }
     var successNotice by remember(session, attachmentKey) { mutableStateOf<LocalText?>(null) }
 
+    var disposed by remember(session, attachmentKey) { mutableStateOf(false) }
     val hasUnsavedInput = englishName.isNotBlank() || arabicName.isNotBlank() ||
         priceEgp.isNotBlank() || skuCode.isNotBlank() || barcode.isNotBlank() || pendingReview != null
+    val latestHasUnsavedInput by rememberUpdatedState(hasUnsavedInput)
 
     LaunchedEffect(session, attachmentKey, hasUnsavedInput, working) {
         latestGuard(hasUnsavedInput, working)
     }
     DisposableEffect(session, attachmentKey) {
+        disposed = false
         onDispose {
-            activeJob?.cancel()
+            disposed = true
             ownerPassword = ""
-            latestGuard(false, false)
+            if (workHost != null) {
+                latestGuard(false, effectiveWorkHost.isWorkingNow(cardWorkKey))
+            } else {
+                effectiveWorkHost.cancel(cardWorkKey)
+                activeJob?.cancel()
+                latestGuard(false, false)
+            }
         }
     }
 
@@ -224,8 +240,26 @@ internal fun LocalQuickAddProductCard(
         errorNotice = null
     }
 
+    suspend fun <T> retryTransientBusy(
+        isRetryLater: (T) -> Boolean,
+        block: suspend () -> T,
+    ): T {
+        val backoffMs = longArrayOf(200L, 400L, 650L)
+        var result = block()
+        for (waitMs in backoffMs) {
+            if (!isRetryLater(result)) return result
+            delay(waitMs)
+            currentCoroutineContext().ensureActive()
+            result = block()
+        }
+        return result
+    }
+
     suspend fun finishActivation(originalActionId: DomainId) {
-        when (val staged = gateway.stageActivation(originalActionId)) {
+        val staged = retryTransientBusy(
+            isRetryLater = { it is LocalStageResult.NotStaged && it.problem == LocalServiceProblem.RETRY_LATER },
+        ) { gateway.stageActivation(originalActionId) }
+        when (staged) {
             is LocalStageResult.Staged -> {
                 val opId = staged.operation.operationId
                 when (val submitted = session.workflows.submit(opId)) {
@@ -302,20 +336,32 @@ internal fun LocalQuickAddProductCard(
             )
             return
         }
-        working = true
+        localWorking = true
         errorProblem = null
         errorNotice = null
         successNotice = null
-        val job = scope.launch(start = CoroutineStart.LAZY) {
+        activeJob = effectiveWorkHost.launch(
+            cardKey = cardWorkKey,
+            onFinally = {
+                localWorking = false
+                latestGuard(if (disposed) false else latestHasUnsavedInput, false)
+            },
+        ) {
             try {
-                when (val prepared = gateway.prepare(draft)) {
+                val prepared = retryTransientBusy(
+                    isRetryLater = { it is LocalCompanyCatalogReviewResult.Unavailable && it.problem == LocalServiceProblem.RETRY_LATER },
+                ) { gateway.prepare(draft) }
+                when (prepared) {
                     is LocalCompanyCatalogReviewResult.Completed -> {
                         finishActivation(prepared.publication.originalActionId)
                     }
                     is LocalCompanyCatalogReviewResult.Review -> {
                         val review = prepared.review
                         if (gateway.supportsAutoSign) {
-                            when (val approved = gateway.autoApprove(review)) {
+                            val approved = retryTransientBusy(
+                                isRetryLater = { it is LocalCompanyCatalogApprovalResult.Unavailable && it.problem == LocalServiceProblem.RETRY_LATER },
+                            ) { gateway.autoApprove(review) }
+                            when (approved) {
                                 is LocalCompanyCatalogApprovalResult.Completed -> {
                                     finishActivation(approved.publication.originalActionId)
                                 }
@@ -342,22 +388,25 @@ internal fun LocalQuickAddProductCard(
                 throw c
             } catch (_: Exception) {
                 handleUnavailable(LocalServiceProblem.UNAVAILABLE)
-            } finally {
-                working = false
             }
         }
-        activeJob = job
-        job.start()
     }
 
     fun confirmWithOwnerPassword(review: LocalCompanyCatalogReview) {
         if (working || !parentReady || ownerLogin.isBlank() || ownerPassword.length !in 4..256) return
         val secret = ownerPassword.toCharArray()
         ownerPassword = ""
-        working = true
+        localWorking = true
         errorProblem = null
         errorNotice = null
-        val job = scope.launch(start = CoroutineStart.LAZY) {
+        activeJob = effectiveWorkHost.launch(
+            cardKey = cardWorkKey,
+            secret = secret,
+            onFinally = {
+                localWorking = false
+                latestGuard(if (disposed) false else latestHasUnsavedInput, false)
+            },
+        ) {
             try {
                 val approved = try {
                     gateway.approve(review, ownerLogin.trim(), secret)
@@ -377,18 +426,13 @@ internal fun LocalQuickAddProductCard(
                 throw c
             } catch (_: Exception) {
                 handleUnavailable(LocalServiceProblem.UNAVAILABLE)
-            } finally {
-                secret.fill('\u0000')
-                working = false
             }
         }
-        job.invokeOnCompletion { secret.fill('\u0000') }
-        activeJob = job
-        job.start()
     }
 
     val ready = parentReady && !working
     Surface(
+        modifier = Modifier.testTag(PosTestTags.QUICK_ADD_PRODUCT_CARD),
         shape = RoundedCornerShape(16.dp),
         color = SurfaceWhite,
         border = BorderStroke(1.dp, Outline),
@@ -718,6 +762,7 @@ internal fun LocalQuickAddProductCard(
                         glyph = Glyph.CHECK,
                         onClick = ::startSaveProduct,
                         enabled = canSubmit,
+                        modifier = Modifier.testTag(PosTestTags.QUICK_ADD_PRODUCT_SUBMIT_BUTTON),
                     )
                     PosSecondaryButton(
                         text = posText(Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar),

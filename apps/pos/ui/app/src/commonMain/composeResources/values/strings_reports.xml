@@ -334,11 +334,11 @@
     <string name="pos_reports_retail_accepted_returns_ar">مرتجعات التجزئة المقبولة</string>
     <string name="pos_reports_safe_custody_transfers_en">Safe custody transfers</string>
     <string name="pos_reports_safe_custody_transfers_ar">تحويلات عهدة الخزنة</string>
-    <string name="pos_reports_food_collections_en">FOOD collections</string>
+    <string name="pos_reports_food_collections_en">Food collections</string>
     <string name="pos_reports_food_collections_ar">تحصيلات الطعام</string>
-    <string name="pos_reports_food_paid_documents_en">FOOD paid documents</string>
+    <string name="pos_reports_food_paid_documents_en">Food paid documents</string>
     <string name="pos_reports_food_paid_documents_ar">مستندات بيع الطعام المدفوعة</string>
-    <string name="pos_reports_food_cancellation_obligations_en">FOOD cancellation obligations</string>
+    <string name="pos_reports_food_cancellation_obligations_en">Food cancellation obligations</string>
     <string name="pos_reports_food_cancellation_obligations_ar">التزامات رد مبالغ إلغاء الطعام</string>
     <string name="pos_reports_linked_payment_corrections_en">Linked payment corrections</string>
     <string name="pos_reports_linked_payment_corrections_ar">تصحيحات الدفع المرتبطة</string>
@@ -510,6 +510,8 @@
     <string name="pos_dashboard_live_badge_ar">مباشر</string>
     <string name="pos_dashboard_active_staff_en">Active staff</string>
     <string name="pos_dashboard_active_staff_ar">الموظفون النشطون</string>
+    <string name="pos_dashboard_staff_caption_one_en">%1$s active session · %2$s total</string>
+    <string name="pos_dashboard_staff_caption_one_ar">جلسة نشطة واحدة · الإجمالي %2$s</string>
     <string name="pos_dashboard_staff_caption_en">%1$s active sessions · %2$s total</string>
     <string name="pos_dashboard_staff_caption_ar">%1$s جلسات نشطة · الإجمالي %2$s</string>
     <string name="pos_dashboard_paired_devices_en">Paired devices</string>

@@ -4,6 +4,9 @@ import com.ukkera.pos.database.*
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.pricing.PriceComponentKind
 import com.ukkera.pos.sales.AttemptStatus
+import com.ukkera.pos.sales.SalesSnapshotBinding
+import com.ukkera.pos.sales.SalesSnapshotCodec
+import com.ukkera.pos.sales.SalesSnapshotKind
 import com.ukkera.pos.sales.SalesSnapshotLinks
 import com.ukkera.pos.sales.Tender
 import com.ukkera.pos.security.*
@@ -43,7 +46,21 @@ public class LocalBranchReportReadHandler(
         if (food) check(stock != null && foodRecipes != null) { "report.food.sources_not_installed" }
         if (query.section in setOf(LocalBranchReportSectionV1.PAYMENT_CORRECTIONS, LocalBranchReportSectionV1.RETAIL_TENDER_BREAKDOWNS))
             check(stock != null) { "report.payment_correction.sources_not_installed" }
-        val loan = if (view is CommerceLoan) view else stock?.let { commerceLoan(view, it) } ?: view
+        val existingPrefetcher = findBatchPrefetcher(view)
+        val prefetcher: LocalReadBatchPrefetcher?
+        val baseView: CommandReadView
+        if (existingPrefetcher != null) {
+            baseView = view
+            prefetcher = existingPrefetcher
+        } else if (view is CommerceLoan) {
+            baseView = view
+            prefetcher = null
+        } else {
+            val wrapped = branchSummaryBatchReadView(view)
+            baseView = wrapped
+            prefetcher = wrapped as LocalReadBatchPrefetcher
+        }
+        val loan = if (baseView is CommerceLoan) baseView else stock?.let { commerceLoan(baseView, it) } ?: baseView
         val sources = if (food) foodReadView(loan) else loan
         val kind = when (query.section) {
             LocalBranchReportSectionV1.CASH_SESSIONS -> CashNonSaleStoreProfile.SESSION_KIND
@@ -69,14 +86,18 @@ public class LocalBranchReportReadHandler(
                 page.keys.map { it.id.value } == page.keys.map { it.id.value }.distinct().sorted() &&
                 page.keys.all { query.after == null || it.id.value > query.after.value } &&
                 (page.nextAfter == null || page.nextAfter == page.keys.lastOrNull()?.id))
+            val pageIds = page.keys.map { it.id }
+            if (prefetcher != null && pageIds.isNotEmpty()) {
+                prefetchReportPage(prefetcher, sources.scope, query.section, pageIds)
+            }
             rows = if (query.section == LocalBranchReportSectionV1.ACCEPTED_RETURNS && sources is CommerceLoan) {
                 sources.withReturnStockOriginals { shared ->
-                    page.keys.map { reportRow(shared, query.section, it.id, foodRecipes) }
+                    pageIds.map { reportRow(shared, query.section, it, foodRecipes) }
                 }
             } else {
-                page.keys.map {
-                    if (query.profile == LocalBranchReportProjectionV1.FOOD_REFUND_PAYOUT_V2) foodRefundReportRow(sources, it.id)
-                    else reportRow(sources, query.section, it.id, foodRecipes)
+                pageIds.map {
+                    if (query.profile == LocalBranchReportProjectionV1.FOOD_REFUND_PAYOUT_V2) foodRefundReportRow(sources, it)
+                    else reportRow(sources, query.section, it, foodRecipes)
                 }
             }
             nextAfter = page.nextAfter
@@ -352,3 +373,254 @@ private fun componentAmounts(currency: Currency, components: List<Pair<PriceComp
         }
         LocalBranchReportAmountV1(metric, components.filter { it.first == kind }.map { it.second }.sumMoney(currency))
     }
+
+/**
+ * Batch-prefetches aggregates and claims for one bounded report page inside the same read-only
+ * transaction so `reportRow(...)` avoids N+1 SQLite point lookups while preserving every
+ * authoritative validation, claim check, and fail-closed refusal.
+ */
+private suspend fun prefetchReportPage(
+    prefetcher: LocalReadBatchPrefetcher,
+    scope: BranchScope,
+    section: LocalBranchReportSectionV1,
+    pageIds: List<DomainId>,
+) {
+    suspend fun prefetchCashSessions(sessionIds: List<DomainId>) {
+        if (sessionIds.isEmpty()) return
+        prefetcher.prefetchAggregates(CashNonSaleStoreProfile.SESSION_KIND, sessionIds)
+        val openingSourceIds = ArrayList<DomainId>(sessionIds.size)
+        val drawerIds = ArrayList<DomainId>(sessionIds.size)
+        val custodianIds = ArrayList<DomainId>(sessionIds.size)
+        for (sessionId in sessionIds) {
+            val row = prefetcher.cachedAggregate(CashNonSaleStoreProfile.sessionKey(sessionId)) ?: continue
+            val session = runCatching {
+                SalesSnapshotCodec.decodeCashSession(
+                    row.text(),
+                    SalesSnapshotBinding(SalesSnapshotKind.CASH_SESSION, scope, sessionId, row.domainRevision()),
+                )
+            }.getOrNull() ?: continue
+            openingSourceIds += session.openingSourceId
+            drawerIds += session.drawerId
+            custodianIds += session.custodianId
+        }
+        prefetcher.prefetchAggregates(LocalSalesStoreProfile.DRAWER_KIND, drawerIds)
+        prefetcher.prefetchAggregates(LocalSalesStoreProfile.CUSTODIAN_KIND, custodianIds)
+        prefetcher.prefetchAggregates(LocalSalesStoreProfile.WORK_KIND, custodianIds)
+        val claims = ArrayList<ClaimKey>(sessionIds.size * 2 + drawerIds.size * 2 + custodianIds.size * 2)
+        for (sessionId in sessionIds) claims += LocalSalesStoreProfile.unique("cash_session", sessionId)
+        for (openingId in openingSourceIds) claims += LocalSalesStoreProfile.unique("opening_source", openingId)
+        for (drawerId in drawerIds) {
+            claims += configuredClaim(LocalSalesStoreProfile.DRAWER_KIND, drawerId)
+            claims += LocalSalesStoreProfile.activeDrawer(drawerId)
+        }
+        for (custodianId in custodianIds) {
+            claims += configuredClaim(LocalSalesStoreProfile.CUSTODIAN_KIND, custodianId)
+            claims += LocalSalesStoreProfile.activeCustodian(custodianId)
+        }
+        prefetcher.prefetchClaimKeys(claims)
+    }
+
+    suspend fun prefetchSales(saleIds: List<DomainId>) {
+        if (saleIds.isEmpty()) return
+        prefetcher.prefetchAggregates(LocalSalesStoreProfile.SALE_KIND, saleIds)
+        prefetcher.prefetchAggregates(LocalSalesStoreProfile.ENTITLEMENT_KIND, saleIds)
+        val orderIds = ArrayList<DomainId>(saleIds.size)
+        val priceSourceIds = ArrayList<DomainId>(saleIds.size)
+        val returnPolicyIds = ArrayList<DomainId>(saleIds.size)
+        val salePriceRefBySaleId = LinkedHashMap<DomainId, DomainId>(saleIds.size)
+        for (saleId in saleIds) {
+            val saleRow = prefetcher.cachedAggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, saleId)) ?: continue
+            val sale = runCatching {
+                SalesSnapshotCodec.decodePaidSale(
+                    saleRow.text(),
+                    SalesSnapshotBinding(SalesSnapshotKind.PAID_SALE, scope, saleId, saleRow.domainRevision()),
+                )
+            }.getOrNull() ?: continue
+            orderIds += sale.orderId
+            sale.priceSourceReference?.id?.let { priceId ->
+                priceSourceIds += priceId
+                salePriceRefBySaleId[saleId] = priceId
+            }
+            sale.returnPolicySourceReference?.id?.let { returnPolicyIds += it }
+        }
+        val claimKeys = ArrayList<ClaimKey>(saleIds.size * 2 + orderIds.size)
+        for (saleId in saleIds) {
+            claimKeys += LocalSalesStoreProfile.unique("sale", saleId)
+            claimKeys += LocalSalesStoreProfile.unique("return_entitlement", saleId)
+        }
+        for (orderId in orderIds) claimKeys += LocalSalesStoreProfile.unique("sale_order", orderId)
+        prefetcher.prefetchClaimKeys(claimKeys)
+        prefetcher.prefetchAggregates(LocalSalesStoreProfile.PRICE_SOURCES_KIND, priceSourceIds)
+        prefetcher.prefetchAggregates(LocalSalesReturnPolicyCaptureCodecV2.KIND, returnPolicyIds)
+        val normalizedSaleIds = ArrayList<DomainId>()
+        for ((saleId, priceId) in salePriceRefBySaleId) {
+            val priceRow = prefetcher.cachedAggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.PRICE_SOURCES_KIND, priceId)) ?: continue
+            val normalized = runCatching {
+                decodeLocalSalesSource(priceRow.payload, LocalSalesPriceSourcesV2.serializer()).normalizedStock
+            }.getOrDefault(false)
+            if (normalized) normalizedSaleIds += saleId
+        }
+        if (normalizedSaleIds.isNotEmpty()) {
+            val linkIds = ArrayList<DomainId>(normalizedSaleIds.size * 2)
+            val locatorClaims = ArrayList<ClaimKey>(normalizedSaleIds.size)
+            for (saleId in normalizedSaleIds) {
+                linkIds += commerceLinkKey(LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, saleId)).id
+                linkIds += commerceLinkKey(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ENTITLEMENT_KIND, saleId)).id
+                locatorClaims += LocalReturnEntitlementProvenanceProfile.locatorClaim(saleId)
+            }
+            prefetcher.prefetchAggregates(COMMERCE_STOCK_LINK_KIND_V2, linkIds)
+            prefetcher.prefetchAggregates(LocalReturnEntitlementProvenanceProfile.LOCATOR, normalizedSaleIds)
+            prefetcher.prefetchClaimKeys(locatorClaims)
+        }
+    }
+
+    when (section) {
+        LocalBranchReportSectionV1.CASH_SESSIONS -> prefetchCashSessions(pageIds)
+        LocalBranchReportSectionV1.PAID_SALES -> prefetchSales(pageIds)
+        LocalBranchReportSectionV1.COLLECTIONS -> {
+            prefetcher.prefetchAggregates(LocalSalesStoreProfile.COLLECTION_KIND, pageIds)
+            val orderIds = ArrayList<DomainId>(pageIds.size)
+            val sessionIds = ArrayList<DomainId>(pageIds.size)
+            val claimKeys = ArrayList<ClaimKey>(pageIds.size * 3)
+            val linkIds = ArrayList<DomainId>(pageIds.size * 2)
+            for (id in pageIds) {
+                claimKeys += LocalSalesStoreProfile.unique("collection", id)
+                val row = prefetcher.cachedAggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.COLLECTION_KIND, id)) ?: continue
+                val col = runCatching {
+                    SalesSnapshotCodec.decodeHistoricalCollection(
+                        row.text(),
+                        SalesSnapshotBinding(SalesSnapshotKind.COLLECTION, scope, id, row.domainRevision()),
+                    )
+                }.getOrNull() ?: continue
+                orderIds += col.orderId
+                sessionIds += col.cashSessionId
+                claimKeys += LocalSalesStoreProfile.unique("order", col.orderId)
+                for (attempt in col.attempts) {
+                    claimKeys += LocalSalesStoreProfile.unique("payment_attempt", attempt.id)
+                    claimKeys += LocalSalesStoreProfile.unique("payment_record", attempt.id)
+                }
+                if (col.stockRequirements.normalized) {
+                    linkIds += commerceLinkKey(LocalSalesStoreProfile.key(LocalSalesStoreProfile.COLLECTION_KIND, id)).id
+                }
+            }
+            prefetcher.prefetchAggregates(LocalSalesStoreProfile.ORDER_KIND, orderIds)
+            prefetcher.prefetchAggregates(LocalSalesStoreProfile.ORDER_CONTEXT_KIND, orderIds)
+            prefetchCashSessions(sessionIds)
+            val ownerIds = ArrayList<DomainId>(orderIds.size)
+            val priceSourceIds = ArrayList<DomainId>(orderIds.size)
+            val returnPolicyIds = ArrayList<DomainId>(orderIds.size)
+            for (orderId in orderIds) {
+                val orderRow = prefetcher.cachedAggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, orderId)) ?: continue
+                val order = runCatching {
+                    SalesSnapshotCodec.decodeOrder(
+                        orderRow.text(),
+                        SalesSnapshotBinding(SalesSnapshotKind.ORDER, scope, orderId, orderRow.domainRevision()),
+                    )
+                }.getOrNull() ?: continue
+                ownerIds += order.ownerId
+                order.priceSourceReference?.id?.let { priceSourceIds += it }
+                order.returnPolicySourceReference?.id?.let { returnPolicyIds += it }
+                if (order.stockRequirements.normalized) {
+                    linkIds += commerceLinkKey(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, orderId)).id
+                }
+            }
+            prefetcher.prefetchAggregates(LocalSalesStoreProfile.WORK_KIND, ownerIds)
+            prefetcher.prefetchAggregates(LocalSalesStoreProfile.PRICE_SOURCES_KIND, priceSourceIds)
+            prefetcher.prefetchAggregates(LocalSalesReturnPolicyCaptureCodecV2.KIND, returnPolicyIds)
+            prefetcher.prefetchAggregates(COMMERCE_STOCK_LINK_KIND_V2, linkIds)
+            prefetcher.prefetchClaimKeys(claimKeys)
+        }
+        LocalBranchReportSectionV1.ACCEPTED_RETURNS -> {
+            prefetcher.prefetchAggregates(LocalSalesStoreProfile.RETURN_KIND, pageIds)
+            val sourceClaims = ArrayList<ClaimKey>(pageIds.size * 2)
+            for (id in pageIds) {
+                sourceClaims += LocalSalesStoreProfile.unique("accepted_return", id)
+                sourceClaims += LocalSalesStoreProfile.unique("return_claim_source", id)
+            }
+            prefetcher.prefetchClaimKeys(sourceClaims)
+            val saleIds = ArrayList<DomainId>(pageIds.size)
+            val claimIds = ArrayList<DomainId>(pageIds.size)
+            for (id in pageIds) {
+                prefetcher.cachedClaim(LocalSalesStoreProfile.unique("accepted_return", id))?.let { saleIds += it }
+                prefetcher.cachedClaim(LocalSalesStoreProfile.unique("return_claim_source", id))?.let { claimIds += it }
+            }
+            if (claimIds.isNotEmpty()) {
+                prefetcher.prefetchAggregates(LocalSalesStoreProfile.RETURN_CLAIM_KIND, claimIds)
+                prefetcher.prefetchAggregates(LocalSalesStoreProfile.RETURN_INTAKE_KIND, claimIds)
+                prefetcher.prefetchAggregates(LocalReturnCaseProfileV1.CASE, claimIds)
+                val claimLookups = ArrayList<ClaimKey>(claimIds.size * 5)
+                for (claimId in claimIds) {
+                    claimLookups += LocalReturnCaseProfileV1.source("claim", claimId)
+                    claimLookups += LocalReturnCaseProfileV1.source("case", claimId)
+                    claimLookups += LocalSalesStoreProfile.unique("return_intake", claimId)
+                    claimLookups += LocalSalesStoreProfile.unique("return_claim", claimId)
+                    claimLookups += LocalSalesStoreProfile.unique("claim_acceptance", claimId)
+                }
+                prefetcher.prefetchClaimKeys(claimLookups)
+            }
+            prefetchSales(saleIds)
+        }
+        LocalBranchReportSectionV1.SAFE_TRANSFERS -> {
+            prefetcher.prefetchAggregates(LocalSalesStoreProfile.TRANSFER_KIND, pageIds)
+            val claims = ArrayList<ClaimKey>(pageIds.size * 2)
+            for (id in pageIds) {
+                claims += LocalSalesStoreProfile.unique("safe_transfer", id)
+                claims += ClaimKey(LocalSalesStoreProfile.SAFE_RECEIPT_NAMESPACE, id.value)
+            }
+            prefetcher.prefetchClaimKeys(claims)
+            val sessionIds = ArrayList<DomainId>(pageIds.size)
+            val safeIds = ArrayList<DomainId>(pageIds.size)
+            for (id in pageIds) {
+                val row = prefetcher.cachedAggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.TRANSFER_KIND, id)) ?: continue
+                val transfer = runCatching {
+                    SalesSnapshotCodec.decodeSafeTransfer(
+                        row.text(),
+                        SalesSnapshotBinding(SalesSnapshotKind.SAFE_TRANSFER, scope, id, row.domainRevision()),
+                    )
+                }.getOrNull() ?: continue
+                sessionIds += transfer.senderSessionId
+                safeIds += transfer.receivingCustodyId
+            }
+            prefetchCashSessions(sessionIds)
+            prefetcher.prefetchAggregates(LocalSalesStoreProfile.SAFE_KIND, safeIds)
+            prefetcher.prefetchClaimKeys(safeIds.map { configuredClaim(LocalSalesStoreProfile.SAFE_KIND, it) })
+        }
+        LocalBranchReportSectionV1.CONTAINER_DEPOSITS -> {
+            prefetcher.prefetchAggregates(LocalDepositCodec.KIND, pageIds)
+            val saleIds = ArrayList<DomainId>(pageIds.size)
+            val claims = ArrayList<ClaimKey>(pageIds.size * 2)
+            for (id in pageIds) {
+                claims += LocalDepositCodec.claim(id)
+                val row = prefetcher.cachedAggregate(LocalDepositCodec.key(id)) ?: continue
+                val deposit = runCatching { decodeLocalSalesSource(row.payload, DepositRecordV1.serializer()).view }.getOrNull() ?: continue
+                saleIds += deposit.saleId
+                claims += LocalDepositCodec.portionClaim(deposit.portionId)
+                for (refund in deposit.refunds) claims += LocalDepositCodec.refundClaim(refund.refundId)
+            }
+            prefetcher.prefetchAggregates(LocalDepositCodec.SALE_INDEX_KIND, saleIds)
+            prefetcher.prefetchClaimKeys(claims)
+        }
+        LocalBranchReportSectionV1.TIPS -> {
+            prefetcher.prefetchAggregates(LocalTipCodec.KIND, pageIds)
+            val saleIds = ArrayList<DomainId>(pageIds.size)
+            val claims = ArrayList<ClaimKey>(pageIds.size)
+            for (id in pageIds) {
+                claims += LocalTipCodec.claim(id)
+                val row = prefetcher.cachedAggregate(LocalTipCodec.key(id)) ?: continue
+                val tip = runCatching { decodeLocalSalesSource(row.payload, TipRecordV1.serializer()).tip }.getOrNull() ?: continue
+                saleIds += tip.saleId
+            }
+            prefetcher.prefetchAggregates(LocalTipCodec.SALE_INDEX_KIND, saleIds)
+            prefetcher.prefetchClaimKeys(claims)
+        }
+        LocalBranchReportSectionV1.FOOD_COLLECTIONS ->
+            prefetcher.prefetchAggregates(LocalFoodFinancialProfileV1.COLLECTION, pageIds)
+        LocalBranchReportSectionV1.FOOD_PAID_SALES ->
+            prefetcher.prefetchAggregates(LocalFoodFinancialProfileV1.SALE, pageIds)
+        LocalBranchReportSectionV1.FOOD_REFUND_OBLIGATIONS ->
+            prefetcher.prefetchAggregates(LocalFoodFinancialProfileV1.REFUND, pageIds)
+        LocalBranchReportSectionV1.PAYMENT_CORRECTIONS ->
+            prefetcher.prefetchAggregates(LocalPaymentCorrectionProfileV1.RECORD, pageIds)
+        LocalBranchReportSectionV1.RETAIL_TENDER_BREAKDOWNS -> Unit
+    }
+}

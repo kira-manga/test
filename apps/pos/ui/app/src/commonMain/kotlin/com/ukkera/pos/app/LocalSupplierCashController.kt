@@ -15,6 +15,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posLocalText
@@ -140,12 +141,16 @@ internal class LocalSupplierCashController(
         if (cleanup.failed) {
             // Every caller, including explicit instruction end/capture and stale
             // replies, must stop publishing if an exact negative holder failed.
-            val previous = state.value
             active = false
             activation++
             prepared = null
-            mutableState.value = LocalSupplierCashWorkspace(operationId = previous.operationId,
-                recoveryId = previous.recoveryId, problem = LocalServiceProblem.UNAVAILABLE)
+            mutableState.update { previous ->
+                LocalSupplierCashWorkspace(
+                    operationId = previous.operationId,
+                    recoveryId = previous.recoveryId,
+                    problem = LocalServiceProblem.UNAVAILABLE,
+                )
+            }
             cleanup.attempt { work?.cancel(); work = null }
             cleanup.attempt { guardChanged() }
         }
@@ -159,8 +164,8 @@ internal class LocalSupplierCashController(
     private fun current(ticket: Ticket): Boolean = current(ticket.activation) && runtime.navigator.isCurrent(ticket.navigation)
     fun displayCurrent(token: NavigationToken): Boolean = accepts(token)
     private fun editable(token: NavigationToken): Boolean = accepts(token) && parentAvailable() && state.value.canPrepare
-    private fun update(value: LocalSupplierCashWorkspace) { mutableState.value = value; guardChanged() }
-    private fun invalid() { update(state.value.copy(inputProblem = true, problem = null)) }
+    private fun update(value: LocalSupplierCashWorkspace) { mutableState.update { value }; guardChanged() }
+    private fun invalid() { mutableState.update { it.copy(inputProblem = true, problem = null) }; guardChanged() }
 
     fun changeInput(field: LocalSupplierInput, value: String, token: NavigationToken) {
         if (!accepts(token) || !parentAvailable() || state.value.working || prepared != null) return

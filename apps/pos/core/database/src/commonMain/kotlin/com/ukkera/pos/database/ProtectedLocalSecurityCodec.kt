@@ -137,16 +137,7 @@ private const val MAX_ACCOUNT_SESSIONS = 256
 private const val MAX_POLICY_GRANTS = 1024
 private const val MAX_GRANT_TARGETS = 256
 
-private val protectedJson = Json {
-    encodeDefaults = true
-    explicitNulls = true
-    ignoreUnknownKeys = false
-    isLenient = false
-    coerceInputValues = false
-    allowSpecialFloatingPointValues = false
-    allowStructuredMapKeys = false
-    prettyPrint = false
-}
+private val protectedJson: Json = CanonicalDatabaseJson
 
 private inline fun <T> protectedCodec(block: () -> T): T = try {
     block()

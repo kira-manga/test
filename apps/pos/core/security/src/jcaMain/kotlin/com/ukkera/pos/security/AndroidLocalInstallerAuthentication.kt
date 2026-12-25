@@ -426,12 +426,14 @@ internal class AndroidLocalInstallerAuthentication(
             val factory = work.platform.passwordKeyFactory()
             val created = factory.generateSecret(specification)
             material = created
-            val bytes = requireNotNull(created.encoded)
-            if (bytes.size != 32) {
-                bytes.fill(0)
+            val rawEncoded = requireNotNull(created.encoded)
+            if (rawEncoded.size != 32) {
+                rawEncoded.fill(0)
                 selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE)
             }
-            return bytes
+            // Copy before finally { material.destroy() } because BouncyCastle BCPBEKey.getEncoded()
+            // can alias its internal key buffer which destroy() zeroes in place on Android.
+            return rawEncoded.copyOf()
         } finally {
             specification.clearPassword()
             try { (material as? Destroyable)?.destroy() } catch (_: Exception) { }

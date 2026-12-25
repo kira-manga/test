@@ -8,6 +8,7 @@ import com.ukkera.pos.app.gateway.setup.LocalMasterLaunchRecord
 import com.ukkera.pos.app.gateway.setup.LocalLanLaunchRecord
 import com.ukkera.pos.app.gateway.setup.LocalMasterLifecycleIntentStore
 import com.ukkera.pos.app.gateway.setup.LocalSetupCoordinator
+import com.ukkera.pos.diagnostics.PosDiag
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -53,9 +54,15 @@ internal class AndroidLocalSetupOwner(
             while (isActive) {
                 delay(SCHEDULE_CHECK_MILLIS)
                 try { controller.runScheduledMasterBackup() }
-                catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (failure: Exception) {
+                    PosDiag.warn("android.setup.scheduler", "scheduled_backup_failed", error = failure)
+                }
                 try { controller.runScheduledStorageMaintenance() }
-                catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (failure: Exception) {
+                    PosDiag.warn("android.setup.scheduler", "scheduled_maintenance_failed", error = failure)
+                }
             }
         }
     }

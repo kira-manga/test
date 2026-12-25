@@ -89,7 +89,8 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
     drafts: LocalFoodConfigurationEntryDrafts, parentReady: Boolean,
     mayStartNew: Boolean, guardChanged: (draft: Boolean, working: Boolean) -> Unit,
     employeeAccessDenied: () -> Unit,
-    activationStaged: (NavigationToken) -> Unit) {
+    activationStaged: (NavigationToken) -> Unit,
+    workHost: PublicationCardWorkHost? = null) {
     val session = runtime.localSessionFor(token) ?: return
     val runtimePresentation by runtime.presentation.collectAsState()
     val attachmentKey = runtimePresentation.localAttachment
@@ -100,7 +101,10 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
         Notice(posResolvedText(language, Res.string.pos_food_genuine_local_food_configuration_is_en, Res.string.pos_food_genuine_local_food_configuration_is_ar), caution = true)
         return
     }
-    val scope = rememberCoroutineScope()
+    val fallbackScope = rememberCoroutineScope()
+    val effectiveWorkHost = workHost ?: remember(fallbackScope) { PublicationCardWorkHost(fallbackScope) }
+    val cardWorkKey = "food-configuration"
+    val hostWorking by effectiveWorkHost.isWorking(cardWorkKey).collectAsState()
     val latestToken by rememberUpdatedState(token)
     val latestParentReady by rememberUpdatedState(parentReady)
     val latestMayStartNew by rememberUpdatedState(mayStartNew)
@@ -109,7 +113,8 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
     val latestEmployeeAccessDenied by rememberUpdatedState(employeeAccessDenied)
     var alive by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(true) }
     var generation by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(0L) }
-    var working by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
+    var localWorking by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
+    val working = localWorking || hostWorking
     var work by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf<Job?>(null) }
     var retainedActionId by drafts.retainedActionId
     var pendingRefreshRequested by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
@@ -135,8 +140,9 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
     var headSecret by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf("") }
     var exactApproved by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
 
-    fun owns(): Boolean = alive && drafts.lifetime.isCurrent(presentationIdentity) &&
+    fun entryOwns(): Boolean = drafts.lifetime.isCurrent(presentationIdentity) &&
         runtime.ownsLocalAttachment(session, latestToken, attachmentKey)
+    fun owns(): Boolean = alive && entryOwns()
     fun callbackCurrent(): Boolean = owns() && runtime.navigator.isCurrent(latestToken)
     fun editorReady(): Boolean = callbackCurrent() && !working && latestParentReady
     fun mayCreate(): Boolean = editorReady() && latestMayStartNew && recipeEditor == null && stationEditor == null &&
@@ -179,27 +185,38 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
             is LocalFoodRecipeResult.Unavailable -> unavailable(result.problem, result.nativeReason)
         }
     }
-    fun runAction(secret: CharArray? = null, body: suspend () -> Unit): Boolean {
+    fun runAction(secret: CharArray? = null, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
         if (!callbackCurrent() || working || !latestParentReady) { secret?.fill('\u0000'); return false }
-        working = true; problem = null; nativeProblem = null
+        localWorking = true; problem = null; nativeProblem = null
         val ticket = ++generation
+        var stagedCompleted = false
         syncGuard()
-        val job = scope.launch(start = CoroutineStart.LAZY) {
-            try { if (owns() && generation == ticket) body(); currentCoroutineContext().ensureActive() }
+        val launched = effectiveWorkHost.launch(
+            cardKey = cardWorkKey,
+            secret = secret,
+            onFinally = {
+                if (owns() && generation == ticket) {
+                    localWorking = false; work = null; syncGuard()
+                    // Register the read's navigation owner AFTER our critical guard unwinds.
+                    if (stagedCompleted || pendingRefreshRequested) { pendingRefreshRequested = false; latestStaged(runtime.navigator.token()) }
+                } else if (!alive && entryOwns()) {
+                    localWorking = false; work = null
+                    latestGuard(drafts.hasDraft, false)
+                    if (stagedCompleted) latestStaged(runtime.navigator.token())
+                }
+            },
+        ) {
+            try { if (owns() && generation == ticket) body { stagedCompleted = true }; currentCoroutineContext().ensureActive() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: FoodSetupReadFailure) { if (owns() && generation == ticket) unavailable(failure.problem) }
             catch (_: IllegalArgumentException) { if (owns() && generation == ticket) unavailable(LocalServiceProblem.INVALID_INPUT) }
             catch (_: Exception) { if (owns() && generation == ticket) unavailable(LocalServiceProblem.UNAVAILABLE) }
-            finally { if (owns() && generation == ticket) {
-                working = false; syncGuard()
-                // Register the read's navigation owner AFTER our critical guard unwinds.
-                if (pendingRefreshRequested) { pendingRefreshRequested = false; latestStaged(runtime.navigator.token()) }
-            } }
         }
-        // Also clear a transferred password when cancellation wins before the body starts.
-        job.invokeOnCompletion { secret?.fill('\u0000') }
-        work = job
-        job.start()
+        if (launched == null) {
+            localWorking = false; syncGuard()
+            return false
+        }
+        work = launched
         return true
     }
     fun readStatus() {
@@ -299,24 +316,29 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
             if (owns()) { picker = null; notice = null }
         }
     }
-    fun staged(result: LocalStageResult, station: Boolean? = null) {
+    fun staged(result: LocalStageResult, station: Boolean? = null, markStaged: () -> Unit = {}) {
+        val active = owns()
         when (result) {
             is LocalStageResult.Staged -> {
                 if (station == true) stationEditor = null else if (station == false) routeEditor = null else activationHeld = false
-                picker = null
+                if (active) picker = null
                 notice = posLocalText(Res.string.pos_food_the_original_request_is_retained_not_en, Res.string.pos_food_the_original_request_is_retained_not_ar)
-                syncGuard(); pendingRefreshRequested = true
+                if (active) { syncGuard(); pendingRefreshRequested = true }
+                markStaged()
             }
             is LocalStageResult.NotStaged -> {
                 if (station == true) stationEditor = stationEditor?.copy(frozen = false, confirmed = false)
                 else if (station == false) routeEditor = routeEditor?.copy(frozen = false, confirmed = false)
                 else activationHeld = false
-                unavailable(result.problem)
+                if (active) unavailable(result.problem)
             }
             is LocalStageResult.Uncertain -> {
                 notice = posLocalText(Res.string.pos_food_retention_is_uncertain_keep_original_en, Res.string.pos_food_retention_is_uncertain_keep_original_ar, result.operationId.value)
-                unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
-                pendingRefreshRequested = true
+                if (active) {
+                    unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
+                    pendingRefreshRequested = true
+                }
+                markStaged()
             }
         }
     }
@@ -326,8 +348,15 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
         val retiringWork = work; work = null
         headSecret = ""; headLogin = ""; exactApproved = false
         review = null; completed = null; status = null; picker = null; pendingRefreshRequested = false
-        working = false
+        localWorking = false
+        effectiveWorkHost.cancel(cardWorkKey)
         retiringWork?.cancel()
+    }
+    fun detachPresentationOnScroll() {
+        alive = false; generation++
+        headSecret = ""; headLogin = ""; exactApproved = false
+        review = null; completed = null; status = null; picker = null; pendingRefreshRequested = false
+        localWorking = false
     }
     DisposableEffect(session, token.entryId, attachmentKey, presentationIdentity) {
         alive = true
@@ -336,8 +365,13 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
         onDispose {
             val wasCurrent = owns()
             release()
-            retirePresentation()
-            if (wasCurrent) latestGuard(drafts.hasDraft, false)
+            if (workHost != null) {
+                detachPresentationOnScroll()
+                if (wasCurrent) latestGuard(drafts.hasDraft, effectiveWorkHost.isWorkingNow(cardWorkKey))
+            } else {
+                retirePresentation()
+                if (wasCurrent) latestGuard(drafts.hasDraft, false)
+            }
         }
     }
     LaunchedEffect(session, token.entryId, attachmentKey, presentationIdentity, parentReady) {
@@ -397,7 +431,7 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                         if (!editorReady()) return@Button
                         val exact = try { editor.toDraft() } catch (_: Exception) { unavailable(LocalServiceProblem.INVALID_INPUT); return@Button }
                         stationEditor = editor.copy(frozen = true)
-                        runAction { val result = gateway.stageStation(exact); currentCoroutineContext().ensureActive(); if (owns()) staged(result, true) }
+                        runAction { markStaged -> val result = gateway.stageStation(exact); currentCoroutineContext().ensureActive(); if (entryOwns()) staged(result, true, markStaged) }
                     }, enabled = ready && editor.complete, modifier = Modifier.touchTarget()) { Text((if (editor.frozen) posResolvedText(language, Res.string.pos_food_retry_same_station_retention_en, Res.string.pos_food_retry_same_station_retention_ar) else posResolvedText(language, Res.string.pos_food_stage_station_configuration_not_prin_en, Res.string.pos_food_stage_station_configuration_not_prin_ar))) }
                     OutlinedButton(onClick = { if (callbackCurrent() && ready) {
                         if (editor.frozen) stationEditor = editor.copy(hidden = true) else stationEditor = null
@@ -417,7 +451,7 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                         if (!editorReady()) return@Button
                         val exact = try { editor.toDraft() } catch (_: Exception) { unavailable(LocalServiceProblem.INVALID_INPUT); return@Button }
                         routeEditor = editor.copy(frozen = true)
-                        runAction { val result = gateway.stageRoute(exact); currentCoroutineContext().ensureActive(); if (owns()) staged(result, false) }
+                        runAction { markStaged -> val result = gateway.stageRoute(exact); currentCoroutineContext().ensureActive(); if (entryOwns()) staged(result, false, markStaged) }
                     }, enabled = ready && editor.complete, modifier = Modifier.touchTarget()) { Text((if (editor.frozen) posResolvedText(language, Res.string.pos_food_retry_same_complete_route_retention_en, Res.string.pos_food_retry_same_complete_route_retention_ar) else posResolvedText(language, Res.string.pos_food_stage_complete_routing_no_send_or_st_en, Res.string.pos_food_stage_complete_routing_no_send_or_st_ar))) }
                     OutlinedButton(onClick = { if (callbackCurrent() && ready) {
                         if (editor.frozen) routeEditor = editor.copy(hidden = true) else routeEditor = null
@@ -500,7 +534,7 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                 Button(onClick = {
                     if (!editorReady()) return@Button
                     activationHeld = true
-                    runAction { val result = gateway.stageActivation(signed.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) staged(result) }
+                    runAction { markStaged -> val result = gateway.stageActivation(signed.originalActionId); currentCoroutineContext().ensureActive(); if (entryOwns()) staged(result, markStaged = markStaged) }
                 }, enabled = ready && recipeEditor == null && stationEditor == null && routeEditor == null && picker == null,
                     modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_stage_same_exact_recipe_activation_n_en, Res.string.pos_food_stage_same_exact_recipe_activation_n_ar)) }
                 if (activationHeld) Notice(posResolvedText(language, Res.string.pos_food_original_activation_may_be_retained_en, Res.string.pos_food_original_activation_may_be_retained_ar), caution = true)
@@ -632,7 +666,6 @@ private fun FoodRecipeTemplate(value: FoodRecipeEditor, enabled: Boolean, edit: 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FoodStationTemplate(value: FoodStationEditor, enabled: Boolean, edit: (FoodStationEditor) -> Unit) {
-    val language = LocalAppLanguage.current
     SectionHeading(posText(Res.string.pos_food_kitchen_station_configuration_en, Res.string.pos_food_kitchen_station_configuration_ar))
     FoodSetupField(posText(Res.string.pos_food_english_name_en, Res.string.pos_food_english_name_ar), value.english, 160, enabled) { edit(value.copy(english = it, confirmed = false)) }
     FoodSetupField(posText(Res.string.pos_food_arabic_name_en, Res.string.pos_food_arabic_name_ar), value.arabic, 160, enabled) { edit(value.copy(arabic = it, confirmed = false)) }

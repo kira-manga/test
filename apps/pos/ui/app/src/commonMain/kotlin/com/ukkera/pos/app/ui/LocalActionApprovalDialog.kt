@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -57,7 +58,9 @@ internal fun LocalActionApprovalDialog(presentation: LocalActionApprovalPresenta
         ActionApproverPassword(presentation, controller, token)
         return
     }
-    AlertDialog(onDismissRequest = { if (!working) controller.closeActionApproval(token) },
+    AlertDialog(
+        modifier = Modifier.testTag(PosTestTags.APPROVAL_DIALOG),
+        onDismissRequest = { if (!working) controller.closeActionApproval(token) },
         title = { Text(posText(Res.string.pos_workflow_approval_for_the_saved_original_en, Res.string.pos_workflow_approval_for_the_saved_original_ar)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -120,7 +123,7 @@ internal fun LocalActionApprovalDialog(presentation: LocalActionApprovalPresenta
         },
         confirmButton = {
             if (presentation.confirmed) TextButton(onClick = { controller.openActionApproverPassword(token) }, enabled = !working,
-                modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_approver_authentication_en, Res.string.pos_workflow_approver_authentication_ar)) }
+                modifier = Modifier.touchTarget().testTag(PosTestTags.APPROVAL_CONFIRM_BUTTON)) { Text(posText(Res.string.pos_workflow_approver_authentication_en, Res.string.pos_workflow_approver_authentication_ar)) }
             else if (!presentation.lookupRequired && approval?.phase == LocalActionApprovalPhase.ATTACHED)
                 Column {
                     TextButton(onClick = { controller.retireActionApproval(token) }, enabled = !working,
@@ -149,7 +152,7 @@ internal fun LocalActionApprovalDialog(presentation: LocalActionApprovalPresenta
                 modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_look_up_original_approval_en, Res.string.pos_workflow_look_up_original_approval_ar)) }
         },
         dismissButton = { TextButton(onClick = { controller.closeActionApproval(token) }, enabled = !working,
-            modifier = Modifier.touchTarget()) { Text(copy(Copy.CLOSE)) } })
+            modifier = Modifier.touchTarget().testTag(PosTestTags.APPROVAL_DISMISS_BUTTON)) { Text(copy(Copy.CLOSE)) } })
 }
 
 @Composable
@@ -182,7 +185,9 @@ private fun ActionApproverPassword(presentation: LocalActionApprovalPresentation
     var password by remember(presentation.operationId) { mutableStateOf("") }
     fun clear() { login = ""; password = "" }
     DisposableEffect(presentation.operationId) { onDispose { clear() } }
-    AlertDialog(onDismissRequest = { clear(); controller.closeActionApproverPassword(token) },
+    AlertDialog(
+        modifier = Modifier.testTag(PosTestTags.APPROVAL_DIALOG),
+        onDismissRequest = { clear(); controller.closeActionApproverPassword(token) },
         title = { Text(posText(Res.string.pos_workflow_approver_s_own_local_account_en, Res.string.pos_workflow_approver_s_own_local_account_ar)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -199,10 +204,10 @@ private fun ActionApproverPassword(presentation: LocalActionApprovalPresentation
             val input = password.toCharArray()
             clear()
             try { controller.issueActionApproval(exactLogin, input, token) } finally { input.fill('\u0000') }
-        }, enabled = login.isNotEmpty() && password.length in 4..1024, modifier = Modifier.touchTarget()) {
+        }, enabled = login.isNotEmpty() && password.length in 4..1024, modifier = Modifier.touchTarget().testTag(PosTestTags.APPROVAL_CONFIRM_BUTTON)) {
             Text(posText(Res.string.pos_workflow_issue_this_approval_en, Res.string.pos_workflow_issue_this_approval_ar))
         } },
-        dismissButton = { TextButton(onClick = { clear(); controller.closeActionApproverPassword(token) }, modifier = Modifier.touchTarget()) {
+        dismissButton = { TextButton(onClick = { clear(); controller.closeActionApproverPassword(token) }, modifier = Modifier.touchTarget().testTag(PosTestTags.APPROVAL_DISMISS_BUTTON)) {
             Text(copy(Copy.CLOSE))
         } })
 }

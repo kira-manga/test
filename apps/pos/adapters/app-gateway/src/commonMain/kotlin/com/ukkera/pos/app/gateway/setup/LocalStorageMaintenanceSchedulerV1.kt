@@ -92,20 +92,35 @@ public data class VerifiedBackupProofSnapshotV1(
     public val newestBackupProofRef: RecoveryEvidenceRef?,
     public val newestBackupInstallationId: DomainId? = null,
     public val newestBackupCreatedAtEpochMillis: Long? = null,
+    public val newestBackupCoveredSequence: Long? = null,
+    public val newestBackupHistoryGeneration: Long? = null,
 ) {
     public val readyForCompaction: Boolean
         get() = backupChainIntact && backupCount > 0 && newestBackupVerified && newestBackupProofRef != null
 
     /**
      * Verifies that the verified encrypted backup actually covers the eligible compaction prefix:
-     * same `installationId` and `createdAtEpochMillis >= eligibleNewestCommittedAtMillis`.
+     * same `installationId`, `createdAtEpochMillis >= eligibleNewestCommittedAtMillis`, and when
+     * present `coveredSequence >= eligibleLastSequence` with non-negative `historyGeneration`.
      */
     public fun coversEligiblePrefix(status: LocalMasterCompactionStatusV1): Boolean {
         if (!readyForCompaction) return false
         val expectedInstallation = status.installationId ?: return false
         val newestEligibleMillis = status.eligibleNewestCommittedAtMillis ?: return false
         val backupCreatedAt = newestBackupCreatedAtEpochMillis ?: return false
-        return newestBackupInstallationId == expectedInstallation && backupCreatedAt >= newestEligibleMillis
+        if (newestBackupInstallationId != expectedInstallation || backupCreatedAt < newestEligibleMillis) {
+            return false
+        }
+        val coveredSeq = newestBackupCoveredSequence
+        val eligibleLastSeq = status.eligibleLastSequence
+        if (coveredSeq != null && eligibleLastSeq != null && coveredSeq < eligibleLastSeq) {
+            return false
+        }
+        val historyGen = newestBackupHistoryGeneration
+        if (historyGen != null && historyGen < 0L) {
+            return false
+        }
+        return true
     }
 
     public fun toCoverage(): LocalVerifiedBackupCoverageV1? {
@@ -117,6 +132,8 @@ public data class VerifiedBackupProofSnapshotV1(
             proof = proof,
             installationId = installationId,
             createdAtEpochMillis = createdAt,
+            coveredSequence = newestBackupCoveredSequence,
+            historyGeneration = newestBackupHistoryGeneration,
         )
     }
 }

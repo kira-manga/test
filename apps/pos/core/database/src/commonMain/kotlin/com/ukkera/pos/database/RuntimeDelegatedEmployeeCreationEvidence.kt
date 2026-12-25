@@ -5,7 +5,6 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Separate INSERT vocabulary. Existing authentication images deliberately classify ACCOUNT
  * and THROTTLE as UPDATEs and cannot represent a genuine absent-account creation. */
@@ -219,10 +218,7 @@ private data class RuntimeDelegatedEmployeeCreationDependenciesV1(
 )
 
 internal object RuntimeDelegatedEmployeeCreationWireV1 {
-    private val json = Json {
-        encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false
-        coerceInputValues = false; allowSpecialFloatingPointValues = false; allowStructuredMapKeys = false; prettyPrint = false
-    }
+    private val json = CanonicalDatabaseJson
 
     private val prefix = ("{\"schema\":\"" + RuntimeDelegatedEmployeeCreationEvidenceV1.PROFILE + "\",").encodeToByteArray()
 

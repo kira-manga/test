@@ -4,7 +4,6 @@ import com.ukkera.pos.security.*
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Captured by the retained password-attempt owner, never supplied by an RPC caller. */
 internal data class RuntimeThrottleInvocation(
@@ -129,13 +128,7 @@ internal data class RuntimeThrottleEvidenceV1(
 
 internal object RuntimeThrottleEvidenceCodec {
     private const val MAX_BYTES = 16 * 1024
-    private val json = Json {
-        encodeDefaults = true
-        explicitNulls = true
-        ignoreUnknownKeys = false
-        isLenient = false
-        coerceInputValues = false
-    }
+    private val json = CanonicalDatabaseJson
     // This is only a profile discriminator. A positive result is never a successful decode.
     fun hasProfile(bytes: ByteArray): Boolean = bytes.size in 1..MAX_BYTES &&
         bytes.size >= PROFILE_PREFIX.size && PROFILE_PREFIX.indices.all { bytes[it] == PROFILE_PREFIX[it] }

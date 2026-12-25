@@ -241,7 +241,7 @@ internal sealed class IpcMessage {
         login = login,
         displayName = displayName,
         requestedRole = LocalEmployeeRolePreset.valueOf(requestedRole),
-        requestedActions = requestedActions.mapNotNull { runCatching { SecurityAction.valueOf(it) }.getOrNull() }.toSet(),
+        requestedActions = requestedActions.map { SecurityAction.valueOf(it) }.toSet(),
         sourceDeviceName = sourceDeviceName,
         status = LocalSelfRegistrationStatus.valueOf(status),
     )
@@ -266,7 +266,7 @@ internal sealed class IpcMessage {
     fun value() = LocalBranchRegistrationInfoV1(
         branchName = branchName,
         companyName = companyName,
-        businessType = runCatching { LocalBusinessType.valueOf(businessType) }.getOrDefault(LocalBusinessType.RETAIL),
+        businessType = LocalBusinessType.valueOf(businessType),
         currencyCode = currencyCode,
     )
     companion object {
@@ -336,10 +336,10 @@ internal data class IpcView(
         deviceAdmissions?.value(), deviceAdmission?.value(), freshDevicePairing?.value(), lan.value(), lifecycleStopPending,
         masterBackups?.value(), storageMaintenance?.value(),
         quickOwnerCustodyAvailable = quickOwnerCustodyAvailable,
-        branchBusinessType = branchBusinessType?.let { runCatching { LocalBusinessType.valueOf(it) }.getOrNull() },
+        branchBusinessType = branchBusinessType?.let { LocalBusinessType.valueOf(it) },
         pendingEmployeeRegistrations = pendingEmployeeRegistrations.map { it.value() },
         clientRegistrationBranchInfo = clientRegistrationBranchInfo?.value(),
-        clientRegistrationStatus = clientRegistrationStatus?.let { runCatching { LocalSelfRegistrationStatus.valueOf(it) }.getOrNull() },
+        clientRegistrationStatus = clientRegistrationStatus?.let { LocalSelfRegistrationStatus.valueOf(it) },
         clientRegistrationError = if (clientRegistrationErrorEn != null && clientRegistrationErrorAr != null) {
             LocalText(clientRegistrationErrorEn, clientRegistrationErrorAr)
         } else null,

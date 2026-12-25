@@ -1,9 +1,11 @@
 package com.ukkera.pos.app.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -53,6 +55,45 @@ private val PosColorScheme = lightColorScheme(
     surfaceContainerHighest = UkkeraLightTokens.brand.container,
 )
 
+private val PosDarkColorScheme = darkColorScheme(
+    primary = UkkeraDarkTokens.brand.action,
+    onPrimary = UkkeraDarkTokens.brand.actionOn,
+    primaryContainer = UkkeraDarkTokens.brand.container,
+    onPrimaryContainer = UkkeraDarkTokens.brand.onContainer,
+    secondary = UkkeraDarkTokens.status.neutral.action,
+    onSecondary = UkkeraDarkTokens.text.onBrand,
+    secondaryContainer = UkkeraDarkTokens.brand.container,
+    onSecondaryContainer = UkkeraDarkTokens.brand.onContainer,
+    tertiary = UkkeraDarkTokens.brand.primaryDeep,
+    onTertiary = UkkeraDarkTokens.text.inverse,
+    tertiaryContainer = UkkeraDarkTokens.status.info.surface,
+    onTertiaryContainer = UkkeraDarkTokens.status.info.text,
+    background = UkkeraDarkTokens.surface.page,
+    onBackground = UkkeraDarkTokens.text.primary,
+    surface = UkkeraDarkTokens.surface.card,
+    onSurface = UkkeraDarkTokens.text.primary,
+    surfaceVariant = UkkeraDarkTokens.surface.sunken,
+    onSurfaceVariant = UkkeraDarkTokens.text.secondary,
+    surfaceTint = Color.Transparent,
+    inverseSurface = UkkeraDarkTokens.brand.ink,
+    inverseOnSurface = UkkeraDarkTokens.text.inverse,
+    inversePrimary = UkkeraDarkTokens.brand.primary,
+    outline = UkkeraDarkTokens.border.input,
+    outlineVariant = UkkeraDarkTokens.border.default,
+    error = UkkeraDarkTokens.status.danger.action,
+    onError = UkkeraDarkTokens.status.danger.on,
+    errorContainer = UkkeraDarkTokens.status.danger.surface,
+    onErrorContainer = UkkeraDarkTokens.status.danger.text,
+    scrim = UkkeraDarkTokens.surface.scrim,
+    surfaceBright = UkkeraDarkTokens.surface.raised,
+    surfaceDim = UkkeraDarkTokens.surface.page,
+    surfaceContainerLowest = UkkeraDarkTokens.surface.page,
+    surfaceContainerLow = UkkeraDarkTokens.surface.card,
+    surfaceContainer = UkkeraDarkTokens.surface.sunken,
+    surfaceContainerHigh = UkkeraDarkTokens.surface.hover,
+    surfaceContainerHighest = UkkeraDarkTokens.brand.container,
+)
+
 private val PosEnglishTypography = Typography(
     displaySmall = TextStyle(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
     headlineLarge = TextStyle(fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold),
@@ -95,11 +136,16 @@ private val PosShapes = Shapes(
 )
 
 @Composable
-public fun PosTheme(content: @Composable () -> Unit) {
+public fun PosTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit,
+) {
     val typography = if (LocalAppLanguage.current == AppLanguage.ARABIC) PosArabicTypography else PosEnglishTypography
-    CompositionLocalProvider(LocalUkkeraTokens provides UkkeraLightTokens) {
+    val tokens = if (darkTheme) UkkeraDarkTokens else UkkeraLightTokens
+    val colorScheme = if (darkTheme) PosDarkColorScheme else PosColorScheme
+    CompositionLocalProvider(LocalUkkeraTokens provides tokens) {
         MaterialTheme(
-            colorScheme = PosColorScheme,
+            colorScheme = colorScheme,
             typography = typography,
             shapes = PosShapes,
             content = content,

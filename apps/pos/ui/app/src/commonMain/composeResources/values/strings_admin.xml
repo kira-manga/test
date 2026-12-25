@@ -1274,4 +1274,8 @@
     <string name="pos_admin_auto_syncing_ar">تحديث تلقائي</string>
     <string name="pos_admin_retry_en">Retry</string>
     <string name="pos_admin_retry_ar">إعادة المحاولة</string>
+    <string name="pos_admin_invalid_grant_configuration_en">Grant limits or selection are invalid. Review the fields and try again.</string>
+    <string name="pos_admin_invalid_grant_configuration_ar">حدود الصلاحية أو اختياراتها غير صالحة. راجع الحقول وحاول مجددًا.</string>
+    <string name="pos_admin_invalid_role_template_configuration_en">Role template settings are invalid. Check name, sessions, and approval validity.</string>
+    <string name="pos_admin_invalid_role_template_configuration_ar">إعدادات قالب الدور غير صالحة. تحقق من الاسم والجلسات وصلاحية الموافقة.</string>
 </resources>

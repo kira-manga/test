@@ -3,7 +3,8 @@ package com.ukkera.pos.app.setup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.CanvasBg
@@ -31,6 +33,7 @@ import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.PosIcon
 import com.ukkera.pos.app.ui.PosPrimaryButton
+import com.ukkera.pos.app.ui.PosTestTags
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.TextPrimary
 import com.ukkera.pos.app.ui.touchTarget
@@ -44,6 +47,7 @@ import com.ukkera.pos.app.ui.posText
  * identified synthetic training composition. This selection never changes an existing
  * composition's mode and never promotes training into live.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 public fun LocalSetupModeSelectionScreen(
     language: AppLanguage,
@@ -67,10 +71,11 @@ public fun LocalSetupModeSelectionScreen(
                         Modifier.widthIn(max = 520.dp).fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Row(
+                        FlowRow(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
                             OutlinedButton(
                                 onClick = onBack,
@@ -93,11 +98,11 @@ public fun LocalSetupModeSelectionScreen(
                         PosPrimaryButton(
                             text = posText(Res.string.pos_setup_branch_setup_en, Res.string.pos_setup_branch_setup_ar),
                             onClick = onLive,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_MODE_LIVE_BUTTON),
                         )
                         TextButton(
                             onClick = { onTraining(LocalTrainingCompositionSlot.entries.first()) },
-                            modifier = Modifier.fillMaxWidth().touchTarget(),
+                            modifier = Modifier.fillMaxWidth().touchTarget().testTag(PosTestTags.SETUP_MODE_DEMO_BUTTON),
                         ) { Text(posText(Res.string.pos_setup_try_demo_mode_en, Res.string.pos_setup_try_demo_mode_ar)) }
                     }
                 }

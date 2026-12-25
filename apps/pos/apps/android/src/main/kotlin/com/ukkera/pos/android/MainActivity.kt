@@ -50,6 +50,7 @@ import com.ukkera.pos.app.setup.LocalSetupLanStatus
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +64,19 @@ import kotlinx.coroutines.launch
 open class PosApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        // BundledSQLiteDriver runs PRAGMA temp_store = FILE (required by AndroidSelfOwnedRoomDriver)
+        // and VACUUM main INTO ? needs a writable private directory because Android has no /tmp.
+        val sqliteTmpReady = runCatching {
+            val sqliteTmp = java.io.File(noBackupFilesDir, "ukkera-sqlite-tmp").apply { mkdirs() }
+            if (sqliteTmp.isDirectory) {
+                android.system.Os.chmod(sqliteTmp.absolutePath, 0b111_000_000)
+                android.system.Os.setenv("SQLITE_TMPDIR", sqliteTmp.canonicalPath, true)
+                android.system.Os.setenv("TMPDIR", sqliteTmp.canonicalPath, true)
+                true
+            } else {
+                false
+            }
+        }.getOrDefault(false)
         PosDiagAndroidBootstrap.initialize(this)
         PosDiag.configure(role = "android-app")
         com.ukkera.pos.app.gateway.setup.LocalLanDiscoveryPlatformHooks.registerMulticastLockAcquirer {
@@ -82,7 +96,11 @@ open class PosApplication : Application() {
         PosDiag.info(
             component = "android.app",
             event = "application_create",
-            fields = mapOf("sdkInt" to Build.VERSION.SDK_INT.toString(), "model" to Build.MODEL.orEmpty()),
+            fields = mapOf(
+                "sdkInt" to Build.VERSION.SDK_INT.toString(),
+                "model" to Build.MODEL.orEmpty(),
+                "sqliteTmpReady" to sqliteTmpReady.toString(),
+            ),
         )
     }
     val reportFiles: AndroidLocalBranchReportFiles by lazy { AndroidLocalBranchReportFiles(this) }
@@ -150,6 +168,9 @@ open class PosApplication : Application() {
             trainingOwners.getOrPut(slot) { AndroidLocalTrainingSetupOwner(this, slot) }
         }
 
+    internal fun existingTrainingSetup(slot: LocalTrainingCompositionSlot): AndroidLocalTrainingSetupOwner? =
+        synchronized(trainingOwners) { trainingOwners[slot] }
+
     /** Presentation teardown must not create an owner after a confirmed retirement. */
     internal fun lockTrainingPresentation(slot: LocalTrainingCompositionSlot) {
         synchronized(trainingOwners) { trainingOwners[slot] }?.lockPresentation()
@@ -216,6 +237,7 @@ class MainActivity : ComponentActivity() {
     private var preferredLiveArea by mutableStateOf<AppArea?>(null)
     private var preferredTrainingArea by mutableStateOf<AppArea?>(null)
     private var trainingSlot by mutableStateOf<LocalTrainingCompositionSlot?>(null)
+    private var trainingSwitching = false
 
     private enum class EntryRoute { CHOICE, SETUP, TRAINING_SETUP, EMPLOYEE, TRAINING_EMPLOYEE }
 
@@ -234,13 +256,17 @@ class MainActivity : ComponentActivity() {
         language = AppLanguage.entries.firstOrNull { it.name == savedInstanceState?.getString("local.entry.language") }
             ?: if (resources.configuration.locales[0]?.language == "ar") AppLanguage.ARABIC else AppLanguage.ENGLISH
         syncLanguageForRoute(route, language)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // Preserve FLAG_SECURE for all production builds; only the isolated `.testing` variant
+        // allows automated UI screenshot capture on Android emulators for visual verification.
+        if (!packageName.endsWith(".testing")) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(
+            statusBarStyle = SystemBarStyle.auto(
                 android.graphics.Color.TRANSPARENT,
                 android.graphics.Color.TRANSPARENT,
             ),
-            navigationBarStyle = SystemBarStyle.light(
+            navigationBarStyle = SystemBarStyle.auto(
                 android.graphics.Color.TRANSPARENT,
                 android.graphics.Color.TRANSPARENT,
             ),
@@ -256,8 +282,20 @@ class MainActivity : ComponentActivity() {
                 setupController?.state?.map { it.lan }?.distinctUntilChanged()
             }
             val lan = lanFlow?.collectAsState(initial = setupController?.state?.value?.lan)?.value
+            val activeTrainingOwner = remember(trainingSlot, route) {
+                trainingSlot?.let { slot ->
+                    val app = application as PosApplication
+                    if (route == EntryRoute.TRAINING_SETUP) app.trainingSetup(slot)
+                    else app.existingTrainingSetup(slot)
+                }
+            }
+            val trainingLanFlow = remember(activeTrainingOwner) {
+                activeTrainingOwner?.controller?.state?.map { it.lan }?.distinctUntilChanged()
+            }
+            val trainingLan = trainingLanFlow?.collectAsState(initial = activeTrainingOwner?.controller?.state?.value?.lan)?.value
             val hosting = localRole == LocalClientRole.MASTER || trainingRole == LocalClientRole.MASTER ||
-                (lan?.role == LocalSetupLanRole.HOST && lan.status == LocalSetupLanStatus.LISTENING)
+                (lan?.role == LocalSetupLanRole.HOST && lan.status == LocalSetupLanStatus.LISTENING) ||
+                (trainingLan?.role == LocalSetupLanRole.HOST && trainingLan.status == LocalSetupLanStatus.LISTENING)
             DisposableEffect(hosting) {
                 if (hosting) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -275,7 +313,7 @@ class MainActivity : ComponentActivity() {
                             onRetry = { selectTraining(LocalTrainingCompositionSlot.entries.first()) },
                             onBack = { choose(EntryRoute.CHOICE) })
                     } else {
-                        val owner = (application as PosApplication).trainingSetup(slot)
+                        val owner = remember(slot) { (application as PosApplication).trainingSetup(slot) }
                         DisposableEffect(owner) {
                             owner.reopenRetainedMaster()
                             onDispose { owner.lockPresentation() }
@@ -499,16 +537,25 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun selectTraining(slot: LocalTrainingCompositionSlot) {
+        if (trainingSwitching) return
+        trainingSwitching = true
         trainingScope.launch {
-            val pending: List<Deferred<Unit>> =
-                (application as PosApplication).retireTrainingSetups(except = slot)
-            var confirmed = true
-            pending.forEach { deferred ->
-                if (runCatching { deferred.await() }.isFailure) confirmed = false
+            try {
+                val pending: List<Deferred<Unit>> =
+                    (application as PosApplication).retireTrainingSetups(except = slot)
+                var confirmed = true
+                pending.forEach { deferred ->
+                    val awaited = runCatching { deferred.await() }
+                    val error = awaited.exceptionOrNull()
+                    if (error is CancellationException) throw error
+                    if (error != null) confirmed = false
+                }
+                if (!confirmed) { choose(EntryRoute.CHOICE); return@launch }
+                trainingSlot = slot
+                choose(EntryRoute.TRAINING_SETUP)
+            } finally {
+                trainingSwitching = false
             }
-            if (!confirmed) { choose(EntryRoute.CHOICE); return@launch }
-            trainingSlot = slot
-            choose(EntryRoute.TRAINING_SETUP)
         }
     }
 

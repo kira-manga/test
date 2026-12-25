@@ -621,6 +621,7 @@ public class LocalProductionBatchHandler(
 
 public class LocalProductionBatchCompositeVerifier : LocalStockRelationalCompositeVerifier {
     override public val commands: Set<CommandKey> = setOf(LocalProductionBatchCodec.COMMAND)
+    override public val requiresStandardStockTransitions: Boolean = false
 
     override public suspend fun requireOriginalSource(
         original: RetainedOriginalV2,

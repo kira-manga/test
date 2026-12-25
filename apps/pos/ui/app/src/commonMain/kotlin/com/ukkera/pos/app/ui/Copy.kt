@@ -189,6 +189,7 @@ internal enum class Copy(val en: StringResource, val ar: StringResource) {
     KEEP_WORKING(Res.string.keep_working_en, Res.string.keep_working_ar),
     DISCARD_TITLE(Res.string.discard_title_en, Res.string.discard_title_ar),
     DISCARD_BODY(Res.string.discard_body_en, Res.string.discard_body_ar),
+    LIVE_DISCARD_BODY(Res.string.live_discard_body_en, Res.string.live_discard_body_ar),
     DISCARD_LEAVE(Res.string.discard_leave_en, Res.string.discard_leave_ar),
     INTEGRATION_REQUIRED(Res.string.integration_required_en, Res.string.integration_required_ar),
     INTERACTIVE_TRAINING(Res.string.interactive_training_en, Res.string.interactive_training_ar),

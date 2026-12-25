@@ -75,6 +75,27 @@ internal fun localProblem(problem: LocalServiceProblem): String = when (problem)
     LocalServiceProblem.READ_CAPACITY_REQUIRED -> posText(Res.string.pos_workflow_the_complete_view_exceeds_the_suppor_en, Res.string.pos_workflow_the_complete_view_exceeds_the_suppor_ar)
 }
 
+internal fun localizedProblemText(problem: LocalServiceProblem): LocalText = when (problem) {
+    LocalServiceProblem.NOT_CONFIGURED -> posLocalText(Copy.LOCAL_NOT_CONFIGURED.en, Copy.LOCAL_NOT_CONFIGURED.ar)
+    LocalServiceProblem.NOT_IMPLEMENTED -> posLocalText(Copy.LOCAL_NOT_IMPLEMENTED.en, Copy.LOCAL_NOT_IMPLEMENTED.ar)
+    LocalServiceProblem.DENIED -> posLocalText(Copy.LOCAL_DENIED.en, Copy.LOCAL_DENIED.ar)
+    LocalServiceProblem.SESSION_ENDED -> posLocalText(Copy.LOCAL_SESSION_ENDED.en, Copy.LOCAL_SESSION_ENDED.ar)
+    LocalServiceProblem.UNAVAILABLE -> posLocalText(Copy.LOCAL_UNAVAILABLE.en, Copy.LOCAL_UNAVAILABLE.ar)
+    LocalServiceProblem.STORAGE_UNCERTAIN -> posLocalText(Copy.LOCAL_STORAGE_UNCERTAIN.en, Copy.LOCAL_STORAGE_UNCERTAIN.ar)
+    LocalServiceProblem.INVALID_INPUT -> posLocalText(Copy.LOCAL_INVALID_INPUT.en, Copy.LOCAL_INVALID_INPUT.ar)
+    LocalServiceProblem.RETRY_LATER -> posLocalText(Copy.LOCAL_RETRY_LATER.en, Copy.LOCAL_RETRY_LATER.ar)
+    LocalServiceProblem.RETURN_CAPACITY_REQUIRED -> posLocalText(Res.string.pos_workflow_the_complete_return_record_does_not_en, Res.string.pos_workflow_the_complete_return_record_does_not_ar)
+    LocalServiceProblem.RETURN_RESTART_REQUIRED -> posLocalText(Res.string.pos_workflow_the_return_history_or_entitlement_ch_en, Res.string.pos_workflow_the_return_history_or_entitlement_ch_ar)
+    LocalServiceProblem.PURCHASING_CAPACITY_REQUIRED -> posLocalText(Res.string.pos_workflow_the_complete_purchasing_history_does_en, Res.string.pos_workflow_the_complete_purchasing_history_does_ar)
+    LocalServiceProblem.PURCHASING_MATCH_SOURCE_UNAVAILABLE -> posLocalText(Res.string.pos_workflow_the_invoice_match_source_is_unavaila_en, Res.string.pos_workflow_the_invoice_match_source_is_unavaila_ar)
+    LocalServiceProblem.FOOD_TARGET_UNAVAILABLE, LocalServiceProblem.FOOD_CAPACITY_REQUIRED,
+    LocalServiceProblem.FOOD_NOT_PRECOLLECTION, LocalServiceProblem.FOOD_PAYMENT_UNRESOLVED -> foodUnavailableText(checkNotNull(foodUnavailableReason(problem)))
+    LocalServiceProblem.REPORT_RESTART_REQUIRED -> posLocalText(Res.string.pos_workflow_the_branch_read_revision_changed_thi_en, Res.string.pos_workflow_the_branch_read_revision_changed_thi_ar)
+    LocalServiceProblem.CASH_RESTART_REQUIRED -> posLocalText(Res.string.pos_workflow_the_cash_session_revision_changed_re_en, Res.string.pos_workflow_the_cash_session_revision_changed_re_ar)
+    LocalServiceProblem.READ_RESTART_REQUIRED -> posLocalText(Res.string.pos_workflow_the_shared_data_changed_the_view_is_en, Res.string.pos_workflow_the_shared_data_changed_the_view_is_ar)
+    LocalServiceProblem.READ_CAPACITY_REQUIRED -> posLocalText(Res.string.pos_workflow_the_complete_view_exceeds_the_suppor_en, Res.string.pos_workflow_the_complete_view_exceeds_the_suppor_ar)
+}
+
 @Composable
 internal fun workflowTitle(workflow: LocalWorkflow): String = when (workflow) {
     LocalWorkflow.CHECKOUT -> copy(Copy.CASHIER)

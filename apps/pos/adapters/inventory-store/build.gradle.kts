@@ -24,7 +24,7 @@ kotlin {
             api(project(":domain:inventory"))
             api(project(":domain:catalog"))
             api(project(":core:database"))
-            implementation(libs.serialization.json)
+            api(libs.serialization.json)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

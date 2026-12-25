@@ -14,12 +14,15 @@ import com.ukkera.pos.app.navigation.SecurityRoot
 import com.ukkera.pos.app.training.TrainingCategory
 import com.ukkera.pos.app.training.TrainingWorkspace
 import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.CashierRegisterContinuation
+import com.ukkera.pos.app.ui.LocalCashierRegisterController
 import com.ukkera.pos.app.ui.LocalCompanyCatalogEntryDrafts
 import com.ukkera.pos.app.ui.LocalFoodConfigurationEntryDrafts
 import com.ukkera.pos.app.ui.LocalReturnRightsEntryDrafts
 import com.ukkera.pos.app.ui.LocalPricePolicyEntryDrafts
 import com.ukkera.pos.app.ui.LocalSerialRegistrationEntryDrafts
 import com.ukkera.pos.app.ui.LocalCatalogReleaseEntryDrafts
+import com.ukkera.pos.app.ui.PublicationCardWorkHost
 import com.ukkera.pos.security.InteractiveSessionFence
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.security.SessionFenceTicket
@@ -179,7 +182,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     }
 
     fun changeLanguage(language: AppLanguage) {
-        if (!closed) mutablePresentation.value = presentation.value.copy(language = language)
+        if (!closed) mutablePresentation.update { it.copy(language = language) }
     }
 
     fun openSignIn(company: Boolean, token: NavigationToken) {
@@ -219,26 +222,26 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             val root = navigator.state.value.root
             if (root !in setOf(SecurityRoot.BRANCH_SIGN_IN, SecurityRoot.COMPANY_SIGN_IN)) return
             if (!documentFiles.clear) {
-                mutablePresentation.value = presentation.value.copy(signInFailure = SignInFailure.UNAVAILABLE, cleanupNeedsAttention = true)
+                mutablePresentation.update { it.copy(signInFailure = SignInFailure.UNAVAILABLE, cleanupNeedsAttention = true) }
                 return
             }
             val configured = if (root == SecurityRoot.BRANCH_SIGN_IN) dependencies.branchGateway.configured
                 else dependencies.centralServicesEnabled && dependencies.centralGateway.configured
             if (!configured) {
-                mutablePresentation.value = presentation.value.copy(signInFailure = SignInFailure.NOT_CONFIGURED)
+                mutablePresentation.update { it.copy(signInFailure = SignInFailure.NOT_CONFIGURED) }
                 return
             }
             val secretMaxLength = if (root == SecurityRoot.BRANCH_SIGN_IN) dependencies.branchGateway.signInSecretMaxLength
                 else LOCAL_CREDENTIAL_SECRET_MAX_LENGTH
             if (!localSignInInputSupported(account, secret.size, secretMaxLength)) {
-                mutablePresentation.value = presentation.value.copy(signInFailure = SignInFailure.DENIED)
+                mutablePresentation.update { it.copy(signInFailure = SignInFailure.DENIED) }
                 return
             }
             ownsSignInState = true
-            mutablePresentation.value = presentation.value.copy(signingIn = true, signInFailure = null)
+            mutablePresentation.update { it.copy(signingIn = true, signInFailure = null) }
             if (root == SecurityRoot.BRANCH_SIGN_IN) {
                 when (val result = dependencies.branchGateway.signIn(account, secret, explicitDeviceMove)) {
-                    is SignInResult.Rejected -> if (navigator.isCurrent(token)) mutablePresentation.value = presentation.value.copy(signInFailure = result.reason)
+                    is SignInResult.Rejected -> if (navigator.isCurrent(token)) mutablePresentation.update { it.copy(signInFailure = result.reason) }
                     is SignInResult.Authenticated -> {
                         unclaimedBranch = result.session
                         currentCoroutineContext().ensureActive()
@@ -250,22 +253,22 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                         // Retirement after this sample is handled by the root-owned monitor.
                         val attachment = result.session.attachmentKey
                         if (!result.session.isCurrent() || result.session.attachmentUpdates != null && attachment == null) {
-                            mutablePresentation.value = presentation.value.copy(signInFailure = SignInFailure.UNAVAILABLE)
+                            mutablePresentation.update { it.copy(signInFailure = SignInFailure.UNAVAILABLE) }
                             return
                         }
                         if (!changeRoot(SecurityRoot.BRANCH_WORKSPACE, display)) {
-                            mutablePresentation.value = presentation.value.copy(signInFailure = SignInFailure.UNAVAILABLE)
+                            mutablePresentation.update { it.copy(signInFailure = SignInFailure.UNAVAILABLE) }
                             return
                         }
                         branchSession = result.session
                         activeMediaTicket = mediaCache.bind(ScopedMediaScope(display.companyId, display.branchId, display.actorId))
-                        mutablePresentation.value = presentation.value.copy(localAttachment = attachment)
+                        mutablePresentation.update { it.copy(localAttachment = attachment) }
                         unclaimedBranch = null
                     }
                 }
             } else {
                 when (val result = dependencies.centralGateway.signIn(account, secret)) {
-                    is SignInResult.Rejected -> if (navigator.isCurrent(token)) mutablePresentation.value = presentation.value.copy(signInFailure = result.reason)
+                    is SignInResult.Rejected -> if (navigator.isCurrent(token)) mutablePresentation.update { it.copy(signInFailure = result.reason) }
                     is SignInResult.Authenticated -> {
                         unclaimedCentral = result.session
                         currentCoroutineContext().ensureActive()
@@ -273,7 +276,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                         val display = result.session.display
                         require(display.branchId == null)
                         if (!changeRoot(SecurityRoot.COMPANY_WORKSPACE, display)) {
-                            mutablePresentation.value = presentation.value.copy(signInFailure = SignInFailure.UNAVAILABLE)
+                            mutablePresentation.update { it.copy(signInFailure = SignInFailure.UNAVAILABLE) }
                             return
                         }
                         centralSession = result.session
@@ -285,7 +288,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            if (navigator.isCurrent(token)) mutablePresentation.value = presentation.value.copy(signInFailure = SignInFailure.UNAVAILABLE)
+            if (navigator.isCurrent(token)) mutablePresentation.update { it.copy(signInFailure = SignInFailure.UNAVAILABLE) }
         } finally {
             secret.fill('\u0000')
             val cleanup = LocalSessionCleanup()
@@ -295,7 +298,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             // An ignored duplicate owns only its own credential buffer, never the busy latch of
             // the still-running attempt. Root/entry identity also fences old-owner completion.
             cleanup.attempt {
-                if (ownsSignInState && navigator.isCurrent(token)) mutablePresentation.value = presentation.value.copy(signingIn = false)
+                if (ownsSignInState && navigator.isCurrent(token)) mutablePresentation.update { it.copy(signingIn = false) }
             }
             cleanup.throwIfFailed()
         }
@@ -377,7 +380,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         navigator.state.value.root == SecurityRoot.LOCAL_ENROLLMENT
 
     private fun setEnrollment(transform: (LocalEnrollmentPresentation) -> LocalEnrollmentPresentation) {
-        mutablePresentation.value = presentation.value.copy(enrollment = transform(presentation.value.enrollment))
+        mutablePresentation.update { it.copy(enrollment = transform(it.enrollment)) }
     }
 
     /**
@@ -567,7 +570,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             localSessionRetirementFailed(session, failure)
             return
         }
-        mutablePresentation.value = presentation.value.copy(refreshingSession = true)
+        mutablePresentation.update { it.copy(refreshingSession = true) }
         cleanupScope.launch {
             val requestedAttachment = session.attachmentKey
             try {
@@ -577,7 +580,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             catch (_: Exception) {
                 acceptLocalSessionCheck(session, LocalSessionCheckResult.Unavailable(LocalServiceProblem.UNAVAILABLE, requestedAttachment))
             }
-            finally { if (branchSession === session && !closed) mutablePresentation.value = presentation.value.copy(refreshingSession = false) }
+            finally { if (branchSession === session && !closed) mutablePresentation.update { it.copy(refreshingSession = false) } }
         }
     }
 
@@ -648,13 +651,13 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         }
         if (closed || branchSession !== session || !stillCurrent || next != session.attachmentKey) return
         rootScope.session.display = result.display
-        mutablePresentation.value = presentation.value.copy(display = result.display, localAttachment = next)
+        mutablePresentation.update { it.copy(display = result.display, localAttachment = next) }
     }
 
     internal suspend fun loadCleanupStatus(token: NavigationToken, retry: Boolean = false) {
         if (closed || !navigator.isCurrent(token) || presentation.value.checkingCleanup ||
             navigator.state.value.root !in setOf(SecurityRoot.BOOTSTRAP, SecurityRoot.BRANCH_SIGN_IN) || !dependencies.branchGateway.configured) return
-        mutablePresentation.value = presentation.value.copy(checkingCleanup = true)
+        mutablePresentation.update { it.copy(checkingCleanup = true) }
         try {
             if (retry) {
                 val cleanup = LocalSessionCleanup()
@@ -666,13 +669,15 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             }
             val status = if (retry) dependencies.branchGateway.retryCleanup() else dependencies.branchGateway.cleanupStatus()
             currentCoroutineContext().ensureActive()
-            if (!closed && navigator.isCurrent(token)) mutablePresentation.value = presentation.value.copy(
-                cleanupStatus = status, cleanupNeedsAttention = otherCleanupNeedsAttention || documentFiles.needsAttention || !status.clear)
+            if (!closed && navigator.isCurrent(token)) mutablePresentation.update {
+                it.copy(cleanupStatus = status, cleanupNeedsAttention = otherCleanupNeedsAttention || documentFiles.needsAttention || !status.clear)
+            }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) {
-            if (!closed && navigator.isCurrent(token)) mutablePresentation.value = presentation.value.copy(
-                cleanupStatus = LocalClientCleanupStatus(available = false), cleanupNeedsAttention = true)
-        } finally { if (!closed && navigator.isCurrent(token)) mutablePresentation.value = presentation.value.copy(checkingCleanup = false) }
+            if (!closed && navigator.isCurrent(token)) mutablePresentation.update {
+                it.copy(cleanupStatus = LocalClientCleanupStatus(available = false), cleanupNeedsAttention = true)
+            }
+        } finally { if (!closed && navigator.isCurrent(token)) mutablePresentation.update { it.copy(checkingCleanup = false) } }
     }
 
     private var pendingExitPlatform: Pair<Long, () -> Unit>? = null
@@ -722,8 +727,9 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             if (cleanupFailure !== failure) failure.addSuppressed(cleanupFailure)
         }
         otherCleanupNeedsAttention = true
-        mutablePresentation.value = presentation.value.copy(locallyLocked = true,
-            sessionProblem = LocalServiceProblem.STORAGE_UNCERTAIN, cleanupNeedsAttention = true)
+        mutablePresentation.update {
+            it.copy(locallyLocked = true, sessionProblem = LocalServiceProblem.STORAGE_UNCERTAIN, cleanupNeedsAttention = true)
+        }
         throw failure // Failed cleanup is not a successful departure or confirmed physical exit.
     }
 
@@ -748,7 +754,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         navigator.quarantineRestore("")
         if (outgoing == null) return
         pendingRevocations++
-        mutablePresentation.value = presentation.value.copy(revocationPending = true, locallyLocked = true)
+        mutablePresentation.update { it.copy(revocationPending = true, locallyLocked = true) }
         cleanupScope.launch {
             var revoked = false
             try { revoked = outgoing.logout() == LocalSessionEndResult.REVOKED }
@@ -756,10 +762,12 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             catch (_: Exception) { /* Deliberately no exception diagnostics or credential data in UI. */ }
             finally {
                 pendingRevocations--
-                if (!closed) mutablePresentation.value = presentation.value.copy(
-                    revocationPending = pendingRevocations > 0,
-                    cleanupNeedsAttention = presentation.value.cleanupNeedsAttention || !revoked,
-                )
+                if (!closed) mutablePresentation.update {
+                    it.copy(
+                        revocationPending = pendingRevocations > 0,
+                        cleanupNeedsAttention = it.cleanupNeedsAttention || !revoked,
+                    )
+                }
             }
         }
     }
@@ -775,7 +783,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         syncPersistedRouteCheckpoint()
         changeRoot(SecurityRoot.BOOTSTRAP)
         if (captured != null) privateNavigation.quarantineBeforeAuthentication(captured)
-        mutablePresentation.value = presentation.value.copy(locallyLocked = true)
+        mutablePresentation.update { it.copy(locallyLocked = true) }
     }
 
     internal fun localSessionFor(token: NavigationToken): BranchUiSession? =
@@ -819,7 +827,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             clearPersistedRouteCheckpoint()
             changeRoot(SecurityRoot.BOOTSTRAP)
             navigator.quarantineRestore("")
-            mutablePresentation.value = presentation.value.copy(locallyLocked = true, sessionProblem = problem)
+            mutablePresentation.update { it.copy(locallyLocked = true, sessionProblem = problem) }
         }
     }
 
@@ -829,7 +837,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             if (cleanupFailure !== failure) failure.addSuppressed(cleanupFailure)
         }
         otherCleanupNeedsAttention = true
-        mutablePresentation.value = presentation.value.copy(cleanupNeedsAttention = true)
+        mutablePresentation.update { it.copy(cleanupNeedsAttention = true) }
         if (failure !is Exception) throw failure
     }
 
@@ -880,11 +888,15 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         val nextTraining = training.takeIf { accepted }
         rootScope = newRootScope(nextDisplay, nextTraining)
         if (!accepted) otherCleanupNeedsAttention = true
-        mutablePresentation.value = RuntimePresentation(
-            language = presentation.value.language, display = nextDisplay, training = nextTraining != null,
-            cleanupNeedsAttention = presentation.value.cleanupNeedsAttention || !accepted,
-            revocationPending = presentation.value.revocationPending,
-        )
+        mutablePresentation.update {
+            RuntimePresentation(
+                language = it.language,
+                display = nextDisplay,
+                training = nextTraining != null,
+                cleanupNeedsAttention = it.cleanupNeedsAttention || !accepted,
+                revocationPending = it.revocationPending,
+            )
+        }
         try { cleanup.throwIfFailed() }
         catch (_: Exception) { return false } // UI reports cleanup attention; no replacement was admitted.
         return true
@@ -910,7 +922,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         try { close() } catch (error: Throwable) {
             pendingUiCleanup += close
             otherCleanupNeedsAttention = true
-            mutablePresentation.value = presentation.value.copy(cleanupNeedsAttention = true)
+            mutablePresentation.update { it.copy(cleanupNeedsAttention = true) }
             if (error !is Exception) throw error
         }
     }
@@ -962,16 +974,20 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             if (!cleanup.attempt(cancelScope)) pendingUiCleanup += cancelScope
             val closeContainer = { container.close() }
             if (!cleanup.attempt(closeContainer)) pendingUiCleanup += closeContainer
-            mutablePresentation.value = RuntimePresentation(language = presentation.value.language,
-                cleanupNeedsAttention = presentation.value.cleanupNeedsAttention || cleanup.failed,
-                revocationPending = presentation.value.revocationPending)
+            mutablePresentation.update {
+                RuntimePresentation(
+                    language = it.language,
+                    cleanupNeedsAttention = it.cleanupNeedsAttention || cleanup.failed,
+                    revocationPending = it.revocationPending,
+                )
+            }
         } else {
             // Repeated close retries exact failed negative holders without reopening a UI scope.
             cleanup.attempt { drainPendingUiCleanup() }
         }
         if (cleanup.failed) {
             otherCleanupNeedsAttention = true
-            mutablePresentation.value = presentation.value.copy(cleanupNeedsAttention = true)
+            mutablePresentation.update { it.copy(cleanupNeedsAttention = true) }
         }
         cleanup.throwIfFailed()
     }
@@ -1029,12 +1045,15 @@ internal class EntryState {
 /** Koin factory + Nav3 entry ViewModelStore own this, never a process singleton. */
 internal class EntryViewModel(val entryId: Long, val resources: EntryState, private val entryScope: Scope) : ViewModel() {
     private var localController: LocalWorkflowController? = null
+    private var cashierRegisterController: LocalCashierRegisterController? = null
+    private var cashierRegisterContinuation: CashierRegisterContinuation? = null
     private var administrationController: LocalAdministrationController? = null
     private var setupClosureController: LocalSetupClosureController? = null
     private var workflowContinuation: LocalWorkflowContinuation? = null
     private var administrationContinuation: LocalAdministrationWorkspace? = null
     private var localOwner: UiRootScope? = null
-    // The entry, not a lazy-list child or replaceable adapter, owns typed draft data.
+    // The entry, not a lazy-list child or replaceable adapter, owns typed draft data and in-flight publication jobs.
+    val publicationWorkHost = PublicationCardWorkHost(viewModelScope)
     val companyCatalogDrafts = LocalCompanyCatalogEntryDrafts()
     val foodConfigurationDrafts = LocalFoodConfigurationEntryDrafts()
     val returnRightsDrafts = LocalReturnRightsEntryDrafts()
@@ -1044,7 +1063,16 @@ internal class EntryViewModel(val entryId: Long, val resources: EntryState, priv
     val state: StateFlow<EntryPresentation> = resources.value.asStateFlow()
     val scopeClosed: Boolean get() = entryScope.closed
     fun change(transform: (EntryPresentation) -> EntryPresentation) {
-        if (!entryScope.closed) resources.value.value = transform(resources.value.value)
+        if (!entryScope.closed) resources.value.update(transform)
+    }
+    fun cashierRegister(runtime: UkkeraRuntime, workflowController: LocalWorkflowController): LocalCashierRegisterController {
+        cashierRegisterController?.takeIf { it.workflowController === workflowController }?.let { return it }
+        cashierRegisterController?.close()
+        val continuation = cashierRegisterContinuation
+        cashierRegisterContinuation = null
+        return LocalCashierRegisterController(runtime, workflowController, viewModelScope, continuation = continuation).also {
+            cashierRegisterController = it
+        }
     }
     fun localWorkflows(runtime: UkkeraRuntime, token: NavigationToken,
         attachmentKey: LocalSessionAttachmentKey? = runtime.presentation.value.localAttachment): LocalWorkflowController? {
@@ -1088,6 +1116,11 @@ internal class EntryViewModel(val entryId: Long, val resources: EntryState, priv
     }
     fun retireLocalAttachments(retainGeneral: Boolean = true) {
         val cleanup = LocalSessionCleanup()
+        cleanup.attempt { publicationWorkHost.cancelAll() }
+        cleanup.attempt {
+            cashierRegisterController?.let { cashierRegisterContinuation = it.retireForAttachment() }
+            cashierRegisterController = null
+        }
         cleanup.attempt { localController?.let { workflowContinuation = it.retireForAttachment() }; localController = null }
         cleanup.attempt {
             administrationController?.let { administrationContinuation = it.retireForAttachment() }
@@ -1105,16 +1138,18 @@ internal class EntryViewModel(val entryId: Long, val resources: EntryState, priv
             // Route and actual workflow must both be ordinary cashier contexts. A retained
             // Orders entry can otherwise still contain food/report/return editor material.
             workflowContinuation = workflowContinuation?.cashierPolicyContinuation()
+            if (workflowContinuation == null) cashierRegisterContinuation = null
             administrationContinuation = null
             cleanup.attempt { clearLocalConfigurationDrafts() }
-            resources.value.value = EntryPresentation()
+            resources.value.update { EntryPresentation() }
         }
         if (cleanup.failed) {
             // Failed cleanup cannot publish a continuation to any successor attachment.
             workflowContinuation = null
+            cashierRegisterContinuation = null
             administrationContinuation = null
             cleanup.attempt { clearLocalConfigurationDrafts() }
-            resources.value.value = EntryPresentation()
+            resources.value.update { EntryPresentation() }
         }
         cleanup.throwIfFailed()
     }
@@ -1131,6 +1166,7 @@ internal class EntryViewModel(val entryId: Long, val resources: EntryState, priv
     fun denyLocalConfigurationAccess(controller: LocalWorkflowController): Boolean {
         // A retired callback must never clear the replacement controller's holders.
         if (localController !== controller) return false
+        publicationWorkHost.cancelAll()
         try { companyCatalogDrafts.clear(denied = true) }
         finally {
             try { foodConfigurationDrafts.clear(denied = true) }
@@ -1150,13 +1186,16 @@ internal class EntryViewModel(val entryId: Long, val resources: EntryState, priv
     /** Called synchronously by the sole navigator, including coalesced away-and-back. */
     fun clearLocalEntry() {
         val cleanup = LocalSessionCleanup()
+        cleanup.attempt { publicationWorkHost.cancelAll() }
+        cleanup.attempt { cashierRegisterController?.close(); cashierRegisterController = null }
         cleanup.attempt { localController?.close(); localController = null }
         cleanup.attempt { administrationController?.close(); administrationController = null }
         cleanup.attempt { setupClosureController?.close(); setupClosureController = null }
         workflowContinuation = null
+        cashierRegisterContinuation = null
         administrationContinuation = null
         cleanup.attempt { clearLocalConfigurationDrafts() }
-        resources.value.value = EntryPresentation()
+        resources.value.update { EntryPresentation() }
         cleanup.throwIfFailed()
     }
     /** Final negative-only disposal remains retryable after Nav3 removes the entry store. */

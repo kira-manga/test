@@ -93,11 +93,11 @@
     <string name="pos_platform_paper_width_en">Paper width</string>
     <string name="pos_platform_paper_width_ar">عرض الورق</string>
     <string name="pos_platform_s_58_mm_32_cols_en">58 mm (32 cols)</string>
-    <string name="pos_platform_s_58_mm_32_cols_ar">⁦58 mm⁩ (⁦32⁩ عمود)</string>
+    <string name="pos_platform_s_58_mm_32_cols_ar">⁦‎58 mm⁩ (⁦32⁩ عمود)</string>
     <string name="pos_platform_s_80_mm_42_cols_en">80 mm (42 cols)</string>
-    <string name="pos_platform_s_80_mm_42_cols_ar">⁦80 mm⁩ (⁦42⁩ عمود)</string>
+    <string name="pos_platform_s_80_mm_42_cols_ar">⁦‎80 mm⁩ (⁦42⁩ عمود)</string>
     <string name="pos_platform_s_80_mm_wide_48_cols_en">80 mm wide (48 cols)</string>
-    <string name="pos_platform_s_80_mm_wide_48_cols_ar">⁦80 mm⁩ عريض (⁦48⁩ عمود)</string>
+    <string name="pos_platform_s_80_mm_wide_48_cols_ar">⁦‎80 mm⁩ عريض (⁦48⁩ عمود)</string>
     <string name="pos_platform_enable_rj_11_cash_drawer_kick_via_es_en">Enable RJ-11 cash drawer kick via ESC/POS printer</string>
     <string name="pos_platform_enable_rj_11_cash_drawer_kick_via_es_ar">تفعيل فتح درج النقدية ⁦RJ-11⁩ عبر طابعة ⁦ESC/POS⁩</string>
     <string name="pos_platform_drawer_pin_en">Drawer pin</string>
@@ -135,7 +135,7 @@
     <string name="pos_platform_scanner_serial_usb_cdc_device_path_en">Scanner serial / USB-CDC device path</string>
     <string name="pos_platform_scanner_serial_usb_cdc_device_path_ar">مسار منفذ الماسح التسلسلي / ⁦USB-CDC⁩</string>
     <string name="pos_platform_weighing_scale_ean_13_20_29_labels_en">Weighing scale &amp; EAN-13 20–29 labels</string>
-    <string name="pos_platform_weighing_scale_ean_13_20_29_labels_ar">الميزان وملصقات ⁦EAN-13⁩ (بادئة ⁦20–29⁩)</string>
+    <string name="pos_platform_weighing_scale_ean_13_20_29_labels_ar">الميزان وملصقات ⁦EAN-13⁩ (بادئة 20 إلى 29)</string>
     <string name="pos_platform_enable_scale_integration_en">Enable scale integration</string>
     <string name="pos_platform_enable_scale_integration_ar">تفعيل ربط الميزان</string>
     <string name="pos_platform_scale_mode_en">Scale mode</string>
@@ -149,7 +149,7 @@
     <string name="pos_platform_mettler_toledo_sics_en">Mettler-Toledo SICS</string>
     <string name="pos_platform_mettler_toledo_sics_ar">ميزان ⁦Mettler-Toledo SICS⁩</string>
     <string name="pos_platform_prefix_20_29_en">Prefix (20–29)</string>
-    <string name="pos_platform_prefix_20_29_ar">البادئة (⁦20–29⁩)</string>
+    <string name="pos_platform_prefix_20_29_ar">البادئة (20 إلى 29)</string>
     <string name="pos_platform_internal_payload_check_digit_en">Internal payload check digit</string>
     <string name="pos_platform_internal_payload_check_digit_ar">رقم تحقق داخلي للقيمة</string>
     <string name="pos_platform_scale_serial_device_path_en">Scale serial device path</string>
@@ -208,8 +208,8 @@
     <string name="pos_platform_install_start_master_service_ar">تشغيل خدمة الخادم الرئيسي</string>
     <string name="pos_platform_stop_remove_master_service_en">Stop &amp; remove Master service</string>
     <string name="pos_platform_stop_remove_master_service_ar">إيقاف وإزالة خدمة الخادم الرئيسي</string>
-    <string name="pos_platform_training_en">" · Training %1$s"</string>
-    <string name="pos_platform_training_ar">" · تدريب %1$s"</string>
+    <string name="pos_platform_training_en">· Training %1$s</string>
+    <string name="pos_platform_training_ar">· تدريب %1$s</string>
     <string name="pos_platform_point_the_camera_at_the_qr_code_show_en">Point the camera at the QR code shown on the branch Master to fill pairing details automatically.</string>
     <string name="pos_platform_point_the_camera_at_the_qr_code_show_ar">وجّه الكاميرا نحو رمز QR الظاهر على الجهاز الرئيسي لتعبئة بيانات الفرع تلقائيًا.</string>
     <string name="pos_platform_cancel_enter_code_manually_en">Cancel &amp; enter code manually</string>
@@ -302,10 +302,16 @@
     <string name="pos_diag_fix_install_start_ar">تثبيت وتشغيل خدمة الماستر</string>
     <string name="pos_diag_fix_running_en">Starting Master service…</string>
     <string name="pos_diag_fix_running_ar">جارٍ تشغيل خدمة الماستر…</string>
+    <string name="pos_diag_fix_autostart_failed_en">Could not start the Master service automatically. Check service status and try again.</string>
+    <string name="pos_diag_fix_autostart_failed_ar">تعذر بدء خدمة الجهاز الرئيسي تلقائيًا. يرجى التحقق من حالة الخدمة والمحاولة مرة أخرى.</string>
     <string name="pos_diag_manual_cmd_label_en">Manual repair command (Administrator / Terminal):</string>
     <string name="pos_diag_manual_cmd_label_ar">أمر الإصلاح اليدوي (مسؤول / الطرفية):</string>
     <string name="pos_diag_copy_cmd_en">Copy command</string>
     <string name="pos_diag_copy_cmd_ar">نسخ الأمر</string>
     <string name="pos_diag_copied_en">Copied</string>
     <string name="pos_diag_copied_ar">تم النسخ</string>
+    <string name="pos_platform_uncertain_hardware_outcome_localized_en">Uncertain hardware outcome (%1$s). Check the device before retrying.</string>
+    <string name="pos_platform_uncertain_hardware_outcome_localized_ar">نتيجة غير مؤكدة من الجهاز (%1$s). افحص الجهاز قبل إعادة المحاولة.</string>
+    <string name="pos_platform_failed_before_dispatch_localized_en">Could not reach the peripheral device. Check connection and settings.</string>
+    <string name="pos_platform_failed_before_dispatch_localized_ar">تعذر الوصول إلى الجهاز الطرفي. تحقق من الاتصال والإعدادات.</string>
 </resources>

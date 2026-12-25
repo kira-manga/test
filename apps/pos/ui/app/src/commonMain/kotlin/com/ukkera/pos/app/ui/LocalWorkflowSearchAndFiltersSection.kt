@@ -1,0 +1,755 @@
+package com.ukkera.pos.app.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.LocalInventorySection
+import com.ukkera.pos.app.LocalPurchasingSection
+import com.ukkera.pos.app.LocalRecordKind
+import com.ukkera.pos.app.LocalReturnSection
+import com.ukkera.pos.app.LocalServiceProblem
+import com.ukkera.pos.app.LocalSessionWorkspaceMode
+import com.ukkera.pos.app.LocalWorkflow
+import com.ukkera.pos.app.LocalWorkflowController
+import com.ukkera.pos.app.LocalWorkspaceState
+import com.ukkera.pos.app.RuntimePresentation
+import com.ukkera.pos.app.UkkeraRuntime
+import com.ukkera.pos.app.WorkspaceModePolicy
+import com.ukkera.pos.app.invoiceUiSections
+import com.ukkera.pos.app.navigation.AppArea
+import com.ukkera.pos.app.navigation.AppRoute
+import com.ukkera.pos.app.navigation.NavigationAction
+import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.peripherals.LocalDecodedScanV1
+import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
+import com.ukkera.pos.app.resources.*
+import kotlinx.coroutines.delay
+
+/** Scroll-surviving search/scanner/filter UI state owned by [LocalWorkflowScreen]. */
+internal class WorkflowSearchUiState(
+    initialSearch: String,
+    val scanCoordinator: LocalScanInputCoordinatorV1,
+    private val showCompactSectionsState: MutableState<Boolean>,
+    private val showAllPurchasingSectionsState: MutableState<Boolean>,
+) {
+    var searchEnterHeld by mutableStateOf(false)
+    var workflowScanBanner by mutableStateOf<Pair<String, Boolean>?>(null)
+    var lastWorkflowAutoSearch by mutableStateOf(initialSearch)
+    var showCompactSections: Boolean
+        get() = showCompactSectionsState.value
+        set(value) { showCompactSectionsState.value = value }
+    var showAllPurchasingSections: Boolean
+        get() = showAllPurchasingSectionsState.value
+        set(value) { showAllPurchasingSectionsState.value = value }
+}
+
+@Composable
+internal fun rememberWorkflowSearchUiState(
+    runtime: UkkeraRuntime,
+    controller: LocalWorkflowController,
+    area: AppArea,
+    state: LocalWorkspaceState,
+): WorkflowSearchUiState {
+    val peripheralConfig by runtime.dependencies.peripherals.config.collectAsState()
+    val scanCoordinator = remember { LocalScanInputCoordinatorV1(peripheralConfig) }
+    LaunchedEffect(peripheralConfig) { scanCoordinator.updateConfig(peripheralConfig) }
+    val showCompactSections = remember(controller, area, state.workflow) { mutableStateOf(false) }
+    val showAllPurchasingSections = remember(controller) { mutableStateOf(false) }
+    return remember(controller, state.workflow, showCompactSections, showAllPurchasingSections) {
+        WorkflowSearchUiState(state.search, scanCoordinator, showCompactSections, showAllPurchasingSections)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+internal fun LazyListScope.workflowHeaderItem(
+    runtime: UkkeraRuntime,
+    runtimePresentation: RuntimePresentation,
+    controller: LocalWorkflowController,
+    state: LocalWorkspaceState,
+    token: NavigationToken,
+    area: AppArea,
+    modePolicy: WorkspaceModePolicy,
+    workflows: List<LocalWorkflow>,
+    compact: Boolean,
+    localBusy: Boolean,
+    advancedCheckoutMode: Boolean,
+    onExitAdvancedCheckout: () -> Unit,
+    onRequestDiscardForm: () -> Unit,
+    searchUiState: WorkflowSearchUiState,
+) {
+    val warehouseOnly = modePolicy.mode == LocalSessionWorkspaceMode.WAREHOUSE_ONLY
+    item {
+        val language = LocalAppLanguage.current
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionHeading(
+                modePolicy.headerTitle?.let { posText(it) } ?: workflowTitle(state.workflow),
+                modePolicy.headerSubtitle?.let { posText(it) },
+            )
+            if (area == AppArea.CASHIER && advancedCheckoutMode &&
+                runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        if (state.reference != null) controller.selectRecord(null, token)
+                        onExitAdvancedCheckout()
+                    },
+                    enabled = !localBusy && state.form == null,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.touchTarget(),
+                ) {
+                    Text(posText(Res.string.pos_workflow_back_to_fast_register_en, Res.string.pos_workflow_back_to_fast_register_ar))
+                }
+            }
+            if (area == AppArea.SETUP && !warehouseOnly) OutlinedButton(
+                onClick = { runtime.navigate(NavigationAction.Push(AppRoute.SetupClosure), token) },
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.touchTarget(),
+            ) {
+                Text(posText(Res.string.pos_setup_installed_setup_acknowledgement_chec_en, Res.string.pos_setup_installed_setup_acknowledgement_chec_ar))
+            }
+            modePolicy.modeNotice?.let { Notice(posText(it)) }
+            if (state.attachmentReviewRequired) {
+                Notice(
+                    language.text(
+                        if (state.workflow == LocalWorkflow.PURCHASING && state.purchasingQuery.section == LocalPurchasingSection.DOCUMENTS)
+                            posLocalText(Res.string.pos_workflow_session_renewed_private_unsaved_docu_en, Res.string.pos_workflow_session_renewed_private_unsaved_docu_ar)
+                        else posLocalText(Res.string.pos_workflow_session_renewed_your_draft_and_origi_en, Res.string.pos_workflow_session_renewed_your_draft_and_origi_ar),
+                    ),
+                    caution = true,
+                )
+                OutlinedButton(
+                    onClick = { controller.reviewAttachment(token) },
+                    enabled = !state.working,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.touchTarget(),
+                ) {
+                    Text(posText(Res.string.pos_workflow_reload_current_access_and_saved_requ_en, Res.string.pos_workflow_reload_current_access_and_saved_requ_ar))
+                }
+                state.formInput?.let { input ->
+                    if (state.readProblem == LocalServiceProblem.INVALID_INPUT) Notice(
+                        posResolvedText(language, Res.string.pos_workflow_the_current_form_or_its_source_rows_en, Res.string.pos_workflow_the_current_form_or_its_source_rows_ar),
+                        caution = true,
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            if (input.dirty) onRequestDiscardForm() else controller.discardForm(token)
+                        },
+                        enabled = !state.working && state.operationId == null,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.touchTarget(),
+                    ) {
+                        Text(posResolvedText(language, Res.string.pos_workflow_discard_unsaved_input_en, Res.string.pos_workflow_discard_unsaved_input_ar))
+                    }
+                }
+            }
+            if (workflows.size > 1) {
+                if (compact) {
+                    val activeCompactBadge = if (state.workflow == LocalWorkflow.ORDERS &&
+                        runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED
+                    ) {
+                        language.text(when {
+                            state.search.startsWith("handoff:") -> posLocalText(Res.string.pos_workflow_incoming_handoff_en, Res.string.pos_workflow_incoming_handoff_ar)
+                            state.search.startsWith("manager:") -> posLocalText(Res.string.pos_workflow_manager_review_en, Res.string.pos_workflow_manager_review_ar)
+                            state.search.startsWith("reassign:") -> posLocalText(Res.string.pos_workflow_reassign_order_en, Res.string.pos_workflow_reassign_order_ar)
+                            state.search.startsWith("payment-correction:") -> posLocalText(Res.string.pos_workflow_payment_correction_en, Res.string.pos_workflow_payment_correction_ar)
+                            state.search.startsWith("customer-receipt:") -> posLocalText(Res.string.pos_workflow_goods_receipt_en, Res.string.pos_workflow_goods_receipt_ar)
+                            else -> posLocalText(Res.string.pos_workflow_my_open_orders_en, Res.string.pos_workflow_my_open_orders_ar)
+                        })
+                    } else {
+                        workflowTitle(state.workflow)
+                    }
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        PosChip(
+                            selected = true,
+                            enabled = !localBusy && state.form == null && !state.formFrozen,
+                            onClick = { searchUiState.showCompactSections = !searchUiState.showCompactSections },
+                            label = activeCompactBadge,
+                        )
+                        PosChip(
+                            selected = searchUiState.showCompactSections,
+                            enabled = !localBusy && state.form == null && !state.formFrozen,
+                            onClick = { searchUiState.showCompactSections = !searchUiState.showCompactSections },
+                            label = posText(Res.string.pos_workflow_more_filters_sections_en, Res.string.pos_workflow_more_filters_sections_ar),
+                            leadingGlyph = if (searchUiState.showCompactSections) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
+                        )
+                    }
+                    if (searchUiState.showCompactSections) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            workflows.forEach { workflow ->
+                                PosChip(
+                                    selected = state.workflow == workflow,
+                                    enabled = !localBusy && state.form == null && !state.formFrozen,
+                                    onClick = {
+                                        searchUiState.showCompactSections = false
+                                        controller.selectWorkflow(workflow, token)
+                                    },
+                                    label = workflowTitle(workflow),
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        workflows.forEach { workflow ->
+                            PosChip(
+                                selected = state.workflow == workflow,
+                                enabled = !localBusy && state.form == null && !state.formFrozen,
+                                onClick = { controller.selectWorkflow(workflow, token) },
+                                label = workflowTitle(workflow),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal fun LazyListScope.workflowSearchAndFiltersItem(
+    runtime: UkkeraRuntime,
+    runtimePresentation: RuntimePresentation,
+    controller: LocalWorkflowController,
+    state: LocalWorkspaceState,
+    token: NavigationToken,
+    modePolicy: WorkspaceModePolicy,
+    compact: Boolean,
+    localBusy: Boolean,
+    searchFocus: FocusRequester,
+    searchUiState: WorkflowSearchUiState,
+) {
+    if (state.form == null && !state.workflow.usesFoodQueries) item(key = "local-workflow-search") {
+        WorkflowSearchAndFiltersSection(
+            runtime = runtime,
+            runtimePresentation = runtimePresentation,
+            controller = controller,
+            state = state,
+            token = token,
+            modePolicy = modePolicy,
+            compact = compact,
+            localBusy = localBusy,
+            searchFocus = searchFocus,
+            searchUiState = searchUiState,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WorkflowSearchAndFiltersSection(
+    runtime: UkkeraRuntime,
+    runtimePresentation: RuntimePresentation,
+    controller: LocalWorkflowController,
+    state: LocalWorkspaceState,
+    token: NavigationToken,
+    modePolicy: WorkspaceModePolicy,
+    compact: Boolean,
+    localBusy: Boolean,
+    searchFocus: FocusRequester,
+    searchUiState: WorkflowSearchUiState,
+) {
+    val language = LocalAppLanguage.current
+    val peripheralConfig by runtime.dependencies.peripherals.config.collectAsState()
+    val supplierOnly = modePolicy.mode == LocalSessionWorkspaceMode.SUPPLIER_ONLY
+    val invoiceOnly = modePolicy.isInvoiceOnly
+    val invoiceCaptureOnly = modePolicy.mode == LocalSessionWorkspaceMode.INVOICE_CAPTURE_ONLY
+    val invoiceMatchingOnly = modePolicy.mode == LocalSessionWorkspaceMode.INVOICE_MATCHING_ONLY
+    val stockTransfersOnly = modePolicy.mode == LocalSessionWorkspaceMode.STOCK_TRANSFERS_ONLY
+    val paymentCorrectionsOnly = modePolicy.mode == LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY
+    val customerReceiptsOnly = modePolicy.mode == LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY
+
+    val submitWorkflowSearch: () -> Unit = {
+        val raw = state.search
+        val isScanWorkflow = state.workflow in setOf(
+            LocalWorkflow.CHECKOUT,
+            LocalWorkflow.CATALOG,
+            LocalWorkflow.RECEIVING,
+            LocalWorkflow.INVENTORY,
+        )
+        val isStructuredSelector = raw.contains(':') || raw.startsWith("arrival2")
+        if (isScanWorkflow && peripheralConfig.scannerEnabled && raw.isNotBlank() && !isStructuredSelector) {
+            searchUiState.scanCoordinator.updateConfig(peripheralConfig)
+            val looksLikeScaleOrFramed =
+                (peripheralConfig.scannerPrefix.isNotEmpty() && raw.startsWith(peripheralConfig.scannerPrefix)) ||
+                    (peripheralConfig.scannerSuffix.isNotEmpty() && raw.endsWith(peripheralConfig.scannerSuffix)) ||
+                    (raw.trim().length == 13 && raw.trim().all { it in '0'..'9' || it in '\u0660'..'\u0669' || it in '\u06F0'..'\u06F9' })
+            if (looksLikeScaleOrFramed) {
+                when (val decoded = searchUiState.scanCoordinator.decodeSubmittedInput(raw)) {
+                    is LocalDecodedScanV1.StandardBarcode -> {
+                        searchUiState.workflowScanBanner = null
+                        searchUiState.lastWorkflowAutoSearch = decoded.barcode.original
+                        if (decoded.barcode.original != raw) controller.changeSearch(decoded.barcode.original, token)
+                        controller.refresh(token)
+                    }
+                    is LocalDecodedScanV1.ScaleEmbeddedWeight -> {
+                        val kgText = formatMicroKg(decoded.weightKg.scaled)
+                        searchUiState.workflowScanBanner = posResolvedText(
+                            language,
+                            Res.string.pos_workflow_scale_weight_label_decoded_plu_kg_g_en,
+                            Res.string.pos_workflow_scale_weight_label_decoded_plu_kg_g_ar,
+                            BilingualRtlFormatting.isolateCode(decoded.itemCode),
+                            BilingualRtlFormatting.isolateCode(kgText),
+                            BilingualRtlFormatting.isolateCode(decoded.weightGrams.toString()),
+                        ) to false
+                        searchUiState.lastWorkflowAutoSearch = decoded.itemCode
+                        controller.changeSearch(decoded.itemCode, token)
+                        controller.refresh(token)
+                    }
+                    is LocalDecodedScanV1.ScaleEmbeddedPrice -> {
+                        searchUiState.workflowScanBanner = posResolvedText(
+                            language,
+                            Res.string.pos_workflow_scale_price_label_decoded_plu_minor_en,
+                            Res.string.pos_workflow_scale_price_label_decoded_plu_minor_ar,
+                            BilingualRtlFormatting.isolateCode(decoded.itemCode),
+                            BilingualRtlFormatting.isolateCode(decoded.priceMinor.toString()),
+                        ) to false
+                        searchUiState.lastWorkflowAutoSearch = decoded.itemCode
+                        controller.changeSearch(decoded.itemCode, token)
+                        controller.refresh(token)
+                    }
+                    is LocalDecodedScanV1.Rejected -> {
+                        searchUiState.lastWorkflowAutoSearch = raw
+                        searchUiState.workflowScanBanner = posResolvedText(
+                            language,
+                            Res.string.pos_workflow_barcode_scale_label_rejected_en,
+                            Res.string.pos_workflow_barcode_scale_label_rejected_ar,
+                            BilingualRtlFormatting.isolateCode(decoded.code),
+                            BilingualRtlFormatting.isolateCode(decoded.detail),
+                        ) to true
+                    }
+                }
+            } else {
+                searchUiState.workflowScanBanner = null
+                searchUiState.lastWorkflowAutoSearch = raw
+                controller.refresh(token)
+            }
+        } else {
+            searchUiState.workflowScanBanner = null
+            searchUiState.lastWorkflowAutoSearch = raw
+            controller.refresh(token)
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (state.workflow == LocalWorkflow.CASH) {
+            val hasOpenCashSession = state.page?.records?.any {
+                it.reference.kind == LocalRecordKind.CASH_SESSION &&
+                    it.status?.english.equals("OPEN", ignoreCase = true)
+            } == true
+            LocalCashControls(
+                query = state.cashQuery,
+                enabled = !localBusy && !state.formFrozen,
+                select = { controller.selectCash(it, token) },
+                destinations = { controller.browseCashSafes(token) },
+                peripherals = runtime.dependencies.peripherals,
+                canKickDrawer = hasOpenCashSession,
+                verifySessionCurrent = { runtime.localSessionFor(token)?.isCurrent() == true },
+                compact = compact,
+            )
+        }
+        if (state.workflow == LocalWorkflow.RETURNS) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                (if (customerReceiptsOnly) listOf(LocalReturnSection.RECEIPTS) else LocalReturnSection.entries).forEach { section ->
+                    PosChip(
+                        selected = state.returnQuery.section == section,
+                        enabled = !localBusy && !state.formFrozen,
+                        onClick = { controller.selectReturns(state.returnQuery.copy(section = section), token) },
+                        label = language.text(when (section) {
+                            LocalReturnSection.CASES -> posLocalText(Res.string.pos_workflow_my_returns_en, Res.string.pos_workflow_my_returns_ar)
+                            LocalReturnSection.RECEIPTS -> if (customerReceiptsOnly)
+                                posLocalText(Res.string.pos_workflow_original_goods_receipt_observations_en, Res.string.pos_workflow_original_goods_receipt_observations_ar)
+                            else posLocalText(Res.string.pos_workflow_find_receipt_en, Res.string.pos_workflow_find_receipt_ar)
+                        }),
+                    )
+                }
+            }
+            Text(
+                language.text(
+                    if (customerReceiptsOnly)
+                        posLocalText(Res.string.pos_workflow_inspect_original_counter_receipt_rec_en, Res.string.pos_workflow_inspect_original_counter_receipt_rec_ar)
+                    else if (state.returnQuery.section == LocalReturnSection.RECEIPTS)
+                        posLocalText(Res.string.pos_workflow_enter_the_original_sale_id_below_to_en, Res.string.pos_workflow_enter_the_original_sale_id_below_to_ar)
+                    else posLocalText(Res.string.pos_workflow_eligibility_is_verified_before_any_r_en, Res.string.pos_workflow_eligibility_is_verified_before_any_r_ar),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = Muted,
+            )
+        }
+        if (customerReceiptsOnly || (state.workflow == LocalWorkflow.RETURNS && state.returnQuery.section == LocalReturnSection.RECEIPTS)) {
+            CustomerReceiptLookupFields(
+                currentSearch = state.search,
+                enabled = !localBusy && !state.formFrozen,
+                onLookup = { selector ->
+                    controller.changeSearch(selector, token)
+                    controller.refresh(token)
+                },
+            )
+        }
+        if (state.workflow == LocalWorkflow.ORDERS &&
+            runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED
+        ) {
+            val hasActiveOrderSelector = state.search.startsWith("handoff:") ||
+                state.search.startsWith("manager:") ||
+                state.search.startsWith("reassign:") ||
+                state.search.startsWith("payment-correction:") ||
+                state.search.startsWith("customer-receipt:")
+            if (!compact || searchUiState.showCompactSections || hasActiveOrderSelector) {
+                LocalOrdersQuickControls(
+                    currentSearch = state.search,
+                    enabled = !localBusy && !state.formFrozen,
+                    onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
+                )
+            }
+        }
+        if (state.workflow == LocalWorkflow.RECEIVING) {
+            LocalReceivingQuickControls(
+                currentSearch = state.search,
+                enabled = !localBusy && !state.formFrozen,
+                onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
+            )
+        }
+        if (state.workflow == LocalWorkflow.INVENTORY) {
+            LocalInventoryQuickControls(
+                section = state.inventorySection,
+                stockTransfersOnly = stockTransfersOnly,
+                currentSearch = state.search,
+                enabled = !localBusy && !state.formFrozen,
+                onSelectSection = { controller.selectInventory(it, token) },
+                onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
+            )
+        }
+        if (state.workflow == LocalWorkflow.PURCHASING) {
+            val purchasingSections = when {
+                invoiceOnly -> invoiceUiSections
+                supplierOnly -> listOf(LocalPurchasingSection.SUPPLIERS)
+                else -> LocalPurchasingSection.entries
+            }
+            val primaryPurchasingBase = listOf(
+                LocalPurchasingSection.SUPPLIERS,
+                LocalPurchasingSection.ORDERS,
+                LocalPurchasingSection.INVOICES,
+                LocalPurchasingSection.PAYABLES,
+            )
+            val primaryPurchasingSections = buildList {
+                primaryPurchasingBase.forEach { if (it in purchasingSections) add(it) }
+                if (state.purchasingQuery.section in purchasingSections && state.purchasingQuery.section !in this) {
+                    add(state.purchasingQuery.section)
+                }
+            }
+            val secondaryPurchasingSections = purchasingSections.filter { it !in primaryPurchasingSections }
+            val purchasingSectionLabel: (LocalPurchasingSection) -> String = { section ->
+                language.text(when (section) {
+                    LocalPurchasingSection.SUPPLIERS -> posLocalText(Res.string.pos_workflow_suppliers_en, Res.string.pos_workflow_suppliers_ar)
+                    LocalPurchasingSection.RECEIVING_ALLOWANCES -> posLocalText(Res.string.pos_workflow_allowances_en, Res.string.pos_workflow_allowances_ar)
+                    LocalPurchasingSection.REQUISITIONS -> posLocalText(Res.string.pos_workflow_requisitions_en, Res.string.pos_workflow_requisitions_ar)
+                    LocalPurchasingSection.ORDERS -> if (invoiceCaptureOnly)
+                        posLocalText(Res.string.pos_workflow_existing_po_context_en, Res.string.pos_workflow_existing_po_context_ar)
+                    else if (invoiceMatchingOnly) posLocalText(Res.string.pos_workflow_purchase_orders_read_only_en, Res.string.pos_workflow_purchase_orders_read_only_ar)
+                    else posLocalText(Res.string.pos_workflow_purchase_orders_en, Res.string.pos_workflow_purchase_orders_ar)
+                    LocalPurchasingSection.INVOICES -> posLocalText(Res.string.pos_workflow_supplier_invoices_en, Res.string.pos_workflow_supplier_invoices_ar)
+                    LocalPurchasingSection.PAYABLES -> posLocalText(Res.string.pos_workflow_payables_en, Res.string.pos_workflow_payables_ar)
+                    LocalPurchasingSection.NON_CASH_SETTLEMENTS -> posLocalText(Res.string.pos_workflow_bank_cheques_en, Res.string.pos_workflow_bank_cheques_ar)
+                    LocalPurchasingSection.ADVANCES -> posLocalText(Res.string.pos_workflow_advances_en, Res.string.pos_workflow_advances_ar)
+                    LocalPurchasingSection.OPENING_OBLIGATIONS -> posLocalText(Res.string.pos_workflow_opening_debt_en, Res.string.pos_workflow_opening_debt_ar)
+                    LocalPurchasingSection.SUPPLIER_RETURNS -> posLocalText(Res.string.pos_workflow_supplier_returns_en, Res.string.pos_workflow_supplier_returns_ar)
+                    LocalPurchasingSection.DOCUMENTS -> posLocalText(Res.string.pos_workflow_original_supplier_documents_en, Res.string.pos_workflow_original_supplier_documents_ar)
+                })
+            }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                primaryPurchasingSections.forEach { section ->
+                    PosChip(
+                        selected = state.purchasingQuery.section == section,
+                        enabled = !localBusy && !state.formFrozen,
+                        onClick = { controller.selectPurchasing(state.purchasingQuery.copy(section = section), token) },
+                        label = purchasingSectionLabel(section),
+                    )
+                }
+                if (secondaryPurchasingSections.isNotEmpty()) {
+                    val remainingCount = secondaryPurchasingSections.size
+                    PosChip(
+                        selected = searchUiState.showAllPurchasingSections,
+                        enabled = !localBusy && !state.formFrozen,
+                        onClick = { searchUiState.showAllPurchasingSections = !searchUiState.showAllPurchasingSections },
+                        label = if (searchUiState.showAllPurchasingSections) {
+                            posText(Res.string.pos_workflow_fewer_purchasing_en, Res.string.pos_workflow_fewer_purchasing_ar)
+                        } else {
+                            posText(Res.string.pos_workflow_more_purchasing_en, Res.string.pos_workflow_more_purchasing_ar, remainingCount, language.digits(remainingCount.toString()))
+                        },
+                        leadingGlyph = if (searchUiState.showAllPurchasingSections) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
+                    )
+                }
+            }
+            if (searchUiState.showAllPurchasingSections && secondaryPurchasingSections.isNotEmpty()) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    secondaryPurchasingSections.forEach { section ->
+                        PosChip(
+                            selected = state.purchasingQuery.section == section,
+                            enabled = !localBusy && !state.formFrozen,
+                            onClick = { controller.selectPurchasing(state.purchasingQuery.copy(section = section), token) },
+                            label = purchasingSectionLabel(section),
+                        )
+                    }
+                }
+            }
+            if (!supplierOnly) {
+                Surface(
+                    color = SurfaceSubtle,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, Outline),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            posText(Res.string.pos_workflow_display_filter_en, Res.string.pos_workflow_display_filter_ar),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Muted,
+                        )
+                        PosChip(
+                            selected = state.purchasingQuery.includeCosts,
+                            enabled = !localBusy && !state.formFrozen,
+                            onClick = {
+                                controller.selectPurchasing(
+                                    state.purchasingQuery.copy(includeCosts = !state.purchasingQuery.includeCosts),
+                                    token,
+                                )
+                            },
+                            label = posText(Res.string.pos_workflow_include_costs_en, Res.string.pos_workflow_include_costs_ar),
+                        )
+                    }
+                }
+            }
+        }
+        if (state.workflow == LocalWorkflow.EXCEPTIONS) {
+            val activeExceptionFilter = state.search.trim().lowercase()
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                val filters = listOf(
+                    "" to posLocalText(Res.string.pos_workflow_all_exceptions_en, Res.string.pos_workflow_all_exceptions_ar),
+                    "cash" to posLocalText(Res.string.pos_workflow_cash_variances_en, Res.string.pos_workflow_cash_variances_ar),
+                    "payments" to posLocalText(Res.string.pos_workflow_payments_refunds_en, Res.string.pos_workflow_payments_refunds_ar),
+                    "orders" to posLocalText(Res.string.pos_workflow_orders_claims_en, Res.string.pos_workflow_orders_claims_ar),
+                )
+                filters.forEach { (code, label) ->
+                    PosChip(
+                        selected = activeExceptionFilter == code || (code.isEmpty() && activeExceptionFilter == "all"),
+                        enabled = !localBusy && !state.formFrozen,
+                        onClick = {
+                            controller.changeSearch(code, token)
+                            controller.refresh(token)
+                        },
+                        label = language.text(label),
+                    )
+                }
+            }
+        }
+        val searchLabel = when (state.workflow) {
+            LocalWorkflow.CASH -> posText(Res.string.pos_workflow_search_drawers_or_shifts_en, Res.string.pos_workflow_search_drawers_or_shifts_ar)
+            LocalWorkflow.RECEIVING -> posText(Res.string.pos_workflow_search_deliveries_suppliers_or_seria_en, Res.string.pos_workflow_search_deliveries_suppliers_or_seria_ar)
+            LocalWorkflow.RETURNS -> posText(Res.string.pos_workflow_search_by_receipt_or_return_number_en, Res.string.pos_workflow_search_by_receipt_or_return_number_ar)
+            LocalWorkflow.INVENTORY -> posText(Res.string.pos_workflow_search_stock_sku_or_warehouse_en, Res.string.pos_workflow_search_stock_sku_or_warehouse_ar)
+            LocalWorkflow.PURCHASING -> posText(Res.string.pos_workflow_search_suppliers_pos_or_invoices_en, Res.string.pos_workflow_search_suppliers_pos_or_invoices_ar)
+            LocalWorkflow.EXCEPTIONS -> posText(Res.string.pos_workflow_search_exceptions_variances_or_ids_en, Res.string.pos_workflow_search_exceptions_variances_or_ids_ar)
+            else -> copy(Copy.LOCAL_SEARCH)
+        }
+        val searchPlaceholder = language.text(when (state.workflow) {
+            LocalWorkflow.ORDERS -> posLocalText(Res.string.pos_workflow_order_number_or_customer_en, Res.string.pos_workflow_order_number_or_customer_ar)
+            LocalWorkflow.RETURNS -> posLocalText(Res.string.pos_workflow_receipt_or_return_number_en, Res.string.pos_workflow_receipt_or_return_number_ar)
+            LocalWorkflow.RECEIVING -> posLocalText(Res.string.pos_workflow_delivery_or_serial_number_en, Res.string.pos_workflow_delivery_or_serial_number_ar)
+            LocalWorkflow.PURCHASING -> posLocalText(Res.string.pos_workflow_supplier_name_or_invoice_en, Res.string.pos_workflow_supplier_name_or_invoice_ar)
+            LocalWorkflow.INVENTORY -> posLocalText(Res.string.pos_workflow_item_name_barcode_or_sku_en, Res.string.pos_workflow_item_name_barcode_or_sku_ar)
+            LocalWorkflow.CATALOG -> posLocalText(Res.string.pos_workflow_product_name_or_barcode_en, Res.string.pos_workflow_product_name_or_barcode_ar)
+            LocalWorkflow.CASH -> posLocalText(Res.string.pos_workflow_shift_or_register_id_en, Res.string.pos_workflow_shift_or_register_id_ar)
+            LocalWorkflow.EXCEPTIONS -> posLocalText(Res.string.pos_workflow_exception_id_status_or_amount_en, Res.string.pos_workflow_exception_id_status_or_amount_ar)
+            LocalWorkflow.CHECKOUT -> posLocalText(Res.string.pos_workflow_product_barcode_or_order_number_en, Res.string.pos_workflow_product_barcode_or_order_number_ar)
+            else -> posLocalText(Res.string.pos_workflow_search_records_en, Res.string.pos_workflow_search_records_ar)
+        })
+        // Automatic debounced search so staff never need to click a manual Refresh button.
+        LaunchedEffect(state.search, state.workflow, localBusy, state.formFrozen) {
+            if (state.search == searchUiState.lastWorkflowAutoSearch) return@LaunchedEffect
+            if (state.search.contains(':') || state.search.startsWith("arrival2")) {
+                searchUiState.lastWorkflowAutoSearch = state.search
+                return@LaunchedEffect
+            }
+            if (localBusy || state.formFrozen || state.form != null) return@LaunchedEffect
+            delay(350)
+            if (!localBusy && !state.formFrozen && state.form == null) {
+                searchUiState.lastWorkflowAutoSearch = state.search
+                controller.refresh(token)
+            }
+        }
+        val needsExplicitLookup = paymentCorrectionsOnly || customerReceiptsOnly ||
+            state.search.contains(':') || state.search.startsWith("arrival2")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = state.search,
+                onValueChange = { controller.changeSearch(it, token) },
+                enabled = !localBusy && !state.formFrozen && !(state.workflow == LocalWorkflow.INVENTORY &&
+                    state.inventorySection == LocalInventorySection.SETUP),
+                singleLine = true,
+                label = { Text(searchLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                placeholder = { Text(searchPlaceholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = { PosIcon(Glyph.SEARCH) },
+                supportingText = if (invoiceMatchingOnly) ({
+                    Text(posText(Res.string.pos_workflow_select_a_captured_invoice_before_mat_en, Res.string.pos_workflow_select_a_captured_invoice_before_mat_ar))
+                }) else if (invoiceCaptureOnly) ({
+                    Text(posText(Res.string.pos_workflow_browse_invoices_to_capture_without_a_en, Res.string.pos_workflow_browse_invoices_to_capture_without_a_ar))
+                }) else if (customerReceiptsOnly) ({
+                    Text(posText(Res.string.pos_workflow_enter_customer_receipt_sale_uuid_or_en, Res.string.pos_workflow_enter_customer_receipt_sale_uuid_or_ar))
+                }) else if (paymentCorrectionsOnly) ({
+                    Text(posText(Res.string.pos_workflow_enter_payment_correction_sale_uuid_t_6f45d9_en, Res.string.pos_workflow_enter_payment_correction_sale_uuid_t_6f45d9_ar))
+                }) else null,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { submitWorkflowSearch() }),
+                modifier = Modifier.weight(1f).testTag(PosTestTags.WORKFLOW_SEARCH_INPUT).focusRequester(searchFocus)
+                    .onFocusChanged { if (!it.isFocused) searchUiState.searchEnterHeld = false }
+                    .onPreviewKeyEvent { event ->
+                        if (event.key == Key.Enter || event.key == Key.NumPadEnter) {
+                            when (event.type) {
+                                KeyEventType.KeyDown -> {
+                                    if (!searchUiState.searchEnterHeld) {
+                                        searchUiState.searchEnterHeld = true
+                                        submitWorkflowSearch()
+                                    }
+                                    true
+                                }
+                                KeyEventType.KeyUp -> {
+                                    searchUiState.searchEnterHeld = false
+                                    true
+                                }
+                                else -> false
+                            }
+                        } else false
+                    },
+            )
+            if (needsExplicitLookup) {
+                OutlinedButton(
+                    onClick = { controller.refresh(token) },
+                    enabled = !localBusy && !state.formFrozen,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.touchTarget(),
+                ) {
+                    PosIcon(Glyph.REFRESH, tint = Muted, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(copy(Copy.REFRESH))
+                }
+            } else if (!compact) {
+                StatusPill(
+                    text = posText(
+                        Res.string.pos_workflow_live_auto_sync_en,
+                        Res.string.pos_workflow_live_auto_sync_ar,
+                    ),
+                )
+            }
+            if (!compact && state.reference != null) {
+                OutlinedButton(
+                    onClick = { controller.selectRecord(null, token) },
+                    enabled = !localBusy && !state.formFrozen,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.touchTarget(),
+                ) {
+                    Text(
+                        if (paymentCorrectionsOnly) posText(Res.string.pos_workflow_clear_selection_en, Res.string.pos_workflow_clear_selection_ar)
+                        else if (state.managerOrderContext) posText(Res.string.pos_workflow_clear_target_en, Res.string.pos_workflow_clear_target_ar)
+                        else copy(Copy.ALL_RECORDS),
+                    )
+                }
+            }
+        }
+        if (compact && state.reference != null) {
+            OutlinedButton(
+                onClick = { controller.selectRecord(null, token) },
+                enabled = !localBusy && !state.formFrozen,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.touchTarget(),
+            ) {
+                Text(
+                    if (paymentCorrectionsOnly) posText(Res.string.pos_workflow_clear_selection_en, Res.string.pos_workflow_clear_selection_ar)
+                    else if (state.managerOrderContext) posText(Res.string.pos_workflow_clear_target_en, Res.string.pos_workflow_clear_target_ar)
+                    else copy(Copy.ALL_RECORDS),
+                )
+            }
+        }
+        searchUiState.workflowScanBanner?.let { (message, caution) ->
+            Notice(
+                message,
+                caution = caution,
+                modifier = Modifier.semantics {
+                    liveRegion = if (caution) LiveRegionMode.Assertive else LiveRegionMode.Polite
+                },
+            )
+        }
+    }
+}

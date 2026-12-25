@@ -86,6 +86,15 @@ public fun posCombinedBilingual(
 
 internal expect fun resolvePosStringBlocking(resource: StringResource): String
 
+internal expect suspend fun prewarmPosStringResource(resource: StringResource)
+
+/** Asynchronously prewarms the platform string cache off the UI thread so subsequent lookups avoid blocking. */
+public suspend fun prewarmPosStringCache(resources: Iterable<StringResource>) {
+    for (resource in resources) {
+        prewarmPosStringResource(resource)
+    }
+}
+
 internal fun resolvePosStringBlocking(resource: StringResource, vararg args: Any): String {
     val template = resolvePosStringBlocking(resource)
     return if (args.isEmpty()) template else formatPosResourceArgs(template, args)

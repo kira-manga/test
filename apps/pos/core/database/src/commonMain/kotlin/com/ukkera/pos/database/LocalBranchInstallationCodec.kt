@@ -5,7 +5,6 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -20,16 +19,7 @@ internal object LocalBranchInstallationCodec {
     private const val DEFINITION_DOMAIN = "ukkera.branch-installation-definition/v1"
     private const val DEFINITION_PROFILE = "fresh-live;master-schema=6;credential=required"
     private const val MAXIMUM_IDENTITY_BYTES = 4 * 1024
-    private val json = Json {
-        encodeDefaults = true
-        explicitNulls = true
-        ignoreUnknownKeys = false
-        isLenient = false
-        coerceInputValues = false
-        allowSpecialFloatingPointValues = false
-        allowStructuredMapKeys = false
-        prettyPrint = false
-    }
+    private val json = CanonicalDatabaseJson
 
     fun request(definition: LocalBranchInstallationDefinition): LocalBranchInstallationRequest = guarded {
         val bytes = encodeDefinition(definition)

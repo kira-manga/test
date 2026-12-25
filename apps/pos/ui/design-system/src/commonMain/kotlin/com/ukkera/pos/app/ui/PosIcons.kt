@@ -12,13 +12,14 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 
 public enum class Glyph {
     BAG, ORDER, WALLET, BOX, CHART, SETTINGS, PERSON, SEARCH, PLUS, MINUS,
     BACK, EXIT, INFO, CHECK, MENU, LOCK, REFRESH,
-    CHEVRON_DOWN, CHEVRON_RIGHT, WARNING, PRINTER, TRUCK, GRID, SHIELD,
+    CHEVRON_DOWN, CHEVRON_RIGHT, WARNING, PRINTER, TRUCK, GRID, SHIELD, DEVICES,
 }
 
 /** Small code-native icon set; no font glyph tricks, bitmap downloads or image-cache identity. */
@@ -57,6 +58,7 @@ private val vectors: Map<Glyph, ImageVector> = Glyph.entries.associateWith { gly
                 Glyph.TRUCK -> { moveTo(2f, 6f); lineTo(15f, 6f); lineTo(15f, 16f); lineTo(2f, 16f); close(); moveTo(15f, 9f); lineTo(20f, 9f); lineTo(22f, 12f); lineTo(22f, 16f); lineTo(15f, 16f); circle(6.5f, 18f, 2f); circle(18.5f, 18f, 2f) }
                 Glyph.GRID -> { moveTo(4f, 4f); lineTo(10f, 4f); lineTo(10f, 10f); lineTo(4f, 10f); close(); moveTo(14f, 4f); lineTo(20f, 4f); lineTo(20f, 10f); lineTo(14f, 10f); close(); moveTo(4f, 14f); lineTo(10f, 14f); lineTo(10f, 20f); lineTo(4f, 20f); close(); moveTo(14f, 14f); lineTo(20f, 14f); lineTo(20f, 20f); lineTo(14f, 20f); close() }
                 Glyph.SHIELD -> { moveTo(12f, 3f); lineTo(20f, 6f); lineTo(20f, 12f); curveTo(20f, 17f, 16f, 20f, 12f, 21f); curveTo(8f, 20f, 4f, 17f, 4f, 12f); lineTo(4f, 6f); close() }
+                Glyph.DEVICES -> { moveTo(3f, 5f); lineTo(16f, 5f); lineTo(16f, 15f); lineTo(3f, 15f); close(); moveTo(6f, 18f); lineTo(13f, 18f); moveTo(15f, 9f); lineTo(21f, 9f); lineTo(21f, 20f); lineTo(15f, 20f); close(); moveTo(17.5f, 17.5f); lineTo(18.5f, 17.5f) }
             }
         }
     }.build()
@@ -70,6 +72,12 @@ private fun PathBuilder.circle(x: Float, y: Float, radius: Float) {
 }
 
 @Composable
-public fun PosIcon(glyph: Glyph, description: String? = null, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-    Icon(vectors.getValue(glyph), description, modifier.size(22.dp), tint = tint)
+public fun PosIcon(
+    glyph: Glyph,
+    description: String? = null,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    size: Dp = 22.dp,
+) {
+    Icon(vectors.getValue(glyph), description, modifier.size(size), tint = tint)
 }

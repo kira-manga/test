@@ -6,6 +6,7 @@ import com.ukkera.pos.inventory.StockCustody
 import com.ukkera.pos.inventory.store.LocalStockPlanningPositionSnapshotV1
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.inventory.store.LocalStockStoreProfile
+import com.ukkera.pos.inventory.store.StoreJsonProfiles
 import com.ukkera.pos.inventory.store.planningPositions
 import com.ukkera.pos.inventory.store.purchaseAllowanceFacts
 import com.ukkera.pos.recovery.RecoveryResourceKey
@@ -15,7 +16,6 @@ import com.ukkera.pos.types.*
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /**
  * Distinct pre-PO purchase requisition and reorder proposal lifecycle (#21, Blueprint 4.8).
@@ -346,7 +346,7 @@ public object LocalPurchaseRequisitionCodec {
     internal const val MAX_RECORD_BYTES: Int = 32_768
     internal const val MAX_OUTPUT_BYTES: Int = 65_536
 
-    private val json = Json { encodeDefaults = true; explicitNulls = false }
+    private val json = StoreJsonProfiles.StrictOmitNulls
 
     public fun command(operationId: OperationId, request: LocalPurchaseRequisitionRequestV1): MutationRequest =
         MutationRequest(operationId, COMMAND, encode(request))
@@ -741,7 +741,28 @@ private fun evaluateSubmitOutcome(
             line.quantity.scale == sku.quantityScale &&
                 (sku.tracking != LocalTrackingV1.SERIAL || line.quantity.scaled % pow10(line.quantity.scale) == 0L)
         } else {
-            sku.conversions.any { it.sourceUnitId == line.quantity.unitId } && line.quantity.scale in 0..6
+            val conversion = sku.conversions.singleOrNull {
+                it.sourceUnitId == line.quantity.unitId && it.targetUnitId == sku.baseUnitId
+            }
+            val declaredSourceUnit = sku.unitDefinitions?.singleOrNull { it.id == line.quantity.unitId }
+            val scaleAllowed = line.quantity.scale in 0..6 &&
+                (declaredSourceUnit == null || line.quantity.scale <= declaredSourceUnit.maximumScale)
+            if (conversion == null || !scaleAllowed) {
+                false
+            } else {
+                val baseQty = try {
+                    conversion.domain(sku.productId).convertExact(line.quantity, sku.quantityScale)
+                } catch (_: ArithmeticException) {
+                    null
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
+                baseQty != null &&
+                    baseQty.unitId == sku.baseUnitId &&
+                    baseQty.scale == sku.quantityScale &&
+                    baseQty.scaled > 0L &&
+                    (sku.tracking != LocalTrackingV1.SERIAL || baseQty.scaled % pow10(baseQty.scale) == 0L)
+            }
         }
         if (!unitMatches) return refuse(LocalPurchaseRequisitionRefusalV1.UNIT_MISMATCH)
         val warehouse = sources.warehouses[line.warehouseId]

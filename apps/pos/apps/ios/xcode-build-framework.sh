@@ -75,14 +75,22 @@ FRAMEWORK_JVM_ARGS=(
   "-Dorg.gradle.jvmargs=-Xmx${DEFAULT_HEAP_MB}m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
   "-Pkotlin.native.jvmArgs=-Xmx${DEFAULT_HEAP_MB}m"
 )
-WORKERS=1
+WORKERS="${POS_GRADLE_WORKERS:-$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)}"
+[[ "$WORKERS" =~ ^[0-9]+$ && "$WORKERS" -ge 1 ]] || {
+  echo 'error: POS_GRADLE_WORKERS must be a positive integer.' >&2; exit 2;
+}
+GRADLE_ARGS=(
+  :apps:ios:embedAndSignAppleFrameworkForXcode
+  --build-cache
+  --console=plain
+  --stacktrace
+  --no-daemon
+  --max-workers="$WORKERS"
+  -Pkotlin.compiler.execution.strategy=in-process
+)
+if [[ "$WORKERS" -gt 1 ]]; then
+  GRADLE_ARGS+=(--parallel)
+fi
+GRADLE_ARGS+=("${FRAMEWORK_JVM_ARGS[@]}")
 cd "$POS_ROOT"
-exec /bin/bash ./gradlew \
-  :apps:ios:embedAndSignAppleFrameworkForXcode \
-  --build-cache \
-  --console=plain \
-  --stacktrace \
-  --no-daemon \
-  --max-workers="$WORKERS" \
-  -Pkotlin.compiler.execution.strategy=in-process \
-  "${FRAMEWORK_JVM_ARGS[@]}"
+exec /bin/bash ./gradlew "${GRADLE_ARGS[@]}"

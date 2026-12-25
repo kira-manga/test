@@ -4,7 +4,6 @@ import com.ukkera.pos.security.*
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /**
  * Exact runtime-history evidence for the protected MASTER_LIFECYCLE event. It is the history
@@ -52,11 +51,7 @@ internal data class RuntimeMasterLifecycleEvidenceV1(
 }
 
 internal object RuntimeMasterLifecycleEvidenceCodec {
-    private val json = Json {
-        encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false
-        coerceInputValues = false; allowSpecialFloatingPointValues = false
-        allowStructuredMapKeys = false; prettyPrint = false
-    }
+    private val json = CanonicalDatabaseJson
     fun encode(value: RuntimeMasterLifecycleEvidenceV1): ByteArray {
         value.validate()
         return json.encodeToString(RuntimeMasterLifecycleEvidenceV1.serializer(), value)

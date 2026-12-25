@@ -783,7 +783,8 @@ public class IosMasterEmployeeEnrollmentCustody(
         status: IosEmployeeEnrollmentStatusLedgerV1,
     ): LocalEmployeeEnrollmentPhase {
         val entry = status.entries.singleOrNull { it.actionId == record.originalActionId.value } ?: return record.phase
-        return runCatching { LocalEmployeeEnrollmentPhase.valueOf(entry.phase) }.getOrDefault(record.phase)
+        return runCatching { LocalEmployeeEnrollmentPhase.valueOf(entry.phase) }
+            .getOrElse { selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE) }
     }
 
     public fun prepare(
@@ -1001,21 +1002,25 @@ public class IosMasterEmployeeEnrollmentCustody(
     public fun recoverApproval(
         originalActionId: DomainId,
     ): LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAuthorityReceipt> = lock.withCeremonyLock {
-        val state = readStateLocked()
-            ?: return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
-                LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED,
-            )
-        val record = state.records.singleOrNull { it.originalActionId == originalActionId }
-            ?: return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
-                LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED,
-            )
-        val status = readStatusLocked()
-        if (effectivePhaseLocked(record, status) != LocalEmployeeEnrollmentPhase.APPROVED) {
-            return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
-                LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED,
-            )
+        try {
+            val state = readStateLocked()
+                ?: return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED,
+                )
+            val record = state.records.singleOrNull { it.originalActionId == originalActionId }
+                ?: return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED,
+                )
+            val status = readStatusLocked()
+            if (effectivePhaseLocked(record, status) != LocalEmployeeEnrollmentPhase.APPROVED) {
+                return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED,
+                )
+            }
+            LocalCompanyAuthorityResult.Value(LocalEmployeeEnrollmentAuthorityReceipt(record))
+        } catch (failure: SelfOwnedFailureV1) {
+            LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE, failure.reason)
         }
-        LocalCompanyAuthorityResult.Value(LocalEmployeeEnrollmentAuthorityReceipt(record))
     }
 
     public fun recoverConnection(
@@ -1039,19 +1044,23 @@ public class IosMasterEmployeeEnrollmentCustody(
 
     public fun retained(): LocalCompanyAuthorityResult<List<LocalEmployeeEnrollmentReference>> =
         lock.withCeremonyLock {
-            val state = readStateLocked() ?: return@withCeremonyLock LocalCompanyAuthorityResult.Value(emptyList())
-            val status = readStatusLocked()
-            LocalCompanyAuthorityResult.Value(
-                state.records.map { rec ->
-                    val req = rec.requested().request
-                    LocalEmployeeEnrollmentReference(
-                        originalActionId = rec.originalActionId,
-                        originalRequestId = req.requestId,
-                        actorId = req.targetId,
-                        phase = effectivePhaseLocked(rec, status),
-                    )
-                },
-            )
+            try {
+                val state = readStateLocked() ?: return@withCeremonyLock LocalCompanyAuthorityResult.Value(emptyList())
+                val status = readStatusLocked()
+                LocalCompanyAuthorityResult.Value(
+                    state.records.map { rec ->
+                        val req = rec.requested().request
+                        LocalEmployeeEnrollmentReference(
+                            originalActionId = rec.originalActionId,
+                            originalRequestId = req.requestId,
+                            actorId = req.targetId,
+                            phase = effectivePhaseLocked(rec, status),
+                        )
+                    },
+                )
+            } catch (failure: SelfOwnedFailureV1) {
+                LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE, failure.reason)
+            }
         }
 
     public fun findApprovedByRequestId(originalRequestId: DomainId): LocalEmployeeEnrollmentAuthorityReceipt? =
@@ -1239,7 +1248,8 @@ public class IosMasterEmployeePolicyCustody(
         status: IosEmployeePolicyStatusLedgerV1,
     ): LocalEmployeePolicyActivationPhase {
         val entry = status.entries.singleOrNull { it.actionId == record.originalActionId.value } ?: return record.phase
-        return runCatching { LocalEmployeePolicyActivationPhase.valueOf(entry.phase) }.getOrDefault(record.phase)
+        return runCatching { LocalEmployeePolicyActivationPhase.valueOf(entry.phase) }
+            .getOrElse { selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE) }
     }
 
     public fun prepare(
@@ -1446,21 +1456,25 @@ public class IosMasterEmployeePolicyCustody(
     public fun recoverApproval(
         originalActionId: DomainId,
     ): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAuthorityReceipt> = lock.withCeremonyLock {
-        val state = readStateLocked()
-            ?: return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
-                LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED,
-            )
-        val record = state.records.singleOrNull { it.originalActionId == originalActionId }
-            ?: return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
-                LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED,
-            )
-        val status = readStatusLocked()
-        if (effectivePhaseLocked(record, status) != LocalEmployeePolicyActivationPhase.APPROVED) {
-            return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
-                LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED,
-            )
+        try {
+            val state = readStateLocked()
+                ?: return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED,
+                )
+            val record = state.records.singleOrNull { it.originalActionId == originalActionId }
+                ?: return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED,
+                )
+            val status = readStatusLocked()
+            if (effectivePhaseLocked(record, status) != LocalEmployeePolicyActivationPhase.APPROVED) {
+                return@withCeremonyLock LocalCompanyAuthorityResult.Unavailable(
+                    LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED,
+                )
+            }
+            LocalCompanyAuthorityResult.Value(LocalEmployeePolicyActivationAuthorityReceipt(record))
+        } catch (failure: SelfOwnedFailureV1) {
+            LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE, failure.reason)
         }
-        LocalCompanyAuthorityResult.Value(LocalEmployeePolicyActivationAuthorityReceipt(record))
     }
 
     public fun recoverConnection(
@@ -1484,19 +1498,23 @@ public class IosMasterEmployeePolicyCustody(
 
     public fun retained(): LocalCompanyAuthorityResult<List<LocalEmployeePolicyActivationReference>> =
         lock.withCeremonyLock {
-            val state = readStateLocked() ?: return@withCeremonyLock LocalCompanyAuthorityResult.Value(emptyList())
-            val status = readStatusLocked()
-            LocalCompanyAuthorityResult.Value(
-                state.records.map { rec ->
-                    val req = rec.requested().request
-                    LocalEmployeePolicyActivationReference(
-                        originalActionId = rec.originalActionId,
-                        originalRequestId = req.requestId,
-                        actorId = req.targetId,
-                        phase = effectivePhaseLocked(rec, status),
-                    )
-                },
-            )
+            try {
+                val state = readStateLocked() ?: return@withCeremonyLock LocalCompanyAuthorityResult.Value(emptyList())
+                val status = readStatusLocked()
+                LocalCompanyAuthorityResult.Value(
+                    state.records.map { rec ->
+                        val req = rec.requested().request
+                        LocalEmployeePolicyActivationReference(
+                            originalActionId = rec.originalActionId,
+                            originalRequestId = req.requestId,
+                            actorId = req.targetId,
+                            phase = effectivePhaseLocked(rec, status),
+                        )
+                    },
+                )
+            } catch (failure: SelfOwnedFailureV1) {
+                LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE, failure.reason)
+            }
         }
 
     public fun markConsumed(originalActionId: DomainId, originalRequestId: DomainId, actorId: DomainId, eventId: DomainId) {

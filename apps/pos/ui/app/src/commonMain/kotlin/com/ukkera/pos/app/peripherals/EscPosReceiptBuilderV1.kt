@@ -145,7 +145,7 @@ object EscPosReceiptBuilderV1 {
     )
 
     private fun sanitizeLine(raw: String): String =
-        raw.replace('\r', ' ').replace('\n', ' ').filter { it.code >= 0x20 }.trim()
+        raw.replace('\r', ' ').replace('\n', ' ').filterNot { it.isISOControl() }.trim()
 
     private fun formatPair(left: String, right: String, width: Int): String {
         val cleanLeft = sanitizeLine(left)

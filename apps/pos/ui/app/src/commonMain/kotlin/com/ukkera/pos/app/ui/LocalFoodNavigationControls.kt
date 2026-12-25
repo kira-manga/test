@@ -46,7 +46,6 @@ internal fun FoodNavigation(state: LocalWorkspaceState, controller: LocalWorkflo
         KitchenNavigation(state, controller, token)
         return
     }
-    val language = LocalAppLanguage.current
     val browse = !state.working && state.form == null && !state.formFrozen
     val fulfillment = state.workflow == LocalWorkflow.FULFILLMENT
     val checksOnly = controller.foodChecksOnly
@@ -163,7 +162,6 @@ internal fun FoodExactLookupFields(state: LocalWorkspaceState, controller: Local
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FoodCashFinancialNavigation(state: LocalWorkspaceState, controller: LocalWorkflowController, token: NavigationToken) {
-    val language = LocalAppLanguage.current
     val browse = !state.working && state.form == null && state.formInput == null && !state.formFrozen
     val q = state.foodQuery
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -187,7 +185,6 @@ private fun FoodCashFinancialNavigation(state: LocalWorkspaceState, controller: 
 
 @Composable
 internal fun FoodCashFinancialLookupFields(state: LocalWorkspaceState, controller: LocalWorkflowController, token: NavigationToken, browse: Boolean) {
-    val language = LocalAppLanguage.current
     // Unsaved selectors are ephemeral. A new query or attachment review drops them;
     // no selector is a staged operation, native source or instruction capability.
     var recording by remember(controller, state.foodQuery, state.attachmentReviewRequired) { mutableStateOf("") }

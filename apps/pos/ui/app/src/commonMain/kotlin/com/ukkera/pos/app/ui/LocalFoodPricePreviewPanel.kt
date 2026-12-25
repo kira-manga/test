@@ -36,7 +36,7 @@ internal fun LocalFoodPricePreviewPanel(preview: LocalFoodPricePreview?, problem
                         FoodIdentifier(posResolvedText(language, Res.string.pos_food_commercial_line_en, Res.string.pos_food_commercial_line_ar), line.lineId.value)
                         Text("${posResolvedText(language, Res.string.pos_admin_quantity_en, Res.string.pos_admin_quantity_ar)}: ${language.foodQuantity(line.quantity)}")
                         Text("${posResolvedText(language, Res.string.pos_food_selected_unit_price_en, Res.string.pos_food_selected_unit_price_ar)}: " +
-                            "\u2066${language.digits(line.unitPrice.amount.canonicalString())}\u2069 ${line.unitPrice.currency.name}")
+                            BilingualRtlFormatting.isolateCode("${language.digits(line.unitPrice.amount.canonicalString())} ${language.currencyLabel(line.unitPrice.currency)}"))
                         Text(language.text(if (line.taxIncluded) posLocalText(Res.string.pos_food_unit_price_includes_tax_en, Res.string.pos_food_unit_price_includes_tax_ar)
                             else posLocalText(Res.string.pos_food_unit_price_excludes_tax_en, Res.string.pos_food_unit_price_excludes_tax_ar)))
                         Text("${posResolvedText(language, Res.string.pos_food_line_net_en, Res.string.pos_food_line_net_ar)}: ${language.foodMoney(line.net)}")

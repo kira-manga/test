@@ -65,7 +65,6 @@ internal fun CustomerReceiptLookupFields(
     enabled: Boolean,
     onLookup: (String) -> Unit,
 ) {
-    val language = LocalAppLanguage.current
     var saleInput by remember { mutableStateOf(extractCustomerReceiptLookupInputs(currentSearch)?.first.orEmpty()) }
     var operationInput by remember { mutableStateOf(extractCustomerReceiptLookupInputs(currentSearch)?.second.orEmpty()) }
     LaunchedEffect(currentSearch) {

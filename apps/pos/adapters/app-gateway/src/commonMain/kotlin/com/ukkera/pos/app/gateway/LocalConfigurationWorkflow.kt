@@ -198,7 +198,7 @@ internal suspend fun configurationWorkflow(access: GatewayAccess, query: LocalWo
     val after = pageParts?.get(2)?.takeIf { it != "-" }?.let { try { DomainId(it) } catch (_: IllegalArgumentException) { invalid() } }
     if (kind == LocalConfigurationProfile.SUPPLIER && access.installed.has(LocalSupplierProfileV2.QUERY))
         return supplierWorkflowV2(access, query, after)
-    val barcode = if (kind == LocalConfigurationProfile.SKU && reference == null && query.search.isNotEmpty() && query.search.all { it.code in 0x21..0x7e }) query.search else null
+    val barcode = if (kind == LocalConfigurationProfile.SKU && reference == null && query.search.length >= 4 && query.search.all { it in '0'..'9' }) query.search else null
     val cut = configurationRead(access, LocalConfigurationQueryV1(kind, id = reference?.id, after = if (barcode == null) after else null, limit = 25, barcode = barcode))
     val detail = cut.page.detail
     val records = cut.page.items.filter { query.search.isBlank() || barcode != null || it.id.value == query.search ||

@@ -7,6 +7,7 @@ import com.ukkera.pos.inventory.ReservationPlan
 import com.ukkera.pos.inventory.ReservationSafetyResult
 import com.ukkera.pos.inventory.ValueIssuePurpose
 import com.ukkera.pos.pricing.PricingSnapshot
+import com.ukkera.pos.pricing.StoredPricingSnapshotCodec
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.PrincipalKind
@@ -126,7 +127,22 @@ public class PaymentAttempt internal constructor(
     public val resolutionObservation: RetailResolutionObservationLink? = null,
     /** Distinct inert FOOD linkage. A retail reader must reject it. */
     public val foodResolutionObservation: FoodResolutionObservationLink? = null,
-)
+) {
+    internal fun sameImage(other: PaymentAttempt): Boolean = this === other || (
+        id == other.id &&
+            originalOperationId == other.originalOperationId &&
+            originalActorId == other.originalActorId &&
+            originalCashSessionId == other.originalCashSessionId &&
+            payerReference == other.payerReference &&
+            tender == other.tender &&
+            amount == other.amount &&
+            status == other.status &&
+            latestObservation == other.latestObservation &&
+            payment == other.payment &&
+            resolutionObservation == other.resolutionObservation &&
+            foodResolutionObservation == other.foodResolutionObservation
+        )
+}
 
 public class CollectionLock internal constructor(
     public val id: DomainId,
@@ -160,6 +176,25 @@ public class CollectionLock internal constructor(
     internal fun update(attempts: List<PaymentAttempt> = this.attempts, saleId: DomainId? = this.saleId): CollectionLock =
         CollectionLock(id, scope, orderId, lockedOrderRevision, originalCreatorId, collectorId, cashSessionId,
             quote, stockRequirements, reservationId, revision.next(), attempts, saleId, priceSourceReference, returnPolicySourceReference)
+
+    internal fun sameImage(other: CollectionLock): Boolean = this === other || (
+        id == other.id &&
+            scope == other.scope &&
+            orderId == other.orderId &&
+            lockedOrderRevision == other.lockedOrderRevision &&
+            originalCreatorId == other.originalCreatorId &&
+            collectorId == other.collectorId &&
+            cashSessionId == other.cashSessionId &&
+            StoredPricingSnapshotCodec.sameSnapshot(quote, other.quote) &&
+            stockRequirements.sameImage(other.stockRequirements) &&
+            reservationId == other.reservationId &&
+            revision == other.revision &&
+            attempts.size == other.attempts.size &&
+            attempts.zip(other.attempts).all { (a, b) -> a.sameImage(b) } &&
+            saleId == other.saleId &&
+            priceSourceReference == other.priceSourceReference &&
+            returnPolicySourceReference == other.returnPolicySourceReference
+        )
 }
 
 public data class CollectionChanged(public val collection: CollectionLock) : SalesEffect
@@ -174,6 +209,10 @@ public class OriginalComponentTenderAllocation internal constructor(
     shares: List<OriginalTenderShare>,
 ) {
     public val shares: List<OriginalTenderShare> = frozenList(shares, 64)
+
+    internal fun sameImage(other: OriginalComponentTenderAllocation): Boolean = this === other || (
+        componentKey == other.componentKey && shares == other.shares
+        )
 }
 
 /** Financial paid document; neither fulfillment, a printed receipt nor fiscal acceptance. */
@@ -738,8 +777,8 @@ public object NormalizedRetailHistory {
         requireSales(after.stockRequirements.normalized && after.priceSourceReference != null, SalesRule.STOCK_PROOF_MISMATCH)
         val literal = OwnedOrder(after.id, after.scope, actorId, actorId, Revision(0), after.quote, after.stockRequirements,
             priceSourceReference = after.priceSourceReference, returnPolicySourceReference = after.returnPolicySourceReference)
-        requireSales(SalesSnapshotCodec.encodeOrder(after) == SalesSnapshotCodec.encodeOrder(literal) &&
-            after.quote.snapshotId == after.id && after.quote.revision == Revision(0), SalesRule.INVALID_EVIDENCE)
+        requireOrderImage(after, literal)
+        requireSales(after.quote.snapshotId == after.id && after.quote.revision == Revision(0), SalesRule.INVALID_EVIDENCE)
     }
     public fun requireReplaced(before: OwnedOrder, after: OwnedOrder, actorId: DomainId) {
         requireNormalizedEditable(before)
@@ -749,7 +788,7 @@ public object NormalizedRetailHistory {
         after.stockRequirements.validate(before.scope, after.quote)
         val literal = before.update(quote = after.quote, stockRequirements = after.stockRequirements,
             priceSourceReference = after.priceSourceReference, returnPolicySourceReference = after.returnPolicySourceReference)
-        requireSales(SalesSnapshotCodec.encodeOrder(after) == SalesSnapshotCodec.encodeOrder(literal), SalesRule.INVALID_EVIDENCE)
+        requireOrderImage(after, literal)
     }
     public fun requireHandoffOffered(before: OwnedOrder, after: OwnedOrder, actorId: DomainId,
         handoffId: DomainId, recipientId: DomainId, evidence: CashierEvidence) {
@@ -757,14 +796,14 @@ public object NormalizedRetailHistory {
         requireSales(before.ownerId == actorId && before.handoff == null && recipientId != actorId, SalesRule.HANDOFF_CONFLICT)
         evidence.requireActor(actorId)
         val offer = HandoffOffer(handoffId, before.id, actorId, recipientId, before.revision.next(), evidence)
-        requireSales(SalesSnapshotCodec.encodeOrder(after) == SalesSnapshotCodec.encodeOrder(before.update(handoff = offer)), SalesRule.INVALID_EVIDENCE)
+        requireOrderImage(after, before.update(handoff = offer))
     }
     public fun requireHandoffCancelled(before: OwnedOrder, after: OwnedOrder, actorId: DomainId, handoffId: DomainId) {
         requireNormalizedEditable(before)
         val offer = before.handoff
         requireSales(before.ownerId == actorId && offer != null && offer.id == handoffId && offer.orderId == before.id &&
             offer.previousOwnerId == actorId && offer.offeredAtRevision == before.revision, SalesRule.HANDOFF_CONFLICT)
-        requireSales(SalesSnapshotCodec.encodeOrder(after) == SalesSnapshotCodec.encodeOrder(before.update(handoff = null)), SalesRule.INVALID_EVIDENCE)
+        requireOrderImage(after, before.update(handoff = null))
     }
     public fun requireHandoffAccepted(before: OwnedOrder, after: OwnedOrder, actorId: DomainId,
         handoffId: DomainId, evidence: CashierEvidence) {
@@ -774,8 +813,7 @@ public object NormalizedRetailHistory {
             actorId != before.ownerId && offer.previousOwnerId == before.ownerId && offer.offeredAtRevision == before.revision,
             SalesRule.HANDOFF_CONFLICT)
         evidence.requireActor(actorId)
-        requireSales(SalesSnapshotCodec.encodeOrder(after) == SalesSnapshotCodec.encodeOrder(before.update(ownerId = actorId, handoff = null)),
-            SalesRule.INVALID_EVIDENCE)
+        requireOrderImage(after, before.update(ownerId = actorId, handoff = null))
     }
     /** Literal business preservation only; the adapter must prove original recipient authority. */
     public fun requireReassigned(before: OwnedOrder, after: OwnedOrder, managerId: DomainId,
@@ -785,8 +823,7 @@ public object NormalizedRetailHistory {
             SalesRule.HANDOFF_CONFLICT)
         requireReasonCode(reasonCode)
         evidence.requireActor(managerId)
-        requireSales(SalesSnapshotCodec.encodeOrder(after) == SalesSnapshotCodec.encodeOrder(before.update(ownerId = recipientId)),
-            SalesRule.INVALID_EVIDENCE)
+        requireOrderImage(after, before.update(ownerId = recipientId))
     }
     private fun requireNormalizedEditable(order: OwnedOrder) {
         requireSales(order.stockRequirements.normalized && order.priceSourceReference != null && order.collectionId == null &&
@@ -800,17 +837,44 @@ public object NormalizedRetailHistory {
         val order = before.update(collectionId = after.id)
         val collection = CollectionLock(after.id, before.scope, before.id, order.revision, before.originalCreatorId, actorId,
             cash.id, before.quote, before.stockRequirements, reservation.id, Revision(0), priceSourceReference = before.priceSourceReference, returnPolicySourceReference = before.returnPolicySourceReference)
-        requireSales(SalesSnapshotCodec.encodeOrder(afterOrder) == SalesSnapshotCodec.encodeOrder(order) &&
-            SalesSnapshotCodec.encodeCollection(after) == SalesSnapshotCodec.encodeCollection(collection), SalesRule.INVALID_EVIDENCE)
+        requireOrderImage(afterOrder, order)
+        requireCollectionImage(after, collection)
     }
     public fun requireFinalized(beforeOrder: OwnedOrder, before: CollectionLock, afterOrder: OwnedOrder, after: CollectionLock,
         sale: PaidSale, entitlement: ReceiptEntitlement, actorId: DomainId, issueId: DomainId) {
         val expected = finalized(beforeOrder, before, sale.id, actorId, issueId)
-        requireSales(SalesSnapshotCodec.encodeOrder(afterOrder) == SalesSnapshotCodec.encodeOrder(expected.order) &&
-            SalesSnapshotCodec.encodeCollection(after) == SalesSnapshotCodec.encodeCollection(expected.collection) &&
-            SalesSnapshotCodec.encodePaidSale(sale) == SalesSnapshotCodec.encodePaidSale(expected.sale) &&
-            SalesSnapshotCodec.encodeReceiptEntitlement(entitlement) == SalesSnapshotCodec.encodeReceiptEntitlement(expected.entitlement),
-            SalesRule.INVALID_EVIDENCE)
+        requireOrderImage(afterOrder, expected.order)
+        requireCollectionImage(after, expected.collection)
+        requirePaidSaleImage(sale, expected.sale)
+        requireReceiptEntitlementImage(entitlement, expected.entitlement)
+    }
+    private fun requireOrderImage(actual: OwnedOrder, expected: OwnedOrder) {
+        checkedSnapshot {
+            validateStoredOrder(actual)
+            validateStoredOrder(expected)
+        }
+        requireSales(actual.sameImage(expected), SalesRule.INVALID_EVIDENCE)
+    }
+    private fun requireCollectionImage(actual: CollectionLock, expected: CollectionLock) {
+        checkedSnapshot {
+            validateStoredCollection(actual)
+            validateStoredCollection(expected)
+        }
+        requireSales(actual.sameImage(expected), SalesRule.INVALID_EVIDENCE)
+    }
+    private fun requirePaidSaleImage(actual: PaidSale, expected: PaidSale) {
+        checkedSnapshot {
+            validateStoredSale(actual)
+            validateStoredSale(expected)
+        }
+        requireSales(SalesSnapshotCodec.samePaidSale(actual, expected), SalesRule.INVALID_EVIDENCE)
+    }
+    private fun requireReceiptEntitlementImage(actual: ReceiptEntitlement, expected: ReceiptEntitlement) {
+        checkedSnapshot {
+            validateStoredEntitlement(actual)
+            validateStoredEntitlement(expected)
+        }
+        requireSales(actual.sameImage(expected), SalesRule.INVALID_EVIDENCE)
     }
 
     /** Reconstruct the four literal AFTER values from the independently bound BEFORE values.

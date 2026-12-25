@@ -43,6 +43,12 @@ public class AndroidOriginalRpcHostOwner private constructor(
         return owner.endpoint()
     }
 
+    /** Synchronously reconciles the serving Host trust set before notifying a newly admitted peer. */
+    public suspend fun syncTrustNow() {
+        AndroidLocalNetworkAccess.requireGranted(application)
+        owner.syncTrustNow()
+    }
+
     /** Closes only this Host; the authoritative service retains its own native lifetime. */
     public suspend fun close(): Unit = owner.closeOwned()
 

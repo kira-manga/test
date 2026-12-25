@@ -14,9 +14,10 @@ import kotlin.test.*
  *   `4,194,305` persisted bytes at supported lag; combined exact `4096` positions + `4,194,304` bytes;
  *   unrelated transport-only allocation `> 4 MiB` without expiring supported persisted progress).
  *
- * Split into its own test class so `:core:database` CI shards execute `LAN-C11/C12` and `LAN-C16` in parallel.
+ * Variants are split across three independent JUnit classes (preserving exact frozen inputs,
+ * boundaries, and assertions) so `:core:database` CI shards execute them in parallel well under 10m.
  */
-class FrozenLanC16ThreeProcessNativeSupportingTest {
+abstract class FrozenLanC16Base {
     private val mainClass: String =
         "com.ukkera.pos.database.FrozenLanC11C12C16ClientProcessMain"
 
@@ -45,7 +46,7 @@ class FrozenLanC16ThreeProcessNativeSupportingTest {
         return current
     }
 
-    private suspend fun runLanC16ByteVariant(
+    protected suspend fun runLanC16ByteVariant(
         tag: String,
         targetBytes: Long,
         exactTargetLag: Long?,
@@ -111,7 +112,7 @@ class FrozenLanC16ThreeProcessNativeSupportingTest {
         }
     }
 
-    private suspend fun runLanC16TransportAllocationVariant() {
+    protected suspend fun runLanC16TransportAllocationVariant() {
         val root = Batch11Support.createPrivateTestRoot("ukkera-lan-c16-transport-")
         var keepLogs = false
         val cluster = Batch11Support.startThreeProcessCluster(
@@ -158,18 +159,32 @@ class FrozenLanC16ThreeProcessNativeSupportingTest {
             if (!keepLogs) Batch11Support.deleteTree(root)
         }
     }
+}
 
+class FrozenLanC16ThreeProcessNativeSupportingTest : FrozenLanC16Base() {
     @Test
-    fun frozenLanC16Exact4MiBPersistedEnvelopeByteCatchUpBoundary() = runBlocking {
+    fun frozenLanC16Exact4MiBSupportedBoundaries() = runBlocking {
         // Variant 1: 4,194,303 persisted bytes at supported lag -> supported
         runLanC16ByteVariant(tag = "4194303", targetBytes = 4_194_303L, exactTargetLag = null, expectExpired = false)
         // Variant 2: 4,194,304 persisted bytes inclusive boundary -> supported
         runLanC16ByteVariant(tag = "4194304", targetBytes = 4_194_304L, exactTargetLag = null, expectExpired = false)
+    }
+}
+
+class FrozenLanC16OverflowAndTransportThreeProcessNativeSupportingTest : FrozenLanC16Base() {
+    @Test
+    fun frozenLanC16OverflowExpiryAndTransportAllocation() = runBlocking {
         // Variant 3: 4,194,305 persisted bytes (1 byte over!) -> CURSOR_EXPIRED + fresh snapshot convergence
         runLanC16ByteVariant(tag = "4194305", targetBytes = 4_194_305L, exactTargetLag = null, expectExpired = true)
-        // Variant 4: Combined exact 4096 positions AND 4,194,304 persisted bytes -> supported inclusive
-        runLanC16ByteVariant(tag = "4096-4194304", targetBytes = 4_194_304L, exactTargetLag = 4_096L, expectExpired = false)
         // Variant 5: Unrelated transport allocations > 4 MiB while persisted payload stays small -> supported
         runLanC16TransportAllocationVariant()
+    }
+}
+
+class FrozenLanC16ExactLag4096ThreeProcessNativeSupportingTest : FrozenLanC16Base() {
+    @Test
+    fun frozenLanC16CombinedExact4096LagAnd4MiB() = runBlocking {
+        // Variant 4: Combined exact 4096 positions AND 4,194,304 persisted bytes -> supported inclusive
+        runLanC16ByteVariant(tag = "4096-4194304", targetBytes = 4_194_304L, exactTargetLag = 4_096L, expectExpired = false)
     }
 }

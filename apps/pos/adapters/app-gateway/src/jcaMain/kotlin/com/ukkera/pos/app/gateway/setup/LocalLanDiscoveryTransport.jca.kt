@@ -13,6 +13,8 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.SocketTimeoutException
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -36,6 +38,12 @@ internal actual fun startLanDiscoveryBroadcaster(
     scope: CoroutineScope,
 ): LanDiscoveryHandle {
     val multicastLock = LocalLanDiscoveryPlatformHooks.acquireMulticastLock()
+    val lockReleased = AtomicBoolean(false)
+    fun releaseMulticastLockOnce() {
+        if (lockReleased.compareAndSet(false, true)) {
+            runCatching { multicastLock?.close() }
+        }
+    }
     val payload = beacon.encodeWire()
     val listenSocket = runCatching {
         DatagramSocket(null).apply {
@@ -50,10 +58,16 @@ internal actual fun startLanDiscoveryBroadcaster(
             broadcast = true
         }
     }.getOrNull()
+    val remainingJobs = AtomicInteger(2)
+    fun onJobCompleted() {
+        if (remainingJobs.decrementAndGet() <= 0) {
+            releaseMulticastLockOnce()
+        }
+    }
 
     val broadcastJob = scope.launch(Dispatchers.IO) {
-        val sock = sendSocket ?: return@launch
         try {
+            val sock = sendSocket ?: return@launch
             while (isActive && !sock.isClosed) {
                 for (target in lanBroadcastTargets(beacon.hostAddress)) {
                     runCatching {
@@ -63,14 +77,18 @@ internal actual fun startLanDiscoveryBroadcaster(
                 delay(1_500L)
             }
         } finally {
-            runCatching { sock.close() }
+            runCatching { sendSocket?.close() }
         }
+    }
+    broadcastJob.invokeOnCompletion {
+        runCatching { sendSocket?.close() }
+        onJobCompleted()
     }
 
     val probeResponderJob = scope.launch(Dispatchers.IO) {
-        val sock = listenSocket ?: return@launch
-        val buf = ByteArray(128)
         try {
+            val sock = listenSocket ?: return@launch
+            val buf = ByteArray(128)
             while (isActive && !sock.isClosed) {
                 val packet = DatagramPacket(buf, buf.size)
                 try {
@@ -89,8 +107,12 @@ internal actual fun startLanDiscoveryBroadcaster(
                 }
             }
         } finally {
-            runCatching { sock.close() }
+            runCatching { listenSocket?.close() }
         }
+    }
+    probeResponderJob.invokeOnCompletion {
+        runCatching { listenSocket?.close() }
+        onJobCompleted()
     }
 
     return object : LanDiscoveryHandle {
@@ -99,7 +121,7 @@ internal actual fun startLanDiscoveryBroadcaster(
             probeResponderJob.cancel()
             runCatching { listenSocket?.close() }
             runCatching { sendSocket?.close() }
-            runCatching { multicastLock?.close() }
+            releaseMulticastLockOnce()
         }
     }
 }
@@ -109,6 +131,12 @@ internal actual fun startLanDiscoveryScanner(
     onDiscovered: (LocalLanPairingBeaconV1) -> Unit,
 ): LanDiscoveryHandle {
     val multicastLock = LocalLanDiscoveryPlatformHooks.acquireMulticastLock()
+    val lockReleased = AtomicBoolean(false)
+    fun releaseMulticastLockOnce() {
+        if (lockReleased.compareAndSet(false, true)) {
+            runCatching { multicastLock?.close() }
+        }
+    }
     val probeBytes = LocalLanPairingBeaconV1.PROBE_MAGIC.encodeToByteArray()
     val socket = runCatching {
         DatagramSocket(null).apply {
@@ -123,6 +151,12 @@ internal actual fun startLanDiscoveryScanner(
             soTimeout = 300
         }
     }.getOrNull()
+    val remainingJobs = AtomicInteger(2)
+    fun onJobCompleted() {
+        if (remainingJobs.decrementAndGet() <= 0) {
+            releaseMulticastLockOnce()
+        }
+    }
 
     val probeJob = scope.launch(Dispatchers.IO) {
         val sock = socket ?: return@launch
@@ -135,11 +169,14 @@ internal actual fun startLanDiscoveryScanner(
             delay(2_000L)
         }
     }
+    probeJob.invokeOnCompletion {
+        onJobCompleted()
+    }
 
     val listenJob = scope.launch(Dispatchers.IO) {
-        val sock = socket ?: return@launch
-        val buf = ByteArray(LocalLanPairingBeaconV1.MAX_WIRE_BYTES + 64)
         try {
+            val sock = socket ?: return@launch
+            val buf = ByteArray(LocalLanPairingBeaconV1.MAX_WIRE_BYTES + 64)
             while (isActive && !sock.isClosed) {
                 val packet = DatagramPacket(buf, buf.size)
                 try {
@@ -153,8 +190,12 @@ internal actual fun startLanDiscoveryScanner(
                 if (parsed != null) onDiscovered(parsed)
             }
         } finally {
-            runCatching { sock.close() }
+            runCatching { socket?.close() }
         }
+    }
+    listenJob.invokeOnCompletion {
+        runCatching { socket?.close() }
+        onJobCompleted()
     }
 
     return object : LanDiscoveryHandle {
@@ -162,7 +203,7 @@ internal actual fun startLanDiscoveryScanner(
             probeJob.cancel()
             listenJob.cancel()
             runCatching { socket?.close() }
-            runCatching { multicastLock?.close() }
+            releaseMulticastLockOnce()
         }
     }
 }

@@ -12,6 +12,7 @@ import com.ukkera.pos.types.DomainId
 public class NativeCompanyPublicationSignatureVerifier(
     private val trust: NativeCompanyPublicationTrust,
 ) : CompanyPublicationSignatureVerifier {
+    internal val authorityFingerprint: String get() = trust.rootFingerprint
     override fun verify(company: CompanyScope, keyId: DomainId, canonicalDefinition: ByteArray, signatureHex: String): Boolean =
         trust.verify(company, keyId, canonicalDefinition, signatureHex)
 }

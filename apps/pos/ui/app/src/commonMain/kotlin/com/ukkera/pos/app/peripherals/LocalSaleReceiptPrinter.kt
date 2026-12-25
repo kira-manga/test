@@ -2,19 +2,26 @@ package com.ukkera.pos.app.peripherals
 
 import com.ukkera.pos.app.LocalRecord
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.UtcInstant
 import kotlinx.coroutines.CancellationException
 import kotlin.time.Clock
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.posLocalText
+import com.ukkera.pos.app.ui.posResolvedText
 
 /** Non-blocking hardware feedback shown to operators after a live receipt print or drawer kick. */
 sealed interface LocalReceiptDispatchStatus {
     val message: LocalText
     val caution: Boolean
+    val drawerKicked: Boolean get() = false
 
-    data class Dispatched(override val message: LocalText) : LocalReceiptDispatchStatus {
+    data class Dispatched(
+        override val message: LocalText,
+        override val drawerKicked: Boolean = false,
+    ) : LocalReceiptDispatchStatus {
         override val caution: Boolean = false
     }
 
@@ -140,6 +147,25 @@ object LocalSaleReceiptPrinter {
         )
     }
 
+    private fun localizedUncertainCause(cause: LocalPeripheralUncertainCause): LocalText = when (cause) {
+        LocalPeripheralUncertainCause.PAPER_OUT -> posLocalText(
+            Res.string.pos_register_printer_cause_paper_out_en,
+            Res.string.pos_register_printer_cause_paper_out_ar,
+        )
+        LocalPeripheralUncertainCause.CUTTER_FAULT -> posLocalText(
+            Res.string.pos_register_printer_cause_cutter_fault_en,
+            Res.string.pos_register_printer_cause_cutter_fault_ar,
+        )
+        LocalPeripheralUncertainCause.DISCONNECTED -> posLocalText(
+            Res.string.pos_register_printer_cause_disconnected_en,
+            Res.string.pos_register_printer_cause_disconnected_ar,
+        )
+        LocalPeripheralUncertainCause.LOST_RESPONSE -> posLocalText(
+            Res.string.pos_register_printer_cause_lost_response_en,
+            Res.string.pos_register_printer_cause_lost_response_ar,
+        )
+    }
+
     suspend fun dispatchSaleReceipt(
         gateway: LocalPeripheralHardwareGateway,
         summary: LocalSaleReceiptSummary,
@@ -158,24 +184,70 @@ object LocalSaleReceiptPrinter {
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            LocalPeripheralActionResult.FailedBeforeDispatch(failure.message ?: "Printer transport error")
+            PosDiag.warn(
+                component = "PeripheralPrinter",
+                event = "receipt_print_exception",
+                message = "Receipt print transport exception",
+                fields = mapOf("isReprint" to isReprint, "reprintSeq" to doc.reprintSequence),
+                error = failure,
+            )
+            return LocalReceiptDispatchStatus.HardwareFault(
+                posLocalText(
+                    Res.string.pos_register_could_not_print_receipt_localized_en,
+                    Res.string.pos_register_could_not_print_receipt_localized_ar,
+                ),
+            )
         }
         return when (result) {
             is LocalPeripheralActionResult.Acknowledged -> LocalReceiptDispatchStatus.Dispatched(
-                if (doc.kickDrawerOnPrint) {
+                message = if (doc.kickDrawerOnPrint) {
                     posLocalText(Res.string.pos_register_receipt_printed_cash_drawer_opened_8de6af_en, Res.string.pos_register_receipt_printed_cash_drawer_opened_8de6af_ar, result.transportSummary)
                 } else if (isReprint) {
                     posLocalText(Res.string.pos_register_marked_reprint_sent_to_printer_en, Res.string.pos_register_marked_reprint_sent_to_printer_ar, doc.reprintSequence, result.transportSummary)
                 } else {
                     posLocalText(Res.string.pos_register_receipt_sent_to_printer_en, Res.string.pos_register_receipt_sent_to_printer_ar, result.transportSummary)
                 },
+                drawerKicked = doc.kickDrawerOnPrint,
             )
-            is LocalPeripheralActionResult.Uncertain -> LocalReceiptDispatchStatus.HardwareFault(
-                posLocalText(Res.string.pos_register_printer_status_uncertain_sale_is_sav_en, Res.string.pos_register_printer_status_uncertain_sale_is_sav_ar, result.cause.name, result.detail),
-            )
-            is LocalPeripheralActionResult.FailedBeforeDispatch -> LocalReceiptDispatchStatus.HardwareFault(
-                posLocalText(Res.string.pos_register_could_not_print_receipt_sale_is_save_en, Res.string.pos_register_could_not_print_receipt_sale_is_save_ar, result.reason),
-            )
+            is LocalPeripheralActionResult.Uncertain -> {
+                PosDiag.warn(
+                    component = "PeripheralPrinter",
+                    event = "receipt_print_uncertain",
+                    message = result.detail,
+                    fields = mapOf("cause" to result.cause.name, "isReprint" to isReprint),
+                )
+                val causeText = localizedUncertainCause(result.cause)
+                LocalReceiptDispatchStatus.HardwareFault(
+                    LocalText(
+                        english = posResolvedText(
+                            AppLanguage.ENGLISH,
+                            Res.string.pos_register_printer_status_uncertain_localized_en,
+                            Res.string.pos_register_printer_status_uncertain_localized_ar,
+                            causeText.english,
+                        ),
+                        arabic = posResolvedText(
+                            AppLanguage.ARABIC,
+                            Res.string.pos_register_printer_status_uncertain_localized_en,
+                            Res.string.pos_register_printer_status_uncertain_localized_ar,
+                            causeText.arabic,
+                        ),
+                    ),
+                )
+            }
+            is LocalPeripheralActionResult.FailedBeforeDispatch -> {
+                PosDiag.warn(
+                    component = "PeripheralPrinter",
+                    event = "receipt_print_failed_before_dispatch",
+                    message = result.reason,
+                    fields = mapOf("isReprint" to isReprint),
+                )
+                LocalReceiptDispatchStatus.HardwareFault(
+                    posLocalText(
+                        Res.string.pos_register_could_not_print_receipt_localized_en,
+                        Res.string.pos_register_could_not_print_receipt_localized_ar,
+                    ),
+                )
+            }
         }
     }
 
@@ -195,18 +267,62 @@ object LocalSaleReceiptPrinter {
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            LocalPeripheralActionResult.FailedBeforeDispatch(failure.message ?: "Drawer kick transport error")
+            PosDiag.warn(
+                component = "PeripheralPrinter",
+                event = "drawer_kick_exception",
+                message = "Cash drawer kick transport exception",
+                error = failure,
+            )
+            return LocalReceiptDispatchStatus.HardwareFault(
+                posLocalText(
+                    Res.string.pos_register_could_not_open_cash_drawer_localized_en,
+                    Res.string.pos_register_could_not_open_cash_drawer_localized_ar,
+                ),
+            )
         }
         return when (result) {
             is LocalPeripheralActionResult.Acknowledged -> LocalReceiptDispatchStatus.Dispatched(
-                posLocalText(Res.string.pos_register_cash_drawer_opened_en, Res.string.pos_register_cash_drawer_opened_ar, result.transportSummary),
+                message = posLocalText(Res.string.pos_register_cash_drawer_opened_en, Res.string.pos_register_cash_drawer_opened_ar, result.transportSummary),
+                drawerKicked = true,
             )
-            is LocalPeripheralActionResult.Uncertain -> LocalReceiptDispatchStatus.HardwareFault(
-                posLocalText(Res.string.pos_register_cash_drawer_pulse_uncertain_en, Res.string.pos_register_cash_drawer_pulse_uncertain_ar, result.cause.name, result.detail),
-            )
-            is LocalPeripheralActionResult.FailedBeforeDispatch -> LocalReceiptDispatchStatus.HardwareFault(
-                posLocalText(Res.string.pos_register_could_not_open_cash_drawer_en, Res.string.pos_register_could_not_open_cash_drawer_ar, result.reason),
-            )
+            is LocalPeripheralActionResult.Uncertain -> {
+                PosDiag.warn(
+                    component = "PeripheralPrinter",
+                    event = "drawer_kick_uncertain",
+                    message = result.detail,
+                    fields = mapOf("cause" to result.cause.name),
+                )
+                val causeText = localizedUncertainCause(result.cause)
+                LocalReceiptDispatchStatus.HardwareFault(
+                    LocalText(
+                        english = posResolvedText(
+                            AppLanguage.ENGLISH,
+                            Res.string.pos_register_cash_drawer_pulse_uncertain_localized_en,
+                            Res.string.pos_register_cash_drawer_pulse_uncertain_localized_ar,
+                            causeText.english,
+                        ),
+                        arabic = posResolvedText(
+                            AppLanguage.ARABIC,
+                            Res.string.pos_register_cash_drawer_pulse_uncertain_localized_en,
+                            Res.string.pos_register_cash_drawer_pulse_uncertain_localized_ar,
+                            causeText.arabic,
+                        ),
+                    ),
+                )
+            }
+            is LocalPeripheralActionResult.FailedBeforeDispatch -> {
+                PosDiag.warn(
+                    component = "PeripheralPrinter",
+                    event = "drawer_kick_failed_before_dispatch",
+                    message = result.reason,
+                )
+                LocalReceiptDispatchStatus.HardwareFault(
+                    posLocalText(
+                        Res.string.pos_register_could_not_open_cash_drawer_localized_en,
+                        Res.string.pos_register_could_not_open_cash_drawer_localized_ar,
+                    ),
+                )
+            }
         }
     }
 }

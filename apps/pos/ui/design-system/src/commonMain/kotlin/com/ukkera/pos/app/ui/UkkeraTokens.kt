@@ -1,5 +1,6 @@
 package com.ukkera.pos.app.ui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -196,39 +197,122 @@ public val UkkeraLightTokens: UkkeraTokens = UkkeraTokens(
     ),
 )
 
+public val UkkeraDarkTokens: UkkeraTokens = UkkeraTokens(
+    brand = UkBrandTokens(
+        primary = Color(0xFF14B8A6),         // Bright Ukkera Teal on dark surfaces
+        primaryDark = Color(0xFF2DD4BF),     // High-contrast teal accent for dark headings/totals
+        primaryDeep = Color(0xFF38BDF8),     // Secondary sky accent on dark
+        secondary = Color(0xFF818CF8),       // Indigo accent on dark
+        action = Color(0xFF0D9488),          // Governed dark-mode primary button fill (WCAG AA vs #041A18 / #FFFFFF)
+        actionOn = Color(0xFFFFFFFF),        // Crisp white label on action CTA
+        container = Color(0xFF134E4A),       // Deep teal container surface on dark
+        containerBorder = Color(0xFF2DD4BF), // High-visibility container border
+        onContainer = Color(0xFFCCFBF1),     // >= 9.5:1 on container
+        ink = Color(0xFFF8FAFC),             // Light ink on dark
+    ),
+    surface = UkSurfaceTokens(
+        page = Color(0xFF0B1220),            // Deep slate workspace canvas
+        card = Color(0xFF111827),            // Elevated dark card surface
+        raised = Color(0xFF1E293B),          // Raised modal/sheet surface
+        sunken = Color(0xFF1A2234),          // Sunken track / subtle panel
+        hover = Color(0xFF263248),           // Hover state on dark
+        input = Color(0xFF0F172A),           // Crisp dark input field fill
+        scrim = Color(0x99020617),           // Deep modal scrim
+        disabled = Color(0xFF1E293B),
+    ),
+    text = UkTextTokens(
+        primary = Color(0xFFF8FAFC),         // >= 16:1 on dark card
+        secondary = Color(0xFFCBD5E1),       // >= 11:1 on dark card
+        muted = Color(0xFF94A3B8),           // >= 6.4:1 on dark card / >= 7.1:1 on dark page
+        disabled = Color(0xFF64748B),
+        onBrand = Color(0xFFFFFFFF),
+        link = Color(0xFF2DD4BF),            // >= 9.6:1 on dark card
+        inverse = Color(0xFF0F172A),
+    ),
+    border = UkBorderTokens(
+        subtle = Color(0xFF1E293B),
+        default = Color(0xFF334155),
+        strong = Color(0xFF475569),
+        focus = Color(0xFF2DD4BF),           // WCAG 2.2 AA focus ring on dark surfaces
+        input = Color(0xFF64748B),           // >= 3.3:1 UI component boundary on dark card
+    ),
+    status = UkStatusTokens(
+        success = UkStatusTone(
+            main = Color(0xFF10B981),
+            action = Color(0xFF059669),
+            on = Color(0xFFFFFFFF),
+            surface = Color(0xFF064E3B),
+            text = Color(0xFFA7F3D0),        // >= 8.2:1 on dark success surface
+            border = Color(0xFF10B981),
+        ),
+        warning = UkStatusTone(
+            main = Color(0xFFF59E0B),
+            action = Color(0xFFD97706),
+            on = Color(0xFF0F172A),
+            surface = Color(0xFF451A03),
+            text = Color(0xFFFDE68A),        // >= 11.2:1 on dark warning surface
+            border = Color(0xFFB45309),
+        ),
+        danger = UkStatusTone(
+            main = Color(0xFFEF4444),
+            action = Color(0xFFDC2626),
+            on = Color(0xFFFFFFFF),
+            surface = Color(0xFF450A0A),
+            text = Color(0xFFFECACA),        // >= 10.6:1 on dark danger surface
+            border = Color(0xFFB91C1C),
+        ),
+        info = UkStatusTone(
+            main = Color(0xFF38BDF8),
+            action = Color(0xFF0284C7),
+            on = Color(0xFFFFFFFF),
+            surface = Color(0xFF0C4A6E),
+            text = Color(0xFFBAE6FD),        // >= 8.3:1 on dark info surface
+            border = Color(0xFF0284C7),
+        ),
+        neutral = UkStatusTone(
+            main = Color(0xFF94A3B8),
+            action = Color(0xFF475569),
+            on = Color(0xFFFFFFFF),
+            surface = Color(0xFF1E293B),
+            text = Color(0xFFCBD5E1),        // >= 9.6:1 on dark neutral surface
+            border = Color(0xFF475569),
+        ),
+    ),
+)
+
 public val LocalUkkeraTokens = staticCompositionLocalOf { UkkeraLightTokens }
 
-// Semantic POS token aliases bound directly to official Ukkera UXM tokens — zero raw hex sprawl.
-public val BrandTeal: Color = UkkeraLightTokens.brand.primary
-public val CanvasBg: Color = UkkeraLightTokens.surface.page
-public val Paper: Color = UkkeraLightTokens.surface.page
-public val SurfaceWhite: Color = UkkeraLightTokens.surface.card
-public val SurfaceSubtle: Color = UkkeraLightTokens.surface.sunken
-public val Forest: Color = UkkeraLightTokens.brand.primaryDark
-public val PrimaryEmerald: Color = UkkeraLightTokens.brand.action
-public val PrimaryPressed: Color = UkkeraLightTokens.brand.onContainer
-public val Mint: Color = UkkeraLightTokens.brand.container
-public val OnMint: Color = UkkeraLightTokens.brand.onContainer
-public val BrandContainerBorder: Color = UkkeraLightTokens.brand.containerBorder
-public val TextPrimary: Color = UkkeraLightTokens.text.primary
-public val Muted: Color = UkkeraLightTokens.text.secondary
-public val TextMuted: Color = UkkeraLightTokens.text.muted
-public val Outline: Color = UkkeraLightTokens.border.default
-public val OutlineSubtle: Color = UkkeraLightTokens.border.subtle
-public val InputOutline: Color = UkkeraLightTokens.border.input
-public val DisabledSurface: Color = UkkeraLightTokens.surface.disabled
-public val DisabledText: Color = UkkeraLightTokens.text.disabled
-public val SuccessSurface: Color = UkkeraLightTokens.status.success.surface
-public val SuccessBorder: Color = UkkeraLightTokens.status.success.border
-public val SuccessText: Color = UkkeraLightTokens.status.success.text
-public val AmberSurface: Color = UkkeraLightTokens.status.warning.surface
-public val AmberText: Color = UkkeraLightTokens.status.warning.text
-public val AmberBorder: Color = UkkeraLightTokens.status.warning.border
-public val ErrorSurface: Color = UkkeraLightTokens.status.danger.surface
-public val ErrorText: Color = UkkeraLightTokens.status.danger.text
-public val ErrorBorder: Color = UkkeraLightTokens.status.danger.border
-public val DangerAction: Color = UkkeraLightTokens.status.danger.action
-public val InfoSurface: Color = UkkeraLightTokens.status.info.surface
-public val InfoText: Color = UkkeraLightTokens.status.info.text
-public val InfoBorder: Color = UkkeraLightTokens.status.info.border
+// Semantic POS token aliases bound dynamically to active Ukkera UXM tokens (light & dark) — zero raw hex sprawl.
+public val BrandTeal: Color @Composable get() = LocalUkkeraTokens.current.brand.primary
+public val CanvasBg: Color @Composable get() = LocalUkkeraTokens.current.surface.page
+public val Paper: Color @Composable get() = LocalUkkeraTokens.current.surface.page
+public val SurfaceWhite: Color @Composable get() = LocalUkkeraTokens.current.surface.card
+public val SurfaceSubtle: Color @Composable get() = LocalUkkeraTokens.current.surface.sunken
+public val Forest: Color @Composable get() = LocalUkkeraTokens.current.brand.primaryDark
+public val PrimaryEmerald: Color @Composable get() = LocalUkkeraTokens.current.brand.action
+public val PrimaryPressed: Color @Composable get() = LocalUkkeraTokens.current.brand.onContainer
+public val Mint: Color @Composable get() = LocalUkkeraTokens.current.brand.container
+public val OnMint: Color @Composable get() = LocalUkkeraTokens.current.brand.onContainer
+public val BrandContainerBorder: Color @Composable get() = LocalUkkeraTokens.current.brand.containerBorder
+public val TextPrimary: Color @Composable get() = LocalUkkeraTokens.current.text.primary
+public val Muted: Color @Composable get() = LocalUkkeraTokens.current.text.secondary
+public val TextMuted: Color @Composable get() = LocalUkkeraTokens.current.text.muted
+public val Outline: Color @Composable get() = LocalUkkeraTokens.current.border.default
+public val OutlineSubtle: Color @Composable get() = LocalUkkeraTokens.current.border.subtle
+public val InputOutline: Color @Composable get() = LocalUkkeraTokens.current.border.input
+public val DisabledSurface: Color @Composable get() = LocalUkkeraTokens.current.surface.disabled
+public val DisabledText: Color @Composable get() = LocalUkkeraTokens.current.text.disabled
+public val SuccessSurface: Color @Composable get() = LocalUkkeraTokens.current.status.success.surface
+public val SuccessBorder: Color @Composable get() = LocalUkkeraTokens.current.status.success.border
+public val SuccessText: Color @Composable get() = LocalUkkeraTokens.current.status.success.text
+public val AmberSurface: Color @Composable get() = LocalUkkeraTokens.current.status.warning.surface
+public val AmberText: Color @Composable get() = LocalUkkeraTokens.current.status.warning.text
+public val AmberBorder: Color @Composable get() = LocalUkkeraTokens.current.status.warning.border
+public val ErrorSurface: Color @Composable get() = LocalUkkeraTokens.current.status.danger.surface
+public val ErrorText: Color @Composable get() = LocalUkkeraTokens.current.status.danger.text
+public val ErrorBorder: Color @Composable get() = LocalUkkeraTokens.current.status.danger.border
+public val DangerAction: Color @Composable get() = LocalUkkeraTokens.current.status.danger.action
+public val InfoSurface: Color @Composable get() = LocalUkkeraTokens.current.status.info.surface
+public val InfoText: Color @Composable get() = LocalUkkeraTokens.current.status.info.text
+public val InfoBorder: Color @Composable get() = LocalUkkeraTokens.current.status.info.border
 

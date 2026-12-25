@@ -81,6 +81,7 @@ public object LocalMasterLanBusinessRpcKeysV1 {
         ReadKey("sales.collection.stock", 2),
         ReadKey("sales.financial-observation.read", 3),
         ReadKey("sales.return.read", 1),
+        ReadKey("sales.return.case.read", 1),
         ReadKey("sales.food.refund.read", 1),
         ReadKey("purchasing.supplier-cash.read", 1),
         ReadKey("local.purchasing.supplier-cash-own", 1),

@@ -10,7 +10,11 @@ import dev.p2pkit.core.PeerPairingQr
 import dev.p2pkit.core.ReconnectPolicy
 import dev.p2pkit.core.SecurityMode
 import dev.p2pkit.core.dsl.P2pKitBuilder
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 
 /**
  * The native original's actual official Kit, shared by Android and desktop (identical logic; only
@@ -149,7 +153,11 @@ internal class DevicePairingKitOwner(
         phase = Phase.CLOSE_STARTED
         try {
             kit?.let { actual ->
-                runBlocking { actual.stop() }
+                runBlocking(closeDispatcher) {
+                    withTimeout(STOP_TIMEOUT_MILLIS) {
+                        actual.stop()
+                    }
+                }
                 if (actual.state.value != P2pState.Stopped) {
                     closureUnknown(); selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
                 }
@@ -163,6 +171,14 @@ internal class DevicePairingKitOwner(
     override fun toString(): String = "DevicePairingKitOwner([REDACTED])"
 
     private companion object {
+        private const val STOP_TIMEOUT_MILLIS = 15_000L
+        private val closeThreadCounter = AtomicInteger(0)
+        private val closeDispatcher = Executors.newCachedThreadPool { runnable ->
+            Thread(runnable, "ukkera-pairing-kit-close-${closeThreadCounter.incrementAndGet()}").apply {
+                isDaemon = true
+            }
+        }.asCoroutineDispatcher()
+
         fun identityFailure(): Nothing = selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
     }
 }

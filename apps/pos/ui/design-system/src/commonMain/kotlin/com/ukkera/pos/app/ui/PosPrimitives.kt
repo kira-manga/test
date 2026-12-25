@@ -34,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -47,15 +46,16 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 public fun SectionHeading(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val tokens = LocalUkkeraTokens.current
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(tokens.spacing.space1)) {
         Text(
             title,
             style = MaterialTheme.typography.headlineMedium,
-            color = TextPrimary,
+            color = tokens.text.primary,
             modifier = Modifier.semantics { heading() },
         )
         if (!subtitle.isNullOrBlank()) {
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Muted)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = tokens.text.secondary)
         }
     }
 }
@@ -63,15 +63,16 @@ public fun SectionHeading(title: String, subtitle: String? = null, modifier: Mod
 /** Proportional heading for use inside cards so card titles never dominate or wrap excessively. */
 @Composable
 public fun CardHeading(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val tokens = LocalUkkeraTokens.current
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(tokens.spacing.space1)) {
         Text(
             title,
             style = MaterialTheme.typography.titleLarge,
-            color = TextPrimary,
+            color = tokens.text.primary,
             modifier = Modifier.semantics { heading() },
         )
         if (!subtitle.isNullOrBlank()) {
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Muted)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = tokens.text.secondary)
         }
     }
 }
@@ -84,16 +85,17 @@ public fun PosCard(
     padding: PaddingValues = PaddingValues(14.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val tokens = LocalUkkeraTokens.current
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = if (subtle) SurfaceSubtle else SurfaceWhite,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Outline),
+        color = if (subtle) tokens.surface.sunken else tokens.surface.card,
+        shape = RoundedCornerShape(tokens.radius.xxl),
+        border = BorderStroke(1.dp, tokens.border.default),
         shadowElevation = if (subtle) 0.dp else 1.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(padding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(tokens.spacing.space3),
             content = content,
         )
     }
@@ -106,16 +108,17 @@ public fun StatusPill(
     error: Boolean = false,
     info: Boolean = false,
 ) {
+    val tokens = LocalUkkeraTokens.current
     val (bg, fg) = when {
-        error -> ErrorSurface to ErrorText
-        caution -> AmberSurface to AmberText
-        info -> InfoSurface to InfoText
-        else -> Mint to OnMint
+        error -> tokens.status.danger.surface to tokens.status.danger.text
+        caution -> tokens.status.warning.surface to tokens.status.warning.text
+        info -> tokens.status.info.surface to tokens.status.info.text
+        else -> tokens.brand.container to tokens.brand.onContainer
     }
-    Surface(color = bg, shape = RoundedCornerShape(999.dp)) {
+    Surface(color = bg, shape = RoundedCornerShape(tokens.radius.pill)) {
         Text(
             text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = tokens.spacing.space1),
             style = MaterialTheme.typography.labelMedium,
             color = fg,
             maxLines = 1,
@@ -133,20 +136,21 @@ public fun Notice(
     error: Boolean = false,
     info: Boolean = false,
 ) {
+    val tokens = LocalUkkeraTokens.current
     val (bg, border, fg, glyph) = when {
-        error -> Quad(ErrorSurface, ErrorBorder, ErrorText, Glyph.WARNING)
-        caution -> Quad(AmberSurface, AmberBorder, AmberText, Glyph.WARNING)
-        info -> Quad(InfoSurface, InfoBorder, InfoText, Glyph.INFO)
-        else -> Quad(SuccessSurface, SuccessBorder, SuccessText, Glyph.INFO)
+        error -> Quad(tokens.status.danger.surface, tokens.status.danger.border, tokens.status.danger.text, Glyph.WARNING)
+        caution -> Quad(tokens.status.warning.surface, tokens.status.warning.border, tokens.status.warning.text, Glyph.WARNING)
+        info -> Quad(tokens.status.info.surface, tokens.status.info.border, tokens.status.info.text, Glyph.INFO)
+        else -> Quad(tokens.status.success.surface, tokens.status.success.border, tokens.status.success.text, Glyph.INFO)
     }
     Surface(
         modifier.fillMaxWidth(),
         color = bg,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(tokens.radius.xl),
         border = BorderStroke(1.dp, border),
     ) {
         Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.padding(horizontal = 14.dp, vertical = tokens.spacing.space3),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Top,
         ) {
@@ -171,42 +175,43 @@ public fun ExpandableDetailsSection(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    var expanded by remember(title, initiallyExpanded) { mutableStateOf(initiallyExpanded) }
+    val tokens = LocalUkkeraTokens.current
+    var expanded by remember(initiallyExpanded) { mutableStateOf(initiallyExpanded) }
     val headerModifier = Modifier
         .fillMaxWidth()
         .touchTarget()
         .let { if (tag != null) it.testTag(tag) else it }
         .clickable(role = Role.Button) { expanded = !expanded }
-        .padding(horizontal = 16.dp, vertical = 12.dp)
+        .padding(horizontal = tokens.spacing.space4, vertical = tokens.spacing.space3)
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = SurfaceWhite,
+        color = tokens.surface.card,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, Outline),
+        border = BorderStroke(1.dp, tokens.border.default),
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row(
                 modifier = headerModifier,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(tokens.spacing.space3),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                    Text(title, style = MaterialTheme.typography.titleSmall, color = tokens.text.primary)
                     if (!subtitle.isNullOrBlank()) {
-                        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = tokens.text.secondary)
                     }
                 }
                 PosIcon(
                     if (expanded) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
-                    tint = Muted,
+                    tint = tokens.text.secondary,
                 )
             }
             AnimatedVisibility(visible = expanded) {
                 Column(Modifier.fillMaxWidth()) {
-                    HorizontalDivider(color = Outline)
+                    HorizontalDivider(color = tokens.border.default)
                     Column(
-                        Modifier.fillMaxWidth().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        Modifier.fillMaxWidth().padding(tokens.spacing.space4),
+                        verticalArrangement = Arrangement.spacedBy(tokens.spacing.space3),
                         content = content,
                     )
                 }
@@ -224,27 +229,28 @@ public fun KpiMetricTile(
     accent: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val tokens = LocalUkkeraTokens.current
     Surface(
         modifier = modifier,
-        color = if (accent) SuccessSurface else SurfaceWhite,
-        shape = RoundedCornerShape(UkkeraLightTokens.radius.xl),
-        border = BorderStroke(1.dp, if (accent) SuccessBorder else Outline),
+        color = if (accent) tokens.status.success.surface else tokens.surface.card,
+        shape = RoundedCornerShape(tokens.radius.xl),
+        border = BorderStroke(1.dp, if (accent) tokens.status.success.border else tokens.border.default),
     ) {
         Column(
-            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            Modifier.padding(horizontal = tokens.spacing.space4, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(tokens.spacing.space1),
         ) {
             Text(
                 label,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (accent) OnMint else Muted,
+                color = if (accent) tokens.brand.onContainer else tokens.text.secondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 value,
                 style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                color = if (accent) OnMint else TextPrimary,
+                color = if (accent) tokens.brand.onContainer else tokens.text.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -252,7 +258,7 @@ public fun KpiMetricTile(
                 Text(
                     caption,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (accent) PrimaryEmerald else Muted,
+                    color = if (accent) tokens.brand.action else tokens.text.secondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -271,26 +277,27 @@ public fun PosEmptyState(
     onAction: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val tokens = LocalUkkeraTokens.current
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = SurfaceWhite,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Outline),
+        color = tokens.surface.card,
+        shape = RoundedCornerShape(tokens.radius.xxl),
+        border = BorderStroke(1.dp, tokens.border.default),
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
+            Modifier.fillMaxWidth().padding(horizontal = tokens.spacing.space6, vertical = tokens.spacing.space8),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Surface(color = SurfaceSubtle, shape = CircleShape) {
-                PosIcon(glyph, tint = Muted, modifier = Modifier.padding(14.dp).size(26.dp))
+            Surface(color = tokens.surface.sunken, shape = CircleShape) {
+                PosIcon(glyph, tint = tokens.text.secondary, modifier = Modifier.padding(14.dp).size(26.dp))
             }
-            Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary, textAlign = TextAlign.Center)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = tokens.text.primary, textAlign = TextAlign.Center)
             if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Muted, textAlign = TextAlign.Center)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = tokens.text.secondary, textAlign = TextAlign.Center)
             }
             if (!actionLabel.isNullOrBlank() && onAction != null) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(tokens.spacing.space1))
                 OutlinedButton(
                     onClick = onAction,
                     shape = RoundedCornerShape(10.dp),
@@ -311,15 +318,16 @@ public fun PosWizardStepper(
     modifier: Modifier = Modifier,
 ) {
     val language = LocalAppLanguage.current
+    val tokens = LocalUkkeraTokens.current
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = SurfaceWhite,
+        color = tokens.surface.card,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, Outline),
+        border = BorderStroke(1.dp, tokens.border.default),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = tokens.spacing.space3),
+            horizontalArrangement = Arrangement.spacedBy(tokens.spacing.space2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             steps.forEachIndexed { idx, label ->
@@ -335,20 +343,20 @@ public fun PosWizardStepper(
                             .size(26.dp)
                             .background(
                                 color = when {
-                                    done || active -> PrimaryEmerald
-                                    else -> SurfaceSubtle
+                                    done || active -> tokens.brand.action
+                                    else -> tokens.surface.sunken
                                 },
                                 shape = CircleShape,
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (done) {
-                            PosIcon(Glyph.CHECK, tint = Color.White, modifier = Modifier.size(14.dp))
+                            PosIcon(Glyph.CHECK, tint = tokens.brand.actionOn, modifier = Modifier.size(14.dp))
                         } else {
                             Text(
                                 language.digits((idx + 1).toString()),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (active) Color.White else Muted,
+                                color = if (active) tokens.brand.actionOn else tokens.text.secondary,
                             )
                         }
                     }
@@ -356,7 +364,7 @@ public fun PosWizardStepper(
                         label,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (active || done) TextPrimary else Muted,
+                        color = if (active || done) tokens.text.primary else tokens.text.secondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -368,16 +376,18 @@ public fun PosWizardStepper(
 
 /** Brand-styled emerald filter chip (zero lavender, crisp border, 48dp touch target). */
 @Composable
-public fun posFilterChipColors() = FilterChipDefaults.filterChipColors(
-    containerColor = SurfaceWhite,
-    labelColor = TextPrimary,
-    iconColor = Muted,
-    selectedContainerColor = Mint,
-    selectedLabelColor = OnMint,
-    selectedLeadingIconColor = OnMint,
-    disabledContainerColor = SurfaceSubtle,
-    disabledLabelColor = Muted,
-)
+public fun posFilterChipColors() = LocalUkkeraTokens.current.let { tokens ->
+    FilterChipDefaults.filterChipColors(
+        containerColor = tokens.surface.card,
+        labelColor = tokens.text.primary,
+        iconColor = tokens.text.secondary,
+        selectedContainerColor = tokens.brand.container,
+        selectedLabelColor = tokens.brand.onContainer,
+        selectedLeadingIconColor = tokens.brand.onContainer,
+        disabledContainerColor = tokens.surface.sunken,
+        disabledLabelColor = tokens.text.secondary,
+    )
+}
 
 @Composable
 public fun PosChip(
@@ -388,6 +398,7 @@ public fun PosChip(
     enabled: Boolean = true,
     leadingGlyph: Glyph? = null,
 ) {
+    val tokens = LocalUkkeraTokens.current
     FilterChip(
         selected = selected,
         onClick = onClick,
@@ -397,13 +408,13 @@ public fun PosChip(
         border = FilterChipDefaults.filterChipBorder(
             enabled = enabled,
             selected = selected,
-            borderColor = Outline,
-            selectedBorderColor = PrimaryEmerald,
+            borderColor = tokens.border.default,
+            selectedBorderColor = tokens.brand.action,
             borderWidth = 1.dp,
             selectedBorderWidth = 1.5.dp,
         ),
         leadingIcon = leadingGlyph?.let { g ->
-            { PosIcon(g, tint = if (selected) OnMint else Muted, modifier = Modifier.size(18.dp)) }
+            { PosIcon(g, tint = if (selected) tokens.brand.onContainer else tokens.text.secondary, modifier = Modifier.size(18.dp)) }
         },
         label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         modifier = modifier.touchTarget(),
@@ -418,27 +429,28 @@ public fun PosPrimaryButton(
     enabled: Boolean = true,
     glyph: Glyph? = null,
 ) {
+    val tokens = LocalUkkeraTokens.current
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(UkkeraLightTokens.radius.lg),
+        shape = RoundedCornerShape(tokens.radius.lg),
         colors = ButtonDefaults.buttonColors(
-            containerColor = PrimaryEmerald,
-            contentColor = UkkeraLightTokens.brand.actionOn,
-            disabledContainerColor = DisabledSurface,
-            disabledContentColor = DisabledText,
+            containerColor = tokens.brand.action,
+            contentColor = tokens.brand.actionOn,
+            disabledContainerColor = tokens.surface.disabled,
+            disabledContentColor = tokens.text.disabled,
         ),
         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = tokens.spacing.space3),
         modifier = modifier.touchTarget(),
     ) {
         if (glyph != null) {
             PosIcon(
                 glyph,
-                tint = if (enabled) UkkeraLightTokens.brand.actionOn else DisabledText,
+                tint = if (enabled) tokens.brand.actionOn else tokens.text.disabled,
                 modifier = Modifier.size(18.dp),
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(tokens.spacing.space2))
         }
         Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -453,24 +465,25 @@ public fun PosSecondaryButton(
     enabled: Boolean = true,
     glyph: Glyph? = null,
 ) {
+    val tokens = LocalUkkeraTokens.current
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(UkkeraLightTokens.radius.lg),
+        shape = RoundedCornerShape(tokens.radius.lg),
         colors = ButtonDefaults.buttonColors(
-            containerColor = SurfaceWhite,
-            contentColor = TextPrimary,
-            disabledContainerColor = SurfaceSubtle,
-            disabledContentColor = DisabledText,
+            containerColor = tokens.surface.card,
+            contentColor = tokens.text.primary,
+            disabledContainerColor = tokens.surface.sunken,
+            disabledContentColor = tokens.text.disabled,
         ),
-        border = BorderStroke(1.dp, Outline),
+        border = BorderStroke(1.dp, tokens.border.default),
         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+        contentPadding = PaddingValues(horizontal = tokens.spacing.space4, vertical = 11.dp),
         modifier = modifier.touchTarget(),
     ) {
         if (glyph != null) {
-            PosIcon(glyph, tint = if (enabled) PrimaryEmerald else DisabledText, modifier = Modifier.size(17.dp))
-            Spacer(Modifier.width(8.dp))
+            PosIcon(glyph, tint = if (enabled) tokens.brand.action else tokens.text.disabled, modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(tokens.spacing.space2))
         }
         Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

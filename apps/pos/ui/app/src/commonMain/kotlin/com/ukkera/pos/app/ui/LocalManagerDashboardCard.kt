@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -86,10 +87,12 @@ internal fun LocalManagerDashboardCard(
     var retainedSummary by remember(context.administration, capabilityCurrent) {
         mutableStateOf<LocalBranchWholePeriodSummary?>(null)
     }
-    if (capabilityCurrent && summary != null) {
-        retainedSummary = summary
-    } else if (!capabilityCurrent) {
-        retainedSummary = null
+    SideEffect {
+        if (capabilityCurrent && summary != null) {
+            retainedSummary = summary
+        } else if (!capabilityCurrent) {
+            retainedSummary = null
+        }
     }
     val effectiveSummary = if (capabilityCurrent) (summary ?: retainedSummary) else null
 
@@ -101,35 +104,45 @@ internal fun LocalManagerDashboardCard(
         }
         val admin = context.administration
         if (!admin.configured) return@LaunchedEffect
-        val canReadAccounts = AppArea.PEOPLE in context.allowedAreas
-        val canReadDevices = AppArea.DEVICES in context.allowedAreas
+        var canReadAccounts = AppArea.PEOPLE in context.allowedAreas
+        var canReadDevices = AppArea.DEVICES in context.allowedAreas
         if (!canReadAccounts) accountsSnapshot = null
         if (!canReadDevices) devicesSnapshot = null
         if (!canReadAccounts && !canReadDevices) return@LaunchedEffect
-        while (currentCoroutineContext().isActive) {
+        while (currentCoroutineContext().isActive && (canReadAccounts || canReadDevices)) {
             try {
                 if (canReadAccounts) {
                     val accountsResult = admin.read(
                         LocalAdministrationQuery(directory = LocalAdministrationDirectory.ACCOUNTS, pageSize = 32),
                     )
-                    accountsSnapshot = (accountsResult as? LocalAdministrationReadResult.Available)?.view?.let { v ->
-                        ManagerDashboardAccountsSnapshot(
-                            activeStaffCount = v.accounts.count { it.enabled },
-                            totalStaffCount = v.accounts.size,
-                            activeSessionsCount = v.accounts.sumOf { it.activeSessionCount },
-                            hasMore = v.next != null,
-                        )
+                    if (accountsResult == LocalAdministrationReadResult.Denied) {
+                        accountsSnapshot = null
+                        canReadAccounts = false
+                    } else {
+                        accountsSnapshot = (accountsResult as? LocalAdministrationReadResult.Available)?.view?.let { v ->
+                            ManagerDashboardAccountsSnapshot(
+                                activeStaffCount = v.accounts.count { it.enabled },
+                                totalStaffCount = v.accounts.size,
+                                activeSessionsCount = v.accounts.sumOf { it.activeSessionCount },
+                                hasMore = v.next != null,
+                            )
+                        }
                     }
                 }
                 if (canReadDevices) {
                     val devicesResult = admin.read(
                         LocalAdministrationQuery(directory = LocalAdministrationDirectory.DEVICES, pageSize = 32),
                     )
-                    devicesSnapshot = (devicesResult as? LocalAdministrationReadResult.Available)?.view?.let { v ->
-                        ManagerDashboardDevicesSnapshot(
-                            pairedDeviceCount = v.devices.size,
-                            hasMore = v.next != null,
-                        )
+                    if (devicesResult == LocalAdministrationReadResult.Denied) {
+                        devicesSnapshot = null
+                        canReadDevices = false
+                    } else {
+                        devicesSnapshot = (devicesResult as? LocalAdministrationReadResult.Available)?.view?.let { v ->
+                            ManagerDashboardDevicesSnapshot(
+                                pairedDeviceCount = v.devices.size,
+                                hasMore = v.next != null,
+                            )
+                        }
                     }
                 }
             } catch (c: CancellationException) {
@@ -138,6 +151,7 @@ internal fun LocalManagerDashboardCard(
                 accountsSnapshot = null
                 devicesSnapshot = null
             }
+            if (!canReadAccounts && !canReadDevices) break
             delay(15_000)
         }
     }
@@ -189,20 +203,29 @@ internal fun LocalManagerDashboardCard(
                 else -> 1
             }
             val staffValue = accountsSnapshot?.let { snap ->
-                language.digits(snap.activeStaffCount.toString()) + if (snap.hasMore) "+" else ""
+                BilingualRtlFormatting.isolateCode(
+                    language.digits(snap.activeStaffCount.toString()) + if (snap.hasMore) "+" else "",
+                )
             } ?: "—"
             val staffCaption = accountsSnapshot?.let { snap ->
+                val isSingleSession = snap.activeSessionsCount == 1
                 posText(
-                    Res.string.pos_dashboard_staff_caption_en,
-                    Res.string.pos_dashboard_staff_caption_ar,
-                    language.digits(snap.activeSessionsCount.toString()),
-                    language.digits(snap.totalStaffCount.toString()) + if (snap.hasMore) "+" else "",
+                    if (isSingleSession) Res.string.pos_dashboard_staff_caption_one_en else Res.string.pos_dashboard_staff_caption_en,
+                    if (isSingleSession) Res.string.pos_dashboard_staff_caption_one_ar else Res.string.pos_dashboard_staff_caption_ar,
+                    BilingualRtlFormatting.isolateCode(language.digits(snap.activeSessionsCount.toString())),
+                    BilingualRtlFormatting.isolateCode(
+                        language.digits(snap.totalStaffCount.toString()) + if (snap.hasMore) "+" else "",
+                    ),
                 )
             }
             val deviceValue = devicesSnapshot?.let { snap ->
-                language.digits(snap.pairedDeviceCount.toString()) + if (snap.hasMore) "+" else ""
+                BilingualRtlFormatting.isolateCode(
+                    language.digits(snap.pairedDeviceCount.toString()) + if (snap.hasMore) "+" else "",
+                )
             } ?: "—"
-            val openDrawersValue = effectiveSummary?.let { language.digits(it.openCashSessionCount.toString()) } ?: "—"
+            val openDrawersValue = effectiveSummary?.let {
+                BilingualRtlFormatting.isolateCode(language.digits(it.openCashSessionCount.toString()))
+            } ?: "—"
             val openDrawersCaption = effectiveSummary?.let { formatMoneyGrouped(it.totalExpectedCash, language) }
             val attentionValue = if (effectiveSummary == null) {
                 "—"
@@ -362,7 +385,7 @@ internal fun LocalManagerDashboardCard(
                                             text = areaTitle(area),
                                             style = MaterialTheme.typography.labelLarge,
                                             color = TextPrimary,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f),
                                         )

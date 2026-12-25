@@ -8,7 +8,6 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Fingerprints of the actual authenticated canonical records on this writer loan.
  * They identify dependencies to join; they do not authorize a command by themselves. */
@@ -211,11 +210,7 @@ internal class RuntimeCommandAuthorizationCapture private constructor(
 
 internal object RuntimeCommandAuthorizationEvidenceCodec {
     private const val MAX_BYTES = 16 * 1024
-    private val json = Json {
-        encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false
-        isLenient = false; coerceInputValues = false; allowSpecialFloatingPointValues = false
-        allowStructuredMapKeys = false; prettyPrint = false
-    }
+    private val json = CanonicalDatabaseJson
     private val prefix = ("{\"schema\":\"" + RuntimeCommandAuthorizationEvidenceV1.PROFILE + "\",").encodeToByteArray()
 
     /** A discriminator only; a successful decode still supplies DATA, not admission. */

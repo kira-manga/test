@@ -45,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -238,6 +240,10 @@ internal fun RegisterTicketPanel(
                                         shape = RoundedCornerShape(10.dp),
                                         border = BorderStroke(1.dp, Outline),
                                     ) {
+                                        val itemName = language.text(item.title)
+                                        val decreaseDesc = posText(Res.string.pos_register_decrease_qty_for_en, Res.string.pos_register_decrease_qty_for_ar, itemName)
+                                        val quantityDesc = posText(Res.string.pos_register_quantity_for_en, Res.string.pos_register_quantity_for_ar, itemName)
+                                        val increaseDesc = posText(Res.string.pos_register_increase_qty_for_en, Res.string.pos_register_increase_qty_for_ar, itemName)
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             TextButton(
                                                 onClick = { onStepQty(item.skuRef.id, -1) },
@@ -245,7 +251,10 @@ internal fun RegisterTicketPanel(
                                                 shape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp),
                                                 colors = ButtonDefaults.textButtonColors(contentColor = TextPrimary),
                                                 contentPadding = PaddingValues(0.dp),
-                                                modifier = Modifier.size(48.dp).visibleKeyboardFocus(),
+                                                modifier = Modifier
+                                                    .size(48.dp)
+                                                    .visibleKeyboardFocus()
+                                                    .semantics { contentDescription = decreaseDesc },
                                             ) { Text("−", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
                                             Box(Modifier.width(1.dp).height(24.dp).background(Outline))
                                             BasicTextField(
@@ -253,6 +262,7 @@ internal fun RegisterTicketPanel(
                                                 onValueChange = { onEditQty(item.skuRef.id, it) },
                                                 enabled = !busy,
                                                 singleLine = true,
+                                                modifier = Modifier.semantics { contentDescription = quantityDesc },
                                                 textStyle = MaterialTheme.typography.titleSmall.copy(
                                                     color = TextPrimary,
                                                     textDirection = TextDirection.Ltr,
@@ -277,7 +287,10 @@ internal fun RegisterTicketPanel(
                                                 shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp),
                                                 colors = ButtonDefaults.textButtonColors(contentColor = PrimaryEmerald),
                                                 contentPadding = PaddingValues(0.dp),
-                                                modifier = Modifier.size(48.dp).visibleKeyboardFocus(),
+                                                modifier = Modifier
+                                                    .size(48.dp)
+                                                    .visibleKeyboardFocus()
+                                                    .semantics { contentDescription = increaseDesc },
                                             ) { Text("+", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
                                         }
                                     }
@@ -343,7 +356,7 @@ internal fun RegisterTicketPanel(
                     disabledContentColor = DisabledText,
                 ),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).touchTarget(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CASH_BUTTON),
             ) {
                 PosIcon(
                     Glyph.WALLET,
@@ -365,10 +378,11 @@ internal fun RegisterTicketPanel(
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = SurfaceWhite,
                     contentColor = PrimaryEmerald,
-                    disabledContentColor = Muted,
+                    disabledContainerColor = DisabledSurface,
+                    disabledContentColor = DisabledText,
                 ),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CARD_BUTTON),
             ) {
                 Text(
                     posText(Res.string.pos_register_pay_card_external_en, Res.string.pos_register_pay_card_external_ar),
@@ -399,22 +413,28 @@ internal fun SaleReprintActionRow(
                 if (busy) return@OutlinedButton
                 busy = true
                 val nextSeq = reprintCount + 1
-                reprintCount = nextSeq
                 scope.launch {
-                    val summary = LocalSaleReceiptPrinter.buildReceiptSummaryFromRecord(
-                        record = record,
-                        branchName = branchName,
-                        cashierName = actorName,
-                    )
-                    status = withContext(Dispatchers.Default) {
-                        LocalSaleReceiptPrinter.dispatchSaleReceipt(
-                            gateway = peripherals,
-                            summary = summary,
-                            isReprint = true,
-                            reprintSequence = nextSeq,
+                    try {
+                        val summary = LocalSaleReceiptPrinter.buildReceiptSummaryFromRecord(
+                            record = record,
+                            branchName = branchName,
+                            cashierName = actorName,
                         )
+                        val dispatched = withContext(Dispatchers.Default) {
+                            LocalSaleReceiptPrinter.dispatchSaleReceipt(
+                                gateway = peripherals,
+                                summary = summary,
+                                isReprint = true,
+                                reprintSequence = nextSeq,
+                            )
+                        }
+                        status = dispatched
+                        if (dispatched is LocalReceiptDispatchStatus.Dispatched) {
+                            reprintCount = nextSeq
+                        }
+                    } finally {
+                        busy = false
                     }
-                    busy = false
                 }
             },
             enabled = !busy,
