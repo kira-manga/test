@@ -433,15 +433,15 @@ def _wait_signed_in_workspace(ui: PosLiveUiSession, timeout_s: float = 65.0) -> 
     time.sleep(0.6)
 
 
-def _extract_ukk1_code(ui: PosLiveUiSession, timeout_s: float = 15.0) -> str | None:
-    """Poll the accessibility tree for a live UKK1-... LAN pairing invite code."""
-    pat = re.compile(r"UKK1-[A-Za-z0-9_-]{20,}")
+def _extract_manual_pair_address(ui: PosLiveUiSession, timeout_s: float = 15.0) -> tuple[str, str] | None:
+    """Poll the accessibility tree on Pair New Device for `Manual address: <IP>:<PORT>`."""
+    pat = re.compile(r"Manual address:\s*([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+):(\d+)")
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         for line in ui.dump_tree_text(max_nodes=800):
             m = pat.search(line)
             if m:
-                return m.group(0)
+                return (m.group(1), m.group(2))
         time.sleep(0.8)
     return None
 
@@ -456,13 +456,13 @@ def pair_desktop_as_counter_register(ui: PosLiveUiSession, creds: dict) -> bool:
         return False
 
     print(f"[{ui.platform}] Pairing this PC as a live Counter Register against local Master service...", flush=True)
-    # 1) Start Master pairing courier via 'Pair New Device' and capture UKK1 code
-    ukk1_code: str | None = None
+    # 1) Start Master pairing courier via 'Pair New Device' and capture Manual address IP:PORT
+    manual_addr: tuple[str, str] | None = None
     if safe_click_any(ui, ["Pair New Device", "Add Device (QR)"], timeout_ms=8000, scroll_attempts=4):
-        time.sleep(1.5)
-        ukk1_code = _extract_ukk1_code(ui, timeout_s=15.0)
-        ui.screenshot("01_onboarding", "desktop_master_pair_courier", "Master LAN pairing courier active (UKK1 invite)")
-        print(f"[{ui.platform}] Master pairing courier ready (ukk1={'yes' if ukk1_code else 'no'})", flush=True)
+        time.sleep(1.2)
+        manual_addr = _extract_manual_pair_address(ui, timeout_s=15.0)
+        ui.screenshot("01_onboarding", "desktop_master_pair_courier", "Master LAN pairing courier active (Manual address)")
+        print(f"[{ui.platform}] Master pairing courier ready (manual_addr={manual_addr})", flush=True)
 
     # 2) Switch to Device choices -> Client setup ('Pair this PC as a Client' / 'Branch Setup')
     safe_click_any(ui, ["Device choices", "Back"], timeout_ms=6000, scroll_attempts=6, direction="up")
@@ -486,15 +486,24 @@ def pair_desktop_as_counter_register(ui: PosLiveUiSession, creds: dict) -> bool:
         time.sleep(1.0)
     ui.screenshot("01_onboarding", "desktop_client_pairing_screen", "Client Register Device pairing screen")
 
-    # 3) Select discovered Master beacon on LAN, or fall back to manual UKK1 code
-    selected_master = safe_click_any(ui, [creds["branch_name"]], timeout_ms=6000, scroll_attempts=3)
-    if not selected_master and ukk1_code:
-        safe_click_any(ui, ["Can't see your Master? Connect manually", "Connect manually"], timeout_ms=5000, scroll_attempts=4)
-        time.sleep(0.6)
-        safe_enter_any(ui, ["Paste UKK1", "Pairing code", "Invite code"], ukk1_code, scroll_attempts=4)
+    # 3) Select discovered Master beacon on LAN, or connect manually with Master IP + Port -> Find Master
+    selected_master = safe_click_any(ui, [creds["branch_name"]], timeout_ms=5000, scroll_attempts=3)
+    if not selected_master and manual_addr is not None:
+        host_ip, host_port = manual_addr
+        if not ui.find_node("Master IP address", timeout_ms=1500, scroll_attempts=0):
+            safe_click_any(ui, ["Can't see your Master? Connect manually", "Connect manually"], timeout_ms=5000, scroll_attempts=4)
+            time.sleep(0.6)
+        ui.fill_field("Master IP address", host_ip, scroll_attempts=4)
+        ui.fill_field("Port", host_port, scroll_attempts=4)
+        ui.screenshot("01_onboarding", "desktop_client_manual_address_filled", f"Manual Master address {host_ip}:{host_port} filled")
+        clicked_find = safe_click_any(ui, ["Find Master"], timeout_ms=8000, scroll_attempts=4)
+        assert clicked_find, f"[{ui.platform}] Could not click Find Master"
+        time.sleep(2.5)
+        # Select discovered/found store card if shown
+        safe_click_any(ui, [creds["branch_name"]], timeout_ms=4000, scroll_attempts=2)
     safe_enter_any(ui, ["Device name", "Register name"], f"Counter-{ui.platform.upper()}", scroll_attempts=4)
     ui.screenshot("01_onboarding", "desktop_client_pairing_filled", "Client pairing target & device name filled")
-    clicked_connect = safe_click_any(ui, ["Connect to Store", "Connect", "Request pairing"], timeout_ms=10000, scroll_attempts=6)
+    clicked_connect = safe_click_any(ui, ["Connect to Store", "Connect", "Request pairing", "Pair This Device"], timeout_ms=10000, scroll_attempts=6)
     assert clicked_connect, f"[{ui.platform}] Could not submit Client pairing request"
     time.sleep(5.0)
     ui.screenshot("01_onboarding", "desktop_client_awaiting_approval", "Client awaiting Master approval over LAN")
@@ -507,6 +516,9 @@ def pair_desktop_as_counter_register(ui: PosLiveUiSession, creds: dict) -> bool:
         time.sleep(0.8)
     open_master_setup(ui, "LIVE")
     time.sleep(1.2)
+    if ui.find_node("Back to Store Ready", timeout_ms=1500, scroll_attempts=0):
+        ui.click_text("Back to Store Ready", timeout_ms=6000, scroll_attempts=2)
+        time.sleep(1.0)
     if not ui.find_node("Approve & Connect", timeout_ms=3000, scroll_attempts=0):
         safe_click_any(ui, ["Pair New Device", "Manage devices"], timeout_ms=6000, scroll_attempts=4)
         time.sleep(1.5)

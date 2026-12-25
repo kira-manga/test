@@ -321,8 +321,12 @@ jobs:
                   echo "=== x86sim app-state ==="
                   x86sim --phone "$POS_DEVICE" app-state "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --json 2>&1 || true
                 } >> "$logs/x86sim-app.log"
-                x86sim --phone "$POS_DEVICE" log --last 30m > "$logs/x86sim-syslog.log" 2>&1 || \
-                  x86sim --phone "$POS_DEVICE" syslog > "$logs/x86sim-syslog.log" 2>&1 || true
+                {
+                  echo "=== x86sim app logs & symbolicated crash report ==="
+                  x86sim --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --lines 1000 2>&1 || true
+                  echo "=== x86sim job logs list ==="
+                  x86sim --phone "$POS_DEVICE" logs 2>&1 || true
+                } > "$logs/x86sim-syslog.log"
               fi
               # Collect any simulator system.log files if x86sim log CLI did not populate x86sim-syslog.log
               if [[ ! -s "$logs/x86sim-syslog.log" && -d /mnt/x86sim/data ]]; then

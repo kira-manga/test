@@ -1085,18 +1085,12 @@ jobs:
               "-Pkotlin.native.jvmArgs=-Xmx8g"
           )
 
-          # Sync Compose Multiplatform resources for iOS Simulator (best-effort if task registered)
-          mkdir -p "$RUNNER_TEMP/compose-res-stage/UkkeraPos.app"
+          # Aggregate Compose Multiplatform resources for iOS Simulator (produces composeResources/com.ukkera.pos.app.resources/*.cvr)
           (
             cd apps/pos
-            PLATFORM_NAME=iphonesimulator \
-            ARCHS=arm64 \
-            CONFIGURATION=Debug \
-            BUILT_PRODUCTS_DIR="$RUNNER_TEMP/compose-res-stage" \
-            CONTENTS_FOLDER_PATH="UkkeraPos.app" \
             bash "$GITHUB_WORKSPACE/.darwinkit/integrations/kotlin-linux-apple/scripts/native-tool" \
               gradle "$PWD/gradlew" \
-              ":apps:ios:syncComposeResourcesForIos" \
+              ":apps:ios:iosSimulatorArm64AggregateResources" \
               --build-cache \
               --max-workers=2 \
               --no-daemon \
@@ -1104,7 +1098,7 @@ jobs:
               -Dorg.gradle.vfs.watch=false \
               -Ppos.includeAndroid=false \
               -Pkotlin.disableSwiftPMImport=true \
-              "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" || true
+              "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8"
           )
           elapsed=$(( $(date +%s) - start_ts ))
           echo "POS_IOS_SIM_FRAMEWORK_ELAPSED_SECONDS=$elapsed"

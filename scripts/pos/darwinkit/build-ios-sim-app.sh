@@ -342,35 +342,59 @@ target_plist.write_bytes(plistlib.dumps(merged, fmt=plistlib.FMT_XML))
 print(f"Final bundle Info.plist verified: CFBundleIdentifier={merged['CFBundleIdentifier']} CFBundleExecutable={merged['CFBundleExecutable']}")
 PY
 
-# Copy Compose Multiplatform resources into UkkeraPos.app/compose-resources
+# Copy Compose Multiplatform resources into UkkeraPos.app/compose-resources preserving the exact
+# `composeResources/<packageOfResClass>/values/*.cvr` layout expected by Compose iOS runtime!
 RES_DEST="$APP_BUNDLE/compose-resources"
+rm -rf "$RES_DEST"
 mkdir -p "$RES_DEST"
 copied_res=0
+
+# 1) Prefer already-aggregated iOS simulator resources (contains composeResources/<pkg>/...)
 for cand in \
   "${COMPOSE_RESOURCES_DIR:+$COMPOSE_RESOURCES_DIR/compose-resources}" \
-  "${COMPOSE_RESOURCES_DIR:-}" \
   "$POS_ROOT/apps/ios/build/compose/ios/UkkeraPos/compose-resources" \
-  "$POS_ROOT/apps/ios/build/compose/cocoapods/compose-resources" \
-  "$POS_ROOT/apps/ios/build/processedResources/iosSimulatorArm64/main" \
-  "$POS_ROOT/ui/app/build/compose/ios/compose-resources" \
-  "$POS_ROOT/ui/app/build/generated/compose/resourceGenerator/preparedResources/commonMain/composeResources"; do
-  if [[ -n "$cand" && -d "$cand" ]] && [[ -n "$(find "$cand" -mindepth 1 -print -quit 2>/dev/null)" ]]; then
-    echo "Copying Compose resources from $cand -> $RES_DEST"
+  "$POS_ROOT/apps/ios/build/generated/compose/resourceGenerator/aggregatedResources/iosSimulatorArm64" \
+  "$POS_ROOT/apps/ios/build/compose/cocoapods/compose-resources"; do
+  if [[ -n "$cand" && -d "$cand/composeResources" ]]; then
+    echo "Copying aggregated Compose resources from $cand -> $RES_DEST"
     cp -a "$cand/." "$RES_DEST/"
     copied_res=1
     break
   fi
 done
-# Also ensure compiled .cvr string resources from ui/app or apps/ios are included if present
-while IFS= read -r -d '' cvr_dir; do
-  parent_pkg="$(basename "$(dirname "$cvr_dir")")"
-  mkdir -p "$RES_DEST/composeResources/$parent_pkg"
-  cp -a "$cvr_dir/." "$RES_DEST/composeResources/$parent_pkg/" 2>/dev/null || true
-  copied_res=1
-done < <(find "$POS_ROOT/apps/ios/build" "$POS_ROOT/ui/app/build" -type d -path '*/composeResources/*' -maxdepth 8 -print0 2>/dev/null || true)
 
+# 2) Also locate every compiled module composeResources/<pkg> or preparedResources/commonMain/composeResources
+# and place :ui:app resources explicitly under composeResources/com.ukkera.pos.app.resources/
+UI_RES_PKG_DIR="$RES_DEST/composeResources/com.ukkera.pos.app.resources"
+if [[ -z "$(find "$RES_DEST" -path '*/com.ukkera.pos.app.resources/*' -name '*.cvr' -print -quit 2>/dev/null)" ]]; then
+  for src_dir in \
+    "$POS_ROOT/apps/ios/build/generated/compose/resourceGenerator/preparedResources/commonMain/composeResources" \
+    "$POS_ROOT/ui/app/build/generated/compose/resourceGenerator/preparedResources/commonMain/composeResources" \
+    "$POS_ROOT/ui/app/build/compose/ios/compose-resources/composeResources/com.ukkera.pos.app.resources"; do
+    if [[ -d "$src_dir" && -n "$(find "$src_dir" -name '*.cvr' -print -quit 2>/dev/null)" ]]; then
+      echo "Copying :ui:app Compose resources from $src_dir -> $UI_RES_PKG_DIR"
+      mkdir -p "$UI_RES_PKG_DIR"
+      cp -a "$src_dir/." "$UI_RES_PKG_DIR/"
+      copied_res=1
+      break
+    fi
+  done
+fi
+
+# 3) Copy any other aggregated module packages (e.g. design-system) if present in apps/ios/build
+while IFS= read -r -d '' agg_dir; do
+  if [[ -d "$agg_dir/composeResources" ]]; then
+    cp -an "$agg_dir/composeResources/." "$RES_DEST/composeResources/" 2>/dev/null || true
+    copied_res=1
+  fi
+done < <(find "$POS_ROOT/apps/ios/build" -type d -name '*Resources*' -maxdepth 6 -print0 2>/dev/null || true)
+
+echo "Bundled Compose resource layout under UkkeraPos.app/compose-resources:"
+find "$RES_DEST" -maxdepth 4 -type f | sort | head -n 40
+cvr_count="$(find "$RES_DEST/composeResources/com.ukkera.pos.app.resources" -name '*.cvr' 2>/dev/null | wc -l | tr -d ' ')"
 res_count="$(find "$RES_DEST" -type f | wc -l | tr -d ' ')"
-echo "Bundled Compose resource files in UkkeraPos.app/compose-resources: $res_count (copied_res=$copied_res)"
+echo "Bundled Compose resource files in UkkeraPos.app/compose-resources: $res_count (cvr_in_pkg=$cvr_count copied_res=$copied_res)"
+[[ "$cvr_count" -gt 0 ]] || fail "Expected compiled *.cvr files under $RES_DEST/composeResources/com.ukkera.pos.app.resources"
 
 # Ad-hoc sign UkkeraPos.app with rcodesign (embedding simulator entitlements)
 command -v rcodesign >/dev/null 2>&1 || fail "rcodesign is required to ad-hoc sign UkkeraPos.app"
