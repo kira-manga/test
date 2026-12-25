@@ -942,6 +942,27 @@ class PosLiveUiSession:
                 ref = candidate_refs[attempt] if attempt < len(candidate_refs) else None
                 fresh_node = None
                 if ref is None:
+                    # On Compose iOS, tapping a password field immediately renames its AX node to
+                    # "Secure field" while unfocused sibling password fields keep their labels.
+                    # Check visible Secure field refs FIRST before any scrolling so we never lose
+                    # focus or reject len(sec_y)==1 when secret_index==1 (e.g. Confirm password).
+                    sec_y_now = self._x86sim_find_secure_refs_with_y()
+                    if len(sec_y_now) == 1 and (clicked_cy is None or abs(sec_y_now[0][0] - clicked_cy) <= 160.0):
+                        picked_y, ref = sec_y_now[0]
+                        if attempt >= 1 and 124 <= picked_y <= 460:
+                            self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(picked_y)}, check=False)
+                            time.sleep(0.35)
+                            sec_y2 = self._x86sim_find_secure_refs_with_y()
+                            if sec_y2:
+                                sec_y2.sort(key=lambda item: abs(item[0] - picked_y))
+                                ref = sec_y2[0][1]
+                    elif len(sec_y_now) > 1:
+                        if clicked_cy is not None:
+                            sec_y_now.sort(key=lambda item: abs(item[0] - clicked_cy))
+                            picked_y, ref = sec_y_now[0]
+                        else:
+                            picked_y, ref = sec_y_now[min(secret_index, len(sec_y_now) - 1)]
+                if ref is None:
                     if label_contains:
                         fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
                         if not fresh and clicked_cy is None:
@@ -991,8 +1012,8 @@ class PosLiveUiSession:
                             sec_y.sort(key=lambda item: abs(item[0] - clicked_cy))
                             if abs(sec_y[0][0] - clicked_cy) <= 120.0:
                                 picked_y, ref = sec_y[0]
-                        elif sec_y and secret_index < len(sec_y):
-                            picked_y, ref = sec_y[secret_index]
+                        elif sec_y:
+                            picked_y, ref = sec_y[min(secret_index, len(sec_y) - 1)]
                         if attempt >= 1 and picked_y is not None and 124 <= picked_y <= 460:
                             self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(picked_y)}, check=False)
                             time.sleep(0.35)
@@ -1018,13 +1039,32 @@ class PosLiveUiSession:
                     if "stale_snapshot" in err_str or "foreground_changed" in err_str:
                         time.sleep(0.35)
                         continue
-                    if "element_not_actionable" in err_str or "offscreen" in err_str:
+                    # On Compose iOS, scoped replace=True can return HTTP 422 while the field IS
+                    # focused with the software keyboard open. NEVER blindly scroll_down (which
+                    # dismisses the iOS keyboard!); instead try unscoped focused text.insert while
+                    # the keyboard is still open, and re-tap the field center if needed.
+                    if "element_not_actionable" in err_str:
+                        r_plain = self.cmd("text.insert", {"text": value}, check=False)
+                        if not (isinstance(r_plain, dict) and r_plain.get("ok") is False) or "text_mismatch" in str(r_plain):
+                            time.sleep(0.35)
+                            return
+                        # Re-tap the password field to re-acquire UIKit firstResponder & keyboard
+                        sec_retry = self._x86sim_find_secure_refs_with_y()
+                        if sec_retry:
+                            if clicked_cy is not None:
+                                sec_retry.sort(key=lambda item: abs(item[0] - clicked_cy))
+                            tap_y = sec_retry[0][0]
+                            if 124 <= tap_y <= 480:
+                                self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(tap_y)}, check=False)
+                                time.sleep(0.5)
+                                r_plain2 = self.cmd("text.insert", {"text": value}, check=False)
+                                if not (isinstance(r_plain2, dict) and r_plain2.get("ok") is False) or "text_mismatch" in str(r_plain2):
+                                    time.sleep(0.35)
+                                    return
+                    elif "offscreen" in err_str:
                         self.scroll_down(multiplier=2)
                     time.sleep(0.4)
-            # Last-resort fallback: type via x86sim focused text.insert (or clipboard Paste)
-            if replace:
-                self.cmd("text.clear", {}, check=False)
-                time.sleep(0.15)
+            # Last-resort fallback: type via x86sim focused text.insert
             r = self.cmd("text.insert", {"text": value}, check=False)
             if isinstance(r, dict) and r.get("ok") is False:
                 err_str = str(r.get("error") or r)

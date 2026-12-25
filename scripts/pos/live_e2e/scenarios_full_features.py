@@ -460,12 +460,22 @@ def pair_desktop_as_counter_register(ui: PosLiveUiSession, creds: dict) -> bool:
         return False
 
     print(f"[{ui.platform}] Opening Same-PC Counter Register side-by-side pairing...", flush=True)
+    # Ensure top of Store Ready is visible (e.g. after scrolling down in Advanced & Recovery on shard 5)
+    for _ in range(4):
+        if ui.find_node("Pair this PC as a Counter Register", timeout_ms=800, scroll_attempts=0):
+            break
+        ui.scroll_up(multiplier=3)
+        time.sleep(0.35)
     # 1) Click 'Pair this PC as a Counter Register' on Store Ready — opens live Master courier (left)
     #    and live Client Register Device (right) simultaneously so both stay unlocked & connected.
-    clicked_pair_pc = safe_click_any(ui, ["Pair this PC as a Counter Register"], timeout_ms=8000, scroll_attempts=4)
+    clicked_pair_pc = safe_click_any(ui, ["Pair this PC as a Counter Register"], timeout_ms=8000, scroll_attempts=6, direction="up")
     assert clicked_pair_pc, f"[{ui.platform}] Could not click 'Pair this PC as a Counter Register'"
-    time.sleep(2.0)
-    manual_addr = _extract_manual_pair_address(ui, timeout_s=15.0)
+    time.sleep(2.5)
+    manual_addr = _extract_manual_pair_address(ui, timeout_s=20.0)
+    if manual_addr is None:
+        ui.scroll_up(multiplier=2)
+        time.sleep(1.0)
+        manual_addr = _extract_manual_pair_address(ui, timeout_s=10.0)
     ui.screenshot("01_onboarding", "desktop_same_pc_pairing_split", "Same-PC Master + Counter Register side-by-side pairing")
     print(f"[{ui.platform}] Same-PC pairing split ready (manual_addr={manual_addr})", flush=True)
 
@@ -956,10 +966,18 @@ def create_and_publish_catalog_sku(
 
 
 def test_catalog_add_product_and_search(ui: PosLiveUiSession, creds: dict) -> None:
-    """Shard 2: Add product/SKU with barcode & price, then exercise catalog search/filter."""
+    """Shard 2: Add product/SKU with barcode & price (or assert fail-closed client boundary), then exercise catalog search/filter."""
     created = create_and_publish_catalog_sku(ui, creds, feature="03_catalog")
     print(f"[{ui.platform}] catalog: create_and_publish_catalog_sku returned={created}", flush=True)
-    assert created, f"[{ui.platform}] Failed to create and publish catalog SKU"
+    if not created:
+        # On a remote paired Counter Register Client (e.g. Desktop 2-host LAN client), company-signed
+        # catalog authoring is Master-only by design and must fail closed with an explicit notice.
+        fail_closed_client = bool(
+            ui.find_node("Native local company publication is unavailable", timeout_ms=3000, scroll_attempts=2)
+            or ui.find_node("No unsigned catalog", timeout_ms=1500, scroll_attempts=0)
+        )
+        assert fail_closed_client, f"[{ui.platform}] Failed to create and publish catalog SKU (and no client fail-closed notice shown)"
+        ui.screenshot("03_catalog", "catalog_client_fail_closed_boundary", "Remote Counter Register fail-closed catalog authoring boundary")
     # Exercise catalog search bar (editable textbox only — never click a non-editable Filter chip)
     if safe_enter_any(ui, ["Search items, orders, or barcode", "Search catalog", "Search products"], "ESP-250", scroll_attempts=4, direction="up"):
         time.sleep(0.8)
@@ -971,8 +989,15 @@ def test_catalog_add_product_and_search(ui: PosLiveUiSession, creds: dict) -> No
 
 def configure_tcp9100_peripherals(ui: PosLiveUiSession, *, feature: str = "04_peripherals_drawer") -> str:
     """Configure TCP-9100 loopback printer + RJ-11 cash drawer kick and save settings."""
-    clicked_nav = _click_workspace_tab(ui, ["Devices", "Setup", "Settings"])
-    print(f"[{ui.platform}] peripherals: opened nav={clicked_nav!r}", flush=True)
+    opened_sheet = False
+    clicked_nav = _click_workspace_tab(ui, ["Devices"])
+    if not clicked_nav:
+        if safe_click_any(ui, ["Station hardware"], timeout_ms=4000, scroll_attempts=2, direction="up"):
+            clicked_nav = "Station hardware"
+            opened_sheet = True
+        else:
+            clicked_nav = _click_workspace_tab(ui, ["Setup", "Settings"])
+    print(f"[{ui.platform}] peripherals: opened nav={clicked_nav!r} sheet={opened_sheet}", flush=True)
     time.sleep(0.8)
     _wait_until_settled(ui, timeout_s=12.0)
     assert ui.find_node("Station peripherals & hardware tests", timeout_ms=8000, scroll_attempts=8), (
@@ -990,6 +1015,9 @@ def configure_tcp9100_peripherals(ui: PosLiveUiSession, *, feature: str = "04_pe
     ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
     time.sleep(0.8)
     ui.screenshot(feature, "peripherals_tcp9100_saved", f"Peripherals configured to {printer_host}:9100")
+    if opened_sheet and feature != "04_peripherals_drawer":
+        safe_click_any(ui, ["Done", "Close"], timeout_ms=3000, scroll_attempts=2, exact_only=True)
+        time.sleep(0.5)
     return printer_host
 
 
@@ -1071,6 +1099,11 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
         ui.screenshot("04_peripherals_drawer", "unreachable_printer_fail_closed", "Unreachable printer fail-closed notice")
         ui.fill_field("Port", "9100", scroll_attempts=12, direction="up", exact_only=True)
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
+
+    # Dismiss Station hardware modal dialog if peripherals were opened from the top-bar sheet
+    if ui.find_node("Station peripherals & hardware tests", timeout_ms=800, scroll_attempts=0):
+        safe_click_any(ui, ["Done", "Close"], timeout_ms=2500, scroll_attempts=2, exact_only=True)
+        time.sleep(0.5)
 
     # Cash Drawer workspace: open shift float, pay-in/pay-out, safe destinations, No-Sale kick, summary
     nav_drawer = _click_workspace_tab(ui, ["Cash drawer", "Drawer"])

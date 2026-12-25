@@ -138,8 +138,6 @@ fun UkkeraApp(
                     val narrowSidebar = maxWidth < 1040.dp
                     val stationHardwareAvailable = !trainingSurface &&
                         navigation.root == SecurityRoot.BRANCH_WORKSPACE &&
-                        AppArea.DEVICES in navigation.stacks.keys &&
-                        AppArea.DEVICES in presentation.display?.allowedAreas.orEmpty() &&
                         runtime.dependencies.peripherals.capabilities.let {
                             it.supportsTcpEscPos || it.supportsUsbEscPos || it.supportsBluetoothEscPos ||
                                 it.supportsSerialScanner || it.supportsSerialScale
