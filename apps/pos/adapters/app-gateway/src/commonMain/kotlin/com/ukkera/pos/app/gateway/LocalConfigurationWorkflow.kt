@@ -199,9 +199,15 @@ internal suspend fun configurationWorkflow(access: GatewayAccess, query: LocalWo
     if (kind == LocalConfigurationProfile.SUPPLIER && access.installed.has(LocalSupplierProfileV2.QUERY))
         return supplierWorkflowV2(access, query, after)
     val barcode = if (kind == LocalConfigurationProfile.SKU && reference == null && query.search.isNotEmpty() && query.search.all { it.code in 0x21..0x7e }) query.search else null
-    val cut = configurationRead(access, LocalConfigurationQueryV1(kind, id = reference?.id, after = if (barcode == null) after else null, limit = 25, barcode = barcode))
+    val initialCut = configurationRead(access, LocalConfigurationQueryV1(kind, id = reference?.id, after = if (barcode == null) after else null, limit = 25, barcode = barcode))
+    val matchedBarcode = barcode != null && initialCut.page.items.isNotEmpty()
+    val cut = if (barcode != null && !matchedBarcode) {
+        configurationRead(access, LocalConfigurationQueryV1(kind, id = reference?.id, after = after, limit = 25, barcode = null))
+    } else {
+        initialCut
+    }
     val detail = cut.page.detail
-    val records = cut.page.items.filter { query.search.isBlank() || barcode != null || it.id.value == query.search ||
+    val records = cut.page.items.filter { query.search.isBlank() || matchedBarcode || it.id.value == query.search ||
         it.code?.contains(query.search, ignoreCase = true) == true || it.names?.english?.contains(query.search, ignoreCase = true) == true ||
         it.names?.arabic?.contains(query.search) == true }.map { row -> configurationRecord(kind, row, detail) }
     val forms = mutableListOf<LocalActionForm>()
@@ -255,7 +261,7 @@ internal suspend fun configurationWorkflow(access: GatewayAccess, query: LocalWo
             else -> Unit // No arbitrary branch product publication/create authority is supplied.
         }
     }
-    val next = if (reference != null || barcode != null) null else cut.page.nextAfter?.let { "cfg|$kind|${it.value}" }
+    val next = if (reference != null || matchedBarcode) null else cut.page.nextAfter?.let { "cfg|$kind|${it.value}" }
         ?: kinds.getOrNull(kinds.indexOf(kind) + 1)?.let { "cfg|$it|-" }
     val notice = if (access.installed.isWarehouseOnly) text(
         "Warehouse directory. Only this current page is shown. Changes and original-result recovery require their own current Master permission. ${readCut(cut.reply).english}",

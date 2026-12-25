@@ -936,7 +936,7 @@ class ImmutableDocumentsLanClientRpcNativeSupportingTest {
             assertTrue(origRendered.arabic.contains("\u2066") && origRendered.arabic.contains("\u2069"), "Arabic RTL receipt must carry LRI/PDI isolates")
             assertTrue(origDocPage.forms.any { it.action == LocalAction.DOCUMENT_REPRINT_BEGIN })
 
-            // B2) Paired LAN client opens REFUND_DOCUMENT directly from LocalWorkflow.RETURNS (while plain RETURNS remains gated)!
+            // B2) Paired LAN client opens REFUND_DOCUMENT directly from LocalWorkflow.RETURNS while plain RETURNS fails closed for actors without RETURN_CLAIM!
             val refundDocPage = assertIs<LocalReadResult.Available>(
                 workflows.read(
                     LocalWorkflowQuery(
@@ -956,7 +956,7 @@ class ImmutableDocumentsLanClientRpcNativeSupportingTest {
             val plainReturnsUnavailable = assertIs<LocalReadResult.Unavailable>(
                 workflows.read(LocalWorkflowQuery(LocalWorkflow.RETURNS)),
             )
-            assertEquals(LocalServiceProblem.NOT_IMPLEMENTED, plainReturnsUnavailable.problem)
+            assertEquals(LocalServiceProblem.UNAVAILABLE, plainReturnsUnavailable.problem)
 
             // F) Issue marked reprint #1 (PRINT_FAILED) and #2 (ATTESTED_PRINTED) over LAN RPC!
             suspend fun submitReprintIntent(intent: LocalCommandIntent) {

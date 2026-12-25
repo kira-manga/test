@@ -993,6 +993,10 @@ def test_catalog_add_product_and_search(ui: PosLiveUiSession, creds: dict) -> No
         time.sleep(1.2)
         _wait_until_settled(ui, timeout_s=12.0)
         ui.screenshot("03_catalog", "catalog_search_filtered", "Catalog search/filter for ESP-250")
+        if created:
+            assert ui.find_node("Espresso Roast 250g", timeout_ms=6000, scroll_attempts=4), (
+                f"[{ui.platform}] Catalog search for SKU code 'ESP-250' did not display 'Espresso Roast 250g'"
+            )
     elif safe_click_any(ui, ["Saved drafts", "Saved product proposals"], timeout_ms=3000, scroll_attempts=6):
         time.sleep(0.8)
         ui.screenshot("03_catalog", "catalog_saved_proposals", "Catalog saved product proposals")
@@ -1508,7 +1512,8 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
         ui.screenshot("11_backup_maintenance", "storage_compaction", "90-day storage compaction status")
 
     prune_node = (
-        ui.find_node("Prune >90d client archive", timeout_ms=5000, scroll_attempts=8)
+        ui.find_node("Remove archive copies older than 90 days", timeout_ms=5000, scroll_attempts=8)
+        or ui.find_node("Prune >90d client archive", timeout_ms=2000, scroll_attempts=2)
         or ui.find_node("Prune client archive", timeout_ms=2000, scroll_attempts=2)
     )
     print(f"[{ui.platform}] maintenance: prune_node found={prune_node is not None}", flush=True)
