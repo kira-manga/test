@@ -53,6 +53,7 @@ import com.ukkera.pos.app.ui.posText
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupController, enabled: Boolean, restore: Boolean) {
+    val language = LocalAppLanguage.current
     PosCard {
         CardHeading(
             posText(Res.string.pos_setup_encrypted_master_backups_en, Res.string.pos_setup_encrypted_master_backups_ar),

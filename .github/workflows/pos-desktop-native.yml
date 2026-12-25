@@ -432,7 +432,7 @@ jobs:
               "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" `
               "-Ppos.includeAndroid=false" `
               "-Pukkera.desktop.runtimeJavaHome=$runtimeHome" `
-              -Pkotlin.compiler.execution.strategy=in-process `
+              "-Pkotlin.compiler.execution.strategy=in-process" `
               :apps:desktop:createDistributable --console=plain
             if ($LASTEXITCODE -ne 0) { throw "createDistributable failed ($LASTEXITCODE)" }
           } finally {
