@@ -122,7 +122,7 @@ internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationTo
 private fun Header(state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
     SectionHeading(posText(Res.string.pos_setup_installed_setup_acknowledgement_chec_en, Res.string.pos_setup_installed_setup_acknowledgement_chec_ar),
         posText(Res.string.pos_setup_separate_protected_reads_and_actions_en, Res.string.pos_setup_separate_protected_reads_and_actions_ar))
-    if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         StatusPill(posText(Res.string.pos_setup_saved_result_read_setup_result_read_en, Res.string.pos_setup_saved_result_read_setup_result_read_ar))
         StatusPill(posText(Res.string.pos_setup_checkpoints_setup_checkpoints_read_en, Res.string.pos_setup_checkpoints_setup_checkpoints_read_ar), caution = true)

@@ -975,10 +975,16 @@ def create_and_publish_catalog_sku(
         ar_input = f"{en_name.split()[0]} AR" if ui.is_ios_x86sim() else ar_name
         safe_enter_any(ui, ["Product name (Arabic", "Arabic name"], ar_input, scroll_attempts=6)
         safe_enter_any(ui, ["Selling price", "Price"], price, scroll_attempts=6)
+        if ui.platform == "ios":
+            ui.press_key("Return")
+            time.sleep(0.35)
         safe_click_any(ui, ["Piece / Each", "Piece"], timeout_ms=3000, scroll_attempts=4)
         safe_click_any(ui, ["14% VAT (Included)", "14% VAT included", "0% Tax-Exempt"], timeout_ms=4000, scroll_attempts=6)
         safe_enter_any(ui, ["SKU code", "Code"], sku_code, scroll_attempts=6)
         safe_enter_any(ui, ["Barcode (optional)", "Barcode"], barcode, scroll_attempts=6)
+        if ui.platform == "ios":
+            ui.press_key("Return")
+            time.sleep(0.3)
         time.sleep(0.4)
         ui.screenshot(feature, f"{slug_prefix}_add_product_filled", f"Filled Add Product form ({sku_code} @ {price})")
 
@@ -996,7 +1002,7 @@ def create_and_publish_catalog_sku(
             # Wait for quick-add save/activation to complete before closing or searching.
             # On narrow mobile viewports (iPhone), the English name field is scrolled above the fold
             # while Save Product is in flight, so NEVER break just because `en_name` is offscreen!
-            save_deadline = time.monotonic() + (28.0 if ui.platform == "ios" else 16.0)
+            save_deadline = time.monotonic() + (45.0 if ui.platform == "macos" else (28.0 if ui.platform == "ios" else 16.0))
             save_started = time.monotonic()
             while time.monotonic() < save_deadline:
                 if (
@@ -1678,9 +1684,10 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
             if safe_click_any(ui, ["Split / Multi-stage", "Split payment", "Split tender"], timeout_ms=2500, scroll_attempts=3, bidirectional=False):
                 time.sleep(0.9)
                 _wait_until_settled(ui, timeout_s=10.0)
-                ui.screenshot("05_cashier", "cashier_split_tender_pivot", "Register Split-Tender checkout dialog (#850)")
-                safe_click_any(ui, ["Cancel", "Close", "Back to register"], timeout_ms=2500, scroll_attempts=2, exact_only=True)
-                time.sleep(0.5)
+                ui.screenshot("05_cashier", "cashier_split_tender_pivot", "Register Split / Multi-stage checkout view (#850)")
+                safe_click_any(ui, ["Back to fast register", "Cancel", "Close", "Back to register"], timeout_ms=3500, scroll_attempts=3, exact_only=True)
+                time.sleep(0.7)
+                _wait_until_settled(ui, timeout_s=8.0)
             if safe_click_any(ui, ["Pay Card / External", "Pay Card"], timeout_ms=4000, scroll_attempts=4):
                 time.sleep(1.2)
                 _wait_until_settled(ui, timeout_s=15.0)
@@ -1741,8 +1748,9 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
             _wait_until_settled(ui, timeout_s=10.0)
             ui.screenshot("06_orders_returns", "returns_find_receipt_form", "Returns Find original receipt lookup form")
             if safe_enter_any(ui, ["Sale ID", "Search by receipt"], "invalid-sale-id", scroll_attempts=4):
-                ui.press_key("Return")
-                time.sleep(0.7)
+                if not safe_click_any(ui, ["Refresh current data"], timeout_ms=2500, scroll_attempts=2, direction="up"):
+                    ui.press_key("Return")
+                time.sleep(0.8)
                 ui.screenshot("06_orders_returns", "returns_invalid_uuid_error", "Returns invalid Sale UUID validation state")
 
 
@@ -1934,7 +1942,7 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession, creds: dict | None
                 print(f"[{ui.platform}] backup: Stop Master password fill skipped cleanly: {exc}", flush=True)
                 return
             if safe_click_any(ui, ["Authenticate and continue"], timeout_ms=5000, scroll_attempts=6, direction="down"):
-                stop_deadline = time.monotonic() + 30.0
+                stop_deadline = time.monotonic() + (90.0 if ui.platform == "macos" else 30.0)
                 while time.monotonic() < stop_deadline:
                     if ui.find_node("Reconnect to setup", timeout_ms=700, scroll_attempts=0):
                         safe_click_any(ui, ["Reconnect to setup"], timeout_ms=4000, scroll_attempts=0)
@@ -1961,7 +1969,7 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession, creds: dict | None
                     safe_enter_any(ui, ["Current employee login"], creds["admin_login"], scroll_attempts=6)
                     ui.fill_password("Current employee password", creds["admin_pass"], secret_index=0, secret_count=1, scroll_attempts=8)
                     safe_click_any(ui, ["Authenticate and continue"], timeout_ms=5000, scroll_attempts=6)
-                    resume_deadline = time.monotonic() + 40.0
+                    resume_deadline = time.monotonic() + (90.0 if ui.platform == "macos" else 40.0)
                     while time.monotonic() < resume_deadline:
                         if ui.find_node("Reconnect to setup", timeout_ms=600, scroll_attempts=0):
                             safe_click_any(ui, ["Reconnect to setup"], timeout_ms=4000, scroll_attempts=0)

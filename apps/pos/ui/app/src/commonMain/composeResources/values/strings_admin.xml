@@ -7,7 +7,7 @@
     <string name="pos_admin_disabled_en">Disabled</string>
     <string name="pos_admin_disabled_ar">معطّل</string>
     <string name="pos_admin_password_set_en">Password set</string>
-    <string name="pos_admin_password_set_ar">كلمة المرور مفعّلة</string>
+    <string name="pos_admin_password_set_ar">تم تعيين كلمة المرور</string>
     <string name="pos_admin_activation_required_en">Activation required</string>
     <string name="pos_admin_activation_required_ar">يلزم التفعيل</string>
     <string name="pos_admin_account_identifiers_revisions_en">Account identifiers &amp; revisions</string>

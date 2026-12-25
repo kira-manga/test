@@ -173,7 +173,11 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
                     add(recordValue(text("Quantity precision", "دقة الكمية"), literal(detail.quantityScale.toString())))
                     add(recordValue(text("Fulfillment", "التنفيذ"), literal(detail.fulfillment.name)))
                 } else {
-                    row.defaultSellingPrice?.let { add(recordValue(text("Selling price", "سعر البيع"), literal(it))) }
+                    row.defaultSellingPrice?.let { raw ->
+                        val trimmed = raw.trim()
+                        val display = formatDefaultSellingPriceDisplay(trimmed)
+                        add(recordValue(text("Selling price", "سعر البيع"), display))
+                    }
                     row.quantityScale?.let { add(recordValue(text("Quantity precision", "دقة الكمية"), literal(it.toString()))) }
                     row.fulfillment?.let { add(recordValue(text("Fulfillment", "التنفيذ"), literal(it.name))) }
                 }
@@ -379,4 +383,21 @@ internal fun matchesNormalizedSearch(normalizedQuery: String, vararg candidates:
     return candidates.any { candidate ->
         candidate != null && normalizeSearchText(candidate).contains(normalizedQuery)
     }
+}
+
+internal fun formatDefaultSellingPriceDisplay(raw: String): LocalText {
+    val clean = raw.trim()
+    if (clean.isEmpty()) return literal(raw)
+    val parts = clean.split('.')
+    val numericOnly = when (parts.size) {
+        1 -> parts[0].isNotEmpty() && parts[0].all { it in '0'..'9' }
+        2 -> parts[0].isNotEmpty() && parts[0].all { it in '0'..'9' } && parts[1].isNotEmpty() && parts[1].all { it in '0'..'9' }
+        else -> false
+    }
+    if (!numericOnly) return literal(clean)
+    val normalized = when (parts.size) {
+        1 -> "${parts[0]}.00"
+        else -> if (parts[1].length == 1) "${parts[0]}.${parts[1]}0" else clean
+    }
+    return text("$normalized EGP", "$normalized ج.م")
 }
