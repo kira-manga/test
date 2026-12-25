@@ -66,13 +66,17 @@ open class PosApplication : Application() {
         super.onCreate()
         // BundledSQLiteDriver runs PRAGMA temp_store = FILE (required by AndroidSelfOwnedRoomDriver)
         // and VACUUM main INTO ? needs a writable private directory because Android has no /tmp.
-        runCatching {
+        val sqliteTmpReady = runCatching {
             val sqliteTmp = java.io.File(noBackupFilesDir, "ukkera-sqlite-tmp").apply { mkdirs() }
             if (sqliteTmp.isDirectory) {
                 android.system.Os.chmod(sqliteTmp.absolutePath, 0b111_000_000)
-                android.system.Os.setenv("SQLITE_TMPDIR", sqliteTmp.absolutePath, true)
+                android.system.Os.setenv("SQLITE_TMPDIR", sqliteTmp.canonicalPath, true)
+                android.system.Os.setenv("TMPDIR", sqliteTmp.canonicalPath, true)
+                true
+            } else {
+                false
             }
-        }
+        }.getOrDefault(false)
         PosDiagAndroidBootstrap.initialize(this)
         PosDiag.configure(role = "android-app")
         com.ukkera.pos.app.gateway.setup.LocalLanDiscoveryPlatformHooks.registerMulticastLockAcquirer {
@@ -92,7 +96,11 @@ open class PosApplication : Application() {
         PosDiag.info(
             component = "android.app",
             event = "application_create",
-            fields = mapOf("sdkInt" to Build.VERSION.SDK_INT.toString(), "model" to Build.MODEL.orEmpty()),
+            fields = mapOf(
+                "sdkInt" to Build.VERSION.SDK_INT.toString(),
+                "model" to Build.MODEL.orEmpty(),
+                "sqliteTmpReady" to sqliteTmpReady.toString(),
+            ),
         )
     }
     val reportFiles: AndroidLocalBranchReportFiles by lazy { AndroidLocalBranchReportFiles(this) }

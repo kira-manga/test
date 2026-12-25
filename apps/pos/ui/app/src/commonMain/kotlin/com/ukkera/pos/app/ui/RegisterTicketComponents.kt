@@ -378,7 +378,8 @@ internal fun RegisterTicketPanel(
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = SurfaceWhite,
                     contentColor = PrimaryEmerald,
-                    disabledContentColor = Muted,
+                    disabledContainerColor = DisabledSurface,
+                    disabledContentColor = DisabledText,
                 ),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CARD_BUTTON),

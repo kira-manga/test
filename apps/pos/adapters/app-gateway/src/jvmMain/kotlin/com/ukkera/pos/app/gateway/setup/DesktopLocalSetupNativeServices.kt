@@ -418,8 +418,14 @@ public class DesktopLocalSetupNativeServices(
                 val approved = checkNotNull(rpc.approvedMaster.value)
                 check(journal.credentials.owner.scope == approved.scope &&
                     journal.credentials.owner.deviceId == approved.targetDeviceId && journal.isCurrent())
-                val labels = LocalBranchDisplayLabels(approved.scope, "Company " + approved.scope.companyId.value,
-                    "Branch " + approved.scope.branchId.value)
+                val branchInfo = runCatching { rpc.fetchSelfRegistrationBranchInfo() }
+                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                    .getOrNull()
+                val labels = LocalBranchDisplayLabels(
+                    approved.scope,
+                    branchInfo?.companyName?.takeIf { it.isNotBlank() } ?: ("Company " + approved.scope.companyId.value),
+                    branchInfo?.branchName?.takeIf { it.isNotBlank() } ?: ("Branch " + approved.scope.branchId.value),
+                )
                 val profile = settings.workflow.masterRpcProfile()
                 val attachment = if (profile != null) {
                     val endpoint = rpc.directoryClient(profile)

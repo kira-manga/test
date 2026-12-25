@@ -409,7 +409,7 @@ private fun DesktopReadyShell(
         val number = slot.ordinal + 1
         posResolvedText(presentation.language, Res.string.pos_platform_training_en, Res.string.pos_platform_training_ar, number)
     }.orEmpty()
-    val computedTitle = title + trainingTitle
+    val computedTitle = if (trainingTitle.isNotEmpty()) "$title $trainingTitle" else title
     LaunchedEffect(computedTitle) { onWindowTitleChange(computedTitle) }
     DisposableEffect(window, host) {
         val binding = host.bind(window)

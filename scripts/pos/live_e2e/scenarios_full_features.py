@@ -599,6 +599,12 @@ def open_employee_workspace_and_sign_in(
                 or ui.find_node("Sign in", timeout_ms=3000, scroll_attempts=0)
             ), f"[{ui.platform}] Expected wrong-password rejection error state"
             ui.screenshot(feature, "wrong_password_rejected", "Wrong password rejection / error banner")
+            if ui.platform == "ios":
+                # Re-enter Sign in cleanly so iOS secure text field starts empty without appending to WrongPassword!999
+                ui.cmd("pointer.click", {"x": 38, "y": 92}, check=False)
+                time.sleep(0.8)
+                safe_click_any(ui, ["Employee Sign-In", "Open POS Register", "Sign in"], timeout_ms=6000, scroll_attempts=3)
+                time.sleep(0.8)
 
     if not ui.find_node(login, timeout_ms=600, scroll_attempts=0):
         safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4)
@@ -1027,8 +1033,15 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     configure_tcp9100_peripherals(ui, feature="04_peripherals_drawer")
 
     tcp9100.reset()
-    ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
+    if ui.platform == "ios":
+        # Dismiss software keyboard and bring Print/Drawer test buttons above Save/Scanner card into view.
+        ui.scroll_up(multiplier=2)
+        time.sleep(0.4)
+    ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8, direction="up" if ui.platform == "ios" else "down")
     time.sleep(2.5)
+    if ui.platform == "linux":
+        ui.scroll_down(multiplier=2)
+        time.sleep(0.3)
     ui.screenshot("04_peripherals_drawer", "hardware_test_print", "Hardware test print triggered")
     ui.click_text("Test cash drawer kick", timeout_ms=6000, scroll_attempts=8)
     time.sleep(2.5)
@@ -1427,11 +1440,18 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
     # Expand the collapsible "Advanced & Recovery +" disclosure on Store Ready before accessing backup/maintenance controls
     if safe_click_any(ui, ["Advanced & Recovery +", "Advanced & Recovery"], timeout_ms=4000, scroll_attempts=6):
         time.sleep(0.8)
+        if ui.platform == "linux":
+            ui.scroll_down(multiplier=4)
+            time.sleep(0.4)
         ui.screenshot("11_backup_maintenance", "setup_advanced_recovery_expanded", "Expanded Advanced & Recovery tools")
 
     if safe_click_any(ui, ["Back up now", "Create encrypted backup", "Create backup"], timeout_ms=5000, scroll_attempts=14):
         print(f"[{ui.platform}] backup: clicked Back up now", flush=True)
         time.sleep(3.0)
+        if ui.platform == "linux":
+            # Ensure the Encrypted Master backups card + created row are visibly centered in the viewport
+            ui.scroll_down(multiplier=3)
+            time.sleep(0.4)
         ui.screenshot("11_backup_maintenance", "backup_created", "Encrypted Master backup created")
         assert not ui.find_node("CAPTURE_UNAVAILABLE", timeout_ms=800, scroll_attempts=0) and not ui.find_node(
             "Backup was not created", timeout_ms=600, scroll_attempts=0
@@ -1449,8 +1469,12 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
     if safe_click_any(ui, ["Check storage status"], timeout_ms=4000, scroll_attempts=8):
         print(f"[{ui.platform}] maintenance: clicked Check storage status", flush=True)
         time.sleep(1.5)
-        ui.scroll_down()
-        time.sleep(0.4)
+        if ui.platform == "linux":
+            ui.scroll_down(multiplier=2)
+            time.sleep(0.4)
+        else:
+            ui.scroll_down()
+            time.sleep(0.4)
         ui.screenshot("11_backup_maintenance", "storage_status_checked", "Storage maintenance status checked")
     if safe_click_any(ui, ["Run safe compaction", "Run compaction now"], timeout_ms=4000, scroll_attempts=6):
         print(f"[{ui.platform}] maintenance: clicked Run safe compaction", flush=True)
@@ -1479,13 +1503,16 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
 
 def test_reports_and_csv_export(ui: PosLiveUiSession) -> None:
     """Shard 5: Branch Summary, UTC period presets, Cash Sessions, Paid Sales, Returns, and CSV Export."""
-    nav = _click_workspace_tab(ui, ["Reports"])
+    nav = _click_workspace_tab(ui, ["Reports", "Dashboard"])
     assert nav, f"[{ui.platform}] Could not open Reports workspace"
     time.sleep(0.9)
     _wait_until_settled(ui, timeout_s=15.0)
     ui.screenshot("10_reports_csv", "reports_summary_initial", "Reports initial Branch Summary (EN)")
 
-    # Cycle UTC period presets
+    # Switch explicitly to Whole-period summary tab and cycle UTC period presets
+    if safe_click_any(ui, ["Whole-period summary", "Branch summary"], timeout_ms=3500, scroll_attempts=4):
+        time.sleep(0.8)
+        _wait_until_settled(ui, timeout_s=10.0)
     for preset in ("Today (UTC)", "Last 7 days", "Last 30 days", "All time"):
         if safe_click_any(ui, [preset], timeout_ms=2500, scroll_attempts=3):
             time.sleep(0.6)

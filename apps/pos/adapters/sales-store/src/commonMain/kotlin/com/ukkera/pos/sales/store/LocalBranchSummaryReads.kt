@@ -946,7 +946,9 @@ public class LocalBranchSummaryReadHandler(
                 val summary = LocalBranchSummaryV1(
                     branchId = view.scope.branchId,
                     currency = cur,
-                    observedAt = observedAt,
+                    // Deterministic across RPC auth-check & execution cuts on the same branch revision;
+                    // ReadReply.Data.observedAt carries the authoritative live observation timestamp.
+                    observedAt = UtcInstant(0L),
                     truncated = truncated,
                     costAndMarginRedacted = true,
                     paidSaleCount = paidSaleCount,

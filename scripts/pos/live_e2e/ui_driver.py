@@ -1075,7 +1075,7 @@ class PosLiveUiSession:
                     # dismisses the iOS keyboard!); instead try unscoped focused text.insert while
                     # the keyboard is still open, and re-tap the field center if needed.
                     if "element_not_actionable" in err_str:
-                        r_plain = self.cmd("text.insert", {"text": value}, check=False)
+                        r_plain = self.cmd("text.insert", {"text": value, "replace": replace}, check=False)
                         if not (isinstance(r_plain, dict) and r_plain.get("ok") is False) or "text_mismatch" in str(r_plain):
                             time.sleep(0.35)
                             return
@@ -1215,7 +1215,7 @@ class PosLiveUiSession:
             self._bring_onscreen_and_click(
                 label_contains,
                 timeout_ms=4000,
-                scroll_attempts=0,
+                scroll_attempts=4,
                 prefer_editable=True,
             )
             time.sleep(0.35)
@@ -1228,7 +1228,7 @@ class PosLiveUiSession:
             self._bring_onscreen_and_click(
                 label_contains,
                 timeout_ms=4000,
-                scroll_attempts=0,
+                scroll_attempts=4,
                 prefer_editable=True,
             )
             time.sleep(0.35)

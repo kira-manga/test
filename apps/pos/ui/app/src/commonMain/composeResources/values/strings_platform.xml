@@ -93,11 +93,11 @@
     <string name="pos_platform_paper_width_en">Paper width</string>
     <string name="pos_platform_paper_width_ar">عرض الورق</string>
     <string name="pos_platform_s_58_mm_32_cols_en">58 mm (32 cols)</string>
-    <string name="pos_platform_s_58_mm_32_cols_ar">⁦58 mm⁩ (⁦32⁩ عمود)</string>
+    <string name="pos_platform_s_58_mm_32_cols_ar">⁦‎58 mm⁩ (⁦32⁩ عمود)</string>
     <string name="pos_platform_s_80_mm_42_cols_en">80 mm (42 cols)</string>
-    <string name="pos_platform_s_80_mm_42_cols_ar">⁦80 mm⁩ (⁦42⁩ عمود)</string>
+    <string name="pos_platform_s_80_mm_42_cols_ar">⁦‎80 mm⁩ (⁦42⁩ عمود)</string>
     <string name="pos_platform_s_80_mm_wide_48_cols_en">80 mm wide (48 cols)</string>
-    <string name="pos_platform_s_80_mm_wide_48_cols_ar">⁦80 mm⁩ عريض (⁦48⁩ عمود)</string>
+    <string name="pos_platform_s_80_mm_wide_48_cols_ar">⁦‎80 mm⁩ عريض (⁦48⁩ عمود)</string>
     <string name="pos_platform_enable_rj_11_cash_drawer_kick_via_es_en">Enable RJ-11 cash drawer kick via ESC/POS printer</string>
     <string name="pos_platform_enable_rj_11_cash_drawer_kick_via_es_ar">تفعيل فتح درج النقدية ⁦RJ-11⁩ عبر طابعة ⁦ESC/POS⁩</string>
     <string name="pos_platform_drawer_pin_en">Drawer pin</string>
@@ -208,8 +208,8 @@
     <string name="pos_platform_install_start_master_service_ar">تشغيل خدمة الخادم الرئيسي</string>
     <string name="pos_platform_stop_remove_master_service_en">Stop &amp; remove Master service</string>
     <string name="pos_platform_stop_remove_master_service_ar">إيقاف وإزالة خدمة الخادم الرئيسي</string>
-    <string name="pos_platform_training_en">" · Training %1$s"</string>
-    <string name="pos_platform_training_ar">" · تدريب %1$s"</string>
+    <string name="pos_platform_training_en">· Training %1$s</string>
+    <string name="pos_platform_training_ar">· تدريب %1$s</string>
     <string name="pos_platform_point_the_camera_at_the_qr_code_show_en">Point the camera at the QR code shown on the branch Master to fill pairing details automatically.</string>
     <string name="pos_platform_point_the_camera_at_the_qr_code_show_ar">وجّه الكاميرا نحو رمز QR الظاهر على الجهاز الرئيسي لتعبئة بيانات الفرع تلقائيًا.</string>
     <string name="pos_platform_cancel_enter_code_manually_en">Cancel &amp; enter code manually</string>

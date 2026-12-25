@@ -128,18 +128,38 @@ internal class SetupBackupAndMaintenanceCoordinator(
             setupOperation {
                 val service = masterBackupService(backups)
                 when (val outcome = service.createBackup(MasterBackupTrigger.ON_DEMAND)) {
-                    is MasterBackupOutcome.Created -> publishMasterBackups(
-                        service,
-                        LocalSetupMasterBackupOutcome.CREATED,
-                        outcome.entry.backupId,
-                        if (outcome.retentionCompleted) null else "RETENTION_INCOMPLETE",
-                    )
-                    MasterBackupOutcome.NotDue -> publishMasterBackups(service, LocalSetupMasterBackupOutcome.NOT_DUE)
-                    is MasterBackupOutcome.Failed -> publishMasterBackups(
-                        service,
-                        LocalSetupMasterBackupOutcome.CREATE_FAILED,
-                        reason = outcome.failure.name,
-                    )
+                    is MasterBackupOutcome.Created -> {
+                        PosDiag.info(
+                            component = "setup.backup",
+                            event = "backup_created",
+                            fields = mapOf(
+                                "backupId" to outcome.entry.backupId.value,
+                                "retentionCompleted" to outcome.retentionCompleted.toString(),
+                            ),
+                        )
+                        publishMasterBackups(
+                            service,
+                            LocalSetupMasterBackupOutcome.CREATED,
+                            outcome.entry.backupId,
+                            if (outcome.retentionCompleted) null else "RETENTION_INCOMPLETE",
+                        )
+                    }
+                    MasterBackupOutcome.NotDue -> {
+                        PosDiag.info(component = "setup.backup", event = "backup_not_due")
+                        publishMasterBackups(service, LocalSetupMasterBackupOutcome.NOT_DUE)
+                    }
+                    is MasterBackupOutcome.Failed -> {
+                        PosDiag.warn(
+                            component = "setup.backup",
+                            event = "backup_create_failed",
+                            fields = mapOf("reason" to outcome.failure.name),
+                        )
+                        publishMasterBackups(
+                            service,
+                            LocalSetupMasterBackupOutcome.CREATE_FAILED,
+                            reason = outcome.failure.name,
+                        )
+                    }
                 }
             }
         }
@@ -151,14 +171,27 @@ internal class SetupBackupAndMaintenanceCoordinator(
             setupOperation {
                 val service = masterBackupService(backups)
                 when (val result = service.verifyBackup(backupId)) {
-                    is MasterBackupVerification.Verified ->
+                    is MasterBackupVerification.Verified -> {
+                        PosDiag.info(
+                            component = "setup.backup",
+                            event = "backup_verified",
+                            fields = mapOf("backupId" to backupId.value),
+                        )
                         publishMasterBackups(service, LocalSetupMasterBackupOutcome.VERIFIED, backupId)
-                    is MasterBackupVerification.Refused -> publishMasterBackups(
-                        service,
-                        LocalSetupMasterBackupOutcome.VERIFY_REFUSED,
-                        backupId,
-                        result.failure.name,
-                    )
+                    }
+                    is MasterBackupVerification.Refused -> {
+                        PosDiag.warn(
+                            component = "setup.backup",
+                            event = "backup_verify_refused",
+                            fields = mapOf("backupId" to backupId.value, "reason" to result.failure.name),
+                        )
+                        publishMasterBackups(
+                            service,
+                            LocalSetupMasterBackupOutcome.VERIFY_REFUSED,
+                            backupId,
+                            result.failure.name,
+                        )
+                    }
                 }
             }
         }
@@ -304,6 +337,19 @@ internal class SetupBackupAndMaintenanceCoordinator(
         val prunedSegs = (clientOutcome as? LocalClientArchivePruneOutcomeV1.Pruned)?.prunedSegmentCount
         val reclaimedBytes = (clientOutcome as? LocalClientArchivePruneOutcomeV1.Pruned)?.reclaimedBytes
         val clientPruneSupported = services.clientArchivePruner != null
+        PosDiag.info(
+            component = "setup.maintenance",
+            event = "storage_maintenance_updated",
+            fields = mapOf(
+                "outcome" to outcome.name,
+                "reason" to (reason ?: "none"),
+                "backupCount" to (backup?.backupCount ?: 0).toString(),
+                "backupChainIntact" to (backup?.backupChainIntact?.toString() ?: "unknown"),
+                "eligibleOps" to (status?.eligibleOperationCount ?: 0L).toString(),
+                "compactedOps" to (compactedOps ?: 0L).toString(),
+                "prunedSegments" to (prunedSegs ?: 0).toString(),
+            ),
+        )
         change {
             it.copy(
                 storageMaintenance = LocalSetupMaintenanceView(

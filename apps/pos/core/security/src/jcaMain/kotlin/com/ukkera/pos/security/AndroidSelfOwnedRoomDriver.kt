@@ -174,7 +174,7 @@ public class AndroidSelfOwnedRoomDriver internal constructor(
         actual.requireNoLiveSteppedStatements()
         val version = actual.scalarLong("PRAGMA main.user_version").toInt()
         val identity = actual.scalarText("SELECT identity_hash FROM room_master_table WHERE id=42")
-        actual.vacuumInto(destinationPath)
+        actual.vacuumInto(destination.canonicalPath)
         actual.requireNoLiveSteppedStatements()
         actual.requireCaptureSpool()
         version to identity

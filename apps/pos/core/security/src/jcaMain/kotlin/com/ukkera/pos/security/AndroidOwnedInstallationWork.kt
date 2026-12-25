@@ -192,6 +192,33 @@ internal class AndroidOwnedInstallationWork(
         if (previous?.isOwnedBy(token) == true) segment.compareAndSet(previous, null)
     }
 
+    /**
+     * Settles an ALREADY-ADMITTED read-only Room frame on its original watched slot even if
+     * host retirement (`retired`) arrived after outer SQL began. Never admits new work or
+     * bypasses `closing` or the original watchdog deadline (`requireWatchedRoom`).
+     */
+    internal suspend fun <T> runReadOnlyRoomSettlement(prepare: () -> AndroidOwnedTask<T>): AndroidOwnedResult<T> {
+        currentCoroutineContext().ensureActive()
+        val parent = currentCoroutineContext()[RoomElement]
+        if (parent != null && parent.owner === this) {
+            synchronized(gate) { check(roomInvocation === parent.invocation && !closing) }
+            requireWatchedRoom(parent.invocation)
+            val task = prepare()
+            return try {
+                val value = task.execute()
+                requireWatchedRoom(parent.invocation)
+                AndroidOwnedResult.Value(value)
+            }
+            catch (failure: SelfOwnedFailureV1) {
+                if (failure.reason == SelfOwnedInstallationFailureV1.STATE_UNCERTAIN ||
+                    failure.reason == SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) logUnavailableNativeAction(failure)
+                AndroidOwnedResult.Unavailable(failure.reason)
+            }
+            finally { task.clearInputs() }
+        }
+        return run(prepare)
+    }
+
     /** prepare MUST only copy bounded already-validated inputs; no IO or externally supplied code. */
     suspend fun <T> run(prepare: () -> AndroidOwnedTask<T>): AndroidOwnedResult<T> {
         currentCoroutineContext().ensureActive()
@@ -662,8 +689,10 @@ internal class AndroidOwnedInstallationWork(
                 "${it.className}.${it.methodName}:${it.lineNumber}"
             }
             val errno = platform.errno(failure)?.let { "; errno=$it" }.orEmpty()
+            val sqliteCode = Regex("""Error code:\s*(\d+)""").find(failure.message.orEmpty())
+                ?.groupValues?.getOrNull(1)?.let { "; sqliteCode=$it" }.orEmpty()
             val reason = (failure as? SelfOwnedFailureV1)?.reason?.name?.let { "; reason=$it" }.orEmpty()
-            platform.warn("Native action refused: ${failure.javaClass.simpleName}$errno$reason; $locations")
+            platform.warn("Native action refused: ${failure.javaClass.simpleName}$errno$sqliteCode$reason; $locations")
         } catch (_: Throwable) {
             // Diagnostic failure cannot change retirement, closure or the original result.
         }

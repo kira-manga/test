@@ -439,6 +439,22 @@ internal class AndroidSelfOwnedInstallationLifetime private constructor(
     internal suspend fun <T> historyOperation(dispose: (T) -> Unit = {}, body: () -> T): T =
         runHistoryTask(dispose = dispose) { requireDataNative(); check(historyClaimed.get()); body() }
 
+    /** Settles an already-admitted read-only Room frame cleanly even if host retirement raced with its outer return. */
+    internal suspend fun <T> settleReadOnlyRoomTask(dispose: (T) -> Unit = {}, body: () -> T): T =
+        when (val result = work.runReadOnlyRoomSettlement {
+            object : AndroidOwnedTask<T> {
+                override fun execute(): T {
+                    requireNotNull(environment).requireExistingOriginalObservation()
+                    return body()
+                }
+                override fun discard(value: T) = dispose(value)
+                override fun clearInputs() = Unit
+            }
+        }) {
+            is AndroidOwnedResult.Value -> result.value
+            is AndroidOwnedResult.Unavailable -> throw NativeHistoryUnavailable(result.reason)
+        }
+
     /** Executes a native history task; when [readOnly] is true, relies on the body's before/after anchor proofs. */
     internal suspend fun <T> runHistoryTask(readOnly: Boolean = false, dispose: (T) -> Unit = {}, body: () -> T): T =
         when (val result = work.run {
