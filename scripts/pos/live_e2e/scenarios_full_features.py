@@ -459,110 +459,78 @@ def pair_desktop_as_counter_register(ui: PosLiveUiSession, creds: dict) -> bool:
     if not ui.find_node("Pair this PC as a Counter Register", timeout_ms=2500, scroll_attempts=2):
         return False
 
-    print(f"[{ui.platform}] Pairing this PC as a live Counter Register against local Master service...", flush=True)
-    # 1) Start Master pairing courier via 'Pair New Device' and capture Manual address IP:PORT
-    manual_addr: tuple[str, str] | None = None
-    if safe_click_any(ui, ["Pair New Device", "Add Device (QR)"], timeout_ms=8000, scroll_attempts=4):
-        time.sleep(1.2)
-        manual_addr = _extract_manual_pair_address(ui, timeout_s=15.0)
-        ui.screenshot("01_onboarding", "desktop_master_pair_courier", "Master LAN pairing courier active (Manual address)")
-        print(f"[{ui.platform}] Master pairing courier ready (manual_addr={manual_addr})", flush=True)
+    print(f"[{ui.platform}] Opening Same-PC Counter Register side-by-side pairing...", flush=True)
+    # 1) Click 'Pair this PC as a Counter Register' on Store Ready — opens live Master courier (left)
+    #    and live Client Register Device (right) simultaneously so both stay unlocked & connected.
+    clicked_pair_pc = safe_click_any(ui, ["Pair this PC as a Counter Register"], timeout_ms=8000, scroll_attempts=4)
+    assert clicked_pair_pc, f"[{ui.platform}] Could not click 'Pair this PC as a Counter Register'"
+    time.sleep(2.0)
+    manual_addr = _extract_manual_pair_address(ui, timeout_s=15.0)
+    ui.screenshot("01_onboarding", "desktop_same_pc_pairing_split", "Same-PC Master + Counter Register side-by-side pairing")
+    print(f"[{ui.platform}] Same-PC pairing split ready (manual_addr={manual_addr})", flush=True)
 
-    # 2) Switch to Device choices -> Client setup ('Pair this PC as a Client' / 'Branch Setup')
-    safe_click_any(ui, ["Device choices", "Back"], timeout_ms=6000, scroll_attempts=6, direction="up")
-    time.sleep(0.8)
-    if ui.find_node("Back to device choices", timeout_ms=2000, scroll_attempts=0):
-        ui.click_text("Back to device choices", timeout_ms=6000, scroll_attempts=2)
+    # 2) Client pane (right): select auto-discovered store, or probe live Master courier via Manual address
+    if ui.find_node("Pair with a store", timeout_ms=1200, scroll_attempts=0):
+        ui.click_text("Pair with a store", timeout_ms=5000, scroll_attempts=2)
         time.sleep(0.8)
-    if not ui.find_node("Pair this PC as a Client", timeout_ms=2000, scroll_attempts=0):
-        safe_click_any(ui, ["Device choices"], timeout_ms=4000, scroll_attempts=6, direction="up")
-        time.sleep(0.8)
-    clicked_client = safe_click_any(
-        ui,
-        ["Pair this PC as a Client", "Branch Setup", "Connect to an existing store", "Register Device"],
-        timeout_ms=10000,
-        scroll_attempts=4,
-    )
-    assert clicked_client, f"[{ui.platform}] Could not open Client pairing flow on Desktop"
-    time.sleep(1.0)
-    if ui.find_node("Pair with a store", timeout_ms=2500, scroll_attempts=2):
-        ui.click_text("Pair with a store", timeout_ms=6000, scroll_attempts=2)
-        time.sleep(1.0)
-    ui.screenshot("01_onboarding", "desktop_client_pairing_screen", "Client Register Device pairing screen")
-
-    # 3) Select discovered Master beacon on LAN, or connect manually with Master IP + Port -> Find Master
-    selected_master = safe_click_any(ui, [creds["branch_name"]], timeout_ms=5000, scroll_attempts=3)
-    if not selected_master and manual_addr is not None:
+    # Prefer the discovered store card if UDP discovery found it; otherwise use Manual address -> Find Master
+    # Note: the left Master pane header also displays creds["branch_name"], so check if a clickable
+    # discovered store button or manual connect prompt is shown.
+    if ui.find_node("No Masters found yet", timeout_ms=2500, scroll_attempts=0) and manual_addr is not None:
         host_ip, host_port = manual_addr
         if not ui.find_node("Master IP address", timeout_ms=1500, scroll_attempts=0):
-            safe_click_any(ui, ["Can't see your Master? Connect manually", "Connect manually"], timeout_ms=5000, scroll_attempts=4)
+            safe_click_any(ui, ["Can't see your Master? Connect manually", "Connect manually"], timeout_ms=6000, scroll_attempts=4)
             time.sleep(0.6)
         ui.fill_field("Master IP address", host_ip, scroll_attempts=4)
         ui.fill_field("Port", host_port, scroll_attempts=4)
         ui.screenshot("01_onboarding", "desktop_client_manual_address_filled", f"Manual Master address {host_ip}:{host_port} filled")
         clicked_find = safe_click_any(ui, ["Find Master"], timeout_ms=8000, scroll_attempts=4)
         assert clicked_find, f"[{ui.platform}] Could not click Find Master"
-        time.sleep(2.5)
-        # Select discovered/found store card if shown
-        safe_click_any(ui, [creds["branch_name"]], timeout_ms=4000, scroll_attempts=2)
-    safe_enter_any(ui, ["Device name", "Register name"], f"Counter-{ui.platform.upper()}", scroll_attempts=4)
-    ui.screenshot("01_onboarding", "desktop_client_pairing_filled", "Client pairing target & device name filled")
-    clicked_connect = safe_click_any(ui, ["Connect to Store", "Connect", "Request pairing", "Pair This Device"], timeout_ms=10000, scroll_attempts=6)
-    assert clicked_connect, f"[{ui.platform}] Could not submit Client pairing request"
-    time.sleep(5.0)
-    ui.screenshot("01_onboarding", "desktop_client_awaiting_approval", "Client awaiting Master approval over LAN")
+        # Wait for "Found <branchName>" status & discovered store card
+        found_deadline = time.monotonic() + 15.0
+        while time.monotonic() < found_deadline:
+            if ui.find_node(f"Found {creds['branch_name']}", timeout_ms=1200, scroll_attempts=0) or ui.find_node("Select it above", timeout_ms=800, scroll_attempts=0):
+                break
+            time.sleep(0.8)
+    ui.screenshot("01_onboarding", "desktop_client_master_discovered", "Client discovered local Master over LAN")
 
-    # 4) Return to Master Setup -> approve the pending Counter Register device
-    safe_click_any(ui, ["Device choices", "Back"], timeout_ms=6000, scroll_attempts=6, direction="up")
-    time.sleep(0.8)
-    if ui.find_node("Back to device choices", timeout_ms=2000, scroll_attempts=0):
-        ui.click_text("Back to device choices", timeout_ms=6000, scroll_attempts=2)
-        time.sleep(0.8)
-    open_master_setup(ui, "LIVE")
-    time.sleep(1.2)
-    if ui.find_node("Back to Store Ready", timeout_ms=1500, scroll_attempts=0):
-        ui.click_text("Back to Store Ready", timeout_ms=6000, scroll_attempts=2)
-        time.sleep(1.0)
-    if not ui.find_node("Approve & Connect", timeout_ms=3000, scroll_attempts=0):
-        safe_click_any(ui, ["Pair New Device", "Manage devices"], timeout_ms=6000, scroll_attempts=4)
-        time.sleep(1.5)
-    approve_deadline = time.monotonic() + 30.0
+    # Click the discovered Master store card button (in the right pane) to initiate pairing exchange
+    clicked_store = safe_click_any(ui, [f"{creds['branch_name']} •", creds["branch_name"]], timeout_ms=8000, scroll_attempts=4)
+    assert clicked_store, f"[{ui.platform}] Could not select discovered Master store card"
+    time.sleep(1.5)
+    # Optional device name + Connect button if shown before automatic courier exchange
+    if ui.find_node("Device name", timeout_ms=1200, scroll_attempts=0) or ui.find_node("Register name", timeout_ms=800, scroll_attempts=0):
+        safe_enter_any(ui, ["Device name", "Register name"], f"Counter-{ui.platform.upper()}", scroll_attempts=3)
+    if ui.find_node("Connect to Store", timeout_ms=1200, scroll_attempts=0) or ui.find_node("Request pairing", timeout_ms=800, scroll_attempts=0):
+        safe_click_any(ui, ["Connect to Store", "Request pairing", "Pair This Device"], timeout_ms=6000, scroll_attempts=4)
+
+    # 3) Master pane (left): wait for 6-digit match code + Approve & Connect button
+    approve_deadline = time.monotonic() + 35.0
     while time.monotonic() < approve_deadline:
         if ui.find_node("Approve & Connect", timeout_ms=1500, scroll_attempts=0) or ui.find_node("Approve", timeout_ms=1000, scroll_attempts=0):
             break
         time.sleep(1.0)
-    ui.screenshot("01_onboarding", "desktop_master_approve_register", "Master device admission approval card")
+    ui.screenshot("01_onboarding", "desktop_master_approve_register", "Master & Client 6-digit match code + Approve & Connect")
     if ui.find_node("Company head login", timeout_ms=1200, scroll_attempts=0):
         ui.fill_field("Company head login", creds["admin_login"], scroll_attempts=4)
         ui.fill_password("Company head password", creds["admin_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
     approved_btn = safe_click_any(ui, ["Approve & Connect", "Approve"], timeout_ms=8000, scroll_attempts=6)
     assert approved_btn, f"[{ui.platform}] Could not click Approve & Connect on Master"
-    approved_deadline = time.monotonic() + 45.0
-    while time.monotonic() < approved_deadline:
-        if ui.find_node("Device approved", timeout_ms=1500, scroll_attempts=0):
-            break
-        time.sleep(1.2)
-    ui.screenshot("01_onboarding", "desktop_master_register_approved", "Counter Register cryptographically approved by Master")
 
-    # 5) Return to Client Setup -> wait for auto-connect -> Sign in as Employee (Counter Register!)
-    safe_click_any(ui, ["Device choices", "Back"], timeout_ms=6000, scroll_attempts=6, direction="up")
-    time.sleep(0.8)
-    if ui.find_node("Back to device choices", timeout_ms=2000, scroll_attempts=0):
-        ui.click_text("Back to device choices", timeout_ms=6000, scroll_attempts=2)
-        time.sleep(0.8)
-    safe_click_any(ui, ["Branch Setup", "Pair this PC as a Client", "Employee Sign-In"], timeout_ms=8000, scroll_attempts=4)
-    connect_deadline = time.monotonic() + 45.0
+    # 4) Wait for Master cryptographic admission + Client auto-connect to LAN Host -> Open Counter Checkout
+    connect_deadline = time.monotonic() + 60.0
     while time.monotonic() < connect_deadline:
         if (
-            ui.find_node("Sign in as Employee", timeout_ms=1500, scroll_attempts=0)
-            or ui.find_node("Connected ✓", timeout_ms=1000, scroll_attempts=0)
-            or ui.find_node("Open Counter Checkout", timeout_ms=1000, scroll_attempts=0)
-            or ui.find_node("Sign in", timeout_ms=800, scroll_attempts=0)
+            ui.find_node("Open Counter Checkout", timeout_ms=1500, scroll_attempts=0)
+            or ui.find_node("Sign in as Employee", timeout_ms=1000, scroll_attempts=0)
+            or ui.find_node("Open POS Register", timeout_ms=800, scroll_attempts=0)
+            or ui.find_node("Connected ✓", timeout_ms=800, scroll_attempts=0)
         ):
             break
-        time.sleep(1.5)
+        time.sleep(1.2)
     ui.screenshot("01_onboarding", "desktop_counter_register_connected", "Desktop Counter Register paired & connected over LAN")
-    safe_click_any(ui, ["Sign in as Employee", "Open Counter Checkout", "Open POS Register"], timeout_ms=8000, scroll_attempts=4)
+    clicked_open = safe_click_any(ui, ["Open Counter Checkout", "Sign in as Employee", "Open POS Register"], timeout_ms=10000, scroll_attempts=4)
+    assert clicked_open, f"[{ui.platform}] Could not open Counter Checkout after Same-PC pairing"
     time.sleep(1.0)
     return True
 

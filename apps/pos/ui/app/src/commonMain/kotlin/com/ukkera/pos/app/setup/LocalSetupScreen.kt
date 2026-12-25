@@ -83,6 +83,7 @@ public fun LocalSetupScreen(
     onOpenMasterAdmin: (() -> Unit)? = null,
     onPairCounterRegister: (() -> Unit)? = null,
     onOpenPeoplePermissions: (() -> Unit)? = null,
+    autoStartMasterPairing: Boolean = false,
 ) {
     val view by controller.state.collectAsState()
     DisposableEffect(controller) { onDispose { controller.lockPresentation() } }
@@ -101,7 +102,8 @@ public fun LocalSetupScreen(
     val pairing = remember(controller, view.locked) { PairingJourney() }
     val editable = !view.locked && view.work == null && view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED
     var enterClient by remember(controller, clientOnlyMode) { mutableStateOf(clientOnlyMode) }
-    LaunchedEffect(controller, view, manual, interrupted, lanPermissionGranted, enterClient) {
+    var enterMasterPairing by remember(controller, autoStartMasterPairing) { mutableStateOf(autoStartMasterPairing) }
+    LaunchedEffect(controller, view, manual, interrupted, lanPermissionGranted, enterClient, enterMasterPairing) {
         if (controller.state.value != view) return@LaunchedEffect
         if (interrupted || manual) guide.stop()
         if (!editable) return@LaunchedEffect
@@ -110,6 +112,14 @@ public fun LocalSetupScreen(
             if (view.phase == LocalSetupPhase.CHOOSE_ROUTE && view.problem == null && controller.compositionProfile != null) {
                 pairing.reset()
                 controller.chooseFreshDeviceTarget()
+                return@LaunchedEffect
+            }
+        }
+        if (enterMasterPairing && !advanced) {
+            enterMasterPairing = false
+            if (view.phase == LocalSetupPhase.INSTALLATION_RETAINED && view.localClientConnected && view.problem == null) {
+                pairing.openMaster()
+                controller.openFreshDevicePairing()
                 return@LaunchedEffect
             }
         }

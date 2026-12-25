@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -79,7 +81,6 @@ internal fun DesktopMasterConsole(
     livePeripherals: LocalPeripheralHardwareGateway,
     onRuntime: (UkkeraRuntime?) -> Unit,
     onOpenCounterCheckout: () -> Unit,
-    onPairCounterRegister: () -> Unit,
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -91,6 +92,7 @@ internal fun DesktopMasterConsole(
     var fixJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var employee by remember { mutableStateOf(false) }
     var demoCounterRegister by remember { mutableStateOf(false) }
+    var pairThisPc by remember(controller) { mutableStateOf(false) }
     var preferredAdminArea by remember { mutableStateOf<AppArea?>(null) }
     var policyTarget by remember(controller) { mutableStateOf<LocalSetupEmployeePolicyTarget?>(null) }
     LaunchedEffect(attempt, slot) {
@@ -98,6 +100,7 @@ internal fun DesktopMasterConsole(
         fixJob = null
         employee = false
         demoCounterRegister = false
+        pairThisPc = false
         preferredAdminArea = null
         unavailable = false
         diagnostics = null
@@ -341,35 +344,56 @@ internal fun DesktopMasterConsole(
                                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                     }
                                 }
-                                Box(Modifier.weight(1f).fillMaxWidth()) {
+                                Row(Modifier.weight(1f).fillMaxWidth()) {
                                     val localClientRole by composition.localClient.role.collectAsState(initial = null)
                                     val openCounterRegister: (() -> Unit)? = when {
                                         slot != null -> ({ demoCounterRegister = true })
-                                        localClientRole != null -> onOpenCounterCheckout
+                                        localClientRole != null -> ({ pairThisPc = false; onOpenCounterCheckout() })
                                         else -> null
                                     }
-                                    LocalSetupScreen(
-                                        current,
-                                        language,
-                                        onLanguageChange,
-                                        onBack = onBack,
-                                        masterOnlyMode = true,
-                                        employeePolicyTarget = policyTarget,
-                                        onEmployeePolicyTargetCleared = { policyTarget = null },
-                                        onOpenRegister = openCounterRegister,
-                                        onOpenMasterAdmin = if (current.employeeConsoleSupported) ({
-                                            preferredAdminArea = null
-                                            employee = true
-                                        }) else null,
-                                        onPairCounterRegister = if (slot == null && localClientRole == null) {
-                                            onPairCounterRegister
-                                        } else null,
-                                        onOpenPeoplePermissions = if (current.employeeConsoleSupported) ({
-                                            preferredAdminArea = AppArea.PEOPLE
-                                            employee = true
-                                        }) else null,
-                                        compositionMode = if (slot == null) LocalSetupCompositionMode.LIVE else LocalSetupCompositionMode.TRAINING,
-                                    )
+                                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                                        LocalSetupScreen(
+                                            current,
+                                            language,
+                                            onLanguageChange,
+                                            onBack = { if (pairThisPc) pairThisPc = false else onBack() },
+                                            masterOnlyMode = true,
+                                            employeePolicyTarget = policyTarget,
+                                            onEmployeePolicyTargetCleared = { policyTarget = null },
+                                            onOpenRegister = openCounterRegister,
+                                            onOpenMasterAdmin = if (current.employeeConsoleSupported && !pairThisPc) ({
+                                                preferredAdminArea = null
+                                                employee = true
+                                            }) else null,
+                                            onPairCounterRegister = if (slot == null && localClientRole == null && !pairThisPc) ({
+                                                pairThisPc = true
+                                            }) else null,
+                                            onOpenPeoplePermissions = if (current.employeeConsoleSupported && !pairThisPc) ({
+                                                preferredAdminArea = AppArea.PEOPLE
+                                                employee = true
+                                            }) else null,
+                                            compositionMode = if (slot == null) LocalSetupCompositionMode.LIVE else LocalSetupCompositionMode.TRAINING,
+                                            autoStartMasterPairing = pairThisPc && slot == null,
+                                        )
+                                    }
+                                    if (pairThisPc && slot == null) {
+                                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                        Box(Modifier.weight(1f).fillMaxHeight()) {
+                                            val clientSetupController = remember(composition) { composition.setup() }
+                                            LocalSetupScreen(
+                                                clientSetupController,
+                                                language,
+                                                onLanguageChange,
+                                                onBack = { pairThisPc = false },
+                                                clientOnlyMode = true,
+                                                onOpenRegister = {
+                                                    pairThisPc = false
+                                                    onOpenCounterCheckout()
+                                                },
+                                                compositionMode = LocalSetupCompositionMode.LIVE,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
