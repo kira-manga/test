@@ -750,6 +750,28 @@ class PosLiveUiSession:
                     if refound:
                         found = refound
                     continue
+            if self.platform == "ios" and not prefer_editable and has_box and (b["y"] + b["height"]) > 530:
+                kb_open = bool(
+                    self.find_node("Passwords", timeout_ms=250, scroll_attempts=0, exact_only=True)
+                    or self.find_node("space", timeout_ms=250, scroll_attempts=0, exact_only=True)
+                )
+                if kb_open:
+                    # Dismiss iOS software keyboard / scroll button clear of keyboard top (y~540)
+                    self.scroll_down(multiplier=2)
+                    time.sleep(0.4)
+                    refound_kb = self.find_node(text_contains, timeout_ms=2000, scroll_attempts=0, exact_only=exact_only, prefer_editable=prefer_editable)
+                    if refound_kb:
+                        found = refound_kb
+                        node = found["node"]
+                        b = node.get("bounds") or {}
+                    if b.get("height", 0) > 0 and (b["y"] + b["height"]) > 530:
+                        # Tap neutral header area to dismiss keyboard if scroll didn't clear it
+                        self.cmd("pointer.click", {"x": int(self.width // 2), "y": 175}, check=False)
+                        time.sleep(0.45)
+                        refound_kb2 = self.find_node(text_contains, timeout_ms=2000, scroll_attempts=0, exact_only=exact_only, prefer_editable=prefer_editable)
+                        if refound_kb2:
+                            found = refound_kb2
+                            node = found["node"]
             try:
                 self.cmd("element.click", self._click_params(found["snapshot_id"], node["id"]))
                 time.sleep(0.35)
