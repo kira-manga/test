@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,8 +47,6 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.PlatformFamily
-import com.ukkera.pos.app.UkkeraRuntime
-import com.ukkera.pos.app.navigation.LeaveGuard
 import com.ukkera.pos.app.peripherals.EscPosReceiptBuilderV1
 import com.ukkera.pos.app.peripherals.LocalDecodedScanV1
 import com.ukkera.pos.app.peripherals.LocalDrawerPin
@@ -80,8 +79,7 @@ internal fun LocalPeripheralsSettingsSection(
     gateway: LocalPeripheralHardwareGateway,
     branchName: String?,
     actorName: String?,
-    runtime: UkkeraRuntime? = null,
-    entryId: Long? = null,
+    onUnsavedChangesChanged: (Boolean) -> Unit = {},
 ) {
     val language = LocalAppLanguage.current
 
@@ -122,16 +120,11 @@ internal fun LocalPeripheralsSettingsSection(
         }
     }
 
-    DisposableEffect(runtime, entryId, hasUnsavedEdits) {
-        val handle = if (runtime != null && entryId != null && hasUnsavedEdits) {
-            runtime.navigator.registerGuard(entryId, LeaveGuard.DIRTY)
-        } else {
-            null
-        }
+    val currentOnUnsavedChangesChanged by rememberUpdatedState(onUnsavedChangesChanged)
+    DisposableEffect(hasUnsavedEdits) {
+        currentOnUnsavedChangesChanged(hasUnsavedEdits)
         onDispose {
-            if (handle != null && runtime != null) {
-                runtime.navigator.removeGuard(handle)
-            }
+            currentOnUnsavedChangesChanged(false)
         }
     }
 

@@ -50,68 +50,68 @@ internal enum class RuntimeHistoryRejectionFamily(
 internal sealed interface RuntimeCapturedRejection {
     val family: RuntimeHistoryRejectionFamily
 
-    internal class SupervisorReview(
+    class SupervisorReview(
         val profile: RuntimeHistoricalSupervisorReviewProfile,
         val employeeProof: RuntimeEmployeeSupervisorReviewHistoryAuthorization? = null,
         val foundingAdditionalProof: RuntimeFoundingAdditionalDeviceSupervisorReviewHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.SUPERVISOR_REVIEW }
-    internal class PurchasingPolicy(
+    class PurchasingPolicy(
         val profile: RuntimeHistoricalPurchasingPolicyRejectionProfile,
         val employeeProof: RuntimeEmployeePurchasingPolicyRejectionHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.PURCHASING_POLICY }
-    internal class OrderReassignment(
+    class OrderReassignment(
         val profile: RuntimeHistoricalOrderReassignmentRejectionProfile,
         val employeeProof: RuntimeEmployeeOrderReassignmentRejectionHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.ORDER_REASSIGNMENT }
-    internal class NormalizedStock(
+    class NormalizedStock(
         val profile: RuntimeHistoricalNormalizedStockRejectionProfile,
         val employeeProof: RuntimeEmployeeNormalizedStockRejectionHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.NORMALIZED_STOCK }
-    internal class OpeningSupplierObligation(
+    class OpeningSupplierObligation(
         val profile: RuntimeHistoricalOpeningSupplierObligationRejectionProfile,
         val employeeProof: RuntimeEmployeeOpeningSupplierObligationRejectionHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.OPENING_SUPPLIER_OBLIGATION }
-    internal class InvoiceCapture(
+    class InvoiceCapture(
         val profile: RuntimeHistoricalInvoiceCaptureRejectionProfile,
         val employeeProof: RuntimeEmployeeInvoiceCaptureRejectionHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.INVOICE_CAPTURE }
-    internal class CapturedInvoiceMatch(
+    class CapturedInvoiceMatch(
         val profile: RuntimeHistoricalCapturedInvoiceMatchRejectionProfile,
         val employeeProof: RuntimeEmployeeCapturedInvoiceMatchRejectionHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.CAPTURED_INVOICE_MATCH }
-    internal class BranchActivityActivation(
+    class BranchActivityActivation(
         val profile: RuntimeHistoricalBranchActivityActivationRejectionProfile,
         val employeeProof: RuntimeEmployeeBranchActivityActivationRejectionHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.BRANCH_ACTIVITY_ACTIVATION }
-    internal class FloorConfiguration(
+    class FloorConfiguration(
         val profile: RuntimeHistoricalFloorConfigurationRejectionProfile,
         val employeeProof: RuntimeEmployeeFloorConfigurationRejectionHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.FLOOR_CONFIGURATION }
-    internal class Configuration(
+    class Configuration(
         val profile: RuntimeHistoricalConfigurationRejectionSelector,
         val employeeProof: RuntimeEmployeeConfigurationRejectionHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.CONFIGURATION }
-    internal class ReturnRightsActivation(
+    class ReturnRightsActivation(
         val profile: RuntimeHistoricalReturnRightsActivationRejectionProfile,
         val employeeProof: RuntimeEmployeeReturnRightsActivationRejectionHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.RETURN_RIGHTS_ACTIVATION }
-    internal class RetailCustomerReceipt(
+    class RetailCustomerReceipt(
         val profile: RuntimeHistoricalRetailCustomerReceiptRejectionProfile,
         val employeeProof: RuntimeEmployeeRetailCustomerReceiptRejectionHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.RETAIL_CUSTOMER_RECEIPT }
-    internal class FoodCheck(
+    class FoodCheck(
         val profile: RuntimeHistoricalFoodCheckRejectionProfile,
         val employeeProof: RuntimeEmployeeFoodCheckRejectionHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.FOOD_CHECK }
-    internal class FoodPayment(
+    class FoodPayment(
         val profile: RuntimeHistoricalFoodPaymentRejectionProfile,
         val employeeProof: RuntimeEmployeeFoodPaymentRejectionHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.FOOD_PAYMENT }
-    internal class ReturnCaseQualification(
+    class ReturnCaseQualification(
         val profile: RuntimeHistoricalReturnCaseQualificationRejectionProfile,
         val employeeProof: RuntimeEmployeeReturnCaseQualificationRejectionHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.RETURN_CASE_QUALIFICATION }
-    internal class ReturnStockDisposition(
+    class ReturnStockDisposition(
         val profile: RuntimeHistoricalReturnStockDispositionRejectionProfile,
         val employeeProof: RuntimeEmployeeReturnStockDispositionRejectionHistoryAuthorization? = null,
     ) : RuntimeCapturedRejection { override val family get() = RuntimeHistoryRejectionFamily.RETURN_STOCK_DISPOSITION }

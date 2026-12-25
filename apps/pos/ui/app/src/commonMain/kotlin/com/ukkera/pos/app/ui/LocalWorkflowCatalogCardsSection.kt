@@ -46,7 +46,9 @@ internal class CatalogPublicationGuardState(
     val catalogReleaseHasDraft: Boolean get() = catalogRelease.draft || model.catalogReleaseDrafts.hasDraft
     val serialRegistrationHasDraft: Boolean get() = serialRegistration.draft || model.serialRegistrationDrafts.hasDraft
 
-    val companyCatalogBusy: Boolean get() = companyHasDraft || companyCatalog.working || quickAdd.working
+    val quickAddBusy: Boolean get() = quickAdd.draft || quickAdd.working
+    val companyCatalogCardBusy: Boolean get() = companyCatalog.draft || model.companyCatalogDrafts.hasDraft || companyCatalog.working
+    val companyCatalogBusy: Boolean get() = companyCatalogCardBusy || quickAddBusy
     val foodConfigurationBusy: Boolean get() = foodHasDraft || foodConfiguration.working
     val returnRightsBusy: Boolean get() = returnRightsHasDraft || returnRights.working
     val pricePolicyBusy: Boolean get() = pricePolicyHasDraft || pricePolicy.working
@@ -56,8 +58,9 @@ internal class CatalogPublicationGuardState(
     val anyBusy: Boolean get() = companyCatalogBusy || foodConfigurationBusy || returnRightsBusy ||
         pricePolicyBusy || catalogReleaseBusy || serialRegistrationBusy
 
-    fun otherCardsBusy(excluding: ConfigurationCardKind? = null): Boolean =
-        (excluding != ConfigurationCardKind.COMPANY_CATALOG && companyCatalogBusy) ||
+    fun otherCardsBusy(excluding: ConfigurationCardKind? = null, excludeQuickAdd: Boolean = false): Boolean =
+        (!excludeQuickAdd && quickAddBusy) ||
+            (excluding != ConfigurationCardKind.COMPANY_CATALOG && companyCatalogCardBusy) ||
             (excluding != ConfigurationCardKind.FOOD_CONFIGURATION && foodConfigurationBusy) ||
             (excluding != ConfigurationCardKind.RETURN_RIGHTS && returnRightsBusy) ||
             (excluding != ConfigurationCardKind.PRICE_POLICY && pricePolicyBusy) ||
@@ -94,10 +97,10 @@ internal class CatalogPublicationGuardState(
     }
 
     fun showQuickAdd(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (quickAdd.draft || quickAdd.working || step == CatalogPublicationStep.QUICK_ADD)
+        showCatalogPublicationCards && (quickAddBusy || step == CatalogPublicationStep.QUICK_ADD)
 
     fun showCompanyCatalog(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (companyCatalogBusy || step == CatalogPublicationStep.PRODUCT_SKU || step == CatalogPublicationStep.ALL)
+        showCatalogPublicationCards && (companyCatalogCardBusy || step == CatalogPublicationStep.PRODUCT_SKU || step == CatalogPublicationStep.ALL)
 
     fun showFoodConfig(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
         showCatalogPublicationCards && (foodConfigurationBusy || step == CatalogPublicationStep.FOOD_CONFIG || step == CatalogPublicationStep.ALL)
@@ -202,7 +205,7 @@ internal fun LazyListScope.catalogPublicationItems(
         LocalQuickAddProductCard(
             runtime = runtime,
             token = token,
-            parentReady = baseParentReady && !guards.otherCardsBusy(excluding = null),
+            parentReady = baseParentReady && !guards.otherCardsBusy(excludeQuickAdd = true),
             mayStartNew = state.canStart,
             guardChanged = { draft, working ->
                 guards.quickAdd.draft = draft

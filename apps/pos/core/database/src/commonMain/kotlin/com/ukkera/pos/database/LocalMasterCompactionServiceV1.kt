@@ -336,8 +336,11 @@ internal object LocalMasterCompactionSupportV1 {
         val sequenceCovered = backupCoverage.coveredSequence == null ||
             (newestEligibleSequence != null && backupCoverage.coveredSequence >= newestEligibleSequence)
         val generationMatches = backupCoverage.historyGeneration == null ||
-            (backupCoverage.historyGeneration >= 0L &&
-                (expectedHistoryGeneration == null || backupCoverage.historyGeneration == expectedHistoryGeneration))
+            if (expectedHistoryGeneration != null) {
+                backupCoverage.historyGeneration in 0L..expectedHistoryGeneration
+            } else {
+                backupCoverage.historyGeneration >= 0L
+            }
         if (backupCoverage.installationId != installationId ||
             newestEligibleMillis == null ||
             newestEligibleSequence == null ||

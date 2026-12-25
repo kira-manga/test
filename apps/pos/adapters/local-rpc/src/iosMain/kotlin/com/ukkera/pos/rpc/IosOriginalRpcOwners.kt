@@ -236,9 +236,7 @@ public class IosOriginalRpcHostOwner(
                     event = "trust_refresh_fatal_retire",
                     error = failure,
                 )
-                withContext(NonCancellable) {
-                    runCatching { close() }
-                }
+                runCatching { close() }
             }
         }
     }
@@ -260,67 +258,69 @@ public class IosOriginalRpcHostOwner(
         host?.reloadTrustFromStore()
     }
 
-    public suspend fun close(): Unit = withContext(NonCancellable) {
-        val currentJob = currentCoroutineContext()[Job]
-        val existingClose: CompletableDeferred<Unit>?
-        val ownedClose: CompletableDeferred<Unit>?
-        val refreshToJoin: Job?
-        val ingressToClose: LocalRpcMasterSessionIngress?
-        val hostToClose: RpcHost?
-        gate.withLock {
-            val inFlight = closing
-            if (inFlight != null) {
-                existingClose = inFlight
-                ownedClose = null
-                refreshToJoin = null
-                ingressToClose = null
-                hostToClose = null
-            } else {
-                val deferred = CompletableDeferred<Unit>()
-                closing = deferred
-                closed = true
-                sessionIngress?.deny()
-                submitCustody.deny()
-                existingClose = null
-                ownedClose = deferred
-                refreshToJoin = trustRefreshJob
-                trustRefreshJob = null
-                ingressToClose = sessionIngress
-                sessionIngress = null
-                hostToClose = host
-                host = null
-                started = false
-            }
-        }
-        if (existingClose != null) {
-            if (currentJob != null && hostJob.children.any { it === currentJob }) return@withContext
-            existingClose.await()
-            return@withContext
-        }
-        val deferred = checkNotNull(ownedClose)
-        try {
-            if (refreshToJoin != null && refreshToJoin !== currentJob) {
-                refreshToJoin.cancelAndJoin()
-            }
-            regScopeLock.withLock { activeRegScopes.clear() }
-            try {
-                ingressToClose?.closeOwned()
-            } finally {
-                try {
-                    hostToClose?.close()
-                } finally {
-                    if (refreshToJoin != null && refreshToJoin === currentJob) {
-                        hostJob.cancel()
-                    } else {
-                        hostJob.cancelAndJoin()
-                    }
-                    submitCustody.destroyAfterDrain()
+    public suspend fun close() {
+        val callerJob = currentCoroutineContext()[Job]
+        withContext(NonCancellable) {
+            val existingClose: CompletableDeferred<Unit>?
+            val ownedClose: CompletableDeferred<Unit>?
+            val refreshToJoin: Job?
+            val ingressToClose: LocalRpcMasterSessionIngress?
+            val hostToClose: RpcHost?
+            gate.withLock {
+                val inFlight = closing
+                if (inFlight != null) {
+                    existingClose = inFlight
+                    ownedClose = null
+                    refreshToJoin = null
+                    ingressToClose = null
+                    hostToClose = null
+                } else {
+                    val deferred = CompletableDeferred<Unit>()
+                    closing = deferred
+                    closed = true
+                    sessionIngress?.deny()
+                    submitCustody.deny()
+                    existingClose = null
+                    ownedClose = deferred
+                    refreshToJoin = trustRefreshJob
+                    trustRefreshJob = null
+                    ingressToClose = sessionIngress
+                    sessionIngress = null
+                    hostToClose = host
+                    host = null
+                    started = false
                 }
             }
-            deferred.complete(Unit)
-        } catch (failure: Throwable) {
-            deferred.completeExceptionally(failure)
-            throw failure
+            if (existingClose != null) {
+                if (callerJob != null && hostJob.children.any { it === callerJob }) return@withContext
+                existingClose.await()
+                return@withContext
+            }
+            val deferred = checkNotNull(ownedClose)
+            try {
+                if (refreshToJoin != null && refreshToJoin !== callerJob) {
+                    refreshToJoin.cancelAndJoin()
+                }
+                regScopeLock.withLock { activeRegScopes.clear() }
+                try {
+                    ingressToClose?.closeOwned()
+                } finally {
+                    try {
+                        hostToClose?.close()
+                    } finally {
+                        if (callerJob != null && (refreshToJoin === callerJob || hostJob.children.any { it === callerJob })) {
+                            hostJob.cancel()
+                        } else {
+                            hostJob.cancelAndJoin()
+                        }
+                        submitCustody.destroyAfterDrain()
+                    }
+                }
+                deferred.complete(Unit)
+            } catch (failure: Throwable) {
+                deferred.completeExceptionally(failure)
+                throw failure
+            }
         }
     }
 

@@ -2,7 +2,6 @@ package com.ukkera.pos.database
 
 import com.ukkera.pos.security.NativeHistoryReadPassV2
 import com.ukkera.pos.security.PayloadDigest
-import com.ukkera.pos.security.StoredBytes
 import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.UtcInstant

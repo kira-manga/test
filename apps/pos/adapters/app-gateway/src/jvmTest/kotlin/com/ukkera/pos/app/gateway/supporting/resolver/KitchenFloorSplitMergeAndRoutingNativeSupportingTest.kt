@@ -379,13 +379,104 @@ class KitchenFloorSplitMergeAndRoutingNativeSupportingTest {
             assertFalse(remakeRefused.committed)
             assertEquals(LocalKitchenRoutingResultV1.Refused(LocalKitchenRoutingRefusalV1.WASTE_AFTER_START_REQUIRED), LocalKitchenRoutingCodec.decodeResult(remakeRefused.result))
 
+            // Even with originalStartedAndDiscarded = true, an unstarted QuotedPortion MUST be refused!
+            val remakeRefusedUnstartedFlagged = execRouteRaw(
+                f,
+                LocalKitchenRoutingRequestV1.RecordWasteRemake(
+                    recordId = id(), orderId = order1, originalWastePortionId = portion1,
+                    replacementPortionId = id(), originalStartedAndDiscarded = true, wasteReason = "Spoofed flag on unstarted portion",
+                ),
+            )
+            assertFalse(remakeRefusedUnstartedFlagged.committed)
+            assertEquals(
+                LocalKitchenRoutingResultV1.Refused(LocalKitchenRoutingRefusalV1.WASTE_AFTER_START_REQUIRED),
+                LocalKitchenRoutingCodec.decodeResult(remakeRefusedUnstartedFlagged.result),
+            )
+
+            // Genuinely transition a kitchen portion through Send -> Station(START) -> Cancel -> DiscardStarted -> WASTE_AFTER_START.
+            val wasteOrder = id()
+            val wastePortion = id()
+            applied(
+                f.execute(
+                    LocalFoodStockCodecV2.command(
+                        op(),
+                        LocalFoodStockRequestV2.ActivityProtected(
+                            LocalFoodDraftCreateV1(wasteOrder, LocalSalesActivity.RESTAURANT, LocalFoodServiceV1(LocalSalesChannel.DINE_IN, "Table 6")),
+                        ),
+                    ),
+                ),
+            )
+            applied(
+                f.execute(
+                    LocalFoodStockCodecV2.command(
+                        op(),
+                        LocalFoodStockRequestV2.ActivityProtectedQuotedAdd(
+                            LocalFoodRequestV1.Add(
+                                wasteOrder, readOrder(f, wasteOrder).summary.revision, m.catalogRevision,
+                                listOf(LocalFoodPortionSelectionV1(wastePortion, m.output, m.recipeId, Revision(1), m.choice, emptyList(), Quantity(m.each, 1, 0))),
+                            ),
+                        ),
+                    ),
+                ),
+            )
+            applied(
+                f.execute(
+                    LocalFoodStockCodecV2.command(
+                        op(),
+                        LocalFoodStockRequestV2.Preparation(
+                            LocalFoodRequestV1.Send(wasteOrder, readOrder(f, wasteOrder).summary.revision, listOf(wastePortion)),
+                        ),
+                    ),
+                ),
+            )
+            val wasteBeforeStart = readOrder(f, wasteOrder)
+            val wasteQueuedRev = wasteBeforeStart.portions.single { it.portionId == wastePortion }.preparation.revision
+            applied(
+                f.execute(
+                    LocalFoodStockCodecV2.command(
+                        op(),
+                        LocalFoodStockRequestV2.Preparation(
+                            LocalFoodRequestV1.Station(wasteOrder, wasteBeforeStart.summary.revision, wastePortion, wasteQueuedRev, stationGrill, LocalFoodStationActionV1.START),
+                        ),
+                    ),
+                ),
+            )
+            val wasteBeforeCancel = readOrder(f, wasteOrder)
+            val wasteStartedRev = wasteBeforeCancel.portions.single { it.portionId == wastePortion }.preparation.revision
+            applied(
+                f.execute(
+                    LocalFoodStockCodecV2.command(
+                        op(),
+                        LocalFoodStockRequestV2.Preparation(
+                            LocalFoodRequestV1.Cancel(wasteOrder, wasteBeforeCancel.summary.revision, wastePortion, wasteStartedRev, id()),
+                        ),
+                    ),
+                ),
+            )
+            val wasteBeforeDiscard = readOrder(f, wasteOrder)
+            val wasteCancelPendingRev = wasteBeforeDiscard.portions.single { it.portionId == wastePortion }.preparation.revision
+            applied(
+                f.execute(
+                    LocalFoodStockCodecV2.command(
+                        op(),
+                        LocalFoodStockRequestV2.Preparation(
+                            LocalFoodRequestV1.DiscardStarted(wasteOrder, wasteBeforeDiscard.summary.revision, wastePortion, wasteCancelPendingRev, stationGrill),
+                        ),
+                    ),
+                ),
+            )
+            assertEquals(
+                FoodPreparationStatus.WASTE_AFTER_START,
+                readOrder(f, wasteOrder).portions.single { it.portionId == wastePortion }.preparation.status,
+            )
+
             val remakeId = id()
             val replacementPortion = id()
             val remakeRecorded = assertIs<LocalKitchenRoutingResultV1.Recorded>(
                 execRoute(
                     f,
                     LocalKitchenRoutingRequestV1.RecordWasteRemake(
-                        recordId = remakeId, orderId = order1, originalWastePortionId = portion1,
+                        recordId = remakeId, orderId = wasteOrder, originalWastePortionId = wastePortion,
                         replacementPortionId = replacementPortion, originalStartedAndDiscarded = true,
                         chargeCustomer = false, wasteReason = "Dropped plate after grill start; remake without double-charging",
                     ),
@@ -398,7 +489,7 @@ class KitchenFloorSplitMergeAndRoutingNativeSupportingTest {
             val dupRemake = execRouteRaw(
                 f,
                 LocalKitchenRoutingRequestV1.RecordWasteRemake(
-                    recordId = id(), orderId = order1, originalWastePortionId = portion1,
+                    recordId = id(), orderId = wasteOrder, originalWastePortionId = wastePortion,
                     replacementPortionId = id(), originalStartedAndDiscarded = true, wasteReason = "Duplicate remake attempt",
                 ),
             )

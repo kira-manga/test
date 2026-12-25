@@ -100,6 +100,7 @@ internal class LocalAdministrationController(
     private var monitor: Job? = null
     private var guard: GuardHandle? = null
     private var guardKind = LeaveGuard.CLEAN
+    private var peripheralsDirty: Boolean = false
     private data class Ticket(val activation: Long, val navigation: NavigationToken)
 
     fun activate(directory: LocalAdministrationDirectory) {
@@ -160,6 +161,7 @@ internal class LocalAdministrationController(
         cleanup.attempt { monitor?.cancel(); monitor = null }
         mutableState.update { LocalAdministrationWorkspace() }
         continuation = null
+        peripheralsDirty = false
         cleanup.attempt { removeGuard() }
         cleanup.throwIfFailed()
     }
@@ -872,11 +874,17 @@ internal class LocalAdministrationController(
         }
     }
 
+    internal fun updatePeripheralsDirtyGuard(dirty: Boolean) {
+        if (peripheralsDirty == dirty) return
+        peripheralsDirty = dirty
+        syncGuard()
+    }
+
     private fun syncGuard() {
         if (!current()) return
         val desired = when {
             state.value.busy !in setOf(LocalAdministrationBusy.NONE, LocalAdministrationBusy.READING) -> LeaveGuard.CRITICAL
-            state.value.passwordEntryOpen || state.value.creation.passwordEntryOpen || state.value.creation.target != null -> LeaveGuard.DIRTY
+            state.value.passwordEntryOpen || state.value.creation.passwordEntryOpen || state.value.creation.target != null || peripheralsDirty -> LeaveGuard.DIRTY
             else -> LeaveGuard.CLEAN // Durable pending metadata survives navigation; no secret does.
         }
         if (desired == guardKind) return

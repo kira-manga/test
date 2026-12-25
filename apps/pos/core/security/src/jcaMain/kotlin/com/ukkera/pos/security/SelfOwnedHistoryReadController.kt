@@ -494,30 +494,33 @@ internal class SelfOwnedHistoryReadController : SelfOwnedDeviceAdmissionReadOwne
         val fingerprint = try { AndroidP256Primitives.hashHex(point) } finally { point.fill(0) }
         val binding = state.originalBinding.copyWireBytes()
         val digest = try { AndroidP256Primitives.hashHex(binding) } finally { binding.fill(0) }
-        val bindingBody = state.originalBinding.body()
-        return try {
-            when (state) {
-                is SelfOwnedOriginalJournalState.V1 -> {
-                    val original = ownedJournal.intent().source.preparationBody
-                    val storageSecurity = storageKeySecurity(SelfOwnedNativeInstallationWireV1.decodeBindingBody(bindingBody).storageSecurity)
-                    SelfOwnedNativeMaterialView(
-                        original.coordinates, original.target, original.branchName, original.protection,
-                        fingerprint, digest, storageSecurity, state.newCeremoniesAllowed && !owner.ceremoniesDenied.get(),
-                    )
-                }
-                is SelfOwnedOriginalJournalState.V2 -> {
-                    val source = ownedJournal.intentV2().source
-                    val storageSecurity = when (val decoded = SelfOwnedNativeInstallationWireV2.decodeBindingBody(bindingBody)) {
+        return when (state) {
+            is SelfOwnedOriginalJournalState.V1 -> {
+                val original = ownedJournal.intent().source.preparationBody
+                val bindingBody = state.originalBinding.body()
+                val storageSecurity = try {
+                    storageKeySecurity(SelfOwnedNativeInstallationWireV1.decodeBindingBody(bindingBody).storageSecurity)
+                } finally { bindingBody.fill(0) }
+                SelfOwnedNativeMaterialView(
+                    original.coordinates, original.target, original.branchName, original.protection,
+                    fingerprint, digest, storageSecurity, state.newCeremoniesAllowed && !owner.ceremoniesDenied.get(),
+                )
+            }
+            is SelfOwnedOriginalJournalState.V2 -> {
+                val source = ownedJournal.intentV2().source
+                val bindingBody = state.originalBinding.body()
+                val storageSecurity = try {
+                    when (val decoded = SelfOwnedNativeInstallationWireV2.decodeBindingBody(bindingBody)) {
                         is SelfOwnedInstalledIdentityResultV2.Data -> storageKeySecurity(decoded.value.storageSecurity)
                         is SelfOwnedInstalledIdentityResultV2.Refused -> selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
                     }
-                    SelfOwnedNativeMaterialView(
-                        source.coordinates, source.installedTarget, source.preparationBody.branchName, source.protection,
-                        fingerprint, digest, storageSecurity, state.newCeremoniesAllowed && !owner.ceremoniesDenied.get(),
-                    )
-                }
+                } finally { bindingBody.fill(0) }
+                SelfOwnedNativeMaterialView(
+                    source.coordinates, source.installedTarget, source.preparationBody.branchName, source.protection,
+                    fingerprint, digest, storageSecurity, state.newCeremoniesAllowed && !owner.ceremoniesDenied.get(),
+                )
             }
-        } finally { bindingBody.fill(0) }
+        }
     }
 
     private fun storageKeySecurity(value: SelfOwnedNativeSecurityV1): SelfOwnedStorageKeySecurity = when (value) {

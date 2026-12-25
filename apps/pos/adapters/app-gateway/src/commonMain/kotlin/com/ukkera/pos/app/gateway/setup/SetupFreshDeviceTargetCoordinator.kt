@@ -14,6 +14,7 @@ import com.ukkera.pos.security.LocalDevicePairingTargetPhase
 import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
 import com.ukkera.pos.types.DomainId
 import dev.p2pkit.core.AppId
+import kotlinx.coroutines.CancellationException
 
 /**
  * Owns Target-side fresh device pairing ceremonies (target input/preparation, SDK identity
@@ -288,7 +289,9 @@ internal class SetupFreshDeviceTargetCoordinator(private val host: SetupCoordina
                 if (!host.continueWork() || host.native != null || host.view.problem == LocalSetupProblem.CLOSE_UNCONFIRMED) {
                     return@setupOperation
                 }
-                val nativePurged = runCatching { host.services.purgeUnlinkedFreshDeviceTarget() }.getOrDefault(false)
+                val nativePurged = runCatching { host.services.purgeUnlinkedFreshDeviceTarget() }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .getOrDefault(false)
                 val intentsPurged = if (nativePurged) {
                     runCatching { host.freshDevicePairingIntents?.clearUnlinkedTarget() == true }.getOrDefault(false)
                 } else {

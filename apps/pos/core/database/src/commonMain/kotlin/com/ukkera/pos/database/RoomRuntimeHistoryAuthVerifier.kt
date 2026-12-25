@@ -3,7 +3,6 @@ package com.ukkera.pos.database
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.CompanyBusinessPublicationProfileV1
 import com.ukkera.pos.security.LocalAuthEvent
-import com.ukkera.pos.security.LocalEnvelope
 import com.ukkera.pos.security.NativeHistoryOwnedSqlV2
 import com.ukkera.pos.security.NativeHistoryPhysicalRowV2
 import com.ukkera.pos.security.NativeHistoryRecordedHeadV2

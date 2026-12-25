@@ -195,8 +195,7 @@ internal fun LocalAdministrationScreen(
                         gateway = runtime.dependencies.peripherals,
                         branchName = runtimePresentation.display?.branchName,
                         actorName = runtimePresentation.display?.actorName,
-                        runtime = runtime,
-                        entryId = token.entryId,
+                        onUnsavedChangesChanged = controller::updatePeripheralsDirtyGuard,
                     )
                 }
             }

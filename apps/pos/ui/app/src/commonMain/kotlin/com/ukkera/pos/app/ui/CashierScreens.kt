@@ -348,6 +348,7 @@ private fun CompactBasketSummary(basket: TrainingBasket, review: () -> Unit) {
     }
 }
 
+@Composable
 private fun trainingCategoryPalette(category: TrainingCategory): Pair<Color, Color> = when (category) {
     TrainingCategory.GROCERY -> Mint to OnMint
     TrainingCategory.BAKERY -> AmberSurface to AmberText

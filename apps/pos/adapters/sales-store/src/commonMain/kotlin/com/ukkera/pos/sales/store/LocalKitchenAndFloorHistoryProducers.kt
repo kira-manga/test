@@ -25,6 +25,7 @@ public class LocalKitchenRoutingHistoryProducer : RuntimeHistoryBusinessProducer
             command.aggregateSource(LocalFoodProfileV1.key(LocalFoodProfileV1.PORTION, request.originalWastePortionId))?.row
                 ?.let { row -> foodStoredEnvelope(row.schema, row.payload).body }
         } else null
+        var observedOrder: FoodBodyV1.Order? = null
         val requiredOwner = kitchenRoutingRequiredOwnerId(
             request = request,
             actorId = command.actorId,
@@ -32,16 +33,36 @@ public class LocalKitchenRoutingHistoryProducer : RuntimeHistoryBusinessProducer
             observeOrder = { orderId ->
                 val row = command.aggregateSource(LocalFoodProfileV1.key(LocalFoodProfileV1.ORDER, orderId))?.row
                     ?: return@kitchenRoutingRequiredOwnerId null
-                foodStoredEnvelope(row.schema, row.payload).body as? FoodBodyV1.Order
+                (foodStoredEnvelope(row.schema, row.payload).body as? FoodBodyV1.Order)?.also { observedOrder = it }
             },
         )
-        command.requireRequirement(
-            kitchenRoutingAuthorizationRequirement(
-                command.scope, request, command.actorId, command.operationId, command.semanticDigest, requiredOwner,
-            ),
+        val primaryRequirement = kitchenRoutingAuthorizationRequirement(
+            command.scope, request, command.actorId, command.operationId, command.semanticDigest, requiredOwner,
         )
+        val allowLegacyCrossActorFallback =
+            (request is LocalKitchenRoutingRequestV1.AcknowledgeRoute ||
+                request is LocalKitchenRoutingRequestV1.RecordRouteFailure) &&
+                observedOrder == null &&
+                requiredOwner != command.actorId
+        try {
+            command.requireRequirement(primaryRequirement)
+        } catch (mismatch: IllegalArgumentException) {
+            if (!allowLegacyCrossActorFallback) throw mismatch
+            command.requireRequirement(
+                kitchenRoutingAuthorizationRequirement(
+                    command.scope, request, command.actorId, command.operationId, command.semanticDigest, command.actorId,
+                ),
+            )
+        }
         val outcome = proposeKitchenRouting(
-            command.scope, command.actorId, request, current, existingRemakeOwner, command.recordedAt, originalWastePortion,
+            scope = command.scope,
+            actorId = command.actorId,
+            request = request,
+            current = current,
+            existingRemakeOwner = existingRemakeOwner,
+            recordedAt = command.recordedAt,
+            originalWastePortion = originalWastePortion,
+            legacyUncheckedPortionReplay = request is LocalKitchenRoutingRequestV1.RecordWasteRemake && originalWastePortion == null,
         )
         val resources = kitchenRoutingResources(request.recordId, command.actorId)
         return when (outcome) {

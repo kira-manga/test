@@ -172,7 +172,7 @@ internal class EstateClosure(
                 ListCursor(owner.beforeRows(table, captured.header.sequence))).also { rows = it }
             val mutation = cursor.next()
             if (mutation == null) {
-                rows = null; owner.cleanupAfter(null) { cursor.close() }; phase++; previousRowId = null
+                rows = null; cleanupAfter(null) { cursor.close() }; phase++; previousRowId = null
                 continue
             }
             historyShapeV2(mutation.seen && mutation.table == table && mutation.descriptor.sequence < captured.header.sequence &&
@@ -196,7 +196,7 @@ internal class EstateClosure(
                     .map { it.producer.operationId })).also { operations = it }
             val operationId = cursor.next()
             if (operationId == null) {
-                operations = null; owner.cleanupAfter(null) { cursor.close() }; phase++
+                operations = null; cleanupAfter(null) { cursor.close() }; phase++
             } else {
                 historyShapeV2(previousOperation == null || checkNotNull(previousOperation).value < operationId.value)
                 previousOperation = operationId

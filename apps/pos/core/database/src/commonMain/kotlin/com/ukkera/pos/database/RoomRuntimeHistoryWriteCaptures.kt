@@ -17,7 +17,7 @@ import kotlinx.coroutines.ensureActive
  */
 internal sealed interface FrameEvidenceSlot {
     /** Marker for unfinished in-progress captures that must complete before [prepareNative]. */
-    internal sealed interface InProgress : FrameEvidenceSlot
+    sealed interface InProgress : FrameEvidenceSlot
 
     fun clear() {}
 
@@ -1330,11 +1330,23 @@ internal class RoomRuntimeHistoryWriteCaptures(
                 { id -> active.evidence.accounts.single { it.actorId == id }.accountRevision },
                 table, captured, before, after, selectedKey,
             )
-            is FrameEvidenceSlot.AdditionalDeviceRevocation.Completed -> verifyDeviceRevocationImage(
-                active.evidence.images[ordinal], active.evidence.command.expectedRevision,
-                { id -> active.evidence.accounts.single { it.actorId == id }.accountRevision },
-                table, captured, before, after, selectedKey,
-            )
+            is FrameEvidenceSlot.AdditionalDeviceRevocation.Completed -> {
+                val expected = active.evidence.images[ordinal]
+                verifyDeviceRevocationImage(
+                    expectedKey = expected.key(coords.scope),
+                    expectedTable = expected.table,
+                    expectedMutation = expected.mutation,
+                    expectedRevision = expected.revision,
+                    expectedRecordId = expected.recordId,
+                    expectedAdmissionRevision = active.evidence.command.expectedRevision,
+                    accountRevisionFor = { id -> active.evidence.accounts.single { it.actorId == id }.accountRevision },
+                    table = table,
+                    captured = captured,
+                    before = before,
+                    after = after,
+                    selectedKey = selectedKey,
+                )
+            }
             is FrameEvidenceSlot.EmployeeCreation.Completed -> {
                 val expected = active.evidence.images[ordinal]
                 val expectedKey = expected.key(coords.scope)
@@ -1473,23 +1485,50 @@ internal class RoomRuntimeHistoryWriteCaptures(
         before: NativeHistoryPhysicalRowV2?,
         after: NativeHistoryPhysicalRowV2?,
         selectedKey: ByteArray,
+    ) = verifyDeviceRevocationImage(
+        expectedKey = expected.key(frame.coordinates.scope),
+        expectedTable = expected.table,
+        expectedMutation = expected.mutation,
+        expectedRevision = expected.revision,
+        expectedRecordId = expected.recordId,
+        expectedAdmissionRevision = expectedAdmissionRevision,
+        accountRevisionFor = accountRevisionFor,
+        table = table,
+        captured = captured,
+        before = before,
+        after = after,
+        selectedKey = selectedKey,
+    )
+
+    private fun verifyDeviceRevocationImage(
+        expectedKey: ByteArray,
+        expectedTable: RuntimeHistoryTableV2,
+        expectedMutation: RuntimeHistoryMutationKindV2,
+        expectedRevision: Revision,
+        expectedRecordId: DomainId,
+        expectedAdmissionRevision: Revision,
+        accountRevisionFor: (DomainId) -> Revision,
+        table: RuntimeHistoryTableV2,
+        captured: RuntimeHistoryCaptureRowV2,
+        before: NativeHistoryPhysicalRowV2?,
+        after: NativeHistoryPhysicalRowV2?,
+        selectedKey: ByteArray,
     ) {
-        val expectedKey = expected.key(frame.coordinates.scope)
         try {
             check(
-                table == expected.table && captured.mutationKind == expected.mutation.tag &&
+                table == expectedTable && captured.mutationKind == expectedMutation.tag &&
                     expectedKey.contentEquals(selectedKey) && after != null &&
-                    (before == null) == (expected.mutation == RuntimeHistoryMutationKindV2.INSERT),
+                    (before == null) == (expectedMutation == RuntimeHistoryMutationKindV2.INSERT),
             )
             val row = RuntimeHistoryRowViewV2(checkNotNull(after))
             check(
-                row.number("revision") == expected.revision.value && row.number("schemaVersion") == 1L &&
+                row.number("revision") == expectedRevision.value && row.number("schemaVersion") == 1L &&
                     row.number("formatVersion") == 1L && row.text("algorithm") == ProtectedLocalStorageFormat.ALGORITHM &&
                     row.text("keyId") == frame.coordinates.storageKeyId.value,
             )
             if (before != null) {
                 val revision = if (table == RuntimeHistoryTableV2.ADMISSION) expectedAdmissionRevision
-                else accountRevisionFor(expected.recordId)
+                else accountRevisionFor(expectedRecordId)
                 check(RuntimeHistoryRowViewV2(before).number("revision") == revision.value)
             }
         } finally { expectedKey.fill(0) }
@@ -1614,7 +1653,7 @@ internal class RoomRuntimeHistoryWriteCaptures(
         else -> null
     }
 
-    internal fun onChildPrepared(header: RuntimeHistoryEventHeaderV2, originalIntent: NativeHistoryOriginalIntentV2) {
+    internal suspend fun onChildPrepared(header: RuntimeHistoryEventHeaderV2, originalIntent: NativeHistoryOriginalIntentV2) {
         when (val active = slot) {
             is FrameEvidenceSlot.EmployeeCreation.Completed -> active.preparedIntentDigest = header.intentDigest
             is FrameEvidenceSlot.EmployeeCreationCancellation.Completed -> active.preparedIntentDigest = header.intentDigest

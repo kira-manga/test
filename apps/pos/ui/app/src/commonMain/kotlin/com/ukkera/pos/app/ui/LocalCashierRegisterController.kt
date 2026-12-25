@@ -16,6 +16,7 @@ import com.ukkera.pos.types.UtcInstant
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1060,7 +1061,8 @@ internal class LocalCashierRegisterController(
                                     )
                                 }
                                 printJob?.cancel()
-                                printJob = scope.launch {
+                                lateinit var launched: Job
+                                launched = scope.launch(start = CoroutineStart.LAZY) {
                                     var hwStatus: LocalReceiptDispatchStatus? = null
                                     try {
                                         hwStatus = withContext(Dispatchers.Default) {
@@ -1072,6 +1074,11 @@ internal class LocalCashierRegisterController(
                                             )
                                         }
                                     } finally {
+                                        val isLatest = printJob === launched
+                                        if (isLatest) {
+                                            printJob = null
+                                        }
+                                        val otherPrintActive = reprintJob?.isActive == true
                                         updateState { current ->
                                             val currentPhase = current.phase
                                             val updatedPhase = if (currentPhase is RegisterPhase.Completed && currentPhase.receipt == receiptSummary) {
@@ -1079,11 +1086,15 @@ internal class LocalCashierRegisterController(
                                             } else {
                                                 currentPhase
                                             }
-                                            current.copy(printInFlight = false, phase = updatedPhase)
+                                            current.copy(
+                                                printInFlight = if (isLatest) otherPrintActive else current.printInFlight,
+                                                phase = updatedPhase,
+                                            )
                                         }
-                                        printJob = null
                                     }
                                 }
+                                printJob = launched
+                                launched.start()
                             }
                             is LocalOperationResult.Pending -> {
                                 updateState {
@@ -1252,7 +1263,8 @@ internal class LocalCashierRegisterController(
                 phase = completed.copy(hardwareBusy = true),
             )
         }
-        reprintJob = scope.launch {
+        lateinit var launched: Job
+        launched = scope.launch(start = CoroutineStart.LAZY) {
             var status: LocalReceiptDispatchStatus? = null
             try {
                 status = withContext(Dispatchers.Default) {
@@ -1264,6 +1276,11 @@ internal class LocalCashierRegisterController(
                     )
                 }
             } finally {
+                val isLatest = reprintJob === launched
+                if (isLatest) {
+                    reprintJob = null
+                }
+                val otherPrintActive = printJob?.isActive == true
                 val dispatched = status
                 updateState { current ->
                     val currentPhase = current.phase
@@ -1277,11 +1294,15 @@ internal class LocalCashierRegisterController(
                     } else {
                         currentPhase
                     }
-                    current.copy(printInFlight = false, phase = updatedPhase)
+                    current.copy(
+                        printInFlight = if (isLatest) otherPrintActive else current.printInFlight,
+                        phase = updatedPhase,
+                    )
                 }
-                reprintJob = null
             }
         }
+        reprintJob = launched
+        launched.start()
     }
 
     fun checkRecoveryOutcome(

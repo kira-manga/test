@@ -1,5 +1,6 @@
 package com.ukkera.pos.app.ui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -281,37 +282,37 @@ public val UkkeraDarkTokens: UkkeraTokens = UkkeraTokens(
 
 public val LocalUkkeraTokens = staticCompositionLocalOf { UkkeraLightTokens }
 
-// Semantic POS token aliases bound directly to official Ukkera UXM tokens — zero raw hex sprawl.
-public val BrandTeal: Color = UkkeraLightTokens.brand.primary
-public val CanvasBg: Color = UkkeraLightTokens.surface.page
-public val Paper: Color = UkkeraLightTokens.surface.page
-public val SurfaceWhite: Color = UkkeraLightTokens.surface.card
-public val SurfaceSubtle: Color = UkkeraLightTokens.surface.sunken
-public val Forest: Color = UkkeraLightTokens.brand.primaryDark
-public val PrimaryEmerald: Color = UkkeraLightTokens.brand.action
-public val PrimaryPressed: Color = UkkeraLightTokens.brand.onContainer
-public val Mint: Color = UkkeraLightTokens.brand.container
-public val OnMint: Color = UkkeraLightTokens.brand.onContainer
-public val BrandContainerBorder: Color = UkkeraLightTokens.brand.containerBorder
-public val TextPrimary: Color = UkkeraLightTokens.text.primary
-public val Muted: Color = UkkeraLightTokens.text.secondary
-public val TextMuted: Color = UkkeraLightTokens.text.muted
-public val Outline: Color = UkkeraLightTokens.border.default
-public val OutlineSubtle: Color = UkkeraLightTokens.border.subtle
-public val InputOutline: Color = UkkeraLightTokens.border.input
-public val DisabledSurface: Color = UkkeraLightTokens.surface.disabled
-public val DisabledText: Color = UkkeraLightTokens.text.disabled
-public val SuccessSurface: Color = UkkeraLightTokens.status.success.surface
-public val SuccessBorder: Color = UkkeraLightTokens.status.success.border
-public val SuccessText: Color = UkkeraLightTokens.status.success.text
-public val AmberSurface: Color = UkkeraLightTokens.status.warning.surface
-public val AmberText: Color = UkkeraLightTokens.status.warning.text
-public val AmberBorder: Color = UkkeraLightTokens.status.warning.border
-public val ErrorSurface: Color = UkkeraLightTokens.status.danger.surface
-public val ErrorText: Color = UkkeraLightTokens.status.danger.text
-public val ErrorBorder: Color = UkkeraLightTokens.status.danger.border
-public val DangerAction: Color = UkkeraLightTokens.status.danger.action
-public val InfoSurface: Color = UkkeraLightTokens.status.info.surface
-public val InfoText: Color = UkkeraLightTokens.status.info.text
-public val InfoBorder: Color = UkkeraLightTokens.status.info.border
+// Semantic POS token aliases bound dynamically to active Ukkera UXM tokens (light & dark) — zero raw hex sprawl.
+public val BrandTeal: Color @Composable get() = LocalUkkeraTokens.current.brand.primary
+public val CanvasBg: Color @Composable get() = LocalUkkeraTokens.current.surface.page
+public val Paper: Color @Composable get() = LocalUkkeraTokens.current.surface.page
+public val SurfaceWhite: Color @Composable get() = LocalUkkeraTokens.current.surface.card
+public val SurfaceSubtle: Color @Composable get() = LocalUkkeraTokens.current.surface.sunken
+public val Forest: Color @Composable get() = LocalUkkeraTokens.current.brand.primaryDark
+public val PrimaryEmerald: Color @Composable get() = LocalUkkeraTokens.current.brand.action
+public val PrimaryPressed: Color @Composable get() = LocalUkkeraTokens.current.brand.onContainer
+public val Mint: Color @Composable get() = LocalUkkeraTokens.current.brand.container
+public val OnMint: Color @Composable get() = LocalUkkeraTokens.current.brand.onContainer
+public val BrandContainerBorder: Color @Composable get() = LocalUkkeraTokens.current.brand.containerBorder
+public val TextPrimary: Color @Composable get() = LocalUkkeraTokens.current.text.primary
+public val Muted: Color @Composable get() = LocalUkkeraTokens.current.text.secondary
+public val TextMuted: Color @Composable get() = LocalUkkeraTokens.current.text.muted
+public val Outline: Color @Composable get() = LocalUkkeraTokens.current.border.default
+public val OutlineSubtle: Color @Composable get() = LocalUkkeraTokens.current.border.subtle
+public val InputOutline: Color @Composable get() = LocalUkkeraTokens.current.border.input
+public val DisabledSurface: Color @Composable get() = LocalUkkeraTokens.current.surface.disabled
+public val DisabledText: Color @Composable get() = LocalUkkeraTokens.current.text.disabled
+public val SuccessSurface: Color @Composable get() = LocalUkkeraTokens.current.status.success.surface
+public val SuccessBorder: Color @Composable get() = LocalUkkeraTokens.current.status.success.border
+public val SuccessText: Color @Composable get() = LocalUkkeraTokens.current.status.success.text
+public val AmberSurface: Color @Composable get() = LocalUkkeraTokens.current.status.warning.surface
+public val AmberText: Color @Composable get() = LocalUkkeraTokens.current.status.warning.text
+public val AmberBorder: Color @Composable get() = LocalUkkeraTokens.current.status.warning.border
+public val ErrorSurface: Color @Composable get() = LocalUkkeraTokens.current.status.danger.surface
+public val ErrorText: Color @Composable get() = LocalUkkeraTokens.current.status.danger.text
+public val ErrorBorder: Color @Composable get() = LocalUkkeraTokens.current.status.danger.border
+public val DangerAction: Color @Composable get() = LocalUkkeraTokens.current.status.danger.action
+public val InfoSurface: Color @Composable get() = LocalUkkeraTokens.current.status.info.surface
+public val InfoText: Color @Composable get() = LocalUkkeraTokens.current.status.info.text
+public val InfoBorder: Color @Composable get() = LocalUkkeraTokens.current.status.info.border
 

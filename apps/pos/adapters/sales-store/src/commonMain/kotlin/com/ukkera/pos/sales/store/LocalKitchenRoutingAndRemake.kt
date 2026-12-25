@@ -240,6 +240,7 @@ internal fun proposeKitchenRouting(
     existingRemakeOwner: DomainId?,
     recordedAt: UtcInstant,
     originalWastePortion: FoodBodyV1? = null,
+    legacyUncheckedPortionReplay: Boolean = false,
 ): ProposedOutcome {
     fun refuse(reason: LocalKitchenRoutingRefusalV1): ProposedOutcome.Reject =
         ProposedOutcome.Reject("sales.kitchen-routing.refused",
@@ -329,8 +330,10 @@ internal fun proposeKitchenRouting(
                         originalWastePortion.preparation.status == FoodPreparationStatus.WASTE_AFTER_START &&
                         request.originalStartedAndDiscarded
                 is FoodBodyV1.QuotedPortion ->
-                    originalWastePortion.orderId == request.orderId && request.originalStartedAndDiscarded
-                null -> request.originalStartedAndDiscarded
+                    originalWastePortion.orderId == request.orderId &&
+                        originalWastePortion.preparation.status == FoodPreparationStatus.WASTE_AFTER_START &&
+                        request.originalStartedAndDiscarded
+                null -> legacyUncheckedPortionReplay && request.originalStartedAndDiscarded
                 else -> false
             }
             when {

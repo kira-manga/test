@@ -435,7 +435,9 @@ internal class SetupMasterLifecycleCoordinator(private val host: SetupCoordinato
                                 requireOriginal(lan.matches(target.context.materialAtOpen.coordinates))
                                 // If the machine's DHCP LAN IP changed across reboot, fall back cleanly
                                 // to the current active private LAN adapter rather than leaving LAN dead.
-                                val currentNets = runCatching { host.services.observeLanNetworks() }.getOrDefault(emptyList())
+                                val currentNets = runCatching { host.services.observeLanNetworks() }
+                                    .onFailure { if (it is CancellationException) throw it }
+                                    .getOrDefault(emptyList())
                                 val savedAddressPresent = currentNets.any { it.localAddress == lan.settings.lan.localAddress }
                                 val hostSettings = if (savedAddressPresent || currentNets.isEmpty()) lan.settings else {
                                     val fallback = currentNets.firstOrNull {

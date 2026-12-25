@@ -29,7 +29,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -418,7 +417,7 @@ internal fun LazyListScope.workflowPageRecordsItems(
                 Surface(
                     onClick = { controller.selectRecord(record.reference, token) },
                     enabled = record.selectable && !localBusy && !state.formFrozen,
-                    color = if (isSelected) Color(0xFFECFDF5) else SurfaceWhite,
+                    color = if (isSelected) Mint else SurfaceWhite,
                     shadowElevation = if (isSelected) 2.dp else 1.dp,
                     modifier = Modifier.fillMaxWidth().visibleKeyboardFocus(),
                     shape = RoundedCornerShape(16.dp),
