@@ -1211,8 +1211,16 @@ class PosLiveUiSession:
                 if resolved and self._is_editable_node(resolved["node"]):
                     sid = resolved["snapshot_id"]
                     tid = resolved["node"]["id"]
+                    r0 = self.cmd(
+                        "text.replace" if replace else "text.insert",
+                        {"snapshot_id": sid, "id": tid, "text": value},
+                        check=False,
+                    )
+                    if not (isinstance(r0, dict) and r0.get("ok") is False):
+                        time.sleep(0.25)
+                        return
                     self.cmd("element.click", self._click_params(sid, tid), check=False)
-                    time.sleep(0.25)
+                    time.sleep(0.4)
                     fresh = self._resolve_android_editable_target(label_contains) or resolved
                     r = self.cmd(
                         "text.replace" if replace else "text.insert",
@@ -1296,18 +1304,59 @@ class PosLiveUiSession:
                         label_contains=label_contains,
                     )
                     return
-                self.cmd("element.click", self._click_params(snap_id, target["id"]))
                 if self.platform == "android":
-                    time.sleep(0.25)
+                    # Android AccessibilityNodeInfo ACTION_SET_TEXT works directly on the fresh
+                    # snapshot's node ID without an intermediate click invalidating `snap_id`
+                    # or shifting IME focus to the previously focused field.
                     r = self.cmd(
                         "text.replace" if replace else "text.insert",
                         {"snapshot_id": snap_id, "id": target["id"], "text": value},
                         check=False,
                     )
-                    if isinstance(r, dict) and r.get("ok") is False:
-                        self._enter_focused_text(value, replace=replace, is_password=True)
+                    if not (isinstance(r, dict) and r.get("ok") is False):
+                        time.sleep(0.25)
+                        return
+                    print(
+                        f"[android] fill_password direct scoped text.replace failed for {label_contains!r} "
+                        f"(idx={secret_index}/{len(pw_nodes)}, id={target['id']}): {r}",
+                        flush=True,
+                    )
+                    self.cmd("element.click", self._click_params(snap_id, target["id"]), check=False)
+                    time.sleep(0.45)
+                    # Take a FRESH snapshot after click so `snapshot_id` is valid and focus has settled.
+                    fresh_snap = self.cmd("tree.snapshot", {}, check=False) or {}
+                    fresh_sid = fresh_snap.get("snapshot_id", "")
+                    fresh_pw = [
+                        n for n in (fresh_snap.get("nodes") or [])
+                        if n.get("visible", True)
+                        and n.get("enabled", True)
+                        and (
+                            bool((n.get("properties") or {}).get("password"))
+                            or bool(n.get("password"))
+                            or str(n.get("role") or "").lower() in ("password_field", "secure_text_field", "password")
+                        )
+                        and bool((n.get("properties") or {}).get("editable", True))
+                        and (n.get("bounds") or {}).get("height", 0) >= 24
+                        and self._is_onscreen(n)
+                    ]
+                    fresh_pw.sort(key=lambda n: (n["bounds"]["y"], n["bounds"]["x"]))
+                    if fresh_sid and secret_index < len(fresh_pw):
+                        r2 = self.cmd(
+                            "text.replace" if replace else "text.insert",
+                            {"snapshot_id": fresh_sid, "id": fresh_pw[secret_index]["id"], "text": value},
+                            check=False,
+                        )
+                        if not (isinstance(r2, dict) and r2.get("ok") is False):
+                            time.sleep(0.25)
+                            return
+                        print(
+                            f"[android] fill_password post-click scoped text.replace failed for {label_contains!r}: {r2}",
+                            flush=True,
+                        )
+                    self._enter_focused_text(value, replace=replace, is_password=True)
                     time.sleep(0.25)
                     return
+                self.cmd("element.click", self._click_params(snap_id, target["id"]))
                 self._enter_focused_text(value, replace=replace, is_password=True)
                 return
             if attempt < scroll_attempts:
