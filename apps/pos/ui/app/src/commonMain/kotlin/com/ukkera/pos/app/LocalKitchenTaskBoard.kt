@@ -2,11 +2,8 @@ package com.ukkera.pos.app
 
 /** A board affordance only. The fresh protected Task and its existing form still decide admission. */
 internal fun LocalFoodUiTask.kitchenBoardAction(): LocalAction? = when {
-    taskState == LocalFoodTaskState.QUEUED && preparation in setOf(
-        LocalFoodPreparation.QUEUED,
-        LocalFoodPreparation.PREPARING,
-        LocalFoodPreparation.CANCEL_PENDING,
-    ) -> LocalAction.FOOD_STATION_START
+    taskState == LocalFoodTaskState.QUEUED && preparation == LocalFoodPreparation.QUEUED ->
+        LocalAction.FOOD_STATION_START
     taskState == LocalFoodTaskState.STARTED && preparation == LocalFoodPreparation.PREPARING ->
         LocalAction.FOOD_STATION_READY
     else -> null

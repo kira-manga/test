@@ -262,16 +262,6 @@ internal class SetupLanPairingCoordinator(
             if (isRetiringLocked() || view.locked || view.phase != LocalSetupPhase.FRESH_DEVICE_PAIRING ||
                 view.freshDevicePairing?.role != LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER
             ) return@withSetupLock
-            if (isTrainingComposition()) {
-                PosDiag.warn("setup.lan_pairing", "courier_blocked_training_mode")
-                lanPairingStatus = LocalText(
-                    "LAN pairing courier and UDP broadcast are disabled in Training mode.",
-                    "تم تعطيل خادم الاقتران والبث عبر الشبكة المحلية في وضع التدريب.",
-                )
-                lanPairingStatusCaution = true
-                publishLocked()
-                return@withSetupLock
-            }
             val masterScope = activeMasterScopeLocked() ?: return@withSetupLock
             val trimmed = bindAddress.trim()
             if (!LocalLanPairingInviteV1.isAllowedLanInviteHost(trimmed)) {
@@ -313,7 +303,14 @@ internal class SetupLanPairingCoordinator(
                     masterRpcPort = masterRpcPort,
                 )
                 courierState.setPublicBeacon(beacon)
-                lanDiscoveryBroadcaster = startLanDiscoveryBroadcaster(beacon, scope)
+                // Never broadcast UDP 47471 discovery beacons from isolated Training compositions (#858),
+                // while still allowing explicit QR/invite HTTP pairing for isolated multi-device staging/tests.
+                lanDiscoveryBroadcaster = if (isTrainingComposition()) {
+                    PosDiag.info("setup.lan_pairing", "udp_broadcast_suppressed_training_mode")
+                    null
+                } else {
+                    startLanDiscoveryBroadcaster(beacon, scope)
+                }
                 lanPairingServer = handle
                 lanPairingState = courierState
                 lanPairingInvite = invite

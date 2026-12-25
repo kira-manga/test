@@ -582,7 +582,7 @@ public class LocalBranchSummaryReadHandler(
                     val closedAt = session.closeReport?.count?.evidence?.occurredAt?.let(::UtcInstant)
                     val activeInPeriod = asOfPeriodEnd(openedAt) &&
                         (closedAt == null || query.periodFromInclusive == null || closedAt >= query.periodFromInclusive)
-                    if (inPeriod(openedAt) || activeInPeriod) {
+                    if (inPeriod(openedAt)) {
                         cashCount++
                     }
                     if (asOfPeriodEnd(openedAt) && (closedAt == null || !asOfPeriodEnd(closedAt))) {

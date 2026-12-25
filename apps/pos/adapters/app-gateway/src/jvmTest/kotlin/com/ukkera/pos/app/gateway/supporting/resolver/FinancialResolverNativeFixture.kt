@@ -571,7 +571,13 @@ internal class FinancialResolverNativeFixture(private val supportingReads: List<
                             recordedAt: UtcInstant,
                             sink: StreamedCommandSink,
                         ): StreamedMutationDecision = try {
-                            inner.propose(authorization, recordedAt, sink)
+                            inner.propose(authorization, recordedAt, sink).also { decision ->
+                                if (captureProbeStockRejection && decision is StreamedMutationDecision.Reject) {
+                                    lastProbeStockFailure = runCatching {
+                                        LocalStockCommandCodec.decodeResult(decision.result).failure
+                                    }.getOrNull()
+                                }
+                            }
                         } catch (failure: LocalStockRejected) {
                             if (!captureProbeStockRejection) throw failure
                             lastProbeStockFailure = failure.failure

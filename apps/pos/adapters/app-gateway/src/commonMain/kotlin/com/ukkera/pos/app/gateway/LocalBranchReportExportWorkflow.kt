@@ -217,14 +217,10 @@ internal suspend fun exportLocalBranchReport(access: GatewayAccess, selection: L
             requireCurrent(access, lifetime)
             native(files.spool(selected, source, bytes))
             content.firstPage?.let { first ->
-                // A durable private spool is not a grant. Recheck current Master EXPORT
-                // authorization after native IO before disclosure; for complete-section
-                // exports do not abort solely because an unrelated concurrent write advanced
-                // branchRevision while spooling.
+                // A durable private spool is not a grant. Recheck the actual master after
+                // native IO, before disclosure; revoked access or a newer cut stops publication.
                 val current = readReportExportPage(access, query, lifetime)
-                if (current.page != first ||
-                    (receipt.query.coverage == null && current.branchRevision != content.branchRevision)
-                ) {
+                if (current.branchRevision != content.branchRevision || current.page != first) {
                     throw GatewayFailure(LocalServiceProblem.REPORT_RESTART_REQUIRED)
                 }
             }

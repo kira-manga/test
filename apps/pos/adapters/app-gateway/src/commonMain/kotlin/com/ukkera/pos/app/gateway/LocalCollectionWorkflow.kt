@@ -185,18 +185,16 @@ internal suspend fun atomicCounterCheckoutForm(access: GatewayAccess, order: Loc
     )
     if (order.payable.minor > 0L) {
         val methods = mutableListOf(LocalChoice("CASH", text("Cash", "نقدًا")))
-        val tenders = runCatching {
+        val tenders = try {
             configurationRead(access, LocalConfigurationQueryV1(LocalConfigurationProfile.TENDER, limit = 32)).page.items
                 .filter { it.active != false }
-        }.getOrDefault(emptyList())
-        val tenderDetails = tenders.associate { item ->
-            item.id to runCatching {
-                (configurationRead(access, LocalConfigurationQueryV1(LocalConfigurationProfile.TENDER, id = item.id))
-                    .page.detail as? LocalConfigurationDetailV1.ExternalTender)?.value
-            }.getOrNull()
+        } catch (failure: GatewayFailure) {
+            if (failure.problem == LocalServiceProblem.DENIED || failure.problem == LocalServiceProblem.NOT_IMPLEMENTED) {
+                emptyList()
+            } else {
+                throw failure
+            }
         }
-        val requiresTerminal = tenderDetails.values.any { it?.requiresTerminal == true }
-        val requiresReference = tenderDetails.values.any { it?.requiresReference == true }
         if (tenders.isNotEmpty()) {
             methods += LocalChoice("EXTERNAL", text("Card / External Tender", "بطاقة / دفع خارجي"))
         }
@@ -206,8 +204,8 @@ internal suspend fun atomicCounterCheckoutForm(access: GatewayAccess, order: Loc
         if (tenders.isNotEmpty()) {
             fields += scalar(LocalField.TENDER_ID, LocalInputKind.CHOICE, required = false)
                 .copy(choices = tenders.map { LocalChoice(it.id.value, names(it.names, it.id)) })
-            fields += scalar(LocalField.PAYMENT_TERMINAL, LocalInputKind.TEXT, required = requiresTerminal, maximum = 128)
-            fields += scalar(LocalField.EXTERNAL_REFERENCE, LocalInputKind.TEXT, required = requiresReference, maximum = 128)
+            fields += scalar(LocalField.PAYMENT_TERMINAL, LocalInputKind.TEXT, required = false, maximum = 128)
+            fields += scalar(LocalField.EXTERNAL_REFERENCE, LocalInputKind.TEXT, required = false, maximum = 128)
         }
         fields += newIdField(LocalField.EVIDENCE_ID)
         fields += instantField(LocalField.OCCURRED_AT)

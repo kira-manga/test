@@ -114,7 +114,7 @@ class Wave4UiPolishAccessibilityTest {
         compose.onNode(hasText("Acknowledged by TCP 127.0.0.1:9100", substring = true)).performScrollTo().assertIsDisplayed()
 
         // Decode an EAN-13 prefix-20 embedded-weight label (PLU 12345, 1.250 kg, check digit 9).
-        compose.onNodeWithText("Scan barcode or EAN-13 scale label (Enter to decode)")
+        compose.onNodeWithText("Barcode / EAN-13")
             .performScrollTo()
             .performTextInput("2012345012509")
         compose.onNodeWithText("Decode scan input").performScrollTo().performClick()

@@ -105,11 +105,19 @@ private suspend fun joinStockAdminRejection(
         }
         else -> null
     }
+    val isDeterministicReplayCommand = when (request) {
+        is LocalStockRelationalCommand.CaptureCount -> true
+        is LocalStockRelationalCommand.PostCount -> request.request.surplusBasisId == null
+        is LocalStockRelationalCommand.Transfer -> true
+        is LocalStockRelationalCommand.Recall -> true
+        else -> false
+    }
     if (replayedFailure != null) {
         if (replayedFailure in stockUncertainFailures) return false
         command.requireNormalizedStockRejection(rejectStock(binding.documentId, replayedFailure), resources)
         return true
     }
+    if (isDeterministicReplayCommand) return false
     // Authority-dependent v2 commands (Receive, ReceivePo, Inspect, PostCount with surplus basis,
     // Expire) whose live rejection depends on catalog/purchasing/serial/surplus authority not
     // exposed via RuntimeHistoricalCommand: verify canonical LocalStockResult wire shape and

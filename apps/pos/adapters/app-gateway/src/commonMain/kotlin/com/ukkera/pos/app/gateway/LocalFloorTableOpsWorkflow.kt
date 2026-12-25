@@ -34,7 +34,12 @@ internal suspend fun readFloorTableStateForUi(
     if (!access.installed.has(LocalFloorTableOpsCodec.QUERY) ||
         !access.hasHint(Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM), tableId)
     ) return null
-    val reply = access.read(LocalFloorTableOpsCodec.read(tableId))
+    val reply = try {
+        access.read(LocalFloorTableOpsCodec.read(tableId))
+    } catch (failure: GatewayFailure) {
+        if (failure.problem == LocalServiceProblem.DENIED) return null
+        throw failure
+    }
     return when (val decoded = LocalFloorTableOpsCodec.decodeRead(reply.payload)) {
         LocalFloorTableOpsReadResultV1.NotFound -> null
         is LocalFloorTableOpsReadResultV1.Found -> decoded.table
@@ -118,10 +123,9 @@ internal suspend fun floorTableOpsForms(
             val liveCount = if (canReadLiveFoodOrder) {
                 try {
                     foodRead(access, LocalFoodQueryV1.Order(check.orderId)).result.detail?.summary?.portionCount
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    null
+                } catch (failure: GatewayFailure) {
+                    if (failure.problem == LocalServiceProblem.DENIED || failure.problem == LocalServiceProblem.NOT_IMPLEMENTED) null
+                    else throw failure
                 }
             } else {
                 null
