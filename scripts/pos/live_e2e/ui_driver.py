@@ -939,34 +939,49 @@ class PosLiveUiSession:
                     # labeled until focused, whereas an already-filled Password becomes "Secure field").
                     if label_contains:
                         fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
+                        if not fresh or ((fresh["node"].get("bounds") or {}).get("y", 0) + (fresh["node"].get("bounds") or {}).get("height", 0) / 2.0) > 460:
+                            # Scroll up using safe left-margin swipe above the iOS keyboard so we never
+                            # hit the "Select | Select All" popup or software keyboard.
+                            for _ in range(2):
+                                self.cmd(
+                                    "pointer.swipe",
+                                    {"x": 24, "y": int(self.height * 0.50), "end_x": 24, "end_y": int(self.height * 0.18), "duration_ms": 280},
+                                    check=False,
+                                )
+                                time.sleep(0.35)
+                                fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
+                                if fresh:
+                                    b_chk = fresh["node"].get("bounds") or {}
+                                    cy_chk = (b_chk["y"] + b_chk["height"] / 2.0) if b_chk.get("height", 0) > 0 else 0
+                                    if 124 <= cy_chk <= 460:
+                                        break
                         if fresh:
                             fresh_node = fresh["node"]
                             b = fresh_node.get("bounds") or {}
                             cy = (b["y"] + b["height"] / 2.0) if b.get("height", 0) > 0 else 0
-                            # If occluded behind the iOS software keyboard (y > 470 on 402x874), scroll up first.
-                            if cy > 470:
-                                self.scroll_down(multiplier=1)
-                                time.sleep(0.35)
-                                fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
-                                if fresh:
-                                    fresh_node = fresh["node"]
-                                    b = fresh_node.get("bounds") or {}
-                                    cy = (b["y"] + b["height"] / 2.0) if b.get("height", 0) > 0 else 0
                             # Ensure focus moves onto the target field if it is unobstructed above the keyboard.
-                            if fresh and attempt >= 1 and 124 <= cy <= 470:
+                            if 124 <= cy <= 460:
                                 cx = int(b["x"] + b["width"] / 2.0)
                                 self.cmd("pointer.click", {"x": cx, "y": int(cy)}, check=False)
                                 time.sleep(0.35)
                                 fresh2 = self.find_node(label_contains, timeout_ms=1200, scroll_attempts=0, prefer_editable=True)
                                 if fresh2:
                                     fresh = fresh2
-                            if fresh:
+                                    ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]}
+                                else:
+                                    # Field was just focused and renamed to "Secure field" — pick the exact secret_index!
+                                    fresh_refs = self._x86sim_find_secure_refs()
+                                    if secret_index < len(fresh_refs):
+                                        ref = fresh_refs[secret_index]
+                            if ref is None and fresh:
                                 ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]}
                     if ref is None:
                         fresh_refs = self._x86sim_find_secure_refs()
-                        if fresh_refs:
-                            idx = min(secret_index, len(fresh_refs) - 1)
-                            ref = fresh_refs[idx]
+                        # CRITICAL: never clamp secret_index=1 down to index 0 (that would overwrite
+                        # Password and leave Confirm password blank!). Only use secure_refs when
+                        # enough Secure field nodes exist!
+                        if secret_index < len(fresh_refs):
+                            ref = fresh_refs[secret_index]
                 if ref:
                     r = self.cmd(
                         "text.insert",
@@ -985,11 +1000,15 @@ class PosLiveUiSession:
                         time.sleep(0.35)
                         continue
                     if "element_not_actionable" in err_str or "offscreen" in err_str:
-                        # Only scroll if the field is actually near/below the keyboard.
+                        # Scroll left-margin above keyboard if occluded
                         b = (fresh_node or {}).get("bounds") or {}
                         cy = (b["y"] + b["height"] / 2.0) if b.get("height", 0) > 0 else 600
                         if cy > 460:
-                            self.scroll_down(multiplier=1)
+                            self.cmd(
+                                "pointer.swipe",
+                                {"x": 24, "y": int(self.height * 0.50), "end_x": 24, "end_y": int(self.height * 0.18), "duration_ms": 280},
+                                check=False,
+                            )
                     time.sleep(0.4)
             # Last-resort fallback: type via x86sim focused text.insert (or clipboard Paste)
             if replace:
