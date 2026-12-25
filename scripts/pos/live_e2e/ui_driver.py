@@ -751,9 +751,12 @@ class PosLiveUiSession:
                         found = refound
                     continue
             if self.platform == "ios" and not prefer_editable and has_box and (b["y"] + b["height"]) > 530:
-                kb_open = bool(
-                    self.find_node("Passwords", timeout_ms=250, scroll_attempts=0, exact_only=True)
-                    or self.find_node("space", timeout_ms=250, scroll_attempts=0, exact_only=True)
+                snap_kb = self.cmd("tree.snapshot", {}, check=False) or {}
+                kb_nodes = snap_kb.get("nodes") or []
+                kb_open = any(
+                    str(kn.get(k) or "").strip() in ("Passwords", "space")
+                    for kn in kb_nodes
+                    for k in ("name", "label", "text")
                 )
                 if kb_open:
                     # Dismiss iOS software keyboard / scroll button clear of keyboard top (y~540)
@@ -772,6 +775,12 @@ class PosLiveUiSession:
                         if refound_kb2:
                             found = refound_kb2
                             node = found["node"]
+                else:
+                    # tree.snapshot bumped the server snapshot_id; refresh `found` from the fresh snapshot!
+                    refound_same = self.find_node(text_contains, timeout_ms=2000, scroll_attempts=0, exact_only=exact_only, prefer_editable=prefer_editable)
+                    if refound_same:
+                        found = refound_same
+                        node = found["node"]
             try:
                 self.cmd("element.click", self._click_params(found["snapshot_id"], node["id"]))
                 time.sleep(0.35)
