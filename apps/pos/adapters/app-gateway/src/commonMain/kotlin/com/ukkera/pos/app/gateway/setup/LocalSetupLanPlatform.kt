@@ -55,6 +55,7 @@ public fun LocalSetupLanSettings.validateEndpoint(endpoint: LocalSetupLanEndpoin
 public interface LocalSetupLanHost {
     public suspend fun start(): LocalSetupLanEndpoint
     public suspend fun endpoint(): LocalSetupLanEndpoint
+    public suspend fun syncTrustNow() {}
     public suspend fun close()
 }
 

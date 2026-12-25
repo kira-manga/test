@@ -208,9 +208,10 @@ internal fun LocalManagerDashboardCard(
                 )
             } ?: "—"
             val staffCaption = accountsSnapshot?.let { snap ->
+                val isSingleSession = snap.activeSessionsCount == 1
                 posText(
-                    Res.string.pos_dashboard_staff_caption_en,
-                    Res.string.pos_dashboard_staff_caption_ar,
+                    if (isSingleSession) Res.string.pos_dashboard_staff_caption_one_en else Res.string.pos_dashboard_staff_caption_en,
+                    if (isSingleSession) Res.string.pos_dashboard_staff_caption_one_ar else Res.string.pos_dashboard_staff_caption_ar,
                     BilingualRtlFormatting.isolateCode(language.digits(snap.activeSessionsCount.toString())),
                     BilingualRtlFormatting.isolateCode(
                         language.digits(snap.totalStaffCount.toString()) + if (snap.hasMore) "+" else "",
@@ -384,7 +385,7 @@ internal fun LocalManagerDashboardCard(
                                             text = areaTitle(area),
                                             style = MaterialTheme.typography.labelLarge,
                                             color = TextPrimary,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f),
                                         )

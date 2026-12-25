@@ -857,6 +857,35 @@ def create_and_publish_catalog_sku(
     _wait_until_settled(ui, timeout_s=15.0)
     ui.screenshot(feature, "catalog_publication_card", "Add & publish product card")
 
+    # Modern 1-step inline Add Product form opens directly on clicking "+ Add product"
+    if ui.find_node("Product name (English)", timeout_ms=3000, scroll_attempts=3):
+        ui.screenshot(feature, "catalog_add_product_empty", "Empty 1-step Add Product form (EN)")
+        safe_enter_any(ui, ["Product name (English)", "English name"], en_name, scroll_attempts=6)
+        ar_input = "Espresso AR" if ui.is_ios_x86sim() else ar_name
+        safe_enter_any(ui, ["Product name (Arabic", "Arabic name"], ar_input, scroll_attempts=6)
+        safe_enter_any(ui, ["Selling price", "Price"], price, scroll_attempts=6)
+        safe_click_any(ui, ["Piece / Each", "Piece"], timeout_ms=3000, scroll_attempts=4)
+        safe_click_any(ui, ["14% VAT (Included)", "14% VAT included", "0% Tax-Exempt"], timeout_ms=4000, scroll_attempts=6)
+        safe_enter_any(ui, ["SKU code", "Code"], sku_code, scroll_attempts=6)
+        safe_enter_any(ui, ["Barcode (optional)", "Barcode"], barcode, scroll_attempts=6)
+        time.sleep(0.4)
+        ui.screenshot(feature, "catalog_add_product_filled", f"Filled Add Product form ({sku_code} @ {price})")
+
+        if safe_click_any(ui, ["Save Product"], timeout_ms=6000, scroll_attempts=8):
+            time.sleep(1.5)
+            _wait_until_settled(ui, timeout_s=15.0)
+            if ui.find_node("Owner password", timeout_ms=2500, scroll_attempts=4):
+                head_pw = creds.get("head_pass") or creds["admin_pass"]
+                if ui.find_node(creds["admin_login"], timeout_ms=1000, scroll_attempts=0):
+                    head_pw = creds["admin_pass"]
+                ui.fill_password("Owner password", head_pw, secret_index=0, secret_count=1, scroll_attempts=6)
+                safe_click_any(ui, ["Confirm & Publish"], timeout_ms=5000, scroll_attempts=6)
+                time.sleep(1.5)
+                _wait_until_settled(ui, timeout_s=18.0)
+            ui.screenshot(feature, "catalog_product_activated", f"Product {sku_code} saved and published to register")
+            return True
+        return False
+
     if not safe_click_any(ui, ["Add new product", "+ Add new product"], timeout_ms=6000, scroll_attempts=6):
         return False
     time.sleep(0.8)
@@ -1218,15 +1247,16 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
             ui.screenshot("06_orders_returns", slug, f"Orders view: {quick_lbl[0]}")
 
     # Returns / Refund lookup screen + invalid UUID validation error state
-    if safe_click_any(ui, ["Returns"], timeout_ms=4000, scroll_attempts=4):
+    if safe_click_any(ui, ["Returns & refunds", "Returns"], timeout_ms=4000, scroll_attempts=4):
         time.sleep(0.8)
         _wait_until_settled(ui, timeout_s=10.0)
         ui.screenshot("06_orders_returns", "returns_cases_en", "Returns / My returns workspace (EN)")
-        if safe_click_any(ui, ["Find receipt", "Find original receipt"], timeout_ms=3500, scroll_attempts=4):
-            time.sleep(0.7)
+        if safe_click_any(ui, ["Find receipt", "Find original receipt"], timeout_ms=4000, scroll_attempts=4, exact_only=True) or safe_click_any(ui, ["Find receipt", "Find original receipt"], timeout_ms=3000, scroll_attempts=4):
+            time.sleep(0.9)
+            _wait_until_settled(ui, timeout_s=10.0)
             ui.screenshot("06_orders_returns", "returns_find_receipt_form", "Returns Find original receipt lookup form")
-            if safe_enter_any(ui, ["Sale ID"], "invalid-sale-id", scroll_attempts=4):
-                time.sleep(0.4)
+            if safe_enter_any(ui, ["Sale ID", "Search by receipt"], "invalid-sale-id", scroll_attempts=4):
+                time.sleep(0.5)
                 ui.screenshot("06_orders_returns", "returns_invalid_uuid_error", "Returns invalid Sale UUID validation state")
 
 
@@ -1298,6 +1328,11 @@ def test_stock_purchasing_food_kds(ui: PosLiveUiSession) -> None:
 def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
     """Shard 5: Encrypted Master Backup + Verify + Storage Status + 90-day Compaction + Prune Client Archive."""
     ui.screenshot("11_backup_maintenance", "setup_maintenance_initial", "Master setup maintenance & backup section")
+
+    # Expand the collapsible "Advanced & Recovery +" disclosure on Store Ready before accessing backup/maintenance controls
+    if safe_click_any(ui, ["Advanced & Recovery +", "Advanced & Recovery"], timeout_ms=4000, scroll_attempts=6):
+        time.sleep(0.8)
+        ui.screenshot("11_backup_maintenance", "setup_advanced_recovery_expanded", "Expanded Advanced & Recovery tools")
 
     if safe_click_any(ui, ["Back up now", "Create encrypted backup", "Create backup"], timeout_ms=5000, scroll_attempts=14):
         print(f"[{ui.platform}] backup: clicked Back up now", flush=True)
@@ -1403,8 +1438,12 @@ def test_training_mode_isolation(ui: PosLiveUiSession, tcp9100: Tcp9100Client) -
     tcp9100.reset()
     if safe_click_any(ui, ["Sign out"], timeout_ms=3500, scroll_attempts=2, direction="up"):
         time.sleep(0.9)
-    safe_click_any(ui, ["Device choices", "Back to device choices", "Back"], timeout_ms=4000, scroll_attempts=12, direction="up")
-    time.sleep(0.8)
+    if not ui.find_node("Try Demo Mode", timeout_ms=1500, scroll_attempts=0):
+        # Employee Welcome screen ("Choose your workspace") navigates back via "Device setup" -> "Device choices"
+        if safe_click_any(ui, ["Device setup"], timeout_ms=3500, scroll_attempts=4):
+            time.sleep(0.8)
+        safe_click_any(ui, ["Device choices", "Back to device choices", "Back"], timeout_ms=4000, scroll_attempts=12, direction="up")
+        time.sleep(0.8)
 
     entered = safe_click_any(
         ui,

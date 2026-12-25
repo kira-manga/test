@@ -502,6 +502,20 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
         }.also { it.start() }
     }
 
+    suspend fun syncLanHostTrustIfRunning() {
+        val lanHost = withSetupLock(host.gate) {
+            val current = host.lanAttachment as? LanHost
+            if (current != null && current.captured && lanOwnerCurrentLocked(current)) current else null
+        } ?: return
+        try {
+            lanHost.value.syncTrustNow()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            PosDiag.warn("setup.lan_host", "sync_trust_now_failed", error = failure)
+        }
+    }
+
     fun closeLanAttachment() {
         host.start(LocalSetupWork.CLOSING_LAN_ATTACHMENT, SetupCoordinatorConstants.LAN_ACTION_PHASES) {
             val attachment = host.lanAttachment ?: throw SetupOriginalRequired()

@@ -385,7 +385,7 @@ public fun LocalSetupScreen(
                                     PosActionRow(
                                         title = posText(Res.string.pos_setup_add_device_lan_en, Res.string.pos_setup_add_device_lan_ar),
                                         subtitle = posText(Res.string.pos_setup_add_device_lan_sub_en, Res.string.pos_setup_add_device_lan_sub_ar),
-                                        glyph = Glyph.PRINTER,
+                                        glyph = Glyph.DEVICES,
                                         accent = true,
                                         enabled = editable,
                                         onClick = {

@@ -425,6 +425,12 @@ public class DesktopMasterSetupNativeServices(
             return LocalSetupLanEndpoint(endpoint.address, endpoint.port)
         }
 
+        override suspend fun syncTrustNow() {
+            currentCoroutineContext().ensureActive()
+            val ready = gate.withLock { closing == null && constructorEntered && captured.isCompleted }
+            if (ready) captured.await().syncTrustNow()
+        }
+
         override suspend fun close(): Unit = withContext(NonCancellable) {
             val selected = gate.withLock {
                 closing?.let { it to false } ?: CompletableDeferred<Unit>().let { closing = it; it to true }

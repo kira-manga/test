@@ -236,6 +236,34 @@ internal class LocalRpcOriginalHostOwner(
         return identity
     }
 
+    /** Synchronously reconciles the live serving Host trust table with the current Room census. */
+    suspend fun syncTrustNow() {
+        currentCoroutineContext().ensureActive()
+        roleGate.withLock {
+            val triple = gate.withLock {
+                if (!parent.isActive || !source.isCurrent() || state.value != LocalRpcFactoryPhase.READY) return@withLock null
+                val retainedFactory = factory ?: return@withLock null
+                val trust = retainedTrust ?: return@withLock null
+                val original = originalData.value ?: return@withLock null
+                Triple(retainedFactory, trust, original)
+            } ?: return@withLock
+            val (retainedFactory, trust, original) = triple
+            val current = trust.load(original.appId, RpcTrustPurpose.HostClients)
+            val stillReady = gate.withLock {
+                parent.isActive && source.isCurrent() && state.value == LocalRpcFactoryPhase.READY
+            }
+            if (!stillReady) return@withLock
+            if (current != retainedFactory.servingTrustSnapshot()) {
+                retainedFactory.reloadServingHostTrust()
+                PosDiag.info(
+                    component = "rpc.host",
+                    event = "trust_reloaded",
+                    fields = mapOf("peerCount" to current.size.toString(), "sync" to "true"),
+                )
+            }
+        }
+    }
+
     /** Complete current native census only; no SDK pairing approval or remembered positive grant. */
     private suspend fun refreshOwnedTrust() {
         try {

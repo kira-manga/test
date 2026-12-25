@@ -169,8 +169,10 @@ internal class SetupDeviceAdmissionCoordinator(private val host: SetupCoordinato
                     }
                     val lookupMs = lookupMark.elapsedNow().inWholeMilliseconds
 
-                    // 4. Immediately publish the approved Master transfer directly to the LAN courier
-                    // (waking the Client's long-poll in <5ms) and transition cleanly to FRESH_DEVICE_PAIRING.
+                    // 4. Synchronously reload the live LAN Host's serving trust table BEFORE waking the
+                    // Client's courier long-poll, so its immediate Noise handshake succeeds on attempt 1.
+                    host.lanAttachmentCoordinator.syncLanHostTrustIfRunning()
+
                     val publishMark = TimeSource.Monotonic.markNow()
                     val courierState = withSetupLock(host.gate) { host.lanPairing.currentCourierStateLocked() }
                     val freshOriginal = target.freshPairingOriginal

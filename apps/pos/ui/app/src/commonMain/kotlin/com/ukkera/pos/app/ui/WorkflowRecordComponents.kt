@@ -179,33 +179,53 @@ internal fun RecordContents(record: LocalRecord, selected: Boolean = false, acti
         rawTitle
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        val statusPillData = record.status?.let { status ->
+            val humanized = humanizeRecordStatus(status.english, language)
+            val pillLabel = if (language == AppLanguage.ARABIC &&
+                humanized.label.equals(status.english.trim(), ignoreCase = true) &&
+                status.arabic.isNotBlank()
+            ) {
+                status.arabic
+            } else {
+                humanized.label
+            }
+            Pair(pillLabel, humanized)
+        }
+        val stackHeader = statusPillData != null && statusPillData.first.length > 22
+        if (stackHeader) {
             Text(
                 isolateIdentifiersInRtl(polishedTitle, language),
                 style = MaterialTheme.typography.titleMedium,
                 color = TextPrimary,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
             )
-            record.status?.let { status ->
-                val humanized = humanizeRecordStatus(status.english, language)
-                val pillLabel = if (language == AppLanguage.ARABIC &&
-                    humanized.label.equals(status.english.trim(), ignoreCase = true) &&
-                    status.arabic.isNotBlank()
-                ) {
-                    status.arabic
-                } else {
-                    humanized.label
-                }
-                StatusPill(
-                    text = pillLabel,
-                    caution = humanized.caution,
-                    error = humanized.error,
-                    info = humanized.info,
+            val (pillLabel, humanized) = statusPillData!!
+            StatusPill(
+                text = pillLabel,
+                caution = humanized.caution,
+                error = humanized.error,
+                info = humanized.info,
+            )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    isolateIdentifiersInRtl(polishedTitle, language),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f),
                 )
+                statusPillData?.let { (pillLabel, humanized) ->
+                    StatusPill(
+                        text = pillLabel,
+                        caution = humanized.caution,
+                        error = humanized.error,
+                        info = humanized.info,
+                    )
+                }
             }
         }
         RecordValues(record.values)

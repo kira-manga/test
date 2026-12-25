@@ -686,6 +686,7 @@ class PosLiveUiSession:
         stuck_count = 0
         scan_dir = direction
         zero_bounds_count = 0
+        prescroll_done = False
         for attempt in range(scroll_attempts + 6):
             node = found["node"]
             b = node.get("bounds") or {}
@@ -694,7 +695,7 @@ class PosLiveUiSession:
                 last_cy = b["y"] + b["height"] / 2.0
             # Pre-scroll on macOS, Windows, Android, and iOS when clearly outside the safe viewport
             # (e.g. behind macOS Dock, Windows Taskbar, Android nav bar, or iOS home indicator).
-            if self.platform in ("macos", "windows", "android", "ios") and not self._is_onscreen(node, for_input=prefer_editable):
+            if not prescroll_done and self.platform in ("macos", "windows", "android", "ios") and not self._is_onscreen(node, for_input=prefer_editable):
                 if attempt == 0 or attempt % 6 == 0:
                     print(
                         f"[{self.platform}] pre-scroll attempt={attempt} label={text_contains!r} bounds={b} visible={node.get('visible')} scan_dir={scan_dir} stuck={stuck_count}",
@@ -712,13 +713,13 @@ class PosLiveUiSession:
                     boost = max(1, min(14, int(dist / 140.0)))
                     want_up = cy < (124 if self.platform == "ios" else 130)
                     # If the page is already at top/bottom scroll limit and the control is clearly
-                    # visible within the viewport, stop pre-scrolling and click it directly.
+                    # visible within the viewport, stop pre-scrolling and fall through to click it directly!
                     if stuck_count >= 2 and 55 <= cy <= self.height - 55:
-                        break
-                    if self.platform == "ios" and want_up and cy >= 65 and stuck_count >= 1:
+                        prescroll_done = True
+                    elif self.platform == "ios" and want_up and cy >= 65 and stuck_count >= 1:
                         # Already at top of scroll container on a non-tabbed screen (e.g. onboarding header); safe to click.
-                        break
-                    if stuck_count >= 2:
+                        prescroll_done = True
+                    elif stuck_count >= 2:
                         # Either we hit the viewport boundary or accessibility reports clamped sentinel bounds
                         # for offscreen nodes (e.g., Windows JAB y<=0). Flip direction to sweep the other way.
                         scan_dir = "down" if (want_up if stuck_count == 2 else scan_dir == "up") else "up"
@@ -743,11 +744,12 @@ class PosLiveUiSession:
                         self.scroll_up(multiplier=blind_mult)
                     else:
                         self.scroll_down(multiplier=blind_mult)
-                time.sleep(0.32)
-                refound = self.find_node(text_contains, timeout_ms=3000, scroll_attempts=0, exact_only=exact_only, prefer_editable=prefer_editable)
-                if refound:
-                    found = refound
-                continue
+                if not prescroll_done:
+                    time.sleep(0.32)
+                    refound = self.find_node(text_contains, timeout_ms=3000, scroll_attempts=0, exact_only=exact_only, prefer_editable=prefer_editable)
+                    if refound:
+                        found = refound
+                    continue
             try:
                 self.cmd("element.click", self._click_params(found["snapshot_id"], node["id"]))
                 time.sleep(0.35)

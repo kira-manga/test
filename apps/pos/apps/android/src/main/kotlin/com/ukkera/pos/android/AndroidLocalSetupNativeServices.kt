@@ -609,6 +609,12 @@ internal class AndroidLocalSetupNativeServices(
             return LocalSetupLanEndpoint(endpoint.address, endpoint.port)
         }
 
+        override suspend fun syncTrustNow() {
+            currentCoroutineContext().ensureActive()
+            val ready = gate.withLock { closing == null && constructorEntered && captured.isCompleted }
+            if (ready) captured.await().syncTrustNow()
+        }
+
         override suspend fun endpoint(): LocalSetupLanEndpoint {
             currentCoroutineContext().ensureActive()
             val pending = gate.withLock {
@@ -623,6 +629,12 @@ internal class AndroidLocalSetupNativeServices(
             currentCoroutineContext().ensureActive()
             gate.withLock { requireAvailable() }
             return LocalSetupLanEndpoint(endpoint.address, endpoint.port)
+        }
+
+        override suspend fun syncTrustNow() {
+            currentCoroutineContext().ensureActive()
+            val ready = gate.withLock { closing == null && constructorEntered && captured.isCompleted }
+            if (ready) captured.await().syncTrustNow()
         }
 
         override suspend fun close(): Unit = withContext(NonCancellable) {

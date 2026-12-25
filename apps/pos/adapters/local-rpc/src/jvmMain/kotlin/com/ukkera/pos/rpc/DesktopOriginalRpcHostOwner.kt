@@ -29,6 +29,7 @@ public class DesktopOriginalRpcHostOwner private constructor(private val owner: 
     public suspend fun acquire(): RpcLocalIdentity = owner.acquire()
     public suspend fun start(): Unit = owner.start()
     public suspend fun endpoint(): RpcEndpoint = owner.endpoint()
+    public suspend fun syncTrustNow(): Unit = owner.syncTrustNow()
     public suspend fun close(): Unit = owner.closeOwned()
     override fun toString(): String = "DesktopOriginalRpcHostOwner([REDACTED])"
 
