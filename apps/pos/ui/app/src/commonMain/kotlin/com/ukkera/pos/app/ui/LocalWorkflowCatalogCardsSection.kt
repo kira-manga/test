@@ -193,7 +193,7 @@ internal fun LazyListScope.catalogPublicationItems(
     employeeAccessDenied: () -> Unit,
 ) {
     val baseParentReady = !state.attachmentReviewRequired && !otherBusy && state.form == null && !state.formFrozen
-    val canAuthorCatalog = runtime.localSessionFor(token)?.companyCatalog?.configured == true
+    val canAuthorCatalog = showCatalogPublicationCards && runtime.localSessionFor(token)?.companyCatalog?.configured == true
 
     if (showCatalogPublicationCards) item(key = "catalog-quick-guide-stepper") {
         LocalCatalogQuickGuideCard(

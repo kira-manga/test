@@ -652,14 +652,18 @@ def open_employee_workspace_and_sign_in(
                 time.sleep(0.8)
 
     if not ui.find_node(login, timeout_ms=600, scroll_attempts=0):
-        # After Stop Master -> Resume Master, wait briefly for Account field to become enabled once IPC reconnects
-        acc_deadline = time.monotonic() + 20.0
+        # After Stop Master -> Resume Master on macOS, IPC/session readiness can take up to 60s
+        acc_deadline = time.monotonic() + (65.0 if ui.platform == "macos" else 20.0)
         while time.monotonic() < acc_deadline:
-            acc_node = ui.find_node("Account", timeout_ms=1000, scroll_attempts=0)
-            if acc_node is None or acc_node["node"].get("enabled", True):
-                break
-            time.sleep(1.0)
-        safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4)
+            try:
+                if safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4):
+                    break
+            except AssertionError as exc:
+                if "is disabled" in str(exc) and time.monotonic() < acc_deadline:
+                    time.sleep(2.0)
+                    continue
+                raise
+            time.sleep(1.5)
     ui.fill_password("Password", password, secret_index=0, secret_count=1, scroll_attempts=4)
     ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=3)
     if ui.platform == "ios":
@@ -989,7 +993,16 @@ def create_and_publish_catalog_sku(
         safe_enter_any(ui, ["Product name (English)", "English name"], en_name, scroll_attempts=6)
         ar_input = f"{en_name.split()[0]} AR" if ui.is_ios_x86sim() else ar_name
         safe_enter_any(ui, ["Product name (Arabic", "Arabic name"], ar_input, scroll_attempts=6)
-        safe_enter_any(ui, ["Selling price", "Price"], price, scroll_attempts=6)
+        if ui.platform == "ios":
+            time.sleep(0.55)
+        try:
+            safe_enter_any(ui, ["Selling price", "Price"], price, scroll_attempts=6)
+        except AssertionError:
+            if ui.platform == "ios":
+                time.sleep(0.7)
+                safe_enter_any(ui, ["Selling price", "Price"], price, scroll_attempts=6)
+            else:
+                raise
         if ui.platform == "ios":
             ui.press_key("Return")
             time.sleep(0.35)
@@ -1030,35 +1043,31 @@ def create_and_publish_catalog_sku(
             save_deadline = time.monotonic() + (120.0 if ui.platform == "macos" else (28.0 if ui.platform == "ios" else 16.0))
             save_started = time.monotonic()
             while time.monotonic() < save_deadline:
+                tree_txt = ""
+                try:
+                    tree_txt = "\n".join(ui.dump_tree_text(max_nodes=500))
+                except Exception:
+                    pass
                 if (
-                    ui.find_node("Product saved and ready to sell", timeout_ms=700, scroll_attempts=0)
-                    or ui.find_node("saved and published", timeout_ms=300, scroll_attempts=0)
-                    or ui.find_node("The local service is busy", timeout_ms=300, scroll_attempts=0)
-                    or ui.find_node("unit_definition_conflict", timeout_ms=300, scroll_attempts=0)
+                    "Product saved and ready to sell" in tree_txt
+                    or "saved and published" in tree_txt
+                    or "The local service is busy" in tree_txt
+                    or "unit_definition_conflict" in tree_txt
                 ):
                     break
-                if ui.find_node("Saving and publishing", timeout_ms=250, scroll_attempts=0):
+                if "Saving and publishing" in tree_txt:
                     time.sleep(1.0)
                     continue
                 # Check if branch revision incremented past pre-save rev
                 if prev_rev >= 0 and (time.monotonic() - save_started) >= 3.0:
-                    try:
-                        curr_rev = -1
-                        for _ln in ui.dump_tree_text(max_nodes=500):
-                            _m = re.search(r"Synced\s*·\s*rev\s+(\d+)", _ln)
-                            if _m:
-                                curr_rev = int(_m.group(1))
-                                break
-                        if curr_rev > prev_rev:
-                            break
-                    except Exception:
-                        pass
-                save_btn = ui.find_node("Save Product", timeout_ms=400, scroll_attempts=0)
-                cancel_btn = ui.find_node("Cancel", timeout_ms=250, scroll_attempts=0, exact_only=True)
-                if save_btn is None and cancel_btn is None:
-                    # Form closed cleanly after save
+                    _m = re.search(r"Synced\s*·\s*rev\s+(\d+)", tree_txt)
+                    if _m and int(_m.group(1)) > prev_rev:
+                        break
+                # On macOS AX, disabled buttons return None from find_node; NEVER treat the form
+                # as closed while Save Product or Allow ordering this product is still in the tree!
+                if "Save Product" not in tree_txt and "Allow ordering this product" not in tree_txt and (time.monotonic() - save_started) >= 3.0:
                     break
-                time.sleep(1.0)
+                time.sleep(1.2)
             _wait_until_settled(ui, timeout_s=15.0)
             ui.screenshot(feature, f"{slug_prefix}_product_activated", f"Product {sku_code} saved and published to register")
             assert not ui.find_node("unit_definition_conflict", timeout_ms=600, scroll_attempts=0), (
@@ -1360,10 +1369,12 @@ def test_peripherals_and_cash_drawer(
             time.sleep(0.3)
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
         time.sleep(1.0)
+        # Wave 2B (#861) places peripheral validation feedback ABOVE the Save/Test buttons; search UP first!
         banner = (
-            ui.find_node("Invalid peripheral configuration", timeout_ms=4000, scroll_attempts=4, direction="down")
-            or ui.find_node("Invalid peripheral configuration", timeout_ms=2000, scroll_attempts=4, direction="up")
-            or ui.find_node("must be between 1 and 65535", timeout_ms=1500, scroll_attempts=0)
+            ui.find_node("Invalid peripheral configuration", timeout_ms=3000, scroll_attempts=8, direction="up")
+            or ui.find_node("must be between 1 and 65535", timeout_ms=2000, scroll_attempts=4, direction="up")
+            or ui.find_node("Invalid peripheral configuration", timeout_ms=2000, scroll_attempts=4, direction="down")
+            or ui.find_node("must be between 1 and 65535", timeout_ms=1500, scroll_attempts=4, direction="down")
         )
         assert banner, "[ios] Expected fail-closed invalid TCP port validation banner"
         # Frame the fail-closed validation banner cleanly before capture (#17)
