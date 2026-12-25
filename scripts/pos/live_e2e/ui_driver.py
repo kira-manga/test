@@ -745,7 +745,7 @@ class PosLiveUiSession:
                     else:
                         self.scroll_down(multiplier=blind_mult)
                 if not prescroll_done:
-                    time.sleep(0.32)
+                    time.sleep(0.55 if (self.is_ios_x86sim() and prefer_editable) else 0.32)
                     refound = self.find_node(text_contains, timeout_ms=3000, scroll_attempts=0, exact_only=exact_only, prefer_editable=prefer_editable)
                     if refound:
                         found = refound
@@ -1105,40 +1105,72 @@ class PosLiveUiSession:
             return
 
         # Plain text field on x86sim:
-        # 1) Try native verified text.replace (x86sim type --into @ref --clear) when replace=True.
-        if replace:
-            replace_params: dict = {"text": value}
-            if target_ref:
-                replace_params.update(target_ref)
-            r = self.cmd("text.replace", replace_params, check=False)
+        # Retry up to 3 times if Compose/UIKit scroll deceleration ate the initial focus tap
+        # (which makes both scoped text.replace and unscoped text.insert return HTTP 422 element_not_actionable).
+        cur_ref = target_ref
+        last_res: dict = {"ok": False, "error": "uninitialized"}
+        for attempt in range(3):
+            if attempt > 0 and label_contains:
+                time.sleep(0.6)
+                refound = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
+                if not refound:
+                    self.scroll_up(multiplier=1)
+                    time.sleep(0.6)
+                    refound = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
+                if refound:
+                    rb = refound["node"].get("bounds") or {}
+                    ry = (rb["y"] + rb["height"] / 2.0) if rb.get("height", 0) > 0 else 0
+                    if ry > 500:
+                        self.scroll_down(multiplier=1)
+                        time.sleep(0.6)
+                        refound = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True) or refound
+                    self.cmd("element.click", self._click_params(refound["snapshot_id"], refound["node"]["id"]), check=False)
+                    time.sleep(0.6)
+                    refound2 = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
+                    cur_ref = (
+                        {"snapshot_id": refound2["snapshot_id"], "id": refound2["node"]["id"]}
+                        if refound2
+                        else {"snapshot_id": refound["snapshot_id"], "id": refound["node"]["id"]}
+                    )
+
+            # 1) Try native verified text.replace (x86sim type --into @ref --clear) when replace=True.
+            if replace:
+                replace_params: dict = {"text": value}
+                if cur_ref:
+                    replace_params.update(cur_ref)
+                r = self.cmd("text.replace", replace_params, check=False)
+                if not (isinstance(r, dict) and r.get("ok") is False):
+                    time.sleep(0.3)
+                    return
+                err_str = str(r.get("error") or r)
+                if "text_mismatch" in err_str and label_contains and self._ios_field_has_value(label_contains, value):
+                    time.sleep(0.3)
+                    return
+                print(f"[ios/x86sim] text.replace attempt={attempt} fallback -> clear+insert for {label_contains or 'focused'!r}: {err_str}", flush=True)
+                self.cmd("text.clear", cur_ref or {}, check=False)
+                time.sleep(0.2)
+
+            # 2) Append via text.insert (works for printable ASCII on x86sim).
+            r = self.cmd("text.insert", {"text": value}, check=False)
+            last_res = r if isinstance(r, dict) else {"ok": False, "error": str(r)}
             if not (isinstance(r, dict) and r.get("ok") is False):
                 time.sleep(0.3)
                 return
             err_str = str(r.get("error") or r)
-            if "text_mismatch" in err_str and label_contains and self._ios_field_has_value(label_contains, value):
+            if "text_mismatch" in err_str:
                 time.sleep(0.3)
                 return
-            print(f"[ios/x86sim] text.replace fallback -> clear+insert for {label_contains or 'focused'!r}: {err_str}", flush=True)
-            self.cmd("text.clear", target_ref or {}, check=False)
-            time.sleep(0.2)
-
-        # 2) Append via text.insert (works for printable ASCII on x86sim).
-        r = self.cmd("text.insert", {"text": value}, check=False)
-        if not (isinstance(r, dict) and r.get("ok") is False):
-            time.sleep(0.3)
-            return
-        err_str = str(r.get("error") or r)
-        if "text_mismatch" in err_str:
-            time.sleep(0.3)
-            return
+            if "element_not_actionable" in err_str or "stale_snapshot" in err_str or "foreground_changed" in err_str:
+                continue
+            break
 
         # 3) Last-resort fallback for non-ASCII (e.g. Arabic) or unsupported characters:
         #    use ui-test-actions clipboard.set (backed by x86sim pbcopy — zero xcrun!) + Paste callout.
-        print(f"[ios/x86sim] text.insert fallback -> clipboard.set+Paste for {label_contains or 'focused'!r}: {err_str}", flush=True)
+        print(f"[ios/x86sim] text.insert fallback -> clipboard.set+Paste for {label_contains or 'focused'!r}: {last_res.get('error') or last_res}", flush=True)
         if label_contains and self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
             time.sleep(0.3)
             return
-        raise RuntimeError(f"[ios/x86sim] text entry failed for {label_contains or 'focused'!r}: {r}")
+        raise RuntimeError(f"[ios/x86sim] text entry failed for {label_contains or 'focused'!r}: {last_res}")
 
     def _enter_focused_text(self, value: str, *, replace: bool = True, is_password: bool = False) -> None:
         if self.is_ios_x86sim():
@@ -1215,9 +1247,9 @@ class PosLiveUiSession:
             found_lbl = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
             if found_lbl:
                 fb = (found_lbl["node"].get("bounds") or {})
-                if fb.get("height", 0) > 0 and (fb["y"] + fb["height"] / 2.0) > 470:
-                    self.scroll_down(multiplier=2)
-                    time.sleep(0.35)
+                if not already_focused and fb.get("height", 0) > 0 and (fb["y"] + fb["height"] / 2.0) > 540:
+                    self.scroll_down(multiplier=1)
+                    time.sleep(0.55)
                     found_lbl = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
                 if found_lbl:
                     self.cmd("element.click", self._click_params(found_lbl["snapshot_id"], found_lbl["node"]["id"]), check=False)

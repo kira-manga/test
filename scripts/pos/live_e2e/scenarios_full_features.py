@@ -1451,15 +1451,38 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
 
     if safe_click_any(ui, ["Back up now", "Create encrypted backup", "Create backup"], timeout_ms=5000, scroll_attempts=14):
         print(f"[{ui.platform}] backup: clicked Back up now", flush=True)
-        time.sleep(4.0 if ui.platform == "ios" else 3.0)
-        if ui.platform == "ios" and not ui.find_node("Verify", timeout_ms=3000, scroll_attempts=2):
-            safe_click_any(ui, ["Back up now"], timeout_ms=3000, scroll_attempts=2)
-            time.sleep(5.0)
+        # Poll in-place (scroll_attempts=0) so iOS/Android never scroll past the Encrypted Master backups card!
+        verify_ready = False
+        deadline = time.monotonic() + (16.0 if ui.platform == "ios" else 10.0)
+        while time.monotonic() < deadline:
+            if ui.find_node("Verify", timeout_ms=1500, scroll_attempts=0):
+                verify_ready = True
+                break
+            if ui.find_node("CAPTURE_UNAVAILABLE", timeout_ms=400, scroll_attempts=0) or ui.find_node(
+                "Backup was not created", timeout_ms=400, scroll_attempts=0
+            ):
+                break
+            time.sleep(0.8)
+        if not verify_ready and ui.platform == "ios":
+            # If the backup row rendered slightly below the fold inside the card, scroll down gently once,
+            # or re-click Back up now if the first tap was absorbed by scroll deceleration.
+            if not ui.find_node("Verify", timeout_ms=1500, scroll_attempts=1):
+                if safe_click_any(ui, ["Back up now"], timeout_ms=2500, scroll_attempts=2, direction="up"):
+                    print(f"[{ui.platform}] backup: retried Back up now", flush=True)
+                    retry_deadline = time.monotonic() + 14.0
+                    while time.monotonic() < retry_deadline:
+                        if ui.find_node("Verify", timeout_ms=1500, scroll_attempts=0):
+                            verify_ready = True
+                            break
+                        time.sleep(0.8)
         ui.screenshot("11_backup_maintenance", "backup_created", "Encrypted Master backup created")
         assert not ui.find_node("CAPTURE_UNAVAILABLE", timeout_ms=800, scroll_attempts=0) and not ui.find_node(
             "Backup was not created", timeout_ms=600, scroll_attempts=0
         ), f"[{ui.platform}] Encrypted Master backup failed (CAPTURE_UNAVAILABLE)"
-        verified_clicked = safe_click_any(ui, ["Verify"], timeout_ms=6000, scroll_attempts=6)
+        verified_clicked = (
+            safe_click_any(ui, ["Verify"], timeout_ms=5000, scroll_attempts=2)
+            or safe_click_any(ui, ["Verify"], timeout_ms=5000, scroll_attempts=5, direction="up")
+        )
         assert verified_clicked, f"[{ui.platform}] Expected retained encrypted backup with Verify action after Back up now"
         print(f"[{ui.platform}] backup: clicked Verify", flush=True)
         time.sleep(2.0)
