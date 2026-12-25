@@ -97,7 +97,7 @@ jobs:
             --output "build/pos-public-artifacts/android-native-io"
       - name: Retain exact inputs and native results
         if: always() && steps.public_safe.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: pos-android-native-${{ inputs.slice_group }}-api${{ matrix.api }}-${{ inputs.emulator_arch }}-${{ inputs.page_profile }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/pos-public-artifacts/android-native-io

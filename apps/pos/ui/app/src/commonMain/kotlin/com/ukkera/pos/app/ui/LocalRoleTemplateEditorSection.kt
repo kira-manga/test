@@ -80,6 +80,13 @@ internal fun LocalRoleTemplatesSection(
 
     // Inline grant-adder fields
     val localActions = remember { SecurityAction.entries.filter(BranchRolePolicyComposerV1::isLocalRealmAction) }
+    val targetBoundActions = remember {
+        setOf(
+            SecurityAction.KITCHEN_TASK,
+            SecurityAction.RECOVERY_ACTIVATION,
+            SecurityAction.RECOVERY_RECONCILIATION,
+        )
+    }
     var selectedAction by remember { mutableStateOf(SecurityAction.ORDER_CREATE) }
     var selectedVerb by remember { mutableStateOf(PermissionVerb.PERFORM) }
     var selectedEffect by remember { mutableStateOf(GrantEffect.ALLOW) }
@@ -87,6 +94,7 @@ internal fun LocalRoleTemplatesSection(
     var useNoCeiling by remember { mutableStateOf(false) }
     var maxAmountMinorText by remember { mutableStateOf("500000") }
     var maxPercentBpsText by remember { mutableStateOf("2500") }
+    var targetIdsText by remember { mutableStateOf("") }
 
     fun openEditorFrom(template: BranchRoleTemplateV1?, existing: Boolean) {
         editingExisting = if (existing) template else null
@@ -95,6 +103,7 @@ internal fun LocalRoleTemplatesSection(
         draftSessions = (template?.maximumConcurrentSessions ?: 1).toString()
         draftApprovalMs = (template?.approvalValidityMillis ?: 60_000L).toString()
         draftGrants = template?.grants.orEmpty()
+        targetIdsText = ""
         draftValidationError = null
         editorOpen = true
     }
@@ -347,6 +356,35 @@ internal fun LocalRoleTemplatesSection(
                         }
                     }
 
+                    val requiresTargetIds = selectedEffect == GrantEffect.ALLOW && selectedAction in targetBoundActions
+                    if (requiresTargetIds) {
+                        HorizontalDivider(color = Outline)
+                        OutlinedTextField(
+                            value = targetIdsText,
+                            onValueChange = { if (it.length <= 2_500) targetIdsText = it },
+                            enabled = enabled,
+                            minLines = 2,
+                            maxLines = 4,
+                            label = {
+                                Text(
+                                    posText(
+                                        Res.string.pos_admin_target_ids_required_label_en,
+                                        Res.string.pos_admin_target_ids_required_label_ar,
+                                    ),
+                                )
+                            },
+                            supportingText = {
+                                Text(
+                                    posText(
+                                        Res.string.pos_admin_target_ids_required_hint_en,
+                                        Res.string.pos_admin_target_ids_required_hint_ar,
+                                    ),
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+
                     OutlinedButton(
                         onClick = {
                             try {
@@ -354,6 +392,16 @@ internal fun LocalRoleTemplatesSection(
                                 val needsPct = selectedEffect == GrantEffect.ALLOW && limits == RequiredLimits.AMOUNT_AND_PERCENTAGE
                                 val amountMinor = if (needsAmount && !useNoCeiling) maxAmountMinorText.toLongOrNull() else null
                                 val pctBps = if (needsPct) maxPercentBpsText.toIntOrNull() else null
+                                val parsedTargetIds: Set<DomainId>? = if (requiresTargetIds) {
+                                    val rawTokens = targetIdsText
+                                        .split(',', '\n', '\r', ';', ' ')
+                                        .map { it.trim() }
+                                        .filter { it.isNotEmpty() }
+                                    require(rawTokens.size in 1..64) { "Target-bound action requires 1..64 valid UUIDs" }
+                                    rawTokens.map(::DomainId).toSet()
+                                } else {
+                                    null
+                                }
                                 val grant = BranchRoleGrantTemplateV1(
                                     action = selectedAction,
                                     verb = selectedVerb,
@@ -363,8 +411,10 @@ internal fun LocalRoleTemplatesSection(
                                     maximumAmountMinor = amountMinor,
                                     noMonetaryCeilingCurrency = if (needsAmount && useNoCeiling) Currency.EGP else null,
                                     maximumPercentageBasisPoints = pctBps,
+                                    targetIds = parsedTargetIds,
                                 )
                                 draftGrants = draftGrants.filterNot { it.action == grant.action && it.verb == grant.verb } + grant
+                                targetIdsText = ""
                                 draftValidationError = null
                             } catch (error: IllegalArgumentException) {
                                 PosDiag.warn(

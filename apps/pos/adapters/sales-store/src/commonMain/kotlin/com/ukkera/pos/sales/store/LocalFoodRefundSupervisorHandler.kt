@@ -46,12 +46,21 @@ public class LocalFoodRefundSupervisorHandler(private val stock: LocalStockRepos
                 return FoodRefundPrepared(context, SecurityAction.REFUND_RESOLVE, original.slot.stored.key.id,
                     Revision(0), slot.originalActorId, "food.refund.supervisor.review", slot.domain.amount,
                     slot.domain.financialResources.toSet() + foodRefundAuthorityResources(slot.requirement()),
-                    allowsActionApproval = true) { _, _ -> ProposedOutcome.Reject("food.refund.supervisor.reviewed",
-                    LocalFoodRefundSupervisorCodec.review(LocalFoodRefundSupervisorReview(foodRefundOriginalSummary(original),
-                        (LocalFoodRefundCodec.decode(original.raw.value.body()) as LocalFoodRefundRequest.RecordOriginal).outcome,
-                        resolution?.let(::foodRefundResolutionSummary), resolution?.let {
-                            (LocalFoodRefundCodec.decode(it.raw.value.body()) as LocalFoodRefundRequest.RecordResolution).outcome
-                        }))) }
+                    allowsActionApproval = true) { _, _ ->
+                    if (context.originalActorId == slot.originalActorId) {
+                        ProposedOutcome.Reject(
+                            "food.refund.supervisor.self_resolution_forbidden",
+                            LocalFoodRefundCodec.result(LocalFoodRefundResult.Unavailable("food.refund.supervisor.self_resolution_forbidden")),
+                        )
+                    } else {
+                        ProposedOutcome.Reject("food.refund.supervisor.reviewed",
+                            LocalFoodRefundSupervisorCodec.review(LocalFoodRefundSupervisorReview(foodRefundOriginalSummary(original),
+                                (LocalFoodRefundCodec.decode(original.raw.value.body()) as LocalFoodRefundRequest.RecordOriginal).outcome,
+                                resolution?.let(::foodRefundResolutionSummary), resolution?.let {
+                                    (LocalFoodRefundCodec.decode(it.raw.value.body()) as LocalFoodRefundRequest.RecordResolution).outcome
+                                })))
+                    }
+                }
             }
         }
     }

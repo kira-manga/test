@@ -233,6 +233,77 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
             else -> error("Unknown employee-console method")
         }
 
+    /**
+     * Verifies whether an active, current interactive manager session on this IPC connection holds
+     * [requiredArea]. If no employee is signed in, returns `!requireSignedIn`; if an employee IS
+     * signed in (e.g. a Cashier), always enforces [requiredArea] against current Master state.
+     */
+    internal suspend fun verifyCustodyAuthority(
+        requiredArea: AppArea,
+        requireSignedIn: Boolean,
+    ): Boolean = requests.withLock {
+        val s = employee ?: return@withLock !requireSignedIn
+        if (!s.isCurrent()) {
+            close()
+            return@withLock false
+        }
+        val checked = try {
+            s.current()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            close()
+            return@withLock false
+        }
+        if (checked !is LocalSessionCheckResult.Current || !s.isCurrent() ||
+            s.attachmentKey != originalAttachment || checked.attachmentKey != originalAttachment
+        ) {
+            close()
+            return@withLock false
+        }
+        requiredArea in checked.display.allowedAreas
+    }
+
+    /**
+     * Authenticates transient manager credentials against the Master's [BranchUiGateway],
+     * verifies [requiredArea], and immediately logs out/closes the verification session.
+     */
+    internal suspend fun authenticateManagerCredentials(
+        login: String,
+        password: CharArray,
+        requiredArea: AppArea,
+    ): Boolean {
+        val gw = gateway ?: run {
+            password.fill('\u0000')
+            return false
+        }
+        return try {
+            when (val result = gw.signIn(login.trim(), password, false)) {
+                is SignInResult.Rejected -> false
+                is SignInResult.Authenticated -> {
+                    val session = result.session
+                    try {
+                        val current = session.current()
+                        current is LocalSessionCheckResult.Current &&
+                            session.isCurrent() &&
+                            requiredArea in current.display.allowedAreas
+                    } finally {
+                        withContext(NonCancellable) {
+                            runCatching { session.logout() }
+                            runCatching { session.close() }
+                        }
+                    }
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        } finally {
+            password.fill('\u0000')
+        }
+    }
+
     /** Synchronous denial only: closing a console never retires the cohost or Master service. */
     override fun close() {
         val s = employee

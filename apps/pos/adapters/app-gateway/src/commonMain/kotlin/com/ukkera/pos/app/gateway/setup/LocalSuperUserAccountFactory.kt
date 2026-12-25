@@ -6,6 +6,8 @@ import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.GrantEffect
 import com.ukkera.pos.security.LocalAccountProvisioning
 import com.ukkera.pos.security.LocalApprovalPolicy
+import com.ukkera.pos.security.LocalEmployeeCreationAuthenticationProfileV1
+import com.ukkera.pos.security.LocalEmployeeCreationConfigurationV1
 import com.ukkera.pos.security.LocalLoginIdentifier
 import com.ukkera.pos.security.LocalSessionPolicy
 import com.ukkera.pos.security.LocalTokenPolicy
@@ -133,12 +135,71 @@ public fun defaultActionsForRolePreset(role: LocalEmployeeRolePreset): Set<Secur
     LocalEmployeeRolePreset.MANAGER -> ALL_SUPER_USER_LOCAL_ACTIONS
 }
 
+/** Standard delegated employee authentication profiles for Super-User Owners and Managers. */
+public fun defaultSuperUserEmployeeCreationConfiguration(): LocalEmployeeCreationConfigurationV1 {
+    val standardThrottle = ThrottlePolicy(
+        freeFailures = 5,
+        initialDelayMillis = 1_000L,
+        maximumDelayMillis = 5L * 60_000L,
+        attemptTimeoutMillis = 30_000L,
+    )
+    val standardToken = LocalTokenPolicy(
+        accessLifetimeMillis = 60L * 60_000L,
+        workLifetimeMillis = 12L * 3_600_000L,
+    )
+    val shortShiftToken = LocalTokenPolicy(
+        accessLifetimeMillis = 30L * 60_000L,
+        workLifetimeMillis = 8L * 3_600_000L,
+    )
+    val profiles = buildList {
+        for (sessions in listOf(1, 2, 4)) {
+            add(
+                LocalEmployeeCreationAuthenticationProfileV1(
+                    sessionPolicy = LocalSessionPolicy(sessions),
+                    throttlePolicy = standardThrottle,
+                    tokenPolicy = standardToken,
+                    approvalPolicy = null,
+                    namedRecipientId = null,
+                ),
+            )
+            add(
+                LocalEmployeeCreationAuthenticationProfileV1(
+                    sessionPolicy = LocalSessionPolicy(sessions),
+                    throttlePolicy = standardThrottle,
+                    tokenPolicy = shortShiftToken,
+                    approvalPolicy = null,
+                    namedRecipientId = null,
+                ),
+            )
+        }
+    }
+    return LocalEmployeeCreationConfigurationV1.capture(profiles)
+}
+
+/**
+ * Produces the Revision(1) policy upgrade attaching [defaultSuperUserEmployeeCreationConfiguration]
+ * to a newly installed Quick-Store Super-User Owner (since frozen genesis packet V2 requires
+ * `employeeCreationConfiguration == null` at Revision 0).
+ */
+public fun buildSuperUserCreationPolicyUpgrade(basePolicy: ActivatedLocalPolicy): ActivatedLocalPolicy =
+    ActivatedLocalPolicy(
+        scope = basePolicy.scope,
+        actorId = basePolicy.actorId,
+        revision = basePolicy.revision.next(),
+        grants = basePolicy.grants,
+        sessionPolicy = basePolicy.sessionPolicy,
+        throttlePolicy = basePolicy.throttlePolicy,
+        approvalPolicy = basePolicy.approvalPolicy,
+        employeeCreationConfiguration = defaultSuperUserEmployeeCreationConfiguration(),
+    )
+
 /** Builds the complete Super-User / Owner account provisioning for single-account Master branch creation. */
 public fun buildSuperUserAccountProvisioning(
     scope: BranchScope,
     actorId: DomainId,
     admittedDeviceIds: Set<DomainId>,
     ownerLogin: String,
+    includeEmployeeCreationConfiguration: Boolean = false,
 ): LocalAccountProvisioning = buildEmployeeAccountProvisioning(
     scope = scope,
     actorId = actorId,
@@ -148,6 +209,12 @@ public fun buildSuperUserAccountProvisioning(
     ownerAccess = OwnerAccess.ANY_OWNER,
     maxConcurrentSessions = 4,
     enableSelfApproval = true,
+    enableDelegation = true,
+    employeeCreationConfiguration = if (includeEmployeeCreationConfiguration) {
+        defaultSuperUserEmployeeCreationConfiguration()
+    } else {
+        null
+    },
 )
 
 /** Builds a clean, valid [LocalAccountProvisioning] for any requested/approved branch action set. */
@@ -160,6 +227,8 @@ public fun buildEmployeeAccountProvisioning(
     ownerAccess: OwnerAccess = OwnerAccess.OWN_ONLY,
     maxConcurrentSessions: Int = 2,
     enableSelfApproval: Boolean = false,
+    enableDelegation: Boolean = enableSelfApproval,
+    employeeCreationConfiguration: LocalEmployeeCreationConfigurationV1? = null,
 ): LocalAccountProvisioning {
     val safeActions = actions.filterNot { it in NON_LOCAL_HUMAN_ACTIONS }
     val grants = safeActions.flatMap { action ->
@@ -171,6 +240,7 @@ public fun buildEmployeeAccountProvisioning(
                 noMonetaryCeiling = NoMonetaryCeiling(Currency.EGP),
             )
         }
+        val ceiling = if (enableDelegation) limits else null
         verbsForAction(action, includeApproveAndRequest = enableSelfApproval).map { verb ->
             PermissionGrant(
                 permission = Permission(action, verb),
@@ -179,6 +249,7 @@ public fun buildEmployeeAccountProvisioning(
                 limits = limits,
                 ownerAccess = ownerAccess,
                 namedSubjectId = actorId,
+                delegationCeiling = ceiling,
             )
         }
     }
@@ -203,6 +274,7 @@ public fun buildEmployeeAccountProvisioning(
             attemptTimeoutMillis = 30_000L,
         ),
         approvalPolicy = approvalPolicy,
+        employeeCreationConfiguration = employeeCreationConfiguration,
     )
     return LocalAccountProvisioning(
         actorId = actorId,

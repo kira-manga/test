@@ -37,6 +37,7 @@ internal class SetupLanPairingCoordinator(
     private val activeLanHostPortLocked: () -> Int,
     private val readBranchProfileDirect: () -> LocalMasterQuickBranchProfile?,
     private val publishLocked: () -> Unit,
+    private val isTrainingComposition: () -> Boolean = { false },
 ) {
     private var lanPairingServer: LanPairingServerHandle? = null
     private var lanPairingState: LanPairingCourierState? = null
@@ -124,6 +125,16 @@ internal class SetupLanPairingCoordinator(
         withSetupLock(gate) {
             val view = currentViewLocked()
             if (isRetiringLocked() || view.locked) return@withSetupLock
+            if (isTrainingComposition()) {
+                PosDiag.warn("setup.lan_pairing", "discovery_blocked_training_mode")
+                lanPairingStatus = LocalText(
+                    "LAN pairing discovery and UDP broadcast are disabled in Training mode.",
+                    "تم تعطيل اكتشاف الاقتران والبث عبر الشبكة المحلية في وضع التدريب.",
+                )
+                lanPairingStatusCaution = true
+                publishLocked()
+                return@withSetupLock
+            }
             if (lanDiscoveryScanner != null) return@withSetupLock
             manualProbeStatus = null
             lanDiscoveryScanner = startLanDiscoveryScanner(scope) { beacon ->
@@ -292,7 +303,14 @@ internal class SetupLanPairingCoordinator(
                     masterRpcPort = masterRpcPort,
                 )
                 courierState.setPublicBeacon(beacon)
-                lanDiscoveryBroadcaster = startLanDiscoveryBroadcaster(beacon, scope)
+                // Never broadcast UDP 47471 discovery beacons from isolated Training compositions (#858),
+                // while still allowing explicit QR/invite HTTP pairing for isolated multi-device staging/tests.
+                lanDiscoveryBroadcaster = if (isTrainingComposition()) {
+                    PosDiag.info("setup.lan_pairing", "udp_broadcast_suppressed_training_mode")
+                    null
+                } else {
+                    startLanDiscoveryBroadcaster(beacon, scope)
+                }
                 lanPairingServer = handle
                 lanPairingState = courierState
                 lanPairingInvite = invite

@@ -130,6 +130,7 @@ public class LocalNonphysicalHistoryProducer(private val stock: LocalStockReposi
         if (command.original is RetainedOriginalV2.Legacy) return when (LocalCollectionStockCodecV2.decode(command.normalized)) {
             is LocalCollectionStockRequestV2.ReassignOrder -> joinOrderReassignmentRejectionHistory(command)
             is LocalCollectionStockRequestV2.CreateOrder, is LocalCollectionStockRequestV2.ReplaceUnlockedOrder,
+            is LocalCollectionStockRequestV2.CancelOrder,
             is LocalCollectionStockRequestV2.OfferHandoff, is LocalCollectionStockRequestV2.CancelHandoff,
             is LocalCollectionStockRequestV2.AcceptHandoff, is LocalCollectionStockRequestV2.Begin,
             is LocalCollectionStockRequestV2.AtomicCounterCheckout ->
@@ -143,6 +144,7 @@ public class LocalNonphysicalHistoryProducer(private val stock: LocalStockReposi
         when (request) {
             is LocalCollectionStockRequestV2.CreateOrder -> { target = request.orderId; revision = Revision(0); reason = "order.create"; action = SecurityAction.ORDER_CREATE }
             is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> { target = request.orderId; revision = request.expectedOrderRevision; reason = "order.replace"; action = SecurityAction.ORDER_EDIT }
+            is LocalCollectionStockRequestV2.CancelOrder -> { target = request.orderId; revision = request.expectedOrderRevision; reason = "order.cancel"; action = SecurityAction.ORDER_EDIT }
             is LocalCollectionStockRequestV2.OfferHandoff -> { target = request.orderId; revision = request.expectedOrderRevision; reason = "order.handoff.offer"; action = SecurityAction.ORDER_HANDOFF }
             is LocalCollectionStockRequestV2.CancelHandoff -> { target = request.orderId; revision = request.expectedOrderRevision; reason = "order.handoff.cancel"; action = SecurityAction.ORDER_HANDOFF }
             is LocalCollectionStockRequestV2.AcceptHandoff -> { target = request.orderId; revision = request.expectedOrderRevision; reason = "order.handoff.accept"; action = SecurityAction.ORDER_HANDOFF }

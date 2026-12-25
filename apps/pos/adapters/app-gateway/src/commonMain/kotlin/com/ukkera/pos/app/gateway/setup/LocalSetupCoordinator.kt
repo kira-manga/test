@@ -1,6 +1,11 @@
 package com.ukkera.pos.app.gateway.setup
 
+import com.ukkera.pos.app.BranchUiGateway
+import com.ukkera.pos.app.BranchUiSession
+import com.ukkera.pos.app.LocalSessionCheckResult
+import com.ukkera.pos.app.SignInResult
 import com.ukkera.pos.app.gateway.LocalOriginalClientJournalAction
+import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.setup.LocalBranchRegistrationInfoV1
 import com.ukkera.pos.app.setup.LocalEmployeeRolePreset
 import com.ukkera.pos.app.setup.LocalLanPairingBeaconV1
@@ -29,6 +34,7 @@ import com.ukkera.pos.app.setup.LocalSetupView
 import com.ukkera.pos.app.setup.LocalSetupWork
 import com.ukkera.pos.database.LocalMasterInstallationOutcome
 import com.ukkera.pos.database.LocalMasterLifecycleMode
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.recovery.store.MasterBackupOutcome
 import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.LocalAccountProvisioning
@@ -36,12 +42,14 @@ import com.ukkera.pos.security.LocalBranchInstallationSnapshotV2
 import com.ukkera.pos.security.LocalCompanyAuthorityResult
 import com.ukkera.pos.security.LocalCompanyFoundingAction
 import com.ukkera.pos.security.LocalCompositionSdkProfileV1
+import com.ukkera.pos.security.LocalCredentialAdministrationResult
 import com.ukkera.pos.security.LocalDeviceReadmissionModeV1
 import com.ukkera.pos.security.LocalMasterLifecycleAction
 import com.ukkera.pos.security.LocalMasterLifecycleIntent
 import com.ukkera.pos.security.LocalProvisioner
 import com.ukkera.pos.security.LocalProvisionerInspection
 import com.ukkera.pos.security.LocalProvisionerPendingAction
+import com.ukkera.pos.security.LocalTrainingSdkProfileV1
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.security.SelfOwnedAllocationCoordinatesV1
 import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
@@ -174,6 +182,8 @@ public class LocalSetupCoordinator(
     private val lanLaunchRecord: LocalLanLaunchRecord? = null,
     /** OS-protected local Master custody for single-owner branch setup & 1-click approvals. */
     private val headCustody: LocalMasterHeadCustody = InMemoryLocalMasterHeadCustody(),
+    /** Optional Manager authority verifier for post-setup custody-backed approvals (#845). */
+    private val managerAuthVerifier: (suspend (SecurityAction, LocalSetupManagerCredentials?) -> Boolean)? = null,
 ) : LocalSetupController {
     private val gate = LocalSetupMonitor()
     private val scope = CoroutineScope(SupervisorJob() + execution.dispatcher)
@@ -256,6 +266,46 @@ public class LocalSetupCoordinator(
                 host.masterLifecycle.attachOriginalClient(reopened, reopenedMaster, action, automatic = false)
                 return true
             }
+            override suspend fun activateInitialOwnerCreationConfiguration(
+                basePolicy: ActivatedLocalPolicy,
+                headSecret: CharArray,
+            ) {
+                val client = withSetupLock(gate) {
+                    (host.native as? Target)?.localClient?.takeIf { !retiring && it.isCurrent() }
+                } ?: return
+                val upgraded = buildSuperUserCreationPolicyUpgrade(basePolicy)
+                val prep = try {
+                    client.prepareEmployeePolicy(DomainId.random(), upgraded)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    PosDiag.warn("setup.quick_store", "owner_creation_config_prepare_failed", error = failure)
+                    return
+                }
+                val action = (prep as? LocalCompanyAuthorityResult.Value)?.value ?: return
+                val approved = try {
+                    client.approveEmployeePolicy(action, action.headLogin, headSecret)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    PosDiag.warn("setup.quick_store", "owner_creation_config_approve_failed", error = failure)
+                    return
+                }
+                val receipt = (approved as? LocalCompanyAuthorityResult.Value)?.value ?: return
+                val outcome = try {
+                    client.activateEmployeePolicy(receipt, upgraded)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    PosDiag.warn("setup.quick_store", "owner_creation_config_activate_failed", error = failure)
+                    return
+                }
+                PosDiag.info(
+                    "setup.quick_store",
+                    "owner_creation_config_upgraded",
+                    fields = mapOf("applied" to (outcome is LocalCredentialAdministrationResult.Applied).toString()),
+                )
+            }
             override fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray) = host.employeeEnrollment.approveEmployeeEnrollment(reviewId, headSecret)
             override fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray) = host.employeePolicy.approveEmployeePolicy(reviewId, headSecret)
             override fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray) = host.deviceAdmission.approveDeviceAdmission(reviewId, headSecret)
@@ -266,6 +316,7 @@ public class LocalSetupCoordinator(
             }
             override fun runOrchestratedLanDeviceAccept(reviewId: DomainId, secret: CharArray) = host.deviceAdmission.runOrchestratedLanDeviceAccept(reviewId, secret)
         },
+        managerAuthVerifier = managerAuthVerifier,
     ).also { host.quickStore = it }
 
     private val lanPairingCoordinator: SetupLanPairingCoordinator = SetupLanPairingCoordinator(
@@ -273,6 +324,7 @@ public class LocalSetupCoordinator(
         activeMasterScopeLocked = { (host.native as? Target)?.context?.materialAtOpen?.coordinates?.scope },
         activeLanHostPortLocked = { (host.lanAttachment as? LanHost)?.endpoint?.port?.takeIf { it in 1..65535 } ?: 0 },
         readBranchProfileDirect = quickStoreCoordinator::readBranchProfileDirect, publishLocked = ::publishLocked,
+        isTrainingComposition = { services.compositionProfile is LocalTrainingSdkProfileV1 },
     ).also { host.lanPairing = it }
 
     private val selfRegistrationCoordinator: SetupSelfRegistrationCoordinator = SetupSelfRegistrationCoordinator(
@@ -291,6 +343,7 @@ public class LocalSetupCoordinator(
         publishLocked = ::publishLocked, problemLocked = ::problemLocked,
         start = { kind, phases, prepare -> start(kind, phases, prepare = prepare) },
         employeeOpenPhases = SetupCoordinatorConstants.EMPLOYEE_OPEN_PHASES,
+        managerAuthVerifier = managerAuthVerifier,
     ).also { host.selfRegistration = it }
 
     private val backupAndMaintenanceCoordinator: SetupBackupAndMaintenanceCoordinator = SetupBackupAndMaintenanceCoordinator(
@@ -340,8 +393,14 @@ public class LocalSetupCoordinator(
     override fun createStoreWithSingleOwner(input: LocalSetupQuickBranchInput, ownerPassword: CharArray): Unit =
         quickStoreCoordinator.createStoreWithSingleOwner(input, ownerPassword)
     override fun approveDeviceAdmissionWithCustody(reviewId: DomainId): Unit = quickStoreCoordinator.approveDeviceAdmissionWithCustody(reviewId)
+    public fun approveDeviceAdmissionWithCustody(reviewId: DomainId, managerCredentials: LocalSetupManagerCredentials): Unit =
+        quickStoreCoordinator.approveDeviceAdmissionWithCustody(reviewId, managerCredentials)
     override fun approveEmployeeEnrollmentWithCustody(reviewId: DomainId): Unit = quickStoreCoordinator.approveEmployeeEnrollmentWithCustody(reviewId)
+    public fun approveEmployeeEnrollmentWithCustody(reviewId: DomainId, managerCredentials: LocalSetupManagerCredentials): Unit =
+        quickStoreCoordinator.approveEmployeeEnrollmentWithCustody(reviewId, managerCredentials)
     override fun approveEmployeePolicyWithCustody(reviewId: DomainId): Unit = quickStoreCoordinator.approveEmployeePolicyWithCustody(reviewId)
+    public fun approveEmployeePolicyWithCustody(reviewId: DomainId, managerCredentials: LocalSetupManagerCredentials): Unit =
+        quickStoreCoordinator.approveEmployeePolicyWithCustody(reviewId, managerCredentials)
 
     // --- LAN Pairing Discovery & Courier ---
     override fun startLanPairingDiscovery(): Unit = lanPairingCoordinator.startLanPairingDiscovery()
@@ -362,6 +421,11 @@ public class LocalSetupCoordinator(
     override fun rejectPendingEmployeeRegistration(requestId: DomainId): Unit = selfRegistrationCoordinator.rejectPendingEmployeeRegistration(requestId)
     override fun approvePendingEmployeeRegistration(requestId: DomainId, approvedActions: Set<SecurityAction>): Unit =
         selfRegistrationCoordinator.approvePendingEmployeeRegistration(requestId, approvedActions)
+    public fun approvePendingEmployeeRegistration(
+        requestId: DomainId,
+        approvedActions: Set<SecurityAction>,
+        managerCredentials: LocalSetupManagerCredentials,
+    ): Unit = selfRegistrationCoordinator.approvePendingEmployeeRegistration(requestId, approvedActions, managerCredentials)
 
     // --- Master Lifecycle & Cohost Client ---
     override fun authenticateAndStopLocalMaster(login: String, password: CharArray): Unit = host.masterLifecycle.authenticateAndStopLocalMaster(login, password)
@@ -770,4 +834,63 @@ public class LocalSetupCoordinator(
     }
 
     override fun toString(): String = "LocalSetupCoordinator([REDACTED])"
+}
+
+/**
+ * Builds a Master-backed manager authority verifier for post-setup custody approvals (#845).
+ * When [credentials] are provided, authenticates them transiently via [gateway], verifies that the
+ * account holds the required admin [AppArea] (`PEOPLE` or `DEVICES`), and immediately logs out.
+ * When [credentials] are omitted, verifies [activeSession] (if currently signed in) against Master.
+ */
+public fun localGatewayManagerAuthVerifier(
+    gateway: BranchUiGateway,
+    activeSession: () -> BranchUiSession? = { null },
+    allowUnsignedWhenNoActiveSession: Boolean = false,
+): suspend (SecurityAction, LocalSetupManagerCredentials?) -> Boolean = { requiredAction, credentials ->
+    val requiredArea = when (requiredAction) {
+        SecurityAction.DEVICE_ADMINISTRATION -> AppArea.DEVICES
+        else -> AppArea.PEOPLE
+    }
+    if (credentials != null) {
+        val password = credentials.copyPassword()
+        try {
+            when (val result = gateway.signIn(credentials.login.trim(), password, false)) {
+                is SignInResult.Rejected -> false
+                is SignInResult.Authenticated -> {
+                    val session = result.session
+                    try {
+                        val current = session.current()
+                        current is LocalSessionCheckResult.Current &&
+                            session.isCurrent() &&
+                            requiredArea in current.display.allowedAreas
+                    } finally {
+                        runCatching { session.logout() }
+                        runCatching { session.close() }
+                    }
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        } finally {
+            password.fill('\u0000')
+        }
+    } else {
+        val currentSession = activeSession()
+        if (currentSession == null) {
+            allowUnsignedWhenNoActiveSession
+        } else {
+            try {
+                val checked = currentSession.current()
+                checked is LocalSessionCheckResult.Current &&
+                    currentSession.isCurrent() &&
+                    requiredArea in checked.display.allowedAreas
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
 }

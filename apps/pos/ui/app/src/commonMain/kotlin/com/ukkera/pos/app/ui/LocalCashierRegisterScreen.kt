@@ -71,6 +71,24 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private fun skuMatchesBarcodeOrCode(sku: LocalRecord, rawTarget: String, normalizedTarget: String): Boolean {
+    if (sku.status?.english.equals(rawTarget, ignoreCase = true) ||
+        sku.status?.english.equals(normalizedTarget, ignoreCase = true)
+    ) return true
+    return sku.values.any { entry ->
+        val raw = entry.value.english.trim()
+        if (raw.equals(rawTarget, ignoreCase = true) || raw.equals(normalizedTarget, ignoreCase = true)) {
+            true
+        } else {
+            val normalizedVal = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
+            normalizedVal.split(',', ';', ' ', '\n').any { token ->
+                val t = token.trim()
+                t.isNotEmpty() && (t.equals(rawTarget, ignoreCase = true) || t.equals(normalizedTarget, ignoreCase = true))
+            }
+        }
+    }
+}
+
 private data class PendingScanAutoAdd(
     val targetCode: String,
     val qtyText: String,
@@ -145,13 +163,8 @@ internal fun LocalCashierRegisterScreen(
         }
         val normalizedTarget = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(pending.targetCode)
         val matched = skus.firstOrNull { sku ->
-            sku.status?.english.equals(pending.targetCode, ignoreCase = true) ||
-                sku.status?.english.equals(normalizedTarget, ignoreCase = true) ||
-                sku.values.any {
-                    it.value.english.equals(pending.targetCode, ignoreCase = true) ||
-                        it.value.english.equals(normalizedTarget, ignoreCase = true)
-                }
-        }
+            skuMatchesBarcodeOrCode(sku, pending.targetCode, normalizedTarget)
+        } ?: skus.singleOrNull()
         if (matched != null) {
             registerController.addSkuToCart(matched, explicitQty = pending.qtyText)
             pendingWeightScan = null
@@ -160,6 +173,15 @@ internal fun LocalCashierRegisterScreen(
             controller.refresh(token)
         } else {
             pendingWeightScan = null
+            registerController.setScanBanner(
+                posResolvedText(
+                    language,
+                    Res.string.pos_register_barcode_not_found_en,
+                    Res.string.pos_register_barcode_not_found_ar,
+                    pending.targetCode,
+                    BilingualRtlFormatting.isolateCode(pending.targetCode),
+                ) to true,
+            )
         }
     }
 
@@ -180,8 +202,9 @@ internal fun LocalCashierRegisterScreen(
                 when (val decoded = scanCoordinator.decodeSubmittedInput(raw)) {
                     is LocalDecodedScanV1.StandardBarcode -> {
                         val barcode = decoded.barcode.original
+                        val normalizedBarcode = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(barcode)
                         registerController.setScanBanner(null)
-                        val localMatch = skus.firstOrNull { it.status?.english.equals(barcode, ignoreCase = true) }
+                        val localMatch = skus.firstOrNull { skuMatchesBarcodeOrCode(it, barcode, normalizedBarcode) }
                         if (localMatch != null) {
                             registerController.addSkuToCart(localMatch)
                             controller.changeSearch("", token)
@@ -205,7 +228,8 @@ internal fun LocalCashierRegisterScreen(
                                 BilingualRtlFormatting.isolateCode("$kgText kg"),
                             ) to false,
                         )
-                        val localMatch = skus.firstOrNull { it.status?.english.equals(decoded.itemCode, ignoreCase = true) }
+                        val normalizedPlu = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(decoded.itemCode)
+                        val localMatch = skus.firstOrNull { skuMatchesBarcodeOrCode(it, decoded.itemCode, normalizedPlu) }
                         if (localMatch != null) {
                             registerController.addSkuToCart(localMatch, explicitQty = kgText)
                             controller.changeSearch("", token)
@@ -251,12 +275,7 @@ internal fun LocalCashierRegisterScreen(
                 registerController.setScanBanner(null)
                 val normalizedRaw = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
                 val exactLocal = skus.firstOrNull { sku ->
-                    sku.status?.english.equals(raw, ignoreCase = true) ||
-                        sku.status?.english.equals(normalizedRaw, ignoreCase = true) ||
-                        sku.values.any {
-                            it.value.english.equals(raw, ignoreCase = true) ||
-                                it.value.english.equals(normalizedRaw, ignoreCase = true)
-                        }
+                    skuMatchesBarcodeOrCode(sku, raw, normalizedRaw)
                 }
                 if (exactLocal != null) {
                     registerController.addSkuToCart(exactLocal)
@@ -466,6 +485,7 @@ internal fun LocalCashierRegisterScreen(
                                 text = posText(Res.string.pos_register_open_cash_drawer_en, Res.string.pos_register_open_cash_drawer_ar),
                                 onClick = {
                                     registerController.returnToBuilding()
+                                    registerController.clearLeaveGuardForNavigation()
                                     runtime.navigate(NavigationAction.SelectArea(AppArea.DRAWER), token)
                                 },
                                 glyph = Glyph.WALLET,
@@ -473,6 +493,7 @@ internal fun LocalCashierRegisterScreen(
                             OutlinedButton(
                                 onClick = {
                                     registerController.returnToBuilding()
+                                    registerController.clearLeaveGuardForNavigation()
                                     controller.selectRecord(LocalRecordReference(LocalRecordKind.ORDER, currentPhase.orderId), token)
                                     onOpenAdvanced()
                                 },
@@ -577,6 +598,7 @@ internal fun LocalCashierRegisterScreen(
                                 channels = channelChoices,
                                 busy = busy,
                                 canSell = orderCreateForm != null && !state.recoveryRequired,
+                                hasActiveDraftOrder = registerState.activeDraftOrder != null,
                                 onSelectChannel = registerController::selectChannel,
                                 onStepQty = registerController::updateItemQty,
                                 onEditQty = registerController::editItemQty,
@@ -616,6 +638,7 @@ internal fun LocalCashierRegisterScreen(
                                     channels = channelChoices,
                                     busy = busy,
                                     canSell = orderCreateForm != null && !state.recoveryRequired,
+                                    hasActiveDraftOrder = registerState.activeDraftOrder != null,
                                     onSelectChannel = registerController::selectChannel,
                                     onStepQty = registerController::updateItemQty,
                                     onEditQty = registerController::editItemQty,
@@ -624,6 +647,7 @@ internal fun LocalCashierRegisterScreen(
                                     onPayCash = payCash,
                                     onPayCard = payCard,
                                     modifier = Modifier.weight(1f).fillMaxWidth(),
+                                    compactScrollable = true,
                                 )
                             }
                         } else {
@@ -694,6 +718,13 @@ internal fun LocalCashierRegisterScreen(
     if (confirmPhase != null) {
         RegisterPaymentConfirmationDialog(
             confirm = confirmPhase,
+            errorBanner = registerState.errorBanner,
+            onOpenAdvanced = {
+                registerController.returnToBuilding()
+                registerController.clearLeaveGuardForNavigation()
+                controller.selectRecord(LocalRecordReference(LocalRecordKind.ORDER, confirmPhase.orderId), token)
+                onOpenAdvanced()
+            },
             onDismiss = registerController::returnToBuilding,
             onCommit = { method, tenderedMinor, tenderId, terminal, extRef ->
                 registerController.commitAtomicCheckout(

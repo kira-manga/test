@@ -3,7 +3,7 @@
 #
 # Uses matching Temurin JDK 21 Linux + macOS jmods for cross-jlink and extracts the
 # official OpenJDK jpackageapplauncher Mach-O binary. Signing and UDIF .dmg creation
-# are performed by ios-linux/darwinkit's actions/package-macos@v1.1.11.
+# are performed by ios-linux/darwinkit's actions/package-macos@v1.2.2.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

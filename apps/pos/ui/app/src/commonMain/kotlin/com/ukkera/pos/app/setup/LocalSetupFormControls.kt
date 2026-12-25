@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -58,18 +60,27 @@ internal fun SetupToolbar(
             title = title ?: posText(Res.string.pos_setup_store_setup_en, Res.string.pos_setup_store_setup_ar),
             showBrandMark = back == null,
             compact = compact,
-            statusPill = if (compact && back != null) null else statusPill,
+            statusPill = statusPill,
             navigationIcon = back?.let { goBack ->
                 {
-                    PosTopBarPillButton(
-                        text = backLabel ?: if (lockOnBack) {
-                            posText(Res.string.pos_setup_device_choices_en, Res.string.pos_setup_device_choices_ar)
-                        } else {
-                            posText(Res.string.pos_setup_back_to_store_ready_en, Res.string.pos_setup_back_to_store_ready_ar)
-                        },
-                        glyph = Glyph.BACK,
-                        onClick = { if (lockOnBack) controller.lockPresentation(); goBack() },
-                    )
+                    val resolvedBackLabel = backLabel ?: if (lockOnBack) {
+                        posText(Res.string.pos_setup_device_choices_en, Res.string.pos_setup_device_choices_ar)
+                    } else {
+                        posText(Res.string.pos_setup_back_to_store_ready_en, Res.string.pos_setup_back_to_store_ready_ar)
+                    }
+                    if (narrowPhone) {
+                        PosTopBarIconButton(
+                            glyph = Glyph.BACK,
+                            contentDescription = resolvedBackLabel,
+                            onClick = { if (lockOnBack) controller.lockPresentation(); goBack() },
+                        )
+                    } else {
+                        PosTopBarPillButton(
+                            text = resolvedBackLabel,
+                            glyph = Glyph.BACK,
+                            onClick = { if (lockOnBack) controller.lockPresentation(); goBack() },
+                        )
+                    }
                 }
             },
             actions = {
@@ -129,7 +140,7 @@ internal fun SetupSecret(value: String, change: (String) -> Unit, label: String,
         enabled = enabled,
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Password,

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -82,19 +83,39 @@ internal fun FoodCheckHeader(check: LocalFoodUiCheck, compact: Boolean = false) 
     } else {
         "${foodCopy(FoodCopy.PORTION_COUNT)}: ${language.digits(check.portionCount.toString())}"
     }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            isolateIdentifiersInRtl(check.service.reference, language),
-            style = MaterialTheme.typography.titleLarge,
-            color = TextPrimary,
-            modifier = Modifier.weight(1f),
-        )
-        StatusPill(language.text(foodChannelText(check.service.channel)), info = true)
-        StatusPill(itemsCountLabel)
+    if (compact) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                isolateIdentifiersInRtl(check.service.reference, language),
+                style = MaterialTheme.typography.titleLarge,
+                color = TextPrimary,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                StatusPill(language.text(foodChannelText(check.service.channel)), info = true)
+                StatusPill(itemsCountLabel)
+            }
+        }
+    } else {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                isolateIdentifiersInRtl(check.service.reference, language),
+                style = MaterialTheme.typography.titleLarge,
+                color = TextPrimary,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            StatusPill(language.text(foodChannelText(check.service.channel)), info = true)
+            StatusPill(itemsCountLabel)
+        }
     }
     if (!compact) {
         Text(foodCopy(FoodCopy.TABLE_REFERENCE), style = MaterialTheme.typography.bodySmall, color = Muted)

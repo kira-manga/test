@@ -170,3 +170,42 @@ internal suspend fun requireFreshStockProducer(original: RetainedStreamedCommand
     localStockCheck(writes == 2L && effects == 2L)
     stock.requireResources(setOf(RecoveryResourceKey(RecoveryResourceKind.STOCK, request.initializationId)))
 }
+
+private val historicalEstateAggregateKinds: Set<String> =
+    StockRelationalKindsV2.all + stockDocumentKinds + setOf(
+        LocalStockStoreProfile.ITEM,
+        LocalStockStoreProfile.POSTING,
+        "sales.order",
+        "sales.collection",
+        "sales.paid_sale",
+        "sales.return",
+        "sales.food.check",
+        "sales.food.order",
+        "fixture.inventory.retail.item",
+    )
+
+internal suspend fun joinInitializeFreshRejection(
+    command: RuntimeHistoricalCommand,
+    request: LocalStockRelationalCommand.InitializeFresh,
+): Boolean {
+    var priorStock = command.aggregate(LocalStockRelationalProfileV2.activationKey(command.scope.branchId)) != null
+    if (!priorStock) {
+        for (kind in historicalEstateAggregateKinds) {
+            if (priorStock) break
+            command.forEachAggregate(kind) { priorStock = true }
+        }
+    }
+    if (!priorStock) return false
+    val expected = ProposedOutcome.Reject(
+        "stock-migration-required",
+        stockEncode(StockFreshResultV2Wire(2, request.initializationId, "MIGRATION_REQUIRED"), StockFreshResultV2Wire.serializer()),
+    )
+    command.requireNormalizedStockRejection(
+        expected,
+        setOf(
+            RecoveryResourceKey(RecoveryResourceKind.STOCK, request.initializationId),
+            RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, command.actorId),
+        ),
+    )
+    return true
+}

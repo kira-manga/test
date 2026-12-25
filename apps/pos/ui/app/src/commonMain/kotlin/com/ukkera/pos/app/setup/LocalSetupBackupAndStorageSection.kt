@@ -42,6 +42,7 @@ import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.types.UtcInstant
 import kotlin.time.Instant
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posResolvedText
 import com.ukkera.pos.app.ui.posText
 
 /**
@@ -52,6 +53,7 @@ import com.ukkera.pos.app.ui.posText
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupController, enabled: Boolean, restore: Boolean) {
+    val language = LocalAppLanguage.current
     PosCard {
         CardHeading(
             posText(Res.string.pos_setup_encrypted_master_backups_en, Res.string.pos_setup_encrypted_master_backups_ar),
@@ -107,7 +109,11 @@ internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupCon
                     LocalSetupMasterBackupOutcome.RESTORE_REFUSED,
                     LocalSetupMasterBackupOutcome.RESTORE_QUARANTINED,
                 )
-                Notice(text + (backups.reason?.let { " ($it)" } ?: ""), caution = failed)
+                val reasonSuffix = backups.reason?.takeIf { it.isNotBlank() }?.let { rawReason ->
+                    val localized = localizeMasterBackupReason(rawReason, language)
+                    " — $localized"
+                }.orEmpty()
+                Notice(text + reasonSuffix, caution = failed)
             }
             if (backups.entries.isEmpty()) Notice(posText(Res.string.pos_setup_no_retained_backups_en, Res.string.pos_setup_no_retained_backups_ar))
             backups.entries.sortedByDescending { it.sequence }.forEach { entry ->
@@ -143,6 +149,50 @@ internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupCon
             }
         }
     }
+}
+
+private fun localizeMasterBackupReason(rawReason: String, language: AppLanguage): String {
+    val upper = rawReason.trim().uppercase()
+    val isolatedCode = BilingualRtlFormatting.isolateCode(rawReason.trim())
+    val summary = when {
+        upper == "RETENTION_INCOMPLETE" -> posResolvedText(
+            language,
+            Res.string.pos_setup_backup_reason_retention_incomplete_en,
+            Res.string.pos_setup_backup_reason_retention_incomplete_ar,
+        )
+        upper == "APPROVAL_REQUIRED" -> posResolvedText(
+            language,
+            Res.string.pos_setup_backup_reason_approval_required_en,
+            Res.string.pos_setup_backup_reason_approval_required_ar,
+        )
+        "NOT_FOUND" in upper || "MISSING" in upper -> posResolvedText(
+            language,
+            Res.string.pos_setup_backup_reason_not_found_en,
+            Res.string.pos_setup_backup_reason_not_found_ar,
+        )
+        "CORRUPT" in upper || "SIGNATURE" in upper || "HASH" in upper || "DIGEST" in upper || "CHAIN" in upper || "TAMPER" in upper || "INTEGRITY" in upper -> posResolvedText(
+            language,
+            Res.string.pos_setup_backup_reason_corrupt_en,
+            Res.string.pos_setup_backup_reason_corrupt_ar,
+        )
+        "SCHEMA" in upper || "VERSION" in upper || "MIGRAT" in upper -> posResolvedText(
+            language,
+            Res.string.pos_setup_backup_reason_schema_unsupported_en,
+            Res.string.pos_setup_backup_reason_schema_unsupported_ar,
+        )
+        "KEY" in upper || "CIPHER" in upper || "DECRYPT" in upper || "ENCRYPT" in upper -> posResolvedText(
+            language,
+            Res.string.pos_setup_backup_reason_key_unavailable_en,
+            Res.string.pos_setup_backup_reason_key_unavailable_ar,
+        )
+        "STORAGE" in upper || "IO" in upper || "DISK" in upper || "SPACE" in upper || "DIRECTORY" in upper -> posResolvedText(
+            language,
+            Res.string.pos_setup_backup_reason_storage_error_en,
+            Res.string.pos_setup_backup_reason_storage_error_ar,
+        )
+        else -> null
+    }
+    return if (summary != null) "$summary ($isolatedCode)" else isolatedCode
 }
 
 /**
@@ -276,7 +326,12 @@ internal fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSe
                     )
                 }
 
-                maintenance.outcome?.let { outcome ->
+                maintenance.outcome?.takeIf {
+                    it !in setOf(
+                        LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_PRUNED,
+                        LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_NOTHING_ELIGIBLE,
+                    )
+                }?.let { outcome ->
                     val label = when (outcome) {
                         LocalSetupMaintenanceOutcome.INSPECTED -> posText(Res.string.pos_setup_storage_status_refreshed_en, Res.string.pos_setup_storage_status_refreshed_ar)
                         LocalSetupMaintenanceOutcome.COMPACTED -> posText(Res.string.pos_setup_sealed_and_saved_archive_for_histori_en, Res.string.pos_setup_sealed_and_saved_archive_for_histori_ar, maintenance.compactedOperations ?: 0, BilingualRtlFormatting.isolateCode((maintenance.compactedOperations ?: 0).toString()))
@@ -284,8 +339,8 @@ internal fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSe
                         LocalSetupMaintenanceOutcome.REFUSED -> posText(Res.string.pos_setup_compaction_refused_by_safety_guard_en, Res.string.pos_setup_compaction_refused_by_safety_guard_ar)
                         LocalSetupMaintenanceOutcome.BUSY -> posText(Res.string.pos_setup_master_is_currently_busy_maintenance_en, Res.string.pos_setup_master_is_currently_busy_maintenance_ar)
                         LocalSetupMaintenanceOutcome.UNAVAILABLE -> posText(Res.string.pos_setup_storage_maintenance_is_unavailable_f_en, Res.string.pos_setup_storage_maintenance_is_unavailable_f_ar)
-                        LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_PRUNED -> posText(Res.string.pos_setup_pruned_sealed_client_archive_segment_en, Res.string.pos_setup_pruned_sealed_client_archive_segment_ar, maintenance.prunedClientSegments ?: 0, formatStorageBytes(maintenance.reclaimedClientBytes ?: 0L, language), BilingualRtlFormatting.isolateCode((maintenance.prunedClientSegments ?: 0).toString()))
-                        LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_NOTHING_ELIGIBLE -> posText(Res.string.pos_setup_no_sealed_client_archive_segments_ol_en, Res.string.pos_setup_no_sealed_client_archive_segments_ol_ar, maintenance.retentionDays, BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString()))
+                        LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_PRUNED,
+                        LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_NOTHING_ELIGIBLE -> ""
                     }
                     val caution = outcome in setOf(LocalSetupMaintenanceOutcome.REFUSED, LocalSetupMaintenanceOutcome.UNAVAILABLE)
                     val reasonSuffix = maintenance.reason?.takeIf { it.isNotBlank() }?.let {
@@ -358,6 +413,30 @@ internal fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSe
             ) {
                 Text(
                     posText(Res.string.pos_setup_remove_archive_copies_older_than_day_en, Res.string.pos_setup_remove_archive_copies_older_than_day_ar, retentionDays, BilingualRtlFormatting.isolateCode(retentionDays.toString())),
+                )
+            }
+            maintenance?.outcome?.takeIf {
+                it == LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_PRUNED ||
+                    it == LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_NOTHING_ELIGIBLE
+            }?.let { archiveOutcome ->
+                val archiveLabel = when (archiveOutcome) {
+                    LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_PRUNED -> posText(
+                        Res.string.pos_setup_pruned_sealed_client_archive_segment_en,
+                        Res.string.pos_setup_pruned_sealed_client_archive_segment_ar,
+                        maintenance.prunedClientSegments ?: 0,
+                        formatStorageBytes(maintenance.reclaimedClientBytes ?: 0L, language),
+                        BilingualRtlFormatting.isolateCode((maintenance.prunedClientSegments ?: 0).toString()),
+                    )
+                    else -> posText(
+                        Res.string.pos_setup_no_sealed_client_archive_segments_ol_en,
+                        Res.string.pos_setup_no_sealed_client_archive_segments_ol_ar,
+                        maintenance.retentionDays,
+                        BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString()),
+                    )
+                }
+                Notice(
+                    archiveLabel,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             if (!pruneSupported) {

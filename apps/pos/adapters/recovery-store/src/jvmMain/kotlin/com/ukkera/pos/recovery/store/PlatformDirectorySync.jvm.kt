@@ -91,6 +91,9 @@ internal actual fun deleteDurableFile(
     )
 }
 
+internal actual fun confirmFileAbsentNoFollow(file: File): Boolean =
+    Files.notExists(file.toPath(), LinkOption.NOFOLLOW_LINKS)
+
 internal fun publishDurablePath(
     source: Path,
     target: Path,

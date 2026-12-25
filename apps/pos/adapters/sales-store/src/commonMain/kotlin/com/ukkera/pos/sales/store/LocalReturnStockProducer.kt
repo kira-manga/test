@@ -91,15 +91,20 @@ public class LocalReturnStockProducer(
         val producer = original.identity.producer
         val posting = returnStockPostingValue(stock.scope, producer.operationId, producer.semanticDigest, producer.originalActorId,
             original.identity.recordedAt, request, accepted, acceptance.operationId, acceptance.semanticDigest, previous, previousRow?.digest)
-        val expected = returnStockInventoryRequest(posting)
         var count = 0
-        stock.retailReturnRestorationIntents { actual ->
-            check(count++ == 0 && actual.restorationId == expected.restorationId && actual.acceptedReturnId == expected.acceptedReturnId &&
-                actual.saleId == expected.saleId && actual.portionId == expected.portionId && actual.issueId == expected.issueId &&
-                actual.expectedIssueRevision == expected.expectedIssueRevision && actual.quantityToRestore == expected.quantityToRestore &&
-                actual.selections == expected.selections)
+        if (accepted.requestedDisposition == ReturnDisposition.WASTE) {
+            stock.retailReturnRestorationIntents { count++ }
+            check(count == 0)
+        } else {
+            val expected = returnStockInventoryRequest(posting)
+            stock.retailReturnRestorationIntents { actual ->
+                check(count++ == 0 && actual.restorationId == expected.restorationId && actual.acceptedReturnId == expected.acceptedReturnId &&
+                    actual.saleId == expected.saleId && actual.portionId == expected.portionId && actual.issueId == expected.issueId &&
+                    actual.expectedIssueRevision == expected.expectedIssueRevision && actual.quantityToRestore == expected.quantityToRestore &&
+                    actual.selections == expected.selections)
+            }
+            check(count == 1)
         }
-        check(count == 1)
         proof.account(stateKey, localSalesEncode(posting.after, LocalReturnStockStateV1.serializer(), 8_192),
             returnStockSchema(stateKey.kind), previousRow, true)
         proof.account(postingKey, localSalesEncode(posting, LocalReturnStockPostingV1.serializer(), 16_384),

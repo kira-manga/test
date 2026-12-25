@@ -76,6 +76,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** Default remains explicitly unconfigured until trusted local composition supplies dependencies. */
 fun main(args: Array<String>) {
+    // Configure short owner-only AF_UNIX tmpdir before --service or interactive composition opens
+    // any NIO Selector/UnixDomainSockets; no-op outside Windows (#857).
+    DesktopWindowsUnixSocketTmpDir.configure()
     // Bounded packaging diagnostic; runs before any window, storage or service is opened.
     args.firstOrNull { it.startsWith(DesktopIdentityProbe.ARGUMENT) }?.let {
         kotlin.system.exitProcess(DesktopIdentityProbe.run(java.io.File(it.removePrefix(DesktopIdentityProbe.ARGUMENT))))
@@ -122,9 +125,6 @@ fun main(args: Array<String>) {
     // Raise macOS soft RLIMIT_NOFILE above the 256-FD LaunchServices default before interactive
     // composition opens physical journal directory handles; no-op outside macOS.
     DesktopMacProcessLimits.raiseOpenFileLimitIfNeeded()
-    // Configure short owner-only AF_UNIX tmpdir before interactive composition opens any
-    // Selector/UnixDomainSockets (read-only probes and --service mode remain untouched above).
-    DesktopWindowsUnixSocketTmpDir.configure()
     // Open the Desktop Compose window immediately while native composition & peripheral probes run on Dispatchers.IO.
     runUkkeraDesktopShell(
         args = args,
@@ -423,12 +423,12 @@ private fun DesktopReadyShell(
             onSetup = { route = DesktopEntryRoute.SETUP }, onEmployee = { route = DesktopEntryRoute.EMPLOYEE },
             clientOnlyMode = true,
             onMasterService = composition?.let { { trainingSlot = null; route = DesktopEntryRoute.MASTER } },
-            onDemo = composition?.let { {
+            onDemo = {
                 trainingSlot = LocalTrainingCompositionSlot.entries.first()
                 route = DesktopEntryRoute.MASTER
-            } })
+            })
         DesktopEntryRoute.MASTER -> DesktopMasterConsole(
-            composition!!,
+            composition,
             language,
             changeLanguage,
             window,

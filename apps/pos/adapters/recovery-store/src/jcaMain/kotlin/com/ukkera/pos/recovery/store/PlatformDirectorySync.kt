@@ -28,3 +28,9 @@ internal expect fun deleteDurableFile(
     directorySync: DirectorySync,
     usingDefaultDirectorySync: Boolean,
 )
+
+/**
+ * Positively confirms that [file] (including a dangling symlink) does not exist,
+ * safe on Android API 24-25 where `java.nio.file.Files` is unavailable.
+ */
+internal expect fun confirmFileAbsentNoFollow(file: File): Boolean

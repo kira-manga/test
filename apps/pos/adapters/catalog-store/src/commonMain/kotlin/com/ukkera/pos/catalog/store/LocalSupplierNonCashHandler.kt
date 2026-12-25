@@ -263,23 +263,71 @@ internal class SupplierNonCashRead(private val stock: LocalStockRepository) : Ma
         requirePurchasingReadContext(view, context, key, normalized)
         val query = purchasingDecode(normalized, LocalNonCashSupplierSettlementQueryV1.serializer())
         val reader = PurchasingReader(view)
-        val page = if (query.id == null) view.aggregateKeys(LocalSupplierSettlementProfile.NON_CASH, query.after, query.limit) else null
-        val keys = page?.keys ?: listOf(purchasingKey(LocalSupplierSettlementProfile.NON_CASH, checkNotNull(query.id)))
-        check(keys.size <= query.limit && keys.distinct().size == keys.size)
-        val selected = keys.mapNotNull { key -> reader.row(key.kind, key.id).also { check(it != null || page == null) } }
+        val matchedKeys = mutableListOf<DomainId>()
+        var nextAfter: DomainId? = null
+        if (query.id != null) {
+            matchedKeys += query.id
+        } else if (query.supplierId == null && query.invoiceId == null) {
+            val page = view.aggregateKeys(LocalSupplierSettlementProfile.NON_CASH, query.after, query.limit)
+            check(page.keys.size <= query.limit && page.keys.distinct().size == page.keys.size)
+            matchedKeys += page.keys.map { it.id }
+            nextAfter = page.nextAfter
+        } else {
+            var cursor = query.after
+            var scanned = 0
+            while (matchedKeys.size < query.limit && scanned < 500) {
+                val keyPage = view.aggregateKeys(LocalSupplierSettlementProfile.NON_CASH, cursor, 32)
+                if (keyPage.keys.isEmpty()) {
+                    nextAfter = null
+                    break
+                }
+                var hitLimit = false
+                for (index in keyPage.keys.indices) {
+                    val aggKey = keyPage.keys[index]
+                    scanned++
+                    val rawRow = view.aggregate(aggKey) ?: error("Purchasing non-cash aggregate vanished during read")
+                    val rawBody = decodePurchasingRecord(rawRow.payload).body as PurchasingBody.NonCashSettlement
+                    val rawValue = rawBody.value
+                    val supplierOk = query.supplierId == null || query.supplierId == rawValue.supplierId
+                    val invoiceOk = query.invoiceId == null || query.invoiceId == rawValue.invoiceId
+                    if (supplierOk && invoiceOk) {
+                        matchedKeys += aggKey.id
+                        if (matchedKeys.size == query.limit) {
+                            val hasMoreInBatch = index + 1 < keyPage.keys.size
+                            nextAfter = if (hasMoreInBatch || keyPage.nextAfter != null) aggKey.id else null
+                            hitLimit = true
+                            break
+                        }
+                    }
+                    if (scanned >= 500) {
+                        val hasMoreInBatch = index + 1 < keyPage.keys.size
+                        nextAfter = if (hasMoreInBatch || keyPage.nextAfter != null) aggKey.id else null
+                        hitLimit = true
+                        break
+                    }
+                }
+                if (hitLimit) break
+                cursor = keyPage.nextAfter
+                nextAfter = cursor
+                if (cursor == null) break
+            }
+        }
+        val selected = matchedKeys.mapNotNull { id ->
+            reader.row(LocalSupplierSettlementProfile.NON_CASH, id).also { check(it != null || query.id != null) }
+        }
         val bindings = selected.map { it.row.key.id to it.row.revision }
             .ifEmpty { listOf((query.id ?: query.invoiceId ?: query.supplierId ?: view.scope.branchId) to Revision(0)) }
         val projected = try {
             val verifiedInvoices = mutableSetOf<DomainId>()
             val items = selected.mapNotNull { row ->
                 val value = (row.value.body as PurchasingBody.NonCashSettlement).value
+                if (query.supplierId != null && query.supplierId != value.supplierId) return@mapNotNull null
+                if (query.invoiceId != null && query.invoiceId != value.invoiceId) return@mapNotNull null
                 if (verifiedInvoices.add(value.invoiceId)) {
                     val cut = reader.invoice(value.invoiceId) ?: error("Purchasing non-cash settlement lost its invoice")
                     requirePurchasingCrossAccounts(reader, cut, stock, view)
                     check(cut.settlements.nonCashSettlements.any { it.row.key.id == value.id && it.row.revision == row.row.revision })
                 }
-                if (query.supplierId != null && query.supplierId != value.supplierId) return@mapNotNull null
-                if (query.invoiceId != null && query.invoiceId != value.invoiceId) return@mapNotNull null
                 LocalNonCashSupplierSettlementViewV1(
                     id = value.id,
                     revision = row.row.revision,
@@ -299,7 +347,7 @@ internal class SupplierNonCashRead(private val stock: LocalStockRepository) : Ma
                     resolutionEvidenceId = value.resolutionEvidenceId,
                 )
             }
-            LocalNonCashSupplierSettlementPageV1(items, page?.nextAfter)
+            LocalNonCashSupplierSettlementPageV1(items, nextAfter)
         } catch (_: PurchasingHydrationCapacityUnavailable) {
             LocalNonCashSupplierSettlementPageV1(null, null, "purchasing.capacity_unavailable")
         } catch (_: PurchasingInvoiceCaptureUnqualified) {

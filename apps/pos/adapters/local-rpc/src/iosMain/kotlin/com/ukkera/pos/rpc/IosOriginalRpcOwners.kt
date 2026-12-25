@@ -119,6 +119,7 @@ public class IosOriginalRpcHostOwner(
             (handled && handledAt?.elapsedNow()?.let { it >= HANDLED_REPLY_GRACE } == true)
 
     private val gate = Mutex()
+    private val trustReloadLock = Mutex()
     private val regScopeLock = Mutex()
     private val activeRegScopes = mutableMapOf<RpcApplicationSession, IosRegScopeEntry>()
     private val submitCustody = LocalRpcBusinessRequestCustody(isRetired = { closed })
@@ -183,11 +184,22 @@ public class IosOriginalRpcHostOwner(
                         var attempt = 0
                         while (!closed) {
                             val reloaded = try {
-                                activeHost.reloadTrustFromStore()
-                                PosDiag.info(
-                                    component = "ios.rpc.host",
-                                    event = "trust_reloaded",
-                                )
+                                var didReload = false
+                                trustReloadLock.withLock {
+                                    val active = gate.withLock {
+                                        if (closed || !started || host !== activeHost) null else activeHost
+                                    }
+                                    if (active != null) {
+                                        active.reloadTrustFromStore()
+                                        didReload = true
+                                    }
+                                }
+                                if (didReload) {
+                                    PosDiag.info(
+                                        component = "ios.rpc.host",
+                                        event = "trust_reloaded",
+                                    )
+                                }
                                 true
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
@@ -216,7 +228,7 @@ public class IosOriginalRpcHostOwner(
                             if (wakeupResult != null) {
                                 if (wakeupResult.isClosed) {
                                     wakeupResult.exceptionOrNull()?.let { throw it }
-                                    delay(backoffMs)
+                                    break
                                 } else {
                                     attempt = 0
                                 }
@@ -253,9 +265,13 @@ public class IosOriginalRpcHostOwner(
         checkNotNull(host).endpoint()
     }
 
-    public suspend fun reloadTrust(): Unit = gate.withLock {
-        if (closed || !started) return@withLock
-        host?.reloadTrustFromStore()
+    public suspend fun reloadTrust() {
+        trustReloadLock.withLock {
+            val active = gate.withLock {
+                if (closed || !started) null else host
+            } ?: return
+            active.reloadTrustFromStore()
+        }
     }
 
     public suspend fun close() {
@@ -612,20 +628,24 @@ public class IosOriginalRpcClientOwner(
         }
     }
 
-    public suspend fun connect(endpoint: RpcEndpoint): Unit = gate.withLock {
-        check(!closed) { "iOS RPC Client owner is closed" }
-        require(lan.allows(endpoint.address)) { "Host endpoint is outside approved private LAN" }
-        val active = ensureClientLocked()
-        active.connect(RpcSelectedHost(approvedMasterFingerprint, endpoint))
+    public suspend fun connect(endpoint: RpcEndpoint) {
+        val active = gate.withLock {
+            check(!closed) { "iOS RPC Client owner is closed" }
+            require(lan.allows(endpoint.address)) { "Host endpoint is outside approved private LAN" }
+            ensureClientLocked().also {
+                it.connect(RpcSelectedHost(approvedMasterFingerprint, endpoint))
+            }
+        }
         if (active.state.value == RpcConnectionState.Connecting ||
             active.state.value == RpcConnectionState.Negotiating
         ) {
             withTimeoutOrNull(10_000L) {
                 active.state.first {
-                    it != RpcConnectionState.Connecting && it != RpcConnectionState.Negotiating
+                    closed || (it != RpcConnectionState.Connecting && it != RpcConnectionState.Negotiating)
                 }
             }
         }
+        check(!closed) { "iOS RPC Client owner is closed" }
         check(active.state.value == RpcConnectionState.Ready) {
             "iOS RPC Client connection did not reach Ready state (state=${active.state.value})"
         }

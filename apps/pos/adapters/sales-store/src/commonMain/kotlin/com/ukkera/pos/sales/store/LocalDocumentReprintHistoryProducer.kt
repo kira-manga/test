@@ -25,7 +25,9 @@ public class LocalDocumentReprintHistoryProducer : RuntimeHistoryBusinessProduce
         }
         val head = docId?.let { readReprintHead(command, it) }
         val targetExists = if (request is LocalDocumentReprintRequestV1.Begin) reprintTargetExists(command, request) else true
-        command.requireRequirement(reprintAuthorizationRequirement(command.scope, request, command.operationId, command.semanticDigest))
+        val ownerActorId = if (request is LocalDocumentReprintRequestV1.RecordOutcome)
+            existingReprint?.value?.requestedByActorId ?: command.actorId else null
+        command.requireRequirement(reprintAuthorizationRequirement(command.scope, request, command.operationId, command.semanticDigest, ownerActorId))
         val outcome = proposeDocumentReprint(command.scope, command.actorId, command.operationId,
             request, existingReprint, head, targetExists, command.recordedAt)
         val resources = reprintResources(request.reprintId, docId, command.actorId)

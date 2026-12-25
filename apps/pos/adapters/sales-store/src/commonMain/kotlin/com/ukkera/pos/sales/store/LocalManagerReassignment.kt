@@ -1,6 +1,7 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.CommandReadView
+import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.MasterReadHandler
 import com.ukkera.pos.database.PreparedRead
 import com.ukkera.pos.database.ReadContext
@@ -32,6 +33,8 @@ internal class LocalManagerReassignmentReadHandler : MasterReadHandler {
     override val key: ReadKey = LocalManagerReassignmentCodec.QUERY
     override fun normalize(input: StoredBytes): StoredBytes = LocalManagerOrderReviewCodec.encode(
         localSalesDecode(input, LocalManagerOrderReviewQueryV1.serializer(), 2_048))
+    override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
+        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized
 
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         check(context.key == key && context.scope == view.scope) { "sales.context.invalid" }

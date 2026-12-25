@@ -401,8 +401,12 @@ internal class AtomicMasterCommandPersister(
         recovery: RecoveryAdmissionState,
         now: UtcInstant,
     ): KernelReply {
-        val history = runtimeHistoryOwner?.activeFrameForStore(store)
-            ?: return KernelReply.Deferred(DeferredReason.WRITER_NOT_QUALIFIED)
+        val history = if (runtimeHistoryOwner != null) {
+            runtimeHistoryOwner.activeFrameForStore(store)
+                ?: return KernelReply.Deferred(DeferredReason.WRITER_NOT_QUALIFIED)
+        } else {
+            null
+        }
         val streamingHandler = handler as? MasterStreamingCommandHandler ?: stockSqlUnavailableV2()
         val guard = StreamedPlanGuard(store, streamingHandler, prepared, context, normalized, authorization, now,
             recovery, physicalCoordinator.physicalKinds, physicalCoordinator.physicalClaims, approval?.additionalResources.orEmpty())
@@ -429,7 +433,7 @@ internal class AtomicMasterCommandPersister(
                 }
                 store.invalidatePhysicalBeforeWrite(context.operationId, emptySet(), emptySet(), guard.resources)
                 view.finishCommitPhaseProof()
-                history.captureCommand(request, principal, context.semanticDigest, guard.resources, false, prepared.requirement, authorization, null,
+                history?.captureCommand(request, principal, context.semanticDigest, guard.resources, false, prepared.requirement, authorization, null,
                     foodCheckScalarRefusal = request.command == StockStreamingCommandsV2.FOOD)
                 val committed = persist(branch, request, normalized, context.semanticDigest, principal,
                     authorization, context, prepared.requirement, ProposedOutcome.Reject(decision.code, decision.result), now)
@@ -455,8 +459,8 @@ internal class AtomicMasterCommandPersister(
                 // parent proof before approval consumption and the first business write.
                 view.finishCommitPhaseProof()
                 if (approval != null && !approvalSource.consume(approval, view)) currentLocalAuthorizationDenied()
-                history.captureCommand(request, principal, context.semanticDigest, resources, true, prepared.requirement, authorization, decision.mustCommitBefore)
-                history.recordDependency(listOf("stock.stream/v2", sources.count.toString(), sources.bytes.toString(),
+                history?.captureCommand(request, principal, context.semanticDigest, resources, true, prepared.requirement, authorization, decision.mustCommitBefore)
+                history?.recordDependency(listOf("stock.stream/v2", sources.count.toString(), sources.bytes.toString(),
                     sources.commitment.value, effects.count.toString(), effects.bytes.toString(), effects.commitment.value))
                 reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.STREAMED_HISTORY_CAPTURED)
                 val committed = persistStreamed(branch, request, context, principal, authorization, prepared.requirement, decision, spool, now)

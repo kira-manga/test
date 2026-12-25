@@ -1,4 +1,4 @@
-name: POS Android and Linux isolated test link (ui-test-actions v5.8.1, Ubuntu 24.04, auxiliary)
+name: POS Android and Linux isolated test link (ui-test-actions v5.9.0, Ubuntu 24.04, auxiliary)
 on:
   workflow_dispatch:
 permissions:
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: 5733585bd4e5f351c48630764f812ca5fa9b46d4 # v5.8.1
+          ref: 08b217d7d09cf1504d99a7dc920212b2a0a669c5 # v5.9.0
           path: verified-bridge
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065

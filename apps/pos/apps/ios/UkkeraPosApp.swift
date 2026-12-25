@@ -190,6 +190,11 @@ private struct PosSceneView: View {
         .onChange(of: scenePhase) { phase in
             bridge.scenePhaseChanged(sceneId, phase: phase)
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            if bridge.primarySceneId == sceneId {
+                bridge.scenePhaseChanged(sceneId, phase: .active)
+            }
+        }
         .onDisappear {
             bridge.unregisterScene(sceneId)
         }

@@ -234,6 +234,15 @@ internal fun normalizeLocalNumber(input: String): String = buildString(input.len
     }) }
 }
 
+/** Normalize Arabic-Indic/Persian digits (`٠-٩`, `۰-۹`) to ASCII `0-9` without altering separators. */
+internal fun normalizeLocalDigits(input: String): String = buildString(input.length) {
+    input.forEach { append(when (it) {
+        in '٠'..'٩' -> '0' + (it - '٠')
+        in '۰'..'۹' -> '0' + (it - '۰')
+        else -> it
+    }) }
+}
+
 internal fun parseLocalInput(field: LocalFormField.Scalar, input: LocalDraftValue): LocalParsedValue {
     fun value(value: LocalScalarValue) = LocalParsedValue.Value(value)
     fun omitted() = if (field.required) LocalParsedValue.Invalid else LocalParsedValue.Omitted
@@ -266,7 +275,8 @@ internal fun parseLocalInput(field: LocalFormField.Scalar, input: LocalDraftValu
                 if (raw.isEmpty()) return omitted()
                 when (field.kind) {
                     LocalInputKind.TEXT, LocalInputKind.MULTILINE -> {
-                        if (field.required && raw.isBlank()) LocalParsedValue.Invalid else value(LocalScalarValue.Text(raw))
+                        val normalized = if (field.field == LocalField.BARCODE) normalizeLocalDigits(raw) else raw
+                        if (field.required && normalized.isBlank()) LocalParsedValue.Invalid else value(LocalScalarValue.Text(normalized))
                     }
                     LocalInputKind.IDENTIFIER -> value(LocalScalarValue.Identifier(DomainId(raw)))
                     LocalInputKind.INTEGER -> {

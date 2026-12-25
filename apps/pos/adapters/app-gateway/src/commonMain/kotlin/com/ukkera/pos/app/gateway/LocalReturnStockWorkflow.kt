@@ -51,7 +51,7 @@ internal suspend fun returnStockWorkflow(access: GatewayAccess, query: LocalWork
 }
 
 internal val supportedReturnStockDispositions: Set<LocalReturnDispositionV1> =
-    setOf(LocalReturnDispositionV1.INSPECTED_SELLABLE, LocalReturnDispositionV1.QUARANTINE)
+    setOf(LocalReturnDispositionV1.INSPECTED_SELLABLE, LocalReturnDispositionV1.QUARANTINE, LocalReturnDispositionV1.WASTE)
 
 /** Refuse malformed/source-mismatched quantities before they can become an editor or review. */
 internal suspend fun returnStockRead(access: GatewayAccess, caseId: DomainId,
@@ -142,6 +142,8 @@ private fun returnStockForm(access: GatewayAccess, value: LocalReturnStockReadRe
             LocalChoice(LocalReturnStockCustodyV1.QUARANTINE.name, text("Explicit quarantine — not sellable", "حجر صريح — غير متاح للبيع")))
         LocalReturnDispositionV1.QUARANTINE -> listOf(
             LocalChoice(LocalReturnStockCustodyV1.QUARANTINE.name, text("Explicit quarantine — not sellable", "حجر صريح — غير متاح للبيع")))
+        LocalReturnDispositionV1.WASTE -> listOf(
+            LocalChoice(LocalReturnStockCustodyV1.QUARANTINE.name, text("Waste / damaged — quarantined (not sellable)", "هالك / تالف — محجوز (غير متاح للبيع)")))
         else -> return null
     }
     val quantity = value.acceptedQuantity

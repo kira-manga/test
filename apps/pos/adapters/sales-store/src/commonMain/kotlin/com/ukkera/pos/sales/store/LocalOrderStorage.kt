@@ -79,7 +79,7 @@ private suspend fun readOrderCut(view: BusinessFactRead, id: DomainId, original:
         null
     }
     val work = LocalSalesStorage.work(view, order.ownerId)
-    requireLocalSalesSource((id in work.value.orderIds) == (order.paidSaleId == null)) { "sales.work.unavailable" }
+    requireLocalSalesSource((id in work.value.orderIds) == (order.paidSaleId == null && order.cancelledByOperationId == null)) { "sales.work.unavailable" }
     return LocalOrderCut(LocalSalesRow(row, order), LocalSalesRow(contextRow, context), work, priceSources, returnPolicyCapture)
 }
 

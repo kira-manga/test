@@ -19,8 +19,17 @@ public class LocalFulfillmentHistoryProducer : RuntimeHistoryBusinessProducer {
             retained.authenticationId == command.authenticationId && retained.policyRevision == command.policyRevision &&
             retained.normalized == command.normalized && retained.recordedAt == command.recordedAt)
         val current = readFulfillment(command, request.fulfillmentId)
-        command.requireRequirement(fulfillmentAuthorizationRequirement(command.scope, request, command.actorId, command.operationId, command.semanticDigest))
-        val outcome = proposeFulfillment(command.scope, command.actorId, request, current, command.recordedAt)
+        val codClaimUsed = when (request) {
+            is LocalFulfillmentRequestV1.CollectCod -> command.claim(LocalFulfillmentCodec.codCollectionClaim(request.codCollectionId)) != null
+            is LocalFulfillmentRequestV1.RemitCod -> command.claim(LocalFulfillmentCodec.codRemittanceClaim(request.remittanceId)) != null
+            else -> false
+        }
+        command.requireRequirement(
+            fulfillmentAuthorizationRequirement(
+                command.scope, request, command.actorId, command.operationId, command.semanticDigest, current?.value,
+            ),
+        )
+        val outcome = proposeFulfillment(command.scope, command.actorId, request, current, command.recordedAt, codClaimUsed)
         val resources = fulfillmentResources(request.fulfillmentId, command.actorId)
         return when (outcome) {
             is ProposedOutcome.Apply -> {
@@ -55,9 +64,27 @@ public class LocalSuppliedUnpaidHistoryProducer : RuntimeHistoryBusinessProducer
             retained.authenticationId == command.authenticationId && retained.policyRevision == command.policyRevision &&
             retained.normalized == command.normalized && retained.recordedAt == command.recordedAt)
         val current = readSuppliedUnpaid(command, request.incidentId)
-        command.requireRequirement(suppliedUnpaidAuthorizationRequirement(command.scope, request, command.operationId, command.semanticDigest))
-        val outcome = proposeSuppliedUnpaid(command.scope, command.actorId, request, current, command.recordedAt)
-        val resources = suppliedUnpaidResources(request.incidentId, command.actorId)
+        val collectingSession = if (request is LocalSuppliedUnpaidRequestV1.RecordLaterCollection) {
+            readSuppliedUnpaidCashSession(command, request.collectingSessionId)
+        } else null
+        val cashSourceClaimed = if (request is LocalSuppliedUnpaidRequestV1.RecordLaterCollection) {
+            command.claim(CashNonSaleStoreProfile.cashSourceClaim(request.collectionId)) != null ||
+                command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.MOVEMENT_KIND, request.collectionId)) != null
+        } else false
+        command.requireRequirement(
+            suppliedUnpaidAuthorizationRequirement(
+                command.scope, request, command.actorId, command.operationId, command.semanticDigest,
+                collectingSession?.value?.custodianId,
+            ),
+        )
+        val outcome = proposeSuppliedUnpaid(
+            command.scope, command.actorId, command.operationId, request, current, command.recordedAt,
+            collectingSession, cashSourceClaimed,
+        )
+        val resources = suppliedUnpaidResources(
+            request.incidentId, command.actorId,
+            (request as? LocalSuppliedUnpaidRequestV1.RecordLaterCollection)?.collectingSessionId,
+        )
         return when (outcome) {
             is ProposedOutcome.Apply -> {
                 if (!retained.committed) return false

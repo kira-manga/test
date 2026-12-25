@@ -84,7 +84,7 @@ class CheckoutProjectionSchedulingSupportingTest {
     }
 
     @Test fun masterLocalOnlyReadFallsBackDirectlyOnlyOnUnrestrictedMasterCohost(): Unit = runBlocking {
-        val masterOnly = ReadRequest(ReadKey("sales.order.reassignment", 1), StoredBytes(byteArrayOf(9)))
+        val masterOnly = ReadRequest(ReadKey("local.master.only.projection", 1), StoredBytes(byteArrayOf(9)))
         val fixture = Fixture(allowMasterLocalOnlyFallback = true, extraReads = setOf(masterOnly.query), directFallback = masterOnly)
         try {
             fixture.readPaidSale()

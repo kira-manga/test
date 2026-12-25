@@ -556,10 +556,10 @@ internal suspend fun planSupplierReturn(
                     check(prog.scope == access.scope && prog.sourceId == request.originalReceiptLineId)
                 }.dispatchedQuantity
             } ?: Quantity(request.quantity.unitId, 0L, request.quantity.scale)
-            val nextReceiptDispatched = priorReceiptDispatched + request.quantity
-            if (nextReceiptDispatched > receiptLine.baseQuantity) {
+            if (request.quantity > receiptLine.baseQuantity - priorReceiptDispatched) {
                 return refuse(LocalSupplierReturnRefusalV1.RECEIPT_QUANTITY_EXHAUSTED)
             }
+            val nextReceiptDispatched = priorReceiptDispatched + request.quantity
 
             val companionWrites = mutableListOf<AggregateChange>()
             var carryingValue: Money
@@ -583,10 +583,10 @@ internal suspend fun planSupplierReturn(
                         check(prog.scope == access.scope && prog.sourceId == acceptedReturnId)
                     }.dispatchedQuantity
                 } ?: Quantity(request.quantity.unitId, 0L, request.quantity.scale)
-                val nextCaseDispatched = priorCaseDispatched + request.quantity
-                if (nextCaseDispatched > disposition.quantity) {
+                if (request.quantity > disposition.quantity - priorCaseDispatched) {
                     return refuse(LocalSupplierReturnRefusalV1.RETURN_CASE_QUANTITY_EXHAUSTED)
                 }
+                val nextCaseDispatched = priorCaseDispatched + request.quantity
                 companionWrites += AggregateChange(
                     caseProgressKey,
                     priorCaseProgressRow?.revision,
@@ -746,10 +746,10 @@ internal suspend fun planSupplierReturn(
             if (request.quantity.unitId != current.dispatchedQuantity.unitId ||
                 request.quantity.scale != current.dispatchedQuantity.scale
             ) return refuse(LocalSupplierReturnRefusalV1.INVALID_UNIT_OR_SERIAL)
-            val nextReplaced = current.replacementReceivedQuantity + request.quantity
-            if (nextReplaced > current.dispatchedQuantity) {
+            if (request.quantity > current.dispatchedQuantity - current.replacementReceivedQuantity) {
                 return refuse(LocalSupplierReturnRefusalV1.REPLACEMENT_QUANTITY_EXCEEDS_DISPATCHED)
             }
+            val nextReplaced = current.replacementReceivedQuantity + request.quantity
 
             if (enforceReplacementSkuRules) {
                 val skuRow = access.companionAggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.SKU, current.skuId))

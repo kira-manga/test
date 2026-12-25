@@ -53,6 +53,7 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
     }
     val id = when (request) {
         is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> request.orderId
+        is LocalCollectionStockRequestV2.CancelOrder -> request.orderId
         is LocalCollectionStockRequestV2.OfferHandoff -> request.orderId
         is LocalCollectionStockRequestV2.CancelHandoff -> request.orderId
         is LocalCollectionStockRequestV2.AcceptHandoff -> request.orderId
@@ -72,6 +73,7 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
     val order = sources.orderValue(selected.row)
     val (action, revision, reason) = when (request) {
         is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> Triple(SecurityAction.ORDER_EDIT, request.expectedOrderRevision, "order.replace")
+        is LocalCollectionStockRequestV2.CancelOrder -> Triple(SecurityAction.ORDER_EDIT, request.expectedOrderRevision, "order.cancel")
         is LocalCollectionStockRequestV2.OfferHandoff -> Triple(SecurityAction.ORDER_HANDOFF, request.expectedOrderRevision, "order.handoff.offer")
         is LocalCollectionStockRequestV2.CancelHandoff -> Triple(SecurityAction.ORDER_HANDOFF, request.expectedOrderRevision, "order.handoff.cancel")
         is LocalCollectionStockRequestV2.AcceptHandoff -> Triple(SecurityAction.ORDER_HANDOFF, request.expectedOrderRevision, "order.handoff.accept")
@@ -120,6 +122,16 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
                 ProposedOutcome.Reject("sales.stock.rule_rejected",
                     LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
             }
+        }
+        is LocalCollectionStockRequestV2.CancelOrder -> {
+            val rule = try {
+                Orders.cancelledOrder(command.actorId, command.operationId, cut.order.value, request.expectedOrderRevision)
+                return false
+            } catch (violation: SalesRuleViolation) {
+                violation.rule
+            }
+            ProposedOutcome.Reject("sales.stock.rule_rejected",
+                LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
         }
         is LocalCollectionStockRequestV2.OfferHandoff -> {
             sources.custodian(request.recipientId)
@@ -213,12 +225,23 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
                     LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
             }
         }
+        is LocalCollectionStockRequestV2.CancelOrder -> {
+            val rule = try {
+                Orders.cancelledOrder(command.actorId, command.operationId, cut.order.value, request.expectedOrderRevision)
+                return false
+            } catch (violation: SalesRuleViolation) {
+                violation.rule
+            }
+            ProposedOutcome.Reject("sales.stock.rule_rejected",
+                LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
+        }
         is LocalCollectionStockRequestV2.AtomicCounterCheckout -> {
             val session = sources.cashSession(request.sessionId)
             val preRule = when {
                 order.revision != request.expectedOrderRevision || session.revision != request.expectedSessionRevision -> SalesRule.REVISION_CONFLICT
                 order.ownerId != command.actorId || session.custodianId != command.actorId -> SalesRule.OWNER_REQUIRED
-                session.status != CashSessionStatus.OPEN -> SalesRule.INVALID_STATE
+                order.quote.payable.minor > 0L && session.status != CashSessionStatus.OPEN -> SalesRule.INVALID_STATE
+                order.cancelledByOperationId != null -> SalesRule.IMMUTABLE_RECORD
                 order.collectionId != null || order.paidSaleId != null -> SalesRule.PAYABLE_LOCKED
                 order.handoff != null -> SalesRule.HANDOFF_CONFLICT
                 command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.COLLECTION_KIND, request.collectionId)) != null ||

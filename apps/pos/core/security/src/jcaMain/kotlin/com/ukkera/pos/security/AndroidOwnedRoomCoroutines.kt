@@ -50,6 +50,7 @@ internal class AndroidOwnedRoomCoroutines(
     private val historyReadDiagnosticCalls = AtomicInteger()
     private val historyReadDiagnosticSteps = AtomicInteger()
     internal fun traceStage(phase: String, context: CoroutineContext? = null) {
+        if (!java.lang.Boolean.getBoolean("ukkera.lan.verifierDiagnostics")) return
         // Hundreds of schema statements must not consume observations needed for the
         // subsequent context/drain/settlement transition. This is diagnostic sampling only.
         if (phase.startsWith("initial-sql-") &&

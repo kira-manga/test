@@ -11,13 +11,14 @@ import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.Revision
 
-/** Explicit nonphysical normalized workflow; manager reassignment has a separate source contract. */
+/** Explicit nonphysical normalized workflow on LAN_BUSINESS. */
 internal fun LocalCollectionStockRequestV2.isLanBusinessCollectionRequest(): Boolean = when (this) {
     is LocalCollectionStockRequestV2.CreateOrder, is LocalCollectionStockRequestV2.ReplaceUnlockedOrder,
+    is LocalCollectionStockRequestV2.CancelOrder,
     is LocalCollectionStockRequestV2.OfferHandoff, is LocalCollectionStockRequestV2.CancelHandoff,
-    is LocalCollectionStockRequestV2.AcceptHandoff, is LocalCollectionStockRequestV2.Begin,
-    is LocalCollectionStockRequestV2.Finalize, is LocalCollectionStockRequestV2.AtomicCounterCheckout -> true
-    is LocalCollectionStockRequestV2.ReassignOrder -> false
+    is LocalCollectionStockRequestV2.AcceptHandoff, is LocalCollectionStockRequestV2.ReassignOrder,
+    is LocalCollectionStockRequestV2.Begin, is LocalCollectionStockRequestV2.Finalize,
+    is LocalCollectionStockRequestV2.AtomicCounterCheckout -> true
 }
 
 /**
@@ -74,13 +75,14 @@ internal suspend fun localCollectionStockRpcOriginalRequirements(stock: LocalSto
     val orderId = when (request) {
         is LocalCollectionStockRequestV2.CreateOrder -> request.orderId
         is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> request.orderId
+        is LocalCollectionStockRequestV2.CancelOrder -> request.orderId
         is LocalCollectionStockRequestV2.OfferHandoff -> request.orderId
         is LocalCollectionStockRequestV2.CancelHandoff -> request.orderId
         is LocalCollectionStockRequestV2.AcceptHandoff -> request.orderId
         is LocalCollectionStockRequestV2.Begin -> request.orderId
         is LocalCollectionStockRequestV2.Finalize -> request.orderId
         is LocalCollectionStockRequestV2.AtomicCounterCheckout -> request.orderId
-        is LocalCollectionStockRequestV2.ReassignOrder -> return null
+        is LocalCollectionStockRequestV2.ReassignOrder -> request.orderId
     }
     val row = retained.writeRow(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, orderId)) ?: return null
     check(row.schema == LocalSalesStoreProfile.schema(LocalSalesStoreProfile.ORDER_KIND) &&
@@ -119,6 +121,9 @@ internal suspend fun localCollectionStockRpcOriginalRequirements(stock: LocalSto
                 else SecurityAction.COLLECTION_FINALIZE
             collection.quote.payable
         }
+        is LocalCollectionStockRequestV2.CancelOrder -> {
+            action = SecurityAction.ORDER_EDIT; revision = request.expectedOrderRevision; null
+        }
         is LocalCollectionStockRequestV2.OfferHandoff -> {
             action = SecurityAction.ORDER_HANDOFF; revision = request.expectedOrderRevision; null
         }
@@ -131,7 +136,9 @@ internal suspend fun localCollectionStockRpcOriginalRequirements(stock: LocalSto
         is LocalCollectionStockRequestV2.CreateOrder, is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> {
             action = SecurityAction.ORDER_READ; revision = order.revision; null
         }
-        is LocalCollectionStockRequestV2.ReassignOrder -> return null
+        is LocalCollectionStockRequestV2.ReassignOrder -> {
+            action = SecurityAction.ORDER_REASSIGN; revision = request.expectedOrderRevision; null
+        }
     }
     return listOf(salesAuthorizationRequirement(action, context.scope, order.id, revision,
         context.operationId, context.semanticDigest, "collection.original.read", order.ownerId, amount))

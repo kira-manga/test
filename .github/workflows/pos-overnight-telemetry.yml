@@ -1,4 +1,4 @@
-name: POS overnight telemetry, soak & visual capture (Ubuntu 24.04 + ui-test-actions v5.8.1, auxiliary)
+name: POS overnight telemetry, soak & visual capture (Ubuntu 24.04 + ui-test-actions v5.9.0, auxiliary)
 
 on:
   workflow_dispatch:
@@ -111,7 +111,7 @@ jobs:
           [[ "$PNG_COUNT" -eq 42 ]]
           cp SOURCE-REVISION.txt "$OUT_DIR/SOURCE-REVISION.txt"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: pos-overnight-telemetry-linux-${{ github.run_id }}
@@ -120,26 +120,26 @@ jobs:
 
   ios-on-linux-probe:
     if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
-    name: Bounded iOS-on-Linux probe (DarwinKit v1.1.13 x86sim + ui-test-actions v5.8.1)
+    name: Bounded iOS-on-Linux probe (DarwinKit v1.2.2 x86sim + ui-test-actions v5.9.0)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: 5733585bd4e5f351c48630764f812ca5fa9b46d4 # v5.8.1
+          ref: 08b217d7d09cf1504d99a7dc920212b2a0a669c5 # v5.9.0
           persist-credentials: false
           path: ui-client
 
-      - name: Install DarwinKit v1.1.13 x86sim
-        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.13
+      - name: Install DarwinKit v1.2.2 x86sim
+        uses: ios-linux/darwinkit/actions/setup-toolchain@634034c08763f3de3c4d60ad5fc700d63289be6c # v1.2.2
         with:
           install_xtool: 'false'
           install_x86sim: 'true'
-          install_rcodesign: 'false'
+          install_rcodesign: 'true'
           install_packaging_tools: 'false'
 
-      - name: Probe Linux KVM, DarwinKit v1.1.13 x86sim, and ui-test-actions v5.8.1 ios_x86sim driver
+      - name: Probe Linux KVM, DarwinKit v1.2.2 x86sim, and ui-test-actions v5.9.0 ios_x86sim driver
         shell: bash
         run: |
           set -euo pipefail
@@ -148,14 +148,14 @@ jobs:
             echo "=== Host & KVM ==="
             uname -a
             ls -la /dev/kvm 2>&1 || true
-            echo "=== DarwinKit v1.1.13 x86sim ==="
+            echo "=== DarwinKit v1.2.2 x86sim ==="
             command -v x86sim
             x86sim --version || true
-            echo "=== ui-test-actions v5.8.1 x86sim backend ==="
+            echo "=== ui-test-actions v5.9.0 x86sim backend ==="
             grep -rn -iE 'x86sim|ios-backend' ui-client/action.yml ui-client/ios_x86sim.py 2>/dev/null | head -n 40
           } | tee ios-linux-probe/ios-on-linux-probe.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: pos-ios-on-linux-probe-${{ github.run_id }}

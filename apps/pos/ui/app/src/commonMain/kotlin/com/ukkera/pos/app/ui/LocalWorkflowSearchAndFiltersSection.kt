@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.LocalCashSection
 import com.ukkera.pos.app.LocalInventorySection
 import com.ukkera.pos.app.LocalPurchasingSection
 import com.ukkera.pos.app.LocalRecordKind
@@ -76,6 +77,7 @@ internal class WorkflowSearchUiState(
 ) {
     var searchEnterHeld by mutableStateOf(false)
     var workflowScanBanner by mutableStateOf<Pair<String, Boolean>?>(null)
+    var searchValidationError by mutableStateOf<String?>(null)
     var lastWorkflowAutoSearch by mutableStateOf(initialSearch)
     var showCompactSections: Boolean
         get() = showCompactSectionsState.value
@@ -205,12 +207,14 @@ internal fun LazyListScope.workflowHeaderItem(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        PosChip(
-                            selected = true,
-                            enabled = !localBusy && state.form == null && !state.formFrozen,
-                            onClick = { searchUiState.showCompactSections = !searchUiState.showCompactSections },
-                            label = activeCompactBadge,
-                        )
+                        if (!searchUiState.showCompactSections) {
+                            PosChip(
+                                selected = true,
+                                enabled = !localBusy && state.form == null && !state.formFrozen,
+                                onClick = { searchUiState.showCompactSections = true },
+                                label = activeCompactBadge,
+                            )
+                        }
                         PosChip(
                             selected = searchUiState.showCompactSections,
                             enabled = !localBusy && state.form == null && !state.formFrozen,
@@ -311,8 +315,28 @@ private fun WorkflowSearchAndFiltersSection(
     val paymentCorrectionsOnly = modePolicy.mode == LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY
     val customerReceiptsOnly = modePolicy.mode == LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY
 
+    val requiresSaleUuidLookup =
+        (state.workflow == LocalWorkflow.RETURNS && state.returnQuery.section == LocalReturnSection.RECEIPTS) ||
+            customerReceiptsOnly || paymentCorrectionsOnly
+
+    fun looksLikeUuid(input: String): Boolean {
+        val s = input.trim()
+        if (s.length != 36) return false
+        for (i in 0 until 36) {
+            val ch = s[i]
+            if (i == 8 || i == 13 || i == 18 || i == 23) {
+                if (ch != '-') return false
+            } else {
+                val hex = ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F'
+                if (!hex) return false
+            }
+        }
+        return true
+    }
+
     val submitWorkflowSearch: () -> Unit = {
         val raw = state.search
+        val trimmed = raw.trim()
         val isScanWorkflow = state.workflow in setOf(
             LocalWorkflow.CHECKOUT,
             LocalWorkflow.CATALOG,
@@ -320,7 +344,17 @@ private fun WorkflowSearchAndFiltersSection(
             LocalWorkflow.INVENTORY,
         )
         val isStructuredSelector = raw.contains(':') || raw.startsWith("arrival2")
-        if (isScanWorkflow && peripheralConfig.scannerEnabled && raw.isNotBlank() && !isStructuredSelector) {
+        if (requiresSaleUuidLookup && trimmed.isNotEmpty() && !isStructuredSelector && !looksLikeUuid(trimmed)) {
+            val errMsg = posResolvedText(
+                language,
+                Res.string.pos_workflow_invalid_sale_uuid_en,
+                Res.string.pos_workflow_invalid_sale_uuid_ar,
+            )
+            searchUiState.searchValidationError = errMsg
+            searchUiState.workflowScanBanner = errMsg to true
+            searchUiState.lastWorkflowAutoSearch = raw
+        } else if (isScanWorkflow && peripheralConfig.scannerEnabled && raw.isNotBlank() && !isStructuredSelector) {
+            searchUiState.searchValidationError = null
             searchUiState.scanCoordinator.updateConfig(peripheralConfig)
             val looksLikeScaleOrFramed =
                 (peripheralConfig.scannerPrefix.isNotEmpty() && raw.startsWith(peripheralConfig.scannerPrefix)) ||
@@ -377,6 +411,7 @@ private fun WorkflowSearchAndFiltersSection(
                 controller.refresh(token)
             }
         } else {
+            searchUiState.searchValidationError = null
             searchUiState.workflowScanBanner = null
             searchUiState.lastWorkflowAutoSearch = raw
             controller.refresh(token)
@@ -428,7 +463,7 @@ private fun WorkflowSearchAndFiltersSection(
                 color = Muted,
             )
         }
-        if (customerReceiptsOnly || (state.workflow == LocalWorkflow.RETURNS && state.returnQuery.section == LocalReturnSection.RECEIPTS)) {
+        if (customerReceiptsOnly) {
             CustomerReceiptLookupFields(
                 currentSearch = state.search,
                 enabled = !localBusy && !state.formFrozen,
@@ -611,13 +646,16 @@ private fun WorkflowSearchAndFiltersSection(
                 }
             }
         }
-        val searchLabel = when (state.workflow) {
+        val searchLabel = if (paymentCorrectionsOnly || customerReceiptsOnly) copy(Copy.LOCAL_SEARCH) else when (state.workflow) {
             LocalWorkflow.CASH -> posText(Res.string.pos_workflow_search_drawers_or_shifts_en, Res.string.pos_workflow_search_drawers_or_shifts_ar)
             LocalWorkflow.RECEIVING -> posText(Res.string.pos_workflow_search_deliveries_suppliers_or_seria_en, Res.string.pos_workflow_search_deliveries_suppliers_or_seria_ar)
             LocalWorkflow.RETURNS -> posText(Res.string.pos_workflow_search_by_receipt_or_return_number_en, Res.string.pos_workflow_search_by_receipt_or_return_number_ar)
             LocalWorkflow.INVENTORY -> posText(Res.string.pos_workflow_search_stock_sku_or_warehouse_en, Res.string.pos_workflow_search_stock_sku_or_warehouse_ar)
             LocalWorkflow.PURCHASING -> posText(Res.string.pos_workflow_search_suppliers_pos_or_invoices_en, Res.string.pos_workflow_search_suppliers_pos_or_invoices_ar)
             LocalWorkflow.EXCEPTIONS -> posText(Res.string.pos_workflow_search_exceptions_variances_or_ids_en, Res.string.pos_workflow_search_exceptions_variances_or_ids_ar)
+            LocalWorkflow.CATALOG -> posText(Res.string.pos_workflow_search_catalog_products_en, Res.string.pos_workflow_search_catalog_products_ar)
+            LocalWorkflow.ORDERS -> posText(Res.string.pos_workflow_search_orders_en, Res.string.pos_workflow_search_orders_ar)
+            LocalWorkflow.CHECKOUT -> posText(Res.string.pos_workflow_search_checkout_en, Res.string.pos_workflow_search_checkout_ar)
             else -> copy(Copy.LOCAL_SEARCH)
         }
         val searchPlaceholder = language.text(when (state.workflow) {
@@ -632,10 +670,18 @@ private fun WorkflowSearchAndFiltersSection(
             LocalWorkflow.CHECKOUT -> posLocalText(Res.string.pos_workflow_product_barcode_or_order_number_en, Res.string.pos_workflow_product_barcode_or_order_number_ar)
             else -> posLocalText(Res.string.pos_workflow_search_records_en, Res.string.pos_workflow_search_records_ar)
         })
-        // Automatic debounced search so staff never need to click a manual Refresh button.
-        LaunchedEffect(state.search, state.workflow, localBusy, state.formFrozen) {
+        val isCashIdLookup = state.workflow == LocalWorkflow.CASH && state.cashQuery.section != LocalCashSection.MY_CASH
+        val isReturnsWorkflow = state.workflow == LocalWorkflow.RETURNS
+        val isExceptionsWorkflow = state.workflow == LocalWorkflow.EXCEPTIONS
+        val needsExplicitLookup = paymentCorrectionsOnly || customerReceiptsOnly ||
+            isCashIdLookup || isReturnsWorkflow || isExceptionsWorkflow ||
+            state.search.contains(':') || state.search.startsWith("arrival2")
+        // Automatic debounced search for free-text browsing workflows only; ID-lookup workflows
+        // (RETURNS, non-MY_CASH CASH, EXCEPTIONS, prefixed selectors) wait for explicit submit/Refresh
+        // so typing a UUID never flashes premature INVALID_INPUT errors.
+        LaunchedEffect(state.search, state.workflow, state.cashQuery.section, needsExplicitLookup, localBusy, state.formFrozen) {
             if (state.search == searchUiState.lastWorkflowAutoSearch) return@LaunchedEffect
-            if (state.search.contains(':') || state.search.startsWith("arrival2")) {
+            if (needsExplicitLookup) {
                 searchUiState.lastWorkflowAutoSearch = state.search
                 return@LaunchedEffect
             }
@@ -646,8 +692,6 @@ private fun WorkflowSearchAndFiltersSection(
                 controller.refresh(token)
             }
         }
-        val needsExplicitLookup = paymentCorrectionsOnly || customerReceiptsOnly ||
-            state.search.contains(':') || state.search.startsWith("arrival2")
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -655,14 +699,21 @@ private fun WorkflowSearchAndFiltersSection(
         ) {
             OutlinedTextField(
                 value = state.search,
-                onValueChange = { controller.changeSearch(it, token) },
+                onValueChange = {
+                    searchUiState.searchValidationError = null
+                    if (requiresSaleUuidLookup) searchUiState.workflowScanBanner = null
+                    controller.changeSearch(it, token)
+                },
                 enabled = !localBusy && !state.formFrozen && !(state.workflow == LocalWorkflow.INVENTORY &&
                     state.inventorySection == LocalInventorySection.SETUP),
+                isError = searchUiState.searchValidationError != null,
                 singleLine = true,
                 label = { Text(searchLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 placeholder = { Text(searchPlaceholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { PosIcon(Glyph.SEARCH) },
-                supportingText = if (invoiceMatchingOnly) ({
+                supportingText = searchUiState.searchValidationError?.let { err ->
+                    { Text(err) }
+                } ?: if (invoiceMatchingOnly) ({
                     Text(posText(Res.string.pos_workflow_select_a_captured_invoice_before_mat_en, Res.string.pos_workflow_select_a_captured_invoice_before_mat_ar))
                 }) else if (invoiceCaptureOnly) ({
                     Text(posText(Res.string.pos_workflow_browse_invoices_to_capture_without_a_en, Res.string.pos_workflow_browse_invoices_to_capture_without_a_ar))
@@ -696,7 +747,7 @@ private fun WorkflowSearchAndFiltersSection(
             )
             if (needsExplicitLookup) {
                 OutlinedButton(
-                    onClick = { controller.refresh(token) },
+                    onClick = { submitWorkflowSearch() },
                     enabled = !localBusy && !state.formFrozen,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),

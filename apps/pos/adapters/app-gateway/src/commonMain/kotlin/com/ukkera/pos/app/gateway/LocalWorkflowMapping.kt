@@ -140,7 +140,7 @@ internal val cashActions: Set<LocalAction> = setOf(LocalAction.DRAWER_CONFIGURE,
     LocalAction.CASH_SUBMIT_CLOSE, LocalAction.CASH_REVIEW_CLOSE, LocalAction.CASH_DROP_TO_SAFE, LocalAction.CASH_RECEIVE_SAFE, LocalAction.CASH_NON_SALE,
     LocalAction.CASH_RECORD_COUNT, LocalAction.CASH_DELIVER_COUNTED, LocalAction.CASH_SUBMIT_COUNTED)
 internal val orderActions: Set<LocalAction> = setOf(LocalAction.ORDER_CREATE, LocalAction.ORDER_REPLACE,
-    LocalAction.ORDER_OFFER_HANDOFF, LocalAction.ORDER_CANCEL_HANDOFF, LocalAction.ORDER_ACCEPT_HANDOFF)
+    LocalAction.ORDER_CANCEL, LocalAction.ORDER_OFFER_HANDOFF, LocalAction.ORDER_CANCEL_HANDOFF, LocalAction.ORDER_ACCEPT_HANDOFF)
 internal val collectionActions: Set<LocalAction> = setOf(LocalAction.COLLECTION_PREPARE, LocalAction.SALE_FINALIZE)
 /** Explicit additive forms never rewrite saved versions or select another command on retry. */
 internal fun supportsLocalForm(intent: LocalCommandIntent): Boolean = if (intent.action == LocalAction.ORDER_REASSIGN)
@@ -380,6 +380,7 @@ internal fun actionMatches(action: LocalAction, request: MutationRequest): Boole
     LocalCollectionStockCodecV2.COMMAND -> request.actionApprovalId == null && when (LocalCollectionStockCodecV2.decode(request.payload)) {
         is LocalCollectionStockRequestV2.CreateOrder -> action == LocalAction.ORDER_CREATE
         is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> action == LocalAction.ORDER_REPLACE
+        is LocalCollectionStockRequestV2.CancelOrder -> action == LocalAction.ORDER_CANCEL
         is LocalCollectionStockRequestV2.OfferHandoff -> action == LocalAction.ORDER_OFFER_HANDOFF
         is LocalCollectionStockRequestV2.CancelHandoff -> action == LocalAction.ORDER_CANCEL_HANDOFF
         is LocalCollectionStockRequestV2.AcceptHandoff -> action == LocalAction.ORDER_ACCEPT_HANDOFF
@@ -514,7 +515,7 @@ internal fun actionPermission(action: LocalAction): Permission? {
         LocalAction.CASH_ISSUE_SAFE_FLOAT, LocalAction.CASH_RECALL_SAFE_FLOAT -> SecurityAction.CASH_TRANSFER
         LocalAction.CASH_NON_SALE -> SecurityAction.CASH_MOVE
         LocalAction.ORDER_CREATE -> SecurityAction.ORDER_CREATE
-        LocalAction.ORDER_REPLACE -> SecurityAction.ORDER_EDIT
+        LocalAction.ORDER_REPLACE, LocalAction.ORDER_CANCEL -> SecurityAction.ORDER_EDIT
         LocalAction.ORDER_OFFER_HANDOFF, LocalAction.ORDER_CANCEL_HANDOFF, LocalAction.ORDER_ACCEPT_HANDOFF -> SecurityAction.ORDER_HANDOFF
         LocalAction.ORDER_REASSIGN -> SecurityAction.ORDER_REASSIGN
         LocalAction.COLLECTION_PREPARE -> SecurityAction.COLLECTION_BEGIN
@@ -748,6 +749,7 @@ internal suspend fun continuationHint(access: GatewayAccess, entry: StoredClient
         val target = when (val saved = LocalCollectionStockCodecV2.decode(request.payload)) {
             is LocalCollectionStockRequestV2.CreateOrder -> saved.orderId
             is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> saved.orderId
+            is LocalCollectionStockRequestV2.CancelOrder -> saved.orderId
             is LocalCollectionStockRequestV2.OfferHandoff -> saved.orderId
             is LocalCollectionStockRequestV2.CancelHandoff -> saved.orderId
             is LocalCollectionStockRequestV2.AcceptHandoff -> saved.orderId
@@ -942,8 +944,17 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
                         }, selectable = entry.localAction != LocalAction.ORDER_REASSIGN)
                 }
                 is LocalSalesResultV1.Rejected -> message = text("Recorded rejection: ${value.rule.name}", "رفض مسجل: ${value.rule.name}")
-                is LocalSalesResultV1.Unavailable -> message = text("Recorded refusal; required capability is unavailable: ${value.reason.name}",
-                    "رفض مسجل؛ القدرة المطلوبة غير متاحة: ${value.reason.name}")
+                is LocalSalesResultV1.Unavailable -> message = if (value.reason == LocalSalesUnavailable.STOCK_REQUIRED) {
+                    text(
+                        "Insufficient stock available to complete this sale. Check warehouse stock and sales stock routes before retrying.",
+                        "المخزون المتاح غير كافٍ لإتمام هذا البيع. تحقق من مخزون المخزن ومسارات مخزون المبيعات قبل إعادة المحاولة.",
+                    )
+                } else {
+                    text(
+                        "Recorded refusal; required capability is unavailable: ${value.reason.name}",
+                        "رفض مسجل؛ القدرة المطلوبة غير متاحة: ${value.reason.name}",
+                    )
+                }
                 is LocalSalesResultV1.StockResolutionRequired -> {
                     message = text("Stock-safety changes were recorded. The sale is NOT finalized; reconcile the covered collection before any further collection.",
                         "سُجلت تغييرات أمان المخزون. لم تُستكمل عملية البيع؛ عالج التحصيل المغطى قبل أي تحصيل إضافي.")

@@ -163,6 +163,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
     var alive by remember(session, token.entryId, attachment, identity) { mutableStateOf(true) }
     var generation by remember(session, token.entryId, attachment, identity) { mutableStateOf(0L) }
     var localWorking by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
+    var criticalWorking by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
     val working = localWorking || hostWorking
     var work by remember(session, token.entryId, attachment, identity) { mutableStateOf<Job?>(null) }
     var status by remember(session, token.entryId, attachment, identity) { mutableStateOf<LocalPricePolicyPublicationStatus?>(null) }
@@ -187,7 +188,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
     fun owns(): Boolean = alive && entryOwns()
     fun callbackCurrent(): Boolean = owns() && runtime.navigator.isCurrent(latestToken)
     fun ready(): Boolean = callbackCurrent() && !working && latestParent
-    fun syncGuard() { if (owns()) latestGuard(drafts.hasDraft || review != null, working) }
+    fun syncGuard() { if (owns()) latestGuard(drafts.hasDraft || review != null, criticalWorking) }
     fun unavailable(value: LocalServiceProblem, native: SelfOwnedInstallationFailureV1? = null) {
         headSecret = ""; exactApproved = false
         if (value == LocalServiceProblem.DENIED && native != SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED) {
@@ -239,11 +240,11 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
             is LocalPricePolicyPublicationResult.Unavailable -> unavailable(result.problem, result.nativeReason)
         }
     }
-    fun runAction(secret: CharArray? = null, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
+    fun runAction(secret: CharArray? = null, critical: Boolean = true, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
         if (!ready()) { secret?.fill('\u0000'); return false }
         val ticket = ++generation
         var stagedCompleted = false
-        problem = null; localWorking = true; syncGuard()
+        problem = null; localWorking = true; criticalWorking = critical; syncGuard()
         val launched = effectiveWorkHost.launch(
             cardKey = cardWorkKey,
             secret = secret,
@@ -251,10 +252,10 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                 if (owns() && ticket == generation) {
                     headSecret = ""
                     if (secret != null) headLogin = ""
-                    localWorking = false; work = null; syncGuard()
+                    localWorking = false; criticalWorking = false; work = null; syncGuard()
                     if (stagedCompleted || refreshPending) { refreshPending = false; latestStaged(runtime.navigator.token()) }
                 } else if (!alive && entryOwns()) {
-                    localWorking = false; work = null
+                    localWorking = false; criticalWorking = false; work = null
                     latestGuard(drafts.hasDraft, false)
                     if (stagedCompleted) latestStaged(runtime.navigator.token())
                 }
@@ -265,14 +266,14 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
             catch (_: Exception) { if (owns() && ticket == generation) unavailable(LocalServiceProblem.UNAVAILABLE) }
         }
         if (launched == null) {
-            localWorking = false; syncGuard()
+            localWorking = false; criticalWorking = false; syncGuard()
             return false
         }
         work = launched
         return true
     }
     fun readStatus() {
-        if (runAction {
+        if (runAction(critical = false) {
             val result = gateway.status()
             currentCoroutineContext().ensureActive()
             if (owns()) when (result) {
@@ -294,14 +295,14 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
         alive = false; generation++
         val job = work; work = null
         headSecret = ""; headLogin = ""; exactApproved = false
-        review = null; completed = null; status = null; refreshPending = false; localWorking = false
+        review = null; completed = null; status = null; refreshPending = false; localWorking = false; criticalWorking = false
         effectiveWorkHost.cancel(cardWorkKey)
         job?.cancel()
     }
     fun detachOnScroll() {
         alive = false; generation++
         headSecret = ""; headLogin = ""; exactApproved = false
-        review = null; completed = null; status = null; refreshPending = false; localWorking = false
+        review = null; completed = null; status = null; refreshPending = false; localWorking = false; criticalWorking = false
     }
     DisposableEffect(session, token.entryId, attachment, identity) {
         alive = true
@@ -312,7 +313,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
             release()
             if (workHost != null) {
                 detachOnScroll()
-                if (wasCurrent) latestGuard(drafts.hasDraft, effectiveWorkHost.isWorkingNow(cardWorkKey))
+                if (wasCurrent) latestGuard(drafts.hasDraft, criticalWorking && effectiveWorkHost.isWorkingNow(cardWorkKey))
             } else {
                 retire()
                 if (wasCurrent) latestGuard(drafts.hasDraft, false)

@@ -297,6 +297,8 @@ internal fun extractSkuSellingPriceValue(sku: LocalRecord): LocalText? {
 
 private fun extractSkuSellingPrice(sku: LocalRecord, language: AppLanguage): String? {
     val value = extractSkuSellingPriceValue(sku) ?: return null
+    val minor = extractEgpMinorFromLocalText(value)
+    if (minor != null) return formatMoneyGrouped(Money(Currency.EGP, minor), language)
     val raw = language.text(value).ifBlank { value.english }.trim()
     return formatAmountForLocale(raw, language)
 }

@@ -1,6 +1,7 @@
 package com.ukkera.pos.catalog.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.PurchaseOrderLineV1
 import com.ukkera.pos.inventory.PurchaseOrderV1
 import com.ukkera.pos.inventory.StockCustody
 import com.ukkera.pos.inventory.store.LocalStockPlanningPositionSnapshotV1
@@ -276,6 +277,7 @@ public enum class LocalPurchaseRequisitionRefusalV1 {
     PLANNING_RULE_REQUIRED,
     PLANNING_RULE_TARGET_CONFLICT,
     PLANNING_BASIS_MISMATCH,
+    CAPACITY_UNAVAILABLE,
 }
 
 @Serializable
@@ -331,6 +333,7 @@ public data class LocalPurchaseRequisitionPageV1(
     public val planningRules: List<LocalReorderPlanningRuleV1> = emptyList(),
     public val reorderSuggestions: List<LocalReorderProposalSuggestionV1> = emptyList(),
     public val nextPlanningRuleAfter: DomainId? = null,
+    public val unavailableCode: String? = null,
 )
 
 public object LocalPurchaseRequisitionCodec {
@@ -1088,25 +1091,37 @@ private suspend fun loadRulePlanningInputsFromView(
         val poIds = poPage.keys.map { it.id }
         batchCache.aggregates(LocalPurchasingProfile.ORDER, poIds)
         batchCache.claims(LocalPurchasingProfile.DOCUMENT_CLAIM, poIds.map { purchasingClaim(LocalPurchasingProfile.ORDER, it).key })
-        val pageOrders = ArrayList<PurchaseOrderV1>(poIds.size)
+        val pageRawOrders = ArrayList<Pair<DomainId, PurchaseOrderV1>>(poIds.size)
         val pageAllowances = ArrayList<DomainId>()
         for (aggKey in poPage.keys) {
-            val orderRecord = purchasingReader.order(aggKey.id) ?: continue
-            val order = (orderRecord.value.body as PurchasingBody.Order).value
-            pageOrders += order
-            for (line in order.lines) {
+            val rawRow = batchView.aggregate(aggKey) ?: continue
+            check(rawRow.payload.size <= 65_536 && rawRow.digest == sha256(rawRow.payload.copyBytes())) {
+                "Purchase order digest mismatch"
+            }
+            check(rawRow.schema == LocalPurchasingProfile.schema(LocalPurchasingProfile.ORDER)) {
+                "Purchase order schema mismatch"
+            }
+            val rawOrder = (decodePurchasingRecord(rawRow.payload).body as? PurchasingBody.Order)?.value ?: continue
+            var hasActiveTarget = false
+            for (line in rawOrder.lines) {
                 seenAllocations += line.allocationId
                 if ((line.goods.skuId to line.warehouseId) in activeTargets) {
+                    hasActiveTarget = true
                     pageAllowances += line.allocationId
                 }
+            }
+            if (hasActiveTarget) {
+                pageRawOrders += aggKey.id to rawOrder
             }
         }
         if (pageAllowances.isNotEmpty()) {
             batchCache.aggregates(LocalStockStoreProfile.ALLOWANCE, pageAllowances)
             batchCache.claims(LocalStockStoreProfile.ALLOWANCE_CLAIM, pageAllowances.map { LocalStockStoreProfile.allowanceClaim(it).key })
         }
-        for (order in pageOrders) {
-            for (line in order.lines) {
+        for ((orderId, rawOrder) in pageRawOrders) {
+            // Skip closed / fully-received POs before hydrating full producers in PurchasingReader.
+            val pendingLines = ArrayList<Pair<PurchaseOrderLineV1, Long>>()
+            for (line in rawOrder.lines) {
                 val target = line.goods.skuId to line.warehouseId
                 if (target !in activeTargets) continue
                 val orderedBase = line.goods.baseQuantity()
@@ -1118,16 +1133,23 @@ private suspend fun loadRulePlanningInputsFromView(
                 }
                 val remaining = orderedBase.scaled - committed
                 if (remaining > 0L) {
-                    slicesByTarget.getOrPut(target) { mutableListOf() } += ExpectedReceiptSliceV1(
-                        skuId = line.goods.skuId,
-                        warehouseId = line.warehouseId,
-                        unitId = orderedBase.unitId,
-                        scale = orderedBase.scale,
-                        remainingScaled = remaining,
-                        validFrom = order.validFrom,
-                        validUntil = order.validUntil,
-                    )
+                    pendingLines += line to remaining
                 }
+            }
+            if (pendingLines.isEmpty()) continue
+            val orderRecord = purchasingReader.order(orderId) ?: continue
+            val order = (orderRecord.value.body as PurchasingBody.Order).value
+            for ((line, remaining) in pendingLines) {
+                val orderedBase = line.goods.baseQuantity()
+                slicesByTarget.getOrPut(line.goods.skuId to line.warehouseId) { mutableListOf() } += ExpectedReceiptSliceV1(
+                    skuId = line.goods.skuId,
+                    warehouseId = line.warehouseId,
+                    unitId = orderedBase.unitId,
+                    scale = orderedBase.scale,
+                    remainingScaled = remaining,
+                    validFrom = order.validFrom,
+                    validUntil = order.validUntil,
+                )
             }
         }
         poCursor = poPage.nextAfter ?: break
@@ -1210,13 +1232,19 @@ private suspend fun loadRulePlanningInputsFromHistory(
     val activeTargets = activeRules.mapTo(HashSet()) { it.skuId to it.warehouseId }
     val slicesByTarget = HashMap<Pair<DomainId, DomainId>, MutableList<ExpectedReceiptSliceV1>>()
     val seenAllocations = HashSet<DomainId>()
-    val orderIds = mutableListOf<DomainId>()
-    command.forEachSourcedAggregate(LocalPurchasingProfile.ORDER) { row -> orderIds += row.key.id }
+    val orderRows = mutableListOf<StoredAggregate>()
+    command.forEachSourcedAggregate(LocalPurchasingProfile.ORDER) { row -> orderRows += row }
     val purchasingReader = PurchasingReader(command)
-    for (orderId in orderIds) {
-        val orderRecord = purchasingReader.order(orderId) ?: continue
-        val order = (orderRecord.value.body as PurchasingBody.Order).value
-        for (line in order.lines) {
+    for (rawRow in orderRows) {
+        check(rawRow.payload.size <= 65_536 && rawRow.digest == sha256(rawRow.payload.copyBytes())) {
+            "Purchase order digest mismatch"
+        }
+        check(rawRow.schema == LocalPurchasingProfile.schema(LocalPurchasingProfile.ORDER)) {
+            "Purchase order schema mismatch"
+        }
+        val rawOrder = (decodePurchasingRecord(rawRow.payload).body as? PurchasingBody.Order)?.value ?: continue
+        val pendingLines = ArrayList<Pair<PurchaseOrderLineV1, Long>>()
+        for (line in rawOrder.lines) {
             seenAllocations += line.allocationId
             val target = line.goods.skuId to line.warehouseId
             if (target !in activeTargets) continue
@@ -1229,16 +1257,23 @@ private suspend fun loadRulePlanningInputsFromHistory(
             }
             val remaining = orderedBase.scaled - committed
             if (remaining > 0L) {
-                slicesByTarget.getOrPut(target) { mutableListOf() } += ExpectedReceiptSliceV1(
-                    skuId = line.goods.skuId,
-                    warehouseId = line.warehouseId,
-                    unitId = orderedBase.unitId,
-                    scale = orderedBase.scale,
-                    remainingScaled = remaining,
-                    validFrom = order.validFrom,
-                    validUntil = order.validUntil,
-                )
+                pendingLines += line to remaining
             }
+        }
+        if (pendingLines.isEmpty()) continue
+        val orderRecord = purchasingReader.order(rawRow.key.id) ?: continue
+        val order = (orderRecord.value.body as PurchasingBody.Order).value
+        for ((line, remaining) in pendingLines) {
+            val orderedBase = line.goods.baseQuantity()
+            slicesByTarget.getOrPut(line.goods.skuId to line.warehouseId) { mutableListOf() } += ExpectedReceiptSliceV1(
+                skuId = line.goods.skuId,
+                warehouseId = line.warehouseId,
+                unitId = orderedBase.unitId,
+                scale = orderedBase.scale,
+                remainingScaled = remaining,
+                validFrom = order.validFrom,
+                validUntil = order.validUntil,
+            )
         }
     }
     val basisRows = mutableListOf<LocalReceivingApprovalV1>()
@@ -1430,15 +1465,21 @@ public class LocalPurchaseRequisitionCommandHandler internal constructor(
             emptyList()
         }
         val resources = purchaseRequisitionResources(request, context.originalActorId)
+        var capacityUnavailable = false
         val submitSources = if (request is LocalPurchaseRequisitionRequestV1.Submit) {
-            loadSubmitSourcesFrom(
-                context.scope,
-                configuration,
-                request,
-                { view.aggregate(it) },
-                { view.claim(it) },
-                { rules -> loadRulePlanningInputsFromView(context.scope, view, stock, rules) },
-            )
+            try {
+                loadSubmitSourcesFrom(
+                    context.scope,
+                    configuration,
+                    request,
+                    { view.aggregate(it) },
+                    { view.claim(it) },
+                    { rules -> loadRulePlanningInputsFromView(context.scope, view, stock, rules) },
+                )
+            } catch (_: PurchasingHydrationCapacityUnavailable) {
+                capacityUnavailable = true
+                null
+            }
         } else null
         val reviewExisting = if (request is LocalPurchaseRequisitionRequestV1.Review) {
             readPurchaseRequisitionFrom(context.scope, request.requisitionId, { view.aggregate(it) }, { view.claim(it) })
@@ -1460,6 +1501,17 @@ public class LocalPurchaseRequisitionCommandHandler internal constructor(
                 check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE &&
                     authorization.approvalId == null &&
                     authorization.isBoundTo(req, context.originalActorId))
+                if (capacityUnavailable) {
+                    return ProposedOutcome.Reject(
+                        LocalPurchaseRequisitionCodec.REFUSED_CODE,
+                        LocalPurchaseRequisitionCodec.encodeResult(
+                            LocalPurchaseRequisitionResultV1.Refused(
+                                request.requisitionId,
+                                LocalPurchaseRequisitionRefusalV1.CAPACITY_UNAVAILABLE,
+                            ),
+                        ),
+                    )
+                }
                 val legacyWriteMode = legacyWriteModeProvider()
                 return when (request) {
                     is LocalPurchaseRequisitionRequestV1.Submit -> evaluateSubmitOutcome(
@@ -1516,6 +1568,7 @@ public class LocalPurchaseRequisitionReadHandler(
         val rawPlanningRules = mutableListOf<LocalReorderPlanningRuleV1>()
         var rawNextPlanningRuleAfter: DomainId? = null
         val ruleInputsById = LinkedHashMap<DomainId, RulePlanningInputsV1>()
+        var unavailableCode: String? = null
         if (query.includePlanningSuggestions && query.includePlanningRules && query.requisitionId == null) {
             if (query.planningRuleId != null) {
                 readPlanningRuleFrom(context.scope, query.planningRuleId, { view.aggregate(it) }, { view.claim(it) })?.let {
@@ -1536,7 +1589,11 @@ public class LocalPurchaseRequisitionReadHandler(
             }
             val activeRules = rawPlanningRules.filter { it.active }
             if (activeRules.isNotEmpty()) {
-                ruleInputsById.putAll(loadRulePlanningInputsFromView(context.scope, view, stock, activeRules))
+                try {
+                    ruleInputsById.putAll(loadRulePlanningInputsFromView(context.scope, view, stock, activeRules))
+                } catch (_: PurchasingHydrationCapacityUnavailable) {
+                    unavailableCode = "purchasing.capacity_unavailable"
+                }
             }
         }
 
@@ -1634,7 +1691,7 @@ public class LocalPurchaseRequisitionReadHandler(
                     if (suggestion != null) finalSuggestions += suggestion
                 }
                 return LocalPurchaseRequisitionCodec.encodePage(
-                    LocalPurchaseRequisitionPageV1(query, finalItems, finalNextAfter, finalRules, finalSuggestions, finalNextRuleAfter),
+                    LocalPurchaseRequisitionPageV1(query, finalItems, finalNextAfter, finalRules, finalSuggestions, finalNextRuleAfter, unavailableCode),
                 )
             }
         }
@@ -1663,74 +1720,90 @@ public class LocalPurchaseRequisitionHistoryProducer(
         command.requireRequirement(purchaseRequisitionRequirement(command.scope, request, command.operationId, command.semanticDigest))
         val outcome = when (request) {
             is LocalPurchaseRequisitionRequestV1.Submit -> {
-                val sources = loadSubmitSourcesFrom(
-                    command.scope,
-                    configuration,
-                    request,
-                    { command.aggregateSource(it)?.row },
-                    { command.claim(it) },
-                    { rules -> loadRulePlanningInputsFromHistory(command.scope, command, stock, rules) },
-                )
-                val strict = evaluateSubmitOutcome(command.scope, command.actorId, command.operationId, request, sources, command.recordedAt)
-                fun matchesRetained(candidate: ProposedOutcome): Boolean = when (candidate) {
-                    is ProposedOutcome.Apply -> retained.committed && candidate.result == retained.result
-                    is ProposedOutcome.Reject -> !retained.committed && candidate.code == retained.code && candidate.result == retained.result
+                val sources = try {
+                    loadSubmitSourcesFrom(
+                        command.scope,
+                        configuration,
+                        request,
+                        { command.aggregateSource(it)?.row },
+                        { command.claim(it) },
+                        { rules -> loadRulePlanningInputsFromHistory(command.scope, command, stock, rules) },
+                    )
+                } catch (_: PurchasingHydrationCapacityUnavailable) {
+                    null
                 }
-                if (matchesRetained(strict)) {
-                    strict
+                if (sources == null) {
+                    ProposedOutcome.Reject(
+                        LocalPurchaseRequisitionCodec.REFUSED_CODE,
+                        LocalPurchaseRequisitionCodec.encodeResult(
+                            LocalPurchaseRequisitionResultV1.Refused(
+                                request.requisitionId,
+                                LocalPurchaseRequisitionRefusalV1.CAPACITY_UNAVAILABLE,
+                            ),
+                        ),
+                    )
                 } else {
-                    val hasLegacyMalformedPosition = sources.planningInputs.values.any { input ->
-                        input.positions.any { it.legacyMalformedReplacement }
+                    val strict = evaluateSubmitOutcome(command.scope, command.actorId, command.operationId, request, sources, command.recordedAt)
+                    fun matchesRetained(candidate: ProposedOutcome): Boolean = when (candidate) {
+                        is ProposedOutcome.Apply -> retained.committed && candidate.result == retained.result
+                        is ProposedOutcome.Reject -> !retained.committed && candidate.code == retained.code && candidate.result == retained.result
                     }
-                    val preEligibilitySources = if (hasLegacyMalformedPosition) {
-                        sources.copy(
-                            planningInputs = sources.planningInputs.mapValues { (_, input) ->
-                                input.copy(positions = input.positions.map { it.copy(legacyMalformedReplacement = false) })
-                            },
-                        )
-                    } else null
-                    val fallbacks = buildList {
-                        if (preEligibilitySources != null) {
-                            add(evaluateSubmitOutcome(command.scope, command.actorId, command.operationId, request, preEligibilitySources, command.recordedAt))
+                    if (matchesRetained(strict)) {
+                        strict
+                    } else {
+                        val hasLegacyMalformedPosition = sources.planningInputs.values.any { input ->
+                            input.positions.any { it.legacyMalformedReplacement }
                         }
-                        if (retained.committed) {
-                            // Genuine pre-#540 committed Submit could contain duplicate planning targets while still
-                            // matching every rule, stock quantity, expected receipt, and basis snapshot.
-                            add(
-                                evaluateSubmitOutcome(
-                                    command.scope, command.actorId, command.operationId, request, sources, command.recordedAt,
-                                    allowPre540DuplicatePlanningTargets = true,
-                                ),
+                        val preEligibilitySources = if (hasLegacyMalformedPosition) {
+                            sources.copy(
+                                planningInputs = sources.planningInputs.mapValues { (_, input) ->
+                                    input.copy(positions = input.positions.map { it.copy(legacyMalformedReplacement = false) })
+                                },
                             )
+                        } else null
+                        val fallbacks = buildList {
                             if (preEligibilitySources != null) {
+                                add(evaluateSubmitOutcome(command.scope, command.actorId, command.operationId, request, preEligibilitySources, command.recordedAt))
+                            }
+                            if (retained.committed) {
+                                // Genuine pre-#540 committed Submit could contain duplicate planning targets while still
+                                // matching every rule, stock quantity, expected receipt, and basis snapshot.
                                 add(
                                     evaluateSubmitOutcome(
-                                        command.scope, command.actorId, command.operationId, request, preEligibilitySources, command.recordedAt,
+                                        command.scope, command.actorId, command.operationId, request, sources, command.recordedAt,
                                         allowPre540DuplicatePlanningTargets = true,
                                     ),
                                 )
-                            }
-                        } else {
-                            // Genuine #540-#543 refused Submit checked duplicate planning targets before the per-line
-                            // planning-rule check, recording PLANNING_BASIS_MISMATCH where pre-#540 and #544+ record
-                            // PLANNING_RULE_REQUIRED (or another per-line refusal).
-                            add(
-                                evaluateSubmitOutcome(
-                                    command.scope, command.actorId, command.operationId, request, sources, command.recordedAt,
-                                    checkDuplicatePlanningTargetsBeforeRule = true,
-                                ),
-                            )
-                            if (preEligibilitySources != null) {
+                                if (preEligibilitySources != null) {
+                                    add(
+                                        evaluateSubmitOutcome(
+                                            command.scope, command.actorId, command.operationId, request, preEligibilitySources, command.recordedAt,
+                                            allowPre540DuplicatePlanningTargets = true,
+                                        ),
+                                    )
+                                }
+                            } else {
+                                // Genuine #540-#543 refused Submit checked duplicate planning targets before the per-line
+                                // planning-rule check, recording PLANNING_BASIS_MISMATCH where pre-#540 and #544+ record
+                                // PLANNING_RULE_REQUIRED (or another per-line refusal).
                                 add(
                                     evaluateSubmitOutcome(
-                                        command.scope, command.actorId, command.operationId, request, preEligibilitySources, command.recordedAt,
+                                        command.scope, command.actorId, command.operationId, request, sources, command.recordedAt,
                                         checkDuplicatePlanningTargetsBeforeRule = true,
                                     ),
                                 )
+                                if (preEligibilitySources != null) {
+                                    add(
+                                        evaluateSubmitOutcome(
+                                            command.scope, command.actorId, command.operationId, request, preEligibilitySources, command.recordedAt,
+                                            checkDuplicatePlanningTargetsBeforeRule = true,
+                                        ),
+                                    )
+                                }
                             }
                         }
+                        fallbacks.firstOrNull(::matchesRetained) ?: strict
                     }
-                    fallbacks.firstOrNull(::matchesRetained) ?: strict
                 }
             }
             is LocalPurchaseRequisitionRequestV1.Review -> {

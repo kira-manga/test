@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified ui-test-actions v5.7.4 live UI driver for Ukkera POS across Linux, Android, and iOS (x86sim).
+"""Unified ui-test-actions v5.9.0 live UI driver for Ukkera POS across Linux, Android, iOS (x86sim), Windows, and macOS.
 
 Supports: linux (AT-SPI2+X11), android (ADB+Daemon), ios (x86sim on Linux or Simulator+AXe), windows (JAB+UIA).
 Runs ui-test-actions in transport=local (zero bearer token leakage, sub-50ms commands), captures
@@ -282,7 +282,41 @@ class PosLiveUiSession:
         png = self.session.fetch("/v1/screenshot")
         if png.startswith(b"\x89PNG\r\n\x1a\n"):
             self.width, self.height = struct.unpack_from(">II", png, 16)
-        print(f"[{self.platform}] ui-test-actions v5.7.4 session ready ({self.width}x{self.height})", flush=True)
+        print(f"[{self.platform}] ui-test-actions v5.9.0 session ready ({self.width}x{self.height})", flush=True)
+
+    def wait_for_first_frame(
+        self,
+        expected_labels: tuple[str, ...] = (
+            "Set up or manage this PC as Master",
+            "Administer this computer's Master service",
+            "Branch Setup",
+            "Set up or inspect the original local branch",
+            "Try Demo Mode",
+            "Employee Sign-In",
+            "Create Store",
+            "Store Ready",
+        ),
+        timeout_s: float = 15.0,
+    ) -> None:
+        """Wait for the first painted Compose frame and accessibility tree readiness before capturing 001_entry_screen."""
+        deadline = time.monotonic() + timeout_s
+        while time.monotonic() < deadline:
+            snap = self.tree_snapshot(max_nodes=300) or {}
+            nodes = snap.get("nodes") or []
+            visible_texts = [
+                str(n.get(k) or "").strip()
+                for n in nodes
+                if n.get("visible", True)
+                for k in ("text", "name", "label")
+                if str(n.get(k) or "").strip()
+            ]
+            if any(any(lbl in txt for txt in visible_texts) for lbl in expected_labels):
+                time.sleep(0.45)
+                return
+            if len(visible_texts) >= 4:
+                time.sleep(0.35)
+                return
+            time.sleep(0.35)
 
     def close(self) -> None:
         if self.heartbeat_stop is not None:
@@ -579,6 +613,8 @@ class PosLiveUiSession:
         direction: str = "down",
         exact_only: bool = False,
         prefer_editable: bool = False,
+        scroll_step_timeout_ms: int = 800,
+        bidirectional: bool = True,
     ) -> dict | None:
         res = self.cmd(
             "element.wait",
@@ -589,7 +625,8 @@ class PosLiveUiSession:
             picked = self._pick_best_node(res, text_contains, exact_only=exact_only, prefer_editable=prefer_editable)
             if picked is not None:
                 return picked
-        settle = 0.55 if self.platform == "ios" else 0.4
+        settle = 0.45 if self.platform == "ios" else 0.35
+        step_timeout = max(300, int(scroll_step_timeout_ms))
         for _ in range(scroll_attempts):
             if direction == "up":
                 self.scroll_up()
@@ -598,7 +635,7 @@ class PosLiveUiSession:
             time.sleep(settle)
             res = self.cmd(
                 "element.wait",
-                {"selector": {"text_contains": text_contains}, "state": "present", "timeout_ms": 2000},
+                {"selector": {"text_contains": text_contains}, "state": "present", "timeout_ms": step_timeout},
                 check=False,
             )
             if res.get("matched", 0) >= 1 and res.get("nodes"):
@@ -607,9 +644,10 @@ class PosLiveUiSession:
                     return picked
         # If scanning in `direction` overshot (e.g., iOS swipe inertia or keyboard shift pushed the
         # target above the viewport), scan back in the opposite direction before giving up.
-        if scroll_attempts > 0 and self.platform == "ios":
+        if bidirectional and scroll_attempts > 0 and self.platform == "ios":
             reverse_dir = "down" if direction == "up" else "up"
-            for _ in range(scroll_attempts + 2):
+            reverse_steps = min(scroll_attempts + 1, 5)
+            for _ in range(reverse_steps):
                 if reverse_dir == "up":
                     self.scroll_up()
                 else:
@@ -617,7 +655,7 @@ class PosLiveUiSession:
                 time.sleep(settle)
                 res = self.cmd(
                     "element.wait",
-                    {"selector": {"text_contains": text_contains}, "state": "present", "timeout_ms": 2000},
+                    {"selector": {"text_contains": text_contains}, "state": "present", "timeout_ms": step_timeout},
                     check=False,
                 )
                 if res.get("matched", 0) >= 1 and res.get("nodes"):
@@ -707,6 +745,7 @@ class PosLiveUiSession:
         scan_dir = direction
         zero_bounds_count = 0
         prescroll_done = False
+        disabled_hits = 0
         for attempt in range(scroll_attempts + 6):
             node = found["node"]
             b = node.get("bounds") or {}
@@ -812,8 +851,11 @@ class PosLiveUiSession:
                     flush=True,
                 )
                 if "disabled" in msg:
-                    time.sleep(1.0)
-                    refound = self.find_node(text_contains, timeout_ms=4000, scroll_attempts=0, exact_only=exact_only, prefer_editable=prefer_editable)
+                    disabled_hits += 1
+                    if disabled_hits >= 2:
+                        raise AssertionError(f"[{self.platform}] Control '{text_contains}' is disabled") from exc
+                    time.sleep(0.5)
+                    refound = self.find_node(text_contains, timeout_ms=2000, scroll_attempts=0, exact_only=exact_only, prefer_editable=prefer_editable)
                     if refound:
                         found = refound
                     continue
@@ -979,7 +1021,7 @@ class PosLiveUiSession:
         label_contains: str | None = None,
         secret_index: int = 0,
     ) -> None:
-        """Route text entry on Linux DarwinKit x86sim strictly through ui-test-actions v5.8.1 (zero xcrun)."""
+        """Route text entry on Linux DarwinKit x86sim strictly through ui-test-actions v5.9.0 (zero xcrun)."""
         time.sleep(0.55)
         if is_password:
             # Scoped text.insert on a password node triggers automation._scoped_text -> _sensitive=True
@@ -1537,7 +1579,7 @@ class PosLiveUiSession:
 
         # Redacted password path: find visible editable password controls by top-to-bottom bounds order
         for attempt in range(scroll_attempts + 1):
-            snap = self.cmd("tree.snapshot", {}, check=False) or {}
+            snap = self.tree_snapshot(max_nodes=800) or {}
             nodes = snap.get("nodes") or []
             snap_id = snap.get("snapshot_id", "")
             pw_nodes = []
@@ -1550,7 +1592,7 @@ class PosLiveUiSession:
                 is_pw = (
                     bool(props.get("password"))
                     or bool(n.get("password"))
-                    or role in ("password_field", "secure_text_field", "password")
+                    or role in ("password_field", "secure_text_field", "password", "password text", "password-text")
                     or "secure field" in lbl_l
                 )
                 is_edit = bool(props.get("editable", True))

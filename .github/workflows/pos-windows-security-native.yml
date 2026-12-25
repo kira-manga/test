@@ -82,7 +82,7 @@ jobs:
             --diagnostics "native=native-security-output" \
             --xml-results "core-security=apps/pos/core/security/build/test-results/jvmTest" \
             --output "build/pos-public-artifacts/windows-security-native"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always() && steps.public_safe.outcome == 'success'
         with:
           name: pos-windows-security-${{ github.run_id }}-${{ github.run_attempt }}

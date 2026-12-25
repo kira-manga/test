@@ -8,6 +8,7 @@ import com.ukkera.pos.inventory.StockPoolKey
 import com.ukkera.pos.inventory.StockPositionKey
 import com.ukkera.pos.pricing.StoredPricingSnapshotCodec
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
 import kotlinx.serialization.EncodeDefault
@@ -59,19 +60,22 @@ internal data class StoredOrder(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val priceSourceReference: SalesPriceSourceReference? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val normalizedStock: List<RetailStockDemandV2>? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val returnPolicySourceReference: SalesReturnPolicySourceReference? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val cancelledByOperationId: OperationId? = null,
 ) {
     fun restore(binding: SalesSnapshotBinding): OwnedOrder {
         snapshotCheck((stockRequirements == null) != (normalizedStock == null))
         snapshotCheck((stockRequirements?.size ?: normalizedStock!!.size) in 1..256, SalesSnapshotFailure.TOO_LARGE)
         return OwnedOrder(binding.id, binding.scope, originalCreatorId, ownerId, binding.revision,
             StoredPricingSnapshotCodec.decode(quote), normalizedStock?.let { RetailStockRequirements.normalized(it) } ?: RetailStockRequirements(checkNotNull(stockRequirements).map { it.restore() }),
-            handoff?.restore(), collectionId, paidSaleId, priceSourceReference, returnPolicySourceReference).also(::validateStoredOrder)
+            handoff?.restore(), collectionId, paidSaleId, priceSourceReference, returnPolicySourceReference,
+            cancelledByOperationId).also(::validateStoredOrder)
     }
 
     companion object {
         fun from(value: OwnedOrder): StoredOrder = StoredOrder(value.originalCreatorId, value.ownerId,
             StoredPricingSnapshotCodec.encode(value.quote), if (value.stockRequirements.normalized) null else value.stockRequirements.allocations.map(StoredRetailAllocation::from),
-            value.handoff?.let(StoredHandoff::from), value.collectionId, value.paidSaleId, value.priceSourceReference, value.stockRequirements.normalizedLines, value.returnPolicySourceReference)
+            value.handoff?.let(StoredHandoff::from), value.collectionId, value.paidSaleId, value.priceSourceReference, value.stockRequirements.normalizedLines, value.returnPolicySourceReference,
+            value.cancelledByOperationId)
     }
 }
 
@@ -106,6 +110,7 @@ internal fun validateStoredOrder(order: OwnedOrder) {
     order.stockRequirements.validate(order.scope, order.quote)
     snapshotCheck(order.returnPolicySourceReference == null || order.stockRequirements.normalized && order.priceSourceReference != null)
     snapshotCheck(order.paidSaleId == null || order.collectionId != null)
+    snapshotCheck(order.cancelledByOperationId == null || (order.collectionId == null && order.paidSaleId == null && order.handoff == null))
     order.handoff?.let { handoff ->
         snapshotCheck(order.collectionId == null && order.paidSaleId == null && handoff.orderId == order.id &&
             handoff.previousOwnerId == order.ownerId && handoff.intendedRecipientId != order.ownerId &&

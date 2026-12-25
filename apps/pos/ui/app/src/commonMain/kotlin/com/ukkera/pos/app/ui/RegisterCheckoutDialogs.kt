@@ -38,6 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
@@ -52,6 +55,8 @@ import com.ukkera.pos.app.resources.*
 @Composable
 internal fun RegisterPaymentConfirmationDialog(
     confirm: RegisterPhase.ConfirmPayment,
+    errorBanner: LocalText? = null,
+    onOpenAdvanced: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onCommit: (methodCode: String, tenderedMinor: Long, tenderId: String?, terminal: String, extRef: String) -> Unit,
 ) {
@@ -67,6 +72,8 @@ internal fun RegisterPaymentConfirmationDialog(
     val externalTenders = remember(scalars) {
         scalars.firstOrNull { it.field == LocalField.TENDER_ID }?.choices.orEmpty()
     }
+    val terminalField = remember(scalars) { scalars.firstOrNull { it.field == LocalField.PAYMENT_TERMINAL } }
+    val referenceField = remember(scalars) { scalars.firstOrNull { it.field == LocalField.EXTERNAL_REFERENCE } }
     var method by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf(confirm.initialMethod) }
     var tenderedText by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod, language) {
         mutableStateOf(formatTenderInputForLocale(confirm.payableMinor, language))
@@ -75,9 +82,16 @@ internal fun RegisterPaymentConfirmationDialog(
     var terminal by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
     var externalRef by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
 
+    val selectedTenderChoice = externalTenders.firstOrNull { it.code == selectedTenderId }
+    val requiresTerminal = (selectedTenderChoice?.requiresTerminal == true) || (terminalField?.required == true)
+    val requiresReference = (selectedTenderChoice?.requiresReference == true) || (referenceField?.required == true)
+    val terminalValid = !requiresTerminal || terminal.isNotBlank()
+    val referenceValid = !requiresReference || externalRef.isNotBlank()
+
     val tenderedMinor = parseEgpMinor(tenderedText)
     val cashSufficient = !confirm.requiresPayment || method != "CASH" || (tenderedMinor != null && tenderedMinor >= confirm.payableMinor)
-    val externalReady = !confirm.requiresPayment || method != "EXTERNAL" || !selectedTenderId.isNullOrBlank()
+    val externalReady = !confirm.requiresPayment || method != "EXTERNAL" ||
+        (!selectedTenderId.isNullOrBlank() && terminalValid && referenceValid)
     val changeMinor = if (confirm.requiresPayment && method == "CASH" && tenderedMinor != null && tenderedMinor > confirm.payableMinor) {
         tenderedMinor - confirm.payableMinor
     } else 0L
@@ -98,6 +112,13 @@ internal fun RegisterPaymentConfirmationDialog(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
+                if (errorBanner != null) {
+                    Notice(
+                        language.text(errorBanner),
+                        error = true,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                    )
+                }
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = Color(0xFFECFDF5),
@@ -263,18 +284,47 @@ internal fun RegisterPaymentConfirmationDialog(
                             value = terminal,
                             onValueChange = { terminal = it.take(128) },
                             singleLine = true,
+                            isError = requiresTerminal && terminal.isBlank(),
                             shape = RoundedCornerShape(12.dp),
-                            label = { Text(posText(Res.string.pos_register_terminal_id_optional_en, Res.string.pos_register_terminal_id_optional_ar)) },
+                            label = {
+                                Text(
+                                    if (requiresTerminal) posText(Res.string.pos_register_terminal_id_required_en, Res.string.pos_register_terminal_id_required_ar)
+                                    else posText(Res.string.pos_register_terminal_id_optional_en, Res.string.pos_register_terminal_id_optional_ar),
+                                )
+                            },
+                            supportingText = if (requiresTerminal && terminal.isBlank()) ({
+                                Text(posText(Res.string.pos_register_field_required_en, Res.string.pos_register_field_required_ar), color = ErrorText)
+                            }) else null,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         OutlinedTextField(
                             value = externalRef,
                             onValueChange = { externalRef = it.take(128) },
                             singleLine = true,
+                            isError = requiresReference && externalRef.isBlank(),
                             shape = RoundedCornerShape(12.dp),
-                            label = { Text(posText(Res.string.pos_register_approval_reference_optional_en, Res.string.pos_register_approval_reference_optional_ar)) },
+                            label = {
+                                Text(
+                                    if (requiresReference) posText(Res.string.pos_register_approval_reference_required_en, Res.string.pos_register_approval_reference_required_ar)
+                                    else posText(Res.string.pos_register_approval_reference_optional_en, Res.string.pos_register_approval_reference_optional_ar),
+                                )
+                            },
+                            supportingText = if (requiresReference && externalRef.isBlank()) ({
+                                Text(posText(Res.string.pos_register_field_required_en, Res.string.pos_register_field_required_ar), color = ErrorText)
+                            }) else null,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                    }
+                    if (onOpenAdvanced != null) {
+                        OutlinedButton(
+                            onClick = onOpenAdvanced,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, Outline),
+                            colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceSubtle, contentColor = TextPrimary),
+                            modifier = Modifier.fillMaxWidth().touchTarget(),
+                        ) {
+                            Text(posText(Res.string.pos_register_split_payment_multi_stage_en, Res.string.pos_register_split_payment_multi_stage_ar))
+                        }
                     }
                 }
             }

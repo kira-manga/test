@@ -47,7 +47,7 @@ public class JcaSqliteHeldCandidateMigrationRunner private constructor(
         beforeReceiptPublish: () -> Unit = {},
         beforeCommitCleanup: () -> Unit = {},
         confirmFileAbsent: (File) -> Boolean = { file ->
-            java.nio.file.Files.notExists(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
+            confirmFileAbsentNoFollow(file)
         },
     ) : this(
         restoreDirectory = restoreDirectory,
@@ -624,7 +624,7 @@ public class JcaSqliteHeldCandidateMigrationRunner private constructor(
             beforeReceiptPublish: () -> Unit = {},
             beforeCommitCleanup: () -> Unit = {},
             confirmFileAbsent: (File) -> Boolean = { file ->
-                java.nio.file.Files.notExists(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                confirmFileAbsentNoFollow(file)
             },
         ): JcaSqliteHeldCandidateMigrationRunner = JcaSqliteHeldCandidateMigrationRunner(
             restoreDirectory = restoreDirectory,
@@ -645,7 +645,7 @@ public class JcaSqliteHeldCandidateMigrationRunner private constructor(
             beforeReceiptPublish: () -> Unit = {},
             beforeCommitCleanup: () -> Unit = {},
             confirmFileAbsent: (File) -> Boolean = { file ->
-                java.nio.file.Files.notExists(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                confirmFileAbsentNoFollow(file)
             },
             durableRename: (File, File, Boolean) -> Unit,
             durableDelete: (File) -> Unit,

@@ -47,19 +47,20 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
     if (access.installed.isPaymentCorrectionsOnly || query.reference?.kind in paymentCorrectionRecordKinds || isPaymentCorrectionSearch(query.search)) return paymentCorrectionWorkflow(access, query)
     if (access.installed.isCustomerReceiptsOnly || query.reference?.kind in customerReceiptRecordKinds || isCustomerReceiptSearch(query.search)) return customerReceiptWorkflow(access, query)
     if (query.reference?.kind in immutableDocumentRecordKinds || isImmutableDocumentSearch(query.search)) return immutableDocumentWorkflow(access, query)
-    if (query.search.startsWith("manager:")) return managerOrderWorkflow(access, query)
-    if (query.search.startsWith("reassign:")) return managerReassignmentWorkflow(access, query)
+    val trimmedSearch = query.search.trim()
+    if (trimmedSearch.startsWith("manager:")) return managerOrderWorkflow(access, query.copy(search = trimmedSearch))
+    if (trimmedSearch.startsWith("reassign:")) return managerReassignmentWorkflow(access, query.copy(search = trimmedSearch))
     val financialReference = query.reference?.takeIf { it.kind in setOf(LocalRecordKind.COLLECTION, LocalRecordKind.SALE) } ?: when {
-        query.search.startsWith("collection:") -> LocalRecordReference(LocalRecordKind.COLLECTION, searchedId(query.search.removePrefix("collection:")))
-        query.search.startsWith("sale:") -> LocalRecordReference(LocalRecordKind.SALE, searchedId(query.search.removePrefix("sale:")))
+        trimmedSearch.startsWith("collection:") -> LocalRecordReference(LocalRecordKind.COLLECTION, searchedId(trimmedSearch.removePrefix("collection:").trim()))
+        trimmedSearch.startsWith("sale:") -> LocalRecordReference(LocalRecordKind.SALE, searchedId(trimmedSearch.removePrefix("sale:").trim()))
         else -> null
     }
     if (financialReference != null) return collectionWorkflow(access, query.copy(reference = financialReference))
-    val incoming = query.search.startsWith("handoff:")
+    val incoming = trimmedSearch.startsWith("handoff:")
     val searchedOrder = when {
-        incoming -> searchedId(query.search.removePrefix("handoff:"))
-        query.search.startsWith("order:") -> searchedId(query.search.removePrefix("order:"))
-        query.workflow == LocalWorkflow.ORDERS && query.search.length == 36 -> runCatching { DomainId(query.search) }.getOrNull()
+        incoming -> searchedId(trimmedSearch.removePrefix("handoff:").trim())
+        trimmedSearch.startsWith("order:") -> searchedId(trimmedSearch.removePrefix("order:").trim())
+        query.workflow == LocalWorkflow.ORDERS && trimmedSearch.length == 36 -> runCatching { DomainId(trimmedSearch) }.getOrNull()
         else -> null
     }
     val orderId = query.reference?.takeIf { it.kind == LocalRecordKind.ORDER }?.id ?: searchedOrder
@@ -80,6 +81,15 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
                 forms += form(LocalAction.ORDER_ACCEPT_HANDOFF, base + listOf(idField(LocalField.HANDOFF_ID, order.handoffId), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT)), version = version)
             else if (!incoming && order.collectionId == null && order.saleId == null) {
                 if (order.handoffId == null && access.allow(LocalAction.ORDER_REPLACE, orderId)) orderSelectionForm(access, version, order)?.let(forms::add)
+                if (version == 2 && order.handoffId == null && access.allow(LocalAction.ORDER_CANCEL, orderId)) forms += form(
+                    LocalAction.ORDER_CANCEL,
+                    base,
+                    text(
+                        "Cancel this unlocked order without collecting money or reserving stock.",
+                        "إلغاء هذا الطلب غير المقفل دون تحصيل أموال أو حجز مخزون.",
+                    ),
+                    version = 2,
+                )
                 if (query.workflow == LocalWorkflow.ORDERS) {
                     if (handoffInstalled && order.handoffId == null && access.allow(LocalAction.ORDER_OFFER_HANDOFF, orderId)) forms += form(LocalAction.ORDER_OFFER_HANDOFF,
                         base + listOf(newIdField(LocalField.HANDOFF_ID), idField(LocalField.RECIPIENT_ID), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT)),
@@ -121,24 +131,55 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
         val result = orderRead(access, LocalOrderQueryV1.OwnOrders(parseCursor(query.cursor, "orders")))
         val read = result.reply
         if (result.orders.any { it.ownerId != access.view.actorId }) unavailable()
-        return LocalWorkflowPage(query.workflow, result.orders.filter { query.search.isBlank() || it.orderId.value.contains(query.search) }.map(::orderRecord), emptyList(),
+        val normalizedOrderSearch = trimmedSearch
+            .removePrefix("RCP-")
+            .removePrefix("rcp-")
+            .trim()
+        return LocalWorkflowPage(query.workflow, result.orders.filter {
+            normalizedOrderSearch.isEmpty() || it.orderId.value.contains(normalizedOrderSearch, ignoreCase = true)
+        }.map(::orderRecord), emptyList(),
             text("Your unsettled orders. Use Incoming handoff or Manager review above to inspect another order. This page is not a historical sales report. ${readCut(read).english}",
                 "طلباتك غير المسواة. استخدم خيار التسليم الوارد أو مراجعة المدير أعلاه لفحص طلب آخر. هذه الصفحة ليست تقرير مبيعات تاريخيًا. ${readCut(read).arabic}"), cursor("orders", result.nextAfter))
     }
 
     val reference = query.reference
-    val barcode = query.search.takeIf { it.isNotEmpty() }
+    val exactBarcode = if (reference == null) isExactBarcodeQuery(trimmedSearch) else null
+    val serverSearch = if (reference == null && exactBarcode == null && trimmedSearch.isNotEmpty() &&
+        trimmedSearch.length <= 128 && trimmedSearch.none { it.code < 0x20 || it.code == 0x7f }
+    ) trimmedSearch else null
     val cut = configurationRead(access, LocalConfigurationQueryV1(LocalConfigurationProfile.SKU, id = reference?.id,
-        after = if (reference == null && barcode == null) parseCursor(query.cursor, "sell-skus") else null,
-        limit = 25, barcode = if (reference == null) barcode else null))
-    val records = cut.page.items.map { row ->
+        after = if (reference == null && exactBarcode == null) parseCursor(query.cursor, "sell-skus") else null,
+        limit = 25, barcode = exactBarcode, search = serverSearch))
+    val normalizedQuery = normalizeSearchText(trimmedSearch)
+    val matchingItems = if (reference == null && exactBarcode == null && normalizedQuery.isNotEmpty()) {
+        cut.page.items.filter { row ->
+            matchesNormalizedSearch(
+                normalizedQuery,
+                row.id.value,
+                row.code,
+                row.names?.english,
+                row.names?.arabic,
+            ) || row.barcodes.any { matchesNormalizedSearch(normalizedQuery, it) }
+        }
+    } else {
+        cut.page.items
+    }
+    val records = matchingItems.map { row ->
         val detail = (cut.page.detail as? LocalConfigurationDetailV1.Sku)?.takeIf { it.skuId == row.id }
         LocalRecord(LocalRecordReference(LocalRecordKind.SKU, row.id, row.revision), names(row.names, row.id),
             row.code?.let(::literal), buildList {
-                detail?.let {
-                    add(recordValue(fieldLabel(LocalField.UNIT), literal(it.baseUnitId.value)))
-                    add(recordValue(text("Quantity precision", "دقة الكمية"), literal(it.quantityScale.toString())))
-                    add(recordValue(text("Fulfillment", "التنفيذ"), literal(it.fulfillment.name)))
+                if (detail != null) {
+                    add(recordValue(fieldLabel(LocalField.UNIT), literal(detail.baseUnitId.value)))
+                    add(recordValue(text("Quantity precision", "دقة الكمية"), literal(detail.quantityScale.toString())))
+                    add(recordValue(text("Fulfillment", "التنفيذ"), literal(detail.fulfillment.name)))
+                } else {
+                    row.defaultSellingPrice?.let { raw ->
+                        val trimmed = raw.trim()
+                        val display = formatDefaultSellingPriceDisplay(trimmed)
+                        add(recordValue(text("Selling price", "سعر البيع"), display))
+                    }
+                    row.quantityScale?.let { add(recordValue(text("Quantity precision", "دقة الكمية"), literal(it.toString()))) }
+                    row.fulfillment?.let { add(recordValue(text("Fulfillment", "التنفيذ"), literal(it.name))) }
                 }
             })
     }
@@ -191,14 +232,14 @@ private suspend fun orderSelectionForm(access: GatewayAccess, version: Int, exis
             idField(LocalField.PORTION_ID, required = false, readOnly = true),
             scalar(LocalField.QUANTITY, LocalInputKind.DECIMAL, LocalScalarValue.Decimal("1"), maximum = 32,
                 help = text("Exact current SKU base-unit quantity; unit and precision are checked against its actual definition.",
-                    "كمية دقيقة بالوحدة الأساسية للصنف؛ تُراجع الوحدة والدقة وفق تعريفه الفعلي."))), maximumLines = 16, initialLines = initial))
+                    "كمية دقيقة بالوحدة الأساسية للصنف؛ تُراجع الوحدة والدقة وفق تعريفه الفعلي."))), maximumLines = 64, initialLines = initial))
     }
     return form(if (existing == null) LocalAction.ORDER_CREATE else LocalAction.ORDER_REPLACE, fields,
         text("Browse SKU pages or look up an exact ID. No client price or tax is trusted. The master validates the pinned catalog revision and computes the quote; changing pages does not update that revision. Saving this form does not collect money.",
             "تصفح صفحات الأصناف أو ابحث بالمعرف الدقيق. لا يعتمد الجهاز الرئيسي أسعارًا أو ضرائب يحددها العميل. يتحقق من مراجعة الكتالوج المثبتة ويحسب عرض السعر؛ تغيير الصفحة لا يحدّث المراجعة. حفظ هذا النموذج لا يحصّل مالًا."), version = version)
 }
 
-private fun editableSelection(order: LocalOrderViewV1): Boolean = order.selection.lines.size in 1..16 &&
+private fun editableSelection(order: LocalOrderViewV1): Boolean = order.selection.lines.size in 1..64 &&
     order.selection.lines.none { it.variantId != null || it.modifierIds.isNotEmpty() || it.quantity.scaled <= 0L } &&
     order.selection.lines.map { it.lineId }.distinct().size == order.selection.lines.size
 
@@ -218,9 +259,17 @@ internal suspend fun prepareOrder(access: GatewayAccess, intent: LocalCommandInt
         requireStockProfile(cut.stockProfiles[id], intent.formVersion)
         order
     }
+    if (intent.action == LocalAction.ORDER_CANCEL) {
+        if (intent.formVersion != 2 || intent.lines.isNotEmpty() || intent.lineField != null) invalid(LocalField.LINES)
+        val expected = input.revision(LocalField.EXPECTED_REVISION)
+        if (existing == null || existing.revision != expected || existing.collectionId != null ||
+            existing.saleId != null || existing.handoffId != null) invalid(LocalField.EXPECTED_REVISION)
+        input.finish()
+        return LocalCollectionStockCodecV2.command(intent.operationId, LocalCollectionStockRequestV2.CancelOrder(id, expected))
+    }
     val request = when (intent.action) {
         LocalAction.ORDER_CREATE, LocalAction.ORDER_REPLACE -> {
-            if (intent.lineField != LocalField.LINES || intent.lines.size !in 1..16) invalid(LocalField.LINES)
+            if (intent.lineField != LocalField.LINES || intent.lines.size !in 1..64) invalid(LocalField.LINES)
             val expected = if (intent.action == LocalAction.ORDER_REPLACE) input.revision(LocalField.EXPECTED_REVISION) else null
             if (existing != null) {
                 if (existing.revision != expected || existing.collectionId != null || existing.saleId != null || existing.handoffId != null)
@@ -291,4 +340,64 @@ internal fun offsetCursor(value: String?, family: String, maximum: Int): Int {
     if (value == null) return 0
     if (!value.startsWith("$family:")) invalid()
     return value.removePrefix("$family:").toIntOrNull()?.takeIf { it in 0..maximum } ?: invalid()
+}
+
+internal fun normalizeArabicDigits(raw: String): String {
+    if (raw.isEmpty()) return raw
+    val sb = StringBuilder(raw.length)
+    for (ch in raw) {
+        when (ch) {
+            in '\u0660'..'\u0669' -> sb.append(('0'.code + (ch.code - 0x0660)).toChar())
+            in '\u06F0'..'\u06F9' -> sb.append(('0'.code + (ch.code - 0x06F0)).toChar())
+            else -> sb.append(ch)
+        }
+    }
+    return sb.toString()
+}
+
+internal fun isExactBarcodeQuery(raw: String): String? {
+    val digits = normalizeArabicDigits(raw.trim())
+    return digits.takeIf { it.length in 4..128 && it.all { ch -> ch in '0'..'9' } }
+}
+
+internal fun normalizeSearchText(raw: String): String {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return ""
+    val sb = StringBuilder(trimmed.length)
+    for (ch in trimmed) {
+        when (ch) {
+            in '\u0660'..'\u0669' -> sb.append(('0'.code + (ch.code - 0x0660)).toChar())
+            in '\u06F0'..'\u06F9' -> sb.append(('0'.code + (ch.code - 0x06F0)).toChar())
+            '\u0622', '\u0623', '\u0625', '\u0671' -> sb.append('\u0627') // آ أ إ ٱ -> ا
+            '\u0629' -> sb.append('\u0647') // ة -> ه
+            '\u0649' -> sb.append('\u064A') // ى -> ي
+            '\u0640', in '\u064B'..'\u065F', '\u0670' -> Unit // strip tatweel and tashkeel
+            else -> sb.append(ch.lowercaseChar())
+        }
+    }
+    return sb.toString()
+}
+
+internal fun matchesNormalizedSearch(normalizedQuery: String, vararg candidates: String?): Boolean {
+    if (normalizedQuery.isEmpty()) return true
+    return candidates.any { candidate ->
+        candidate != null && normalizeSearchText(candidate).contains(normalizedQuery)
+    }
+}
+
+internal fun formatDefaultSellingPriceDisplay(raw: String): LocalText {
+    val clean = raw.trim()
+    if (clean.isEmpty()) return literal(raw)
+    val parts = clean.split('.')
+    val numericOnly = when (parts.size) {
+        1 -> parts[0].isNotEmpty() && parts[0].all { it in '0'..'9' }
+        2 -> parts[0].isNotEmpty() && parts[0].all { it in '0'..'9' } && parts[1].isNotEmpty() && parts[1].all { it in '0'..'9' }
+        else -> false
+    }
+    if (!numericOnly) return literal(clean)
+    val normalized = when (parts.size) {
+        1 -> "${parts[0]}.00"
+        else -> if (parts[1].length == 1) "${parts[0]}.${parts[1]}0" else clean
+    }
+    return text("$normalized EGP", "$normalized ج.م")
 }

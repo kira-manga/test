@@ -43,6 +43,7 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
         val request = LocalCollectionStockCodecV2.decode(normalized)
         return LocalCollectionStockCodecV2.encode(request) == normalized && when (request) {
             is LocalCollectionStockRequestV2.CreateOrder, is LocalCollectionStockRequestV2.ReplaceUnlockedOrder,
+            is LocalCollectionStockRequestV2.CancelOrder,
             is LocalCollectionStockRequestV2.Begin, is LocalCollectionStockRequestV2.Finalize,
             is LocalCollectionStockRequestV2.AtomicCounterCheckout -> true
             is LocalCollectionStockRequestV2.OfferHandoff, is LocalCollectionStockRequestV2.CancelHandoff,
@@ -78,6 +79,8 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
                 Revision(0), context.originalActorId, "order.create", null)
             is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> collectionOrderAdmission(view, context, request.orderId,
                 request.expectedOrderRevision, SecurityAction.ORDER_EDIT, "order.replace")
+            is LocalCollectionStockRequestV2.CancelOrder -> collectionOrderAdmission(view, context, request.orderId,
+                request.expectedOrderRevision, SecurityAction.ORDER_EDIT, "order.cancel")
             is LocalCollectionStockRequestV2.OfferHandoff -> collectionOrderAdmission(view, context, request.orderId,
                 request.expectedOrderRevision, SecurityAction.ORDER_HANDOFF, "order.handoff.offer")
             is LocalCollectionStockRequestV2.CancelHandoff -> collectionOrderAdmission(view, context, request.orderId,
@@ -139,6 +142,7 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
                     when (request) {
                         is LocalCollectionStockRequestV2.CreateOrder -> create(request, loan, context, command, at, sink, inventory)
                         is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> replace(request, loan, context, command, at, sink, inventory)
+                        is LocalCollectionStockRequestV2.CancelOrder -> cancelOrder(request, loan, context, command, sink, inventory)
                         is LocalCollectionStockRequestV2.OfferHandoff -> offer(request, loan, context, command, sink, inventory)
                         is LocalCollectionStockRequestV2.CancelHandoff -> cancel(request, loan, context, command, sink, inventory)
                         is LocalCollectionStockRequestV2.AcceptHandoff -> accept(request, loan, context, command, sink, inventory)
@@ -227,6 +231,28 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
             LocalSalesRevision(LocalSalesStoreProfile.ORDER_KIND, after.id, after.revision), source.revision) + listOfNotNull(returnPolicy?.revision), after.quote.payable))
         writes.resources(prepared.recoveryResources + orderResources(cut) + orderResource(source.reference.id) +
             RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, context.originalActorId))
+        emitCommerceRowResources(sink)
+        return inventory.finish(result)
+    }
+    private suspend fun cancelOrder(request: LocalCollectionStockRequestV2.CancelOrder, view: CommandReadView,
+        context: CommandContext, command: SalesCommand, sink: StreamedCommandSink,
+        inventory: LocalStockRelationalTransaction): StreamedMutationDecision {
+        val cut = readOrder(view, request.orderId)
+        val before = cut.order.value
+        requireCommerceRule(before.stockRequirements.normalized, SalesRule.UNSUPPORTED_STOCK_TIMING)
+        val transition = Orders.cancelUnlocked(command, before, request.expectedOrderRevision)
+        val after = transition.value
+        check(transition.command == command && transition.versions == listOf(orderVersion(cut)) && transition.unique.isEmpty() &&
+            transition.inventoryDependencies.isEmpty() && transition.effects == listOf(OrderChanged(after)))
+        check(after.id in cut.work.value.orderIds)
+        val (afterWork, workWrite) = changedWork(cut.work, orderIds = cut.work.value.orderIds - after.id)
+        val writes = CommerceWrites(view, context, sink)
+        writes.put(orderWrite(after, cut.order.stored), cut.order.stored, true)
+        writes.put(workWrite, cut.work.stored)
+        val result = LocalSalesResultCodec.encode(LocalSalesResultV1.Applied(LocalSalesAction.ORDER_CANCELLED, after.id, listOf(
+            LocalSalesRevision(LocalSalesStoreProfile.ORDER_KIND, after.id, after.revision),
+            LocalSalesRevision(LocalSalesStoreProfile.WORK_KIND, afterWork.id, afterWork.revision))))
+        writes.resources(orderResources(cut) + RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, context.originalActorId))
         emitCommerceRowResources(sink)
         return inventory.finish(result)
     }
@@ -460,7 +486,8 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
             SalesRule.REVISION_CONFLICT)
         requireCommerceRule(value.ownerId == context.originalActorId && cash.session.value.custodianId == context.originalActorId,
             SalesRule.OWNER_REQUIRED)
-        requireCommerceRule(cash.session.value.status == CashSessionStatus.OPEN, SalesRule.INVALID_STATE)
+        requireCommerceRule(value.quote.payable.minor == 0L || cash.session.value.status == CashSessionStatus.OPEN, SalesRule.INVALID_STATE)
+        requireCommerceRule(value.cancelledByOperationId == null, SalesRule.IMMUTABLE_RECORD)
         requireCommerceRule(value.collectionId == null && value.paidSaleId == null, SalesRule.PAYABLE_LOCKED)
         requireCommerceRule(value.handoff == null, SalesRule.HANDOFF_CONFLICT)
         requireCommerceRule(

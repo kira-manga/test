@@ -3,6 +3,7 @@ package com.ukkera.pos.app.gateway.setup.ipc
 import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocumentExportResult
 import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocumentImportResult
 import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocuments
+import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.setup.LocalSetupController
 import com.ukkera.pos.app.setup.LocalSetupFirstAccountInput
 import com.ukkera.pos.app.setup.LocalSetupNewCompanyInput
@@ -106,6 +107,7 @@ public class DesktopSetupIpcServer(
     private val scope: CoroutineScope,
     private val employeeGateway: com.ukkera.pos.app.BranchUiGateway? = null,
     private val onUnexpectedSessionFailure: (Throwable) -> Unit = {},
+    private val requireSignedInManagerForCustody: Boolean = false,
 ) : Closeable {
     @Volatile private var endpoint: DesktopSetupIpcEndpoint? = null
     private val retainedConnections = LinkedHashSet<DesktopSetupIpcConnection>()
@@ -240,7 +242,7 @@ public class DesktopSetupIpcServer(
                                 require(message.secretCount == 0 && frame.secrets.isEmpty())
                                 lanDiscoveryExtension.set(true)
                                 send(IpcMessage.LanDiscoveryV2(IpcLanDiscoveryV2.of(controller.state.value.lan)))
-                            } else dispatch(message, frame)
+                            } else dispatch(message, frame, employee)
                         } catch (cancelled: kotlinx.coroutines.CancellationException) {
                             throw cancelled
                         } catch (io: IOException) {
@@ -273,10 +275,33 @@ public class DesktopSetupIpcServer(
         }
     }
 
-    private fun dispatch(c: IpcMessage.Command, frame: DesktopSetupIpcWire.Frame) {
+    private suspend fun dispatch(
+        c: IpcMessage.Command,
+        frame: DesktopSetupIpcWire.Frame,
+        employee: DesktopMasterEmployeeService,
+    ) {
         require(c.secretCount == frame.secrets.size)
         fun id() = DomainId(requireNotNull(c.id))
         fun secret(i: Int) = frame.secret(i).copyOf() // The controller owns and clears its transfer copy.
+        val custodyRequiredArea = CUSTODY_REQUIRED_AREA[c.method]
+        if (custodyRequiredArea != null && employeeGateway != null) {
+            val authorized = if (c.secretCount == 1 && !c.text.isNullOrBlank()) {
+                employee.authenticateManagerCredentials(c.text, secret(0), custodyRequiredArea)
+            } else {
+                employee.verifyCustodyAuthority(
+                    requiredArea = custodyRequiredArea,
+                    requireSignedIn = requireSignedInManagerForCustody,
+                )
+            }
+            if (!authorized) {
+                PosDiag.warn(
+                    component = "desktop.ipc.server",
+                    event = "custody_action_denied",
+                    fields = mapOf("method" to c.method, "requiredArea" to custodyRequiredArea.name),
+                )
+                return
+            }
+        }
         val s = controller
         when (c.method) {
             in NO_ARGUMENT -> noArgument(c.method)
@@ -519,6 +544,13 @@ public class DesktopSetupIpcServer(
             "recoverFreshDevicePairing", "handoffFreshDeviceAdmission", "receiveFreshDeviceIdentityFromLan",
             "publishFreshDeviceChallengeToLan", "receiveFreshDevicePossessionFromLan", "publishApprovedPairingMasterToLan",
             "verifyMasterBackup", "restoreMasterBackup")
+        private val CUSTODY_REQUIRED_AREA: Map<String, AppArea> = mapOf(
+            "approveDeviceAdmissionWithCustody" to AppArea.DEVICES,
+            "approveEmployeeEnrollmentWithCustody" to AppArea.PEOPLE,
+            "approveEmployeePolicyWithCustody" to AppArea.PEOPLE,
+            "approvePendingEmployeeRegistration" to AppArea.PEOPLE,
+            "rejectPendingEmployeeRegistration" to AppArea.PEOPLE,
+        )
     }
 }
 

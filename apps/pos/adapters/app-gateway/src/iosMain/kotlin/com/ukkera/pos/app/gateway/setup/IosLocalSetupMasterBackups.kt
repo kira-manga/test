@@ -79,7 +79,7 @@ public class IosLocalSetupMasterBackups(
     override val vault: MasterBackupVault = IosFileMasterBackupVault(archiveDirectoryPath)
     override val restoreTarget: MasterRestoreTarget = IosFileMasterRestoreTarget(restoreDirectoryPath)
     override val migrationRunner: MasterHeldCandidateMigrationRunner =
-        IosSqliteHeldCandidateMigrationRunner(restoreDirectoryPath)
+        IosSqliteHeldCandidateMigrationRunner.forRoom10(restoreDirectoryPath)
     override val compactedArchives: LocalCompactedArchiveCustody =
         IosFileCompactedArchiveCustody("$archiveDirectoryPath/compacted-segments")
 

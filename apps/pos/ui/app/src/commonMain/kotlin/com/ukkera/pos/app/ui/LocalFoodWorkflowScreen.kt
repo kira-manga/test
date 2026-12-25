@@ -473,10 +473,11 @@ internal fun LazyListScope.localFoodContent(state: LocalWorkspaceState, controll
                                                     Modifier.fillMaxWidth().weight(1f).padding(16.dp),
                                                     verticalArrangement = Arrangement.spacedBy(10.dp),
                                                 ) {
-                                                    Row(
+                                                    FlowRow(
                                                         Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                        itemVerticalAlignment = Alignment.CenterVertically,
                                                     ) {
                                                         Surface(
                                                             color = SurfaceSubtle,
@@ -487,10 +488,11 @@ internal fun LazyListScope.localFoodContent(state: LocalWorkspaceState, controll
                                                                 style = MaterialTheme.typography.titleMedium,
                                                                 fontWeight = FontWeight.Bold,
                                                                 color = TextPrimary,
+                                                                maxLines = 2,
+                                                                overflow = TextOverflow.Ellipsis,
                                                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                                             )
                                                         }
-                                                        Spacer(Modifier.weight(1f))
                                                         StatusPill(
                                                             text = statusLabel,
                                                             caution = isQueued,

@@ -63,10 +63,18 @@ internal object RuntimeHistoricalSuppliedUnpaidRejectionProfile : RuntimeHistori
             value.authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE &&
             value.authorization.authenticationPurpose == AuthenticationPurpose.INTERACTIVE &&
             requirement.scope == value.authorization.scope && requirement.operationId == value.operationId &&
-            requirement.payloadDigest == value.semanticDigest && requirement.ownerId == null &&
-            requirement.action in setOf(SecurityAction.CASH_REVIEW, SecurityAction.BRANCH_REPORT) &&
+            requirement.payloadDigest == value.semanticDigest &&
+            (requirement.ownerId == null || requirement.reasonCode in setOf("unpaid.incident.record", "unpaid.incident.collect")) &&
+            requirement.action in setOf(
+                SecurityAction.CASH_REVIEW,
+                SecurityAction.BRANCH_REPORT,
+                SecurityAction.ORDER_EDIT,
+                SecurityAction.CASH_MOVE,
+            ) &&
             requirement.verb == PermissionVerb.PERFORM &&
             requirement.reasonCode in setOf("unpaid.incident.record", "unpaid.incident.collect", "unpaid.incident.writeoff") &&
-            requirement.limitKind == "none" && requirement.amount == null && requirement.baseAmount == null
+            ((requirement.limitKind == "none" && requirement.amount == null) ||
+                (requirement.reasonCode == "unpaid.incident.collect" && requirement.limitKind == "monetary" && requirement.amount != null)) &&
+            requirement.baseAmount == null
     }
 }

@@ -9,7 +9,7 @@ import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.Revision
 
 /** Existing normalized forms only; this does not install physical payment or reassignment. */
-internal val lanCollectionActions: Set<LocalAction> = setOf(LocalAction.ORDER_OFFER_HANDOFF,
+internal val lanCollectionActions: Set<LocalAction> = setOf(LocalAction.ORDER_CANCEL, LocalAction.ORDER_OFFER_HANDOFF,
     LocalAction.ORDER_CANCEL_HANDOFF, LocalAction.ORDER_ACCEPT_HANDOFF,
     LocalAction.COLLECTION_PREPARE, LocalAction.SALE_FINALIZE)
 
@@ -28,6 +28,7 @@ internal fun lanCollectionRequest(action: LocalAction, request: MutationRequest)
         val selected = LocalCollectionStockCodecV2.decode(request.payload)
         require(LocalCollectionStockCodecV2.encode(selected) == request.payload)
         val expected = when (selected) {
+            is LocalCollectionStockRequestV2.CancelOrder -> LocalAction.ORDER_CANCEL
             is LocalCollectionStockRequestV2.OfferHandoff -> LocalAction.ORDER_OFFER_HANDOFF
             is LocalCollectionStockRequestV2.CancelHandoff -> LocalAction.ORDER_CANCEL_HANDOFF
             is LocalCollectionStockRequestV2.AcceptHandoff -> LocalAction.ORDER_ACCEPT_HANDOFF
@@ -97,6 +98,10 @@ private fun validLanCollectionApplied(request: LocalCollectionStockRequestV2, re
     val workKind = LocalSalesStoreProfile.WORK_KIND
     val collectionKind = LocalSalesStoreProfile.COLLECTION_KIND
     return when (request) {
+        is LocalCollectionStockRequestV2.CancelOrder -> result.action == LocalSalesAction.ORDER_CANCELLED &&
+            result.documentId == request.orderId && result.amount == null && result.revisions.size == 2 &&
+            has(orderKind, request.orderId, request.expectedOrderRevision.next()) &&
+            result.revisions.count { it.kind == workKind } == 1
         is LocalCollectionStockRequestV2.OfferHandoff -> result.action == LocalSalesAction.HANDOFF_OFFERED &&
             result.documentId == request.orderId && result.amount == null && result.revisions.size == 1 &&
             has(orderKind, request.orderId, request.expectedOrderRevision.next())

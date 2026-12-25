@@ -461,6 +461,10 @@ class RelayBridge:
                 if isinstance(raw, bytes):
                     raw = raw.decode("utf-8")
                 await self._handle_ws_message(raw)
+        except Exception as exc:
+            # Cleanly ignore normal peer disconnect / abrupt EOF on teardown
+            if "ConnectionClosed" not in type(exc).__name__:
+                raise
         finally:
             self.connected_event.clear()
             await self._close_all_streams()

@@ -288,13 +288,23 @@ internal class CommerceCommandHandler(private val delegate: MasterCommandHandler
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation =
         delegate.prepare(normalized, commerceLoan(view, stock, tenderPolicies, originals), context)
 
-    /** Only the installed counter-receipt provider gets this same repository/source loan. */
+    /** Counter-receipt and LAN_BUSINESS wrapped providers get this same repository/source loan. */
     override suspend fun rpcRetainedResultRequirements(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes,
         view: CommandReadView, context: CommandContext): List<AuthorizationRequirement>? {
-        if (profile != LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS ||
-            key != LocalRetailCustomerReceiptCodec.COMMAND) return null
-        val provider = delegate as? LocalMasterRpcRetainedResultSourceAccessProvider ?: return null
-        return provider.rpcRetainedResultRequirements(profile, normalized, commerceLoan(view, stock, tenderPolicies, originals), context)
+        if (profile == LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS &&
+            key == LocalRetailCustomerReceiptCodec.COMMAND) {
+            val provider = delegate as? LocalMasterRpcRetainedResultSourceAccessProvider ?: return null
+            return provider.rpcRetainedResultRequirements(profile, normalized, commerceLoan(view, stock, tenderPolicies, originals), context)
+        }
+        if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && delegate.supportsRpcWorkflow(profile, normalized)) {
+            (delegate as? LocalMasterRpcRetainedResultSourceAccessProvider)?.let {
+                return it.rpcRetainedResultRequirements(profile, normalized, commerceLoan(view, stock, tenderPolicies, originals), context)
+            }
+            (delegate as? LocalMasterRpcRetainedResultAccessProvider)?.let {
+                return it.rpcRetainedResultRequirements(profile, normalized, context)
+            }
+        }
+        return null
     }
 }
 
@@ -522,6 +532,7 @@ public class LocalCollectionStockProducer(private val quoteSource: TransactionSa
         when (val request = LocalCollectionStockCodecV2.decode(original.normalized)) {
             is LocalCollectionStockRequestV2.CreateOrder -> requireCreatedCollectionOrder(proof, stock, request, quoteSource)
             is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> requireReplacedCollectionOrder(proof, stock, request, quoteSource)
+            is LocalCollectionStockRequestV2.CancelOrder -> requireCancelledUnlockedOrder(proof, stock, request)
             is LocalCollectionStockRequestV2.OfferHandoff -> requireOfferedCollectionOrder(proof, stock, request)
             is LocalCollectionStockRequestV2.CancelHandoff -> requireCancelledCollectionOrder(proof, stock, request)
             is LocalCollectionStockRequestV2.AcceptHandoff -> requireAcceptedCollectionOrder(proof, stock, request)
@@ -879,6 +890,26 @@ private suspend fun requireOfferedCollectionOrder(proof: CommerceProof, stock: L
         listOf(LocalSalesRevision(beforeRow.key.kind, after.id, after.revision)))), listOf(ClaimChange.Acquire(claim, after.id)))
     proof.requireSourceComplement(stock)
     stock.requireResources(commerceRowResources(proof.sources) + setOf(orderResource(before.id), orderResource(before.ownerId), orderResource(recipient.id),
+        RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actor)) + priceSourcesResources(before.priceSourceReference))
+}
+private suspend fun requireCancelledUnlockedOrder(proof: CommerceProof, stock: LocalStockRelationalInspection,
+    request: LocalCollectionStockRequestV2.CancelOrder) {
+    requireNoStockActions(stock)
+    val actor = proof.original.identity.producer.originalActorId
+    val (beforeRow, before) = originalOrderSources(proof, request.orderId)
+    check(before.revision == request.expectedOrderRevision)
+    val (workRow, work) = originalWork(proof.sources, before.ownerId)
+    check(before.id in work.orderIds)
+    val after = postedOrder(proof, request.orderId)
+    NormalizedRetailHistory.requireCancelledOrder(before, after, actor, proof.original.identity.producer.operationId)
+    val afterWork = work.copy(revision = work.revision.next(), orderIds = work.orderIds - after.id)
+    proof.account(beforeRow.key, originalBytes(SalesSnapshotCodec.encodeOrder(after)), LocalSalesStoreProfile.schema(beforeRow.key.kind), beforeRow, true)
+    proof.account(workRow.key, localSalesEncode(afterWork, LocalWorkState.serializer()), LocalSalesStoreProfile.schema(workRow.key.kind), workRow)
+    proof.finish(LocalSalesResultCodec.encode(LocalSalesResultV1.Applied(LocalSalesAction.ORDER_CANCELLED, after.id, listOf(
+        LocalSalesRevision(beforeRow.key.kind, after.id, after.revision),
+        LocalSalesRevision(workRow.key.kind, afterWork.id, afterWork.revision)))), emptyList())
+    proof.requireSourceComplement(stock)
+    stock.requireResources(commerceRowResources(proof.sources) + setOf(orderResource(before.id), orderResource(before.ownerId),
         RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actor)) + priceSourcesResources(before.priceSourceReference))
 }
 private suspend fun requireCancelledCollectionOrder(proof: CommerceProof, stock: LocalStockRelationalInspection,

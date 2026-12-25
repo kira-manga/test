@@ -293,7 +293,11 @@ private suspend fun prepareBulkOpeningPlan(
         val qty = try {
             Quantity.parse(alloc.maximumBaseQuantity.unitId, lv.decimal(LocalField.QUANTITY), alloc.maximumBaseQuantity.scale)
                 .requirePositive()
-        } catch (_: IllegalArgumentException) { invalid(LocalField.QUANTITY) }
+        } catch (_: IllegalArgumentException) {
+            invalid(LocalField.QUANTITY)
+        } catch (_: ArithmeticException) {
+            invalid(LocalField.QUANTITY)
+        }
         val ownedValue = lv.money(LocalField.ORIGINAL_OWNED_VALUE)
         val disposition = try {
             LocalReceiptDisposition.valueOf(lv.choice(LocalField.DISPOSITION))

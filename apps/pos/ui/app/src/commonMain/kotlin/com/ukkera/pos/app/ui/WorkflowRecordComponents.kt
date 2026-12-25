@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
@@ -65,6 +66,8 @@ import com.ukkera.pos.app.LocalRecordedDecision
 import com.ukkera.pos.app.LocalRecordValue
 import com.ukkera.pos.app.LocalScalarValue
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.normalizeLocalDigits
+import com.ukkera.pos.app.normalizeLocalNumber
 import com.ukkera.pos.app.resources.*
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -81,7 +84,7 @@ internal fun PricePreviewControls(draft: LocalPricePreviewDraft, enabled: Boolea
         IdentifierText(posText(Res.string.pos_workflow_base_unit_quantity_scale_en, Res.string.pos_workflow_base_unit_quantity_scale_ar),
             "${draft.controls.unitId.value} · ${draft.controls.quantityScale}")
         val quantityError = if (draft.issue == LocalField.QUANTITY) copy(Copy.INPUT_INVALID) else null
-        OutlinedTextField(value = draft.quantity, onValueChange = { if (it.length <= 32) changeQuantity(it) },
+        OutlinedTextField(value = draft.quantity, onValueChange = { if (it.length <= 32) changeQuantity(normalizeLocalNumber(it)) },
             enabled = enabled, singleLine = true, isError = quantityError != null,
             label = { Text(posText(Res.string.pos_workflow_exact_quantity_en, Res.string.pos_workflow_exact_quantity_ar)) },
             supportingText = { quantityError?.let { Text(it) } },
@@ -410,20 +413,42 @@ internal fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, 
         else -> {
             LaunchedEffect(isError) { if (isError && editable) focus.requestFocus() }
             val numeric = field.kind in setOf(LocalInputKind.INTEGER, LocalInputKind.DECIMAL, LocalInputKind.DATE, LocalInputKind.IDENTIFIER)
-            val technical = numeric || field.field == LocalField.SERIAL_CODE
-            OutlinedTextField(value = input.text, onValueChange = { if (it.length <= field.maximumCharacters) change(LocalDraftValue(it)) },
+            val machineCode = numeric || field.field in setOf(
+                LocalField.SERIAL_CODE,
+                LocalField.REASON,
+                LocalField.VARIANCE_REASON,
+                LocalField.SKU_CODE,
+                LocalField.BARCODE,
+                LocalField.CHARGE_CODE,
+                LocalField.TAX_CATEGORY,
+            )
+            OutlinedTextField(value = input.text, onValueChange = { raw ->
+                if (raw.length <= field.maximumCharacters) {
+                    val normalized = when {
+                        field.kind in setOf(LocalInputKind.INTEGER, LocalInputKind.DECIMAL, LocalInputKind.DATE) -> normalizeLocalNumber(raw)
+                        field.field == LocalField.BARCODE -> normalizeLocalDigits(raw)
+                        else -> raw
+                    }
+                    change(LocalDraftValue(normalized))
+                }
+            },
                 enabled = enabled, readOnly = field.readOnly, label = { Text(label + if (field.required) " *" else "") },
                 singleLine = field.kind != LocalInputKind.MULTILINE, minLines = if (field.kind == LocalInputKind.MULTILINE) 3 else 1,
                 isError = isError, supportingText = {
                     if (validationError != null) Text(validationError)
                     else field.help?.let { Text(language.text(it)) } ?: if (!field.required) Text(copy(Copy.OPTIONAL)) else Unit
                 },
-                textStyle = MaterialTheme.typography.bodyLarge.let { if (technical) it.copy(textDirection = TextDirection.Ltr) else it },
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = if (field.field == LocalField.SERIAL_CODE) false else null, keyboardType = when (field.kind) {
-                    LocalInputKind.DECIMAL -> KeyboardType.Decimal
-                    LocalInputKind.INTEGER -> KeyboardType.Number
-                    else -> KeyboardType.Text
-                }, imeAction = if (field.kind == LocalInputKind.MULTILINE) ImeAction.Default else ImeAction.Next),
+                textStyle = MaterialTheme.typography.bodyLarge.let { if (machineCode) it.copy(textDirection = TextDirection.Ltr) else it },
+                keyboardOptions = KeyboardOptions(
+                    capitalization = if (machineCode) KeyboardCapitalization.None else KeyboardCapitalization.Unspecified,
+                    autoCorrectEnabled = if (machineCode) false else null,
+                    keyboardType = when (field.kind) {
+                        LocalInputKind.DECIMAL -> KeyboardType.Decimal
+                        LocalInputKind.INTEGER -> KeyboardType.Number
+                        else -> KeyboardType.Text
+                    },
+                    imeAction = if (field.kind == LocalInputKind.MULTILINE) ImeAction.Default else ImeAction.Next,
+                ),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { validationError?.let { error(it) } })
         }

@@ -565,42 +565,52 @@ private class StockAdminHandler(private val repository: LocalStockRepository, pr
             }
             override suspend fun propose(authorization: AuthorizedAction, recordedAt: UtcInstant, sink: StreamedCommandSink): StreamedMutationDecision {
                 localStockCheck(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.isBoundTo(requirement, context.originalActorId))
-                if (request is LocalStockRelationalCommand.InitializeFresh)
-                    return initializeFreshStock(repository, view, context, sink, recordedAt, request)
-                if (request is LocalStockRelationalCommand.Receive && request.opening) {
-                    openingSourceRefusal(repository, view, request.request)?.let {
+                return try {
+                    if (request is LocalStockRelationalCommand.InitializeFresh)
+                        return initializeFreshStock(repository, view, context, sink, recordedAt, request)
+                    if (request is LocalStockRelationalCommand.Receive && request.opening) {
+                        openingSourceRefusal(repository, view, request.request)?.let {
+                            return StreamedMutationDecision.Reject(it.code, it.result)
+                        }
+                    }
+                    bulkOpeningDocumentReservationRefusal(repository, view, request)?.let {
                         return StreamedMutationDecision.Reject(it.code, it.result)
                     }
-                }
-                bulkOpeningDocumentReservationRefusal(repository, view, request)?.let {
-                    return StreamedMutationDecision.Reject(it.code, it.result)
-                }
-                if (request is LocalStockRelationalCommand.Receive && request.opening) {
-                    bulkOpeningChunkRefusal(repository, authority, view, request.request)?.let {
-                        return StreamedMutationDecision.Reject(it.code, it.result)
+                    if (request is LocalStockRelationalCommand.Receive && request.opening) {
+                        bulkOpeningChunkRefusal(repository, authority, view, request.request)?.let {
+                            return StreamedMutationDecision.Reject(it.code, it.result)
+                        }
                     }
+                    if (request is LocalStockRelationalCommand.Receive || request is LocalStockRelationalCommand.ReceivePo)
+                        return receiveStock(repository, authority, view, context, sink, recordedAt, request)
+                    if (request is LocalStockRelationalCommand.Inspect)
+                        return inspectStock(repository, authority, view, context, sink, recordedAt, request)
+                    if (request is LocalStockRelationalCommand.CaptureCount || request is LocalStockRelationalCommand.PostCount)
+                        return countStock(repository, authority, view, context, sink, recordedAt, request)
+                    if (request is LocalStockRelationalCommand.Transfer)
+                        return transferStock(repository, authority, view, context, sink, recordedAt, request)
+                    if (request is LocalStockRelationalCommand.ActivateInterBranchRoute ||
+                        request is LocalStockRelationalCommand.DispatchInterBranch ||
+                        request is LocalStockRelationalCommand.ReceiveInterBranch ||
+                        request is LocalStockRelationalCommand.RecordInterBranchReceipt ||
+                        request is LocalStockRelationalCommand.SettleInterBranchShortage)
+                        return executeInterBranchStock(repository, authority, view, context, sink, recordedAt, request)
+                    val transaction = repository.streamRelational(view, context, sink, authority, recordedAt)
+                    val action = when (request) {
+                        is LocalStockRelationalCommand.Recall -> { transaction.recall(request); 1 }
+                        is LocalStockRelationalCommand.Expire -> { transaction.expire(request.sweepId); 2 }
+                        else -> inconsistentStock()
+                    }
+                    transaction.finish(stockEncode(StockAdminResultV2Wire(2, id, action), StockAdminResultV2Wire.serializer()))
+                } catch (rejected: LocalStockRejected) {
+                    if (rejected.failure in stockUncertainFailures) throw rejected
+                    val mapped = rejectStock(id, rejected.failure)
+                    StreamedMutationDecision.Reject(mapped.code, mapped.result)
+                } catch (rejected: InventoryRejection) {
+                    val failure = mapInventoryRejection(rejected) ?: throw rejected
+                    val mapped = rejectStock(id, failure)
+                    StreamedMutationDecision.Reject(mapped.code, mapped.result)
                 }
-                if (request is LocalStockRelationalCommand.Receive || request is LocalStockRelationalCommand.ReceivePo)
-                    return receiveStock(repository, authority, view, context, sink, recordedAt, request)
-                if (request is LocalStockRelationalCommand.Inspect)
-                    return inspectStock(repository, authority, view, context, sink, recordedAt, request)
-                if (request is LocalStockRelationalCommand.CaptureCount || request is LocalStockRelationalCommand.PostCount)
-                    return countStock(repository, authority, view, context, sink, recordedAt, request)
-                if (request is LocalStockRelationalCommand.Transfer)
-                    return transferStock(repository, authority, view, context, sink, recordedAt, request)
-                if (request is LocalStockRelationalCommand.ActivateInterBranchRoute ||
-                    request is LocalStockRelationalCommand.DispatchInterBranch ||
-                    request is LocalStockRelationalCommand.ReceiveInterBranch ||
-                    request is LocalStockRelationalCommand.RecordInterBranchReceipt ||
-                    request is LocalStockRelationalCommand.SettleInterBranchShortage)
-                    return executeInterBranchStock(repository, authority, view, context, sink, recordedAt, request)
-                val transaction = repository.streamRelational(view, context, sink, authority, recordedAt)
-                val action = when (request) {
-                    is LocalStockRelationalCommand.Recall -> { transaction.recall(request); 1 }
-                    is LocalStockRelationalCommand.Expire -> { transaction.expire(request.sweepId); 2 }
-                    else -> inconsistentStock()
-                }
-                return transaction.finish(stockEncode(StockAdminResultV2Wire(2, id, action), StockAdminResultV2Wire.serializer()))
             }
         }
     }

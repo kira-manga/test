@@ -98,9 +98,9 @@ public class IosKeychainMasterHeadCustody(
         withSetupLock(lock) {
             val rawBytes = encodePayloadBytes(headLogin, headSecret, profile)
             try {
-                fallback.saveHeadCustody(headLogin, headSecret, profile)
                 deleteKeychainItem()
                 writeKeychainItem(rawBytes)
+                fallback.saveHeadCustody(headLogin, headSecret, profile)
             } finally {
                 rawBytes.fill(0)
             }
@@ -331,23 +331,26 @@ public class IosKeychainMasterHeadCustody(
     }
 
     private fun writeKeychainItem(rawBytes: ByteArray) {
-        if (rawBytes.isEmpty()) return
+        if (rawBytes.isEmpty()) {
+            throw IllegalStateException("Keychain head custody payload is empty")
+        }
         val owned = mutableListOf<CFTypeRef>()
         val dict: CFMutableDictionaryRef = CFDictionaryCreateMutable(
             kCFAllocatorDefault,
             0,
             kCFTypeDictionaryKeyCallBacks.ptr,
             kCFTypeDictionaryValueCallBacks.ptr,
-        ) ?: return
+        ) ?: throw IllegalStateException("Keychain dictionary allocation failed")
         try {
             fun setStr(k: CFStringRef?, v: String) = memScoped {
-                val cf = CFStringCreateWithCString(kCFAllocatorDefault, v.cstr.ptr, kCFStringEncodingUTF8) ?: return@memScoped
+                val cf = CFStringCreateWithCString(kCFAllocatorDefault, v.cstr.ptr, kCFStringEncodingUTF8)
+                    ?: throw IllegalStateException("Keychain CFString allocation failed")
                 owned += cf
                 CFDictionarySetValue(dict, checkNotNull(k), cf)
             }
             val cfData = rawBytes.usePinned { pinned ->
                 CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret(), rawBytes.size.toLong())
-            } ?: return
+            } ?: throw IllegalStateException("Keychain CFData allocation failed")
             owned += cfData
             CFDictionarySetValue(dict, checkNotNull(kSecClass), checkNotNull(kSecClassGenericPassword))
             setStr(kSecAttrService, SERVICE_NAME)
@@ -362,10 +365,25 @@ public class IosKeychainMasterHeadCustody(
                     event = "keychain_sec_item_add_failed",
                     fields = mapOf("status" to status.toString()),
                 )
+                throw IllegalStateException("Keychain SecItemAdd failed (status=$status)")
             }
         } finally {
             CFRelease(dict)
             owned.asReversed().forEach { CFRelease(it) }
+        }
+        val readback = readKeychainItemBytes()
+        val verified = try {
+            readback != null && readback.contentEquals(rawBytes)
+        } finally {
+            readback?.fill(0)
+        }
+        if (!verified) {
+            deleteKeychainItem()
+            PosDiag.warn(
+                component = "ios.head_custody",
+                event = "keychain_readback_verification_failed",
+            )
+            throw IllegalStateException("Keychain readback verification failed")
         }
     }
 

@@ -26,6 +26,7 @@ import secrets
 import time
 
 from scenarios_full_features import (
+    _wait_until_settled,
     onboard_fresh_master,
     open_employee_workspace_and_sign_in,
     open_master_setup,
@@ -544,15 +545,30 @@ def run_master(
                         break
                     time.sleep(1.0)
 
-            clicked_qr = safe_click_any(ui, ["Add Device (QR)"], timeout_ms=12000, scroll_attempts=6)
-            assert clicked_qr, f"[master:{ui.platform}] Could not find 'Add Device (QR)' on Store Ready"
+            clicked_qr = safe_click_any(ui, ["Pair New Device", "Add Device (QR)"], timeout_ms=12000, scroll_attempts=6)
+            assert clicked_qr, f"[master:{ui.platform}] Could not find 'Pair New Device' / 'Add Device (QR)' on Store Ready"
             time.sleep(2.5)
-            code, host, port = extract_ukk1_from_ui(ui)
+            # Modern Zero-Typing Guided Pairing exposes "Manual address: <ip>:<port>" directly (no UKK1 paste needed);
+            # fall back to legacy UKK1 extraction if present.
+            code = ""
+            host = ""
+            port = 0
+            for _ in range(15):
+                for line in ui.dump_tree_text(max_nodes=800):
+                    m = HOST_PORT_RE.search(line)
+                    if m and not m.group(1).startswith("127.") and int(m.group(2)) > 1024:
+                        host, port = m.group(1), int(m.group(2))
+                        break
+                if host and port:
+                    break
+                time.sleep(1.0)
+            if not host or not port:
+                code, host, port = extract_ukk1_from_ui(ui)
             detected_rpc_port["courier_port"] = port
-            ui.screenshot("cross_os_master", f"qr_and_ukk1_active{sfx}", f"Master zero-scroll QR & UKK1-... courier active on {lan_ip} (client {s})")
-            print(f"[master:{ui.platform}] Published UKK1 courier (slot={s}) on {host}:{port} (expected lan_ip={lan_ip}, rpc_port={detected_rpc_port['port']})", flush=True)
+            ui.screenshot("cross_os_master", f"qr_and_ukk1_active{sfx}", f"Master Guided Pairing courier active on {host}:{port} (client {s})")
+            print(f"[master:{ui.platform}] Published Guided Pairing courier (slot={s}) on {host}:{port} (expected lan_ip={lan_ip}, rpc_port={detected_rpc_port['port']})", flush=True)
             assert host == lan_ip, (
-                f"[master:{ui.platform}] UKK1 courier bound wrong host {host!r}; expected private LAN IP {lan_ip!r}"
+                f"[master:{ui.platform}] Pairing courier bound wrong host {host!r}; expected private LAN IP {lan_ip!r}"
             )
             relay.expose_port(port, local_host=host, local_port=port)
             if detected_rpc_port["port"]:
@@ -562,11 +578,12 @@ def run_master(
                 "host": host,
                 "courier_port": port,
                 "rpc_port": detected_rpc_port["port"],
+                "branch_name": creds["branch_name"],
                 "employee_login": creds["admin_login"],
                 "employee_pass": creds["admin_pass"],
                 "master_platform": ui.platform,
             })
-            return code
+            return code or f"{host}:{port}"
 
         ui.record_step("cross_os_master", f"start_ukk1_courier{suffix}", start_courier_and_publish)
 
@@ -578,19 +595,24 @@ def run_master(
             poll_n = 0
             while time.monotonic() < approval_deadline:
                 poll_n += 1
-                if ui.find_node("Approve & Connect", timeout_ms=1500, scroll_attempts=0) or \
-                   ui.find_node("Company head login", timeout_ms=1000, scroll_attempts=0):
+                if ui.find_node("Accept Device", timeout_ms=1200, scroll_attempts=0) or \
+                   ui.find_node("Approve & Connect", timeout_ms=800, scroll_attempts=0) or \
+                   ui.find_node("Company head login", timeout_ms=800, scroll_attempts=0):
                     approval_ready = True
                     break
                 if poll_n % 12 == 0:
                     print(f"[master:{ui.platform}] Waiting for GuidedPairing Head approval (poll={poll_n}): {ui.dump_tree_text(max_nodes=300)[:15]}", flush=True)
                 time.sleep(1.5)
-            assert approval_ready, f"[master:{ui.platform}] GuidedPairing did not reach Company Head approval card"
-            ui.screenshot("cross_os_master", f"device_admission_review{sfx}", f"Master guided Company Head approval card (client {s})")
+            assert approval_ready, f"[master:{ui.platform}] GuidedPairing did not reach Company Head / Accept Device approval card"
+            ui.screenshot("cross_os_master", f"device_admission_review{sfx}", f"Master guided approval card (client {s})")
 
-            ui.fill_field("Company head login", creds["head_login"], scroll_attempts=6)
-            ui.fill_password("Company head password", creds["head_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
-            ui.click_text("Approve & Connect", timeout_ms=10000, scroll_attempts=6)
+            if ui.find_node("Company head login", timeout_ms=1200, scroll_attempts=0):
+                head_login = creds["admin_login"] if ui.find_node(creds["admin_login"], timeout_ms=600, scroll_attempts=0) else creds["head_login"]
+                head_pass = creds["admin_pass"] if head_login == creds["admin_login"] else creds["head_pass"]
+                ui.fill_field("Company head login", head_login, scroll_attempts=6)
+                ui.fill_password("Company head password", head_pass, secret_index=0, secret_count=1, scroll_attempts=6)
+            approved_btn = safe_click_any(ui, ["Accept Device", "Approve & Connect"], timeout_ms=10000, scroll_attempts=6)
+            assert approved_btn, f"[master:{ui.platform}] Could not click Accept Device / Approve & Connect"
 
             # Wait for GuidedPairing to admit the device & publish the Master approval over LAN ("Device approved")
             approved_deadline = time.monotonic() + 90.0
@@ -720,28 +742,60 @@ def run_client(
         if ui.find_node("Resume setup", timeout_ms=2000, scroll_attempts=0):
             ui.click_text("Resume setup", timeout_ms=8000, scroll_attempts=2)
             time.sleep(1.2)
-        if ui.find_node("Pair with a store", timeout_ms=6000, scroll_attempts=4):
-            ui.click_text("Pair with a store", timeout_ms=10000, scroll_attempts=4)
-            time.sleep(1.0)
+        if safe_click_any(ui, ["Register Device", "Pair with a store", "Connect to an Existing Store"], timeout_ms=8000, scroll_attempts=4):
+            time.sleep(1.2)
         if ui.find_node("Allow local network access", timeout_ms=2000, scroll_attempts=0):
             safe_click_any(ui, ["Allow local network access"], timeout_ms=5000, scroll_attempts=2)
             _dismiss_macos_local_network_prompt(ui)
             time.sleep(1.0)
-        assert ui.find_node("Paste UKK1", timeout_ms=20000, scroll_attempts=6) or \
-            ui.find_node("Pair this device", timeout_ms=6000, scroll_attempts=4), \
-            f"[client:{ui.platform}] Guided Client pairing screen did not open"
-        ui.screenshot("cross_os_client", "client_pairing_target_screen", "Client guided UKK1 pairing screen")
+        guided_ready = bool(
+            ui.find_node("Can't see your Master? Connect manually", timeout_ms=12000, scroll_attempts=6)
+            or ui.find_node("No Masters found yet", timeout_ms=3000, scroll_attempts=4)
+            or ui.find_node("Request Pairing", timeout_ms=2000, scroll_attempts=4)
+            or ui.find_node("Paste UKK1", timeout_ms=3000, scroll_attempts=4)
+            or ui.find_node("Pair this device", timeout_ms=3000, scroll_attempts=4)
+        )
+        assert guided_ready, f"[client:{ui.platform}] Guided Client pairing screen did not open"
+        ui.screenshot("cross_os_client", "client_pairing_target_screen", "Client guided pairing screen")
 
-        # 1. Wait for Master's UKK1-... code over relay and enter verbatim into Client UI
+        # 1. Wait for Master's host:port (and optional UKK1 code) over relay and pair via modern Guided Pairing or UKK1
         info = relay.wait_phase(ph("master_courier_ready"), timeout=900.0)
         shared_info.update(info)
-        ukk1_code = info["ukk1_code"]
-        print(f"[client:{ui.platform}:slot{client_slot}] Received UKK1 code for {info['host']}:{info['courier_port']}", flush=True)
+        ukk1_code = info.get("ukk1_code") or ""
+        host_ip = str(info["host"])
+        host_port = str(info["courier_port"])
+        branch_name = str(info.get("branch_name") or "")
+        print(f"[client:{ui.platform}:slot{client_slot}] Received Master courier {host_ip}:{host_port} (ukk1={bool(ukk1_code)})", flush=True)
 
-        ui.fill_field("Paste UKK1", ukk1_code, scroll_attempts=6)
-        ui.fill_field("Device name", f"Client{client_slot}-{ui.platform}-{pair_label[:14]}", scroll_attempts=6)
-        ui.screenshot("cross_os_client", "client_ukk1_loaded", "Client filled UKK1 code and device name")
-        ui.click_text("Connect to Store", timeout_ms=10000, scroll_attempts=6)
+        if ukk1_code and ui.find_node("Paste UKK1", timeout_ms=2000, scroll_attempts=2):
+            ui.fill_field("Paste UKK1", ukk1_code, scroll_attempts=6)
+            ui.fill_field("Device name", f"Client{client_slot}-{ui.platform}-{pair_label[:14]}", scroll_attempts=6)
+            ui.screenshot("cross_os_client", "client_ukk1_loaded", "Client filled UKK1 code and device name")
+            ui.click_text("Connect to Store", timeout_ms=10000, scroll_attempts=6)
+        else:
+            if not ui.find_node("Request Pairing", timeout_ms=2500, scroll_attempts=2):
+                if not ui.find_node("Master IP address", timeout_ms=1500, scroll_attempts=2):
+                    safe_click_any(ui, ["Can't see your Master? Connect manually", "Connect manually"], timeout_ms=8000, scroll_attempts=6)
+                    time.sleep(0.6)
+                ui.fill_field("Master IP address", host_ip, scroll_attempts=6)
+                ui.fill_field("Port", host_port, scroll_attempts=6)
+                ui.screenshot("cross_os_client", "client_manual_address_filled", f"Client manual Master address {host_ip}:{host_port}")
+                assert safe_click_any(ui, ["Find Master"], timeout_ms=10000, scroll_attempts=6), (
+                    f"[client:{ui.platform}] Could not click Find Master"
+                )
+                found_deadline = time.monotonic() + 25.0
+                while time.monotonic() < found_deadline:
+                    if ui.find_node("Request Pairing", timeout_ms=1200, scroll_attempts=2) or (
+                        branch_name and ui.find_node(f"Found {branch_name}", timeout_ms=800, scroll_attempts=0)
+                    ):
+                        break
+                    time.sleep(0.8)
+            if ui.find_node("Device name", timeout_ms=1200, scroll_attempts=2) or ui.find_node("Register name", timeout_ms=600, scroll_attempts=0):
+                safe_enter_any(ui, ["Device name", "Register name"], f"Client{client_slot}-{ui.platform}", scroll_attempts=3)
+            ui.screenshot("cross_os_client", "client_master_discovered", "Client discovered Master over cross-OS LAN")
+            assert safe_click_any(ui, ["Request Pairing", "Request pairing", "Connect to Store", "Pair This Device"], timeout_ms=12000, scroll_attempts=6), (
+                f"[client:{ui.platform}] Could not click Request Pairing"
+            )
         time.sleep(1.5)
         _dismiss_macos_local_network_prompt(ui)
 
@@ -878,7 +932,7 @@ def run_client(
         ui.screenshot("cross_os_client", "client_signed_in_live_pos", "Remote Client signed into live operational POS over LAN")
         relay.publish_phase(ph("client_signed_in"), {"signed_in": True})
 
-        # Navigate live operational workspaces on the remote Client
+        # Navigate live operational workspaces on the remote Client and wait for RPC reads to settle
         for nav_label, slug in (
             ("Sell", "client_sell_register_en"),
             ("Orders", "client_orders_en"),
@@ -886,7 +940,8 @@ def run_client(
             ("Stock", "client_stock_en"),
         ):
             if safe_click_any(ui, [nav_label], timeout_ms=3000, scroll_attempts=3):
-                time.sleep(0.8)
+                time.sleep(1.0)
+                _wait_until_settled(ui, timeout_s=20.0)
                 ui.screenshot("cross_os_client", slug, f"Remote Client {nav_label} live over LAN")
 
         # Network drop & recovery check
@@ -895,7 +950,17 @@ def run_client(
         time.sleep(2.0)
         ui.screenshot("cross_os_client", "client_during_network_outage", "Client during simulated network outage")
         relay.wait_phase("network_restored", timeout=120.0)
-        time.sleep(3.0)
+        time.sleep(4.0)
+        # If the client surfaced a transient disconnect banner + Retry button during the outage,
+        # click Retry / Refresh to verify live reconnection and clean reload after LAN recovery.
+        for _attempt in range(3):
+            if ui.find_node("Retry", timeout_ms=1500, scroll_attempts=2):
+                safe_click_any(ui, ["Retry"], timeout_ms=4000, scroll_attempts=2, exact_only=True)
+                time.sleep(2.5)
+                _wait_until_settled(ui, timeout_s=20.0)
+            else:
+                break
+        _wait_until_settled(ui, timeout_s=15.0)
         ui.screenshot("cross_os_client", "client_after_network_recovery", "Client recovered after network restoration")
 
         # Bilingual Arabic RTL on Client

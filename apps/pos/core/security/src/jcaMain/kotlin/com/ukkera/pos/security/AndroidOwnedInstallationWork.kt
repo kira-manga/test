@@ -691,8 +691,12 @@ internal class AndroidOwnedInstallationWork(
             val errno = platform.errno(failure)?.let { "; errno=$it" }.orEmpty()
             val sqliteCode = Regex("""Error code:\s*(\d+)""").find(failure.message.orEmpty())
                 ?.groupValues?.getOrNull(1)?.let { "; sqliteCode=$it" }.orEmpty()
-            val reason = (failure as? SelfOwnedFailureV1)?.reason?.name?.let { "; reason=$it" }.orEmpty()
-            platform.warn("Native action refused: ${failure.javaClass.simpleName}$errno$sqliteCode$reason; $locations")
+            val reasonEnum = (failure as? SelfOwnedFailureV1)?.reason ?: (failure as? NativeHistoryUnavailable)?.reason
+            val reason = reasonEnum?.name?.let { "; reason=$it" }.orEmpty()
+            val message = "Native action refused: ${failure.javaClass.simpleName}$errno$sqliteCode$reason; $locations"
+            val plannedRetirement = reasonEnum == SelfOwnedInstallationFailureV1.NATIVE_RETIRED &&
+                !exclusionRequested.get() && (retired.get() || synchronized(gate) { closing })
+            if (plannedRetirement) platform.info(message) else platform.warn(message)
         } catch (_: Throwable) {
             // Diagnostic failure cannot change retirement, closure or the original result.
         }

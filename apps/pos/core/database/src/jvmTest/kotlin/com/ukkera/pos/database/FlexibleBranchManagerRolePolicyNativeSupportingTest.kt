@@ -51,6 +51,8 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
         // Active per-actor policy map simulating live Master ActivatedLocalPolicy enforcement
         val activePolicies = mutableMapOf<DomainId, ActivatedLocalPolicy>()
         val managerTemplate = BranchRoleTemplateDefaultsV1.branchManagerTemplate(managerRoleId)
+            .withGrant(BranchRoleGrantTemplateV1(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER))
+            .withGrant(BranchRoleGrantTemplateV1(SecurityAction.DEVICE_ADMINISTRATION, PermissionVerb.ADMINISTER))
         activePolicies[managerId] = BranchRolePolicyComposerV1.composeNextPolicy(
             scope = TEST_SCOPE,
             actorId = managerId,
@@ -460,7 +462,9 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
             scope = TEST_SCOPE,
             actorId = managerId,
             previousPolicyRevision = Revision(0),
-            roleTemplate = BranchRoleTemplateDefaultsV1.branchManagerTemplate(testId(922)),
+            roleTemplate = BranchRoleTemplateDefaultsV1.branchManagerTemplate(testId(922))
+                .withGrant(BranchRoleGrantTemplateV1(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER))
+                .withGrant(BranchRoleGrantTemplateV1(SecurityAction.DEVICE_ADMINISTRATION, PermissionVerb.ADMINISTER)),
         )
         val verifier = object : PrincipalVerifier {
             override suspend fun verifyLocal(credentials: LocalGatewayCredentials): VerifiedLocalIdentity? =
@@ -652,7 +656,10 @@ class FlexibleBranchManagerRolePolicyNativeSupportingTest {
                 scope = TEST_SCOPE,
                 actorId = managerId,
                 revision = Revision(0),
-                grants = BranchRoleTemplateDefaultsV1.branchManagerTemplate(testId(948)).grants.map {
+                grants = (BranchRoleTemplateDefaultsV1.branchManagerTemplate(testId(948)).grants + listOf(
+                    BranchRoleGrantTemplateV1(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
+                    BranchRoleGrantTemplateV1(SecurityAction.DEVICE_ADMINISTRATION, PermissionVerb.ADMINISTER),
+                )).map {
                     val g = it.toPermissionGrant(TEST_SCOPE, managerId)
                     PermissionGrant(
                         permission = g.permission,

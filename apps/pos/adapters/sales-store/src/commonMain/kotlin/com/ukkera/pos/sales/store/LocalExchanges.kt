@@ -17,6 +17,8 @@ import com.ukkera.pos.sales.SalesUniqueCheck
 import com.ukkera.pos.sales.SalesUniqueKind
 import com.ukkera.pos.sales.SalesVersionCheck
 import com.ukkera.pos.sales.Tender
+import com.ukkera.pos.sales.salesAuthorizationRequirement
+import com.ukkera.pos.security.AuthorizationRequirement
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
@@ -144,12 +146,48 @@ internal fun requireExchangeOriginal(original: RetainedCommandEvidence): LocalEx
 public class LocalExchangeHandler(
     private val stock: LocalStockRepository,
     private val tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1,
-) : MasterCommandHandler {
+) : MasterCommandHandler, LocalMasterRpcRetainedResultAccessProvider {
     override public val key: CommandKey get() = LocalExchangeCodec.COMMAND
     override public val writableKinds: Set<String> = setOf(LocalSalesStoreProfile.RETURN_KIND, LocalSalesStoreProfile.COLLECTION_KIND,
         LocalSalesStoreProfile.WORK_KIND, LocalExchangeCodec.KIND, StockReadEvidenceV1.KIND, COMMERCE_STOCK_LINK_KIND_V2)
     override public val claimNamespaces: Set<String> = setOf(LocalSalesStoreProfile.UNIQUE_NAMESPACE)
     override public fun normalize(input: StoredBytes): StoredBytes = LocalExchangeCodec.normalize(input)
+
+    override public fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
+        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized
+
+    override public fun rpcRetainedResultRequirements(
+        profile: LocalMasterRpcWorkflowProfile,
+        normalized: StoredBytes,
+        context: CommandContext,
+    ): List<AuthorizationRequirement> {
+        check(supportsRpcWorkflow(profile, normalized) && context.key == key &&
+            semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
+        val request = LocalExchangeCodec.decode(normalized)
+        val firstCurrency = request.slices.first().amount.currency
+        var total = 0L
+        var validAmount = true
+        for (slice in request.slices) {
+            if (slice.amount.currency != firstCurrency || slice.amount.minor > Long.MAX_VALUE - total) {
+                validAmount = false
+                break
+            }
+            total += slice.amount.minor
+        }
+        return listOf(
+            salesAuthorizationRequirement(
+                SecurityAction.REFUND_RECORD,
+                context.scope,
+                request.returnId,
+                request.expectedReturnRevision,
+                context.operationId,
+                context.semanticDigest,
+                "exchange.offset.original",
+                context.originalActorId,
+                if (validAmount) Money(firstCurrency, total) else null,
+            ),
+        )
+    }
 
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
         check(view.scope == context.scope && context.key == key &&

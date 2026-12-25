@@ -111,10 +111,29 @@ class DesktopWindowsUnixSocketTmpDirTest {
         )
         assertEquals(emptyList(), DesktopWindowsUnixSocketTmpDir.ancestorDirectories("C:\\.ukkera-pos-ipc"))
 
-        // Overlong home pushing candidate > 72 UTF-8 bytes (both ASCII and multi-byte UTF-8)
-        assertNull(DesktopWindowsUnixSocketTmpDir.resolveSafeWindowsCandidate("C:\\Users\\" + "x".repeat(60)))
+        // Overlong ASCII and multi-byte Arabic homes (> 72 UTF-8 bytes) fall back to short ASCII ProgramData path (#857).
+        val overlongAsciiHome = "C:\\Users\\" + "x".repeat(60)
+        val asciiFallback = DesktopWindowsUnixSocketTmpDir.resolveSafeWindowsCandidate(overlongAsciiHome, "C:\\ProgramData")
+        assertEquals(
+            "C:\\ProgramData\\UkkeraPOS\\ipc\\${DesktopWindowsUnixSocketTmpDir.sha256UserPrefix12(overlongAsciiHome)}",
+            asciiFallback,
+        )
+        assertTrue(DesktopWindowsUnixSocketTmpDir.isProgramDataFallbackPath(asciiFallback!!))
+        assertTrue(asciiFallback.toByteArray(Charsets.UTF_8).size <= DesktopWindowsUnixSocketTmpDir.MAX_SAFE_TMPDIR_UTF8_BYTES)
+
         val multiByteArabicHome = "C:\\Users\\" + "أ".repeat(30) // 39 chars, 69 UTF-8 bytes -> + 16 = 85 UTF-8 bytes > 72
-        assertNull(DesktopWindowsUnixSocketTmpDir.resolveSafeWindowsCandidate(multiByteArabicHome))
+        val arabicFallback = DesktopWindowsUnixSocketTmpDir.resolveSafeWindowsCandidate(multiByteArabicHome, "C:\\ProgramData")
+        assertEquals(
+            "C:\\ProgramData\\UkkeraPOS\\ipc\\${DesktopWindowsUnixSocketTmpDir.sha256UserPrefix12(multiByteArabicHome)}",
+            arabicFallback,
+        )
+        assertTrue(DesktopWindowsUnixSocketTmpDir.isProgramDataFallbackPath(arabicFallback!!))
+        assertTrue(arabicFallback.toByteArray(Charsets.UTF_8).size <= DesktopWindowsUnixSocketTmpDir.MAX_SAFE_TMPDIR_UTF8_BYTES)
+        assertEquals(
+            listOf("C:\\ProgramData", "C:\\ProgramData\\UkkeraPOS", "C:\\ProgramData\\UkkeraPOS\\ipc"),
+            DesktopWindowsUnixSocketTmpDir.ancestorDirectories(arabicFallback),
+        )
+        assertTrue(asciiFallback != arabicFallback)
         // Relative path
         assertNull(DesktopWindowsUnixSocketTmpDir.resolveSafeWindowsCandidate("Users\\cashier"))
         // Traversal segments
@@ -218,19 +237,21 @@ class DesktopWindowsUnixSocketTmpDirTest {
     }
 
     @Test
-    fun `Main invokes Windows Unix socket tmpdir configuration after probes and service branch`() {
+    fun `Main invokes Windows Unix socket tmpdir configuration at top of main before service branch`() {
         val mainPath = listOf(
             Path.of("src/main/kotlin/com/ukkera/pos/desktop/Main.kt"),
             Path.of("apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt"),
             Path.of("apps/pos/apps/desktop/src/main/kotlin/com/ukkera/pos/desktop/Main.kt"),
         ).first { Files.isRegularFile(it) }
         val mainSource = mainPath.toFile().readText()
+        val mainFnIdx = mainSource.indexOf("fun main(")
         val identityProbeIdx = mainSource.indexOf("DesktopIdentityProbe.ARGUMENT")
         val serviceIdx = mainSource.indexOf("DesktopWindowsService.ARGUMENT")
         val configureIdx = mainSource.indexOf("DesktopWindowsUnixSocketTmpDir.configure()")
         val observeIdx = mainSource.indexOf("DesktopClientComposition.observe()")
-        assertTrue(identityProbeIdx > 0 && serviceIdx > identityProbeIdx)
-        assertTrue(configureIdx > serviceIdx, "Expected configure() after read-only probes and --service exit")
+        assertTrue(mainFnIdx > 0 && configureIdx > mainFnIdx, "Expected configure() inside main()")
+        assertTrue(identityProbeIdx > configureIdx, "Expected configure() at top of main() before probes")
+        assertTrue(serviceIdx > configureIdx, "Expected configure() BEFORE --service branching (#857)")
         assertTrue(observeIdx > configureIdx, "Expected configure() before DesktopClientComposition.observe()")
     }
 }

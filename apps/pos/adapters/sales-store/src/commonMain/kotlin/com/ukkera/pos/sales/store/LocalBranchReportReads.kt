@@ -245,16 +245,21 @@ private suspend fun reportRow(view: CommandReadView, section: LocalBranchReportS
             val deposit = storedDeposit(view, id).value
             val currency = deposit.amountPerContainer.currency
             val remaining = deposit.containers - deposit.returned
-            val collected = Money(currency, deposit.amountPerContainer.minor * deposit.containers)
-            val refunded = Money(currency, deposit.amountPerContainer.minor * deposit.returned)
-            val outstanding = Money(currency, deposit.amountPerContainer.minor * remaining)
+            fun checkedMulMinor(unitMinor: Long, count: Long): Long {
+                if (unitMinor == 0L || count == 0L) return 0L
+                check(unitMinor > 0L && count > 0L && unitMinor <= Long.MAX_VALUE / count) { "report.deposit.overflow" }
+                return unitMinor * count
+            }
+            val collected = Money(currency, checkedMulMinor(deposit.amountPerContainer.minor, deposit.containers))
+            val refunded = Money(currency, checkedMulMinor(deposit.amountPerContainer.minor, deposit.returned))
+            val outstanding = Money(currency, checkedMulMinor(deposit.amountPerContainer.minor, remaining))
             val status = when {
                 deposit.returned == 0L -> "HELD"
                 remaining > 0L -> "PARTIALLY_RETURNED"
                 else -> "FULLY_RETURNED"
             }
             LocalBranchReportRowV1(id, deposit.revision, relatedDocumentId = deposit.saleId, cashSessionId = deposit.sessionId,
-                status = status, pendingCount = remaining.toInt(), amounts = listOfNotNull(
+                status = status, pendingCount = remaining.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), amounts = listOfNotNull(
                     amount(LocalBranchReportMetricV1.DEPOSIT_COLLECTED, collected),
                     amount(LocalBranchReportMetricV1.DEPOSIT_REFUNDED, refunded),
                     amount(LocalBranchReportMetricV1.DEPOSIT_OUTSTANDING, outstanding)))

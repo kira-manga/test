@@ -22,8 +22,14 @@ internal suspend fun prepareCapturedInvoiceMatch(access: GatewayAccess, intent: 
         id = invoiceId, includeCosts = true)).page.documents?.singleOrNull()?.capture ?: invalid(LocalField.INVOICE_ID)
     if (invoice.revision != invoiceRevision) invalid(LocalField.EXPECTED_STORAGE_REVISION)
     val selected = invoice.lines.singleOrNull { it.lineId == line.id } ?: invalid(LocalField.INVOICE_LINE_ID)
-    val quantity = Quantity.parse(selected.baseQuantity.unitId, input.decimal(LocalField.QUANTITY),
-        selected.baseQuantity.scale).requirePositive()
+    val quantity = try {
+        Quantity.parse(selected.baseQuantity.unitId, input.decimal(LocalField.QUANTITY),
+            selected.baseQuantity.scale).requirePositive()
+    } catch (_: IllegalArgumentException) {
+        invalid(LocalField.QUANTITY)
+    } catch (_: ArithmeticException) {
+        invalid(LocalField.QUANTITY)
+    }
     val matchId = input.id(LocalField.MATCH_ID)
     val originalId = input.id(LocalField.EVIDENCE_ID)
     if (originalId != invoice.sourceEvidenceId) invalid(LocalField.EVIDENCE_ID)

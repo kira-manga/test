@@ -501,7 +501,7 @@ internal class SelfOwnedRoomAndRecoveryController : SelfOwnedOriginalRoomCloseOw
                 result.original.record.pending == null && result.original.record.parent == frame.preparedChild) result else null
             result
         }
-        return if (frame.readOnly) owner.settleReadOnlyRoomTask(body = body) else owner.historyOperation(body = body)
+        return if (frame.readOnly || frame.isCleanUnmutated) owner.settleReadOnlyRoomTask(body = body) else owner.historyOperation(body = body)
     }
 
     internal fun retainUnknownRoomFrame(frame: SelfOwnedNativeRoomFrame) {

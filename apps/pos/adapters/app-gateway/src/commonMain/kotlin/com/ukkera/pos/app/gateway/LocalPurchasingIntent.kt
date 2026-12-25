@@ -273,7 +273,13 @@ private suspend fun prepareSupplierMatch(access: GatewayAccess, intent: LocalCom
     if (listOf(remaining, orderRemaining, receiptRemaining).any {
         it.unitId != remaining.unitId || it.scale != remaining.scale || it.scaled < 0
     }) unavailable()
-    val quantity = quotedQuantity ?: Quantity.parse(remaining.unitId, enteredQuantity, remaining.scale).requirePositive()
+    val quantity = quotedQuantity ?: try {
+        Quantity.parse(remaining.unitId, enteredQuantity, remaining.scale).requirePositive()
+    } catch (_: IllegalArgumentException) {
+        invalid(LocalField.QUANTITY)
+    } catch (_: ArithmeticException) {
+        invalid(LocalField.QUANTITY)
+    }
     if (quantity.unitId != remaining.unitId || quantity.scale != remaining.scale ||
         quantity > remaining || quantity > orderRemaining || quantity > receiptRemaining) invalid(LocalField.QUANTITY)
     val request = LocalMatchSupplierInvoiceV1(
@@ -294,8 +300,15 @@ private fun purchasingRows(intent: LocalCommandIntent): List<LocalInputLine> {
 private fun purchaseGoods(input: InputValues, skuId: DomainId, units: PurchaseUnitsV1): PurchaseGoodsV1 {
     val scale = input.integer(LocalField.QUANTITY_SCALE)
     if (scale !in 0L..6L) invalid(LocalField.QUANTITY_SCALE)
+    val quantity = try {
+        Quantity.parse(units.purchaseUnitId, input.decimal(LocalField.QUANTITY), scale.toInt()).requirePositive()
+    } catch (_: IllegalArgumentException) {
+        invalid(LocalField.QUANTITY)
+    } catch (_: ArithmeticException) {
+        invalid(LocalField.QUANTITY)
+    }
     return PurchaseGoodsV1(skuId, input.optionalText(LocalField.SUPPLIER_ITEM_REFERENCE).orEmpty(), units,
-        Quantity.parse(units.purchaseUnitId, input.decimal(LocalField.QUANTITY), scale.toInt()).requirePositive(),
+        quantity,
         UnitPrice.parse(Currency.EGP, input.decimal(LocalField.UNIT_PRICE)), PercentageRate.parse(input.decimal(LocalField.DISCOUNT_PERCENT)),
         PurchaseTaxV1(input.id(LocalField.TAX_SOURCE_ID), input.revision(LocalField.TAX_REVISION), input.text(LocalField.TAX_CATEGORY),
             PercentageRate.parse(input.decimal(LocalField.TAX_RATE))), input.money(LocalField.NET_AMOUNT), input.money(LocalField.TAX_AMOUNT))

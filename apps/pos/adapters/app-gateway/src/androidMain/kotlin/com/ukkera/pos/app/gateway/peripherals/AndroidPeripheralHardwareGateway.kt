@@ -387,6 +387,9 @@ internal class AndroidPeripheralByteTransport(
                     for (idx in 0 until received) {
                         if (collected.size() >= MAX_SERIAL_LINE_BYTES) break
                         val b = readBuf[idx].toInt() and 0xFF
+                        // Skip leading \r/\n leftover from a prior CRLF USB-CDC bulk packet so
+                        // consecutive reads do not alternate with EMPTY_FRAME.
+                        if (collected.size() == 0 && (b == 0x0A || b == 0x0D)) continue
                         collected.write(b)
                         if (b == 0x0A || (b == 0x0D && idx == received - 1)) {
                             foundTerminator = true

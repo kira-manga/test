@@ -1,4 +1,4 @@
-name: POS desktop native packages (Ubuntu 24.04 Linux + DarwinKit macOS, auxiliary)
+name: POS desktop native packages (Linux + DarwinKit macOS on Ubuntu 24.04 + Windows, auxiliary)
 
 on:
   workflow_dispatch:
@@ -9,9 +9,9 @@ on:
         default: ""
         type: string
       platforms:
-        description: Build Linux + macOS (via DarwinKit on Ubuntu 24.04) or a single target
+        description: Build Linux + macOS (via DarwinKit on Ubuntu 24.04) + Windows or a single target
         type: choice
-        options: [all, macos, macos_arm64, linux]
+        options: [all, macos, macos_arm64, linux, windows]
         default: all
         required: true
       macos_sign_mode:
@@ -34,7 +34,7 @@ concurrency:
 
 env:
   AUTHORIZED_REPOSITORY: kira-manga/test
-  DARWINKIT_REF: v1.1.13
+  DARWINKIT_REF: 634034c08763f3de3c4d60ad5fc700d63289be6c # v1.2.2
   GRADLE_OPTS: >-
     -Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dorg.gradle.vfs.watch=false -Dfile.encoding=UTF-8
 
@@ -70,8 +70,8 @@ jobs:
         with:
           gradle-home-cache-cleanup: true
 
-      - name: Install DarwinKit rcodesign + macOS UDIF packaging tools
-        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.13
+      - name: Install DarwinKit v1.2.2 rcodesign + macOS UDIF packaging tools
+        uses: ios-linux/darwinkit/actions/setup-toolchain@634034c08763f3de3c4d60ad5fc700d63289be6c # v1.2.2
         with:
           install_xtool: 'false'
           install_x86sim: 'false'
@@ -138,11 +138,16 @@ jobs:
             trap 'rm -f "$tmp_p12"' EXIT
             printf '%s' "$P12_B64" | base64 --decode > "$tmp_p12"
             subj="$(openssl pkcs12 -in "$tmp_p12" -clcerts -nokeys -passin env:P12_PW 2>/dev/null | openssl x509 -noout -subject 2>/dev/null || true)"
-            team="$(printf '%s' "$subj" | sed -nE 's/.*OU *= *([A-Z0-9]{10}).*/\1/p' | head -n 1 || true)"
-            if [[ -n "$team" ]]; then
-              echo "::add-mask::$team"
-              echo "UKKERA_EXPECTED_TEAM_ID=$team" >> "$GITHUB_ENV"
+            if [[ -z "$subj" ]]; then
+              subj="$(openssl pkcs12 -legacy -in "$tmp_p12" -clcerts -nokeys -passin env:P12_PW 2>/dev/null | openssl x509 -noout -subject 2>/dev/null || true)"
             fi
+            team="$(printf '%s' "$subj" | sed -nE 's/.*OU *= *([A-Z0-9]{10}).*/\1/p' | head -n 1 || true)"
+            if [[ -z "$team" ]]; then
+              echo "::error::Failed to extract 10-char Apple Team ID (OU) from MACOS_CERTIFICATE_P12"
+              exit 1
+            fi
+            echo "::add-mask::$team"
+            echo "UKKERA_EXPECTED_TEAM_ID=$team" >> "$GITHUB_ENV"
           fi
 
       - name: Cross-build and assemble UkkeraPOS.app (${{ matrix.arch }}) on Ubuntu 24.04
@@ -156,8 +161,8 @@ jobs:
             "${{ matrix.arch }}" \
             "$RUNNER_TEMP/apple-desktop-${{ matrix.arch }}"
 
-      - name: Sign UkkeraPOS.app & package genuine UDIF .dmg via DarwinKit v1.1.13
-        uses: ios-linux/darwinkit/actions/package-macos@v1.1.13
+      - name: Sign UkkeraPOS.app & package genuine UDIF .dmg via DarwinKit v1.2.2
+        uses: ios-linux/darwinkit/actions/package-macos@634034c08763f3de3c4d60ad5fc700d63289be6c # v1.2.2
         with:
           app_name: UkkeraPOS
           bundle_id: com.ukkera.pos.local.desktop
@@ -173,6 +178,7 @@ jobs:
 
       - name: Stage public-safe macOS DMG artifact and manifest
         id: public_safe
+        if: always()
         shell: bash
         env:
           ARCH: ${{ matrix.arch }}
@@ -216,12 +222,12 @@ jobs:
             --metadata "source_revision=${rev}"
           python3 scripts/pos/publish_public_artifact.py \
             --candidate "$CAND" \
-            --output "build/pos-public-artifacts/desktop-apple-${ARCH}"
-          cat "build/pos-public-artifacts/desktop-apple-${ARCH}/diagnostics/summary.txt" >> "$GITHUB_STEP_SUMMARY"
+            --output "build/pos-public-artifacts/desktop-apple-${{ matrix.arch }}"
+          cat "build/pos-public-artifacts/desktop-apple-${{ matrix.arch }}/diagnostics/summary.txt" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload macOS DMG and diagnostics
-        if: steps.public_safe.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        if: always() && steps.public_safe.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: pos-mac-dmg-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/pos-public-artifacts/desktop-apple-${{ matrix.arch }}
@@ -338,7 +344,7 @@ jobs:
 
       - name: Upload Linux DEB, tar.gz and diagnostics
         if: always() && steps.public_safe.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: pos-linux-deb-x64-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/pos-public-artifacts/desktop-linux-x64
@@ -351,4 +357,173 @@ jobs:
         run: |
           set -euo pipefail
           summary="build/pos-public-artifacts/desktop-linux-x64/diagnostics/summary.txt"
+          if [[ -f "$summary" ]]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
+
+  windows:
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/')) && (inputs.platforms == 'all' || inputs.platforms == 'windows')
+    name: Windows Distributable + Test MSIX (x64, JDK 17 runtime)
+    runs-on: windows-2025
+    timeout-minutes: 28
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/pos
+            scripts/pos
+            docs/pos
+            qa
+            SOURCE-REVISION.txt
+
+      - name: Exclude CI build directories from Windows Defender
+        shell: pwsh
+        run: |
+          Add-MpPreference -ExclusionPath "$env:RUNNER_TEMP", "$env:GITHUB_WORKSPACE", "$env:USERPROFILE\.gradle" -ErrorAction SilentlyContinue
+
+      - name: Set up JDK 17 (bundled Windows runtime for P2pKit OrganizationLan compatibility)
+        id: jdk17
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up JDK 21 (Gradle toolchain)
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Configure build-time diagnostic log shipper (optional)
+        shell: bash
+        env:
+          UKKERA_POS_DIAG_TOKEN: ${{ secrets.UKKERA_POS_DIAG_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${UKKERA_POS_DIAG_TOKEN:-}" ]]; then
+            umask 077
+            mkdir -p "apps/pos/apps/desktop/src/main/resources"
+            printf 'endpoint=https://terminal.abdelrahmanfahmy.dev/pos-logs/v1/ingest\ntoken=%s\n' "$UKKERA_POS_DIAG_TOKEN" > "apps/pos/apps/desktop/src/main/resources/ukkera-pos-diag.properties"
+          fi
+
+      - name: Build Windows Distributable (JDK 17 bundled runtime) & optional signed test MSIX
+        shell: pwsh
+        env:
+          JDK17_FALLBACK: ${{ steps.jdk17.outputs.path }}
+          PFX_BASE64: ${{ secrets.POS_WINDOWS_TEST_PFX_BASE64 }}
+          POS_MSIX_PFX_PASSWORD: ${{ secrets.POS_WINDOWS_TEST_PFX_PASSWORD }}
+          SOURCE_REVISION: ${{ inputs.source_revision }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $runtimeHome = if ($env:JAVA_HOME_17_X64 -and (Test-Path -LiteralPath $env:JAVA_HOME_17_X64)) {
+            $env:JAVA_HOME_17_X64
+          } else {
+            $env:JDK17_FALLBACK
+          }
+          if (-not $runtimeHome -or -not (Test-Path -LiteralPath (Join-Path $runtimeHome 'bin\jpackage.exe'))) {
+            throw "JDK 17 runtime with jpackage.exe not found (checked JAVA_HOME_17_X64 and steps.jdk17.outputs.path): $runtimeHome"
+          }
+          Write-Host "Using Windows bundled runtime JDK 17: $runtimeHome"
+
+          $posRoot = Join-Path $env:GITHUB_WORKSPACE 'apps\pos'
+          Push-Location $posRoot
+          try {
+            ./gradlew.bat --no-daemon --build-cache --parallel --max-workers=4 `
+              "-Dorg.gradle.vfs.watch=false" `
+              "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" `
+              "-Ppos.includeAndroid=false" `
+              "-Pukkera.desktop.runtimeJavaHome=$runtimeHome" `
+              "-Pkotlin.compiler.execution.strategy=in-process" `
+              :apps:desktop:createDistributable --console=plain
+            if ($LASTEXITCODE -ne 0) { throw "createDistributable failed ($LASTEXITCODE)" }
+          } finally {
+            Pop-Location
+          }
+
+          $appImage = Join-Path $posRoot 'apps\desktop\build\compose\binaries\main\app\UkkeraPOS'
+          $relFile = Join-Path $appImage 'runtime\release'
+          $relContent = Get-Content -LiteralPath $relFile -Raw
+          Write-Host "Bundled Windows runtime/release:`n$relContent"
+          if ($relContent -notmatch 'JAVA_VERSION="17\.') {
+            throw "Expected bundled JDK 17 runtime in $relFile, got: $relContent"
+          }
+
+          $cand = Join-Path $env:GITHUB_WORKSPACE 'build\pos-artifacts\desktop-windows-x64'
+          if (Test-Path -LiteralPath $cand) { Remove-Item -Recurse -Force -LiteralPath $cand }
+          New-Item -ItemType Directory -Force -Path (Join-Path $cand 'diagnostics') | Out-Null
+
+          $distZip = Join-Path $cand 'UkkeraPOS-windows-x64.app.zip'
+          Compress-Archive -Path $appImage -DestinationPath $distZip -CompressionLevel Optimal
+          Write-Host "Packaged Windows distributable: $distZip"
+
+          $msixStatus = 'not-signed (no POS_WINDOWS_TEST_PFX_BASE64 secret)'
+          if ($env:PFX_BASE64 -and $env:POS_MSIX_PFX_PASSWORD) {
+            $pfx = Join-Path $env:RUNNER_TEMP 'pos-test-signing.pfx'
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
+            $env:POS_MSIX_PFX_PATH = $pfx
+            try {
+              & "$env:GITHUB_WORKSPACE\scripts\pos\desktop\package-msix.ps1" `
+                -AppImage $appImage `
+                -Version "0.1.${{ github.run_number }}.0" `
+                -ManifestTemplate "$posRoot\apps\desktop\packaging\windows\AppxManifest.xml.template" `
+                -Certificate "$posRoot\apps\desktop\packaging\windows\UkkeraPOS-Test-Signing.cer" `
+                -OutputDir $cand -Probe
+              $msixStatus = "signed-probed (0.1.${{ github.run_number }}.0)"
+            } finally {
+              Remove-Item -Force -LiteralPath $pfx -ErrorAction SilentlyContinue
+            }
+          }
+
+          $rev = if ($env:SOURCE_REVISION) { $env:SOURCE_REVISION } else { (& git rev-parse HEAD).Trim() }
+          @"
+          ### Ukkera POS Windows x64 Distributable & Test MSIX
+
+          - Host runner: ``windows-2025``
+          - Bundled runtime: JDK 17 (``$runtimeHome``)
+          - Distributable: ``UkkeraPOS-windows-x64.app.zip``
+          - MSIX status: ``$msixStatus``
+          - Source revision: ``$rev``
+          "@ | Set-Content -LiteralPath (Join-Path $cand 'diagnostics\summary.txt') -Encoding utf8
+
+          python scripts/pos/artifact_manifest.py `
+            --root "$cand" `
+            --label "desktop-windows-x64" `
+            --metadata "host_os=windows-2025" `
+            --metadata "target_os=windows" `
+            --metadata "target_arch=x64" `
+            --metadata "bundled_jdk=17" `
+            --metadata "msix=$msixStatus" `
+            --metadata "source_revision=$rev"
+          if ($LASTEXITCODE -ne 0) { throw "artifact_manifest.py failed ($LASTEXITCODE)" }
+
+      - name: Validate public artifact staging
+        id: public_safe
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHON="$(command -v python3 || command -v python)"
+          "$PYTHON" scripts/pos/publish_public_artifact.py \
+            --candidate "build/pos-artifacts/desktop-windows-x64" \
+            --output "build/pos-public-artifacts/desktop-windows-x64"
+
+      - name: Upload Windows Distributable, MSIX and diagnostics
+        if: always() && steps.public_safe.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pos-windows-dist-x64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/pos-public-artifacts/desktop-windows-x64
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish job summary
+        if: always() && steps.public_safe.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          summary="build/pos-public-artifacts/desktop-windows-x64/diagnostics/summary.txt"
           if [[ -f "$summary" ]]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi

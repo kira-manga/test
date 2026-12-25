@@ -527,12 +527,11 @@ class MasterHistoryCompactionExecutorV1Test {
                         val committedAt = if (seq <= 100L) oldTimestamp else recentTimestamp
                         val isStreamedOrderWrite = seq == 10L || seq == 11L
                         val envelopeBytes = if (isStreamedOrderWrite) {
-                            // Minimal length-prefixed header matching STREAMED_JOURNAL_ROOT_TAG_V2
+                            // Minimal length-prefixed header matching RetainedCommandFramesV2 / frame()
                             val tag = "ukkera.journal/root/v2".encodeToByteArray()
-                            val hdr = ByteArray(8 + tag.size)
-                            hdr[3] = 1
-                            hdr[7] = tag.size.toByte()
-                            tag.copyInto(hdr, 8)
+                            val hdr = ByteArray(4 + tag.size)
+                            hdr[3] = tag.size.toByte()
+                            tag.copyInto(hdr, 4)
                             hdr
                         } else {
                             hotPayloadTemplate + ":seq=$seq".encodeToByteArray()

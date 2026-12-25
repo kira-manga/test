@@ -16,6 +16,8 @@ public sealed interface LocalCollectionStockRequestV2 {
     @Serializable @SerialName("REPLACE_UNLOCKED_ORDER")
     public data class ReplaceUnlockedOrder(public val orderId: DomainId, public val expectedOrderRevision: Revision,
         public val selection: LocalOrderSelectionV1) : LocalCollectionStockRequestV2
+    @Serializable @SerialName("CANCEL_ORDER")
+    public data class CancelOrder(public val orderId: DomainId, public val expectedOrderRevision: Revision) : LocalCollectionStockRequestV2
     @Serializable @SerialName("OFFER_HANDOFF")
     public data class OfferHandoff(public val orderId: DomainId, public val expectedOrderRevision: Revision,
         public val handoffId: DomainId, public val recipientId: DomainId,
@@ -107,6 +109,7 @@ public object LocalCollectionStockCodecV2 {
                 require(request.expectedOrderRevision.value >= 0)
                 validateNormalizedSelection(request.selection)
             }
+            is LocalCollectionStockRequestV2.CancelOrder -> require(request.expectedOrderRevision.value >= 0)
             is LocalCollectionStockRequestV2.OfferHandoff -> require(request.expectedOrderRevision.value >= 0)
             is LocalCollectionStockRequestV2.CancelHandoff -> require(request.expectedOrderRevision.value >= 0)
             is LocalCollectionStockRequestV2.AcceptHandoff -> require(request.expectedOrderRevision.value >= 0)

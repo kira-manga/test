@@ -85,12 +85,19 @@ public class LocalRetailSupervisorHandler(private val stock: LocalStockRepositor
                 LocalJournalPrepared(context, retailFactAction(target.kind, LocalJournalFactPhaseV3.RESOLUTION),
                     slot.id, Revision(0), slot.actorId, "financial.supervisor.review", slot.domain.amount,
                     retailJournalAuthorityResources(slot.requirement())) { _, _ ->
-                    ProposedOutcome.Reject("sales.supervisor.reviewed", LocalRetailSupervisorCodecV1.review(LocalRetailSupervisorReviewV1(
-                        supervisorFactSummary(original), resolution?.let(::supervisorFactSummary),
-                        if (target.kind == SalesRecordingKind.PAYMENT_ATTESTATION) retailPaymentObservation(original.fact.value) else null,
-                        if (target.kind == SalesRecordingKind.REFUND_ATTESTATION) retailRefundObservation(original.fact.value) else null,
-                        resolution?.takeIf { target.kind == SalesRecordingKind.PAYMENT_ATTESTATION }?.let { retailPaymentObservation(it.fact.value) },
-                        resolution?.takeIf { target.kind == SalesRecordingKind.REFUND_ATTESTATION }?.let { retailRefundObservation(it.fact.value) })))
+                    if (context.originalActorId == slot.actorId) {
+                        ProposedOutcome.Reject(
+                            "sales.supervisor.self_resolution_forbidden",
+                            LocalFinancialResultCodecV3.encode(LocalFinancialResultV3.Rejected(com.ukkera.pos.sales.SalesRule.PERMISSION_DENIED)),
+                        )
+                    } else {
+                        ProposedOutcome.Reject("sales.supervisor.reviewed", LocalRetailSupervisorCodecV1.review(LocalRetailSupervisorReviewV1(
+                            supervisorFactSummary(original), resolution?.let(::supervisorFactSummary),
+                            if (target.kind == SalesRecordingKind.PAYMENT_ATTESTATION) retailPaymentObservation(original.fact.value) else null,
+                            if (target.kind == SalesRecordingKind.REFUND_ATTESTATION) retailRefundObservation(original.fact.value) else null,
+                            resolution?.takeIf { target.kind == SalesRecordingKind.PAYMENT_ATTESTATION }?.let { retailPaymentObservation(it.fact.value) },
+                            resolution?.takeIf { target.kind == SalesRecordingKind.REFUND_ATTESTATION }?.let { retailRefundObservation(it.fact.value) })))
+                    }
                 }
             }
         }

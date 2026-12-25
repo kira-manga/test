@@ -30,7 +30,8 @@ internal object RuntimeHistoricalDocumentReprintRejectionProfile : RuntimeHistor
             value.authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE &&
             value.authorization.authenticationPurpose == AuthenticationPurpose.INTERACTIVE &&
             requirement.scope == value.authorization.scope && requirement.operationId == value.operationId &&
-            requirement.payloadDigest == value.semanticDigest && requirement.ownerId == null &&
+            requirement.payloadDigest == value.semanticDigest &&
+            (requirement.ownerId == null || requirement.reasonCode == "document.reprint.outcome") &&
             requirement.action == SecurityAction.RETURN_RECEIPT_LOOKUP && requirement.verb == PermissionVerb.PERFORM &&
             requirement.reasonCode in setOf("document.reprint.begin", "document.reprint.outcome") &&
             requirement.limitKind == "none" && requirement.amount == null && requirement.baseAmount == null

@@ -16,21 +16,33 @@ internal enum class RuntimeHistoricalNormalizedStockRejectionProfile(val command
     OPENING(
         StockStreamingCommandsV2.STOCK,
         setOf(
+            "stock-migration-required",
             "stock.source_already_used",
             "stock.authority_unavailable",
             "stock.wrong_scope",
             "stock.stale_revision",
             "stock.storage_inconsistent",
             "stock.stock_missing",
+            "stock.item_unavailable",
             "stock.warehouse_unavailable",
+            "stock.basis_unavailable",
+            "stock.basis_expired",
+            "stock.allowance_exceeded",
             "stock.insufficient_stock",
             "stock.unsafe_stock",
             "stock.invalid_quantity",
             "stock.invalid_unit",
+            "stock.invalid_lot",
             "stock.invalid_serial",
+            "stock.serial_workflow_required",
+            "stock.serial_registration_required",
+            "stock.inspection_required",
+            "stock.count_requires_recount",
+            "stock.count_surplus_requires_approval",
+            "stock.original_receipt_required",
             "stock.unsupported_value_lineage",
+            "stock.bound_exceeded",
             "stock.malformed",
-            "stock.basis_unavailable",
             "stock.opening_already_established",
         ),
     );
@@ -51,7 +63,8 @@ internal enum class RuntimeHistoricalNormalizedStockRejectionProfile(val command
             requirement.operationId != value.operationId || requirement.payloadDigest != value.semanticDigest ||
             requirement.documentRevision.value < 0 || requirement.baseAmount != null) return false
         if (this == OPENING) return ((requirement.action == SecurityAction.INVENTORY_ADJUST &&
-            (requirement.verb == PermissionVerb.PERFORM || requirement.verb == PermissionVerb.APPROVE)) ||
+            (requirement.verb == PermissionVerb.PERFORM || requirement.verb == PermissionVerb.APPROVE ||
+                requirement.verb == PermissionVerb.ADMINISTER)) ||
             (requirement.action == SecurityAction.WAREHOUSE_CONFIGURE && requirement.verb == PermissionVerb.ADMINISTER)) &&
             requirement.ownerId == null && requirement.limitKind == "none" && requirement.amount == null
         if (requirement.verb != PermissionVerb.PERFORM) return false

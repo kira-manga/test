@@ -46,6 +46,32 @@ private fun isFoodReportPage(page: LocalBranchReportResultV1.Page): Boolean = pa
     LocalBranchReportSectionV1.FOOD_COLLECTIONS, LocalBranchReportSectionV1.FOOD_PAID_SALES,
     LocalBranchReportSectionV1.FOOD_REFUND_OBLIGATIONS)
 
+internal fun escapeReportCsvCell(value: String): String {
+    val safe = if (value.isNotEmpty() && needsCsvFormulaEscape(value)) "'$value" else value
+    return "\"" + safe.replace("\"", "\"\"") + "\""
+}
+
+private fun needsCsvFormulaEscape(value: String): Boolean = when (value[0]) {
+    '=', '+', '@', '\t', '\r' -> true
+    '-' -> !isSignedNumericCsvCell(value)
+    else -> false
+}
+
+private fun isSignedNumericCsvCell(value: String): Boolean {
+    if (value.length < 2 || value[0] != '-') return false
+    var sawDigit = false
+    var sawDot = false
+    for (i in 1 until value.length) {
+        val ch = value[i]
+        when {
+            ch in '0'..'9' -> sawDigit = true
+            ch == '.' && !sawDot -> sawDot = true
+            else -> return false
+        }
+    }
+    return sawDigit
+}
+
 private fun encodeBranchReportPage(page: LocalBranchReportResultV1.Page, branchRevision: Revision,
     observedAt: UtcInstant, profile: String): ByteArray {
     require(page.delivery == LocalBranchReportDeliveryV1.EXPORT && page.rows.size <= 5)
@@ -53,7 +79,7 @@ private fun encodeBranchReportPage(page: LocalBranchReportResultV1.Page, branchR
     val correction = page.section == LocalBranchReportSectionV1.PAYMENT_CORRECTIONS
     val out = StringBuilder()
     fun record(fields: List<String>) {
-        out.append(fields.joinToString(",") { value -> "\"" + value.replace("\"", "\"\"") + "\"" }).append("\r\n")
+        out.append(fields.joinToString(",") { value -> escapeReportCsvCell(value) }).append("\r\n")
     }
     val header = listOf("profile", "section", "branch_revision", "observed_at_utc", "page_after", "next_after",
         "document_id", "document_revision", "related_document_id", "cash_session_id", "status", "cash_session_business_date",
@@ -114,15 +140,20 @@ private fun encodeBranchReportPage(page: LocalBranchReportResultV1.Page, branchR
  * snapshot. Current authority and genuine source identity remain the master's responsibility.
  * No prefix is returned on a source mismatch, page bound or output overflow.
  */
-public class LocalBranchReportSectionCsvV2(private val query: LocalBranchReportQueryV1) {
+public class LocalBranchReportSectionCsvV2(
+    private val query: LocalBranchReportQueryV1,
+    private val maxBytes: Int = MAX_BYTES,
+) {
     public class CapacityExceeded : IllegalArgumentException()
 
     public companion object {
         public const val MAX_BYTES: Int = 65_536
+        public const val EXTENDED_MAX_BYTES: Int = 4_194_304
         public const val MAX_PAGES: Int = 128
+        private const val INITIAL_BUFFER_BYTES: Int = 65_536
     }
 
-    private val content = ByteArray(MAX_BYTES)
+    private var content = ByteArray(minOf(INITIAL_BUFFER_BYTES, maxBytes.coerceAtLeast(1)))
     private var size = 0
     private var headerBytes = 0
     private var headerFields = 0
@@ -168,7 +199,7 @@ public class LocalBranchReportSectionCsvV2(private val query: LocalBranchReportQ
         check(!closed && terminal && pageCount > 0 && revision == branchRevision)
         val fields = listOf("complete-current-section/v2", query.section.name, branchRevision.value.toString(),
             observedAt.canonicalString(), "", "") + List(headerFields - 6) { "" }
-        val marker = (fields.joinToString(",") { "\"" + it.replace("\"", "\"\"") + "\"" } + "\r\n").encodeToByteArray()
+        val marker = (fields.joinToString(",") { escapeReportCsvCell(it) } + "\r\n").encodeToByteArray()
         return try {
             appendBytes(marker, 0)
             content.copyOf(size)
@@ -183,7 +214,18 @@ public class LocalBranchReportSectionCsvV2(private val query: LocalBranchReportQ
 
     private fun appendBytes(bytes: ByteArray, offset: Int) {
         val count = bytes.size - offset
-        if (count > MAX_BYTES - size) throw CapacityExceeded()
+        if (count > maxBytes - size) throw CapacityExceeded()
+        val required = size + count
+        if (required > content.size) {
+            var nextCapacity = content.size
+            while (nextCapacity < required) {
+                nextCapacity = if (nextCapacity > maxBytes / 2) maxBytes else nextCapacity * 2
+            }
+            val grown = ByteArray(nextCapacity)
+            content.copyInto(grown, 0, 0, size)
+            content.fill(0)
+            content = grown
+        }
         bytes.copyInto(content, size, offset, bytes.size)
         size += count
     }

@@ -20,6 +20,8 @@ import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -38,12 +40,14 @@ public data class LocalOrderComponentV1(
     public val key: String, public val portionId: DomainId?, public val chargeId: DomainId?, public val kind: String,
     public val amount: Money, public val taxCategory: String,
 )
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 public data class LocalOrderViewV1(
     public val orderId: DomainId, public val ownerId: DomainId, public val revision: Revision, public val quoteRevision: Revision,
     public val selection: LocalOrderSelectionV1, public val beforeDiscount: Money, public val discount: Money, public val payable: Money,
     public val lines: List<LocalOrderPriceLineV1>, public val components: List<LocalOrderComponentV1>,
     public val collectionId: DomainId?, public val saleId: DomainId?, public val handoffId: DomainId?, public val handoffRecipientId: DomainId?,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val cancelled: Boolean = false,
 )
 
 @Serializable
@@ -171,5 +175,6 @@ internal fun orderView(cut: LocalOrderCut): LocalOrderViewV1 {
         order.quote.beforeDiscountPayable, order.quote.advertisedDiscount, order.quote.payable,
         order.quote.lines.map { LocalOrderPriceLineV1(it.portionId, it.quantity, it.payable) },
         order.quote.components.map { LocalOrderComponentV1(it.key, it.portionId, it.chargeId, it.kind.name, it.posted, it.tax.categoryCode) },
-        order.collectionId, order.paidSaleId, order.handoff?.id, order.handoff?.intendedRecipientId)
+        order.collectionId, order.paidSaleId, order.handoff?.id, order.handoff?.intendedRecipientId,
+        order.cancelledByOperationId != null)
 }

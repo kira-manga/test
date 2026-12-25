@@ -62,6 +62,7 @@ internal fun actionLabel(action: LocalAction): LocalText = when (action) {
     LocalAction.CASH_NON_SALE -> text("Record a non-sale cash movement", "تسجيل حركة نقدية غير بيعية")
     LocalAction.ORDER_CREATE -> text("Create local order", "إنشاء طلب محلي")
     LocalAction.ORDER_REPLACE -> text("Replace unlocked order selection", "استبدال أصناف طلب غير مقفل")
+    LocalAction.ORDER_CANCEL -> text("Cancel unlocked order", "إلغاء الطلب غير المقفل")
     LocalAction.ORDER_REASSIGN -> text("Reassign absent employee's unpaid order", "نقل مسؤولية طلب غير مدفوع لموظف غائب")
     LocalAction.ORDER_OFFER_HANDOFF -> text("Offer order handoff", "عرض تسليم الطلب")
     LocalAction.ORDER_CANCEL_HANDOFF -> text("Cancel handoff offer", "إلغاء عرض تسليم الطلب")

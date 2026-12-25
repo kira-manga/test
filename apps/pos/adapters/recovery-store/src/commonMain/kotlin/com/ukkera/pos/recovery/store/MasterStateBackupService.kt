@@ -183,6 +183,18 @@ public class MasterStateBackupService(
         if (head != null && (previous == null || previous.second != head.manifestSha256)) {
             return MasterBackupOutcome.Failed(MasterBackupFailure.CHAIN_BROKEN)
         }
+        val nextSequence = (head?.sequence ?: 0L) + 1L
+        // Guard against an orphan archive published ahead of chain-head.json (e.g. crash between
+        // writer.publish() and vault.writeChainHead()): never mint a duplicate sequence number.
+        for (existingId in vault.archiveIds()) {
+            currentCoroutineContext().ensureActive()
+            val header = try { readArchiveHeader(existingId) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { return MasterBackupOutcome.Failed(MasterBackupFailure.CHAIN_BROKEN) }
+            if (header != null && header.first.sequence >= nextSequence) {
+                return MasterBackupOutcome.Failed(MasterBackupFailure.CHAIN_BROKEN)
+            }
+        }
         val snapshot = try { capture.capture() }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { return MasterBackupOutcome.Failed(MasterBackupFailure.CAPTURE_UNAVAILABLE) }
@@ -197,7 +209,7 @@ public class MasterStateBackupService(
             val id = DomainId.random()
             val chunk = configuration.chunkBytes
             val manifest = MasterStateBackupManifestV1(MasterStateBackupFormatV1.VERSION, id.value,
-                (head?.sequence ?: 0L) + 1, head?.backupId, head?.manifestSha256, clock(), trigger.name,
+                nextSequence, head?.backupId, head?.manifestSha256, clock(), trigger.name,
                 facts.organizationId.value, facts.companyId.value, facts.branchId.value, facts.installationId.value,
                 facts.schemaVersion, facts.roomIdentityHash, facts.historyGeneration, facts.historyRecordDigest,
                 facts.snapshotBytes, facts.snapshotSha256, chunk, (facts.snapshotBytes + chunk - 1) / chunk, custody.keyId)
@@ -344,6 +356,20 @@ public class MasterStateBackupService(
         } catch (cancelled: CancellationException) {
             withContext(NonCancellable) { runCatching { if (staged) stage.quarantine(MasterRestoreRefusal.STORAGE_UNAVAILABLE) else stage.abort() } }
             throw cancelled
+        } catch (_: Exception) {
+            val quarantined = withContext(NonCancellable) {
+                runCatching {
+                    if (staged) {
+                        stage.quarantine(MasterRestoreRefusal.STORAGE_UNAVAILABLE)
+                        true
+                    } else {
+                        stage.abort()
+                        false
+                    }
+                }.getOrDefault(false)
+            }
+            return if (quarantined) MasterRestoreOutcome.Quarantined(MasterRestoreRefusal.STORAGE_UNAVAILABLE)
+            else MasterRestoreOutcome.Refused(MasterRestoreRefusal.STORAGE_UNAVAILABLE)
         }
     }
 

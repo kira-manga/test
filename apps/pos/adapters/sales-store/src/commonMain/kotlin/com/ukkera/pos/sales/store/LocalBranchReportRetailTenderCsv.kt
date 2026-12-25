@@ -23,7 +23,7 @@ internal fun encodeRetailTenderBreakdownCsv(page: LocalBranchReportResultV1.Page
     val out = StringBuilder()
     fun record(fields: List<String>) {
         require(fields.size == header.size)
-        out.append(fields.joinToString(",") { "\"" + it.replace("\"", "\"\"") + "\"" }).append("\r\n")
+        out.append(fields.joinToString(",") { escapeReportCsvCell(it) }).append("\r\n")
     }
     record(header)
     val source = listOf("selected-retail-paid-sale-tenders/v3", page.section.name,

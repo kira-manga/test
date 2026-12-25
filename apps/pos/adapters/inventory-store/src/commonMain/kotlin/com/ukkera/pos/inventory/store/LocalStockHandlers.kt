@@ -123,23 +123,25 @@ internal fun preparedStock(
             if (failure.failure in stockUncertainFailures) throw failure
             rejectStock(documentId, failure.failure)
         } catch (failure: InventoryRejection) {
-            val mapped = when (failure.failure) {
-                InventoryFailure.STALE_REVISION -> LocalStockFailure.STALE_REVISION
-                InventoryFailure.DUPLICATE_SOURCE -> LocalStockFailure.SOURCE_ALREADY_USED
-                InventoryFailure.INVALID_QUANTITY -> LocalStockFailure.INVALID_QUANTITY
-                InventoryFailure.UNIT_OR_SCALE_MISMATCH -> LocalStockFailure.INVALID_UNIT
-                InventoryFailure.INSUFFICIENT_STOCK -> LocalStockFailure.INSUFFICIENT_STOCK
-                InventoryFailure.UNSAFE_STOCK -> LocalStockFailure.UNSAFE_STOCK
-                InventoryFailure.UNSUPPORTED_LINEAGE -> LocalStockFailure.UNSUPPORTED_VALUE_LINEAGE
-                InventoryFailure.BOUND_EXCEEDED -> LocalStockFailure.BOUND_EXCEEDED
-                else -> throw failure
-            }
+            val mapped = mapInventoryRejection(failure) ?: throw failure
             rejectStock(documentId, mapped)
         }
     }
 }
 
-private val stockUncertainFailures = setOf(LocalStockFailure.MALFORMED, LocalStockFailure.NON_CANONICAL,
+internal fun mapInventoryRejection(failure: InventoryRejection): LocalStockFailure? = when (failure.failure) {
+    InventoryFailure.STALE_REVISION -> LocalStockFailure.STALE_REVISION
+    InventoryFailure.DUPLICATE_SOURCE -> LocalStockFailure.SOURCE_ALREADY_USED
+    InventoryFailure.INVALID_QUANTITY -> LocalStockFailure.INVALID_QUANTITY
+    InventoryFailure.UNIT_OR_SCALE_MISMATCH -> LocalStockFailure.INVALID_UNIT
+    InventoryFailure.INSUFFICIENT_STOCK -> LocalStockFailure.INSUFFICIENT_STOCK
+    InventoryFailure.UNSAFE_STOCK -> LocalStockFailure.UNSAFE_STOCK
+    InventoryFailure.UNSUPPORTED_LINEAGE -> LocalStockFailure.UNSUPPORTED_VALUE_LINEAGE
+    InventoryFailure.BOUND_EXCEEDED -> LocalStockFailure.BOUND_EXCEEDED
+    else -> null
+}
+
+internal val stockUncertainFailures = setOf(LocalStockFailure.MALFORMED, LocalStockFailure.NON_CANONICAL,
     LocalStockFailure.STORAGE_INCONSISTENT, LocalStockFailure.PRODUCER_UNAVAILABLE, LocalStockFailure.WRONG_SCOPE)
 
 internal fun rejectStock(documentId: DomainId, failure: LocalStockFailure): ProposedOutcome.Reject = ProposedOutcome.Reject(

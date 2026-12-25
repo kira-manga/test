@@ -287,7 +287,10 @@ internal fun LocalCompanyCatalogPublicationCard(
                     glyph = Glyph.PLUS,
                     onClick = {
                         if (callbackCurrent() && ready && mayStartNew && status?.mayPrepareNewItem == true) {
+                            val canonicalEachId = canonicalStandardUnitId(session.display.companyId, "EA")
                             editor = CompanySkuEditor(
+                                baseUnitId = canonicalEachId,
+                                baseUnitIdentity = canonicalEachId.value,
                                 baseUnitCode = "EA",
                                 unitDimension = UnitDimension.COUNT,
                                 baseMaximumScale = 0,
@@ -310,7 +313,7 @@ internal fun LocalCompanyCatalogPublicationCard(
             }
 
             editor?.let { draft ->
-                CompanySkuEditorForm(draft, ready && !draft.frozen, edit = { changed ->
+                CompanySkuEditorForm(draft, session.display.companyId, ready && !draft.frozen, edit = { changed ->
                     if (callbackCurrent() && ready && !draft.frozen) { editor = changed; syncGuard() }
                 })
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -528,7 +531,7 @@ internal data class CompanyProductAttributeEditor(val key: String = "", val type
     }
     fun attribute(): CatalogAttribute = CatalogAttribute(Code.exact(key), when (type) {
         CompanyAttributeType.TEXT -> CatalogAttributeValue.Text(Code.exact(value))
-        CompanyAttributeType.DECIMAL -> CatalogAttributeValue.Decimal(ExactDecimal.parse(value))
+        CompanyAttributeType.DECIMAL -> CatalogAttributeValue.Decimal(ExactDecimal.parse(normalizeLocalNumber(value).trim()))
         CompanyAttributeType.FLAG -> CatalogAttributeValue.Flag(when (value) { "true" -> true; "false" -> false; else -> error("Invalid flag") })
     })
 }
@@ -566,7 +569,7 @@ internal data class CompanySkuEditor(
         tracking == LocalCompanyStockTracking.QUANTITY && quantityScale == 0 && unitDimension == UnitDimension.COUNT
 
     private fun containerDeposit(): LocalCompanyContainerDepositDraft? {
-        val amount = parseRetailMoney(depositAmount, Currency.EGP)?.takeIf { it.minor > 0 } ?: return null
+        val amount = parseRetailMoney(normalizeLocalNumber(depositAmount).trim(), Currency.EGP)?.takeIf { it.minor > 0 } ?: return null
         return try {
             LocalCompanyContainerDepositDraft(amount, DomainId(depositLiabilityMappingId), DomainId(depositTaxCategoryId))
         } catch (_: IllegalArgumentException) { null }
@@ -615,10 +618,11 @@ internal data class CompanySkuEditor(
         (tracking != LocalCompanyStockTracking.SERIAL || unitDimension == UnitDimension.COUNT) &&
         (!packEnabled || packUnitIdentity.length == 36 && conversionIdentity.length == 36 && packUnitCode.isNotEmpty() &&
             packMaximumScale?.let { it in 0..6 } == true &&
-            conversionNumerator.toLongOrNull()?.let { it > 0 } == true && conversionDenominator.toLongOrNull()?.let { it > 0 } == true) &&
+            normalizeLocalDigits(conversionNumerator).trim().toLongOrNull()?.let { it > 0 } == true &&
+            normalizeLocalDigits(conversionDenominator).trim().toLongOrNull()?.let { it > 0 } == true) &&
         (!requiresExpiry || tracking == LocalCompanyStockTracking.LOT) &&
         (!returnPromiseEnabled || template == CompanySkuTemplate.RETAIL && returnPolicyId.length == 36 &&
-            returnPolicyRevision.toLongOrNull()?.let { it >= 0 } == true && returnCategory.isNotBlank() &&
+            normalizeLocalDigits(returnPolicyRevision).trim().toLongOrNull()?.let { it >= 0 } == true && returnCategory.isNotBlank() &&
             (returnEnglishTerms.isNotBlank() || returnArabicTerms.isNotBlank()) && returnPromisePeriodsValid) && when (template) {
             CompanySkuTemplate.RETAIL -> true
             CompanySkuTemplate.INGREDIENT -> canPurchase && tracking in setOf(LocalCompanyStockTracking.QUANTITY, LocalCompanyStockTracking.LOT)
@@ -635,13 +639,17 @@ internal data class CompanySkuEditor(
         val base = CatalogUnit(DomainId(baseUnitIdentity), Code.exact(baseUnitCode), requireNotNull(unitDimension), requireNotNull(baseMaximumScale))
         val pack = if (!packEnabled) null else CatalogUnit(DomainId(packUnitIdentity), Code.exact(packUnitCode), base.dimension, requireNotNull(packMaximumScale))
         val conversions = if (pack == null) emptyList() else listOf(ProductUnitConversion(DomainId(conversionIdentity), Revision(0),
-            selectedProductId, pack.id, base.id, UnitConversionRate.ratio(requireNotNull(conversionNumerator.toLongOrNull()),
-                requireNotNull(conversionDenominator.toLongOrNull()))))
+            selectedProductId, pack.id, base.id, UnitConversionRate.ratio(
+                requireNotNull(normalizeLocalDigits(conversionNumerator).trim().toLongOrNull()),
+                requireNotNull(normalizeLocalDigits(conversionDenominator).trim().toLongOrNull()))))
+        val cleanPrice = normalizeLocalNumber(price).trim()
+        val cleanTaxPercent = normalizeLocalNumber(taxPercent).trim()
+        val cleanBarcodes = barcodes.lines().map { normalizeLocalDigits(it) }.filter { it.isNotEmpty() }
         return LocalCompanySkuDraft(publicationId, skuId, selectedProductId, base.id,
-        priceRuleId, taxPolicyId, englishName, arabicName, code, barcodes.lines().filter { it.isNotEmpty() },
-        price, taxCategory, taxPercent, requireNotNull(inclusion), canPurchase, quantityScale, tracking, requiresExpiry,
+        priceRuleId, taxPolicyId, englishName, arabicName, code, cleanBarcodes,
+        cleanPrice, taxCategory, cleanTaxPercent, requireNotNull(inclusion), canPurchase, quantityScale, tracking, requiresExpiry,
         if (!returnPromiseEnabled) null else LocalCompanyReturnPromiseDraft(DomainId(returnPolicyId),
-            Revision(requireNotNull(returnPolicyRevision.toLongOrNull())), returnCategory, returnEnglishTerms, returnArabicTerms,
+            Revision(requireNotNull(normalizeLocalDigits(returnPolicyRevision).trim().toLongOrNull())), returnCategory, returnEnglishTerms, returnArabicTerms,
             changeOfMindReceiptWindowDays = optionalReturnPromiseDays(changeOfMindReceiptWindowDays),
             defectiveReceiptWindowDays = optionalReturnPromiseDays(defectiveReceiptWindowDays),
             defectiveResolutionDays = optionalReturnPromiseDays(defectiveResolutionDays)),
@@ -666,7 +674,7 @@ private fun validOptionalReturnPromiseDays(content: String, minimum: Int, maximu
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit: (CompanySkuEditor) -> Unit) {
+private fun CompanySkuEditorForm(value: CompanySkuEditor, companyId: DomainId, enabled: Boolean, edit: (CompanySkuEditor) -> Unit) {
     val language = LocalAppLanguage.current
 
     // --- SIMPLE RETAIL PRODUCT FORM (EVERYDAY STORE OWNER FIELDS ONLY) ---
@@ -680,19 +688,28 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, enabled: Boolean, edit
         PosChip(
             selected = value.baseUnitCode == "EA" && value.unitDimension == UnitDimension.COUNT && value.quantityScale == 0,
             enabled = enabled,
-            onClick = { edit(value.copy(baseUnitCode = "EA", unitDimension = UnitDimension.COUNT, baseMaximumScale = 0, quantityScale = 0)) },
+            onClick = {
+                val unitId = canonicalStandardUnitId(companyId, "EA")
+                edit(value.copy(baseUnitId = unitId, baseUnitIdentity = unitId.value, baseUnitCode = "EA", unitDimension = UnitDimension.COUNT, baseMaximumScale = 0, quantityScale = 0))
+            },
             label = posText(Res.string.pos_admin_piece_each_en, Res.string.pos_admin_piece_each_ar),
         )
         PosChip(
             selected = value.baseUnitCode == "KG" && value.unitDimension == UnitDimension.MASS,
             enabled = enabled && value.tracking != LocalCompanyStockTracking.SERIAL && !value.containerDepositEnabled,
-            onClick = { edit(value.copy(baseUnitCode = "KG", unitDimension = UnitDimension.MASS, baseMaximumScale = 3, quantityScale = 3)) },
+            onClick = {
+                val unitId = canonicalStandardUnitId(companyId, "KG")
+                edit(value.copy(baseUnitId = unitId, baseUnitIdentity = unitId.value, baseUnitCode = "KG", unitDimension = UnitDimension.MASS, baseMaximumScale = 3, quantityScale = 3))
+            },
             label = posText(Res.string.pos_admin_kilogram_kg_en, Res.string.pos_admin_kilogram_kg_ar),
         )
         PosChip(
             selected = value.baseUnitCode == "L" && value.unitDimension == UnitDimension.VOLUME,
             enabled = enabled && value.tracking != LocalCompanyStockTracking.SERIAL && !value.containerDepositEnabled,
-            onClick = { edit(value.copy(baseUnitCode = "L", unitDimension = UnitDimension.VOLUME, baseMaximumScale = 3, quantityScale = 3)) },
+            onClick = {
+                val unitId = canonicalStandardUnitId(companyId, "L")
+                edit(value.copy(baseUnitId = unitId, baseUnitIdentity = unitId.value, baseUnitCode = "L", unitDimension = UnitDimension.VOLUME, baseMaximumScale = 3, quantityScale = 3))
+            },
             label = posText(Res.string.pos_admin_liter_l_en, Res.string.pos_admin_liter_l_ar),
         )
     }

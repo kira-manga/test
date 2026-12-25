@@ -27,6 +27,7 @@ dependencies {
     implementation(compose.material3)
     implementation(libs.jna)
     implementation(libs.jna.platform)
+    runtimeOnly(libs.slf4j.nop)
     testImplementation(kotlin("test-junit"))
 }
 

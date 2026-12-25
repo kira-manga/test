@@ -23,7 +23,7 @@ internal fun stockTransferEdgeKey(pool: StockPoolKey, eventId: DomainId): Aggreg
 
 /** One source position, two warehouses, one local commit. Cross-branch dispatch/receipt,
  * supplier-held/quarantined custody and linked cost corrections are different workflows. */
-private suspend fun transferPlan(command: LocalStockRelationalCommand.Transfer, read: StockReceiptAccess,
+internal suspend fun transferPlan(command: LocalStockRelationalCommand.Transfer, read: StockReceiptAccess,
     sourceWarehouse: LocalStockWarehouseAuthority, destinationWarehouse: LocalStockWarehouseAuthority): StockReceiptPlan {
     localStockCheck(command.operationId == read.operationId)
     val input = command.request

@@ -2,25 +2,40 @@ package com.ukkera.pos.app.gateway
 
 import com.ukkera.pos.app.*
 import com.ukkera.pos.catalog.store.LocalBulkOpeningCodec
+import com.ukkera.pos.catalog.store.LocalFoodFloorProfileV1
 import com.ukkera.pos.catalog.store.LocalPurchaseRequisitionCodec
 import com.ukkera.pos.catalog.store.LocalSupplierReturnCodec
 import com.ukkera.pos.database.LocalMasterLanBusinessRpcKeysV1
 import com.ukkera.pos.database.MutationRequest
 import com.ukkera.pos.inventory.store.LocalStockRelationalProfileV2
+import com.ukkera.pos.sales.store.LocalDepositCodec
+import com.ukkera.pos.sales.store.LocalExchangeCodec
 import com.ukkera.pos.sales.store.LocalFloorTableOpsCodec
+import com.ukkera.pos.sales.store.LocalFoodFinancialProfileV1
+import com.ukkera.pos.sales.store.LocalFoodProfileV1
+import com.ukkera.pos.sales.store.LocalFoodStockCodecV2
 import com.ukkera.pos.sales.store.LocalImmutableDocumentCodec
 import com.ukkera.pos.sales.store.LocalProductionBatchCodec
+import com.ukkera.pos.sales.store.LocalReturnCaseProfileV1
+import com.ukkera.pos.sales.store.LocalReturnStockProfileV1
 import com.ukkera.pos.sales.store.LocalSalesStoreProfile
 
 /** Display/dispatch hints only. Every route still needs its installed Master typed opt-in. */
 internal val lanBusinessActions: Set<LocalAction> = cashActions + safeFloatActions + retailOrderActions + lanCollectionActions + foodCheckActions +
-    foodCashFinancialActions + kitchenStationActions + productionBatchActions + documentReprintActions + floorTableOpsActions + purchaseRequisitionActions + supplierReturnActions + bulkOpeningActions + setOf(
+    foodCashFinancialActions + kitchenStationActions + productionBatchActions + documentReprintActions + floorTableOpsActions +
+    floorConfigurationActions + purchaseRequisitionActions + supplierReturnActions + bulkOpeningActions +
+    returnCaseActions + depositActions + setOf(
         LocalAction.WAREHOUSE_CONFIGURE, LocalAction.TENDER_CONFIGURE, LocalAction.SALES_ROUTE_CONFIGURE,
         LocalAction.SUPPLIER_CREATE, LocalAction.SUPPLIER_UPDATE, LocalAction.RECEIVING_APPROVE,
         LocalAction.CATALOG_ACTIVATE, LocalAction.WAREHOUSE_TRANSFER, LocalAction.FOOD_ASSIGN_TABLE,
         LocalAction.COUNT_CAPTURE, LocalAction.COUNT_POST,
         LocalAction.CASH_ADD_CLOSE_NOTE,
         LocalAction.PAYMENT_CLASSIFICATION_CORRECT, LocalAction.RETAIL_CUSTOMER_RECEIPT,
+        LocalAction.RETURN_STOCK_POST, LocalAction.RETURN_EXCHANGE_APPLY,
+        LocalAction.FOOD_SEND, LocalAction.FOOD_SEND_RESERVED, LocalAction.FOOD_SERVE,
+        LocalAction.FOOD_PAID_PICKUP, LocalAction.FOOD_CANCEL_PORTION, LocalAction.FOOD_CANCEL_WHOLE_UNSENT,
+        LocalAction.FOOD_CLOSE_RESOLVED, LocalAction.FOOD_RECORD_QUALITY_CLAIM, LocalAction.FOOD_EDIT_SERVICE_DETAILS,
+        LocalAction.ORDER_REASSIGN,
         LocalAction.SUPPLIER_INVOICE_CAPTURE, LocalAction.SUPPLIER_INVOICE_MATCH_RECOGNIZE,
         LocalAction.SUPPLIER_ADVANCE_ALLOCATE, LocalAction.SUPPLIER_NON_CASH_RECORD, LocalAction.SUPPLIER_NON_CASH_RESOLVE,
     )
@@ -82,6 +97,23 @@ internal fun requireLanBusinessMutation(action: LocalAction, request: MutationRe
             throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
         in bulkOpeningActions -> if (request.command != LocalBulkOpeningCodec.COMMAND)
             throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
+        in returnCaseActions -> if (request.command != LocalReturnCaseProfileV1.COMMAND)
+            throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
+        LocalAction.RETURN_STOCK_POST -> if (request.command != LocalReturnStockProfileV1.COMMAND)
+            throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
+        LocalAction.RETURN_EXCHANGE_APPLY -> if (request.command != LocalExchangeCodec.COMMAND)
+            throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
+        in depositActions -> if (request.command != LocalDepositCodec.COMMAND)
+            throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
+        in floorConfigurationActions -> if (request.command != LocalFoodFloorProfileV1.COMMAND)
+            throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
+        LocalAction.FOOD_SEND, LocalAction.FOOD_SERVE, LocalAction.FOOD_CANCEL_PORTION,
+        LocalAction.FOOD_EDIT_SERVICE_DETAILS -> if (request.command !in setOf(LocalFoodProfileV1.COMMAND, LocalFoodStockCodecV2.COMMAND))
+            throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
+        LocalAction.FOOD_SEND_RESERVED, LocalAction.FOOD_PAID_PICKUP, LocalAction.FOOD_CANCEL_WHOLE_UNSENT,
+        LocalAction.FOOD_CLOSE_RESOLVED, LocalAction.FOOD_RECORD_QUALITY_CLAIM ->
+            if (request.command !in setOf(LocalFoodFinancialProfileV1.COMMAND, LocalFoodStockCodecV2.COMMAND))
+                throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
         else -> Unit
     }
 }

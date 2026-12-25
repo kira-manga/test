@@ -197,13 +197,20 @@ internal suspend fun exportLocalBranchReport(access: GatewayAccess, selection: L
             }
         } catch (_: LocalBranchReportSectionCsvV2.CapacityExceeded) {
             last = native(files.abandon(selected))
-            return finishObservation(access, audit, files, owner, last, recover = false, problem = LocalServiceProblem.INVALID_INPUT)
+            return finishObservation(access, audit, files, owner, last, recover = false, problem = LocalServiceProblem.READ_CAPACITY_REQUIRED)
         }
         val bytes = content.bytes
+        val maxExportBytes = if (receipt.query.coverage == LocalBranchReportExportCoverage.COMPLETE_CURRENT_SECTION_V2) {
+            LocalBranchReportSectionCsvV2.EXTENDED_MAX_BYTES
+        } else {
+            LocalBranchReportSectionCsvV2.MAX_BYTES
+        }
         try {
-            if (bytes.size !in 1..65_536) {
+            if (bytes.size !in 1..maxExportBytes) {
                 last = native(files.abandon(selected))
-                return finishObservation(access, audit, files, owner, last, recover = false, problem = LocalServiceProblem.INVALID_INPUT)
+                val sizeProblem = if (bytes.size > maxExportBytes) LocalBranchReportSectionCsvV2.CapacityExceeded() else null
+                return finishObservation(access, audit, files, owner, last, recover = false,
+                    problem = if (sizeProblem != null) LocalServiceProblem.READ_CAPACITY_REQUIRED else LocalServiceProblem.INVALID_INPUT)
             }
             val source = LocalBranchReportExportSource(content.branchRevision, content.observedAt, sha256(bytes).value, bytes.size, content.nextAfter)
             progress(LocalBranchReportExportProgress.WRITING_LOCAL_FILE)
@@ -213,8 +220,9 @@ internal suspend fun exportLocalBranchReport(access: GatewayAccess, selection: L
                 // A durable private spool is not a grant. Recheck the actual master after
                 // native IO, before disclosure; revoked access or a newer cut stops publication.
                 val current = readReportExportPage(access, query, lifetime)
-                if (current.branchRevision != content.branchRevision || current.page != first)
+                if (current.branchRevision != content.branchRevision || current.page != first) {
                     throw GatewayFailure(LocalServiceProblem.REPORT_RESTART_REQUIRED)
+                }
             }
             requireCurrent(access, lifetime)
             last = native(files.publish(selected))
@@ -277,7 +285,7 @@ private suspend fun readReportExportPage(access: GatewayAccess, query: LocalBran
 private suspend fun readCompleteReportSection(access: GatewayAccess, query: LocalBranchReportQueryV1,
     lifetime: LocalBranchReportExportLifetime): ReportExportContent {
     check(query.after == null)
-    val csv = LocalBranchReportSectionCsvV2(query)
+    val csv = LocalBranchReportSectionCsvV2(query, maxBytes = LocalBranchReportSectionCsvV2.EXTENDED_MAX_BYTES)
     try {
         val first = readReportExportPage(access, query, lifetime)
         var current = first

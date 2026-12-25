@@ -573,15 +573,18 @@ internal data class FoodRecipeEditor(val publicationId: DomainId = DomainId.rand
     fun toDraft(): LocalFoodRecipeDraft {
         require(complete && english.length <= 160 && arabic.length <= 160)
         val source = requireNotNull(output)
-        val y = Quantity.parse(source.baseUnitId, yield, source.quantityScale).requirePositive()
-        val p = Quantity.parse(source.baseUnitId, portion, source.quantityScale).requirePositive()
+        val cleanYield = normalizeLocalNumber(yield).trim()
+        val cleanPortion = normalizeLocalNumber(portion).trim()
+        val y = Quantity.parse(source.baseUnitId, cleanYield, source.quantityScale).requirePositive()
+        val p = Quantity.parse(source.baseUnitId, cleanPortion, source.quantityScale).requirePositive()
         val components = ingredients.map { component ->
             val sku = requireNotNull(component.sku)
-            val q = Quantity.parse(sku.baseUnitId, component.quantity, sku.quantityScale).requirePositive()
+            val cleanQty = normalizeLocalNumber(component.quantity).trim()
+            val q = Quantity.parse(sku.baseUnitId, cleanQty, sku.quantityScale).requirePositive()
             require((q.toFraction() * p.toFraction() / y.toFraction()).toScaledLongExact(q.scale) > 0)
-            LocalFoodRecipeIngredientDraft(component.id, sku, component.quantity)
+            LocalFoodRecipeIngredientDraft(component.id, sku, cleanQty)
         }
-        return LocalFoodRecipeDraft(publicationId, recipeId, source, null, yield, portion,
+        return LocalFoodRecipeDraft(publicationId, recipeId, source, null, cleanYield, cleanPortion,
             listOf(LocalFoodRecipeChoiceDraft(choiceId, LocalText(english, arabic), emptyList(), components, listOf(routeKey), source)))
     }
 }
