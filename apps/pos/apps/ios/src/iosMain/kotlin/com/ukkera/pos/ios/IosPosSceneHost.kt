@@ -248,7 +248,8 @@ public class IosPosSceneHost private constructor(
                     onTrainingEmployee = trainingRole?.let { { choose(SceneRoute.TRAINING_EMPLOYEE) } },
                 )
                 SceneRoute.SETUP -> {
-                    if (coordinator == null) {
+                    val activeCoordinator = coordinator
+                    if (activeCoordinator == null) {
                         LocalSetupConnectionScreen(
                             phase = LocalSetupConnectionPhase.UNAVAILABLE,
                             language = language,
@@ -258,7 +259,7 @@ public class IosPosSceneHost private constructor(
                         )
                     } else {
                         LocalSetupScreen(
-                            controller = coordinator,
+                            controller = activeCoordinator,
                             language = language,
                             onLanguageChange = ::updateLanguage,
                             onBack = { choose(SceneRoute.CHOICE) },
@@ -386,8 +387,8 @@ public class IosPosSceneHost private constructor(
     private fun triggerOrRetryActiveReopen() {
         if (isClosedOrClosing || !isApplicationActive()) return
         if (setupServices == null) return
-        val coordinatorToReopen: LocalSetupCoordinator?
-        val coordinatorToRetireForRetry: LocalSetupCoordinator?
+        var coordinatorToReopen: LocalSetupCoordinator? = null
+        var coordinatorToRetireForRetry: LocalSetupCoordinator? = null
         withCoordinatorLock {
             val current = setupCoordinatorFlow.value
             if (current == null) {
