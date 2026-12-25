@@ -128,7 +128,7 @@ internal suspend fun floorTableOpsForms(
             }
             check.orderId to (liveCount ?: check.portionIds.size)
         }
-        fun checkChoice(c: LocalFloorTableCheckV1): LocalChoice {
+        fun checkChoice(c: LocalTableCheckRecordV1): LocalChoice {
             val count = livePortionCounts[c.orderId] ?: c.portionIds.size
             val shortId = "\u2066${c.orderId.value.take(8)}\u2069"
             return LocalChoice(
@@ -409,7 +409,7 @@ internal fun floorTableOpsRecorded(entry: StoredClientIntentV1, reply: MutationR
                 val occupancyLabel = when (state.occupancy) {
                     LocalTableOccupancyStateV1.AVAILABLE -> text("Available", "متاحة")
                     LocalTableOccupancyStateV1.SEATED -> text("Seated", "مشغولة")
-                    LocalTableOccupancyStateV1.DIRTY -> text("Needs cleaning", "تحتاج تنظيف")
+                    LocalTableOccupancyStateV1.DIRTY_CLEANING -> text("Needs cleaning", "تحتاج تنظيف")
                 }
                 record = LocalRecord(
                     reference = LocalRecordReference(LocalRecordKind.FLOOR_TABLE_STATE, state.tableId, state.revision),

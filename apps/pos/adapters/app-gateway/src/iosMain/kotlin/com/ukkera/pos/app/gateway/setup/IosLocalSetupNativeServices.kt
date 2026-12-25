@@ -58,6 +58,7 @@ import com.ukkera.pos.security.SelfOwnedNativeOpenResult
 import com.ukkera.pos.security.SelfOwnedNativeReadResult
 import com.ukkera.pos.security.iosProfileKeyId
 import com.ukkera.pos.security.readOriginalBusinessPublications
+import com.ukkera.pos.security.readOriginalPurchasingPolicies
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import dev.p2pkit.core.AppId

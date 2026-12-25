@@ -2,6 +2,7 @@ package com.ukkera.pos.app.gateway
 
 import com.ukkera.pos.app.*
 import com.ukkera.pos.catalog.store.LocalBulkOpeningCodec
+import com.ukkera.pos.catalog.store.LocalFoodFloorProfileV1
 import com.ukkera.pos.catalog.store.LocalPurchaseRequisitionCodec
 import com.ukkera.pos.catalog.store.LocalSupplierReturnCodec
 import com.ukkera.pos.database.LocalMasterLanBusinessRpcKeysV1
@@ -11,7 +12,6 @@ import com.ukkera.pos.sales.store.LocalDepositCodec
 import com.ukkera.pos.sales.store.LocalExchangeCodec
 import com.ukkera.pos.sales.store.LocalFloorTableOpsCodec
 import com.ukkera.pos.sales.store.LocalFoodFinancialProfileV1
-import com.ukkera.pos.sales.store.LocalFoodFloorProfileV1
 import com.ukkera.pos.sales.store.LocalFoodProfileV1
 import com.ukkera.pos.sales.store.LocalFoodStockCodecV2
 import com.ukkera.pos.sales.store.LocalImmutableDocumentCodec

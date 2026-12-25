@@ -349,7 +349,9 @@ public class LocalEndpointCompanyCatalogGateway(
                 val byId = LinkedHashMap<DomainId, CatalogUnit>()
                 for (sku in nativeDefinitions()) {
                     for (unit in sku.unitDefinitions.orEmpty()) {
-                        byId.putIfAbsent(unit.id, unit)
+                        if (unit.id !in byId) {
+                            byId[unit.id] = unit
+                        }
                     }
                 }
                 byId.values.toList()
@@ -367,7 +369,7 @@ public class LocalEndpointCompanyCatalogGateway(
      */
     public suspend fun existingCanonicalUnitId(code: String): DomainId? {
         val key = try {
-            Code(code.trim()).normalizedKey
+            Code.exact(code.trim()).normalizedKey
         } catch (_: IllegalArgumentException) {
             return null
         }
