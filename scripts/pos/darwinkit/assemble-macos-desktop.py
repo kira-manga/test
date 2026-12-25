@@ -231,7 +231,7 @@ def main() -> int:
             {
                 "CFBundleDevelopmentRegion": "English",
                 "CFBundleExecutable": "libjli.dylib",
-                "CFBundleIdentifier": launch["bundleId"],
+                "CFBundleIdentifier": f"{launch['bundleId']}.runtime",
                 "CFBundleInfoDictionaryVersion": "7.0",
                 "CFBundleName": "Java Runtime Image",
                 "CFBundlePackageType": "BNDL",
@@ -259,6 +259,11 @@ def main() -> int:
                 "CFBundleVersion": version,
                 "NSHumanReadableCopyright": launch.get("copyright", "(c) 2026 Ukkera"),
                 "NSHighResolutionCapable": True,
+                "NSLocalNetworkUsageDescription": launch.get(
+                    "localNetworkUsageDescription",
+                    "Ukkera POS connects to the approved local branch Master and paired POS devices on your local network.",
+                ),
+                "NSBonjourServices": launch.get("bonjourServices", ["_p2pkit2._tcp"]),
             },
             fh,
         )

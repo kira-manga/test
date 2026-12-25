@@ -40,9 +40,12 @@ internal class LocalCatalogUnitAuthority(private val publications: LocalCompanyB
     suspend fun activation(view: CommandReadView, signed: LocalSignedSkuV1,
         previous: LocalSignedSkuV1?): LocalCatalogUnitResolution {
         val sku = signed.definition
-        // Once a branch has activated batch unit-index mode, V1 SKU activation (including
-        // legacy unit-less SKUs) must fail closed so unindexed V1 rows cannot mix with UNIT_INDEX.
-        if (view.claim(BATCH_UNIT_INDEX_MODE_CLAIM) != null) return unavailable()
+        // On a branch in batch unit-index mode, single-SKU activation may cleanly reuse
+        // already-indexed non-legacy UNIT_INDEX definitions (with no conversions), while
+        // legacy unit-less SKUs and unindexed units continue to fail closed.
+        if (view.claim(BATCH_UNIT_INDEX_MODE_CLAIM) != null) {
+            return verifyBatchIndexedActivation(view, signed, previous)
+        }
         localCatalogUnitShapeRejection(sku)?.let { return LocalCatalogUnitResolution(null, it) }
         if (sku.unitDefinitions == null) {
             return if (previous?.definition?.unitDefinitions != null)
@@ -74,7 +77,8 @@ internal class LocalCatalogUnitAuthority(private val publications: LocalCompanyB
         if (sku.unitDefinitions == null) return LocalCatalogUnitResolution(null, null)
         localCatalogUnitShapeRejection(sku)?.let { return LocalCatalogUnitResolution(null, it) }
         val owner = publications
-        if (owner != null && owner.trust.isCatalogBatchKey(view.scope.company(), signed.signingKeyId)) {
+        if (owner != null && (owner.trust.isCatalogBatchKey(view.scope.company(), signed.signingKeyId) ||
+                (view.claim(BATCH_UNIT_INDEX_MODE_CLAIM) == view.scope.branchId && sku.conversions.isEmpty()))) {
             return verifyIndexedBatchUnits(view, owner, signed)
         }
         val history = readCurrentHistory(view, signed, observed) ?: return unavailable()
@@ -118,6 +122,35 @@ internal class LocalCatalogUnitAuthority(private val publications: LocalCompanyB
             if (indexRec.definition != unit) return LocalCatalogUnitResolution(null, "catalog.unit_definition_conflict")
         }
         return LocalCatalogUnitResolution(sku.unitDefinitions.orEmpty().toList(), null)
+    }
+
+    private suspend fun verifyBatchIndexedActivation(
+        view: CommandReadView,
+        signed: LocalSignedSkuV1,
+        previous: LocalSignedSkuV1?,
+    ): LocalCatalogUnitResolution {
+        val sku = signed.definition
+        if (view.claim(BATCH_UNIT_INDEX_MODE_CLAIM) != view.scope.branchId) return unavailable()
+        localCatalogUnitShapeRejection(sku)?.let { return LocalCatalogUnitResolution(null, it) }
+        val defs = sku.unitDefinitions ?: return unavailable()
+        if (sku.conversions.isNotEmpty() || previous?.definition?.conversions.orEmpty().isNotEmpty()) {
+            return unavailable()
+        }
+        if (previous != null) {
+            val prevPubRow = view.aggregate(
+                LocalConfigurationProfile.key(LocalConfigurationProfile.PUBLICATION, previous.definition.publicationId),
+            ) ?: return unavailable()
+            val prevPubRec = decodeRecord(view.scope, prevPubRow)
+            if (prevPubRec.revision != Revision(0) || prevPubRec.signedSku() != previous) return unavailable()
+        }
+        for (unit in defs) {
+            val unitRow = view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.UNIT_INDEX, unit.id))
+                ?: return unavailable()
+            val indexRec = decodeCatalogUnitIndex(view.scope, unitRow)
+            if (indexRec.isLegacy) return LocalCatalogUnitResolution(null, "catalog.legacy_unit_identity")
+            if (indexRec.definition != unit) return LocalCatalogUnitResolution(null, "catalog.unit_definition_conflict")
+        }
+        return LocalCatalogUnitResolution(defs.toList(), null)
     }
 
     /** A goods claim may use a genuine company unit absent from this SKU's configured rates. */

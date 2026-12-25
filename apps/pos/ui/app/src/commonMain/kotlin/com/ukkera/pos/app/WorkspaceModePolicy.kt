@@ -83,6 +83,11 @@ internal class WorkspaceModePolicy(
                 Res.string.pos_workflow_review_this_retained_selection_or_re_cbb49b_en,
                 Res.string.pos_workflow_review_this_retained_selection_or_re_cbb49b_ar,
             ) else null
+        LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY ->
+            if (!controller.customerReceiptWorkspaceCompatible()) PosStringPair(
+                Res.string.pos_workflow_review_this_retained_selection_or_re_customer_receipt_en,
+                Res.string.pos_workflow_review_this_retained_selection_or_re_customer_receipt_ar,
+            ) else null
         LocalSessionWorkspaceMode.KITCHEN_ONLY ->
             if (!isKitchenOnlyWorkspaceCompatible(state)) PosStringPair(
                 Res.string.pos_workflow_review_this_retained_selection_or_re_969c24_en,

@@ -641,6 +641,8 @@ private suspend fun receiveInterBranchPlan(
         )
         priorDoc.restoreState()
     }
+    localStockCheck(stateBefore.revision == input.expectedRevision, LocalStockFailure.STALE_REVISION)
+    localStockCheck(stateBefore.latestReceipt?.finalReceipt != true, LocalStockFailure.SOURCE_ALREADY_USED)
     val proposedReceipt = mapInventoryDomainFailure {
         stateBefore.receipt(interBranch.localMaster, input.expectedRevision, read.operationId, input.acceptedQuantity, input.finalReceipt)
     }
@@ -937,10 +939,9 @@ internal suspend fun executeInterBranchStock(
             work.finish(plan.result, plan.deadline)
         }
     } catch (rejected: LocalStockRejected) {
-        StreamedMutationDecision.Reject(
-            "stock.${rejected.failure.name.lowercase()}",
-            StoredBytes(rejected.failure.name.encodeToByteArray()),
-        )
+        if (rejected.failure in stockUncertainFailures) throw rejected
+        val mapped = rejectStock(interBranchEffectId(request), rejected.failure)
+        StreamedMutationDecision.Reject(mapped.code, mapped.result)
     }
 }
 
@@ -1001,7 +1002,7 @@ internal fun isInterBranchStockCommand(request: LocalStockRelationalCommand): Bo
     else -> false
 }
 
-private class HistoricalInterBranchReceiptAccess(
+internal class HistoricalInterBranchReceiptAccess(
     private val command: RuntimeHistoricalCommand,
 ) : StockReceiptAccess {
     override val scope: BranchScope get() = command.scope
@@ -1112,10 +1113,16 @@ internal suspend fun joinInterBranchRejection(
         }
         return false
     } catch (rejected: LocalStockRejected) {
-        ProposedOutcome.Reject(
-            "stock.${rejected.failure.name.lowercase()}",
-            StoredBytes(rejected.failure.name.encodeToByteArray()),
-        )
+        if (rejected.failure in stockUncertainFailures) throw rejected
+        val bindingId = interBranchEffectId(request)
+        val canonical = rejectStock(bindingId, rejected.failure)
+        val legacyRaw = StoredBytes(rejected.failure.name.encodeToByteArray())
+        val retainedResult = (command.original as? RetainedOriginalV2.Legacy)?.evidence?.result
+        if (retainedResult == legacyRaw) {
+            ProposedOutcome.Reject(canonical.code, legacyRaw)
+        } else {
+            canonical
+        }
     }
     val binding = stockAdministrationBinding(request, command.operationId, command.semanticDigest)
     command.requireNormalizedStockRejection(

@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -75,8 +76,25 @@ internal sealed interface RegisterPhase {
         val draftCartSignature: List<Pair<DomainId, String>> = emptyList(),
         val draftChannel: String? = null,
         val draftActivity: String? = null,
+        val stagedCartSnapshot: List<RegisterCartItem> = emptyList(),
+        val stagedConfirm: ConfirmPayment? = null,
+        val stagedTenderedMinor: Long? = null,
+        val stagedLanguage: AppLanguage = AppLanguage.ENGLISH,
     ) : RegisterPhase
 }
+
+private data class InFlightRegisterOperation(
+    val operationId: OperationId,
+    val action: LocalAction,
+    val preferredMethod: String,
+    val draftCartSignature: List<Pair<DomainId, String>> = emptyList(),
+    val draftChannel: String? = null,
+    val draftActivity: String? = null,
+    val stagedCartSnapshot: List<RegisterCartItem> = emptyList(),
+    val stagedConfirm: RegisterPhase.ConfirmPayment? = null,
+    val stagedTenderedMinor: Long? = null,
+    val stagedLanguage: AppLanguage = AppLanguage.ENGLISH,
+)
 
 internal data class CashierRegisterContinuation(
     val cart: List<RegisterCartItem>,
@@ -135,6 +153,7 @@ internal class LocalCashierRegisterController(
     private var activeJob: Job? = null
     private var printJob: Job? = null
     private var reprintJob: Job? = null
+    private var inFlightOperation: InFlightRegisterOperation? = null
     private var closed: Boolean = false
 
     private fun posLocalTextWithLocalizedArg(
@@ -177,13 +196,36 @@ internal class LocalCashierRegisterController(
 
     fun retireForAttachment(): CashierRegisterContinuation {
         val snap = mutableState.value
+        val inFlight = inFlightOperation
+        inFlightOperation = null
         close()
+        val preservedRecovery = (snap.phase as? RegisterPhase.NeedsRecovery)?.copy(checking = false)
+            ?: if ((snap.phase is RegisterPhase.Quoting || snap.phase is RegisterPhase.Committing) && inFlight != null) {
+                RegisterPhase.NeedsRecovery(
+                    operationId = inFlight.operationId,
+                    action = inFlight.action,
+                    preferredMethod = inFlight.preferredMethod,
+                    reason = posLocalText(
+                        Res.string.pos_register_session_renewed_in_flight_en,
+                        Res.string.pos_register_session_renewed_in_flight_ar,
+                    ),
+                    draftCartSignature = inFlight.draftCartSignature,
+                    draftChannel = inFlight.draftChannel,
+                    draftActivity = inFlight.draftActivity,
+                    stagedCartSnapshot = inFlight.stagedCartSnapshot,
+                    stagedConfirm = inFlight.stagedConfirm,
+                    stagedTenderedMinor = inFlight.stagedTenderedMinor,
+                    stagedLanguage = inFlight.stagedLanguage,
+                )
+            } else {
+                null
+            }
         return CashierRegisterContinuation(
             cart = snap.cart,
             selectedChannel = snap.selectedChannel,
             selectedActivity = snap.selectedActivity,
             activeDraftOrder = snap.activeDraftOrder,
-            pendingRecovery = (snap.phase as? RegisterPhase.NeedsRecovery)?.copy(checking = false),
+            pendingRecovery = preservedRecovery,
             compactTicketOpen = snap.compactTicketOpen,
         )
     }
@@ -233,6 +275,12 @@ internal class LocalCashierRegisterController(
 
     fun returnToBuilding() {
         updateState { it.copy(phase = RegisterPhase.Building) }
+    }
+
+    /** Temporarily clears the fast-register leave guard before an intentional area switch (e.g. opening Cash Drawer). */
+    fun clearLeaveGuardForNavigation() {
+        if (closed) return
+        workflowController.updateFastRegisterLeaveGuard(LeaveGuard.CLEAN)
     }
 
     fun startNewSale(token: NavigationToken) {
@@ -294,11 +342,11 @@ internal class LocalCashierRegisterController(
                 val updated = current.cart.toMutableList().also { it[existingIdx] = item.copy(quantity = nextQty) }
                 current.copy(cart = updated, errorBanner = null)
             } else {
-                if (current.cart.size >= 16) {
+                if (current.cart.size >= 256) {
                     return@updateState current.copy(
                         errorBanner = posLocalText(
-                            Res.string.pos_register_maximum_16_distinct_lines_per_counte_en,
-                            Res.string.pos_register_maximum_16_distinct_lines_per_counte_ar,
+                            Res.string.pos_register_maximum_256_distinct_lines_per_counte_en,
+                            Res.string.pos_register_maximum_256_distinct_lines_per_counte_ar,
                         ),
                     )
                 }
@@ -332,7 +380,11 @@ internal class LocalCashierRegisterController(
             val idx = current.cart.indexOfFirst { it.skuRef.id == skuId }
             if (idx < 0) return@updateState current
             val item = current.cart[idx]
-            val next = stepCanonicalDecimal(item.quantity, deltaStep, item.quantityScale)
+            val next = if (item.quantityScale >= 2) {
+                stepCanonicalDecimalFractional(item.quantity, deltaStep, item.quantityScale, "0.25")
+            } else {
+                stepCanonicalDecimal(item.quantity, deltaStep, item.quantityScale)
+            }
             if (next == null && deltaStep > 0) {
                 return@updateState current.copy(
                     errorBanner = posLocalText(
@@ -404,10 +456,49 @@ internal class LocalCashierRegisterController(
         }
     }
 
+    private suspend fun acknowledgeRecordedWithRetry(
+        session: BranchUiSession,
+        operationId: OperationId,
+        contextLabel: String,
+    ): LocalServiceProblem? {
+        var lastProblem: LocalServiceProblem = LocalServiceProblem.UNAVAILABLE
+        repeat(2) { attempt ->
+            try {
+                when (val ack = session.workflows.acknowledgeRecorded(operationId)) {
+                    is LocalAcknowledgementResult.Acknowledged -> return null
+                    is LocalAcknowledgementResult.Unresolved -> {
+                        lastProblem = ack.problem
+                        handleSessionProblem(session, ack.problem)
+                        PosDiag.warn(
+                            component = "CashierRegister",
+                            event = "acknowledge_recorded_unresolved",
+                            message = "Acknowledge unresolved for $contextLabel (attempt ${attempt + 1})",
+                            fields = mapOf("operationId" to operationId.value, "problem" to ack.problem.name),
+                        )
+                    }
+                }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (ackError: Exception) {
+                lastProblem = LocalServiceProblem.UNAVAILABLE
+                PosDiag.warn(
+                    component = "CashierRegister",
+                    event = "acknowledge_recorded_failed",
+                    message = "Failed to acknowledge $contextLabel (attempt ${attempt + 1})",
+                    fields = mapOf("operationId" to operationId.value),
+                    error = ackError,
+                )
+            }
+            if (attempt == 0) delay(200)
+        }
+        return lastProblem
+    }
+
     private suspend fun readOrderAndEnterPayment(
         session: BranchUiSession,
         targetOrderId: DomainId,
         preferredMethod: String,
+        preservedErrorBanner: LocalText? = null,
     ) {
         val readOrder = session.workflows.read(
             LocalWorkflowQuery(
@@ -464,6 +555,7 @@ internal class LocalCashierRegisterController(
                 }
                 updateState {
                     it.copy(
+                        errorBanner = preservedErrorBanner,
                         phase = RegisterPhase.ConfirmPayment(
                             orderId = targetOrderId,
                             orderRecord = orderRecord,
@@ -614,20 +706,40 @@ internal class LocalCashierRegisterController(
                             when (val staged = session.workflows.stage(replaceIntent)) {
                                 is LocalStageResult.Staged -> {
                                     stagedOpId = staged.operation.operationId
+                                    inFlightOperation = InFlightRegisterOperation(
+                                        operationId = stagedOpId,
+                                        action = LocalAction.ORDER_REPLACE,
+                                        preferredMethod = initialMethod,
+                                        draftCartSignature = cartSignature,
+                                        draftChannel = channelCode,
+                                        draftActivity = activityCode,
+                                    )
                                     when (val submitted = session.workflows.submit(stagedOpId)) {
                                         is LocalOperationResult.Recorded -> {
-                                            try {
-                                                session.workflows.acknowledgeRecorded(submitted.operationId)
-                                            } catch (c: CancellationException) {
-                                                throw c
-                                            } catch (ackError: Exception) {
-                                                PosDiag.warn(
-                                                    component = "CashierRegister",
-                                                    event = "acknowledge_recorded_failed",
-                                                    message = "Failed to acknowledge ORDER_REPLACE",
-                                                    fields = mapOf("operationId" to submitted.operationId.value),
-                                                    error = ackError,
-                                                )
+                                            val ackProblem = acknowledgeRecordedWithRetry(
+                                                session,
+                                                submitted.operationId,
+                                                "ORDER_REPLACE",
+                                            )
+                                            if (ackProblem != null) {
+                                                updateState {
+                                                    it.copy(
+                                                        phase = RegisterPhase.NeedsRecovery(
+                                                            operationId = submitted.operationId,
+                                                            action = LocalAction.ORDER_REPLACE,
+                                                            preferredMethod = initialMethod,
+                                                            reason = posLocalTextWithLocalizedArg(
+                                                                Res.string.pos_register_ack_unresolved_en,
+                                                                Res.string.pos_register_ack_unresolved_ar,
+                                                                localizedProblemText(ackProblem),
+                                                            ),
+                                                            draftCartSignature = cartSignature,
+                                                            draftChannel = channelCode,
+                                                            draftActivity = activityCode,
+                                                        ),
+                                                    )
+                                                }
+                                                return@launch
                                             }
                                             if (submitted.decision != LocalRecordedDecision.APPLIED) {
                                                 updateState { it.copy(errorBanner = submitted.message, phase = RegisterPhase.Building) }
@@ -769,20 +881,40 @@ internal class LocalCashierRegisterController(
                 when (val staged = session.workflows.stage(createIntent)) {
                     is LocalStageResult.Staged -> {
                         stagedOpId = staged.operation.operationId
+                        inFlightOperation = InFlightRegisterOperation(
+                            operationId = stagedOpId,
+                            action = LocalAction.ORDER_CREATE,
+                            preferredMethod = initialMethod,
+                            draftCartSignature = cartSignature,
+                            draftChannel = channelCode,
+                            draftActivity = activityCode,
+                        )
                         when (val submitted = session.workflows.submit(stagedOpId)) {
                             is LocalOperationResult.Recorded -> {
-                                try {
-                                    session.workflows.acknowledgeRecorded(submitted.operationId)
-                                } catch (c: CancellationException) {
-                                    throw c
-                                } catch (ackError: Exception) {
-                                    PosDiag.warn(
-                                        component = "CashierRegister",
-                                        event = "acknowledge_recorded_failed",
-                                        message = "Failed to acknowledge ORDER_CREATE",
-                                        fields = mapOf("operationId" to submitted.operationId.value),
-                                        error = ackError,
-                                    )
+                                val ackProblem = acknowledgeRecordedWithRetry(
+                                    session,
+                                    submitted.operationId,
+                                    "ORDER_CREATE",
+                                )
+                                if (ackProblem != null) {
+                                    updateState {
+                                        it.copy(
+                                            phase = RegisterPhase.NeedsRecovery(
+                                                operationId = submitted.operationId,
+                                                action = LocalAction.ORDER_CREATE,
+                                                preferredMethod = initialMethod,
+                                                reason = posLocalTextWithLocalizedArg(
+                                                    Res.string.pos_register_ack_unresolved_en,
+                                                    Res.string.pos_register_ack_unresolved_ar,
+                                                    localizedProblemText(ackProblem),
+                                                ),
+                                                draftCartSignature = cartSignature,
+                                                draftChannel = channelCode,
+                                                draftActivity = activityCode,
+                                            ),
+                                        )
+                                    }
+                                    return@launch
                                 }
                                 if (submitted.decision != LocalRecordedDecision.APPLIED) {
                                     updateState { it.copy(errorBanner = submitted.message, phase = RegisterPhase.Building) }
@@ -908,6 +1040,7 @@ internal class LocalCashierRegisterController(
                     }
                 }
             } finally {
+                inFlightOperation = null
                 updateState { it.copy(mutationInFlight = false) }
             }
         }
@@ -938,18 +1071,26 @@ internal class LocalCashierRegisterController(
         val staged = session.workflows.stage(cancelIntent) as? LocalStageResult.Staged ?: return false
         val submitted = session.workflows.submit(staged.operation.operationId)
         if (submitted is LocalOperationResult.Recorded) {
-            try {
-                session.workflows.acknowledgeRecorded(submitted.operationId)
-            } catch (c: CancellationException) {
-                throw c
-            } catch (ackError: Exception) {
-                PosDiag.warn(
-                    component = "CashierRegister",
-                    event = "acknowledge_recorded_failed",
-                    message = "Failed to acknowledge ORDER_CANCEL during channel switch",
-                    fields = mapOf("operationId" to submitted.operationId.value),
-                    error = ackError,
-                )
+            val ackProblem = acknowledgeRecordedWithRetry(
+                session,
+                submitted.operationId,
+                "ORDER_CANCEL",
+            )
+            if (ackProblem != null) {
+                updateState {
+                    it.copy(
+                        phase = RegisterPhase.NeedsRecovery(
+                            operationId = submitted.operationId,
+                            action = LocalAction.ORDER_CANCEL,
+                            reason = posLocalTextWithLocalizedArg(
+                                Res.string.pos_register_ack_unresolved_en,
+                                Res.string.pos_register_ack_unresolved_ar,
+                                localizedProblemText(ackProblem),
+                            ),
+                        ),
+                    )
+                }
+                return false
             }
             return submitted.decision == LocalRecordedDecision.APPLIED
         }
@@ -1015,23 +1156,59 @@ internal class LocalCashierRegisterController(
                 when (val staged = session.workflows.stage(intent)) {
                     is LocalStageResult.Staged -> {
                         stagedOpId = staged.operation.operationId
+                        inFlightOperation = InFlightRegisterOperation(
+                            operationId = stagedOpId,
+                            action = LocalAction.SALE_FINALIZE,
+                            preferredMethod = effectiveMethod,
+                            stagedCartSnapshot = cartSnapshot,
+                            stagedConfirm = confirm,
+                            stagedTenderedMinor = tenderedMinor,
+                            stagedLanguage = language,
+                        )
                         when (val submitted = session.workflows.submit(stagedOpId)) {
                             is LocalOperationResult.Recorded -> {
-                                try {
-                                    session.workflows.acknowledgeRecorded(submitted.operationId)
-                                } catch (c: CancellationException) {
-                                    throw c
-                                } catch (ackError: Exception) {
-                                    PosDiag.warn(
-                                        component = "CashierRegister",
-                                        event = "acknowledge_recorded_failed",
-                                        message = "Failed to acknowledge SALE_FINALIZE",
-                                        fields = mapOf("operationId" to submitted.operationId.value),
-                                        error = ackError,
-                                    )
+                                val ackProblem = acknowledgeRecordedWithRetry(
+                                    session,
+                                    submitted.operationId,
+                                    "SALE_FINALIZE",
+                                )
+                                if (ackProblem != null) {
+                                    updateState {
+                                        it.copy(
+                                            phase = RegisterPhase.NeedsRecovery(
+                                                operationId = submitted.operationId,
+                                                action = LocalAction.SALE_FINALIZE,
+                                                preferredMethod = effectiveMethod,
+                                                reason = posLocalTextWithLocalizedArg(
+                                                    Res.string.pos_register_ack_unresolved_en,
+                                                    Res.string.pos_register_ack_unresolved_ar,
+                                                    localizedProblemText(ackProblem),
+                                                ),
+                                                stagedCartSnapshot = cartSnapshot,
+                                                stagedConfirm = confirm,
+                                                stagedTenderedMinor = tenderedMinor,
+                                                stagedLanguage = language,
+                                            ),
+                                        )
+                                    }
+                                    return@launch
                                 }
                                 if (submitted.decision != LocalRecordedDecision.APPLIED) {
-                                    updateState { it.copy(errorBanner = submitted.message, phase = confirm) }
+                                    val isRevisionConflict =
+                                        submitted.message.english.contains("revision", ignoreCase = true) ||
+                                            submitted.message.english.contains("conflict", ignoreCase = true) ||
+                                            submitted.message.english.contains("stale", ignoreCase = true) ||
+                                            submitted.message.english.contains("changed", ignoreCase = true)
+                                    if (isRevisionConflict) {
+                                        readOrderAndEnterPayment(
+                                            session = session,
+                                            targetOrderId = confirm.orderId,
+                                            preferredMethod = effectiveMethod,
+                                            preservedErrorBanner = submitted.message,
+                                        )
+                                    } else {
+                                        updateState { it.copy(errorBanner = submitted.message, phase = confirm) }
+                                    }
                                     return@launch
                                 }
                                 val receiptSummary = buildReceiptSummary(
@@ -1043,58 +1220,7 @@ internal class LocalCashierRegisterController(
                                     nowIso = nowIso,
                                     language = language,
                                 )
-                                // Master commit is complete: release mutationInFlight immediately so a
-                                // slow or unreachable receipt printer NEVER blocks the next customer.
-                                updateState {
-                                    it.copy(
-                                        mutationInFlight = false,
-                                        printInFlight = true,
-                                        activeDraftOrder = null,
-                                        cart = emptyList(),
-                                        compactTicketOpen = false,
-                                        phase = RegisterPhase.Completed(
-                                            receipt = receiptSummary,
-                                            reprintCount = 0,
-                                            hardwareStatus = null,
-                                            hardwareBusy = true,
-                                        ),
-                                    )
-                                }
-                                printJob?.cancel()
-                                lateinit var launched: Job
-                                launched = scope.launch(start = CoroutineStart.LAZY) {
-                                    var hwStatus: LocalReceiptDispatchStatus? = null
-                                    try {
-                                        hwStatus = withContext(Dispatchers.Default) {
-                                            LocalSaleReceiptPrinter.dispatchSaleReceipt(
-                                                gateway = runtime.dependencies.peripherals,
-                                                summary = receiptSummary,
-                                                isReprint = false,
-                                                reprintSequence = 0,
-                                            )
-                                        }
-                                    } finally {
-                                        val isLatest = printJob === launched
-                                        if (isLatest) {
-                                            printJob = null
-                                        }
-                                        val otherPrintActive = reprintJob?.isActive == true
-                                        updateState { current ->
-                                            val currentPhase = current.phase
-                                            val updatedPhase = if (currentPhase is RegisterPhase.Completed && currentPhase.receipt == receiptSummary) {
-                                                currentPhase.copy(hardwareStatus = hwStatus ?: currentPhase.hardwareStatus, hardwareBusy = false)
-                                            } else {
-                                                currentPhase
-                                            }
-                                            current.copy(
-                                                printInFlight = if (isLatest) otherPrintActive else current.printInFlight,
-                                                phase = updatedPhase,
-                                            )
-                                        }
-                                    }
-                                }
-                                printJob = launched
-                                launched.start()
+                                enterCompletedAndDispatchReceipt(receiptSummary)
                             }
                             is LocalOperationResult.Pending -> {
                                 updateState {
@@ -1107,6 +1233,10 @@ internal class LocalCashierRegisterController(
                                                 Res.string.pos_register_checkout_requires_supervisor_approva_en,
                                                 Res.string.pos_register_checkout_requires_supervisor_approva_ar,
                                             ),
+                                            stagedCartSnapshot = cartSnapshot,
+                                            stagedConfirm = confirm,
+                                            stagedTenderedMinor = tenderedMinor,
+                                            stagedLanguage = language,
                                         ),
                                     )
                                 }
@@ -1124,6 +1254,10 @@ internal class LocalCashierRegisterController(
                                                 Res.string.pos_register_checkout_outcome_is_unresolved_do_no_ar,
                                                 localizedProblemText(submitted.problem),
                                             ),
+                                            stagedCartSnapshot = cartSnapshot,
+                                            stagedConfirm = confirm,
+                                            stagedTenderedMinor = tenderedMinor,
+                                            stagedLanguage = language,
                                         ),
                                     )
                                 }
@@ -1156,6 +1290,10 @@ internal class LocalCashierRegisterController(
                                         Res.string.pos_register_payment_save_status_is_uncertain_che_ar,
                                         localizedProblemText(staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN),
                                     ),
+                                    stagedCartSnapshot = cartSnapshot,
+                                    stagedConfirm = confirm,
+                                    stagedTenderedMinor = tenderedMinor,
+                                    stagedLanguage = language,
                                 ),
                             )
                         }
@@ -1176,6 +1314,10 @@ internal class LocalCashierRegisterController(
                                     Res.string.pos_register_connection_interrupted_after_staging_ef54a7_en,
                                     Res.string.pos_register_connection_interrupted_after_staging_ef54a7_ar,
                                 ),
+                                stagedCartSnapshot = cartSnapshot,
+                                stagedConfirm = confirm,
+                                stagedTenderedMinor = tenderedMinor,
+                                stagedLanguage = language,
                             ),
                         )
                     }
@@ -1191,9 +1333,65 @@ internal class LocalCashierRegisterController(
                     }
                 }
             } finally {
+                inFlightOperation = null
                 updateState { it.copy(mutationInFlight = false) }
             }
         }
+    }
+
+    private fun enterCompletedAndDispatchReceipt(receiptSummary: LocalSaleReceiptSummary) {
+        // Master commit is complete: release mutationInFlight immediately so a
+        // slow or unreachable receipt printer NEVER blocks the next customer.
+        updateState {
+            it.copy(
+                mutationInFlight = false,
+                printInFlight = true,
+                activeDraftOrder = null,
+                cart = emptyList(),
+                compactTicketOpen = false,
+                phase = RegisterPhase.Completed(
+                    receipt = receiptSummary,
+                    reprintCount = 0,
+                    hardwareStatus = null,
+                    hardwareBusy = true,
+                ),
+            )
+        }
+        printJob?.cancel()
+        lateinit var launched: Job
+        launched = scope.launch(start = CoroutineStart.LAZY) {
+            var hwStatus: LocalReceiptDispatchStatus? = null
+            try {
+                hwStatus = withContext(Dispatchers.Default) {
+                    LocalSaleReceiptPrinter.dispatchSaleReceipt(
+                        gateway = runtime.dependencies.peripherals,
+                        summary = receiptSummary,
+                        isReprint = false,
+                        reprintSequence = 0,
+                    )
+                }
+            } finally {
+                val isLatest = printJob === launched
+                if (isLatest) {
+                    printJob = null
+                }
+                val otherPrintActive = reprintJob?.isActive == true
+                updateState { current ->
+                    val currentPhase = current.phase
+                    val updatedPhase = if (currentPhase is RegisterPhase.Completed && currentPhase.receipt == receiptSummary) {
+                        currentPhase.copy(hardwareStatus = hwStatus ?: currentPhase.hardwareStatus, hardwareBusy = false)
+                    } else {
+                        currentPhase
+                    }
+                    current.copy(
+                        printInFlight = if (isLatest) otherPrintActive else current.printInFlight,
+                        phase = updatedPhase,
+                    )
+                }
+            }
+        }
+        printJob = launched
+        launched.start()
     }
 
     private fun buildReceiptSummary(
@@ -1324,37 +1522,65 @@ internal class LocalCashierRegisterController(
                 }
                 when (looked) {
                     is LocalOperationResult.Recorded -> {
-                        try {
-                            session.workflows.acknowledgeRecorded(looked.operationId)
-                        } catch (c: CancellationException) {
-                            throw c
-                        } catch (ackError: Exception) {
-                            PosDiag.warn(
-                                component = "CashierRegister",
-                                event = "acknowledge_recorded_failed",
-                                message = "Failed to acknowledge recovered operation",
-                                fields = mapOf("operationId" to looked.operationId.value),
-                                error = ackError,
-                            )
+                        val ackProblem = acknowledgeRecordedWithRetry(
+                            session,
+                            looked.operationId,
+                            "RECOVERY_LOOKUP",
+                        )
+                        if (ackProblem != null) {
+                            updateState {
+                                it.copy(
+                                    phase = recovery.copy(
+                                        checking = false,
+                                        reason = posLocalTextWithLocalizedArg(
+                                            Res.string.pos_register_ack_unresolved_en,
+                                            Res.string.pos_register_ack_unresolved_ar,
+                                            localizedProblemText(ackProblem),
+                                        ),
+                                    ),
+                                )
+                            }
+                            return@launch
                         }
                         val effectiveAction = looked.originalAction ?: recovery.action
                         if (looked.decision == LocalRecordedDecision.APPLIED &&
                             effectiveAction == LocalAction.SALE_FINALIZE &&
                             looked.result?.reference?.kind == LocalRecordKind.SALE
                         ) {
-                            val display = runtime.presentation.value.display
-                            val summary = LocalSaleReceiptPrinter.buildReceiptSummaryFromRecord(
-                                record = looked.result,
-                                branchName = display?.branchName,
-                                cashierName = display?.actorName,
-                            )
-                            updateState {
-                                it.copy(
-                                    activeDraftOrder = null,
-                                    cart = emptyList(),
-                                    phase = RegisterPhase.Completed(summary, reprintCount = 0, hardwareStatus = null),
+                            val summary = if (recovery.stagedConfirm != null && recovery.stagedCartSnapshot.isNotEmpty()) {
+                                buildReceiptSummary(
+                                    confirm = recovery.stagedConfirm,
+                                    cartSnapshot = recovery.stagedCartSnapshot,
+                                    effectiveMethod = recovery.preferredMethod,
+                                    tenderedMinor = recovery.stagedTenderedMinor ?: recovery.stagedConfirm.payableMinor,
+                                    committedSaleId = looked.result.reference.id,
+                                    nowIso = UtcInstant(clock.now()).canonicalString(),
+                                    language = recovery.stagedLanguage,
+                                )
+                            } else {
+                                val display = runtime.presentation.value.display
+                                val fallbackLines = recovery.stagedCartSnapshot.map { item ->
+                                    val extended = computeExtendedLineMinorFromUnitPrice(item.quantity, item.unitPrice)
+                                    LocalReceiptLineItem(
+                                        nameEn = item.title.english,
+                                        nameAr = item.title.arabic.takeIf { it != item.title.english },
+                                        quantityText = item.quantity,
+                                        amountText = extended?.let { "${formatEgpMinorCanonical(it)} EGP" }.orEmpty(),
+                                    )
+                                }
+                                val paidText = if (recovery.preferredMethod == "CASH" && recovery.stagedTenderedMinor != null) {
+                                    "${formatEgpMinorCanonical(recovery.stagedTenderedMinor)} EGP"
+                                } else null
+                                LocalSaleReceiptPrinter.buildReceiptSummaryFromRecord(
+                                    record = looked.result,
+                                    branchName = display?.branchName,
+                                    cashierName = display?.actorName,
+                                    fallbackLines = fallbackLines,
+                                    paymentMethodCode = recovery.preferredMethod,
+                                    paidText = paidText,
                                 )
                             }
+                            enterCompletedAndDispatchReceipt(summary)
                         } else if (looked.decision == LocalRecordedDecision.APPLIED &&
                             effectiveAction in setOf(LocalAction.ORDER_CREATE, LocalAction.ORDER_REPLACE)
                         ) {

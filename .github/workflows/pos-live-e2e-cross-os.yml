@@ -1,4 +1,4 @@
-name: POS live cross-OS multi-device E2E (ui-test-actions v5.8.1, Ubuntu 24.04, auxiliary)
+name: POS live cross-OS multi-device E2E (ui-test-actions v5.8.3, Ubuntu 24.04, auxiliary)
 
 on:
   workflow_dispatch:
@@ -78,12 +78,13 @@ jobs:
             scripts/pos/live_e2e
             scripts/pos/ui
             scripts/pos/darwinkit
+            apps/pos/core/security/src/iosTest/resources/simulator-test.entitlements
             SOURCE-REVISION.txt
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: 5733585bd4e5f351c48630764f812ca5fa9b46d4 # v5.8.1
+          ref: b0e34eebf6c77f0c501a9a637739b1de0032e3bd # v5.8.3
           persist-credentials: false
           path: ui-client
 
@@ -100,13 +101,13 @@ jobs:
         if: matrix.os == 'ios'
         run: sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
 
-      - name: Install DarwinKit v1.1.13 x86sim (iOS on Ubuntu 24.04)
+      - name: Install DarwinKit v1.2.1 x86sim (iOS on Ubuntu 24.04)
         if: matrix.os == 'ios'
-        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.13
+        uses: ios-linux/darwinkit/actions/setup-toolchain@cc37c50d2b5fa94e712577b8f4c5a5c4c0f994f0 # v1.2.1
         with:
           install_xtool: 'false'
           install_x86sim: 'true'
-          install_rcodesign: 'false'
+          install_rcodesign: 'true'
           install_packaging_tools: 'false'
 
       - name: Configure isolated L3 private LAN & packet bridge driver
@@ -219,19 +220,25 @@ jobs:
               fi
               bash scripts/pos/darwinkit/pull-private-sdk.sh "ghcr.io/kira-bots/darwinkit-apple-sdk:xcode-26" "/mnt/darwinkit"
               x86sim ctl xip applesim "/mnt/darwinkit/inputs/XcodeSystemResources.pkg" --out "$X86SIM_APPLESIM"
-              rm -rf /mnt/darwinkit
+              sudo rm -rf /mnt/darwinkit
               x86sim runtime fetch "$IOS_BUILD"
               gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test \
                 --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}-${{ inputs.ios_artifact_attempt }}" --dir "$work/pkg"
               unzip -q "$(find "$work/pkg" -name '*.zip' -print -quit)" -d "$work/app"
               APP_BUNDLE="$(find "$work/app" -maxdepth 4 -name '*.app' -print -quit)"
+              if python3 -c 'import plistlib,sys; d=plistlib.load(open(sys.argv[1],"rb")); sys.exit(0 if d.get("UkkeraSimulatorQualificationE2E") is True else 1)' "$APP_BUNDLE/Info.plist"; then
+                echo "UkkeraSimulatorQualificationE2E already stamped before signing; preserving original signature & entitlements."
+              else
+                python3 -c 'import plistlib,sys; p=sys.argv[1]; d=plistlib.load(open(p,"rb")); d["UkkeraSimulatorQualificationE2E"]=True; plistlib.dump(d,open(p,"wb"))' "$APP_BUNDLE/Info.plist"
+                rcodesign sign --entitlements-xml-path "$GITHUB_WORKSPACE/apps/pos/core/security/src/iosTest/resources/simulator-test.entitlements" "$APP_BUNDLE"
+              fi
               BUNDLE_ID="$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1],"rb"))["CFBundleIdentifier"])' "$APP_BUNDLE/Info.plist")"
               x86sim device create --model "iPhone 17 Pro" --ios "$IOS_BUILD" pos-sim
               x86sim --phone pos-sim fidelity 1x
               x86sim start pos-sim > "$work/report/x86sim-boot.log" 2>&1
               x86sim --phone pos-sim wait home 600
               x86sim --phone pos-sim install "$APP_BUNDLE"
-              x86sim --phone pos-sim launch "$BUNDLE_ID" > "$work/report/x86sim-launch.log" 2>&1 || true
+              (x86sim --phone pos-sim launch "$BUNDLE_ID" --oslog || x86sim --phone pos-sim launch "$BUNDLE_ID") > "$work/report/x86sim-launch.log" 2>&1 || true
               echo "POS_DEVICE=pos-sim" >> "$GITHUB_ENV"
               echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
               echo "POS_X86SIM_BIN=$(command -v x86sim)" >> "$GITHUB_ENV"
@@ -364,8 +371,12 @@ jobs:
       - name: Scrub temporary Apple SDK & x86sim state
         if: always() && matrix.os == 'ios'
         run: |
+          if command -v x86sim >/dev/null 2>&1 && [[ -n "${POS_DEVICE:-}" ]]; then
+            mkdir -p "$RUNNER_TEMP/pos-e2e/report"
+            (x86sim --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --oslog --lines 2000 || x86sim --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --lines 2000) > "$RUNNER_TEMP/pos-e2e/report/x86sim-syslog.log" 2>&1 || true
+          fi
           x86sim stop pos-sim >/dev/null 2>&1 || true
-          rm -rf -- /mnt/darwinkit /mnt/x86sim 2>/dev/null || true
+          sudo rm -rf -- /mnt/darwinkit /mnt/x86sim 2>/dev/null || true
           if [[ "${X86SIM_RESTORE_USERNS:-0}" == "1" ]]; then
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || true
           fi

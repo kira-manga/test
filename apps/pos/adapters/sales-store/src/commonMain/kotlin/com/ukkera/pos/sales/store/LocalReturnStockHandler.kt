@@ -5,13 +5,15 @@ import com.ukkera.pos.inventory.*
 import com.ukkera.pos.inventory.store.*
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
+import com.ukkera.pos.sales.ReturnDisposition
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
 
 /** Nonphysical stock disposition, independently authorized and atomic with inventory/result. */
 public class LocalReturnStockHandler(private val stock: LocalStockRepository,
     private val authority: LocalStockAuthorityReader,
-    private val tenderPolicies: HistoricalSalesTenderPolicySourceV1) : MasterStreamingCommandHandler {
+    private val tenderPolicies: HistoricalSalesTenderPolicySourceV1) : MasterStreamingCommandHandler,
+    LocalMasterRpcRetainedResultAccessProvider {
     public constructor(stock: LocalStockRepository, authority: LocalStockAuthorityReader) :
         this(stock, authority, UnavailableHistoricalSalesTenderPolicySourceV1)
 
@@ -20,6 +22,25 @@ public class LocalReturnStockHandler(private val stock: LocalStockRepository,
         setOf(LocalReturnStockProfileV1.STATE, LocalReturnStockProfileV1.POSTING, COMMERCE_STOCK_LINK_KIND_V2)
     override val claimNamespaces: Set<String> = LocalStockStoreProfile.inventoryClaimNamespaces + LocalReturnStockProfileV1.NAMESPACE
     override fun normalize(input: StoredBytes): StoredBytes = LocalReturnStockCodecV1.normalize(input)
+    override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
+        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized
+    override fun rpcRetainedResultRequirements(
+        profile: LocalMasterRpcWorkflowProfile,
+        normalized: StoredBytes,
+        context: CommandContext,
+    ): List<AuthorizationRequirement> {
+        check(supportsRpcWorkflow(profile, normalized) && context.key == key &&
+            semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
+        val request = LocalReturnStockCodecV1.decode(normalized)
+        return listOf(
+            AuthorizationRequirement(
+                Permission(SecurityAction.INVENTORY_ADJUST, PermissionVerb.PERFORM),
+                context.scope,
+                ActionBinding(request.returnId, request.expectedDispositionRevision, context.semanticDigest, context.operationId, "return.stock.original"),
+                owner = OwnerConstraint.OwnerPrivate(context.originalActorId),
+            ),
+        )
+    }
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedStreamingMutation {
         check(context.scope == view.scope && context.key == key &&
             semanticDigest(view.scope, context.originalActorId, key, normalized) == context.semanticDigest)
@@ -126,7 +147,9 @@ private suspend fun postReturnStock(stock: LocalStockRepository, authority: Loca
     return withNormalizedPaymentOriginalProof(view) { stockSources ->
         val inventory = stock.streamRelational(stockSources, context, sink, authority, at)
         inventory.withCompletedProducerProof {
-            inventory.restoreRetailReturn(returnStockInventoryRequest(posting))
+            if (acceptance.original.accepted.requestedDisposition != ReturnDisposition.WASTE) {
+                inventory.restoreRetailReturn(returnStockInventoryRequest(posting))
+            }
             val writes = CommerceWrites(view, context, sink)
             writes.put(AggregateChange(LocalReturnStockProfileV1.stateKey(request.returnId), before?.stored?.revision,
                 returnStockSchema(LocalReturnStockProfileV1.STATE), localSalesEncode(posting.after, LocalReturnStockStateV1.serializer(), 8_192)),

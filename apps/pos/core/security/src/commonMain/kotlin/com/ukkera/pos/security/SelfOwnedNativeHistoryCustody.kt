@@ -501,6 +501,11 @@ public open class NativeHistoryUnavailable internal constructor(
     public val reason: SelfOwnedInstallationFailureV1,
 ) : IllegalStateException("native.history.unavailable.${reason.name.lowercase()}")
 
+/** Returns true when [failure] is a clean native retirement refusal (`NATIVE_RETIRED`). */
+public fun isNativeRetiredFailure(failure: Throwable): Boolean =
+    (failure as? NativeHistoryUnavailable)?.reason == SelfOwnedInstallationFailureV1.NATIVE_RETIRED ||
+        (failure as? SelfOwnedFailureV1)?.reason == SelfOwnedInstallationFailureV1.NATIVE_RETIRED
+
 /** The native Room work slot was occupied before this invocation could be submitted. */
 public class NativeRoomWorkBusyBeforeSubmission internal constructor() :
     NativeHistoryUnavailable(SelfOwnedInstallationFailureV1.BUSY)
@@ -730,6 +735,11 @@ public class SelfOwnedNativeRoomFrame internal constructor(
     internal var preparedBusinessPublicationProof: NativeHistoryBusinessPublicationObservationProof? = null
     internal var finalized: Boolean = false
     internal var consumed: Boolean = false
+    /** True only when no child/installation write was prepared and SQL never committed. */
+    public val isCleanUnmutated: Boolean
+        get() = !consumed && !finalized && preparedChild == null && installationChild == null &&
+            (nativeDisposition == SelfOwnedNativeSqlDisposition.NOT_SUBMITTED ||
+                nativeDisposition == SelfOwnedNativeSqlDisposition.ROLLED_BACK)
     override fun toString(): String = "SelfOwnedNativeRoomFrameV1([REDACTED])"
 }
 public enum class SelfOwnedNativeSqlDisposition { NOT_SUBMITTED, COMMITTED, ROLLED_BACK, UNKNOWN }

@@ -16,6 +16,7 @@ import com.ukkera.pos.rpc.LocalRpcBranchInfoResponse
 import com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler
 import com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusResponse
 import com.ukkera.pos.security.LocalCompanyAuthorityResult
+import com.ukkera.pos.security.LocalEmployeeEnrollmentPhase
 import com.ukkera.pos.security.LocalLoginIdentifier
 import com.ukkera.pos.security.NativeEmployeeClientJournalAction
 import com.ukkera.pos.security.OwnerAccess
@@ -52,6 +53,7 @@ internal class SetupSelfRegistrationCoordinator(
     private val problemLocked: (LocalSetupProblem) -> Unit,
     private val start: (LocalSetupWork, Set<LocalSetupPhase>, () -> SetupOperation) -> Unit,
     private val employeeOpenPhases: Set<LocalSetupPhase>,
+    private val managerAuthVerifier: (suspend (SecurityAction, LocalSetupManagerCredentials?) -> Boolean)? = null,
 ) {
     internal class ConnectedLanClientHandle(
         val client: LocalSetupLanClient,
@@ -69,6 +71,7 @@ internal class SetupSelfRegistrationCoordinator(
         var password: CharArray?,
         val sourceDeviceId: DomainId? = null,
         val createdAtElapsedMillis: Long? = null,
+        var retainedIdentity: LocalEmployeeSetupIntents.Identity? = null,
     ) {
         fun clearSecret() {
             password?.fill('\u0000')
@@ -82,6 +85,7 @@ internal class SetupSelfRegistrationCoordinator(
     private var clientSelfRegError: LocalText? = null
     private var clientSelfRegPollJob: Job? = null
     private var clientBranchInfoJob: Job? = null
+    private var ttlSweeperJob: Job? = null
 
     fun pendingViewsLocked(): List<LocalPendingEmployeeRegistrationView> =
         pendingSelfRegistrations.values.map { it.view }
@@ -115,12 +119,38 @@ internal class SetupSelfRegistrationCoordinator(
         clientSelfRegPollJob = null
         clientBranchInfoJob?.cancel()
         clientBranchInfoJob = null
+        ttlSweeperJob?.cancel()
+        ttlSweeperJob = null
         clientRemoteBranchInfo = null
         pendingSelfRegistrations.values.forEach { it.clearSecret() }
         pendingSelfRegistrations.clear()
     }
 
-    private fun pruneExpiredSelfRegistrationsLocked(nowMillis: Long?) {
+    private fun ensureTtlSweeperLocked() {
+        if (ttlSweeperJob?.isActive == true || isRetiringLocked()) return
+        ttlSweeperJob = scope.launch {
+            while (true) {
+                delay(SELF_REGISTRATION_SWEEP_INTERVAL_MILLIS)
+                val keepRunning = withSetupLock(gate) {
+                    if (isRetiringLocked()) {
+                        ttlSweeperJob = null
+                        return@withSetupLock false
+                    }
+                    val expiredAny = pruneExpiredSelfRegistrationsLocked(elapsedOrNull())
+                    if (expiredAny) publishLocked()
+                    val stillPending = pendingSelfRegistrations.values.any {
+                        it.view.status == LocalSelfRegistrationStatus.PENDING
+                    }
+                    if (!stillPending) ttlSweeperJob = null
+                    stillPending
+                }
+                if (!keepRunning) break
+            }
+        }
+    }
+
+    private fun pruneExpiredSelfRegistrationsLocked(nowMillis: Long?): Boolean {
+        var expiredAny = false
         if (nowMillis != null) {
             for (record in pendingSelfRegistrations.values) {
                 val created = record.createdAtElapsedMillis
@@ -129,7 +159,12 @@ internal class SetupSelfRegistrationCoordinator(
                     nowMillis - created >= SELF_REGISTRATION_TTL_MILLIS
                 ) {
                     record.clearSecret()
+                    record.retainedIdentity = null
                     record.view = record.view.copy(status = LocalSelfRegistrationStatus.EXPIRED)
+                    if (record.sourceDeviceId == null && clientSelfRegStatus == LocalSelfRegistrationStatus.PENDING) {
+                        clientSelfRegStatus = LocalSelfRegistrationStatus.EXPIRED
+                    }
+                    expiredAny = true
                 }
             }
         }
@@ -141,6 +176,7 @@ internal class SetupSelfRegistrationCoordinator(
             oldestTerminal.value.clearSecret()
             pendingSelfRegistrations.remove(oldestTerminal.key)
         }
+        return expiredAny
     }
 
     fun buildMasterSelfRegistrationHandler(): LocalRpcSelfRegistrationHandler =
@@ -212,7 +248,7 @@ internal class SetupSelfRegistrationCoordinator(
                         val actions = LinkedHashSet<SecurityAction>(requestedActions.size)
                         for (rawAction in requestedActions) {
                             val parsed = runCatching { SecurityAction.valueOf(rawAction) }.getOrNull()
-                            if (parsed == null) {
+                            if (parsed == null || parsed !in ALL_SUPER_USER_LOCAL_ACTIONS) {
                                 PosDiag.warn(
                                     component = "setup.self_reg",
                                     event = "submit_rejected_invalid_action",
@@ -358,6 +394,7 @@ internal class SetupSelfRegistrationCoordinator(
                             createdAtElapsedMillis = insertNow,
                         )
                         pruneExpiredSelfRegistrationsLocked(insertNow)
+                        ensureTtlSweeperLocked()
                         publishLocked()
                         LocalRpcSelfRegistrationStatusResponse(
                             requestId = requestId.value,
@@ -431,7 +468,9 @@ internal class SetupSelfRegistrationCoordinator(
             }
             return
         }
-        val effectiveActions = requestedActions.ifEmpty { defaultActionsForRolePreset(requestedRole) }
+        val effectiveActions = requestedActions
+            .filterTo(LinkedHashSet()) { it in ALL_SUPER_USER_LOCAL_ACTIONS }
+            .ifEmpty { defaultActionsForRolePreset(requestedRole) }
         val requestId = DomainId.random()
         val connectedLanClient = withSetupLock(gate) { connectedLanClientLocked() }
         PosDiag.info(
@@ -617,6 +656,7 @@ internal class SetupSelfRegistrationCoordinator(
                         handedOff.value = true
                         clientSelfRegStatus = LocalSelfRegistrationStatus.PENDING
                         clientSelfRegError = null
+                        ensureTtlSweeperLocked()
                         publishLocked()
                     }
                 } finally {
@@ -686,6 +726,7 @@ internal class SetupSelfRegistrationCoordinator(
             )
             clientSelfRegStatus = LocalSelfRegistrationStatus.PENDING
             clientSelfRegError = null
+            ensureTtlSweeperLocked()
             publishLocked()
         }
     }
@@ -723,7 +764,14 @@ internal class SetupSelfRegistrationCoordinator(
     fun approvePendingEmployeeRegistration(
         requestId: DomainId,
         approvedActions: Set<SecurityAction>,
+        managerCredentials: LocalSetupManagerCredentials? = null,
     ) {
+        val verifier = managerAuthVerifier
+        if (managerCredentials != null && verifier == null) {
+            managerCredentials.clear()
+            withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+            return
+        }
         quickStore.ensureQuickProfileCacheLoadedUnlocked()
         val now = elapsedOrNull()
         val eligible = withSetupLock(gate) {
@@ -733,44 +781,230 @@ internal class SetupSelfRegistrationCoordinator(
                 quickStore.hasHeadCustodyCachedLocked()
         }
         if (!eligible) {
+            managerCredentials?.clear()
             withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
             return
         }
-        start(LocalSetupWork.ENROLLING_EMPLOYEE_ACCOUNT, employeeOpenPhases) {
-            val targetCtx = requireEmployeeTargetContextLocked()
-            val client = targetCtx.client
-            val material = targetCtx.coordinates
-            val headSecret = quickStore.readHeadSecretCopy()
-            val recordAndPassword = withSetupLock(gate) {
-                pruneExpiredSelfRegistrationsLocked(elapsedOrNull())
-                val rec = pendingSelfRegistrations[requestId]
-                val pw = rec?.password?.copyOf()
-                if (rec != null && pw != null && rec.view.status == LocalSelfRegistrationStatus.PENDING) {
-                    rec to pw
-                } else {
-                    pw?.fill('\u0000')
-                    null
+        try {
+            start(LocalSetupWork.ENROLLING_EMPLOYEE_ACCOUNT, employeeOpenPhases) {
+                val targetCtx = requireEmployeeTargetContextLocked()
+                val client = targetCtx.client
+                val material = targetCtx.coordinates
+                val ownedCredentials = managerCredentials?.let {
+                    LocalSetupManagerCredentials(it.login, it.copyPassword())
                 }
-            }
-            if (headSecret == null || recordAndPassword == null) {
-                if (headSecret == null) {
-                    withSetupLock(gate) {
-                        quickStore.markCustodyMissingLocked()
-                        publishLocked()
+                val headSecret = quickStore.readHeadSecretCopy()
+                val recordAndPassword = withSetupLock(gate) {
+                    pruneExpiredSelfRegistrationsLocked(elapsedOrNull())
+                    val rec = pendingSelfRegistrations[requestId]
+                    val pw = rec?.password?.copyOf()
+                    if (rec != null && pw != null && rec.view.status == LocalSelfRegistrationStatus.PENDING) {
+                        rec to pw
+                    } else {
+                        pw?.fill('\u0000')
+                        null
                     }
                 }
-                headSecret?.fill('\u0000')
-                recordAndPassword?.second?.fill('\u0000')
-                throw SetupOriginalRequired()
-            }
-            val (record, employeePassword) = recordAndPassword
-            val finalActions = approvedActions.ifEmpty { record.view.requestedActions }
-            setupOperation(
-                clear = {
-                    headSecret.fill('\u0000')
-                    employeePassword.fill('\u0000')
-                },
-            ) {
+                if (headSecret == null || recordAndPassword == null) {
+                    if (headSecret == null) {
+                        withSetupLock(gate) {
+                            quickStore.markCustodyMissingLocked()
+                            publishLocked()
+                        }
+                    }
+                    headSecret?.fill('\u0000')
+                    recordAndPassword?.second?.fill('\u0000')
+                    ownedCredentials?.clear()
+                    throw SetupOriginalRequired()
+                }
+                val (record, employeePassword) = recordAndPassword
+                val finalActions = approvedActions
+                    .filterTo(LinkedHashSet()) { it in ALL_SUPER_USER_LOCAL_ACTIONS }
+                    .ifEmpty { record.view.requestedActions }
+                setupOperation(
+                    clear = {
+                        headSecret.fill('\u0000')
+                        employeePassword.fill('\u0000')
+                        ownedCredentials?.clear()
+                    },
+                ) {
+                    if (verifier != null) {
+                        val authorized = try {
+                            verifier(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, ownedCredentials)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Throwable) {
+                            PosDiag.warn(
+                                component = "setup.self_reg",
+                                event = "approve_manager_auth_failed",
+                                fields = mapOf("requestId" to requestId.value),
+                                error = failure,
+                            )
+                            false
+                        }
+                        if (!authorized) {
+                            PosDiag.warn(
+                                component = "setup.self_reg",
+                                event = "approve_manager_auth_denied",
+                                fields = mapOf("requestId" to requestId.value),
+                            )
+                            withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+                            return@setupOperation
+                        }
+                    }
+
+                    suspend fun finalizeCreated(identity: LocalEmployeeSetupIntents.Identity) {
+                        // Connect cohost employee intent journal when available (same-device Master+Register).
+                        // Remote paired clients maintain their own client intent journal, and Master-only
+                        // hosts may not have a cohost journal slot; never clobber READY -> ORIGINAL_UNRESOLVED
+                        // after the authoritative employee account has already been created on the Master.
+                        employeeSetupIntents.markJournalAttempt(identity)
+                        val journalOk = try {
+                            client.acquireEmployeeIntentJournal(
+                                identity.requestId,
+                                NativeEmployeeClientJournalAction.ENROLL_EMPLOYEE,
+                            )
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (e: Exception) {
+                            PosDiag.warn("setup.self_reg", "approve_journal_error", error = e, fields = mapOf("requestId" to requestId.value))
+                            false
+                        }
+                        if (!journalOk) {
+                            PosDiag.info(
+                                "setup.self_reg",
+                                "approve_cohost_journal_skipped",
+                                fields = mapOf(
+                                    "requestId" to requestId.value,
+                                    "remoteSource" to (record.sourceDeviceId != null).toString(),
+                                ),
+                            )
+                        }
+                        employeeSetupIntents.markComplete(identity)
+                        withSetupLock(gate) {
+                            record.clearSecret()
+                            record.retainedIdentity = null
+                            record.view = record.view.copy(
+                                requestedActions = finalActions,
+                                status = LocalSelfRegistrationStatus.APPROVED,
+                            )
+                            if (record.sourceDeviceId == null) {
+                                clientSelfRegStatus = LocalSelfRegistrationStatus.APPROVED
+                                clientSelfRegError = null
+                            }
+                            publishLocked()
+                        }
+                        PosDiag.info(
+                            "setup.self_reg",
+                            "approved",
+                            fields = mapOf(
+                                "requestId" to requestId.value,
+                                "role" to record.view.requestedRole.name,
+                                "cohostJournal" to journalOk.toString(),
+                            ),
+                        )
+                    }
+
+                    fun finalizeRejected(identity: LocalEmployeeSetupIntents.Identity, problemName: String) {
+                        employeeSetupIntents.markRejectedComplete(identity)
+                        withSetupLock(gate) {
+                            record.clearSecret()
+                            record.retainedIdentity = null
+                            record.view = record.view.copy(status = LocalSelfRegistrationStatus.REJECTED)
+                            if (record.sourceDeviceId == null) {
+                                clientSelfRegStatus = LocalSelfRegistrationStatus.REJECTED
+                            }
+                            publishLocked()
+                        }
+                        PosDiag.warn(
+                            "setup.self_reg",
+                            "rejected_by_master",
+                            fields = mapOf(
+                                "requestId" to requestId.value,
+                                "problem" to problemName,
+                            ),
+                        )
+                    }
+
+                    // If a previous approval attempt stranded mid-flight (`Unresolved` / head fail),
+                    // recover that exact retained identity via read-only lookup/phase recovery
+                    // instead of allocating a fresh requestId and hitting `old.none { !it.complete }`.
+                    val priorIdentity = withSetupLock(gate) { record.retainedIdentity }
+                    if (priorIdentity != null) {
+                        PosDiag.info(
+                            component = "setup.self_reg",
+                            event = "approve_recover_retained_identity",
+                            fields = mapOf("requestId" to requestId.value, "enrollmentRequestId" to priorIdentity.requestId.value),
+                        )
+                        when (val lookup = client.lookupEmployeeEnrollment(priorIdentity.requestId)) {
+                            LocalEnrollmentResult.Created -> {
+                                finalizeCreated(priorIdentity)
+                                return@setupOperation
+                            }
+                            is LocalEnrollmentResult.Rejected -> {
+                                finalizeRejected(priorIdentity, lookup.problem.name)
+                                return@setupOperation
+                            }
+                            LocalEnrollmentResult.Unresolved -> Unit
+                        }
+                        val ref = when (val retained = client.retainedEmployeeEnrollments()) {
+                            is LocalCompanyAuthorityResult.Value ->
+                                retained.value.singleOrNull { it.originalRequestId == priorIdentity.requestId }
+                            is LocalCompanyAuthorityResult.Unavailable -> null
+                        }
+                        when (ref?.phase) {
+                            LocalEmployeeEnrollmentPhase.PREPARED -> {
+                                val reviewed = when (val rev = client.reviewEmployeeEnrollment(ref.originalActionId)) {
+                                    is LocalCompanyAuthorityResult.Value -> rev.value
+                                    is LocalCompanyAuthorityResult.Unavailable -> {
+                                        withSetupLock(gate) { problemLocked(LocalSetupProblem.STATE_UNCERTAIN) }
+                                        return@setupOperation
+                                    }
+                                }
+                                employeeSetupIntents.markHeadAttempt(priorIdentity)
+                                when (client.approveEmployeeEnrollment(reviewed, reviewed.headLogin, headSecret)) {
+                                    is LocalCompanyAuthorityResult.Value -> Unit
+                                    is LocalCompanyAuthorityResult.Unavailable -> {
+                                        withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+                                        return@setupOperation
+                                    }
+                                }
+                                employeeSetupIntents.markPasswordAttempt(priorIdentity)
+                                when (val enrollResult = client.enrollApprovedEmployee(priorIdentity.requestId, employeePassword)) {
+                                    LocalEnrollmentResult.Created -> finalizeCreated(priorIdentity)
+                                    is LocalEnrollmentResult.Rejected -> finalizeRejected(priorIdentity, enrollResult.problem.name)
+                                    LocalEnrollmentResult.Unresolved -> {
+                                        withSetupLock(gate) { problemLocked(LocalSetupProblem.STATE_UNCERTAIN) }
+                                    }
+                                }
+                                return@setupOperation
+                            }
+                            LocalEmployeeEnrollmentPhase.APPROVED -> {
+                                employeeSetupIntents.markPasswordAttempt(priorIdentity)
+                                when (val enrollResult = client.enrollApprovedEmployee(priorIdentity.requestId, employeePassword)) {
+                                    LocalEnrollmentResult.Created -> finalizeCreated(priorIdentity)
+                                    is LocalEnrollmentResult.Rejected -> finalizeRejected(priorIdentity, enrollResult.problem.name)
+                                    LocalEnrollmentResult.Unresolved -> {
+                                        withSetupLock(gate) { problemLocked(LocalSetupProblem.STATE_UNCERTAIN) }
+                                    }
+                                }
+                                return@setupOperation
+                            }
+                            LocalEmployeeEnrollmentPhase.CONSUMED -> {
+                                finalizeCreated(priorIdentity)
+                                return@setupOperation
+                            }
+                            LocalEmployeeEnrollmentPhase.REJECTED -> {
+                                finalizeRejected(priorIdentity, "REJECTED")
+                                return@setupOperation
+                            }
+                            else -> {
+                                withSetupLock(gate) { problemLocked(LocalSetupProblem.STATE_UNCERTAIN) }
+                                return@setupOperation
+                            }
+                        }
+                    }
+
                     val identity = LocalEmployeeSetupIntents.Identity(
                         material.installationId,
                         material.scope,
@@ -808,6 +1042,12 @@ internal class SetupSelfRegistrationCoordinator(
                         actions = finalActions,
                         ownerAccess = if (managerElevated) OwnerAccess.ANY_OWNER else OwnerAccess.OWN_ONLY,
                         enableSelfApproval = managerElevated,
+                        enableDelegation = managerElevated,
+                        employeeCreationConfiguration = if (managerElevated) {
+                            defaultSuperUserEmployeeCreationConfiguration()
+                        } else {
+                            null
+                        },
                     )
                     // Pre-check duplicate username BEFORE prepareEmployeeEnrollment so a duplicate
                     // (including a race between two clients or an admin-created login) shows a clear
@@ -821,6 +1061,7 @@ internal class SetupSelfRegistrationCoordinator(
                         )
                         withSetupLock(gate) {
                             record.clearSecret()
+                            record.retainedIdentity = null
                             record.view = record.view.copy(status = LocalSelfRegistrationStatus.USERNAME_TAKEN)
                             if (record.sourceDeviceId == null) {
                                 clientSelfRegStatus = null
@@ -851,6 +1092,7 @@ internal class SetupSelfRegistrationCoordinator(
                             if (duplicateRace) {
                                 withSetupLock(gate) {
                                     record.clearSecret()
+                                    record.retainedIdentity = null
                                     record.view = record.view.copy(status = LocalSelfRegistrationStatus.USERNAME_TAKEN)
                                     if (record.sourceDeviceId == null) {
                                         clientSelfRegStatus = null
@@ -870,6 +1112,7 @@ internal class SetupSelfRegistrationCoordinator(
                         }
                     }
                     employeeSetupIntents.retainNativeOriginal(identity, action)
+                    withSetupLock(gate) { record.retainedIdentity = identity }
                     employeeSetupIntents.markHeadAttempt(identity)
                     when (val approved = client.approveEmployeeEnrollment(action, action.headLogin, headSecret)) {
                         is LocalCompanyAuthorityResult.Value -> Unit
@@ -885,81 +1128,17 @@ internal class SetupSelfRegistrationCoordinator(
                     }
                     employeeSetupIntents.markPasswordAttempt(identity)
                     when (val enrollResult = client.enrollApprovedEmployee(identity.requestId, employeePassword)) {
-                        LocalEnrollmentResult.Created -> {
-                            // Connect cohost employee intent journal when available (same-device Master+Register).
-                            // Remote paired clients maintain their own client intent journal, and Master-only
-                            // hosts may not have a cohost journal slot; never clobber READY -> ORIGINAL_UNRESOLVED
-                            // after the authoritative employee account has already been created on the Master.
-                            employeeSetupIntents.markJournalAttempt(identity)
-                            val journalOk = try {
-                                client.acquireEmployeeIntentJournal(
-                                    identity.requestId,
-                                    NativeEmployeeClientJournalAction.ENROLL_EMPLOYEE,
-                                )
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (e: Exception) {
-                                PosDiag.warn("setup.self_reg", "approve_journal_error", error = e, fields = mapOf("requestId" to requestId.value))
-                                false
-                            }
-                            if (!journalOk) {
-                                PosDiag.info(
-                                    "setup.self_reg",
-                                    "approve_cohost_journal_skipped",
-                                    fields = mapOf(
-                                        "requestId" to requestId.value,
-                                        "remoteSource" to (record.sourceDeviceId != null).toString(),
-                                    ),
-                                )
-                            }
-                            employeeSetupIntents.markComplete(identity)
-                            withSetupLock(gate) {
-                                record.clearSecret()
-                                record.view = record.view.copy(
-                                    requestedActions = finalActions,
-                                    status = LocalSelfRegistrationStatus.APPROVED,
-                                )
-                                if (record.sourceDeviceId == null) {
-                                    clientSelfRegStatus = LocalSelfRegistrationStatus.APPROVED
-                                    clientSelfRegError = null
-                                }
-                                publishLocked()
-                            }
-                            PosDiag.info(
-                                "setup.self_reg",
-                                "approved",
-                                fields = mapOf(
-                                    "requestId" to requestId.value,
-                                    "role" to record.view.requestedRole.name,
-                                    "cohostJournal" to journalOk.toString(),
-                                ),
-                            )
-                        }
-                        is LocalEnrollmentResult.Rejected -> {
-                            employeeSetupIntents.markRejectedComplete(identity)
-                            withSetupLock(gate) {
-                                record.clearSecret()
-                                record.view = record.view.copy(status = LocalSelfRegistrationStatus.REJECTED)
-                                if (record.sourceDeviceId == null) {
-                                    clientSelfRegStatus = LocalSelfRegistrationStatus.REJECTED
-                                }
-                                publishLocked()
-                            }
-                            PosDiag.warn(
-                                "setup.self_reg",
-                                "rejected_by_master",
-                                fields = mapOf(
-                                    "requestId" to requestId.value,
-                                    "problem" to enrollResult.problem.name,
-                                ),
-                            )
-                        }
+                        LocalEnrollmentResult.Created -> finalizeCreated(identity)
+                        is LocalEnrollmentResult.Rejected -> finalizeRejected(identity, enrollResult.problem.name)
                         LocalEnrollmentResult.Unresolved -> {
                             PosDiag.warn("setup.self_reg", "approve_unresolved", fields = mapOf("requestId" to requestId.value))
                             withSetupLock(gate) { problemLocked(LocalSetupProblem.STATE_UNCERTAIN) }
                         }
                     }
                 }
+            }
+        } finally {
+            managerCredentials?.clear()
         }
     }
 
@@ -967,6 +1146,7 @@ internal class SetupSelfRegistrationCoordinator(
         const val MAX_PENDING_SELF_REGISTRATIONS: Int = 16
         const val MAX_TOTAL_SELF_REGISTRATIONS: Int = 32
         const val SELF_REGISTRATION_TTL_MILLIS: Long = 30L * 60_000L
+        const val SELF_REGISTRATION_SWEEP_INTERVAL_MILLIS: Long = 60_000L
         val DUPLICATE_USERNAME_TEXT: LocalText = LocalText(
             "This username is already taken. Choose a different username and try again.",
             "اسم المستخدم هذا مستخدم بالفعل. اختر اسم مستخدم آخر وأعد المحاولة.",

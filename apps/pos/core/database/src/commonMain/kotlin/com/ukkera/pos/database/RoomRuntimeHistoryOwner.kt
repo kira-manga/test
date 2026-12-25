@@ -867,6 +867,18 @@ internal class RoomRuntimeHistoryOwner private constructor(
                 result
             } catch (failure: Throwable) {
                 loanFailure = failure
+                if (returnedSettlement == null && isNativeRetiredFailure(failure) && native.isCleanUnmutated) {
+                    val settled = try { custody.settleRoomFrameAfterOuter(native) }
+                    catch (_: Throwable) { null }
+                    if (settled != null) {
+                        returnedSettlement = settled
+                        original = settled.original
+                        invalidateReceiptMembership()
+                        if (mode == Mode.OPERATIONAL) mode = Mode.POLICY_HELD
+                        custody.denyDataUse()
+                        throw failure
+                    }
+                }
                 // The mandatory unknown-frame exclusion below may terminate this process
                 // before the original caller can observe its failure. Capture static source
                 // locations only, outside native gates and under the unchanged work deadline.

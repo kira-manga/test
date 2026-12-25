@@ -40,12 +40,15 @@ import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.writeToFile
 import platform.posix.memcpy
 import platform.posix.AF_UNSPEC
+import platform.posix.EAGAIN
 import platform.posix.EINPROGRESS
 import platform.posix.EINTR
+import platform.posix.EWOULDBLOCK
 import platform.posix.F_GETFL
 import platform.posix.F_SETFL
 import platform.posix.O_NONBLOCK
 import platform.posix.POLLOUT
+import platform.posix.SHUT_WR
 import platform.posix.SOCK_STREAM
 import platform.posix.SOL_SOCKET
 import platform.posix.SO_ERROR
@@ -64,9 +67,12 @@ import platform.posix.poll
 import platform.posix.pollfd
 import platform.posix.send
 import platform.posix.setsockopt
+import platform.posix.shutdown
 import platform.posix.socket
 import platform.posix.socklen_tVar
 import platform.posix.timeval
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 /**
  * Optional iOS host bridge for MFi ExternalAccessory (`EAAccessory` / `EASession`) or CoreBluetooth
@@ -295,9 +301,12 @@ internal class IosPeripheralByteTransport(
         val firstResult = resPtr.value!!
         var fd = -1
         try {
+            val connectDeadline = TimeSource.Monotonic.markNow() + connectTimeoutMs.milliseconds
             var cursor: kotlinx.cinterop.CPointer<addrinfo>? = firstResult
             var lastConnectErr = 0
             while (cursor != null) {
+                val remainingBeforeAttempt = (-connectDeadline.elapsedNow()).inWholeMilliseconds
+                if (remainingBeforeAttempt <= 0L) break
                 val ai = cursor.pointed
                 val candidate = socket(ai.ai_family, ai.ai_socktype, ai.ai_protocol)
                 if (candidate < 0) {
@@ -321,7 +330,18 @@ internal class IosPeripheralByteTransport(
                         this.events = POLLOUT.toShort()
                         this.revents = 0
                     }
-                    val pollRc = poll(pfd.ptr, 1u, connectTimeoutMs)
+                    var pollRc = 0
+                    while (true) {
+                        val remainingMs = (-connectDeadline.elapsedNow()).inWholeMilliseconds.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                        if (remainingMs <= 0) {
+                            pollRc = 0
+                            break
+                        }
+                        pfd.revents = 0
+                        pollRc = poll(pfd.ptr, 1u, remainingMs)
+                        if (pollRc < 0 && errno == EINTR) continue
+                        break
+                    }
                     if (pollRc > 0) {
                         val soErr = alloc<IntVar>()
                         val len = alloc<socklen_tVar>().apply { value = sizeOf<IntVar>().convert() }
@@ -367,10 +387,17 @@ internal class IosPeripheralByteTransport(
                 while (offset < payload.size) {
                     val written = send(fd, pinned.addressOf(offset), (payload.size - offset).convert(), 0).toInt()
                     if (written < 0) {
-                        if (errno == EINTR) continue
+                        val err = errno
+                        if (err == EINTR) continue
+                        if (err == EAGAIN || err == EWOULDBLOCK) {
+                            return LocalPeripheralActionResult.Uncertain(
+                                LocalPeripheralUncertainCause.LOST_RESPONSE,
+                                "TCP write timed out after $offset/${payload.size} bytes to $host:$port (errno=$err).",
+                            )
+                        }
                         return LocalPeripheralActionResult.Uncertain(
                             LocalPeripheralUncertainCause.DISCONNECTED,
-                            "TCP write interrupted after $offset/${payload.size} bytes to $host:$port (errno=$errno).",
+                            "TCP write interrupted after $offset/${payload.size} bytes to $host:$port (errno=$err).",
                         )
                     }
                     if (written == 0) {
@@ -382,9 +409,13 @@ internal class IosPeripheralByteTransport(
                     offset += written
                 }
             }
+            shutdown(fd, SHUT_WR)
             LocalPeripheralActionResult.Acknowledged("TCP $host:$port", offset)
         } finally {
-            if (fd >= 0) close(fd)
+            if (fd >= 0) {
+                shutdown(fd, SHUT_WR)
+                close(fd)
+            }
             freeaddrinfo(firstResult)
         }
     }

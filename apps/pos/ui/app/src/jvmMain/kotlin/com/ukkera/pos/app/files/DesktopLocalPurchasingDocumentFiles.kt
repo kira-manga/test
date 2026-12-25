@@ -268,7 +268,7 @@ class DesktopLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, 
                         // No replacement/truncation, even after a native chooser overwrite prompt.
                         output = FileChannel.open(choice.path, StandardOpenOption.WRITE, StandardOpenOption.CREATE_NEW, NOFOLLOW_LINKS)
                         created = true
-                        fileKey = attributes(choice.path).fileKey() ?: throw DocumentFailure(LocalPurchasingDocumentFileProblem.IO_FAILED)
+                        fileKey = desktopFileIdentity(choice.path, attributes(choice.path))
                         val buffer = ByteBuffer.wrap(original)
                         while (buffer.hasRemaining()) {
                             currentCoroutineContext().ensureActive(); requireCurrent()
@@ -293,7 +293,7 @@ class DesktopLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, 
                     try { checkNotNull(output).close(); output = null }
                     catch (_: Exception) { closeUnproved = true; throw DocumentFailure(LocalPurchasingDocumentFileProblem.CLOSE_FAILED) }
                     requireCurrent()
-                    check(attributes(choice.path).fileKey() == fileKey)
+                    check(desktopFileIdentity(choice.path, attributes(choice.path)) == fileKey)
                     val actual = readBounded(choice.path, ::retainCleanupFailure, ::requireCurrent)
                     try {
                         if (!actual.contentEquals(checkNotNull(expected)))
@@ -324,7 +324,7 @@ class DesktopLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, 
             expected?.fill(0); expected = null; writeCurrent = null
             try {
                 if (created) {
-                    check(fileKey != null && attributes(choice.path).fileKey() == fileKey)
+                    check(fileKey != null && desktopFileIdentity(choice.path, attributes(choice.path)) == fileKey)
                     Files.delete(choice.path)
                     created = false
                 }
@@ -354,9 +354,13 @@ private fun safeCurrent(access: () -> Boolean): Boolean = try { access() } catch
 private fun attributes(path: Path): BasicFileAttributes = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS).also {
     if (!it.isRegularFile || it.isSymbolicLink) throw DocumentFailure(LocalPurchasingDocumentFileProblem.IO_FAILED)
 }
+private fun desktopFileIdentity(path: Path, attrs: BasicFileAttributes): Any =
+    if (com.sun.jna.Platform.isWindows()) DesktopReportNative.windowsFileIdentity(path, false)
+    else attrs.fileKey() ?: throw DocumentFailure(LocalPurchasingDocumentFileProblem.IO_FAILED)
 private suspend fun readBounded(path: Path, unprovedClose: (Any) -> Unit, current: () -> Unit): ByteArray {
     current()
     val before = attributes(path)
+    val beforeIdentity = desktopFileIdentity(path, before)
     if (before.size() !in 1..MAX_LOCAL_PURCHASING_DOCUMENT_FILE_BYTES.toLong())
         throw DocumentFailure(if (before.size()==0L) LocalPurchasingDocumentFileProblem.EMPTY_FILE else LocalPurchasingDocumentFileProblem.TOO_LARGE)
     val bytes = ByteArray(before.size().toInt())
@@ -374,8 +378,8 @@ private suspend fun readBounded(path: Path, unprovedClose: (Any) -> Unit, curren
             check(input.read(ByteBuffer.allocate(1)) == -1)
         }
         val after = attributes(path)
-        check(before.fileKey()!=null && before.fileKey()==after.fileKey() && before.size()==after.size() &&
-            before.lastModifiedTime()==after.lastModifiedTime())
+        check(beforeIdentity == desktopFileIdentity(path, after) && before.size() == after.size() &&
+            before.lastModifiedTime() == after.lastModifiedTime())
         current()
         return bytes
     } catch (failure: Throwable) { bytes.fill(0); throw failure }

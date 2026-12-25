@@ -1637,19 +1637,14 @@ public class MasterHistoryCompactionExecutorV1(
         )
 
         internal fun extractFramedEnvelopeTag(envelope: ByteArray): String? {
-            // Canonical frame() layout: [4-byte big-endian field count][4-byte big-endian len][field0 bytes]...
-            if (envelope.size < 8) return null
-            val fieldCount = ((envelope[0].toInt() and 0xFF) shl 24) or
+            // Canonical frame() / RetainedCommandFramesV2 layout: [4-byte big-endian len0][field0 bytes]...
+            if (envelope.size < 5) return null
+            val tagLen = ((envelope[0].toInt() and 0xFF) shl 24) or
                 ((envelope[1].toInt() and 0xFF) shl 16) or
                 ((envelope[2].toInt() and 0xFF) shl 8) or
                 (envelope[3].toInt() and 0xFF)
-            if (fieldCount !in 1..64) return null
-            val tagLen = ((envelope[4].toInt() and 0xFF) shl 24) or
-                ((envelope[5].toInt() and 0xFF) shl 16) or
-                ((envelope[6].toInt() and 0xFF) shl 8) or
-                (envelope[7].toInt() and 0xFF)
-            if (tagLen !in 1..64 || 8 + tagLen > envelope.size) return null
-            return envelope.decodeToString(startIndex = 8, endIndex = 8 + tagLen)
+            if (tagLen !in 1..64 || 4 + tagLen > envelope.size) return null
+            return envelope.decodeToString(startIndex = 4, endIndex = 4 + tagLen)
         }
 
         internal fun isSettledOrderOrCollectionJson(kind: String, jsonText: String): Boolean {

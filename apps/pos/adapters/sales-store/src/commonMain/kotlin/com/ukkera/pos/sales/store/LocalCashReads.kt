@@ -24,6 +24,8 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -58,8 +60,15 @@ public data class LocalDrawerChoiceV1(
 )
 
 /** Destination metadata only, not its custodian identity, balance or a sending permission. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-public data class LocalSafeChoiceV1(public val id: DomainId, public val label: String, public val currency: Currency, public val revision: Revision)
+public data class LocalSafeChoiceV1(
+    public val id: DomainId,
+    public val label: String,
+    public val currency: Currency,
+    public val revision: Revision,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val isOwnSafe: Boolean = false,
+)
 
 @Serializable
 public sealed interface LocalCashReadResultV1 {
@@ -172,7 +181,7 @@ public class LocalCashReadHandler : MasterReadHandler {
             }
             is LocalCashQueryV1.SafeChoices -> {
                 val page = view.aggregateKeys(LocalSalesStoreProfile.SAFE_KIND, request.after, request.limit)
-                val safes = page.keys.map { safeChoice(LocalSalesStorage.safe(view, it.id).value) }
+                val safes = page.keys.map { safeChoice(LocalSalesStorage.safe(view, it.id).value, actor) }
                 localSalesRead(context, SecurityAction.CASH_READ, actor, Revision(0), actor, "cash.read.safe_choices",
                     LocalCashReadResultV1.SafeChoices(safes, page.nextAfter), LocalCashReadResultV1.serializer())
             }
@@ -181,7 +190,7 @@ public class LocalCashReadHandler : MasterReadHandler {
                         listOf(configuredClaim(LocalSalesStoreProfile.SAFE_KIND, request.custodyId)))) return cashReadUnavailable(context, request.custodyId)
                 val safe = LocalSalesStorage.safe(view, request.custodyId).value
                 localSalesRead(context, SecurityAction.CASH_READ, safe.id, safe.revision, actor, "cash.read.safe_choice",
-                    LocalCashReadResultV1.SafeChoices(listOf(safeChoice(safe)), null), LocalCashReadResultV1.serializer())
+                    LocalCashReadResultV1.SafeChoices(listOf(safeChoice(safe, actor)), null), LocalCashReadResultV1.serializer())
             }
             is LocalCashQueryV1.Transfer -> {
                 if (!localSalesSourcePresent(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.TRANSFER_KIND, request.transferId),
@@ -206,7 +215,8 @@ public class LocalCashReadHandler : MasterReadHandler {
     }
 }
 
-private fun safeChoice(value: LocalSafeState): LocalSafeChoiceV1 = LocalSafeChoiceV1(value.id, value.label, value.received.currency, value.revision)
+private fun safeChoice(value: LocalSafeState, actorId: DomainId): LocalSafeChoiceV1 =
+    LocalSafeChoiceV1(value.id, value.label, value.received.currency, value.revision, isOwnSafe = value.custodianId == actorId)
 
 private fun cashReadUnavailable(context: ReadContext, targetId: DomainId): PreparedRead =
     localSalesRead(context, SecurityAction.CASH_READ, targetId, Revision(0), context.actorId, "cash.read.unavailable",

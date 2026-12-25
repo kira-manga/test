@@ -194,6 +194,8 @@ public enum class LocalFulfillmentRefusalV1 {
     COD_ALREADY_COLLECTED,
     COD_NOT_COLLECTED,
     COD_ALREADY_REMITTED,
+    DUPLICATE_COD_COLLECTION,
+    DUPLICATE_COD_REMITTANCE,
 }
 
 @Serializable
@@ -239,6 +241,8 @@ public object LocalFulfillmentCodec {
         localSalesEncode(value, LocalFulfillmentResultV1.serializer(), 16_384)
     internal fun key(id: DomainId): AggregateKey = LocalSalesStoreProfile.key(KIND, id)
     internal fun idClaim(id: DomainId): ClaimKey = LocalSalesStoreProfile.unique("fulfillment_cod", id)
+    internal fun codCollectionClaim(id: DomainId): ClaimKey = LocalSalesStoreProfile.unique("fulfillment_cod_collection", id)
+    internal fun codRemittanceClaim(id: DomainId): ClaimKey = LocalSalesStoreProfile.unique("fulfillment_cod_remittance", id)
 }
 
 @Serializable
@@ -274,6 +278,7 @@ internal fun fulfillmentAuthorizationRequirement(
     actorId: DomainId,
     operationId: OperationId,
     semanticDigest: PayloadDigest,
+    current: LocalFulfillmentViewV1? = null,
 ): AuthorizationRequirement {
     val (rev, reason) = when (request) {
         is LocalFulfillmentRequestV1.Create -> Revision(0) to "fulfillment.create"
@@ -283,11 +288,19 @@ internal fun fulfillmentAuthorizationRequirement(
         is LocalFulfillmentRequestV1.CollectCod -> request.expectedRevision to "fulfillment.cod.collect"
         is LocalFulfillmentRequestV1.RemitCod -> request.expectedRevision to "fulfillment.cod.remit"
     }
+    val requiredOwner = when (request) {
+        is LocalFulfillmentRequestV1.Create -> actorId
+        is LocalFulfillmentRequestV1.CollectCod, is LocalFulfillmentRequestV1.RemitCod ->
+            current?.courierActorId ?: current?.ownerActorId ?: actorId
+        is LocalFulfillmentRequestV1.DispatchDelivery,
+        is LocalFulfillmentRequestV1.CompleteHandover,
+        is LocalFulfillmentRequestV1.RecordFailure -> current?.ownerActorId ?: actorId
+    }
     return AuthorizationRequirement(
         Permission(SecurityAction.DELIVERY_ASSIGNMENT, PermissionVerb.PERFORM),
         scope,
         ActionBinding(request.fulfillmentId, rev, semanticDigest, operationId, reason),
-        owner = OwnerConstraint.OwnerPrivate(actorId),
+        owner = OwnerConstraint.OwnerPrivate(requiredOwner),
     )
 }
 
@@ -303,6 +316,7 @@ internal fun proposeFulfillment(
     request: LocalFulfillmentRequestV1,
     current: LocalSalesRow<LocalFulfillmentViewV1>?,
     recordedAt: UtcInstant,
+    codReferenceAlreadyClaimed: Boolean = false,
 ): ProposedOutcome {
     fun refuse(reason: LocalFulfillmentRefusalV1): ProposedOutcome.Reject =
         ProposedOutcome.Reject("sales.fulfillment-cod.refused",
@@ -377,6 +391,8 @@ internal fun proposeFulfillment(
         is LocalFulfillmentRequestV1.CompleteHandover -> when {
             current == null -> refuse(LocalFulfillmentRefusalV1.NOT_FOUND)
             current.value.revision != request.expectedRevision -> refuse(LocalFulfillmentRefusalV1.STALE_REVISION)
+            current.value.state !in setOf(LocalFulfillmentStateV1.PENDING_HANDOVER, LocalFulfillmentStateV1.OUT_FOR_DELIVERY) ->
+                refuse(LocalFulfillmentRefusalV1.INVALID_TRANSITION)
             current.value.channel == LocalFulfillmentChannelV1.DELIVERY && request.quantity > current.value.outForDeliveryQuantity ->
                 refuse(LocalFulfillmentRefusalV1.QUANTITY_EXCEEDED)
             current.value.channel != LocalFulfillmentChannelV1.DELIVERY &&
@@ -386,8 +402,13 @@ internal fun proposeFulfillment(
                 val nextDelivered = current.value.deliveredOrServedQuantity + request.quantity
                 val nextOut = if (current.value.channel == LocalFulfillmentChannelV1.DELIVERY)
                     current.value.outForDeliveryQuantity - request.quantity else current.value.outForDeliveryQuantity
-                val nextState = if (current.value.channel == LocalFulfillmentChannelV1.DELIVERY)
-                    LocalFulfillmentStateV1.DELIVERED else LocalFulfillmentStateV1.SERVED_OR_PICKED_UP
+                val nextState = when {
+                    nextDelivered + current.value.failedQuantity == current.value.totalQuantity ->
+                        if (current.value.channel == LocalFulfillmentChannelV1.DELIVERY)
+                            LocalFulfillmentStateV1.DELIVERED else LocalFulfillmentStateV1.SERVED_OR_PICKED_UP
+                    nextOut > 0L -> LocalFulfillmentStateV1.OUT_FOR_DELIVERY
+                    else -> LocalFulfillmentStateV1.PENDING_HANDOVER
+                }
                 val updated = current.value.copy(
                     revision = current.value.revision.next(),
                     state = nextState,
@@ -405,8 +426,16 @@ internal fun proposeFulfillment(
         is LocalFulfillmentRequestV1.RecordFailure -> when {
             current == null -> refuse(LocalFulfillmentRefusalV1.NOT_FOUND)
             current.value.revision != request.expectedRevision -> refuse(LocalFulfillmentRefusalV1.STALE_REVISION)
+            current.value.state !in setOf(LocalFulfillmentStateV1.PENDING_HANDOVER, LocalFulfillmentStateV1.OUT_FOR_DELIVERY) ->
+                refuse(LocalFulfillmentRefusalV1.INVALID_TRANSITION)
+            request.abandonedPickup && current.value.channel == LocalFulfillmentChannelV1.DELIVERY ->
+                refuse(LocalFulfillmentRefusalV1.INVALID_TRANSITION)
+            !request.abandonedPickup && current.value.channel != LocalFulfillmentChannelV1.DELIVERY ->
+                refuse(LocalFulfillmentRefusalV1.INVALID_TRANSITION)
             current.value.preparedFood && request.disposition != LocalFailedGoodsDispositionV1.PREPARED_FOOD_WASTE_NO_RESTOCK ->
                 refuse(LocalFulfillmentRefusalV1.PREPARED_FOOD_CANNOT_RESTOCK)
+            current.value.outForDeliveryQuantity > 0L && request.failedQuantity > current.value.outForDeliveryQuantity ->
+                refuse(LocalFulfillmentRefusalV1.QUANTITY_EXCEEDED)
             current.value.deliveredOrServedQuantity + current.value.failedQuantity + request.failedQuantity > current.value.totalQuantity ->
                 refuse(LocalFulfillmentRefusalV1.QUANTITY_EXCEEDED)
             else -> {
@@ -431,11 +460,14 @@ internal fun proposeFulfillment(
         is LocalFulfillmentRequestV1.CollectCod -> when {
             current == null -> refuse(LocalFulfillmentRefusalV1.NOT_FOUND)
             current.value.revision != request.expectedRevision -> refuse(LocalFulfillmentRefusalV1.STALE_REVISION)
+            current.value.state !in setOf(LocalFulfillmentStateV1.OUT_FOR_DELIVERY, LocalFulfillmentStateV1.DELIVERED) ->
+                refuse(LocalFulfillmentRefusalV1.INVALID_TRANSITION)
             !current.value.courierCodEnabled || current.value.codExpectedAmount == null ->
                 refuse(LocalFulfillmentRefusalV1.COURIER_COD_DISABLED)
             current.value.courierActorId == null -> refuse(LocalFulfillmentRefusalV1.COURIER_REQUIRED)
             current.value.codState != LocalCodCustodyStateV1.AWAITING_COURIER_COLLECTION ->
                 refuse(LocalFulfillmentRefusalV1.COD_ALREADY_COLLECTED)
+            codReferenceAlreadyClaimed -> refuse(LocalFulfillmentRefusalV1.DUPLICATE_COD_COLLECTION)
             request.cashTendered.currency != current.value.codExpectedAmount.currency ||
                 (request.cashTendered.minor - request.changeGiven.minor) != current.value.codExpectedAmount.minor ->
                 refuse(LocalFulfillmentRefusalV1.COD_AMOUNT_MISMATCH)
@@ -453,7 +485,7 @@ internal fun proposeFulfillment(
                 ProposedOutcome.Apply(
                     LocalFulfillmentCodec.result(LocalFulfillmentResultV1.Recorded(updated)),
                     listOf(write(updated, current.stored)),
-                    emptyList(),
+                    listOf(ClaimChange.Acquire(LocalFulfillmentCodec.codCollectionClaim(request.codCollectionId), current.value.fulfillmentId)),
                 )
             }
         }
@@ -464,6 +496,7 @@ internal fun proposeFulfillment(
                 refuse(LocalFulfillmentRefusalV1.COD_ALREADY_REMITTED)
             current.value.codState != LocalCodCustodyStateV1.HELD_BY_COURIER || current.value.codCollectedNet == null ->
                 refuse(LocalFulfillmentRefusalV1.COD_NOT_COLLECTED)
+            codReferenceAlreadyClaimed -> refuse(LocalFulfillmentRefusalV1.DUPLICATE_COD_REMITTANCE)
             request.remittedAmount != current.value.codCollectedNet ->
                 refuse(LocalFulfillmentRefusalV1.COD_AMOUNT_MISMATCH)
             else -> {
@@ -477,7 +510,7 @@ internal fun proposeFulfillment(
                 ProposedOutcome.Apply(
                     LocalFulfillmentCodec.result(LocalFulfillmentResultV1.Recorded(updated)),
                     listOf(write(updated, current.stored)),
-                    emptyList(),
+                    listOf(ClaimChange.Acquire(LocalFulfillmentCodec.codRemittanceClaim(request.remittanceId), current.value.fulfillmentId)),
                 )
             }
         }
@@ -495,7 +528,14 @@ public class LocalFulfillmentHandler : MasterCommandHandler {
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalFulfillmentCodec.decode(normalized)
         val current = readFulfillment(view, request.fulfillmentId)
-        val req = fulfillmentAuthorizationRequirement(context.scope, request, context.originalActorId, context.operationId, context.semanticDigest)
+        val codClaimUsed = when (request) {
+            is LocalFulfillmentRequestV1.CollectCod -> view.claim(LocalFulfillmentCodec.codCollectionClaim(request.codCollectionId)) != null
+            is LocalFulfillmentRequestV1.RemitCod -> view.claim(LocalFulfillmentCodec.codRemittanceClaim(request.remittanceId)) != null
+            else -> false
+        }
+        val req = fulfillmentAuthorizationRequirement(
+            context.scope, request, context.originalActorId, context.operationId, context.semanticDigest, current?.value,
+        )
         val res = fulfillmentResources(request.fulfillmentId, context.originalActorId)
         return object : PreparedMutation() {
             override val requirement: AuthorizationRequirement = req
@@ -504,7 +544,7 @@ public class LocalFulfillmentHandler : MasterCommandHandler {
             override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
                 check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null &&
                     authorization.isBoundTo(req, context.originalActorId))
-                return proposeFulfillment(context.scope, context.originalActorId, request, current, recordedAt)
+                return proposeFulfillment(context.scope, context.originalActorId, request, current, recordedAt, codClaimUsed)
             }
         }
     }
@@ -523,7 +563,7 @@ public class LocalFulfillmentReadHandler : MasterReadHandler {
         val binding = ActionBinding(query.fulfillmentId, Revision(0), context.semanticDigest, null, "fulfillment.read")
         val required = listOf(AuthorizationRequirement(
             Permission(SecurityAction.DELIVERY_ASSIGNMENT, PermissionVerb.PERFORM),
-            context.scope, binding, owner = OwnerConstraint.OwnerPrivate(context.actorId),
+            context.scope, binding, owner = OwnerConstraint.OwnerPrivate(found?.ownerActorId ?: context.actorId),
         ))
         return object : PreparedRead() {
             override val requirements: List<AuthorizationRequirement> = required

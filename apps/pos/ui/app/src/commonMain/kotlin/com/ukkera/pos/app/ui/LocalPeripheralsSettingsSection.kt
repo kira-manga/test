@@ -1,6 +1,8 @@
 package com.ukkera.pos.app.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -8,6 +10,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -60,7 +64,10 @@ import com.ukkera.pos.catalog.ScaleDecodeFailureV1
 import com.ukkera.pos.catalog.ScaleProtocolV1
 import com.ukkera.pos.catalog.ScannerLineTerminatorV1
 import com.ukkera.pos.catalog.ScannerProtocolV1
+import com.ukkera.pos.catalog.StandardEan13ScaleLabelRulesV1
 import com.ukkera.pos.diagnostics.PosDiag
+import com.ukkera.pos.types.UtcInstant
+import kotlin.time.Clock
 import kotlinx.coroutines.launch
 import com.ukkera.pos.app.resources.*
 
@@ -73,7 +80,7 @@ import com.ukkera.pos.app.resources.*
  *
  * Hardware tests and faults NEVER alter committed sales, refunds, or cash custody ledgers.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalPeripheralsSettingsSection(
     gateway: LocalPeripheralHardwareGateway,
@@ -101,7 +108,20 @@ internal fun LocalPeripheralsSettingsSection(
     var scanTestFeedback by remember { mutableStateOf<String?>(null) }
     var scanTestCaution by remember { mutableStateOf(false) }
     var scanTestEnterHeld by remember { mutableStateOf(false) }
+    val hardwareFeedbackRequester = remember { BringIntoViewRequester() }
+    val scanFeedbackRequester = remember { BringIntoViewRequester() }
     val ltrTextStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr)
+
+    LaunchedEffect(hardwareTestFeedback) {
+        if (hardwareTestFeedback != null) {
+            hardwareFeedbackRequester.bringIntoView()
+        }
+    }
+    LaunchedEffect(scanTestFeedback) {
+        if (scanTestFeedback != null) {
+            scanFeedbackRequester.bringIntoView()
+        }
+    }
 
     val showIosMfiNotice = caps.platformFamily == PlatformFamily.IOS &&
         (!caps.supportsUsbEscPos || !caps.supportsBluetoothEscPos)
@@ -153,6 +173,21 @@ internal fun LocalPeripheralsSettingsSection(
             scaleSerialDevice = draft.scaleSerialDevice.trim(),
             scaleBaudRate = parsedBaud,
         )
+        fun localizedValidationError(cfg: com.ukkera.pos.app.peripherals.LocalPeripheralStationConfig): String? = when {
+            cfg.printerPort !in 1..65_535 -> posResolvedText(language, Res.string.pos_platform_val_printer_port_range_en, Res.string.pos_platform_val_printer_port_range_ar)
+            cfg.printerEnabled && cfg.printerProtocol in setOf(LocalPrinterTransportProtocol.ESC_POS_TCP_9100, LocalPrinterTransportProtocol.LAN_KITCHEN_KDS) &&
+                (cfg.printerHost.isEmpty() || cfg.printerHost.length > 253) -> posResolvedText(language, Res.string.pos_platform_val_printer_host_required_en, Res.string.pos_platform_val_printer_host_required_ar)
+            cfg.printerEnabled && cfg.printerProtocol in setOf(LocalPrinterTransportProtocol.ESC_POS_USB, LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH) &&
+                (cfg.printerDeviceEndpoint.isEmpty() || cfg.printerDeviceEndpoint.length > 160) -> posResolvedText(language, Res.string.pos_platform_val_printer_endpoint_required_en, Res.string.pos_platform_val_printer_endpoint_required_ar)
+            cfg.drawerEnabled && (!cfg.printerEnabled || cfg.printerProtocol == LocalPrinterTransportProtocol.LAN_KITCHEN_KDS) -> posResolvedText(language, Res.string.pos_platform_val_drawer_requires_printer_en, Res.string.pos_platform_val_drawer_requires_printer_ar)
+            cfg.scannerEnabled && cfg.scannerProtocol == ScannerProtocolV1.SERIAL_ASCII_CDC && cfg.scannerSerialDevice.isEmpty() -> posResolvedText(language, Res.string.pos_platform_val_scanner_serial_required_en, Res.string.pos_platform_val_scanner_serial_required_ar)
+            cfg.scaleEnabled && cfg.scaleProtocol in setOf(ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL, ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL) &&
+                cfg.scaleLabelPrefix !in StandardEan13ScaleLabelRulesV1.STANDARD_PREFIXES -> posResolvedText(language, Res.string.pos_platform_val_scale_prefix_range_en, Res.string.pos_platform_val_scale_prefix_range_ar)
+            cfg.scaleEnabled && cfg.scaleProtocol in setOf(ScaleProtocolV1.SERIAL_CAS_CONTINUOUS, ScaleProtocolV1.SERIAL_TOLEDO_SICS) &&
+                cfg.scaleSerialDevice.isEmpty() -> posResolvedText(language, Res.string.pos_platform_val_scale_serial_required_en, Res.string.pos_platform_val_scale_serial_required_ar)
+            cfg.scaleBaudRate !in setOf(1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200) -> posResolvedText(language, Res.string.pos_platform_val_scale_baud_range_en, Res.string.pos_platform_val_scale_baud_range_ar)
+            else -> null
+        }
         val result = gateway.updateConfig(candidate)
         return if (result.isSuccess) {
             draft = candidate
@@ -169,7 +204,8 @@ internal fun LocalPeripheralsSettingsSection(
                 message = result.exceptionOrNull()?.message ?: "Invalid peripheral configuration",
                 error = result.exceptionOrNull(),
             )
-            saveError = posResolvedText(language, Res.string.pos_platform_invalid_peripheral_configuration_en, Res.string.pos_platform_invalid_peripheral_configuration_ar)
+            saveError = localizedValidationError(candidate)
+                ?: posResolvedText(language, Res.string.pos_platform_invalid_peripheral_configuration_en, Res.string.pos_platform_invalid_peripheral_configuration_ar)
             saveFeedback = null
             hardwareTestFeedback = null
             false
@@ -364,27 +400,43 @@ internal fun LocalPeripheralsSettingsSection(
             if (draft.printerProtocol == LocalPrinterTransportProtocol.ESC_POS_TCP_9100 ||
                 draft.printerProtocol == LocalPrinterTransportProtocol.LAN_KITCHEN_KDS
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = draft.printerHost,
-                        onValueChange = { draft = draft.copy(printerHost = it.take(253)) },
-                        enabled = !busyAction,
-                        label = { Text(posText(Res.string.pos_platform_printer_ip_hostname_en, Res.string.pos_platform_printer_ip_hostname_ar)) },
-                        singleLine = true,
-                        textStyle = ltrTextStyle,
-                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-                        modifier = Modifier.weight(2f),
-                    )
-                    OutlinedTextField(
-                        value = portInput,
-                        onValueChange = { portInput = it.filter { ch -> ch.isDigit() }.take(5) },
-                        enabled = !busyAction,
-                        label = { Text(posText(Res.string.pos_platform_port_en, Res.string.pos_platform_port_ar)) },
-                        singleLine = true,
-                        textStyle = ltrTextStyle,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, autoCorrectEnabled = false),
-                        modifier = Modifier.weight(1f),
-                    )
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val stackFields = maxWidth < 460.dp
+                    val hostField: @Composable (Modifier) -> Unit = { mod ->
+                        OutlinedTextField(
+                            value = draft.printerHost,
+                            onValueChange = { draft = draft.copy(printerHost = it.take(253)) },
+                            enabled = !busyAction,
+                            label = { Text(posText(Res.string.pos_platform_printer_ip_hostname_en, Res.string.pos_platform_printer_ip_hostname_ar)) },
+                            singleLine = true,
+                            textStyle = ltrTextStyle,
+                            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                            modifier = mod,
+                        )
+                    }
+                    val portField: @Composable (Modifier) -> Unit = { mod ->
+                        OutlinedTextField(
+                            value = portInput,
+                            onValueChange = { portInput = it.filter { ch -> ch.isDigit() }.take(5) },
+                            enabled = !busyAction,
+                            label = { Text(posText(Res.string.pos_platform_port_en, Res.string.pos_platform_port_ar)) },
+                            singleLine = true,
+                            textStyle = ltrTextStyle,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, autoCorrectEnabled = false),
+                            modifier = mod,
+                        )
+                    }
+                    if (stackFields) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            hostField(Modifier.fillMaxWidth())
+                            portField(Modifier.fillMaxWidth())
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            hostField(Modifier.weight(2f))
+                            portField(Modifier.weight(1f))
+                        }
+                    }
                 }
             } else {
                 OutlinedTextField(
@@ -540,27 +592,43 @@ internal fun LocalPeripheralsSettingsSection(
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = draft.scannerPrefix,
-                    onValueChange = { draft = draft.copy(scannerPrefix = it.take(16)) },
-                    enabled = !busyAction,
-                    label = { Text(posText(Res.string.pos_platform_optional_prefix_en, Res.string.pos_platform_optional_prefix_ar)) },
-                    singleLine = true,
-                    textStyle = ltrTextStyle,
-                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedTextField(
-                    value = draft.scannerSuffix,
-                    onValueChange = { draft = draft.copy(scannerSuffix = it.take(16)) },
-                    enabled = !busyAction,
-                    label = { Text(posText(Res.string.pos_platform_optional_suffix_en, Res.string.pos_platform_optional_suffix_ar)) },
-                    singleLine = true,
-                    textStyle = ltrTextStyle,
-                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-                    modifier = Modifier.weight(1f),
-                )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val stackFields = maxWidth < 460.dp
+                val prefixField: @Composable (Modifier) -> Unit = { mod ->
+                    OutlinedTextField(
+                        value = draft.scannerPrefix,
+                        onValueChange = { draft = draft.copy(scannerPrefix = it.take(16)) },
+                        enabled = !busyAction,
+                        label = { Text(posText(Res.string.pos_platform_optional_prefix_en, Res.string.pos_platform_optional_prefix_ar)) },
+                        singleLine = true,
+                        textStyle = ltrTextStyle,
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                        modifier = mod,
+                    )
+                }
+                val suffixField: @Composable (Modifier) -> Unit = { mod ->
+                    OutlinedTextField(
+                        value = draft.scannerSuffix,
+                        onValueChange = { draft = draft.copy(scannerSuffix = it.take(16)) },
+                        enabled = !busyAction,
+                        label = { Text(posText(Res.string.pos_platform_optional_suffix_en, Res.string.pos_platform_optional_suffix_ar)) },
+                        singleLine = true,
+                        textStyle = ltrTextStyle,
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                        modifier = mod,
+                    )
+                }
+                if (stackFields) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        prefixField(Modifier.fillMaxWidth())
+                        suffixField(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        prefixField(Modifier.weight(1f))
+                        suffixField(Modifier.weight(1f))
+                    }
+                }
             }
             if (draft.scannerProtocol == ScannerProtocolV1.SERIAL_ASCII_CDC) {
                 OutlinedTextField(
@@ -630,51 +698,84 @@ internal fun LocalPeripheralsSettingsSection(
             if (draft.scaleProtocol == ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL ||
                 draft.scaleProtocol == ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL
             ) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedTextField(
-                        value = draft.scaleLabelPrefix,
-                        onValueChange = { draft = draft.copy(scaleLabelPrefix = it.filter { ch -> ch.isDigit() }.take(2)) },
-                        enabled = !busyAction,
-                        label = { Text(posText(Res.string.pos_platform_prefix_20_29_en, Res.string.pos_platform_prefix_20_29_ar)) },
-                        singleLine = true,
-                        textStyle = ltrTextStyle,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, autoCorrectEnabled = false),
-                        modifier = Modifier.weight(1f),
-                    )
-                    PeripheralCheckRow(
-                        label = posText(Res.string.pos_platform_internal_payload_check_digit_en, Res.string.pos_platform_internal_payload_check_digit_ar),
-                        checked = draft.scaleLabelHasInternalCheckDigit,
-                        enabled = !busyAction,
-                        onCheckedChange = { draft = draft.copy(scaleLabelHasInternalCheckDigit = it) },
-                        modifier = Modifier.weight(2f),
-                    )
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val stackFields = maxWidth < 460.dp
+                    val eanPrefixField: @Composable (Modifier) -> Unit = { mod ->
+                        OutlinedTextField(
+                            value = draft.scaleLabelPrefix,
+                            onValueChange = { draft = draft.copy(scaleLabelPrefix = it.filter { ch -> ch.isDigit() }.take(2)) },
+                            enabled = !busyAction,
+                            label = { Text(posText(Res.string.pos_platform_prefix_short_en, Res.string.pos_platform_prefix_short_ar)) },
+                            supportingText = { Text(posText(Res.string.pos_platform_prefix_range_hint_en, Res.string.pos_platform_prefix_range_hint_ar)) },
+                            singleLine = true,
+                            textStyle = ltrTextStyle,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, autoCorrectEnabled = false),
+                            modifier = mod,
+                        )
+                    }
+                    val checkDigitRow: @Composable (Modifier) -> Unit = { mod ->
+                        PeripheralCheckRow(
+                            label = posText(Res.string.pos_platform_internal_payload_check_digit_en, Res.string.pos_platform_internal_payload_check_digit_ar),
+                            checked = draft.scaleLabelHasInternalCheckDigit,
+                            enabled = !busyAction,
+                            onCheckedChange = { draft = draft.copy(scaleLabelHasInternalCheckDigit = it) },
+                            modifier = mod,
+                        )
+                    }
+                    if (stackFields) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            eanPrefixField(Modifier.fillMaxWidth())
+                            checkDigitRow(Modifier.fillMaxWidth())
+                        }
+                    } else {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            eanPrefixField(Modifier.weight(1f))
+                            checkDigitRow(Modifier.weight(2f))
+                        }
+                    }
                 }
             } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = draft.scaleSerialDevice,
-                        onValueChange = { draft = draft.copy(scaleSerialDevice = it.take(160)) },
-                        enabled = !busyAction,
-                        label = { Text(posText(Res.string.pos_platform_scale_serial_device_path_en, Res.string.pos_platform_scale_serial_device_path_ar)) },
-                        singleLine = true,
-                        textStyle = ltrTextStyle,
-                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-                        modifier = Modifier.weight(2f),
-                    )
-                    OutlinedTextField(
-                        value = baudInput,
-                        onValueChange = { baudInput = it.filter { ch -> ch.isDigit() }.take(6) },
-                        enabled = !busyAction,
-                        label = { Text(posText(Res.string.pos_platform_baud_en, Res.string.pos_platform_baud_ar)) },
-                        singleLine = true,
-                        textStyle = ltrTextStyle,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, autoCorrectEnabled = false),
-                        modifier = Modifier.weight(1f),
-                    )
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val stackFields = maxWidth < 460.dp
+                    val scalePathField: @Composable (Modifier) -> Unit = { mod ->
+                        OutlinedTextField(
+                            value = draft.scaleSerialDevice,
+                            onValueChange = { draft = draft.copy(scaleSerialDevice = it.take(160)) },
+                            enabled = !busyAction,
+                            label = { Text(posText(Res.string.pos_platform_scale_serial_device_path_en, Res.string.pos_platform_scale_serial_device_path_ar)) },
+                            singleLine = true,
+                            textStyle = ltrTextStyle,
+                            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                            modifier = mod,
+                        )
+                    }
+                    val baudField: @Composable (Modifier) -> Unit = { mod ->
+                        OutlinedTextField(
+                            value = baudInput,
+                            onValueChange = { baudInput = it.filter { ch -> ch.isDigit() }.take(6) },
+                            enabled = !busyAction,
+                            label = { Text(posText(Res.string.pos_platform_baud_en, Res.string.pos_platform_baud_ar)) },
+                            singleLine = true,
+                            textStyle = ltrTextStyle,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, autoCorrectEnabled = false),
+                            modifier = mod,
+                        )
+                    }
+                    if (stackFields) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            scalePathField(Modifier.fillMaxWidth())
+                            baudField(Modifier.fillMaxWidth())
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            scalePathField(Modifier.weight(2f))
+                            baudField(Modifier.weight(1f))
+                        }
+                    }
                 }
             }
         }
@@ -720,6 +821,7 @@ internal fun LocalPeripheralsSettingsSection(
                                 val doc = EscPosReceiptBuilderV1.sampleBilingualTestReceipt(
                                     branchNameEn = branchName.orEmpty().ifBlank { "Ukkera POS Branch" },
                                     cashierName = actorName.orEmpty().ifBlank { "Station Test" },
+                                    timestampUtc = UtcInstant(Clock.System.now()).canonicalString(),
                                 )
                                 val (msg, caution) = formatActionResult(gateway.printReceipt(doc))
                                 hardwareTestFeedback = msg
@@ -800,9 +902,11 @@ internal fun LocalPeripheralsSettingsSection(
                 Notice(
                     feedback,
                     caution = hardwareTestCaution,
-                    modifier = Modifier.semantics {
-                        liveRegion = if (hardwareTestCaution) LiveRegionMode.Assertive else LiveRegionMode.Polite
-                    },
+                    modifier = Modifier
+                        .bringIntoViewRequester(hardwareFeedbackRequester)
+                        .semantics {
+                            liveRegion = if (hardwareTestCaution) LiveRegionMode.Assertive else LiveRegionMode.Polite
+                        },
                 )
             }
 
@@ -817,7 +921,12 @@ internal fun LocalPeripheralsSettingsSection(
                 onValueChange = { scanTestInput = it.take(160) },
                 label = {
                     Text(
-                        posText(Res.string.pos_platform_scan_barcode_or_ean_13_scale_label_e_en, Res.string.pos_platform_scan_barcode_or_ean_13_scale_label_e_ar),
+                        posText(Res.string.pos_platform_barcode_ean13_short_en, Res.string.pos_platform_barcode_ean13_short_ar),
+                    )
+                },
+                supportingText = {
+                    Text(
+                        posText(Res.string.pos_platform_press_enter_to_decode_en, Res.string.pos_platform_press_enter_to_decode_ar),
                     )
                 },
                 singleLine = true,
@@ -859,9 +968,11 @@ internal fun LocalPeripheralsSettingsSection(
                 Notice(
                     feedback,
                     caution = scanTestCaution,
-                    modifier = Modifier.semantics {
-                        liveRegion = if (scanTestCaution) LiveRegionMode.Assertive else LiveRegionMode.Polite
-                    },
+                    modifier = Modifier
+                        .bringIntoViewRequester(scanFeedbackRequester)
+                        .semantics {
+                            liveRegion = if (scanTestCaution) LiveRegionMode.Assertive else LiveRegionMode.Polite
+                        },
                 )
             }
         }

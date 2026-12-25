@@ -57,7 +57,7 @@ concurrency:
 
 env:
   AUTHORIZED_REPOSITORY: kira-manga/test
-  DARWINKIT_REF: v1.1.13
+  DARWINKIT_REF: cc37c50d2b5fa94e712577b8f4c5a5c4c0f994f0 # v1.2.1
   POS_KOTLIN_VERSION: "2.4.21"
   KOTLIN_VERSION: "2.4.21"
   POS_IOS_MIN: "15.0"
@@ -240,7 +240,7 @@ jobs:
           gradle-home-cache-cleanup: true
 
       - name: Install DarwinKit rcodesign + macOS UDIF packaging tools
-        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.13
+        uses: ios-linux/darwinkit/actions/setup-toolchain@cc37c50d2b5fa94e712577b8f4c5a5c4c0f994f0 # v1.2.1
         with:
           install_xtool: 'false'
           install_x86sim: 'false'
@@ -316,7 +316,7 @@ jobs:
 
       - name: Sign UkkeraPOS.app & package genuine UDIF .dmg via DarwinKit
         id: pkg
-        uses: ios-linux/darwinkit/actions/package-macos@v1.1.13
+        uses: ios-linux/darwinkit/actions/package-macos@cc37c50d2b5fa94e712577b8f4c5a5c4c0f994f0 # v1.2.1
         with:
           app_name: UkkeraPOS
           bundle_id: com.ukkera.pos.local.desktop
@@ -379,7 +379,7 @@ jobs:
 
       - name: Upload Linux-built macOS DMG artifact
         if: steps.stage.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: pos-darwinkit-macos-dmg-${{ matrix.arch }}-${{ github.run_id }}
           path: build/pos-public-artifacts/darwinkit-macos-${{ matrix.arch }}
@@ -458,7 +458,7 @@ jobs:
           version: 1.4.0
 
       - name: Install DarwinKit public toolchain (xtool + rcodesign)
-        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.13
+        uses: ios-linux/darwinkit/actions/setup-toolchain@cc37c50d2b5fa94e712577b8f4c5a5c4c0f994f0 # v1.2.1
         with:
           install_xtool: 'true'
           install_x86sim: 'false'
@@ -530,7 +530,7 @@ jobs:
           bash scripts/pos/darwinkit/pull-private-sdk.sh "$SDK_REF" "/mnt/darwinkit"
 
       - name: Provision Apple SDK & Linux Apple toolchain view
-        uses: ios-linux/darwinkit/actions/setup-apple-sdk@v1.1.13
+        uses: ios-linux/darwinkit/actions/setup-apple-sdk@cc37c50d2b5fa94e712577b8f4c5a5c4c0f994f0 # v1.2.1
         with:
           platform: ${{ matrix.target == 'ios_arm64' && 'ios' || 'ios-simulator' }}
           sdk_mode: xcode-archive
@@ -818,7 +818,7 @@ jobs:
           version: 1.4.0
 
       - name: Install DarwinKit public toolchain (xtool + rcodesign)
-        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.13
+        uses: ios-linux/darwinkit/actions/setup-toolchain@cc37c50d2b5fa94e712577b8f4c5a5c4c0f994f0 # v1.2.1
         with:
           install_xtool: 'true'
           install_x86sim: 'false'
@@ -915,7 +915,7 @@ jobs:
           fi
 
       - name: Provision Apple iOS Simulator SDK & Darwin Swift SDK via DarwinKit
-        uses: ios-linux/darwinkit/actions/setup-apple-sdk@v1.1.13
+        uses: ios-linux/darwinkit/actions/setup-apple-sdk@cc37c50d2b5fa94e712577b8f4c5a5c4c0f994f0 # v1.2.1
         with:
           platform: ios-simulator
           sdk_mode: xcode-archive
@@ -1142,7 +1142,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Linux-built iOS Simulator .app artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: pos-ios-simulator-app-${{ github.run_id }}-1
           path: ${{ runner.temp }}/ios-sim-app-artifact
@@ -1218,7 +1218,7 @@ jobs:
           version: 1.4.0
 
       - name: Install DarwinKit x86sim engine
-        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.13
+        uses: ios-linux/darwinkit/actions/setup-toolchain@cc37c50d2b5fa94e712577b8f4c5a5c4c0f994f0 # v1.2.1
         with:
           install_xtool: 'false'
           install_x86sim: 'true'
@@ -1278,7 +1278,7 @@ jobs:
 
       - name: Upload x86sim smoke evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: pos-darwinkit-x86sim-smoke-${{ github.run_id }}
           path: ${{ runner.temp }}/x86sim-smoke

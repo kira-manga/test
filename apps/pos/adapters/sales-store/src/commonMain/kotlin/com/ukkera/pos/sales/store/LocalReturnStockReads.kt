@@ -10,6 +10,8 @@ public class LocalReturnStockReadHandler(private val stock: LocalStockRepository
     override val key: ReadKey = LocalReturnStockProfileV1.QUERY
     override fun normalize(input: StoredBytes): StoredBytes = LocalReturnStockReadCodecV1.encode(
         localSalesDecode(input, LocalReturnStockQueryV1.serializer(), 2_048))
+    override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
+        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         check(context.scope == view.scope && context.key == key)
         val query = localSalesDecode(normalized, LocalReturnStockQueryV1.serializer(), 2_048)

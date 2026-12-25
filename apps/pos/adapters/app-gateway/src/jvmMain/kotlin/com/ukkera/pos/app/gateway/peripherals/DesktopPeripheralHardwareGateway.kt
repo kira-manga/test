@@ -478,29 +478,49 @@ internal object DesktopPeripheralByteTransport : LocalPeripheralByteTransport {
                     )
                 }
                 configureOsSerialPort(normalizedPath, boundedBaud, osName)
-                val deviceFile = File(normalizedPath)
+                val devicePathObj = Path.of(normalizedPath)
                 try {
-                    // Keep a single bidirectional OS descriptor open across TX and RX so DTR/RTS
-                    // lines are not toggled between sending the scale poll command and reading the reply.
-                    RandomAccessFile(deviceFile, "rw").use { raf ->
+                    // Keep a single bidirectional OS descriptor open with NOFOLLOW_LINKS across TX
+                    // and RX so symlinks are refused atomically and DTR/RTS are not toggled.
+                    FileChannel.open(
+                        devicePathObj,
+                        StandardOpenOption.READ,
+                        StandardOpenOption.WRITE,
+                        LinkOption.NOFOLLOW_LINKS,
+                    ).use { channel ->
                         if (pollCommand != null && pollCommand.isNotEmpty()) {
-                            raf.write(pollCommand)
+                            val txBuf = ByteBuffer.wrap(pollCommand)
+                            while (txBuf.hasRemaining()) {
+                                channel.write(txBuf)
+                            }
                         }
                         val deadlineNanos = System.nanoTime() + boundedTimeoutMs * 1_000_000L
                         val collected = ByteArrayOutputStream(64)
-                        val fdStream = FileInputStream(raf.fd)
+                        val rxBuf = ByteBuffer.allocate(64)
+                        var sawCr = false
                         while (System.nanoTime() < deadlineNanos && collected.size() < MAX_SERIAL_LINE_BYTES) {
-                            val available = fdStream.available()
-                            if (available > 0) {
-                                val b = fdStream.read()
-                                if (b < 0) break
+                            currentCoroutineContext().ensureActive()
+                            rxBuf.clear()
+                            val n = channel.read(rxBuf)
+                            if (n < 0) break
+                            if (n == 0) {
+                                if (sawCr) break
+                                delay(10L)
+                                continue
+                            }
+                            rxBuf.flip()
+                            var done = false
+                            while (rxBuf.hasRemaining() && collected.size() < MAX_SERIAL_LINE_BYTES) {
+                                val b = rxBuf.get().toInt() and 0xFF
+                                if (collected.size() == 0 && (b == 0x0A || b == 0x0D)) continue
                                 collected.write(b)
-                                if (b == 0x0A || (b == 0x0D && fdStream.available() == 0)) {
+                                if (b == 0x0A) {
+                                    done = true
                                     break
                                 }
-                            } else {
-                                delay(10L)
+                                if (b == 0x0D) sawCr = true
                             }
+                            if (done) break
                         }
                         val bytes = collected.toByteArray()
                         if (bytes.isEmpty()) {
@@ -722,9 +742,9 @@ internal object DesktopPeripheralByteTransport : LocalPeripheralByteTransport {
                 listOf("cmd.exe", "/c", "mode", "$comName:", "BAUD=$baudRate", "PARITY=n", "DATA=8", "STOP=1")
             }
             osName.contains("mac", ignoreCase = true) || osName.contains("darwin", ignoreCase = true) ->
-                listOf("stty", "-f", cleanPath, baudRate.toString(), "raw", "-echo", "-opost", "cs8", "-cstopb", "-parenb")
+                listOf("stty", "-f", cleanPath, baudRate.toString(), "raw", "-echo", "-opost", "cs8", "-cstopb", "-parenb", "clocal", "min", "0", "time", "1")
             else ->
-                listOf("stty", "-F", cleanPath, baudRate.toString(), "raw", "-echo", "-opost", "cs8", "-cstopb", "-parenb")
+                listOf("stty", "-F", cleanPath, baudRate.toString(), "raw", "-echo", "-opost", "cs8", "-cstopb", "-parenb", "clocal", "min", "0", "time", "1")
         }
         runBoundedCommand(cmd)
     }

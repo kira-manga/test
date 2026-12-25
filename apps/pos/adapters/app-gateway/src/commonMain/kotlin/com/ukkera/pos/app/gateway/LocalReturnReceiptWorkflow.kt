@@ -52,7 +52,7 @@ internal suspend fun returnReceiptWorkflow(access: GatewayAccess, query: LocalWo
                 "تملأ الوحدات الأصلية المختارة بيانات المطالبة؛ أدخل الكمية المطالب بها فعليًا. استنفاد الاستحقاق لا يمحو تسجيل المطالبة. يقيّم الجهاز الرئيسي الحقوق المتبقية وتخصيصات الدفع الأصلية بشكل منفصل."))
     }
     if (ref != null && (ref.kind != LocalRecordKind.SALE || ref.parentId != null || ref.revision != null)) invalid()
-    val id = ref?.id ?: query.search.takeIf { it.isNotBlank() }?.let(::searchedId)
+    val id = ref?.id ?: query.search.trim().takeIf { it.isNotEmpty() }?.let(::searchedId)
     if (id == null) {
         if (query.cursor != null) invalid()
         return LocalWorkflowPage(query.workflow, emptyList(), emptyList(), text(

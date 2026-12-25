@@ -1436,4 +1436,6 @@
     <string name="pos_workflow_quick_add_pending_recovery_ar">حفظ المنتج بانتظار التأكيد. راجع العمليات المحفوظة أدناه للإكمال دون تكرار.</string>
     <string name="pos_workflow_quick_add_invalid_price_en">Enter a valid product name and selling price.</string>
     <string name="pos_workflow_quick_add_invalid_price_ar">أدخل اسماً صحيحاً للمنتج وسعر بيع صالحاً.</string>
+    <string name="pos_workflow_review_this_retained_selection_or_re_customer_receipt_en">Review this retained selection or request through its compatible original workflow. This counter goods-receipt connection cannot continue it. Its original evidence remains retained.</string>
+    <string name="pos_workflow_review_this_retained_selection_or_re_customer_receipt_ar">راجع هذا الاختيار أو الطلب المحفوظ عبر مساره الأصلي المتوافق. لا يمكن لاتصال استلام البضاعة من المنضدة هذا متابعته. يبقى دليله الأصلي محفوظًا.</string>
 </resources>

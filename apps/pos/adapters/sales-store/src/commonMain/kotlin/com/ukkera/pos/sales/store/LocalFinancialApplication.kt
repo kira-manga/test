@@ -52,6 +52,23 @@ internal suspend fun prepareRetailApplication(kind: SalesRecordingKind, operatio
     val slot = fact.slot.value
     if (slot.target.kind != kind || !supervised &&
         (slot.actorId != context.originalActorId || fact.fact.value.recordingActorId != slot.actorId)) return unavailableRetailFact(context)
+    if (supervised && context.originalActorId == slot.actorId) {
+        return LocalJournalPrepared(
+            context,
+            retailFactAction(kind, LocalJournalFactPhaseV3.RESOLUTION),
+            slot.id,
+            fact.application.value.revision,
+            slot.actorId,
+            "financial.supervisor.self_resolution_forbidden",
+            amount = slot.domain.amount,
+            resources = retailJournalAuthorityResources(slot.requirement()),
+        ) { _, _ ->
+            ProposedOutcome.Reject(
+                "sales.supervisor.self_resolution_forbidden",
+                LocalFinancialResultCodecV3.encode(LocalFinancialResultV3.Rejected(com.ukkera.pos.sales.SalesRule.PERMISSION_DENIED)),
+            )
+        }
+    }
     if (fact.application.value.state == LocalJournalApplicationStateV3.APPLIED) {
         return LocalJournalPrepared(context, if (supervised) retailFactAction(kind, LocalJournalFactPhaseV3.RESOLUTION)
             else SecurityAction.CASH_READ, slot.id, fact.application.value.revision,

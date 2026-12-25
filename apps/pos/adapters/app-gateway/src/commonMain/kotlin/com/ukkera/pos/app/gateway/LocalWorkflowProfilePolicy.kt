@@ -218,12 +218,12 @@ internal class LocalWorkflowProfilePolicy(
             ),
             LocalWorkflowProfilePolicy(
                 profile = LocalMasterRpcWorkflowProfile.KITCHEN,
-                allowsAction = { it in kitchenStationActions },
+                allowsAction = { it in kitchenRpcProfileActions },
                 validateWorkflow = ::requireKitchenWorkflow,
-                validateIntent = { _, intent -> requireKitchenIntent(intent) },
+                validateIntent = { _, intent -> requireKitchenIntent(intent, kitchenRpcProfileActions) },
                 validateRead = { _, request -> requireKitchenRead(request) },
-                validateMutation = { _, action, request -> kitchenStationRequest(action, request) },
-                validateOriginal = { _, entry -> savedKitchenStationRequest(entry) },
+                validateMutation = { _, action, request -> kitchenStationRequest(action, request, kitchenRpcProfileActions) },
+                validateOriginal = { _, entry -> savedKitchenStationRequest(entry, kitchenRpcProfileActions) },
                 directoryOnlyKeys = { kitchenCommands to kitchenReads },
             ),
             LocalWorkflowProfilePolicy(

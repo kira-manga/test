@@ -310,6 +310,10 @@ public class IosLocalSetupNativeServices private constructor(
             is LocalCompanyAuthorityResult.Value -> read.value
             is LocalCompanyAuthorityResult.Unavailable -> null
         }
+        val purchasingPolicyTrust = when (val read = context.readOriginalPurchasingPolicies()) {
+            is LocalCompanyAuthorityResult.Value -> read.value.trust
+            is LocalCompanyAuthorityResult.Unavailable -> null
+        }
         val signatures = publications?.let { NativeCompanyPublicationSignatureVerifier(it.trust) }
             ?: UnavailableCompanyPublicationSignatureVerifier
         val commerce = LocalBranchCommerceRegistry(
@@ -317,6 +321,7 @@ public class IosLocalSetupNativeServices private constructor(
             returnPolicy = LocalCatalogReturnPolicySource(signatures),
             recordingCapacity = UnavailableSalesRecordingCapacity,
             physicalRecordingCapacity = UnavailableSalesPhysicalRecordingCapacityV2,
+            purchasingPolicyTrust = purchasingPolicyTrust,
             nativePublications = publications,
         )
         return when (val native = IosSelfOwnedMasterService.open(
@@ -564,6 +569,9 @@ public class IosLocalSetupNativeServices private constructor(
             override suspend fun endpoint(): LocalSetupLanEndpoint {
                 val ep = rpcHost.endpoint()
                 return LocalSetupLanEndpoint(ep.address, ep.port)
+            }
+            override suspend fun syncTrustNow() {
+                rpcHost.reloadTrust()
             }
             override suspend fun close() {
                 actual.detachLanHost(rpcHost)

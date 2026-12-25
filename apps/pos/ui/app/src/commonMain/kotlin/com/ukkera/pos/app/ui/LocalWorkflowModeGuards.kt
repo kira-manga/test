@@ -14,6 +14,7 @@ import com.ukkera.pos.app.LocalWorkspaceState
 import com.ukkera.pos.app.RuntimePresentation
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.isReportsOnlyWorkspaceCompatible
+import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.resources.*
@@ -93,6 +94,10 @@ internal fun ReportsAreaWorkflowScreen(
             administration = session.administration,
             onNavigateArea = { targetArea ->
                 runtime.navigate(NavigationAction.SelectArea(targetArea), token)
+            },
+            onOpenExceptions = {
+                runtime.requestAreaWorkflow(AppArea.ORDERS, LocalWorkflow.EXCEPTIONS)
+                runtime.navigate(NavigationAction.SelectArea(AppArea.ORDERS), token)
             },
         )
     } else {

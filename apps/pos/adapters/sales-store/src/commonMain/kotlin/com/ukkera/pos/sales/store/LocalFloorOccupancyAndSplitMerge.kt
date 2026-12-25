@@ -611,7 +611,7 @@ internal suspend fun planFloorTableOps(
             }
             val existingOrder = access.readFood(LocalFoodProfileV1.ORDER, request.orderId)
                 ?: return refuse(LocalFloorTableOpsRefusalV1.CHECK_NOT_FOUND)
-            if (existingOrder.schema in setOf(LocalFoodDraftProfileV1.ORDER_SCHEMA, LocalFoodMergedProfileV1.ORDER_SCHEMA)) {
+            if (existingOrder.schema == LocalFoodMergedProfileV1.ORDER_SCHEMA) {
                 return refuse(LocalFloorTableOpsRefusalV1.CHECK_NOT_FOUND)
             }
             val orderBody = existingOrder.envelope.body as FoodBodyV1.Order
@@ -634,9 +634,9 @@ internal suspend fun planFloorTableOps(
             } else {
                 null
             }
-            // Any explicitly supplied portion IDs must exist on the order; live seating always
-            // tracks the full authoritative order portions (never a truncated subset that hides Split).
-            if (orderBody.portionIds.isEmpty() || !request.portionIds.all { it in orderBody.portionIds }) {
+            // Any explicitly supplied portion IDs must exist on the order; empty open DINE_IN draft
+            // checks (portionIds.isEmpty()) may be seated while SplitCheck stays guarded on >= 2 portions.
+            if (!request.portionIds.all { it in orderBody.portionIds }) {
                 return refuse(LocalFloorTableOpsRefusalV1.PORTION_NOT_FOUND)
             }
             val resolvedPortions = if (replay.legacyPartialTableProjection) {
@@ -743,7 +743,10 @@ internal suspend fun planFloorTableOps(
                 val orderRow = access.readFood(LocalFoodProfileV1.ORDER, request.orderId)
                 val orderBody = orderRow?.envelope?.body as? FoodBodyV1.Order
                 if (orderBody != null && orderBody.financialCollectionId != null && orderBody.closedByOperationId == null) {
-                    return refuse(LocalFloorTableOpsRefusalV1.PAYMENT_LOCKED)
+                    val colStatus = access.readFoodCollectionStatus(orderBody.financialCollectionId)
+                    if (colStatus != FoodCollectionStatus.FINALIZED_PAID || request.locked) {
+                        return refuse(LocalFloorTableOpsRefusalV1.PAYMENT_LOCKED)
+                    }
                 }
                 if (orderRow != null) setOf(orderResource(request.orderId)) else emptySet()
             }
@@ -1274,7 +1277,6 @@ internal suspend fun planFloorTableOps(
         is LocalFloorTableOpsRequestV1.ReleaseTable -> {
             val st = current?.state ?: return refuse(LocalFloorTableOpsRefusalV1.NOT_FOUND)
             if (st.revision != request.expectedRevision) return refuse(LocalFloorTableOpsRefusalV1.STALE_REVISION)
-            if (st.checks.any { it.paymentLocked }) return refuse(LocalFloorTableOpsRefusalV1.PAYMENT_LOCKED)
             val extraResources = linkedSetOf<RecoveryResourceKey>()
             val legacyReleaseWrites = mutableListOf<FloorPlannedWrite>()
             for (chk in st.checks) {
@@ -1282,20 +1284,21 @@ internal suspend fun planFloorTableOps(
                 if (orderRow != null) {
                     extraResources += orderResource(chk.orderId)
                     val body = orderRow.envelope.body as FoodBodyV1.Order
-                    if (body.closedByOperationId == null && !replay.legacyAllowActiveChecksOnRelease) {
-                        val colId = body.financialCollectionId
-                        if (colId != null) {
-                            val colStatus = access.readFoodCollectionStatus(colId)
-                            if (colStatus != FoodCollectionStatus.FINALIZED_PAID) {
-                                return refuse(LocalFloorTableOpsRefusalV1.PAYMENT_LOCKED)
-                            }
-                        } else {
+                    val colStatus = body.financialCollectionId?.let { access.readFoodCollectionStatus(it) }
+                    val isSettled = body.closedByOperationId != null || colStatus == FoodCollectionStatus.FINALIZED_PAID
+                    if (!isSettled) {
+                        if (chk.paymentLocked || body.financialCollectionId != null) {
+                            return refuse(LocalFloorTableOpsRefusalV1.PAYMENT_LOCKED)
+                        }
+                        if (!replay.legacyAllowActiveChecksOnRelease) {
                             return refuse(LocalFloorTableOpsRefusalV1.ACTIVE_CHECKS_REMAINING)
                         }
                     }
+                } else if (chk.paymentLocked) {
+                    return refuse(LocalFloorTableOpsRefusalV1.PAYMENT_LOCKED)
                 }
-                // Note: if `orderRow == null`, the check is a legacy pre-#522 optional-order seat with no
-                // authoritative food-order aggregate; allow release so pre-#522 tables are never bricked.
+                // Note: if `orderRow == null` and not paymentLocked, the check is a legacy pre-#522 optional-order seat
+                // with no authoritative food-order aggregate; allow release so pre-#522 tables are never bricked.
                 if (replay.legacyPr524CheckAssignment) {
                     val chkAssign = access.readLegacyPr524CheckAssignment(chk.orderId)
                     if (chkAssign != null && chkAssign.state.tableId == request.tableId) {
@@ -1782,13 +1785,15 @@ public class LocalFloorTableOpsReadHandler : MasterReadHandler {
         val found = readFloorTableState(view, query.tableId)?.value
         // Released AVAILABLE tables carry zero private checks/guests and expose their current
         // revision so any authorized employee can re-seat the table cleanly without STALE_REVISION.
-        // Non-AVAILABLE (SEATED/DIRTY) tables stay strictly owner-private with no existence oracle.
+        // Non-AVAILABLE (SEATED/DIRTY_CLEANING) tables bind OwnerPrivate(found.ownerActorId) so
+        // the owner (OWN_ONLY) and Cashiers/Managers/Bussers (ANY_OWNER) can read them cleanly.
+        val isOpenAvailable = found != null &&
+            found.occupancy == LocalTableOccupancyStateV1.AVAILABLE &&
+            found.checks.isEmpty()
         val visible = when {
             found == null -> null
-            found.ownerActorId == context.actorId -> found
-            found.occupancy == LocalTableOccupancyStateV1.AVAILABLE && found.checks.isEmpty() ->
-                found.copy(ownerActorId = context.actorId)
-            else -> null
+            isOpenAvailable -> found.copy(ownerActorId = context.actorId)
+            else -> found
         }
         // Hydrate active checks with the live authoritative Food order portionIds so portions added
         // after seating are immediately visible on the floor UI and eligible for Split.
@@ -1802,10 +1807,11 @@ public class LocalFloorTableOpsReadHandler : MasterReadHandler {
         }
         val result: LocalFloorTableOpsReadResultV1 = if (hydrated == null) LocalFloorTableOpsReadResultV1.NotFound
             else LocalFloorTableOpsReadResultV1.Found(hydrated)
+        val requiredOwner = if (found == null || isOpenAvailable) context.actorId else found.ownerActorId
         val binding = ActionBinding(query.tableId, Revision(0), context.semanticDigest, null, "floor.table.read")
         val required = listOf(AuthorizationRequirement(
             Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM),
-            context.scope, binding, owner = OwnerConstraint.OwnerPrivate(context.actorId),
+            context.scope, binding, owner = OwnerConstraint.OwnerPrivate(requiredOwner),
         ))
         return object : PreparedRead() {
             override val requirements: List<AuthorizationRequirement> = required

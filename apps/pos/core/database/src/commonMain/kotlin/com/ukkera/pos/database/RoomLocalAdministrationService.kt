@@ -442,6 +442,22 @@ internal class RoomLocalAdministrationService(
             if (reactivation != null && (command.targetId == principal.actorId || before.credential == null ||
                 before.credentialRevision != reactivation.credential || targetPolicy?.revision != reactivation.policy ||
                 targetConfiguration?.revision != reactivation.configuration)) return@transaction false
+            if (command.action == LocalAdministrationAction.DISABLE_ACCOUNT) {
+                var hasOtherActiveAdmin = false
+                transaction.forEachAccount(scope) { candidate ->
+                    if (!hasOtherActiveAdmin &&
+                        candidate.state.actorId != command.targetId &&
+                        candidate.state.enabled &&
+                        candidate.credential != null
+                    ) {
+                        val policy = transaction.readPolicy(scope, candidate.state.actorId)
+                        if (policy != null && policyHasActiveLocalAccountAdmin(policy, scope, candidate.state.actorId)) {
+                            hasOtherActiveAdmin = true
+                        }
+                    }
+                }
+                if (!hasOtherActiveAdmin) return@transaction false
+            }
             val next = when (command.action) {
                 LocalAdministrationAction.ACTIVATE_ACCOUNT -> LocalSessions.reactivate(state)
                 LocalAdministrationAction.REACTIVATE_ACCOUNT -> LocalSessions.reactivate(state)
@@ -764,4 +780,22 @@ internal class RoomLocalAdministrationService(
         val bytes = fields.joinToString("") { "${it.length}:$it" }.encodeToByteArray(throwOnInvalidSequence = true)
         return try { sha256(bytes) } finally { bytes.fill(0) }
     }
+}
+
+private fun policyHasActiveLocalAccountAdmin(
+    policy: ActivatedLocalPolicy,
+    scope: BranchScope,
+    actorId: DomainId,
+): Boolean {
+    val matching = policy.grants.filter { grant ->
+        val scopeMatches = when (val grantScope = grant.scope) {
+            is BranchScope -> grantScope == scope
+            is CompanyScope -> grantScope == scope.company()
+        }
+        scopeMatches &&
+            (grant.namedSubjectId == null || grant.namedSubjectId == actorId) &&
+            grant.permission == Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER)
+    }
+    if (matching.any { it.effect == GrantEffect.DENY }) return false
+    return matching.any { it.effect == GrantEffect.ALLOW }
 }

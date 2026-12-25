@@ -111,6 +111,7 @@ public class LocalEndpointCompanyCatalogGateway(
             val definition = definition(draft, cut.page.catalogRevision?.next() ?: Revision(0), cut.reply.observedAt, capability,
                 product, draft.variantValues.map { LocalVariantValueV1(it.axisId, it.value) })
             if (localCatalogProductShapeRejection(definition) != null) throw GatewayFailure(LocalServiceProblem.INVALID_INPUT)
+            validateUnitsBeforeSigning(definition)
             val bytes = LocalConfigurationCodec.canonicalPublication(definition)
             val proposal = try { CompanyBusinessPublicationProposal(journal.owner.scope.company(),
                 CompanyBusinessPublicationKind.CATALOG_SKU_V1, definition.publicationId, definition.skuId, bytes) }
@@ -145,17 +146,17 @@ public class LocalEndpointCompanyCatalogGateway(
                     }
                     // Do not ask the head to sign metadata already known to conflict.
                     // This UX check is not a native CAS or the Master's independent activation check.
-                    if (exact.productDefinition != null) {
-                        val retained = native(publications.retained()).singleOrNull {
-                            it.originalActionId == review.action.originalActionId &&
-                                it.publicationId == exact.publicationId && it.entityId == exact.skuId &&
-                                it.kind == CompanyBusinessPublicationKind.CATALOG_SKU_V1
-                        } ?: unavailable()
-                        // A completed original recovers unchanged even after later versions.
-                        // SIGNING_INTENT remains the native owner's uncertain outcome, not a
-                        // fresh-signing opportunity or a reason to replace its original body.
-                        if (retained.phase == CompanyBusinessPublicationPhase.PREPARED)
-                            validateProductBeforeSigning(exact)
+                    val retained = native(publications.retained()).singleOrNull {
+                        it.originalActionId == review.action.originalActionId &&
+                            it.publicationId == exact.publicationId && it.entityId == exact.skuId &&
+                            it.kind == CompanyBusinessPublicationKind.CATALOG_SKU_V1
+                    } ?: unavailable()
+                    // A completed original recovers unchanged even after later versions.
+                    // SIGNING_INTENT remains the native owner's uncertain outcome, not a
+                    // fresh-signing opportunity or a reason to replace its original body.
+                    if (retained.phase == CompanyBusinessPublicationPhase.PREPARED) {
+                        validateUnitsBeforeSigning(exact)
+                        if (exact.productDefinition != null) validateProductBeforeSigning(exact)
                     }
                     access.checkCurrent()
                     // Separate password-authenticated company-head action. Employee activation
@@ -334,6 +335,111 @@ public class LocalEndpointCompanyCatalogGateway(
             } finally { bytes.fill(0) }
             signed.definition
         }
+    }
+
+    /**
+     * Returns all canonical [CatalogUnit] definitions already published in this company's
+     * authenticated native catalog history so UI authoring cards reuse exact unit IDs.
+     */
+    public suspend fun existingNativeUnits(): List<CatalogUnit> = actions.withLock {
+        try {
+            withAccess { access ->
+                catalogAdmission(access)
+                native(publications.retained())
+                val byId = LinkedHashMap<DomainId, CatalogUnit>()
+                for (sku in nativeDefinitions()) {
+                    for (unit in sku.unitDefinitions.orEmpty()) {
+                        byId.putIfAbsent(unit.id, unit)
+                    }
+                }
+                byId.values.toList()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    /**
+     * Returns the existing canonical [CatalogUnit.id] matching [code] (by [Code.normalizedKey])
+     * from native completed catalog publications, or `null` if no unit with that code exists yet.
+     */
+    public suspend fun existingCanonicalUnitId(code: String): DomainId? {
+        val key = try {
+            Code(code.trim()).normalizedKey
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
+        return existingNativeUnits().firstOrNull { it.code.normalizedKey == key }?.id
+    }
+
+    private fun validateUnitsBeforeSigning(sku: LocalPublishedSkuV1) {
+        if (localCatalogUnitShapeRejection(sku) != null) {
+            throw GatewayFailure(LocalServiceProblem.INVALID_INPUT)
+        }
+        val completed = nativeDefinitions()
+        if (localCatalogUnitHistoryRejection(completed + sku) != null) {
+            throw GatewayFailure(LocalServiceProblem.INVALID_INPUT)
+        }
+        val highWater = completed.flatMap { it.conversions }.groupBy { it.id }
+            .mapValues { (_, values) -> values.maxOf { it.revision } }
+        if (sku.conversions.any { c -> highWater[c.id]?.let { c.revision < it } == true }) {
+            throw GatewayFailure(LocalServiceProblem.INVALID_INPUT)
+        }
+    }
+
+    private fun localCatalogUnitShapeRejection(sku: LocalPublishedSkuV1): String? {
+        val definitions = sku.unitDefinitions
+            ?: return if (sku.conversions.isEmpty()) null else "catalog.unit_definitions_required"
+        val units = definitions.associateBy { it.id }
+        val base = units[sku.baseUnitId] ?: return "catalog.unit_definitions_required"
+        if (sku.quantityScale > base.maximumScale) return "catalog.unit_precision_required"
+        if (sku.tracking == LocalTrackingV1.SERIAL && (base.dimension != UnitDimension.COUNT || sku.quantityScale != 0)) {
+            return "catalog.serial_unit_required"
+        }
+        for (conversion in sku.conversions) {
+            val source = units[conversion.sourceUnitId] ?: return "catalog.unit_definitions_required"
+            val target = units[conversion.targetUnitId] ?: return "catalog.unit_definitions_required"
+            if (source.dimension != target.dimension) return "catalog.cross_dimension_unavailable"
+            if (conversion.dimensionalEvidenceId != null) return "catalog.conversion_evidence_invalid"
+        }
+        return null
+    }
+
+    private fun localCatalogUnitHistoryRejection(definitions: List<LocalPublishedSkuV1>): String? {
+        val units = mutableMapOf<DomainId, CatalogUnit>()
+        val codes = mutableMapOf<String, CatalogUnit>()
+        val legacyIds = mutableSetOf<DomainId>()
+        val conversions = mutableMapOf<CatalogVersionRef, ProductUnitConversion>()
+        val conversionIdentities = mutableMapOf<DomainId, ProductUnitConversion>()
+        for (sku in definitions) {
+            val declaredIds = sku.unitDefinitions.orEmpty().map { it.id }.toSet()
+            if (sku.baseUnitId !in declaredIds) legacyIds += sku.baseUnitId
+            sku.conversions.forEach {
+                if (it.sourceUnitId !in declaredIds) legacyIds += it.sourceUnitId
+                if (it.targetUnitId !in declaredIds) legacyIds += it.targetUnitId
+            }
+            for (unit in sku.unitDefinitions.orEmpty()) {
+                val old = units.put(unit.id, unit)
+                if (old != null && old != unit) return "catalog.unit_definition_conflict"
+                val oldCode = codes.put(unit.code.normalizedKey, unit)
+                if (oldCode != null && oldCode != unit) return "catalog.unit_definition_conflict"
+            }
+            for (conversion in sku.conversions) {
+                val value = conversion.domain(sku.productId)
+                val identity = conversionIdentities.put(value.id, value)
+                if (identity != null && (identity.productId != value.productId ||
+                        identity.sourceUnitId != value.sourceUnitId || identity.targetUnitId != value.targetUnitId)
+                ) {
+                    return "catalog.conversion_identity_changed"
+                }
+                val version = conversions.put(value.reference, value)
+                if (version != null && version != value) return "catalog.conversion_version_changed"
+            }
+        }
+        if (units.keys.any { it in legacyIds }) return "catalog.legacy_unit_identity"
+        return null
     }
 
     private fun validateProductBeforeSigning(sku: LocalPublishedSkuV1) {

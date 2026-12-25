@@ -12,6 +12,7 @@ import com.ukkera.pos.security.PermissionVerb
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Quantity
+import kotlinx.coroutines.CancellationException
 
 internal val foodFinancialActions: Set<LocalAction> = setOf(LocalAction.FOOD_BEGIN_COLLECTION,
     LocalAction.FOOD_FINALIZE_PAID, LocalAction.FOOD_SEND_RESERVED, LocalAction.FOOD_PAID_PICKUP,
@@ -139,7 +140,14 @@ private suspend fun routeFreshFoodFinancial(access: GatewayAccess, intent: Local
         return LocalFoodFinancialCodecV1.command(intent.operationId, request)
     }
     if (!access.installed.has(LocalStockRelationalQueriesV2.PROFILE)) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-    val normalized = LocalStockRelationalQueriesV2.normalized(access.read(LocalStockRelationalQueriesV2.profile()).payload)
+    val normalized = try {
+        LocalStockRelationalQueriesV2.normalized(access.read(LocalStockRelationalQueriesV2.profile()).payload)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: GatewayFailure) {
+        if (failure.problem == LocalServiceProblem.DENIED) access.installed.has(LocalFoodStockCodecV2.COMMAND)
+        else throw failure
+    }
     if ((access.installed.isFoodCashFinancialOnly || access.installed.isLanBusiness) && !normalized)
         throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
     val key = if (normalized) LocalFoodStockCodecV2.COMMAND else LocalFoodFinancialProfileV1.COMMAND

@@ -120,12 +120,14 @@ internal fun LocalCashControls(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                PosChip(
-                    selected = true,
-                    enabled = enabled,
-                    onClick = { showCompactControls = !showCompactControls },
-                    label = language.text(activeSectionLabel),
-                )
+                if (!showCompactControls) {
+                    PosChip(
+                        selected = true,
+                        enabled = enabled,
+                        onClick = { showCompactControls = true },
+                        label = language.text(activeSectionLabel),
+                    )
+                }
                 PosChip(
                     selected = showCompactControls,
                     enabled = enabled,
@@ -146,13 +148,19 @@ internal fun LocalCashControls(
                     PosChip(
                         selected = query.section == LocalCashSection.MY_CASH,
                         enabled = enabled,
-                        onClick = { select(query.copy(section = LocalCashSection.MY_CASH, showCounts = false)) },
+                        onClick = {
+                            showCompactControls = false
+                            select(query.copy(section = LocalCashSection.MY_CASH, showCounts = false))
+                        },
                         label = posText(Res.string.pos_workflow_my_cash_en, Res.string.pos_workflow_my_cash_ar),
                     )
                     PosChip(
                         selected = query.section == LocalCashSection.CLOSED_REVIEW,
                         enabled = enabled,
-                        onClick = { select(query.copy(section = LocalCashSection.CLOSED_REVIEW, showCounts = false)) },
+                        onClick = {
+                            showCompactControls = false
+                            select(query.copy(section = LocalCashSection.CLOSED_REVIEW, showCounts = false))
+                        },
                         label = posText(Res.string.pos_workflow_closed_review_en, Res.string.pos_workflow_closed_review_ar),
                     )
                     if (showCountsToggle) {
@@ -258,7 +266,10 @@ internal fun LocalCashControls(
                     PosChip(
                         selected = query.section == section,
                         enabled = enabled,
-                        onClick = { select(query.copy(section = section, showCounts = false)) },
+                        onClick = {
+                            showCompactControls = false
+                            select(query.copy(section = section, showCounts = false))
+                        },
                         label = language.text(label),
                     )
                 }

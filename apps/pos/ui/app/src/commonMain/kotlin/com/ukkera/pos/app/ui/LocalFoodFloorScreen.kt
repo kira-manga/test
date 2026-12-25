@@ -145,12 +145,18 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                     if (state != null) {
                         val guestsIso = BilingualRtlFormatting.isolateCode(state.guestCount.toString())
                         val revIso = BilingualRtlFormatting.isolateCode(state.revision.value.toString())
+                        val occupancyLabel = when (state.occupancy.uppercase()) {
+                            "AVAILABLE" -> posResolvedText(language, Res.string.pos_food_occupancy_available_en, Res.string.pos_food_occupancy_available_ar)
+                            "SEATED" -> posResolvedText(language, Res.string.pos_food_occupancy_seated_en, Res.string.pos_food_occupancy_seated_ar)
+                            "DIRTY_CLEANING" -> posResolvedText(language, Res.string.pos_food_occupancy_dirty_cleaning_en, Res.string.pos_food_occupancy_dirty_cleaning_ar)
+                            else -> BilingualRtlFormatting.isolateCode(state.occupancy)
+                        }
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             StatusPill(
-                                text = posResolvedText(language, Res.string.pos_food_occupancy_en, Res.string.pos_food_occupancy_ar, state.occupancy, BilingualRtlFormatting.isolateCode(state.occupancy.toString())),
+                                text = posResolvedText(language, Res.string.pos_food_occupancy_en, Res.string.pos_food_occupancy_ar, occupancyLabel, occupancyLabel),
                                 info = true,
                             )
                             StatusPill(
@@ -190,7 +196,12 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                                 )
                                 if (check.seats.isNotEmpty()) {
                                     Text(
-                                        posResolvedText(language, Res.string.pos_food_seats_en, Res.string.pos_food_seats_ar, check.seats.joinToString { "#${it.seatNumber} ${it.guestLabel}" }),
+                                        posResolvedText(
+                                            language,
+                                            Res.string.pos_food_seats_en,
+                                            Res.string.pos_food_seats_ar,
+                                            check.seats.joinToString { "${BilingualRtlFormatting.isolateCode("#${it.seatNumber}")} ${it.guestLabel}" },
+                                        ),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = TextPrimary,
                                     )

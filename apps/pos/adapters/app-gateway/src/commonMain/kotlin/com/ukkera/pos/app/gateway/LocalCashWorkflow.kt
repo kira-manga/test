@@ -35,6 +35,10 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
     offer(LocalAction.CUSTODIAN_CONFIGURE, listOf(idField(LocalField.CUSTODIAN_ID, access.view.actorId, readOnly = false)),
         text("Operational custody only. This does not create an employee, password, role or permission.",
             "إعداد عهدة تشغيلية فقط. لا ينشئ موظفًا أو كلمة مرور أو دورًا أو صلاحية."))
+    offer(LocalAction.SAFE_CONFIGURE, listOf(newIdField(LocalField.CUSTODY_ID), idField(LocalField.CUSTODIAN_ID, access.view.actorId, readOnly = false),
+        scalar(LocalField.LABEL, LocalInputKind.TEXT, maximum = 160)),
+        text("New empty safe receipt ledger. Existing cash requires a separately counted source and transfer.",
+            "سجل استلام خزنة جديد فارغ. النقدية الموجودة تتطلب مصدرًا معدودًا وتحويلًا منفصلًا."))
     if (!access.hasHint(Permission(SecurityAction.CASH_READ, PermissionVerb.PERFORM), selected?.id ?: access.view.actorId)) {
         if (selection.section == LocalCashSection.MY_CASH && access.allow(LocalAction.CASH_REVIEW_CLOSE))
             return LocalWorkflowPage(LocalWorkflow.CASH, emptyList(), forms, text(
@@ -79,10 +83,6 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
     }
     if (own.custodianId != access.view.actorId) unavailable()
     if (selected?.kind == LocalRecordKind.CUSTODIAN && selected.id != own.custodianId) invalid()
-    offer(LocalAction.SAFE_CONFIGURE, listOf(newIdField(LocalField.CUSTODY_ID), idField(LocalField.CUSTODIAN_ID, own.custodianId, readOnly = false),
-        scalar(LocalField.LABEL, LocalInputKind.TEXT, maximum = 160)),
-        text("New empty safe receipt ledger. Existing cash requires a separately counted source and transfer.",
-            "سجل استلام خزنة جديد فارغ. النقدية الموجودة تتطلب مصدرًا معدودًا وتحويلًا منفصلًا."))
     records += LocalRecord(LocalRecordReference(LocalRecordKind.CUSTODIAN, own.custodianId, own.assignmentRevision),
         text("Your operational custody", "عهدتك التشغيلية"), values = listOf(
             recordValue(fieldLabel(LocalField.EXPECTED_WORK_REVISION), literal(own.workRevision.value.toString())),
@@ -103,9 +103,10 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
             if (counts.session != session) unavailable()
             val destinations = destinationRead ?: if (selection.closeToSafe && counts.currentCountId != null &&
                 counts.transferId == null && access.allow(LocalAction.CASH_DELIVER_COUNTED, session.id)) safeChoices(access) else null
-            val page = cashCountedClosingPage(access, counts, selection.closeToSafe, destinations?.safes.orEmpty())
+            val dropSafes = destinations?.safes.orEmpty().filterNot { it.isOwnSafe }
+            val page = cashCountedClosingPage(access, counts, selection.closeToSafe, dropSafes)
             val missingDestination = selection.closeToSafe && counts.currentCountId != null && counts.transferId == null &&
-                destinations?.safes.orEmpty().none { it.currency == session.expectedCash.currency }
+                dropSafes.none { it.currency == session.expectedCash.currency }
             val destinationNotice = if (missingDestination) text(
                 " No compatible destination is on this page. Browse Safe destinations or use destination:ID; no safe or delivery was invented.",
                 " لا توجد وجهة متوافقة في هذه الصفحة. تصفح وجهات الخزنة أو استخدم destination:ID؛ لم تُفترض خزنة أو عملية تسليم.") else text("", "")
@@ -137,7 +138,7 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
                     scalar(LocalField.REASON, LocalInputKind.MULTILINE, maximum = 256)),
                     text("Not customer collection/refund, supplier settlement or a balance override. Retain original evidence and do not repeat physical cash movement.",
                         "ليست تحصيلًا من عميل أو رد مبلغ أو تسوية مورد أو تعديل رصيد. احتفظ بالإثبات الأصلي ولا تكرر الحركة النقدية الفعلية."), target = session.id)
-                val choices = destinations?.safes.orEmpty().filter { it.currency == session.expectedCash.currency }.map {
+                val choices = destinations?.safes.orEmpty().filter { !it.isOwnSafe && it.currency == session.expectedCash.currency }.map {
                     LocalReferenceChoice(LocalRecordReference(LocalRecordKind.SAFE, it.id, it.revision), literal(it.label))
                 }
                 if (choices.isNotEmpty()) offer(LocalAction.CASH_DROP_TO_SAFE, base + listOf(newIdField(LocalField.TRANSFER_ID),

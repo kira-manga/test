@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryViewModel
+import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.app.LocalAdministrationBusy
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.AppArea
@@ -190,13 +191,25 @@ internal fun LocalAdministrationScreen(
 
             // --- PRIMARY WORK FIRST (ABOVE THE FOLD) ---
             if (directory == LocalAdministrationDirectory.DEVICES) {
+                val trainingSurface = runtimePresentation.training ||
+                    runtime.dependencies.compositionMode == LocalSetupCompositionMode.TRAINING
                 item(key = "station-peripherals-settings") {
-                    LocalPeripheralsSettingsSection(
-                        gateway = runtime.dependencies.peripherals,
-                        branchName = runtimePresentation.display?.branchName,
-                        actorName = runtimePresentation.display?.actorName,
-                        onUnsavedChangesChanged = controller::updatePeripheralsDirtyGuard,
-                    )
+                    if (trainingSurface) {
+                        Notice(
+                            posText(
+                                Res.string.pos_admin_training_peripherals_disabled_en,
+                                Res.string.pos_admin_training_peripherals_disabled_ar,
+                            ),
+                            caution = true,
+                        )
+                    } else {
+                        LocalPeripheralsSettingsSection(
+                            gateway = runtime.dependencies.peripherals,
+                            branchName = runtimePresentation.display?.branchName,
+                            actorName = runtimePresentation.display?.actorName,
+                            onUnsavedChangesChanged = controller::updatePeripheralsDirtyGuard,
+                        )
+                    }
                 }
             }
 

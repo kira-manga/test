@@ -33,7 +33,7 @@ internal suspend fun returnCaseWorkflow(access: GatewayAccess, query: LocalWorkf
     if (ref?.kind in setOf(LocalRecordKind.SALE, LocalRecordKind.RETURN_RECEIPT_PORTION) ||
         ref == null && section == LocalReturnSection.RECEIPTS) return returnReceiptWorkflow(access, query)
     if (ref != null) requireCaseReference(ref)
-    val id = ref?.id ?: query.search.takeIf { it.isNotBlank() }?.let(::searchedId)
+    val id = ref?.id ?: query.search.trim().takeIf { it.isNotEmpty() }?.let(::searchedId)
     if (id != null) {
         if (query.cursor != null) invalid()
         return returnCaseDetails(access, query, id)

@@ -431,7 +431,6 @@ public object BranchRoleTemplateDefaultsV1 {
     ): BranchRoleTemplateV1 {
         val base = mutableListOf(
             BranchRoleGrantTemplateV1(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM),
-            BranchRoleGrantTemplateV1(SecurityAction.INVENTORY_QUANTITY_READ, PermissionVerb.PERFORM),
             BranchRoleGrantTemplateV1(SecurityAction.ORDER_CREATE, PermissionVerb.PERFORM),
             BranchRoleGrantTemplateV1(SecurityAction.ORDER_READ, PermissionVerb.PERFORM),
             BranchRoleGrantTemplateV1(SecurityAction.ORDER_EDIT, PermissionVerb.PERFORM),
@@ -512,8 +511,6 @@ public object BranchRoleTemplateDefaultsV1 {
             BranchRoleGrantTemplateV1(SecurityAction.REFUND_RECORD, PermissionVerb.PERFORM, ownerAccess = OwnerAccess.ANY_OWNER, maximumAmountCurrency = currency, maximumAmountMinor = defaultMonetaryCeilingMinor),
             BranchRoleGrantTemplateV1(SecurityAction.CASH_REVIEW, PermissionVerb.PERFORM),
             BranchRoleGrantTemplateV1(SecurityAction.BRANCH_REPORT, PermissionVerb.PERFORM),
-            BranchRoleGrantTemplateV1(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
-            BranchRoleGrantTemplateV1(SecurityAction.DEVICE_ADMINISTRATION, PermissionVerb.ADMINISTER),
             BranchRoleGrantTemplateV1(SecurityAction.OPERATION_RESULT_RECOVERY, PermissionVerb.PERFORM),
         ),
         maximumConcurrentSessions = 2,

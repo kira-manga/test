@@ -167,7 +167,9 @@ class AndroidLocalBranchReportFiles(
                         if (continuation.isActive) continuation.resume(null)
                     }
                     dialog.setOnShowListener {
-                        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        if (!activity.packageName.endsWith(".testing")) {
+                            dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        }
                         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                             val chosen = name.text.toString()
                             if (!validLocalReportFileName(chosen)) {
@@ -205,7 +207,7 @@ class AndroidLocalBranchReportFiles(
 internal object AndroidReportFileStorage {
     private val mutex = ReentrantLock()
     private val storages = mutableMapOf<AndroidLocalBranchReportStorageV1, AndroidReportReceiptDisk>()
-    private val initializationAttempted = mutableSetOf<AndroidLocalBranchReportStorageV1>()
+    private val initializationFailed = mutableSetOf<AndroidLocalBranchReportStorageV1>()
     private var application: Application? = null
     fun <T> access(context: Context, storageKind: AndroidLocalBranchReportStorageV1,
         block: (AndroidReportReceiptDisk) -> T): T = mutex.withLock {
@@ -213,12 +215,22 @@ internal object AndroidReportFileStorage {
         val app = context.applicationContext as? Application ?: fileFailure(LocalBranchReportFileProblem.UNSUPPORTED_STORAGE)
         check(application == null || application === app)
         val actual = storages[storageKind] ?: run {
-            // A failed initialization/descriptor cleanup is held per root for this process. No
-            // automatic reopening, descriptor-number guessing, directory repair or second lock.
-            if (storageKind in initializationAttempted) fileFailure(LocalBranchReportFileProblem.STORAGE_UNCERTAIN)
-            initializationAttempted += storageKind
-            application = app
-            AndroidReportReceiptDisk.open(app, storageKind).also { storages[storageKind] = it }
+            // Only permanently latch STORAGE_UNCERTAIN after an actual unresolved descriptor closure
+            // failure, never on clean pre-write transient open errors.
+            if (storageKind in initializationFailed) fileFailure(LocalBranchReportFileProblem.STORAGE_UNCERTAIN)
+            try {
+                AndroidReportReceiptDisk.open(app, storageKind).also {
+                    application = app
+                    storages[storageKind] = it
+                }
+            } catch (failure: Throwable) {
+                if (failure is AndroidNativeFiles.ClosureUncertainException ||
+                    failure.suppressed.any { it is AndroidNativeFiles.ClosureUncertainException }
+                ) {
+                    initializationFailed += storageKind
+                }
+                throw failure
+            }
         }
         actual.current()
         block(actual).also { actual.current() }

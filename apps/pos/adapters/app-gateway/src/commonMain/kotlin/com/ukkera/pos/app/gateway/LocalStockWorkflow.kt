@@ -393,12 +393,18 @@ internal suspend fun prepareStock(access: GatewayAccess, intent: LocalCommandInt
                     val destination = input.reference(LocalField.DESTINATION_ID, LocalRecordKind.WAREHOUSE)
                     if (destination.id == row.position.warehouseId) invalid(LocalField.DESTINATION_ID)
                     currentConfigurationReference(access, destination, LocalRecordKind.WAREHOUSE, LocalField.DESTINATION_ID)
-                    val quantity = if (access.installed.isStockTransfersOnly) input.exactQuantity(LocalField.QUANTITY, row.onHand)
+                    val quantity = try {
+                        if (access.installed.isStockTransfersOnly) input.exactQuantity(LocalField.QUANTITY, row.onHand)
                         else Quantity.parse(row.onHand.unitId, input.decimal(LocalField.QUANTITY), row.onHand.scale)
+                    } catch (_: IllegalArgumentException) {
+                        invalid(LocalField.QUANTITY)
+                    } catch (_: ArithmeticException) {
+                        invalid(LocalField.QUANTITY)
+                    }
+                    if (quantity.scaled <= 0 || quantity > row.available) invalid(LocalField.QUANTITY)
                     if (access.installed.isStockTransfersOnly && (row.position.supplierId != null ||
                         row.position.custody != StockCustody.RELEASED || row.safety != StockSafety.CLEAR || row.expiredAtRead ||
-                        row.position.serialId != null && row.serialRegistrationStatus != StockSerialRegistrationStatus.REGISTERED ||
-                        quantity.scaled <= 0 || quantity > row.available)) invalid(LocalField.QUANTITY)
+                        row.position.serialId != null && row.serialRegistrationStatus != StockSerialRegistrationStatus.REGISTERED)) invalid(LocalField.QUANTITY)
                     LocalStockCommands.transfer(intent.operationId, LocalWarehouseTransferRequest(input.id(LocalField.TRANSFER_ID),
                         input.id(LocalField.SOURCE_EVENT_ID), input.id(LocalField.DESTINATION_EVENT_ID), row.position, destination.id, revision,
                         quantity, input.text(LocalField.REASON)))

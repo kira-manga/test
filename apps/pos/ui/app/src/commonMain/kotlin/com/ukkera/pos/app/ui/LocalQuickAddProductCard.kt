@@ -43,6 +43,7 @@ import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.catalog.CatalogUnit
 import com.ukkera.pos.catalog.UnitDimension
 import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
+import com.ukkera.pos.types.CanonicalSha256
 import com.ukkera.pos.types.Code
 import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.CancellationException
@@ -68,6 +69,29 @@ internal fun suggestQuickSkuCode(englishName: String, arabicName: String, fallba
     return if (asciiSlug.isNotEmpty()) "$asciiSlug-$suffix" else "PRD-$suffix"
 }
 
+private val DEFAULT_STANDARD_UNIT_NAMESPACE: DomainId = DomainId("00000000-0000-5000-8000-000000000001")
+
+/**
+ * Deterministic company-scoped canonical unit [DomainId] (UUIDv5 layout) for standard catalog
+ * units (`EA`, `KG`, `L`). Ensures consecutive products created for the same company share the
+ * exact same `baseUnitId` for each unit code and never collide with `catalog.unit_definition_conflict`.
+ */
+internal fun canonicalStandardUnitId(companyId: DomainId, unitCode: String): DomainId {
+    val hex = CanonicalSha256.digestHex(
+        "ukkera.pos.catalog.standard-unit.v1|${companyId.value}|${unitCode.trim().uppercase()}",
+    )
+    val versionByte = ((hex.substring(12, 14).toInt(16) and 0x0f) or 0x50).toString(16).padStart(2, '0')
+    val variantByte = ((hex.substring(16, 18).toInt(16) and 0x3f) or 0x80).toString(16).padStart(2, '0')
+    val uuid = buildString(36) {
+        append(hex, 0, 8); append('-')
+        append(hex, 8, 12); append('-')
+        append(versionByte); append(hex, 14, 16); append('-')
+        append(variantByte); append(hex, 18, 20); append('-')
+        append(hex, 20, 32)
+    }
+    return DomainId(uuid)
+}
+
 /**
  * Builds a complete, cryptographically valid [LocalCompanySkuDraft] from everyday store inputs.
  */
@@ -87,18 +111,20 @@ internal fun buildQuickProductSkuDraft(
     publicationId: DomainId = DomainId.random(),
     skuId: DomainId = DomainId.random(),
     productId: DomainId = DomainId.random(),
-    baseUnitId: DomainId = DomainId.random(),
+    companyId: DomainId? = null,
+    baseUnitId: DomainId = canonicalStandardUnitId(companyId ?: DEFAULT_STANDARD_UNIT_NAMESPACE, baseUnitCode),
     priceRuleId: DomainId = DomainId.random(),
     taxPolicyId: DomainId = DomainId.random(),
 ): LocalCompanySkuDraft? {
     val cleanEn = englishName.trim()
     val cleanAr = arabicName.trim()
-    val cleanPrice = sellingPriceEgp.trim().replace('٫', '.')
+    val cleanPrice = normalizeLocalNumber(sellingPriceEgp).trim()
+    val cleanTaxPercent = normalizeLocalNumber(taxPercent).trim()
     if ((cleanEn.isEmpty() && cleanAr.isEmpty()) || cleanPrice.isEmpty()) return null
-    val resolvedCode = skuCodeInput.trim().ifEmpty { suggestQuickSkuCode(cleanEn, cleanAr, skuId) }
+    val resolvedCode = normalizeLocalDigits(skuCodeInput).trim().ifEmpty { suggestQuickSkuCode(cleanEn, cleanAr, skuId) }
     val barcodes = barcodeInput.lines()
         .flatMap { it.split(',') }
-        .map { it.trim() }
+        .map { normalizeLocalDigits(it).trim() }
         .filter { it.isNotEmpty() }
         .distinct()
     val unit = CatalogUnit(
@@ -121,7 +147,7 @@ internal fun buildQuickProductSkuDraft(
             barcodes = barcodes,
             unitPriceEgp = cleanPrice,
             taxCategory = taxCategory,
-            taxPercent = taxPercent,
+            taxPercent = cleanTaxPercent,
             taxInclusion = taxInclusion,
             canPurchase = canPurchase,
             quantityScale = quantityScale,
@@ -328,6 +354,7 @@ internal fun LocalQuickAddProductCard(
             taxPercent = taxPercent,
             taxInclusion = taxInclusion,
             canPurchase = canPurchase,
+            companyId = session.display.companyId,
         )
         if (draft == null) {
             errorNotice = posLocalText(

@@ -61,6 +61,7 @@ public enum class CatalogCsvRowIssueCode {
     ARCHIVED_PRODUCT_TARGET,
     ENGINEERING_BOUND_EXCEEDED,
     INVALID_BOOLEAN,
+    BASE_UNIT_CHANGE_FORBIDDEN,
 }
 
 public data class CatalogCsvRowIssue(
@@ -505,6 +506,13 @@ public object CatalogCsvImporter {
                 if (existingSku.productId != productId) {
                     fail(CatalogCsvRowIssueCode.PRODUCT_IDENTITY_CONFLICT, mapping.productIdColumn, "Existing SKU $skuId belongs to product ${existingSku.productId}")
                 }
+                if (existingSku.baseUnitId != unit.id) {
+                    fail(
+                        CatalogCsvRowIssueCode.BASE_UNIT_CHANGE_FORBIDDEN,
+                        mapping.baseUnitCodeColumn,
+                        "Existing SKU $skuId cannot change base unit from ${existingSku.baseUnitId} to ${unit.id} via CSV import",
+                    )
+                }
                 if (existingSku.status != CatalogStatus.ACTIVE) {
                     fail(CatalogCsvRowIssueCode.ARCHIVED_PRODUCT_TARGET, mapping.skuIdColumn, "Cannot update archived SKU $skuId via CSV import")
                 }
@@ -706,6 +714,12 @@ public object CatalogCsvImporter {
                 )
             }
             val existing = skusById[row.skuId]
+            if (existing != null && existing.baseUnitId != row.baseUnitId) {
+                return CatalogCsvImportApplyResult.Rejected(
+                    CatalogCsvImportApplyFailure.PREVIEW_HAS_ISSUES,
+                    "Existing SKU ${row.skuId} cannot change base unit from ${existing.baseUnitId} to ${row.baseUnitId} via CSV import",
+                )
+            }
             val caps = buildImportedCapabilities(existing, row.tracking, row.fulfillment, row.measured, row.requiresExpiry)
             if (existing != null) {
                 skusById[row.skuId] = CatalogSku(

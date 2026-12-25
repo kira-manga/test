@@ -14,12 +14,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,13 +103,25 @@ internal fun LocalWorkflowScreen(
         else -> null
     }
     DisposableEffect(controller, active) {
-        if (active) controller.activate(
-            if (workspaceMode == LocalSessionWorkspaceMode.KITCHEN_ONLY) LocalWorkflow.KITCHEN
-            else if (initialFood != null) LocalWorkflow.FOOD else workflows.first(),
-            (route as? AppRoute.Order)?.let { LocalRecordReference(LocalRecordKind.ORDER, it.orderId) },
-            food = initialFood,
-        ) else catalogGuards.clearAll()
+        if (active) {
+            val requestedWorkflow = runtime.consumePendingWorkflowFor(area)?.takeIf { it in workflows }
+            controller.activate(
+                if (workspaceMode == LocalSessionWorkspaceMode.KITCHEN_ONLY) LocalWorkflow.KITCHEN
+                else if (initialFood != null) LocalWorkflow.FOOD
+                else requestedWorkflow ?: workflows.first(),
+                (route as? AppRoute.Order)?.let { LocalRecordReference(LocalRecordKind.ORDER, it.orderId) },
+                food = initialFood,
+            )
+        } else catalogGuards.clearAll()
         onDispose { controller.deactivate() }
+    }
+    LaunchedEffect(controller, active, area) {
+        if (active && workspaceMode != LocalSessionWorkspaceMode.KITCHEN_ONLY && initialFood == null) {
+            val requestedWorkflow = runtime.consumePendingWorkflowFor(area)?.takeIf { it in workflows }
+            if (requestedWorkflow != null && state.workflow != requestedWorkflow) {
+                controller.selectWorkflow(requestedWorkflow, token)
+            }
+        }
     }
     // Reattach dirty guards even when the editor's lazy-list item is currently offscreen.
     SideEffect { if (active) catalogGuards.syncGuardsTo(controller) }
@@ -121,7 +135,7 @@ internal fun LocalWorkflowScreen(
         ReportsAreaWorkflowScreen(runtime, runtimePresentation, controller, state, token)
         return
     }
-    var advancedCheckoutMode by remember(controller) { mutableStateOf(false) }
+    var advancedCheckoutMode by rememberSaveable(area, token.entryId) { mutableStateOf(false) }
     val fastRegisterEligible = area == AppArea.CASHIER && state.workflow == LocalWorkflow.CHECKOUT &&
         runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
         !advancedCheckoutMode && state.reference == null && state.form == null && state.operation == null &&

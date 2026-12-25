@@ -28,6 +28,8 @@ import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
 import com.ukkera.pos.app.setup.LocalSetupLanRole
 import com.ukkera.pos.app.setup.LocalSetupLanStatus
+import com.ukkera.pos.app.setup.LocalSetupPhase
+import com.ukkera.pos.app.setup.LocalSetupProblem
 import com.ukkera.pos.app.setup.LocalSetupScreen
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.diagnostics.PosDiag
@@ -61,6 +63,8 @@ import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSRecursiveLock
 import platform.Foundation.NSThread
 import platform.Foundation.preferredLanguages
+import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationState
 import platform.UIKit.UIViewController
 
 /**
@@ -81,12 +85,10 @@ import platform.UIKit.UIViewController
 public class IosPosSceneHost private constructor(
     public val localClient: LocalClientPublication,
     public val setupServices: IosLocalSetupNativeServices?,
-    public val setupCoordinator: LocalSetupCoordinator?,
     private val appHost: IosAppHost,
     public val trainingLocalClient: LocalClientPublication,
     private val trainingAppHost: IosAppHost,
     private val trainingServicesFactory: ((LocalTrainingCompositionSlot) -> IosLocalSetupNativeServices)?,
-    hostRef: HostRef?,
 ) {
     private enum class SceneRoute { CHOICE, SETUP, TRAINING_SETUP, EMPLOYEE, TRAINING_EMPLOYEE }
 
@@ -97,11 +99,28 @@ public class IosPosSceneHost private constructor(
         val hostingJob: Job,
     )
 
+    private val coordinatorLock = NSRecursiveLock()
+    private val setupCoordinatorFlow = MutableStateFlow<LocalSetupCoordinator?>(null)
+    public val setupCoordinator: LocalSetupCoordinator?
+        get() = setupCoordinatorFlow.value
+    private var initialReopenAttempted: Boolean = false
+    private var inactiveRetryCompleted: Boolean = false
+    private var pendingInactiveRetryCoordinator: LocalSetupCoordinator? = null
+
     private val observerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var hostingObserverJob: Job? = null
     private var maintenanceObserverJob: Job? = null
     private val hostingStateFlow = MutableStateFlow(IosForegroundHostingState.INACTIVE)
     public val hostingState: StateFlow<IosForegroundHostingState> = hostingStateFlow.asStateFlow()
+
+    private inline fun <T> withCoordinatorLock(block: () -> T): T {
+        coordinatorLock.lock()
+        return try {
+            block()
+        } finally {
+            coordinatorLock.unlock()
+        }
+    }
 
     public val isHostingForeground: Boolean
         get() = hostingStateFlow.value == IosForegroundHostingState.HOSTING_FOREGROUND
@@ -157,23 +176,43 @@ public class IosPosSceneHost private constructor(
     private constructor(wiring: Wiring) : this(
         localClient = wiring.localClient,
         setupServices = wiring.setupServices,
-        setupCoordinator = wiring.setupCoordinator,
         appHost = wiring.appHost,
         trainingLocalClient = wiring.trainingLocalClient,
         trainingAppHost = wiring.trainingAppHost,
         trainingServicesFactory = wiring.trainingServicesFactory,
-        hostRef = wiring.hostRef,
     )
 
     init {
-        hostRef?.host = this
         PosDiag.configure(role = "ios-app")
+        setupServices?.let { services ->
+            setupCoordinatorFlow.value = createLiveCoordinator(services)
+        }
         PosDiag.info("ios.scene", "scene_host_init", fields = mapOf("hasCoordinator" to (setupCoordinator != null).toString()))
         startHostingObserver()
         startScheduledMaintenanceObserver()
-        // Existing-only startup reopen for live Master when configured; never creates new custody.
-        setupCoordinator?.reopenRetainedMaster()
+        // Existing-only startup reopen for live Master when configured and app is already active;
+        // during cold launch (.inactive -> .active), defer to resumeForForeground() so
+        // IosInstalledApplicationIdentity does not refuse with UNSUPPORTED_PLATFORM (#856).
+        if (isApplicationActive()) {
+            withCoordinatorLock { initialReopenAttempted = true }
+            setupCoordinator?.reopenRetainedMaster()
+        }
     }
+
+    private fun isApplicationActive(): Boolean {
+        if (!NSThread.isMainThread) return false
+        return UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateActive
+    }
+
+    private fun createLiveCoordinator(services: IosLocalSetupNativeServices): LocalSetupCoordinator =
+        services.createCoordinator(
+            onBeforeRetirement = { retiringCoordinator, completion ->
+                observeLiveRetirement(retiringCoordinator, completion)
+            },
+            onBeforeClientHosting = {
+                refreshHostingProjection()
+            },
+        )
 
     /** Non-blocking background flush of buffered diagnostic logs (safe on inactive/background transitions). */
     public fun flushDiagnostics() {
@@ -190,7 +229,7 @@ public class IosPosSceneHost private constructor(
         return appHost.makeViewController { activeRuntime ->
             val localRole by localClient.role.collectAsState(initial = null)
             val trainingRole by trainingLocalClient.role.collectAsState(initial = null)
-            val coordinator = setupCoordinator
+            val coordinator by setupCoordinatorFlow.collectAsState()
             val setupView = coordinator?.state?.collectAsState()?.value
             val lan = setupView?.lan
             val trainingLan = activeTrainingOwner?.coordinator?.state?.collectAsState()?.value?.lan
@@ -338,9 +377,50 @@ public class IosPosSceneHost private constructor(
         }
         try { appHost.resumeForForeground() } catch (t: Throwable) { record(t) }
         try { trainingAppHost.resumeForForeground() } catch (t: Throwable) { record(t) }
+        triggerOrRetryActiveReopen()
         refreshHostingProjection()
         PosDiag.info("ios.scene", "resume_for_foreground")
         firstError?.let { throw it }
+    }
+
+    private fun triggerOrRetryActiveReopen() {
+        if (isClosedOrClosing || !isApplicationActive()) return
+        if (setupServices == null) return
+        val coordinatorToReopen: LocalSetupCoordinator?
+        val coordinatorToRetireForRetry: LocalSetupCoordinator?
+        withCoordinatorLock {
+            val current = setupCoordinatorFlow.value
+            if (current == null) {
+                coordinatorToReopen = null
+                coordinatorToRetireForRetry = null
+            } else if (!initialReopenAttempted) {
+                initialReopenAttempted = true
+                coordinatorToReopen = current
+                coordinatorToRetireForRetry = null
+            } else {
+                val view = current.state.value
+                val failedInactiveLaunch = view.work == null &&
+                    (view.problem == LocalSetupProblem.UNSUPPORTED_PLATFORM ||
+                        view.nativeProblem == LocalSetupProblem.UNSUPPORTED_PLATFORM) &&
+                    (view.phase == LocalSetupPhase.CHOOSE_ROUTE || view.phase == LocalSetupPhase.ORIGINAL_UNRESOLVED)
+                if (failedInactiveLaunch && !inactiveRetryCompleted && pendingInactiveRetryCoordinator == null) {
+                    inactiveRetryCompleted = true
+                    pendingInactiveRetryCoordinator = current
+                    coordinatorToReopen = null
+                    coordinatorToRetireForRetry = current
+                } else {
+                    coordinatorToReopen = null
+                    coordinatorToRetireForRetry = null
+                }
+            }
+        }
+        if (coordinatorToReopen != null) {
+            PosDiag.info("ios.scene", "foreground_initial_reopen")
+            coordinatorToReopen.reopenRetainedMaster()
+        } else if (coordinatorToRetireForRetry != null) {
+            PosDiag.info("ios.scene", "foreground_retry_after_inactive_launch")
+            coordinatorToRetireForRetry.requestRetirement()
+        }
     }
 
     /**
@@ -428,12 +508,14 @@ public class IosPosSceneHost private constructor(
         setupServices?.setSceneForeground(false)
         hostingObserverJob?.cancel()
         hostingObserverJob = null
-        val maintenanceJob = maintenanceObserverJob
-        maintenanceObserverJob = null
+        val maintenanceJob = withCoordinatorLock {
+            maintenanceObserverJob.also { maintenanceObserverJob = null }
+        }
         maintenanceJob?.cancelAndJoin()
         val clientToClose = pairedClient
         pairedClient = null
         setupServices?.setPairedClientArchivePruner(null)
+        val coordinatorToClose = withCoordinatorLock { setupCoordinatorFlow.value }
         val trainingToClose = withTrainingLock {
             trainingOwners.values.toList().also { owners ->
                 owners.forEach { owner ->
@@ -448,7 +530,7 @@ public class IosPosSceneHost private constructor(
             if (existing == null) firstError = t else if (existing !== t) existing.addSuppressed(t)
         }
         try { clientToClose?.close() } catch (t: Throwable) { record(t) }
-        try { setupCoordinator?.requestRetirement()?.await() } catch (t: Throwable) { record(t) }
+        try { coordinatorToClose?.requestRetirement()?.await() } catch (t: Throwable) { record(t) }
         val retiredTrainingOwners = mutableListOf<TrainingOwner>()
         for (owner in trainingToClose) {
             try {
@@ -494,13 +576,14 @@ public class IosPosSceneHost private constructor(
         setupServices?.setSceneForeground(false)
         hostingObserverJob?.cancel()
         hostingObserverJob = null
-        val maintenanceJob = maintenanceObserverJob
-        maintenanceObserverJob = null
+        val maintenanceJob = withCoordinatorLock {
+            maintenanceObserverJob.also { maintenanceObserverJob = null }
+        }
         maintenanceJob?.cancel()
         val clientToClose = pairedClient
         pairedClient = null
         setupServices?.setPairedClientArchivePruner(null)
-        val coordinator = setupCoordinator
+        val coordinator = withCoordinatorLock { setupCoordinatorFlow.value }
         val trainingToClose = withTrainingLock {
             trainingOwners.values.toList().also { owners ->
                 owners.forEach { owner ->
@@ -587,21 +670,26 @@ public class IosPosSceneHost private constructor(
     }
 
     private fun startScheduledMaintenanceObserver() {
-        val coordinator = setupCoordinator ?: return
-        maintenanceObserverJob = observerScope.launch(Dispatchers.IO) {
-            while (isActive && !isClosedOrClosing) {
-                delay(SCHEDULE_CHECK_MILLIS)
-                if (!sceneForeground || isClosedOrClosing) continue
-                try { coordinator.runScheduledMasterBackup() }
-                catch (cancelled: CancellationException) { throw cancelled }
-                catch (failure: Exception) {
-                    PosDiag.warn("ios.scene.scheduler", "scheduled_backup_failed", error = failure)
-                }
-                if (!sceneForeground || isClosedOrClosing) continue
-                try { coordinator.runScheduledStorageMaintenance() }
-                catch (cancelled: CancellationException) { throw cancelled }
-                catch (failure: Exception) {
-                    PosDiag.warn("ios.scene.scheduler", "scheduled_maintenance_failed", error = failure)
+        if (isClosedOrClosing || setupCoordinatorFlow.value == null) return
+        withCoordinatorLock {
+            maintenanceObserverJob?.cancel()
+            maintenanceObserverJob = observerScope.launch(Dispatchers.IO) {
+                while (isActive && !isClosedOrClosing) {
+                    delay(SCHEDULE_CHECK_MILLIS)
+                    if (!sceneForeground || isClosedOrClosing) continue
+                    val backupCoordinator = setupCoordinatorFlow.value ?: continue
+                    try { backupCoordinator.runScheduledMasterBackup() }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (failure: Exception) {
+                        PosDiag.warn("ios.scene.scheduler", "scheduled_backup_failed", error = failure)
+                    }
+                    if (!sceneForeground || isClosedOrClosing) continue
+                    val maintenanceCoordinator = setupCoordinatorFlow.value ?: continue
+                    try { maintenanceCoordinator.runScheduledStorageMaintenance() }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (failure: Exception) {
+                        PosDiag.warn("ios.scene.scheduler", "scheduled_maintenance_failed", error = failure)
+                    }
                 }
             }
         }
@@ -611,14 +699,60 @@ public class IosPosSceneHost private constructor(
         coordinator: LocalSetupCoordinator,
         completion: kotlinx.coroutines.Deferred<Unit>,
     ) {
-        if (setupCoordinator !== coordinator) return
+        val matchesCurrent = withCoordinatorLock {
+            if (setupCoordinatorFlow.value !== coordinator) {
+                false
+            } else {
+                maintenanceObserverJob?.cancel()
+                maintenanceObserverJob = null
+                true
+            }
+        }
+        if (!matchesCurrent) return
         PosDiag.info("ios.scene", "live_coordinator_retiring")
-        maintenanceObserverJob?.cancel()
-        maintenanceObserverJob = null
         runCatching { refreshHostingProjection() }
         completion.invokeOnCompletion { failure ->
             if (failure != null) {
+                withCoordinatorLock {
+                    if (pendingInactiveRetryCoordinator === coordinator) {
+                        pendingInactiveRetryCoordinator = null
+                    }
+                }
                 PosDiag.warn("ios.scene", "live_coordinator_retirement_unconfirmed", error = failure)
+            } else {
+                val services = setupServices
+                val shouldReplace = withCoordinatorLock {
+                    val wasInactiveRetry = pendingInactiveRetryCoordinator === coordinator
+                    if (wasInactiveRetry) pendingInactiveRetryCoordinator = null
+                    !isClosedOrClosing &&
+                        services != null &&
+                        setupCoordinatorFlow.value === coordinator &&
+                        (wasInactiveRetry ||
+                            services.launchRecord.read() == com.ukkera.pos.app.gateway.setup.LocalMasterLaunchRecord.Read.Stopped)
+                }
+                if (shouldReplace && services != null) {
+                    val replacement = runCatching { createLiveCoordinator(services) }.onFailure { err ->
+                        PosDiag.warn("ios.scene", "live_coordinator_replacement_failed", error = err)
+                    }.getOrNull()
+                    if (replacement != null) {
+                        val installed = withCoordinatorLock {
+                            if (!isClosedOrClosing && setupCoordinatorFlow.value === coordinator) {
+                                setupCoordinatorFlow.value = replacement
+                                initialReopenAttempted = true
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        if (installed) {
+                            PosDiag.info("ios.scene", "live_coordinator_replaced_after_retirement")
+                            replacement.reopenRetainedMaster()
+                            startScheduledMaintenanceObserver()
+                        } else {
+                            runCatching { replacement.requestRetirement() }
+                        }
+                    }
+                }
             }
             runCatching {
                 setupServices?.refreshHostingState()
@@ -805,20 +939,13 @@ public class IosPosSceneHost private constructor(
         route = next
     }
 
-    private class HostRef {
-        @kotlin.concurrent.Volatile
-        var host: IosPosSceneHost? = null
-    }
-
     private class Wiring(
         val localClient: LocalClientPublication,
         val setupServices: IosLocalSetupNativeServices?,
-        val setupCoordinator: LocalSetupCoordinator?,
         val appHost: IosAppHost,
         val trainingLocalClient: LocalClientPublication,
         val trainingAppHost: IosAppHost,
         val trainingServicesFactory: ((LocalTrainingCompositionSlot) -> IosLocalSetupNativeServices)?,
-        val hostRef: HostRef,
     )
 
     public companion object {
@@ -932,22 +1059,6 @@ public class IosPosSceneHost private constructor(
                     localClient = localClient,
                 )
             }
-            val hostRef = HostRef()
-            val coordinator = services?.createCoordinator(
-                onBeforeRetirement = { retiringCoordinator, completion ->
-                    val currentHost = hostRef.host
-                    if (currentHost != null) {
-                        currentHost.observeLiveRetirement(retiringCoordinator, completion)
-                    } else {
-                        completion.invokeOnCompletion {
-                            runCatching { services.refreshHostingState() }
-                        }
-                    }
-                },
-                onBeforeClientHosting = {
-                    hostRef.host?.refreshHostingProjection() ?: services.refreshHostingState()
-                },
-            )
             val trainingServicesFactory: ((LocalTrainingCompositionSlot) -> IosLocalSetupNativeServices)? = expectedTarget?.let { target ->
                 { slot ->
                     IosLocalSetupNativeServices.production(
@@ -960,12 +1071,10 @@ public class IosPosSceneHost private constructor(
             return Wiring(
                 localClient = localClient,
                 setupServices = services,
-                setupCoordinator = coordinator,
                 appHost = appHost,
                 trainingLocalClient = trainingLocalClient,
                 trainingAppHost = trainingAppHost,
                 trainingServicesFactory = trainingServicesFactory,
-                hostRef = hostRef,
             )
         }
 
@@ -1037,22 +1146,6 @@ public class IosPosSceneHost private constructor(
                     localClient = localClient,
                 )
             }
-            val hostRef = HostRef()
-            val coordinator = services?.createCoordinator(
-                onBeforeRetirement = { retiringCoordinator, completion ->
-                    val currentHost = hostRef.host
-                    if (currentHost != null) {
-                        currentHost.observeLiveRetirement(retiringCoordinator, completion)
-                    } else {
-                        completion.invokeOnCompletion {
-                            runCatching { services.refreshHostingState() }
-                        }
-                    }
-                },
-                onBeforeClientHosting = {
-                    hostRef.host?.refreshHostingProjection() ?: services.refreshHostingState()
-                },
-            )
             val trainingServicesFactory: ((LocalTrainingCompositionSlot) -> IosLocalSetupNativeServices)? = containerBase?.let { base ->
                 { slot ->
                     IosLocalSetupNativeServices.forSimulatorFixture(
@@ -1067,12 +1160,10 @@ public class IosPosSceneHost private constructor(
             return IosPosSceneHost(
                 localClient = localClient,
                 setupServices = services,
-                setupCoordinator = coordinator,
                 appHost = appHost,
                 trainingLocalClient = trainingLocalClient,
                 trainingAppHost = trainingAppHost,
                 trainingServicesFactory = trainingServicesFactory,
-                hostRef = hostRef,
             )
         }
     }

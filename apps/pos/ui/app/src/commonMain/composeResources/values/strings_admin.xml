@@ -1278,4 +1278,10 @@
     <string name="pos_admin_invalid_grant_configuration_ar">حدود الصلاحية أو اختياراتها غير صالحة. راجع الحقول وحاول مجددًا.</string>
     <string name="pos_admin_invalid_role_template_configuration_en">Role template settings are invalid. Check name, sessions, and approval validity.</string>
     <string name="pos_admin_invalid_role_template_configuration_ar">إعدادات قالب الدور غير صالحة. تحقق من الاسم والجلسات وصلاحية الموافقة.</string>
+    <string name="pos_admin_training_peripherals_disabled_en">Live station peripherals (printers, cash drawers, scanners, scales) are disabled in Training Mode.</string>
+    <string name="pos_admin_training_peripherals_disabled_ar">الأجهزة الطرفية الفعلية للمحطة (الطابعات وأدراج النقدية والماسحات والموازين) معطّلة في وضع التدريب.</string>
+    <string name="pos_admin_target_ids_required_label_en">Target IDs (UUIDs, comma or newline separated) *</string>
+    <string name="pos_admin_target_ids_required_label_ar">معرّفات الأهداف (UUID مفصولة بفاصلة أو سطر جديد) *</string>
+    <string name="pos_admin_target_ids_required_hint_en">Required for station or recovery grants (1–64 valid UUIDs)</string>
+    <string name="pos_admin_target_ids_required_hint_ar">مطلوب لصلاحيات المحطة أو الاسترداد (1–64 معرّف UUID صالح)</string>
 </resources>

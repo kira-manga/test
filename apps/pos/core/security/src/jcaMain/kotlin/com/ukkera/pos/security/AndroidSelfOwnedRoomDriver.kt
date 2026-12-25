@@ -377,7 +377,14 @@ public class AndroidSelfOwnedRoomDriver internal constructor(
                 val target = APPLICATION_WRITE.find(sql.sql.trim())?.groupValues?.get(1)
                 check(target == null || NativeHistoryTableV2.entries.none { it.application && it.sqlName.equals(target, true) })
             }
-            if (submitting && !sql.rollback) work.requireActive()
+            if (submitting && !sql.rollback) {
+                val selected = if (ready) frame else null
+                if (selected != null && selected.readOnly) {
+                    work.requireWatchedRoom(actor.invocation)
+                } else {
+                    work.requireActive()
+                }
+            }
         }
 
         private fun requireOrdinaryWitnessSubmissionActive() {

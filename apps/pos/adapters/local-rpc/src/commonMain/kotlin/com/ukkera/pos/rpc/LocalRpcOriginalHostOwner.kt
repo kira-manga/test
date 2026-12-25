@@ -364,7 +364,7 @@ internal class LocalRpcOriginalHostOwner(
                         if (wakeupResult != null) {
                             if (wakeupResult.isClosed) {
                                 wakeupResult.exceptionOrNull()?.let { throw it }
-                                delay(backoffMs)
+                                break
                             } else {
                                 attempt = 0
                             }

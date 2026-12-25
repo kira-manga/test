@@ -622,7 +622,8 @@ internal fun proposePeripheralOutput(
                 if (request.expectedRevision != existing.view.revision) return peripheralRefuse("drawer_revision_conflict")
                 if (existing.view.assignedCustodianId != request.assignedCustodianId) return peripheralRefuse("drawer_custodian_mismatch")
                 if (existing.view.events.any { it.eventId == request.eventId }) return peripheralRefuse("duplicate_drawer_event")
-                val ev = LocalDrawerHardwareEventV1(request.eventId, existing.view.events.size + 1, request.purpose, request.outcome, request.reason.trim(), actorId, recordedAt)
+                val nextSequence = (existing.view.events.maxOfOrNull { it.sequence } ?: 0) + 1
+                val ev = LocalDrawerHardwareEventV1(request.eventId, nextSequence, request.purpose, request.outcome, request.reason.trim(), actorId, recordedAt)
                 val view = existing.view.copy(
                     revision = existing.view.revision.next(),
                     openCount = existing.view.openCount + if (request.outcome == LocalDrawerHardwareOutcomeV1.OPENED) 1 else 0,

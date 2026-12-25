@@ -86,7 +86,7 @@ jobs:
             --output "build/pos-public-artifacts/android-lifecycle"
       - name: Retain exact inputs and selected nonsecret outcome
         if: always() && steps.public_safe.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: pos-android-lifecycle-api${{ inputs.api_level }}-${{ matrix.segment }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/pos-public-artifacts/android-lifecycle

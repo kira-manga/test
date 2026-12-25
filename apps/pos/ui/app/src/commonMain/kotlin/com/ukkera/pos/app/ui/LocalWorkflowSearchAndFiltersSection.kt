@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.LocalCashSection
 import com.ukkera.pos.app.LocalInventorySection
 import com.ukkera.pos.app.LocalPurchasingSection
 import com.ukkera.pos.app.LocalRecordKind
@@ -205,12 +206,14 @@ internal fun LazyListScope.workflowHeaderItem(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        PosChip(
-                            selected = true,
-                            enabled = !localBusy && state.form == null && !state.formFrozen,
-                            onClick = { searchUiState.showCompactSections = !searchUiState.showCompactSections },
-                            label = activeCompactBadge,
-                        )
+                        if (!searchUiState.showCompactSections) {
+                            PosChip(
+                                selected = true,
+                                enabled = !localBusy && state.form == null && !state.formFrozen,
+                                onClick = { searchUiState.showCompactSections = true },
+                                label = activeCompactBadge,
+                            )
+                        }
                         PosChip(
                             selected = searchUiState.showCompactSections,
                             enabled = !localBusy && state.form == null && !state.formFrozen,
@@ -428,7 +431,7 @@ private fun WorkflowSearchAndFiltersSection(
                 color = Muted,
             )
         }
-        if (customerReceiptsOnly || (state.workflow == LocalWorkflow.RETURNS && state.returnQuery.section == LocalReturnSection.RECEIPTS)) {
+        if (customerReceiptsOnly) {
             CustomerReceiptLookupFields(
                 currentSearch = state.search,
                 enabled = !localBusy && !state.formFrozen,
@@ -632,10 +635,18 @@ private fun WorkflowSearchAndFiltersSection(
             LocalWorkflow.CHECKOUT -> posLocalText(Res.string.pos_workflow_product_barcode_or_order_number_en, Res.string.pos_workflow_product_barcode_or_order_number_ar)
             else -> posLocalText(Res.string.pos_workflow_search_records_en, Res.string.pos_workflow_search_records_ar)
         })
-        // Automatic debounced search so staff never need to click a manual Refresh button.
-        LaunchedEffect(state.search, state.workflow, localBusy, state.formFrozen) {
+        val isCashIdLookup = state.workflow == LocalWorkflow.CASH && state.cashQuery.section != LocalCashSection.MY_CASH
+        val isReturnsWorkflow = state.workflow == LocalWorkflow.RETURNS
+        val isExceptionsWorkflow = state.workflow == LocalWorkflow.EXCEPTIONS
+        val needsExplicitLookup = paymentCorrectionsOnly || customerReceiptsOnly ||
+            isCashIdLookup || isReturnsWorkflow || isExceptionsWorkflow ||
+            state.search.contains(':') || state.search.startsWith("arrival2")
+        // Automatic debounced search for free-text browsing workflows only; ID-lookup workflows
+        // (RETURNS, non-MY_CASH CASH, EXCEPTIONS, prefixed selectors) wait for explicit submit/Refresh
+        // so typing a UUID never flashes premature INVALID_INPUT errors.
+        LaunchedEffect(state.search, state.workflow, state.cashQuery.section, needsExplicitLookup, localBusy, state.formFrozen) {
             if (state.search == searchUiState.lastWorkflowAutoSearch) return@LaunchedEffect
-            if (state.search.contains(':') || state.search.startsWith("arrival2")) {
+            if (needsExplicitLookup) {
                 searchUiState.lastWorkflowAutoSearch = state.search
                 return@LaunchedEffect
             }
@@ -646,8 +657,6 @@ private fun WorkflowSearchAndFiltersSection(
                 controller.refresh(token)
             }
         }
-        val needsExplicitLookup = paymentCorrectionsOnly || customerReceiptsOnly ||
-            state.search.contains(':') || state.search.startsWith("arrival2")
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -266,7 +266,10 @@ abstract class LocalBranchReportFileDelivery internal constructor() {
             val receipt = disk { store ->
                 if (!lifetime.isCurrent() || !hostCurrent(choice.host)) fileFailure(LocalBranchReportFileProblem.OWNER_ENDED)
                 val existing = store.receipts()
-                if (existing.size >= MAX_LOCAL_REPORT_EXPORTS) fileFailure(LocalBranchReportFileProblem.CAPACITY_REACHED)
+                val activeCount = existing.count { !it.isTerminalAcknowledged() }
+                if (activeCount >= MAX_LOCAL_REPORT_EXPORTS || existing.size >= MAX_LOCAL_REPORT_RETAINED_RECEIPTS) {
+                    fileFailure(LocalBranchReportFileProblem.CAPACITY_REACHED)
+                }
                 existing.firstOrNull { it.owner.sameActor(owner) && it.phase !in setOf(
                     LocalBranchReportFilePhase.PUBLISHED, LocalBranchReportFilePhase.CANCELLED) }?.let {
                     throw LocalReportFileFailure(LocalBranchReportFileProblem.RECOVERY_REQUIRED, it.exportId)
@@ -474,11 +477,23 @@ internal fun fileFailure(problem: LocalBranchReportFileProblem): Nothing = throw
 internal enum class LocalReportLinkOutcome { NOT_ATTEMPTED, DURABLE, UNCERTAIN }
 internal enum class LocalReportRecoveredPublication { ALREADY_PUBLISHED_VERIFIED, PRIVATE_FILE_ONLY, NOT_VERIFIED }
 
-// The audited native profile is narrower than the pure CSV encoder's 131072-byte upper bound.
-internal const val MAX_LOCAL_REPORT_CSV_BYTES = 65_536
+// Bounded native CSV spool/read ceiling (4 MiB) and receipt retention caps.
+internal const val MAX_LOCAL_REPORT_CSV_BYTES = 4_194_304
 internal const val MAX_LOCAL_REPORT_EXPORTS = 64
+internal const val MAX_LOCAL_REPORT_RETAINED_RECEIPTS = 4_096
 internal const val MAX_LOCAL_REPORT_SNAPSHOTS = 32
 internal const val MAX_LOCAL_REPORT_RECEIPT_BYTES = 32_768
+
+/** True once a receipt reached a terminal phase and every recorded master audit slot is acknowledged. */
+internal fun LocalBranchReportFileReceipt.isTerminalAcknowledged(): Boolean = when (phase) {
+    LocalBranchReportFilePhase.PUBLISHED ->
+        (begin == null || begin.acknowledgement != null) &&
+            (finish?.acknowledgement != null || recovery?.acknowledgement != null)
+    LocalBranchReportFilePhase.CANCELLED ->
+        (begin == null || begin.acknowledgement != null) &&
+            (finish == null || finish.acknowledgement != null)
+    else -> false
+}
 /**
  * A single exact local filename, including Arabic letters/digits and combining marks. Keep the
  * user's bytes: no transliteration, Unicode normalization, path expansion or automatic suffix.
@@ -486,7 +501,7 @@ internal const val MAX_LOCAL_REPORT_RECEIPT_BYTES = 32_768
  * remain readable. Separators, controls, bidi formatting and lone surrogates are not names.
  */
 internal fun validLocalReportFileName(name: String): Boolean {
-    if (name.length !in 5..84 || !name.endsWith(".csv") || !name.first().isLetterOrDigit() ||
+    if (name.length !in 5..84 || !name.lowercase().endsWith(".csv") || !name.first().isLetterOrDigit() ||
         name.contains("..") || name[name.length - 5] == ' ') return false
     if (!name.all { character -> character.isLetterOrDigit() || character in " ._-" ||
             character.category == CharCategory.NON_SPACING_MARK ||
@@ -539,8 +554,8 @@ internal abstract class LocalReportReceiptDisk {
     fun published(name: String): String { require(validLocalReportFileName(name)); return "published/$name" }
     private fun recordPath(receipt: LocalBranchReportFileReceipt): String = "${directory(receipt.exportId)}/${receipt.sequence.toString().padStart(2, '0')}.json"
 
-    fun receipts(): List<LocalBranchReportFileReceipt> = entries("receipts", MAX_LOCAL_REPORT_EXPORTS + 1).also {
-        check(it.size <= MAX_LOCAL_REPORT_EXPORTS)
+    fun receipts(): List<LocalBranchReportFileReceipt> = entries("receipts", MAX_LOCAL_REPORT_RETAINED_RECEIPTS + 1).also {
+        check(it.size <= MAX_LOCAL_REPORT_RETAINED_RECEIPTS)
     }.map { receipt(DomainId(it)) }
 
     fun receipt(id: DomainId): LocalBranchReportFileReceipt {

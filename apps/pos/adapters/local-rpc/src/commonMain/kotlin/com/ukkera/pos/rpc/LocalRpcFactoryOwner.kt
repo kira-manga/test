@@ -204,16 +204,27 @@ public class LocalRpcFactoryOwner private constructor(
         }
         try {
             retained.reloadTrustFromStore()
-            gate.withLock {
-                requireReady()
-                requireServingHost()
-                check(role === retained && retained.state == RpcHostState.Running) {
-                    "Original RPC Host is not running"
-                }
-            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: Throwable) {
-            withContext(NonCancellable) { retireFailedOperation() }
+            // Do not retire a still-running Host on recoverable transient trust-read errors so
+            // LocalRpcOriginalHostOwner's bounded convergence backoff can retry and recover.
+            val hostStopped = gate.withLock {
+                role !== retained || retained.state != RpcHostState.Running
+            }
+            if (hostStopped) {
+                withContext(NonCancellable) { retireFailedOperation() }
+            }
             throw failure
+        }
+        val stillRunning = gate.withLock {
+            requireReady()
+            requireServingHost()
+            role === retained && retained.state == RpcHostState.Running
+        }
+        if (!stillRunning) {
+            withContext(NonCancellable) { retireFailedOperation() }
+            error("Original RPC Host is not running")
         }
     }
 

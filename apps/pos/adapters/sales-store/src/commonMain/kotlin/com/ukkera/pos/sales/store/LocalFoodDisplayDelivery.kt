@@ -65,7 +65,7 @@ internal suspend fun foodRequireDisplayDelivery(view: CommandReadView, order: Fo
         first.portion.id == row.envelope.id && originalPortion.orderId == (current.normalizedIssue?.orderId ?: current.orderId) &&
         first.order.activity == order.value.activity && first.order.service.channel == order.value.service.channel &&
         originalPortion.selection == current.selection && originalPortion.recipe == current.recipe &&
-        ((current.normalizedIssue != null && originalPortion.orderId != current.orderId) || originalPortion.priceBatchId == current.priceBatchId) &&
+        ((current.normalizedIssue != null && (originalPortion.orderId != current.orderId || (current.floorReassignmentCount ?: 0) > 0)) || originalPortion.priceBatchId == current.priceBatchId) &&
         originalPortion.preparation.issueId == current.preparation.issueId &&
         originalPortion.preparation.reservationId == current.preparation.reservationId &&
         originalPortion.preparation.sentAt == current.preparation.sentAt &&

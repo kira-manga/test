@@ -100,7 +100,8 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
     override fun normalize(input: StoredBytes): StoredBytes = LocalFoodStockCodecV2.normalize(input)
     override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean {
         if (profile != LocalMasterRpcWorkflowProfile.KITCHEN && profile != LocalMasterRpcWorkflowProfile.FOOD_CHECKS &&
-            profile != LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL)
+            profile != LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL &&
+            profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
             return false
         if (normalize(normalized) != normalized) return false
         val request = LocalFoodStockCodecV2.decode(normalized)
@@ -112,6 +113,22 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
             LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL -> request is LocalFoodStockRequestV2.Financial &&
                 (request.request is LocalFoodFinancialRequestV1.BeginCollection ||
                     request.request is LocalFoodFinancialRequestV1.FinalizePaid)
+            LocalMasterRpcWorkflowProfile.LAN_BUSINESS -> when (request) {
+                is LocalFoodStockRequestV2.Preparation -> when (val inner = request.request) {
+                    is LocalFoodRequestV1.Send, is LocalFoodRequestV1.Serve,
+                    is LocalFoodRequestV1.Cancel, is LocalFoodRequestV1.DiscardStarted,
+                    is LocalFoodRequestV1.EditServiceDetails -> true
+                    is LocalFoodRequestV1.Station -> inner.action == LocalFoodStationActionV1.CONFIRM_UNSTARTED
+                    else -> false
+                }
+                is LocalFoodStockRequestV2.Financial -> when (request.request) {
+                    is LocalFoodFinancialRequestV1.SendReserved, is LocalFoodFinancialRequestV1.PaidPickup,
+                    is LocalFoodFinancialRequestV1.CancelWholeUnsent, is LocalFoodFinancialRequestV1.CloseResolvedWork,
+                    is LocalFoodFinancialRequestV1.RecordQualityClaim -> true
+                    else -> false
+                }
+                else -> false
+            }
             else -> false
         }
     }
@@ -131,9 +148,27 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
             (LocalFoodStockCodecV2.decode(normalized) as? LocalFoodStockRequestV2.Preparation)?.request?.foodKitchenRpcStation() != null)
             return rpcRetainedResultRequirements(LocalMasterRpcWorkflowProfile.KITCHEN, normalized, context)
         if ((profile != LocalMasterRpcWorkflowProfile.FOOD_CHECKS &&
-                profile != LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL) || context.key != key ||
+                profile != LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL &&
+                profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS) || context.key != key ||
             context.scope != view.scope || !supportsRpcWorkflow(profile, normalized) ||
             semanticDigest(context.scope, context.originalActorId, key, normalized) != context.semanticDigest) return null
+        if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
+            val request = LocalFoodStockCodecV2.decode(normalized)
+            val admission = foodStockAdmission(request, foodReadView(commerceLoan(view, stock)), context)
+            return listOf(
+                salesAuthorizationRequirement(
+                    admission.action,
+                    context.scope,
+                    admission.target,
+                    admission.revision,
+                    context.operationId,
+                    context.semanticDigest,
+                    admission.reason,
+                    admission.owner,
+                    admission.amount,
+                ),
+            )
+        }
         if (profile == LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL)
             return foodCashFinancialRetainedStockRequirements(normalized, foodReadView(commerceLoan(view, stock)), context)
         // Original ownership is derived on this same writer loan. The context actor or

@@ -42,6 +42,7 @@ import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.types.UtcInstant
 import kotlin.time.Instant
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posResolvedText
 import com.ukkera.pos.app.ui.posText
 
 /**
@@ -107,7 +108,11 @@ internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupCon
                     LocalSetupMasterBackupOutcome.RESTORE_REFUSED,
                     LocalSetupMasterBackupOutcome.RESTORE_QUARANTINED,
                 )
-                Notice(text + (backups.reason?.let { " ($it)" } ?: ""), caution = failed)
+                val reasonSuffix = backups.reason?.takeIf { it.isNotBlank() }?.let { rawReason ->
+                    val localized = localizeMasterBackupReason(rawReason, language)
+                    " — $localized"
+                }.orEmpty()
+                Notice(text + reasonSuffix, caution = failed)
             }
             if (backups.entries.isEmpty()) Notice(posText(Res.string.pos_setup_no_retained_backups_en, Res.string.pos_setup_no_retained_backups_ar))
             backups.entries.sortedByDescending { it.sequence }.forEach { entry ->
@@ -143,6 +148,50 @@ internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupCon
             }
         }
     }
+}
+
+private fun localizeMasterBackupReason(rawReason: String, language: AppLanguage): String {
+    val upper = rawReason.trim().uppercase()
+    val isolatedCode = BilingualRtlFormatting.isolateCode(rawReason.trim())
+    val summary = when {
+        upper == "RETENTION_INCOMPLETE" -> posResolvedText(
+            language,
+            Res.string.pos_setup_backup_reason_retention_incomplete_en,
+            Res.string.pos_setup_backup_reason_retention_incomplete_ar,
+        )
+        upper == "APPROVAL_REQUIRED" -> posResolvedText(
+            language,
+            Res.string.pos_setup_backup_reason_approval_required_en,
+            Res.string.pos_setup_backup_reason_approval_required_ar,
+        )
+        "NOT_FOUND" in upper || "MISSING" in upper -> posResolvedText(
+            language,
+            Res.string.pos_setup_backup_reason_not_found_en,
+            Res.string.pos_setup_backup_reason_not_found_ar,
+        )
+        "CORRUPT" in upper || "SIGNATURE" in upper || "HASH" in upper || "DIGEST" in upper || "CHAIN" in upper || "TAMPER" in upper || "INTEGRITY" in upper -> posResolvedText(
+            language,
+            Res.string.pos_setup_backup_reason_corrupt_en,
+            Res.string.pos_setup_backup_reason_corrupt_ar,
+        )
+        "SCHEMA" in upper || "VERSION" in upper || "MIGRAT" in upper -> posResolvedText(
+            language,
+            Res.string.pos_setup_backup_reason_schema_unsupported_en,
+            Res.string.pos_setup_backup_reason_schema_unsupported_ar,
+        )
+        "KEY" in upper || "CIPHER" in upper || "DECRYPT" in upper || "ENCRYPT" in upper -> posResolvedText(
+            language,
+            Res.string.pos_setup_backup_reason_key_unavailable_en,
+            Res.string.pos_setup_backup_reason_key_unavailable_ar,
+        )
+        "STORAGE" in upper || "IO" in upper || "DISK" in upper || "SPACE" in upper || "DIRECTORY" in upper -> posResolvedText(
+            language,
+            Res.string.pos_setup_backup_reason_storage_error_en,
+            Res.string.pos_setup_backup_reason_storage_error_ar,
+        )
+        else -> null
+    }
+    return if (summary != null) "$summary ($isolatedCode)" else isolatedCode
 }
 
 /**

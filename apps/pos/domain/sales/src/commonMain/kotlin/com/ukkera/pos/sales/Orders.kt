@@ -110,7 +110,10 @@ public class OwnedOrder internal constructor(
     public val paidSaleId: DomainId? = null,
     public val priceSourceReference: SalesPriceSourceReference? = null,
     public val returnPolicySourceReference: SalesReturnPolicySourceReference? = null,
+    public val cancelledByOperationId: OperationId? = null,
 ) {
+    public val cancelled: Boolean get() = cancelledByOperationId != null
+
     internal fun update(
         ownerId: DomainId = this.ownerId,
         quote: PricingSnapshot = this.quote,
@@ -120,8 +123,10 @@ public class OwnedOrder internal constructor(
         paidSaleId: DomainId? = this.paidSaleId,
         priceSourceReference: SalesPriceSourceReference? = this.priceSourceReference,
         returnPolicySourceReference: SalesReturnPolicySourceReference? = this.returnPolicySourceReference,
+        cancelledByOperationId: OperationId? = this.cancelledByOperationId,
     ): OwnedOrder = OwnedOrder(id, scope, originalCreatorId, ownerId, revision.next(), quote,
-        stockRequirements, handoff, collectionId, paidSaleId, priceSourceReference, returnPolicySourceReference)
+        stockRequirements, handoff, collectionId, paidSaleId, priceSourceReference, returnPolicySourceReference,
+        cancelledByOperationId)
 
     internal fun sameImage(other: OwnedOrder): Boolean = this === other || (
         id == other.id &&
@@ -135,7 +140,8 @@ public class OwnedOrder internal constructor(
             collectionId == other.collectionId &&
             paidSaleId == other.paidSaleId &&
             priceSourceReference == other.priceSourceReference &&
-            returnPolicySourceReference == other.returnPolicySourceReference
+            returnPolicySourceReference == other.returnPolicySourceReference &&
+            cancelledByOperationId == other.cancelledByOperationId
         )
 }
 
@@ -216,6 +222,30 @@ public object Orders {
         val after = replacedOrder(actor, order, expectedRevision, quote, stockRequirements,
             priceSourceReference, returnPolicySourceReference)
         return orderTransition(command, order, after)
+    }
+
+    /** Authoritatively cancels an unsettled, unlocked, unpaid order with no pending handoff. */
+    public fun cancelUnlocked(
+        command: SalesCommand,
+        order: OwnedOrder,
+        expectedRevision: Revision,
+    ): SalesTransition<OwnedOrder> {
+        val actor = requireOrderActor(command, "order.edit", order, expectedRevision)
+        val after = cancelledOrder(actor, command.operationId, order, expectedRevision)
+        return orderTransition(command, order, after)
+    }
+
+    public fun cancelledOrder(
+        actorId: DomainId,
+        operationId: OperationId,
+        order: OwnedOrder,
+        expectedRevision: Revision,
+    ): OwnedOrder {
+        requireRevision(order.revision, expectedRevision)
+        requireSales(actorId == order.ownerId, SalesRule.OWNER_REQUIRED)
+        requireEditable(order)
+        requireSales(order.handoff == null, SalesRule.HANDOFF_CONFLICT)
+        return order.update(cancelledByOperationId = operationId)
     }
 
     public fun offerHandoff(
@@ -344,6 +374,7 @@ internal fun requireOrderActor(command: SalesCommand, action: String, order: Own
 private fun requireEditable(order: OwnedOrder) {
     requireSales(order.collectionId == null, SalesRule.PAYABLE_LOCKED)
     requireSales(order.paidSaleId == null, SalesRule.IMMUTABLE_RECORD)
+    requireSales(order.cancelledByOperationId == null, SalesRule.IMMUTABLE_RECORD)
 }
 
 private fun orderTransition(command: SalesCommand, before: OwnedOrder, after: OwnedOrder): SalesTransition<OwnedOrder> =

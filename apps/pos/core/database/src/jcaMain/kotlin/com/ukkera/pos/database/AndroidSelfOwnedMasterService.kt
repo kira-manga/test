@@ -1060,8 +1060,12 @@ public class AndroidSelfOwnedMasterService private constructor(
                         throw cancelled
                     }
                     catch (failure: Throwable) {
-                        reportMasterFailure(platform.diagnostics, "Original master native work refused", failure)
-                        PosDiag.warn("master.service", "employee_work_failed", fields = mapOf("task" to (task::class.simpleName ?: "work")), error = failure)
+                        if (closing.get() != null && isNativeRetiredFailure(failure)) {
+                            PosDiag.info("master.service", "employee_work_retired", fields = mapOf("task" to (task::class.simpleName ?: "work")))
+                        } else {
+                            reportMasterFailure(platform.diagnostics, "Original master native work refused", failure)
+                            PosDiag.warn("master.service", "employee_work_failed", fields = mapOf("task" to (task::class.simpleName ?: "work")), error = failure)
+                        }
                         response.complete(task.unavailable())
                     }
                     finally { task.clearInput() }
@@ -2184,7 +2188,9 @@ public class AndroidSelfOwnedMasterService private constructor(
         (physical as? PhysicalRecordingOwnedExecutionGate)?.denyNewWork()
         heldSourceSnapshot = null
         heldSourceEvaluator = null
-        composition?.deny()
+        // Stop accepting new RPC/endpoint ingress first so already-admitted read/write loans
+        // drain cleanly before denying business/custody during planned retirement.
+        composition?.stopAcceptingIngress()
         scope.launch {
             try {
                 // CLOSING and registration reservation share the same gate. A registered

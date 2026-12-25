@@ -356,6 +356,9 @@ class IosLocalBranchReportFiles(
     }
 }
 
+/** Raised only when an OS descriptor close failed, leaving lock/fd state genuinely uncertain. */
+private class IosClosureUncertainException(message: String) : IllegalStateException(message)
+
 /** Shared by the actual UI bridge and any later read-only published-file surface in this process. */
 private object IosReportFileStorage {
     private val mutex = NSRecursiveLock()
@@ -367,8 +370,13 @@ private object IosReportFileStorage {
         val actual = stores[storage] ?: try {
             IosReportReceiptDisk.open(storage).also { stores[storage] = it }
         } catch (failure: Throwable) {
-            // Never reopen after an uncertain initialization/close failure in this process.
-            initializationFailed += storage
+            // Only permanently latch STORAGE_UNCERTAIN when a descriptor close failed; clean
+            // pre-write transient open errors remain retryable.
+            if (failure is IosClosureUncertainException ||
+                failure.suppressedExceptions.any { it is IosClosureUncertainException }
+            ) {
+                initializationFailed += storage
+            }
             throw failure
         }
         actual.current()
@@ -690,7 +698,7 @@ private class IosReportReceiptDisk private constructor(
                 }
             } catch (failure: Throwable) {
                 if (locked) flock(descriptor, LOCK_UN)
-                if (close(descriptor) != 0) failure.addSuppressed(IllegalStateException("iOS report lock close failed"))
+                if (close(descriptor) != 0) failure.addSuppressed(IosClosureUncertainException("iOS report lock close failed"))
                 throw failure
             }
         }

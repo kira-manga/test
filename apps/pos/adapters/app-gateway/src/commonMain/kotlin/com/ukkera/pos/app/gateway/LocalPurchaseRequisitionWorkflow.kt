@@ -356,6 +356,8 @@ private suspend fun preparePurchaseRequisitionSubmit(
             Quantity.parse(unitId, line.decimal(LocalField.QUANTITY), scale).requirePositive()
         } catch (_: IllegalArgumentException) {
             invalid(LocalField.QUANTITY)
+        } catch (_: ArithmeticException) {
+            invalid(LocalField.QUANTITY)
         }
         if (conversion == null && detail.tracking == LocalTrackingV1.SERIAL) {
             try { quantity.requireWholeUnits() } catch (_: IllegalArgumentException) { invalid(LocalField.QUANTITY) }
@@ -428,12 +430,20 @@ private suspend fun prepareConfigurePlanningRule(
     val minQty = try {
         Quantity.parse(detail.baseUnitId, input.decimal(LocalField.MIN_QUANTITY), detail.quantityScale)
             .also { require(it.scaled >= 0L) }
-    } catch (_: IllegalArgumentException) { invalid(LocalField.MIN_QUANTITY) }
+    } catch (_: IllegalArgumentException) {
+        invalid(LocalField.MIN_QUANTITY)
+    } catch (_: ArithmeticException) {
+        invalid(LocalField.MIN_QUANTITY)
+    }
     val maxQty = try {
         Quantity.parse(detail.baseUnitId, input.decimal(LocalField.MAX_QUANTITY), detail.quantityScale)
             .requirePositive()
             .also { require(it.scaled >= minQty.scaled) }
-    } catch (_: IllegalArgumentException) { invalid(LocalField.MAX_QUANTITY) }
+    } catch (_: IllegalArgumentException) {
+        invalid(LocalField.MAX_QUANTITY)
+    } catch (_: ArithmeticException) {
+        invalid(LocalField.MAX_QUANTITY)
+    }
     val leadTimeDays = input.integer(LocalField.LEAD_TIME_DAYS).let {
         if (it !in 0L..365L) invalid(LocalField.LEAD_TIME_DAYS)
         it.toInt()
@@ -441,7 +451,11 @@ private suspend fun prepareConfigurePlanningRule(
     val dailyDemand = try {
         Quantity.parse(detail.baseUnitId, input.decimal(LocalField.DAILY_PROJECTED_DEMAND), detail.quantityScale)
             .also { require(it.scaled >= 0L) }
-    } catch (_: IllegalArgumentException) { invalid(LocalField.DAILY_PROJECTED_DEMAND) }
+    } catch (_: IllegalArgumentException) {
+        invalid(LocalField.DAILY_PROJECTED_DEMAND)
+    } catch (_: ArithmeticException) {
+        invalid(LocalField.DAILY_PROJECTED_DEMAND)
+    }
     if (detail.tracking == LocalTrackingV1.SERIAL) {
         try {
             minQty.requireWholeUnits(); maxQty.requireWholeUnits(); dailyDemand.requireWholeUnits()

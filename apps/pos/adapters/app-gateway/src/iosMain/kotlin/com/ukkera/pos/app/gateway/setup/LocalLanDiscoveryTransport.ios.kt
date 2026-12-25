@@ -271,10 +271,8 @@ internal actual fun startLanDiscoveryScanner(
     }
 
     val listenJob = scope.launch(Dispatchers.IO) {
-        var probeFd = -1
         try {
             if (fd < 0) return@launch
-            probeFd = openUdpSocket(bindPort = null)
             var lastProbe: TimeMark? = null
             val buf = ByteArray(LocalLanPairingBeaconV1.MAX_WIRE_BYTES + 64)
             memScoped {
@@ -282,9 +280,10 @@ internal actual fun startLanDiscoveryScanner(
                 while (isActive && !withSetupLock(closeLock) { closed }) {
                     if (lastProbe == null || lastProbe.elapsedNow() >= 2.seconds) {
                         lastProbe = TimeSource.Monotonic.markNow()
-                        val txFd = if (probeFd >= 0) probeFd else fd
+                        // Send UKKPROBE1 from the same bound listening socket so Master's
+                        // unicast replies always arrive on `fd`, even if port 47471 was busy.
                         for (target in lanBroadcastTargetsIpv4(null)) {
-                            sendUdpAddr(txFd, probeBytes, target, LocalLanPairingBeaconV1.UDP_PORT)
+                            sendUdpAddr(fd, probeBytes, target, LocalLanPairingBeaconV1.UDP_PORT)
                         }
                     }
                     pfd.fd = fd
@@ -300,7 +299,6 @@ internal actual fun startLanDiscoveryScanner(
                 }
             }
         } finally {
-            if (probeFd >= 0) close(probeFd)
             closeFdOnce()
         }
     }

@@ -442,8 +442,14 @@ internal suspend fun prepareReceiving(access: GatewayAccess, intent: LocalComman
                 val version = LocalStockItemVersion(sku.id, itemRevision)
                 if (items.containsKey(sku.id) && items[sku.id] != version) invalid(LocalField.EXPECTED_ITEM_STORAGE_REVISION)
                 items[sku.id] = version
-                val quantity = Quantity.parse(detail.baseUnitId, line.decimal(LocalField.QUANTITY), detail.quantityScale)
-                if (intent.action == LocalAction.STOCK_OPENING && quantity.scaled <= 0) invalid(LocalField.QUANTITY)
+                val quantity = try {
+                    Quantity.parse(detail.baseUnitId, line.decimal(LocalField.QUANTITY), detail.quantityScale)
+                } catch (_: IllegalArgumentException) {
+                    invalid(LocalField.QUANTITY)
+                } catch (_: ArithmeticException) {
+                    invalid(LocalField.QUANTITY)
+                }
+                if (quantity.scaled <= 0) invalid(LocalField.QUANTITY)
                 val serialId = line.optionalId(LocalField.SERIAL_ID)
                 val serialCode = line.optionalText(LocalField.SERIAL_CODE)
                 if (detail.tracking == LocalTrackingV1.SERIAL) {
@@ -526,7 +532,13 @@ private suspend fun preparePoReceiving(access: GatewayAccess, intent: LocalComma
         if (sourceRevision < 0) invalid(LocalField.EXPECTED_SOURCE_REVISION)
         val expectedAllowance = if (sourceRevision == 0L) null else Revision(sourceRevision)
         if (expectedAllowance != allocation.allowanceStorageRevision) invalid(LocalField.EXPECTED_SOURCE_REVISION)
-        val quantity = Quantity.parse(unit.unitId, line.decimal(LocalField.QUANTITY), unit.scale)
+        val quantity = try {
+            Quantity.parse(unit.unitId, line.decimal(LocalField.QUANTITY), unit.scale)
+        } catch (_: IllegalArgumentException) {
+            invalid(LocalField.QUANTITY)
+        } catch (_: ArithmeticException) {
+            invalid(LocalField.QUANTITY)
+        }
         if (quantity.scaled <= 0) invalid(LocalField.QUANTITY)
         val serialId = line.optionalId(LocalField.SERIAL_ID)
         val serialCode = line.optionalText(LocalField.SERIAL_CODE)

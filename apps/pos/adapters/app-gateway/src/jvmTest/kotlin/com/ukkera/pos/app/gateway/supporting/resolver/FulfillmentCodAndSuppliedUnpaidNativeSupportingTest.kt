@@ -75,6 +75,13 @@ class FulfillmentCodAndSuppliedUnpaidNativeSupportingTest {
     private suspend fun execUnpaid(f: FinancialResolverNativeFixture, req: LocalSuppliedUnpaidRequestV1): LocalSuppliedUnpaidResultV1 =
         LocalSuppliedUnpaidCodec.decodeResult(applied(f.execute(LocalSuppliedUnpaidCodec.command(op(), req))).result)
 
+    private suspend fun execUnpaidAs(
+        f: FinancialResolverNativeFixture,
+        creds: LocalGatewayCredentials,
+        req: LocalSuppliedUnpaidRequestV1,
+    ): LocalSuppliedUnpaidResultV1 =
+        LocalSuppliedUnpaidCodec.decodeResult(applied(f.executeAs(creds, LocalSuppliedUnpaidCodec.command(op(), req))).result)
+
     private suspend fun execUnpaidRaw(f: FinancialResolverNativeFixture, req: LocalSuppliedUnpaidRequestV1): MutationReply.Recorded =
         assertIs<MutationReply.Recorded>(f.execute(LocalSuppliedUnpaidCodec.command(op(), req)))
 
@@ -95,6 +102,8 @@ class FulfillmentCodAndSuppliedUnpaidNativeSupportingTest {
         )
         try {
             f.install()
+            f.enrollSupervisor()
+            val supervisorCreds = f.supervisorCredentials()
             setupCashDrawer(f)
             val cashBefore = currentCash(f).expectedCash
             assertEquals(money(100_000), cashBefore)
@@ -288,9 +297,17 @@ class FulfillmentCodAndSuppliedUnpaidNativeSupportingTest {
             assertEquals(LocalSuppliedUnpaidStateV1.PARTIALLY_COLLECTED, partial2.state)
             assertEquals(money(15_000), partial2.remainingUnpaidAmount)
 
+            val cashBeforeWriteOff = currentCash(f).expectedCash
+            assertEquals(
+                Money(Currency.EGP, cashBefore.minor + 25_000L),
+                cashBeforeWriteOff,
+                "Later recovery collections (200 + 50 EGP) must credit the active cash session",
+            )
+
             val writtenOff2 = assertIs<LocalSuppliedUnpaidResultV1.Recorded>(
-                execUnpaid(
+                execUnpaidAs(
                     f,
+                    supervisorCreds,
                     LocalSuppliedUnpaidRequestV1.WriteOff(
                         incidentId = incident2,
                         expectedRevision = Revision(1),
@@ -304,7 +321,11 @@ class FulfillmentCodAndSuppliedUnpaidNativeSupportingTest {
             assertEquals(money(0), writtenOff2.remainingUnpaidAmount)
             assertEquals("ACCT_BAD_DEBT_UNPAID", writtenOff2.writeOffAccountingCode)
             assertFalse(writtenOff2.employeeShortageCreated)
-            assertEquals(cashBefore, currentCash(f).expectedCash, "Write-off must produce zero drawer cash movement")
+            assertEquals(
+                Money(Currency.EGP, cashBefore.minor + 25_000L),
+                currentCash(f).expectedCash,
+                "Write-off must produce zero additional drawer cash movement",
+            )
 
             // 4. #177: Cold restart verifies ALL fulfillment, COD, and supplied-unpaid states + refusals qualify OPERATIONAL!
             f.reopen()

@@ -37,6 +37,7 @@ internal class SetupLanPairingCoordinator(
     private val activeLanHostPortLocked: () -> Int,
     private val readBranchProfileDirect: () -> LocalMasterQuickBranchProfile?,
     private val publishLocked: () -> Unit,
+    private val isTrainingComposition: () -> Boolean = { false },
 ) {
     private var lanPairingServer: LanPairingServerHandle? = null
     private var lanPairingState: LanPairingCourierState? = null
@@ -124,6 +125,16 @@ internal class SetupLanPairingCoordinator(
         withSetupLock(gate) {
             val view = currentViewLocked()
             if (isRetiringLocked() || view.locked) return@withSetupLock
+            if (isTrainingComposition()) {
+                PosDiag.warn("setup.lan_pairing", "discovery_blocked_training_mode")
+                lanPairingStatus = LocalText(
+                    "LAN pairing discovery and UDP broadcast are disabled in Training mode.",
+                    "تم تعطيل اكتشاف الاقتران والبث عبر الشبكة المحلية في وضع التدريب.",
+                )
+                lanPairingStatusCaution = true
+                publishLocked()
+                return@withSetupLock
+            }
             if (lanDiscoveryScanner != null) return@withSetupLock
             manualProbeStatus = null
             lanDiscoveryScanner = startLanDiscoveryScanner(scope) { beacon ->
@@ -251,6 +262,16 @@ internal class SetupLanPairingCoordinator(
             if (isRetiringLocked() || view.locked || view.phase != LocalSetupPhase.FRESH_DEVICE_PAIRING ||
                 view.freshDevicePairing?.role != LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER
             ) return@withSetupLock
+            if (isTrainingComposition()) {
+                PosDiag.warn("setup.lan_pairing", "courier_blocked_training_mode")
+                lanPairingStatus = LocalText(
+                    "LAN pairing courier and UDP broadcast are disabled in Training mode.",
+                    "تم تعطيل خادم الاقتران والبث عبر الشبكة المحلية في وضع التدريب.",
+                )
+                lanPairingStatusCaution = true
+                publishLocked()
+                return@withSetupLock
+            }
             val masterScope = activeMasterScopeLocked() ?: return@withSetupLock
             val trimmed = bindAddress.trim()
             if (!LocalLanPairingInviteV1.isAllowedLanInviteHost(trimmed)) {

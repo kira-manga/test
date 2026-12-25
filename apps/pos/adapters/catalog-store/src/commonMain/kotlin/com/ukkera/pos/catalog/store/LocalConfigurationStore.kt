@@ -43,10 +43,17 @@ internal data class ConfigurationRecord(
 )
 
 /** Typed minimal catalog/operating projections, never a raw aggregate or signature/grant. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 public data class LocalConfigurationListItemV1(
     public val id: DomainId, public val revision: Revision, public val storageRevision: Revision,
     public val names: LocalNamesV1?, public val active: Boolean?, public val code: String?,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val quantityScale: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val canSell: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val fulfillment: LocalFulfillmentV1? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val defaultSellingPriceMinor: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val defaultSellingPrice: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val barcodes: List<String> = emptyList(),
 )
 @Serializable
 public data class LocalConfigurationPageV1(
@@ -590,6 +597,50 @@ internal class VerifiedCompanyPublicationSignatureCache(
 }
 
 private const val CONFIGURATION_AGGREGATE_BATCH_SIZE: Int = 100
+private const val CONFIGURATION_SEARCH_SCAN_LIMIT: Int = 2_000
+
+private suspend fun resolveDefaultSellingUnitPrice(
+    view: CommandReadView,
+    sku: LocalPublishedSkuV1,
+): UnitPrice? {
+    if (sku.prices.isEmpty()) return null
+    val selectedRule = sku.prices.minWithOrNull(
+        compareBy<LocalPriceV1>(
+            { if (it.channel == null) 0 else if (it.channel == "COUNTER") 1 else 2 },
+            { it.minimumQuantity.scaled },
+            { -it.priority },
+            { -it.effectiveFrom.value.toEpochMilliseconds() },
+            { it.ruleId.value },
+        ),
+    ) ?: return null
+    val override = runCatching { readBranchPrice(view, sku.skuId, selectedRule.ruleId) }.getOrNull()
+    return override?.change?.unitPrice ?: selectedRule.unitPrice
+}
+
+internal fun normalizeCatalogSearchText(input: String): String {
+    val sb = StringBuilder(input.length)
+    for (ch in input) {
+        when (ch) {
+            in '\u0660'..'\u0669' -> sb.append(('0'.code + (ch.code - '\u0660'.code)).toChar())
+            in '\u06F0'..'\u06F9' -> sb.append(('0'.code + (ch.code - '\u06F0'.code)).toChar())
+            '\u0640', in '\u064B'..'\u065F', '\u0670', in '\u06D6'..'\u06ED' -> Unit
+            '\u0623', '\u0625', '\u0622', '\u0671' -> sb.append('\u0627') // أ إ آ ٱ -> ا
+            '\u0629' -> sb.append('\u0647') // ة -> ه
+            '\u0649' -> sb.append('\u064A') // ى -> ي
+            else -> sb.append(ch.lowercaseChar())
+        }
+    }
+    return sb.toString()
+}
+
+private fun matchesCatalogSearch(sku: LocalPublishedSkuV1, normalizedNeedle: String): Boolean {
+    if (normalizedNeedle.isEmpty()) return false
+    if (normalizedNeedle in normalizeCatalogSearchText(sku.code)) return true
+    if (sku.barcodes.any { normalizedNeedle in normalizeCatalogSearchText(it) }) return true
+    if (normalizedNeedle in normalizeCatalogSearchText(sku.names.english)) return true
+    if (normalizedNeedle in normalizeCatalogSearchText(sku.names.arabic)) return true
+    return false
+}
 
 private class ConfigurationReadHandler(private val signatureCache: VerifiedCompanyPublicationSignatureCache,
     private val unitAuthority: LocalCatalogUnitAuthority,
@@ -629,28 +680,107 @@ private class ConfigurationReadHandler(private val signatureCache: VerifiedCompa
     }
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         val query = decodeValue(normalized, LocalConfigurationQueryV1.serializer())
-        val scanned = query.barcode?.let { view.claim(ClaimKey(LocalConfigurationProfile.SOURCE_CLAIM, "barcode/$it")) }
-        val page = if (query.id == null && query.barcode == null) view.aggregateKeys(query.kind, query.after, query.limit) else null
-        val selectedId = query.id ?: scanned
-        val keys = page?.keys ?: selectedId?.let { listOf(LocalConfigurationProfile.key(query.kind, it)) }.orEmpty()
-        val batchedRows = if (keys.size > 1) {
-            val loaded = LinkedHashMap<DomainId, StoredAggregate>(keys.size)
-            for (chunk in keys.map { it.id }.chunked(CONFIGURATION_AGGREGATE_BATCH_SIZE)) {
-                loaded.putAll(view.aggregates(query.kind, chunk))
-            }
-            loaded
-        } else null
-        val records = keys.mapNotNull { key ->
-            val row = if (batchedRows != null) batchedRows[key.id] else view.aggregate(key)
-            // A key selected in this SAME writer transaction cannot disappear without an error.
-            // A genuinely absent direct-ID/scan remains a bounded empty result, not a fake page.
-            check(row != null || (page == null && scanned == null)) { "Catalog page/identity lost its source" }
-            row?.let {
-                val record = decodeRecord(view.scope, it)
-                (record.body as? ConfigurationBody.Sku)?.value?.let { signed ->
-                    check(signatureCache.verify(signed))
+        val trimmedSearch = query.search?.trim()
+        val records: List<Pair<StoredAggregate, ConfigurationRecord>>
+        val nextAfter: DomainId?
+        val isSingleLookup: Boolean
+        if (trimmedSearch != null) {
+            isSingleLookup = false
+            val exactMatched = if (query.after == null && trimmedSearch.all { it.code in 0x21..0x7e }) {
+                val claimedId = view.claim(ClaimKey(LocalConfigurationProfile.SOURCE_CLAIM, "barcode/$trimmedSearch"))
+                    ?: view.claim(ClaimKey(LocalConfigurationProfile.SOURCE_CLAIM, "sku-code/$trimmedSearch"))
+                claimedId?.let { id ->
+                    view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.SKU, id))?.let { row ->
+                        val record = decodeRecord(view.scope, row)
+                        val signed = (record.body as? ConfigurationBody.Sku)?.value
+                        if (signed != null) {
+                            check(signatureCache.verify(signed))
+                            val def = signed.definition
+                            if (def.code == trimmedSearch || trimmedSearch in def.barcodes) row to record else null
+                        } else null
+                    }
                 }
-                it to record
+            } else null
+
+            if (exactMatched != null) {
+                records = listOf(exactMatched)
+                nextAfter = null
+            } else {
+                val needle = normalizeCatalogSearchText(trimmedSearch)
+                val matched = mutableListOf<Pair<StoredAggregate, ConfigurationRecord>>()
+                var cursor = query.after
+                var scanned = 0
+                var resolvedNext: DomainId? = null
+                while (matched.size < query.limit && scanned < CONFIGURATION_SEARCH_SCAN_LIMIT) {
+                    val keyPage = view.aggregateKeys(LocalConfigurationProfile.SKU, cursor, 50)
+                    if (keyPage.keys.isEmpty()) {
+                        resolvedNext = null
+                        break
+                    }
+                    val loaded = LinkedHashMap<DomainId, StoredAggregate>(keyPage.keys.size)
+                    for (chunk in keyPage.keys.map { it.id }.chunked(CONFIGURATION_AGGREGATE_BATCH_SIZE)) {
+                        loaded.putAll(view.aggregates(LocalConfigurationProfile.SKU, chunk))
+                    }
+                    var hitStop = false
+                    for (index in keyPage.keys.indices) {
+                        val key = keyPage.keys[index]
+                        scanned++
+                        val row = loaded[key.id] ?: error("Catalog page/identity lost its source")
+                        val record = decodeRecord(view.scope, row)
+                        val signed = (record.body as? ConfigurationBody.Sku)?.value
+                        if (signed != null) {
+                            check(signatureCache.verify(signed))
+                            if (matchesCatalogSearch(signed.definition, needle)) {
+                                matched += row to record
+                                if (matched.size == query.limit) {
+                                    val hasMoreInBatch = index + 1 < keyPage.keys.size
+                                    resolvedNext = if (hasMoreInBatch || keyPage.nextAfter != null) key.id else null
+                                    hitStop = true
+                                    break
+                                }
+                            }
+                        }
+                        if (scanned >= CONFIGURATION_SEARCH_SCAN_LIMIT) {
+                            val hasMoreInBatch = index + 1 < keyPage.keys.size
+                            resolvedNext = if (hasMoreInBatch || keyPage.nextAfter != null) key.id else null
+                            hitStop = true
+                            break
+                        }
+                    }
+                    if (hitStop) break
+                    cursor = keyPage.nextAfter
+                    resolvedNext = cursor
+                    if (cursor == null) break
+                }
+                records = matched
+                nextAfter = resolvedNext
+            }
+        } else {
+            val scanned = query.barcode?.let { view.claim(ClaimKey(LocalConfigurationProfile.SOURCE_CLAIM, "barcode/$it")) }
+            val page = if (query.id == null && query.barcode == null) view.aggregateKeys(query.kind, query.after, query.limit) else null
+            isSingleLookup = page == null
+            nextAfter = page?.nextAfter
+            val selectedId = query.id ?: scanned
+            val keys = page?.keys ?: selectedId?.let { listOf(LocalConfigurationProfile.key(query.kind, it)) }.orEmpty()
+            val batchedRows = if (keys.size > 1) {
+                val loaded = LinkedHashMap<DomainId, StoredAggregate>(keys.size)
+                for (chunk in keys.map { it.id }.chunked(CONFIGURATION_AGGREGATE_BATCH_SIZE)) {
+                    loaded.putAll(view.aggregates(query.kind, chunk))
+                }
+                loaded
+            } else null
+            records = keys.mapNotNull { key ->
+                val row = if (batchedRows != null) batchedRows[key.id] else view.aggregate(key)
+                // A key selected in this SAME writer transaction cannot disappear without an error.
+                // A genuinely absent direct-ID/scan remains a bounded empty result, not a fake page.
+                check(row != null || (page == null && scanned == null)) { "Catalog page/identity lost its source" }
+                row?.let {
+                    val record = decodeRecord(view.scope, it)
+                    (record.body as? ConfigurationBody.Sku)?.value?.let { signed ->
+                        check(signatureCache.verify(signed))
+                    }
+                    it to record
+                }
             }
         }
         val values = records.map { (row, record) ->
@@ -669,10 +799,27 @@ private class ConfigurationReadHandler(private val signatureCache: VerifiedCompa
                 is ConfigurationBody.SalesRoute -> body.value.active
                 is ConfigurationBody.Basis, is ConfigurationBody.CatalogCursor -> null
             }
-            LocalConfigurationListItemV1(record.id, record.revision, row.revision, names, active,
-                (record.body as? ConfigurationBody.Sku)?.value?.definition?.code)
+            val skuDef = (record.body as? ConfigurationBody.Sku)?.value?.definition
+            val defaultUnitPrice = skuDef?.let { resolveDefaultSellingUnitPrice(view, it) }
+            val defaultPriceMinor = defaultUnitPrice?.let { price ->
+                runCatching { price.amount.toScaledLongExact(2) }.getOrNull()
+            }
+            LocalConfigurationListItemV1(
+                id = record.id,
+                revision = record.revision,
+                storageRevision = row.revision,
+                names = names,
+                active = active,
+                code = skuDef?.code,
+                quantityScale = skuDef?.quantityScale,
+                canSell = skuDef?.canSell,
+                fulfillment = skuDef?.fulfillment,
+                defaultSellingPriceMinor = defaultPriceMinor,
+                defaultSellingPrice = defaultUnitPrice?.amount?.canonicalString(),
+                barcodes = skuDef?.barcodes.orEmpty(),
+            )
         }
-        val detail = if (page == null) records.singleOrNull()?.second?.let { record ->
+        val detail = if (isSingleLookup) records.singleOrNull()?.second?.let { record ->
             when (val body = record.body) {
                 is ConfigurationBody.Sku -> {
                     val value = body.value.definition
@@ -716,7 +863,7 @@ private class ConfigurationReadHandler(private val signatureCache: VerifiedCompa
                     authorization.isBoundTo(requirement, context.actorId)
                 })
                 return encodeValue(LocalConfigurationPageV1(query.kind,
-                    if (query.barcode != null && detail == null) emptyList() else values, page?.nextAfter,
+                    if (query.barcode != null && detail == null) emptyList() else values, nextAfter,
                     cursor?.revision, detail), LocalConfigurationPageV1.serializer())
             }
         }

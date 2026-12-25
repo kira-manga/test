@@ -745,9 +745,23 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         }
     }
 
+    private var pendingAreaWorkflow: Pair<AppArea, LocalWorkflow>? = null
+
+    internal fun requestAreaWorkflow(area: AppArea, workflow: LocalWorkflow) {
+        pendingAreaWorkflow = area to workflow
+    }
+
+    internal fun consumePendingWorkflowFor(area: AppArea): LocalWorkflow? {
+        val current = pendingAreaWorkflow ?: return null
+        if (current.first != area) return null
+        pendingAreaWorkflow = null
+        return current.second
+    }
+
     /** Immediate UI clearance, then revocation-only cleanup. Unknown cleanup is NOT signed out remotely. */
     fun signOut() {
         if (closed) return
+        pendingAreaWorkflow = null
         val outgoing = branchSession
         clearPersistedRouteCheckpoint()
         changeRoot(SecurityRoot.BOOTSTRAP)
@@ -775,6 +789,8 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     /** Lock bypasses dirty/critical leave guards so an operator can always hide private data. */
     fun lock(token: NavigationToken) {
         if (closed || !navigator.isCurrent(token)) return
+        pendingAreaWorkflow = null
+        val outgoing = branchSession
         val captured = if (dependencies.routeCheckpointStore !== NoOpPrivateRouteCheckpointStore &&
             dependencies.compositionMode == LocalSetupCompositionMode.LIVE &&
             !presentation.value.training && navigator.state.value.isWorkspace) {
@@ -783,7 +799,27 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         syncPersistedRouteCheckpoint()
         changeRoot(SecurityRoot.BOOTSTRAP)
         if (captured != null) privateNavigation.quarantineBeforeAuthentication(captured)
-        mutablePresentation.update { it.copy(locallyLocked = true) }
+        if (outgoing != null) {
+            pendingRevocations++
+            mutablePresentation.update { it.copy(revocationPending = true, locallyLocked = true) }
+            cleanupScope.launch {
+                var revoked = false
+                try { revoked = outgoing.logout() == LocalSessionEndResult.REVOKED }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { /* Best-effort revocation on lock; UI stays locked immediately. */ }
+                finally {
+                    pendingRevocations--
+                    if (!closed) mutablePresentation.update {
+                        it.copy(
+                            revocationPending = pendingRevocations > 0,
+                            cleanupNeedsAttention = it.cleanupNeedsAttention || !revoked,
+                        )
+                    }
+                }
+            }
+        } else {
+            mutablePresentation.update { it.copy(locallyLocked = true) }
+        }
     }
 
     internal fun localSessionFor(token: NavigationToken): BranchUiSession? =

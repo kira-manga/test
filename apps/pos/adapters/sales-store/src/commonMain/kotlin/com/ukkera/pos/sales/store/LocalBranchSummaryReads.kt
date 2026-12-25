@@ -571,9 +571,8 @@ public class LocalBranchSummaryReadHandler(
                 if (!hasPeriodFilter) {
                     cashCount++
                     when (session.status) {
-                        CashSessionStatus.OPEN -> openCash++
+                        CashSessionStatus.OPEN, CashSessionStatus.CLOSING -> openCash++
                         CashSessionStatus.SUBMITTED_CLOSED, CashSessionStatus.REVIEWED -> closedCash++
-                        CashSessionStatus.CLOSING -> Unit
                     }
                     expectedCash = checkedAdd(expectedCash, data.expectedCash.minor)
                     closingVariance = checkedAdd(closingVariance, data.variance?.minor ?: 0L)
@@ -581,7 +580,9 @@ public class LocalBranchSummaryReadHandler(
                 } else {
                     val openedAt = UtcInstant(session.opening.evidence.occurredAt)
                     val closedAt = session.closeReport?.count?.evidence?.occurredAt?.let(::UtcInstant)
-                    if (inPeriod(openedAt)) {
+                    val activeInPeriod = asOfPeriodEnd(openedAt) &&
+                        (closedAt == null || query.periodFromInclusive == null || closedAt >= query.periodFromInclusive)
+                    if (inPeriod(openedAt) || activeInPeriod) {
                         cashCount++
                     }
                     if (asOfPeriodEnd(openedAt) && (closedAt == null || !asOfPeriodEnd(closedAt))) {
@@ -591,8 +592,6 @@ public class LocalBranchSummaryReadHandler(
                         closedCash++
                         closingVariance = checkedAdd(closingVariance, data.variance?.minor ?: 0L)
                     }
-                    val activeInPeriod = asOfPeriodEnd(openedAt) &&
-                        (closedAt == null || query.periodFromInclusive == null || closedAt >= query.periodFromInclusive)
                     if (activeInPeriod) {
                         val sessionExpected = if (throughBound == null) data.expectedCash.minor
                         else checkedAdd(session.opening.amount.minor, movementDeltaBySession[id] ?: 0L)

@@ -85,8 +85,14 @@ internal fun returnStockPostingValue(
         before.acceptedQuantity == original && before.revision.value >= 1 && before.postingCount == before.revision.value &&
         before.postedQuantity.scaled > 0 && before.postedQuantity <= original &&
         before.postedQuantity.unitId == original.unitId && before.postedQuantity.scale == original.scale)
-    requireReturnStock(accepted.requestedDisposition in setOf(ReturnDisposition.INSPECTED_SELLABLE, ReturnDisposition.QUARANTINE),
-        "DISPOSITION_NOT_SUPPORTED")
+    requireReturnStock(
+        accepted.requestedDisposition in setOf(
+            ReturnDisposition.INSPECTED_SELLABLE,
+            ReturnDisposition.QUARANTINE,
+            ReturnDisposition.WASTE,
+        ),
+        "DISPOSITION_NOT_SUPPORTED",
+    )
     requireReturnStock(request.selections.size in 1..LocalReturnStockProfileV1.MAX_SELECTIONS &&
         request.selections.map { it.allocationId }.distinct().size == request.selections.size, "INVALID_SELECTION")
     var selected = Quantity(original.unitId, 0, original.scale)

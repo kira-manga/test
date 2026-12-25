@@ -70,6 +70,25 @@ internal suspend fun prepareFoodRefundApplication(operationId: OperationId, phas
     // Denial-only header before rich reads. Foreign recorder/custody remains explicitly held.
     if (!supervised && (owner != context.originalActorId || recorder != context.originalActorId))
         return foodRefundUnavailablePreparation(context, DomainId(operationId.value))
+    if (supervised && context.originalActorId == owner) {
+        return FoodRefundPrepared(
+            context,
+            SecurityAction.REFUND_RESOLVE,
+            DomainId(operationId.value),
+            Revision(0),
+            owner,
+            "food.refund.supervisor.self_resolution_forbidden",
+            null,
+            setOf(foodActorResource(owner), foodActorResource(context.originalActorId)),
+            foodRefundApplicationBarriers,
+            allowsActionApproval = true,
+        ) { _, _ ->
+            ProposedOutcome.Reject(
+                "food.refund.supervisor.self_resolution_forbidden",
+                LocalFoodRefundCodec.result(LocalFoodRefundResult.Unavailable("food.refund.supervisor.self_resolution_forbidden")),
+            )
+        }
+    }
     val originalView = FoodReadView(commerceLoan(borrowed, stock))
     val fact = if (phase == LocalFoodRefundFactPhase.ORIGINAL)
         FoodRefundApplicationFact(readFoodRefundRaw(originalView, operationId, stock))

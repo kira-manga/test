@@ -52,14 +52,13 @@ internal actual fun publishDurableRename(
 ) {
     val parent = target.parentFile ?: throw IOException("Target has no parent directory: ${target.name}")
     val sourceParent = source.parentFile
-    if (!replaceExisting && target.exists()) {
+    if (!replaceExisting && !confirmFileAbsentNoFollow(target)) {
         throw IOException("Refusing to overwrite existing backup target: ${target.name}")
     }
-    if (replaceExisting && target.exists() && !target.delete()) {
-        throw IOException("Unable to replace existing target: ${target.name}")
-    }
-    if (!source.renameTo(target)) {
-        throw IOException("Unable to publish durable target: ${target.name}")
+    try {
+        Os.rename(source.path, target.path)
+    } catch (failure: ErrnoException) {
+        throw IOException("Unable to publish durable target: ${target.name}", failure)
     }
     directorySync.sync(parent)
     if (sourceParent != null && sourceParent.canonicalFile != parent.canonicalFile) {
@@ -77,4 +76,11 @@ internal actual fun deleteDurableFile(
         throw IOException("Unable to delete durable target: ${target.name}")
     }
     directorySync.sync(parent)
+}
+
+internal actual fun confirmFileAbsentNoFollow(file: File): Boolean = try {
+    Os.lstat(file.path)
+    false
+} catch (failure: ErrnoException) {
+    failure.errno == OsConstants.ENOENT || failure.errno == OsConstants.ENOTDIR
 }

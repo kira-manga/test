@@ -250,6 +250,8 @@ private suspend fun prepareSupplierReturnDispatch(
         Quantity.parse(skuDetail.baseUnitId, input.decimal(LocalField.QUANTITY), skuDetail.quantityScale).requirePositive()
     } catch (_: IllegalArgumentException) {
         invalid(LocalField.QUANTITY)
+    } catch (_: ArithmeticException) {
+        invalid(LocalField.QUANTITY)
     }
     val claimedAmount = input.money(LocalField.AMOUNT)
     val lotId = input.optionalId(LocalField.LOT_ID)
@@ -345,6 +347,8 @@ private suspend fun prepareSupplierReturnReplacement(
     val quantity = try {
         Quantity.parse(current.dispatchedQuantity.unitId, input.decimal(LocalField.QUANTITY), current.dispatchedQuantity.scale).requirePositive()
     } catch (_: IllegalArgumentException) {
+        invalid(LocalField.QUANTITY)
+    } catch (_: ArithmeticException) {
         invalid(LocalField.QUANTITY)
     }
     val terms = try {

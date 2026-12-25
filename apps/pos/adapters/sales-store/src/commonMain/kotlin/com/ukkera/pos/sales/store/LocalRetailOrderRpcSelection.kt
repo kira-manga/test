@@ -23,6 +23,7 @@ internal fun LocalOrderRequestV1.retailOrderRpcSelection(): LocalRetailOrderRpcS
 internal fun LocalCollectionStockRequestV2.retailOrderRpcSelection(): LocalRetailOrderRpcSelection? = when (this) {
     is LocalCollectionStockRequestV2.CreateOrder -> LocalRetailOrderRpcSelection(orderId, Revision(0))
     is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> LocalRetailOrderRpcSelection(orderId, expectedOrderRevision)
+    is LocalCollectionStockRequestV2.CancelOrder,
     is LocalCollectionStockRequestV2.OfferHandoff, is LocalCollectionStockRequestV2.CancelHandoff,
     is LocalCollectionStockRequestV2.AcceptHandoff, is LocalCollectionStockRequestV2.ReassignOrder,
     is LocalCollectionStockRequestV2.Begin, is LocalCollectionStockRequestV2.Finalize,

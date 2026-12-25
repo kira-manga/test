@@ -778,6 +778,9 @@ public class LocalEndpointWorkflowGateway(
         } catch (_: IllegalArgumentException) {
             if (absenceEstablished && !writeStarted) LocalStageResult.NotStaged(LocalServiceProblem.INVALID_INPUT)
             else LocalStageResult.Uncertain(intent.operationId)
+        } catch (_: ArithmeticException) {
+            if (absenceEstablished && !writeStarted) LocalStageResult.NotStaged(LocalServiceProblem.INVALID_INPUT)
+            else LocalStageResult.Uncertain(intent.operationId)
         } catch (_: Exception) { LocalStageResult.Uncertain(intent.operationId) }
     }
 

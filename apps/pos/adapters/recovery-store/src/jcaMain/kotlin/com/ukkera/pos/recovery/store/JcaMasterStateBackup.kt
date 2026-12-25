@@ -8,7 +8,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
 import java.nio.file.Files
-import java.nio.file.LinkOption
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import javax.crypto.Cipher
@@ -242,8 +241,8 @@ public class FileMasterRestoreTarget(
         val receiptFile = File(candidateDir, JcaSqliteHeldCandidateMigrationRunner.MIGRATION_RECORD_FILE)
         val commitFile = File(candidateDir, JcaSqliteHeldCandidateMigrationRunner.MIGRATION_COMMIT_FILE)
         val cleanupPendingFile = File(candidateDir, JcaSqliteHeldCandidateMigrationRunner.MIGRATION_CLEANUP_PENDING_FILE)
-        val commitPositivelyAbsent = Files.notExists(commitFile.toPath(), LinkOption.NOFOLLOW_LINKS)
-        val cleanupPendingPositivelyAbsent = Files.notExists(cleanupPendingFile.toPath(), LinkOption.NOFOLLOW_LINKS)
+        val commitPositivelyAbsent = confirmFileAbsentNoFollow(commitFile)
+        val cleanupPendingPositivelyAbsent = confirmFileAbsentNoFollow(cleanupPendingFile)
         // Eligible for recovery when receipt is not yet published OR commit-marker / cleanup-pending
         // removal has not been positively confirmed absent (#206, #54).
         if (!dbFile.isFile || !heldFile.isFile ||

@@ -4,6 +4,8 @@ import com.ukkera.pos.database.ClaimKeyPrefixV1
 import com.ukkera.pos.database.CommandContext
 import com.ukkera.pos.database.CommandKey
 import com.ukkera.pos.database.CommandReadView
+import com.ukkera.pos.database.LocalMasterRpcRetainedResultAccessProvider
+import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.MasterCommandHandler
 import com.ukkera.pos.database.PreparedMutation
 import com.ukkera.pos.database.ProposedOutcome
@@ -12,16 +14,19 @@ import com.ukkera.pos.database.semanticDigest
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.SalesRuleViolation
+import com.ukkera.pos.sales.salesAuthorizationRequirement
 import com.ukkera.pos.security.AuthorizationRequirement
 import com.ukkera.pos.security.AuthorizedAction
 import com.ukkera.pos.security.PrincipalKind
+import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
 
 /** Actual kernel-backed case workflow. No money, stock, delivery, policy publication or fake capacity writer. */
 public class LocalReturnCaseHandler(
     private val source: TransactionSalesReturnCaseSourceV1 = UnavailableSalesReturnCaseSourceV1,
-) : MasterCommandHandler {
+) : MasterCommandHandler, LocalMasterRpcRetainedResultAccessProvider {
     override public val key: CommandKey get() = LocalReturnCaseProfileV1.COMMAND
     override public val writableKinds: Set<String> = setOf(LocalReturnCaseProfileV1.CASE, LocalReturnCaseProfileV1.EVENT,
         LocalReturnCaseProfileV1.WORK, LocalReturnCaseProfileV1.ENTITLEMENT_BEFORE, LocalReturnCaseProfileV1.CLAIM_BEFORE,
@@ -40,6 +45,32 @@ public class LocalReturnCaseHandler(
         ClaimKeyPrefixV1(LocalReturnCaseProfileV1.NAMESPACE, "event/"),
         ClaimKeyPrefixV1(LocalReturnEntitlementProvenanceProfile.NAMESPACE, "contribution/"))
     override public fun normalize(input: StoredBytes): StoredBytes = LocalReturnCaseCommandCodecV1.normalize(input)
+
+    override public fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
+        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized
+
+    override public fun rpcRetainedResultRequirements(
+        profile: LocalMasterRpcWorkflowProfile,
+        normalized: StoredBytes,
+        context: CommandContext,
+    ): List<AuthorizationRequirement> {
+        check(supportsRpcWorkflow(profile, normalized) && context.key == key &&
+            semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
+        val request = LocalReturnCaseCommandCodecV1.decode(normalized)
+        val action = if (request is LocalReturnCaseRequestV1.Accept) SecurityAction.RETURN_ACCEPT else SecurityAction.RETURN_CLAIM
+        return listOf(
+            salesAuthorizationRequirement(
+                action,
+                context.scope,
+                request.caseId(),
+                request.expectedRevision() ?: Revision(0),
+                context.operationId,
+                context.semanticDigest,
+                "return.case.original",
+                context.originalActorId,
+            ),
+        )
+    }
 
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
         check(context.scope == view.scope && context.key == key &&

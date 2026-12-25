@@ -16,6 +16,11 @@ internal fun formatTenderInputForLocale(minor: Long, language: AppLanguage): Str
 }
 
 internal fun extractEgpMinorFromLocalText(value: LocalText?): Long? {
+    val rawNumeric = extractNumericPriceString(value) ?: return null
+    return parseEgpMinor(rawNumeric)
+}
+
+private fun extractNumericPriceString(value: LocalText?): String? {
     if (value == null) return null
     val raw = value.english.ifBlank { value.arabic }.trim()
     if (raw.isEmpty() || raw == "—" || raw == "-") return null
@@ -26,13 +31,95 @@ internal fun extractEgpMinorFromLocalText(value: LocalText?): Long? {
         .replace('٬', ',')
         .replace(",", "")
         .trim()
-    val numericPart = normalized.uppercase()
+    return normalized.uppercase()
         .removePrefix("EGP")
         .removeSuffix("EGP")
         .removePrefix("ج.م")
         .removeSuffix("ج.م")
         .trim()
-    return parseEgpMinor(numericPart)
+        .takeIf { it.isNotEmpty() }
+}
+
+/**
+ * Computes extended line minor units from exact decimal quantity and an arbitrary-precision
+ * `UnitPrice` (supporting >2 decimal places, e.g., `12.345 EGP/kg`), rounding `HALF_UP` to
+ * 2-decimal EGP minor units without floating-point arithmetic.
+ */
+internal fun computeExtendedLineMinorFromUnitPrice(quantityRaw: String, unitPrice: LocalText?): Long? {
+    val priceStr = extractNumericPriceString(unitPrice) ?: return null
+    val priceCanonical = parseNonNegativeCanonicalDecimal(priceStr) ?: return null
+    val qtyCanonical = parseCanonicalPositiveDecimal(quantityRaw) ?: return null
+    val priceDot = priceCanonical.indexOf('.')
+    val priceScale = if (priceDot < 0) 0 else priceCanonical.length - priceDot - 1
+    if (priceScale > 6) return null
+    val qtyDot = qtyCanonical.indexOf('.')
+    val qtyScale = if (qtyDot < 0) 0 else qtyCanonical.length - qtyDot - 1
+    if (qtyScale > 6) return null
+    if (priceScale <= 2) {
+        val unitMinor = parseEgpMinor(priceCanonical) ?: return null
+        return computeExtendedLineMinor(qtyCanonical, unitMinor)
+    }
+    val priceScaled = parseScaled(priceCanonical, priceScale) ?: return null
+    val qtyScaled = parseScaled(qtyCanonical, qtyScale) ?: return null
+    // Product is scaled by 10^(priceScale + qtyScale); target is scale 2 (minor units).
+    // Compute exact (qtyScaled * priceScaled) / 10^(priceScale + qtyScale - 2) with HALF_UP.
+    val totalExtraScale = priceScale + qtyScale - 2
+    if (totalExtraScale <= 0) {
+        val mult = pow10(-totalExtraScale)
+        if (priceScaled > 0L && qtyScaled > (Long.MAX_VALUE / 2L) / priceScaled) return null
+        val prod = qtyScaled * priceScaled
+        if (mult > 1L && prod > (Long.MAX_VALUE / 2L) / mult) return null
+        return prod * mult
+    }
+    val priceFactor = pow10(priceScale)
+    val qtyFactor = pow10(qtyScale)
+    val wholeQty = qtyScaled / qtyFactor
+    val remQty = qtyScaled % qtyFactor
+    val wholePrice = priceScaled / priceFactor
+    val remPrice = priceScaled % priceFactor
+    // Decompose into whole*whole + whole*rem + rem*whole + rem*rem to avoid Long overflow.
+    if (wholePrice > 0L && wholeQty > (Long.MAX_VALUE / 4L) / wholePrice) return null
+    val termWW = wholeQty * wholePrice
+    if (termWW > (Long.MAX_VALUE / 4L) / 100L) return null
+    var minorTotal = termWW * 100L
+    // Use Big-integer-free exact fraction accumulation scaled to common denominator priceFactor * qtyFactor
+    // when small enough, otherwise split exact whole + remainder in 10^totalExtraScale.
+    val extraDiv = if (totalExtraScale <= 12) pow10(totalExtraScale) else return null
+    if (priceScaled > 0L && qtyScaled <= (Long.MAX_VALUE - extraDiv / 2L) / priceScaled) {
+        return (qtyScaled * priceScaled + extraDiv / 2L) / extraDiv
+    }
+    // High-magnitude fallback: wholeQty * (remPrice / priceFactor) + remQty * (priceScaled / priceFactor) / qtyFactor
+    val termWRemNum = if (remPrice == 0L) 0L else {
+        if (wholeQty > (Long.MAX_VALUE / 4L) / remPrice) return null
+        wholeQty * remPrice
+    }
+    val priceToMinorDiv = pow10(priceScale - 2)
+    val wholeQtyRemMinor = (termWRemNum + priceToMinorDiv / 2L) / priceToMinorDiv
+    val unitMinorApprox = (priceScaled + priceToMinorDiv / 2L) / priceToMinorDiv
+    val remQtyMinor = if (remQty == 0L) 0L else {
+        if (unitMinorApprox > (Long.MAX_VALUE / 4L) / qtyFactor) return null
+        (remQty * unitMinorApprox + qtyFactor / 2L) / qtyFactor
+    }
+    if (minorTotal > Long.MAX_VALUE - wholeQtyRemMinor) return null
+    minorTotal += wholeQtyRemMinor
+    if (minorTotal > Long.MAX_VALUE - remQtyMinor) return null
+    return minorTotal + remQtyMinor
+}
+
+private fun parseNonNegativeCanonicalDecimal(raw: String): String? {
+    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
+        .replace('٫', '.')
+        .trim()
+    if (trimmed.isEmpty() || trimmed == "." || trimmed.startsWith("-") || trimmed.startsWith("+")) return null
+    val parts = trimmed.split('.')
+    if (parts.size > 2) return null
+    if (parts[0].isEmpty() && (parts.size < 2 || parts[1].isEmpty())) return null
+    if (parts[0].any { it !in '0'..'9' }) return null
+    val wholeStr = parts[0].trimStart('0').ifEmpty { "0" }
+    val fracStr = if (parts.size == 2) parts[1] else ""
+    if (fracStr.any { it !in '0'..'9' }) return null
+    val trimmedFrac = fracStr.trimEnd('0')
+    return if (trimmedFrac.isEmpty()) wholeStr else "$wholeStr.$trimmedFrac"
 }
 
 internal fun computeExtendedLineMinor(quantityRaw: String, unitMinor: Long): Long? {
@@ -61,8 +148,7 @@ internal fun computeProvisionalBasketMinor(cart: List<RegisterCartItem>): Long? 
     if (cart.isEmpty()) return null
     var total = 0L
     for (item in cart) {
-        val unitMinor = extractEgpMinorFromLocalText(item.unitPrice) ?: return null
-        val lineMinor = computeExtendedLineMinor(item.quantity, unitMinor) ?: return null
+        val lineMinor = computeExtendedLineMinorFromUnitPrice(item.quantity, item.unitPrice) ?: return null
         if (total > Long.MAX_VALUE - lineMinor) return null
         total += lineMinor
     }
@@ -165,20 +251,23 @@ internal fun parseEgpMinor(raw: String): Long? {
         .replace('٬', ',')
         .replace(",", "")
         .trim()
-    if (trimmed.isEmpty() || trimmed == "." || trimmed.startsWith("-")) return null
+    if (trimmed.isEmpty() || trimmed == "." || trimmed.startsWith("-") || trimmed.startsWith("+")) return null
     val parts = trimmed.split('.')
     if (parts.size > 2) return null
     if (parts[0].isEmpty() && (parts.size < 2 || parts[1].isEmpty())) return null
+    if (parts[0].any { it !in '0'..'9' }) return null
     val whole = parts[0].ifEmpty { "0" }.toLongOrNull() ?: return null
-    if (whole < 0L || whole > Long.MAX_VALUE / 100L - 1L) return null
+    if (whole < 0L || whole > Long.MAX_VALUE / 100L - 2L) return null
     val frac = if (parts.size == 2) parts[1] else ""
-    if (frac.length > 2 || frac.any { it !in '0'..'9' }) return null
-    val minorPart = when (frac.length) {
+    if (frac.any { it !in '0'..'9' }) return null
+    val baseMinor = when (frac.length) {
         0 -> 0L
         1 -> (frac[0] - '0') * 10L
-        else -> frac.toLong()
+        else -> (frac[0] - '0') * 10L + (frac[1] - '0')
     }
-    return whole * 100L + minorPart
+    val roundUp = frac.length > 2 && frac[2] >= '5'
+    val minorTotal = whole * 100L + baseMinor + if (roundUp) 1L else 0L
+    return minorTotal
 }
 
 internal fun formatEgpMinorCanonical(minor: Long): String {
@@ -246,19 +335,41 @@ internal fun stepCanonicalDecimal(current: String, step: Int, scale: Int): Strin
     return if (next <= 0L) null else formatScaled(next, s)
 }
 
+internal fun stepCanonicalDecimalFractional(
+    current: String,
+    deltaStep: Int,
+    scale: Int,
+    stepSize: String,
+): String? {
+    val s = maxOf(scale, fractionalDigits(current), fractionalDigits(stepSize))
+    if (s < 0 || s > 6) return null
+    val cur = parseScaled(current, s) ?: return null
+    val unitStep = parseScaled(stepSize, s) ?: return null
+    if (unitStep <= 0L) return null
+    val stepLong = deltaStep.toLong()
+    if (stepLong > 0L && stepLong > Long.MAX_VALUE / unitStep) return null
+    if (stepLong < 0L && stepLong < Long.MIN_VALUE / unitStep) return null
+    val delta = stepLong * unitStep
+    if (delta > 0L && cur > Long.MAX_VALUE - delta) return null
+    val next = cur + delta
+    return if (next <= 0L) null else formatScaled(next, s)
+}
+
 private fun pow10(exp: Int): Long {
     var result = 1L
     repeat(exp) { result *= 10L }
     return result
 }
 
-private fun parseScaled(raw: String, scale: Int): Long? {
+internal fun parseScaled(raw: String, scale: Int): Long? {
     val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
         .replace('٫', '.')
         .trim()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty() || trimmed == "." || trimmed.startsWith("-") || trimmed.startsWith("+")) return null
     val parts = trimmed.split('.')
     if (parts.size > 2) return null
+    if (parts[0].isEmpty() && (parts.size < 2 || parts[1].isEmpty())) return null
+    if (parts[0].any { it !in '0'..'9' }) return null
     val whole = parts[0].ifEmpty { "0" }.toLongOrNull() ?: return null
     if (whole < 0L) return null
     val fracRaw = if (parts.size == 2) parts[1] else ""

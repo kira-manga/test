@@ -137,7 +137,7 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                     attachment.capture(actual)
                 }
                 if (!beginLanObservation(attachment)) return@setupOperation
-                if (automatic) {
+                if (automatic || attachment.original.verifiedMaster != null) {
                     withSetupLock(host.gate) { if (lanOwnerCurrentLocked(attachment)) startLanClientMonitorLocked(attachment) }
                 }
                 if (endpoint == null) {
@@ -146,7 +146,7 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                     withSetupLock(host.gate) {
                         if (!lanOwnerCurrentLocked(attachment)) return@withSetupLock
                         attachment.discoveryActive = true
-                        if (automatic) startLanClientMonitorLocked(attachment)
+                        if (automatic || attachment.original.verifiedMaster != null) startLanClientMonitorLocked(attachment)
                         host.view = host.view.copy(problem = null, nativeProblem = null)
                         host.publishLocked()
                     }
@@ -154,6 +154,9 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                     if (!automatic) host.lanLaunchRecord?.retainClient(actionId, settings, endpoint)
                     withSetupLock(host.gate) { attachment.selectedEndpoint = endpoint; attachment.discoveryActive = false }
                     attachment.value.connect(endpoint)
+                    if (automatic && attachment.original.verifiedMaster != null) {
+                        host.lanLaunchRecord?.retainClient(actionId, settings, endpoint)
+                    }
                     publishLanAuthentication(attachment)
                     publishLanEndpoint(attachment, endpoint)
                     PosDiag.info("setup.lan_client", "direct_connected",
@@ -202,9 +205,35 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
             setupOperation {
                 try {
                     if (!beginLanObservation(attachment)) return@setupOperation
-                    if (!automatic) host.lanLaunchRecord?.retainClient(attachment.actionId, attachment.settings)
+                    val verifiedMatch = withSetupLock(host.gate) {
+                        attachment.discoveredMasters.any { it.candidateId == candidateId && it.matchesOriginalMaster }
+                    }
+                    if (!automatic || verifiedMatch) host.lanLaunchRecord?.retainClient(attachment.actionId, attachment.settings)
                     withSetupLock(host.gate) { attachment.selectedCandidateId = candidateId; attachment.discoveryActive = false }
-                    attachment.value.connectDiscovered(candidateId)
+                    var attempt = 0
+                    var retryWaitMs = 250L
+                    while (true) {
+                        try {
+                            attachment.value.connectDiscovered(candidateId)
+                            break
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Throwable) {
+                            val isNegotiationRace = failure is dev.p2pkit.rpc.RpcFailure &&
+                                failure.kind == dev.p2pkit.rpc.RpcFailureKind.NotConnected &&
+                                failure.phase == dev.p2pkit.rpc.RpcFailurePhase.Negotiation &&
+                                failure.executionEvidence == dev.p2pkit.rpc.RpcExecutionEvidence.NotSent
+                            if (!isNegotiationRace || ++attempt >= 6) throw failure
+                            PosDiag.warn(
+                                "setup.lan_client",
+                                "connect_discovered_negotiation_retry",
+                                fields = mapOf("candidateId" to candidateId.value, "attempt" to attempt.toString()),
+                                error = failure,
+                            )
+                            delay(retryWaitMs)
+                            retryWaitMs = minOf(2_000L, retryWaitMs * 2L)
+                        }
+                    }
                     publishLanAuthentication(attachment)
                     publishDiscoveredLanConnected(attachment)
                     PosDiag.info("setup.lan_client", "discovered_connected",
@@ -366,10 +395,15 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                             "previousAddress" to endpoint?.address.orEmpty(),
                             "failures" to SetupCoordinatorConstants.DIRECT_RECOVERY_DISCOVERY_FALLBACK_THRESHOLD.toString()))
                     }
-                    if (replacementSettings != null) host.lanLaunchRecord?.retainClient(attachment.actionId, replacementSettings, reconnectEndpoint)
+                    if (replacementSettings != null || (automatic && fallbackToDiscovery && attachment.original.verifiedMaster != null)) {
+                        host.lanLaunchRecord?.retainClient(attachment.actionId, activeSettings, reconnectEndpoint)
+                    }
                     if (reconnectEndpoint != null) {
                         attemptedDirectReconnect = true
                         attachment.value.connect(reconnectEndpoint)
+                        if (automatic && attachment.original.verifiedMaster != null) {
+                            host.lanLaunchRecord?.retainClient(attachment.actionId, activeSettings, reconnectEndpoint)
+                        }
                         publishLanAuthentication(attachment)
                         publishLanEndpoint(attachment, reconnectEndpoint)
                     } else {
@@ -439,10 +473,15 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                 var shouldRecover = false
                 var shouldProbeReselection = false
                 var candidateToConnect: DomainId? = null
+                var enteredDiscoveryActive = false
                 val keepRunning = withSetupLock(host.gate) {
                     if (!lanClientRetainedLocked(attachment) || attachment.status == LocalSetupLanStatus.UNKNOWN) false
                     else {
-                        if (!host.activeWork && (attachment.connectedOnce || attachment.automaticResumeRequested)) {
+                        val canAutoRecover = attachment.connectedOnce || attachment.automaticResumeRequested ||
+                            (attachment.selectedEndpoint != null && attachment.original.verifiedMaster != null)
+                        val canAutoSelectDiscovered = attachment.connectedOnce || attachment.automaticResumeRequested ||
+                            attachment.consecutiveDirectRecoveryFailures > 0
+                        if (!host.activeWork && canAutoRecover) {
                             if (probeNeeded && attachment.status == LocalSetupLanStatus.CONNECTED) {
                                 if (transportConnected == false) {
                                     PosDiag.warn("setup.lan_client", "monitor_detected_disconnect")
@@ -455,7 +494,10 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                                 attachment.status == LocalSetupLanStatus.UNAVAILABLE && attachment.networkReselectionRequired &&
                                     attachment.authenticationDenialFailure == null -> shouldProbeReselection = true
                                 attachment.status == LocalSetupLanStatus.CONNECTING && attachment.discoveryActive -> {
-                                    candidateToConnect = attachment.discoveredMasters.filter { it.matchesOriginalMaster }.singleOrNull()?.candidateId
+                                    enteredDiscoveryActive = true
+                                    if (canAutoSelectDiscovered) {
+                                        candidateToConnect = attachment.discoveredMasters.filter { it.matchesOriginalMaster }.singleOrNull()?.candidateId
+                                    }
                                 }
                             }
                         }
@@ -463,6 +505,9 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                     }
                 }
                 if (!keepRunning) return@launch
+                if (enteredDiscoveryActive) {
+                    retryDelay = 250L
+                }
 
                 // Invoke recovery and discovery connection outside gate.
                 if (shouldRecover) {

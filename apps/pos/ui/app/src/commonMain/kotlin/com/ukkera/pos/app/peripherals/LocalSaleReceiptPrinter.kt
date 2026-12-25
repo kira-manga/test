@@ -97,8 +97,8 @@ object LocalSaleReceiptPrinter {
             changeText = summary.changeText?.takeIf { it.isNotBlank() },
             isReprint = isReprint,
             reprintSequence = effectiveReprintSeq,
-            footerNoteEn = if (isReprint) "DUPLICATE COPY — THANK YOU" else "THANK YOU FOR SHOPPING WITH US",
-            footerNoteAr = if (isReprint) "نسخة مكررة — شكرًا لتعاملكم معنا" else "شكرًا لتعاملكم معنا",
+            footerNoteEn = if (isReprint) "DUPLICATE COPY - THANK YOU" else "THANK YOU FOR SHOPPING WITH US",
+            footerNoteAr = if (isReprint) "نسخة مكررة - شكرًا لتعاملكم معنا" else "شكرًا لتعاملكم معنا",
             kickDrawerOnPrint = shouldKickDrawer,
         )
     }
@@ -121,7 +121,7 @@ object LocalSaleReceiptPrinter {
 
         val total = totalOverride?.takeIf { it.isNotBlank() }
             ?: findValue("payable", "total", "gross", "amount")
-            ?: "—"
+            ?: "-"
         val tax = findValue("tax")
         val subtotal = findValue("subtotal", "net") ?: total
         val timestamp = findValue("recorded at", "finalized", "occurred", "time")

@@ -293,6 +293,7 @@ public object Collections {
         requireRevision(session.revision, expectedSessionRevision)
         requireSessionOwner(session, actor)
         requireSales(session.scope == order.scope, SalesRule.WRONG_BRANCH)
+        requireSales(order.cancelledByOperationId == null, SalesRule.IMMUTABLE_RECORD)
         requireSales(order.collectionId == null && order.paidSaleId == null, SalesRule.PAYABLE_LOCKED)
         requireSales(order.handoff == null, SalesRule.HANDOFF_CONFLICT)
         order.stockRequirements.validate(order.scope, order.quote)
@@ -326,6 +327,7 @@ public object Collections {
         requireRevision(session.revision, expectedSessionRevision)
         requireSessionOwner(session, actor)
         requireSales(session.scope == order.scope, SalesRule.WRONG_BRANCH)
+        requireSales(order.cancelledByOperationId == null, SalesRule.IMMUTABLE_RECORD)
         requireSales(order.collectionId == null && order.paidSaleId == null, SalesRule.PAYABLE_LOCKED)
         requireSales(order.handoff == null, SalesRule.HANDOFF_CONFLICT)
         requireSales(order.stockRequirements.normalized, SalesRule.UNSUPPORTED_STOCK_TIMING)
@@ -825,13 +827,19 @@ public object NormalizedRetailHistory {
         evidence.requireActor(managerId)
         requireOrderImage(after, before.update(ownerId = recipientId))
     }
+    public fun requireCancelledOrder(before: OwnedOrder, after: OwnedOrder, actorId: DomainId, operationId: OperationId) {
+        requireNormalizedEditable(before)
+        requireSales(before.ownerId == actorId && before.handoff == null, SalesRule.INVALID_EVIDENCE)
+        requireOrderImage(after, before.update(cancelledByOperationId = operationId))
+    }
     private fun requireNormalizedEditable(order: OwnedOrder) {
         requireSales(order.stockRequirements.normalized && order.priceSourceReference != null && order.collectionId == null &&
-            order.paidSaleId == null, SalesRule.INVALID_EVIDENCE)
+            order.paidSaleId == null && order.cancelledByOperationId == null, SalesRule.INVALID_EVIDENCE)
     }
     public fun requireBegun(before: OwnedOrder, cash: CashSession, afterOrder: OwnedOrder, after: CollectionLock,
         actorId: DomainId, reservation: com.ukkera.pos.inventory.InventoryReservationHeader) {
         requireSales(before.ownerId == actorId && before.handoff == null && before.collectionId == null && before.paidSaleId == null &&
+            before.cancelledByOperationId == null &&
             before.stockRequirements.normalized && cash.scope == before.scope && cash.custodianId == actorId &&
             cash.status == CashSessionStatus.OPEN, SalesRule.INVALID_EVIDENCE)
         val order = before.update(collectionId = after.id)
@@ -910,8 +918,13 @@ public object NormalizedRetailHistory {
         paymentInput: AtomicCounterPayment?,
     ): AtomicCounterCheckoutResult {
         requireSales(beforeOrder.ownerId == actorId, SalesRule.OWNER_REQUIRED)
-        requireSessionOwner(beforeSession, actorId)
+        if (beforeOrder.quote.payable.minor == 0L) {
+            requireSales(beforeSession.custodianId == actorId, SalesRule.OWNER_REQUIRED)
+        } else {
+            requireSessionOwner(beforeSession, actorId)
+        }
         requireSales(beforeSession.scope == beforeOrder.scope, SalesRule.WRONG_BRANCH)
+        requireSales(beforeOrder.cancelledByOperationId == null, SalesRule.IMMUTABLE_RECORD)
         requireSales(beforeOrder.collectionId == null && beforeOrder.paidSaleId == null, SalesRule.PAYABLE_LOCKED)
         requireSales(beforeOrder.handoff == null, SalesRule.HANDOFF_CONFLICT)
         requireSales(beforeOrder.stockRequirements.normalized, SalesRule.UNSUPPORTED_STOCK_TIMING)

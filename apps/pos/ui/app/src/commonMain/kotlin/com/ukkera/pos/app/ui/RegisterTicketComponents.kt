@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -74,6 +75,7 @@ internal fun RegisterTicketPanel(
     channels: List<LocalChoice>,
     busy: Boolean,
     canSell: Boolean,
+    hasActiveDraftOrder: Boolean = false,
     onSelectChannel: (String) -> Unit,
     onStepQty: (DomainId, Int) -> Unit,
     onEditQty: (DomainId, String) -> Unit,
@@ -84,6 +86,34 @@ internal fun RegisterTicketPanel(
     modifier: Modifier = Modifier,
 ) {
     val language = LocalAppLanguage.current
+    var confirmClearOpen by remember { mutableStateOf(false) }
+
+    if (confirmClearOpen) {
+        AlertDialog(
+            onDismissRequest = { confirmClearOpen = false },
+            containerColor = SurfaceWhite,
+            shape = RoundedCornerShape(20.dp),
+            title = { Text(posText(Res.string.pos_register_clear_ticket_title_en, Res.string.pos_register_clear_ticket_title_ar)) },
+            text = { Text(posText(Res.string.pos_register_clear_ticket_body_en, Res.string.pos_register_clear_ticket_body_ar)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmClearOpen = false
+                        onClear()
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.touchTarget(),
+                ) {
+                    Text(posText(Res.string.pos_register_clear_en, Res.string.pos_register_clear_ar))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClearOpen = false }, modifier = Modifier.touchTarget()) {
+                    Text(copy(Copy.CLOSE), color = Muted)
+                }
+            },
+        )
+    }
 
     Surface(
         modifier = modifier,
@@ -107,7 +137,13 @@ internal fun RegisterTicketPanel(
                 if (cart.isNotEmpty()) {
                     StatusPill(registerTicketCountLabel(registerCartUnitCount(cart), language))
                     TextButton(
-                        onClick = onClear,
+                        onClick = {
+                            if (cart.size >= 2 || hasActiveDraftOrder) {
+                                confirmClearOpen = true
+                            } else {
+                                onClear()
+                            }
+                        },
                         enabled = !busy,
                         colors = ButtonDefaults.textButtonColors(contentColor = ErrorText),
                         modifier = Modifier.touchTarget(),
@@ -157,8 +193,8 @@ internal fun RegisterTicketPanel(
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(cart, key = { it.skuRef.id.value }) { item ->
                         val unitMinor = remember(item.unitPrice) { extractEgpMinorFromLocalText(item.unitPrice) }
-                        val extendedLineMinor = remember(item.quantity, unitMinor) {
-                            unitMinor?.let { computeExtendedLineMinor(item.quantity, it) }
+                        val extendedLineMinor = remember(item.quantity, item.unitPrice) {
+                            computeExtendedLineMinorFromUnitPrice(item.quantity, item.unitPrice)
                         }
                         val unitCalcText = remember(item.quantity, unitMinor, extendedLineMinor, language) {
                             if (unitMinor != null && extendedLineMinor != null) {
@@ -511,10 +547,22 @@ internal fun CashierRegisterHeader(
                 )
             }
             StatusPill(text = syncLabel, info = busy)
+            PosTopBarIconButton(
+                glyph = Glyph.REFRESH,
+                contentDescription = posText(Res.string.pos_register_refresh_catalog_en, Res.string.pos_register_refresh_catalog_ar),
+                onClick = onRefresh,
+                enabled = !busy,
+            )
             if (hasPendingRecovery) {
                 PosTopBarPillButton(
                     text = posText(Res.string.pos_register_resolve_now_en, Res.string.pos_register_resolve_now_ar),
                     glyph = Glyph.WARNING,
+                    onClick = onOpenAdvanced,
+                    enabled = !busy,
+                )
+            } else {
+                PosTopBarPillButton(
+                    text = posText(Res.string.pos_register_split_multi_stage_en, Res.string.pos_register_split_multi_stage_ar),
                     onClick = onOpenAdvanced,
                     enabled = !busy,
                 )
@@ -547,10 +595,22 @@ internal fun CashierRegisterHeader(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 StatusPill(text = syncLabel, info = busy)
+                PosTopBarIconButton(
+                    glyph = Glyph.REFRESH,
+                    contentDescription = posText(Res.string.pos_register_refresh_catalog_en, Res.string.pos_register_refresh_catalog_ar),
+                    onClick = onRefresh,
+                    enabled = !busy,
+                )
                 if (hasPendingRecovery) {
                     PosTopBarPillButton(
                         text = posText(Res.string.pos_register_resolve_now_en, Res.string.pos_register_resolve_now_ar),
                         glyph = Glyph.WARNING,
+                        onClick = onOpenAdvanced,
+                        enabled = !busy,
+                    )
+                } else {
+                    PosTopBarPillButton(
+                        text = posText(Res.string.pos_register_split_multi_stage_en, Res.string.pos_register_split_multi_stage_ar),
                         onClick = onOpenAdvanced,
                         enabled = !busy,
                     )

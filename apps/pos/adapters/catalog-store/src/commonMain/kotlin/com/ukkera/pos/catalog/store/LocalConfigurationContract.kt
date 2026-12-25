@@ -363,10 +363,12 @@ public sealed interface LocalConfigurationRequestV1 {
     public data class ConfigureSalesRoute(public val expectedStorageRevision: Revision?, public val route: LocalSalesRouteV1) : LocalConfigurationRequestV1
 }
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 public data class LocalConfigurationQueryV1(
     public val kind: String, public val id: DomainId? = null, public val after: DomainId? = null,
     public val limit: Int = 50, public val barcode: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val search: String? = null,
 ) {
     init {
         require(kind in setOf(LocalConfigurationProfile.SKU, LocalConfigurationProfile.WAREHOUSE, LocalConfigurationProfile.BASIS,
@@ -374,6 +376,8 @@ public data class LocalConfigurationQueryV1(
         require(limit in 1..50 && (id == null || after == null))
         require(barcode == null || (kind == LocalConfigurationProfile.SKU && id == null && after == null &&
             barcode.length in 1..128 && barcode.all { it.code in 0x21..0x7e }))
+        require(search == null || (kind == LocalConfigurationProfile.SKU && id == null && barcode == null &&
+            search.trim().length in 1..128 && search.none { it.code < 0x20 || it.code == 0x7f }))
     }
 }
 

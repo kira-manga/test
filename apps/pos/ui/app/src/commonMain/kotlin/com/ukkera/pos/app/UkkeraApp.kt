@@ -71,6 +71,8 @@ fun UkkeraApp(
     var cashierSearchShortcut by remember { mutableStateOf<(() -> Unit)?>(null) }
     var moreSheetOpen by remember(navigation.rootGeneration) { mutableStateOf(false) }
     var stationHardwareOpen by remember(navigation.rootGeneration) { mutableStateOf(false) }
+    var stationHardwareDirty by remember(navigation.rootGeneration) { mutableStateOf(false) }
+    var confirmDiscardStationHardware by remember(navigation.rootGeneration) { mutableStateOf(false) }
     var appliedPreferredArea by remember(navigation.rootGeneration, preferredInitialArea) { mutableStateOf(false) }
     DisposableEffect(runtime) {
         runtime.attachHost()
@@ -113,7 +115,11 @@ fun UkkeraApp(
                         if (event.type == KeyEventType.KeyDown && !escapeDown) {
                             escapeDown = true
                             val confirmation = navigation.confirmation
-                            if (stationHardwareOpen) stationHardwareOpen = false
+                            if (confirmDiscardStationHardware) confirmDiscardStationHardware = false
+                            else if (stationHardwareOpen) {
+                                if (stationHardwareDirty) confirmDiscardStationHardware = true
+                                else stationHardwareOpen = false
+                            }
                             else if (moreSheetOpen) moreSheetOpen = false
                             else if (confirmation != null) runtime.cancelLeave(confirmation.id)
                             else if (onLocalSetupRequest != null && navigation.activeEntry.route == AppRoute.BranchSignIn) {
@@ -143,7 +149,11 @@ fun UkkeraApp(
                                 it.supportsSerialScanner || it.supportsSerialScale
                         }
                     LaunchedEffect(stationHardwareAvailable) {
-                        if (!stationHardwareAvailable) stationHardwareOpen = false
+                        if (!stationHardwareAvailable) {
+                            stationHardwareOpen = false
+                            stationHardwareDirty = false
+                            confirmDiscardStationHardware = false
+                        }
                     }
                     Row(Modifier.fillMaxSize()) {
                         if (expanded && navigation.isWorkspace) {
@@ -226,8 +236,12 @@ fun UkkeraApp(
                         )
                     }
                     if (stationHardwareOpen && stationHardwareAvailable) {
+                        val requestCloseHardware: () -> Unit = {
+                            if (stationHardwareDirty) confirmDiscardStationHardware = true
+                            else stationHardwareOpen = false
+                        }
                         AlertDialog(
-                            onDismissRequest = { stationHardwareOpen = false },
+                            onDismissRequest = requestCloseHardware,
                             shape = RoundedCornerShape(20.dp),
                             containerColor = SurfaceWhite,
                             title = { Text(posText(Res.string.pos_platform_station_hardware_en, Res.string.pos_platform_station_hardware_ar)) },
@@ -240,12 +254,38 @@ fun UkkeraApp(
                                         gateway = runtime.dependencies.peripherals,
                                         branchName = presentation.display?.branchName,
                                         actorName = presentation.display?.actorName,
+                                        onUnsavedChangesChanged = { stationHardwareDirty = it },
                                     )
                                 }
                             },
                             confirmButton = {
-                                TextButton(onClick = { stationHardwareOpen = false }, modifier = Modifier.touchTarget()) {
+                                TextButton(onClick = requestCloseHardware, modifier = Modifier.touchTarget()) {
                                     Text(copy(Copy.CLOSE))
+                                }
+                            },
+                        )
+                    }
+                    if (confirmDiscardStationHardware) {
+                        AlertDialog(
+                            onDismissRequest = { confirmDiscardStationHardware = false },
+                            shape = RoundedCornerShape(20.dp),
+                            containerColor = SurfaceWhite,
+                            title = { Text(posText(Res.string.pos_platform_discard_hardware_title_en, Res.string.pos_platform_discard_hardware_title_ar)) },
+                            text = { Text(posText(Res.string.pos_platform_discard_hardware_body_en, Res.string.pos_platform_discard_hardware_body_ar)) },
+                            confirmButton = {
+                                Button(
+                                    onClick = {
+                                        confirmDiscardStationHardware = false
+                                        stationHardwareDirty = false
+                                        stationHardwareOpen = false
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.touchTarget(),
+                                ) { Text(posText(Res.string.pos_platform_discard_close_en, Res.string.pos_platform_discard_close_ar)) }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { confirmDiscardStationHardware = false }, modifier = Modifier.touchTarget()) {
+                                    Text(copy(Copy.KEEP_WORKING))
                                 }
                             },
                         )

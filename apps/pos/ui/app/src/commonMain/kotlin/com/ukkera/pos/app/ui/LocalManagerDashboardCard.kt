@@ -48,6 +48,7 @@ internal data class ManagerDashboardContext(
     val allowedAreas: Set<AppArea>,
     val administration: LocalAdministrationUiGateway,
     val onNavigateArea: (AppArea) -> Unit,
+    val onOpenExceptions: (() -> Unit)? = null,
 )
 
 internal data class ManagerDashboardAccountsSnapshot(
@@ -156,7 +157,17 @@ internal fun LocalManagerDashboardCard(
         }
     }
 
-    val attentionCount = (effectiveSummary?.unresolvedCollectionAttempts ?: 0) + (effectiveSummary?.pendingSafeTransferCount ?: 0)
+    val isCachedSnapshot = capabilityCurrent && summary == null && retainedSummary != null
+    val isPeriodFiltered = effectiveSummary?.let {
+        it.periodFromInclusive != null || it.periodThroughExclusive != null
+    } == true
+    val attentionCount = effectiveSummary?.let { s ->
+        s.unresolvedCollectionAttempts +
+            s.pendingSafeTransferCount +
+            (if (s.totalClosingVariance.minor != 0L) 1 else 0) +
+            (if (s.refundDue.minor > 0L) 1 else 0) +
+            (if (s.collectionsRemainingPayable.minor > 0L) 1 else 0)
+    } ?: 0
     val quickAreas = remember(context.allowedAreas) {
         listOf(
             AppArea.CASHIER,
@@ -190,9 +201,24 @@ internal fun LocalManagerDashboardCard(
                     }
                 },
             )
-            StatusPill(
-                text = posText(Res.string.pos_dashboard_live_badge_en, Res.string.pos_dashboard_live_badge_ar),
-            )
+            when {
+                isCachedSnapshot -> StatusPill(
+                    text = posText(Res.string.pos_dashboard_cached_snapshot_badge_en, Res.string.pos_dashboard_cached_snapshot_badge_ar),
+                    caution = true,
+                )
+                isPeriodFiltered -> {
+                    val fromLabel = effectiveSummary?.periodFromInclusive?.canonicalString()?.take(10) ?: "…"
+                    val throughLabel = effectiveSummary?.periodThroughExclusive?.canonicalString()?.take(10) ?: "…"
+                    val rangeText = BilingualRtlFormatting.isolateCode("$fromLabel → $throughLabel")
+                    StatusPill(
+                        text = posText(Res.string.pos_dashboard_period_badge_en, Res.string.pos_dashboard_period_badge_ar, rangeText),
+                        info = true,
+                    )
+                }
+                else -> StatusPill(
+                    text = posText(Res.string.pos_dashboard_live_badge_en, Res.string.pos_dashboard_live_badge_ar),
+                )
+            }
         }
 
         // Live Branch Health Pulse (4 tiles desktop / 2 tiles phone)
@@ -249,17 +275,18 @@ internal fun LocalManagerDashboardCard(
                 val value: String,
                 val caption: String?,
                 val accent: Boolean,
-                val targetArea: AppArea?,
+                val onClick: (() -> Unit)?,
                 val tag: String,
             )
 
+            val canOpenExceptions = attentionCount > 0 && AppArea.ORDERS in context.allowedAreas
             val tiles = listOf(
                 PulseTile(
                     label = posText(Res.string.pos_dashboard_active_staff_en, Res.string.pos_dashboard_active_staff_ar),
                     value = staffValue,
                     caption = staffCaption,
                     accent = false,
-                    targetArea = AppArea.PEOPLE.takeIf { it in context.allowedAreas },
+                    onClick = if (AppArea.PEOPLE in context.allowedAreas) ({ context.onNavigateArea(AppArea.PEOPLE) }) else null,
                     tag = "dashboard-kpi-staff",
                 ),
                 PulseTile(
@@ -267,7 +294,7 @@ internal fun LocalManagerDashboardCard(
                     value = deviceValue,
                     caption = posText(Res.string.pos_dashboard_devices_caption_en, Res.string.pos_dashboard_devices_caption_ar),
                     accent = false,
-                    targetArea = AppArea.DEVICES.takeIf { it in context.allowedAreas },
+                    onClick = if (AppArea.DEVICES in context.allowedAreas) ({ context.onNavigateArea(AppArea.DEVICES) }) else null,
                     tag = "dashboard-kpi-devices",
                 ),
                 PulseTile(
@@ -275,7 +302,7 @@ internal fun LocalManagerDashboardCard(
                     value = openDrawersValue,
                     caption = openDrawersCaption,
                     accent = true,
-                    targetArea = AppArea.DRAWER.takeIf { it in context.allowedAreas },
+                    onClick = if (AppArea.DRAWER in context.allowedAreas) ({ context.onNavigateArea(AppArea.DRAWER) }) else null,
                     tag = "dashboard-kpi-drawers",
                 ),
                 PulseTile(
@@ -283,7 +310,9 @@ internal fun LocalManagerDashboardCard(
                     value = attentionValue,
                     caption = attentionCaption,
                     accent = attentionCount > 0,
-                    targetArea = AppArea.DRAWER.takeIf { attentionCount > 0 && it in context.allowedAreas },
+                    onClick = if (canOpenExceptions) ({
+                        context.onOpenExceptions?.invoke() ?: context.onNavigateArea(AppArea.ORDERS)
+                    }) else null,
                     tag = "dashboard-kpi-attention",
                 ),
             )
@@ -296,8 +325,8 @@ internal fun LocalManagerDashboardCard(
                     ) {
                         rowTiles.forEach { tile ->
                             Surface(
-                                onClick = { tile.targetArea?.let(context.onNavigateArea) },
-                                enabled = tile.targetArea != null,
+                                onClick = { tile.onClick?.invoke() },
+                                enabled = tile.onClick != null,
                                 color = if (tile.accent && attentionCount > 0 && tile.tag == "dashboard-kpi-attention") AmberSurface else SurfaceSubtle,
                                 shape = RoundedCornerShape(14.dp),
                                 border = BorderStroke(

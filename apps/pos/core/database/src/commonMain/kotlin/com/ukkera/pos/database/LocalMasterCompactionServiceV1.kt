@@ -190,10 +190,37 @@ internal object LocalMasterCompactionSupportV1 {
         val alreadyCovered = alreadyArchivedThroughSequence != null &&
             eligibleRange != null &&
             eligibleRange.last.value <= alreadyArchivedThroughSequence
-        val effectiveFirst = if (alreadyCovered) null else eligibleRange?.first?.value
+        val effectiveFirst = if (alreadyCovered || eligibleRange == null) {
+            null
+        } else {
+            maxOf(eligibleRange.first.value, (alreadyArchivedThroughSequence ?: 0L) + 1L)
+        }
         val effectiveLast = if (alreadyCovered) null else eligibleRange?.last?.value
-        val effectiveOps = if (alreadyCovered) 0L else window.eligibleOperationCount
-        val effectiveBytes = if (alreadyCovered) 0L else window.eligibleRawBytes
+        val effectiveRange = if (effectiveFirst != null && effectiveLast != null && effectiveFirst <= effectiveLast) {
+            SequenceRange(JournalSequence(effectiveFirst), JournalSequence(effectiveLast))
+        } else {
+            null
+        }
+        val effectiveWindow = if (effectiveRange == null) {
+            window.copy(eligibleRange = null, eligibleOperationCount = 0L, eligibleRawBytes = 0L)
+        } else if (effectiveRange != eligibleRange) {
+            val (incrementalOps, incrementalBytes) = readSequenceRangeStatsOnConnection(
+                connection = connection,
+                scope = scope,
+                authority = authority,
+                firstSequence = effectiveRange.first.value,
+                lastSequence = effectiveRange.last.value,
+            )
+            window.copy(
+                eligibleRange = effectiveRange,
+                eligibleOperationCount = incrementalOps,
+                eligibleRawBytes = incrementalBytes,
+            )
+        } else {
+            window
+        }
+        val effectiveOps = effectiveWindow.eligibleOperationCount
+        val effectiveBytes = effectiveWindow.eligibleRawBytes
         // Short-circuit historical aggregate_state scans when no 90-day prefix is eligible to
         // compact, avoiding periodic full-table JSON decompression on the single Room connection.
         val (openReservations, openOrdersOrCollections) = if (effectiveFirst != null && effectiveLast != null) {
@@ -235,7 +262,7 @@ internal object LocalMasterCompactionSupportV1 {
         )
         return CompactionInspectionSnapshotV1(
             status = status,
-            eligibility = window,
+            eligibility = effectiveWindow,
             journalBounds = journalBounds,
         )
     }
@@ -930,6 +957,32 @@ internal object LocalMasterCompactionSupportV1 {
             if (maxMillis == null || millis > maxMillis) maxMillis = millis
         }
         maxMillis
+    }
+
+    private suspend fun readSequenceRangeStatsOnConnection(
+        connection: Transactor,
+        scope: BranchScope,
+        authority: AuthorityIdentity,
+        firstSequence: Long,
+        lastSequence: Long,
+    ): Pair<Long, Long> = connection.usePrepared(
+        """
+        SELECT COUNT(*), COALESCE(SUM(length(j.envelope) + length(o.result)), 0)
+        FROM journal_envelope j
+        JOIN operation_result o
+          ON o.scope = j.scope AND o.operationId = j.operationId
+        WHERE j.scope = ? AND j.epoch = ? AND j.sequence BETWEEN ? AND ?
+        """.trimIndent(),
+    ) { stmt ->
+        stmt.bindText(1, scope.storageKey())
+        stmt.bindLong(2, authority.epoch.value)
+        stmt.bindLong(3, firstSequence)
+        stmt.bindLong(4, lastSequence)
+        if (stmt.step()) {
+            stmt.getLong(0) to stmt.getLong(1)
+        } else {
+            0L to 0L
+        }
     }
 
     private suspend fun readJournalBoundsOnConnection(

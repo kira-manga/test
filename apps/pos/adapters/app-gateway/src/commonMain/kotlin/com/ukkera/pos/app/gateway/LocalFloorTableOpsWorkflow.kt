@@ -128,19 +128,25 @@ internal suspend fun floorTableOpsForms(
             }
             check.orderId to (liveCount ?: check.portionIds.size)
         }
-        val checkChoices = state.checks.map { c ->
+        fun checkChoice(c: LocalFloorTableCheckV1): LocalChoice {
             val count = livePortionCounts[c.orderId] ?: c.portionIds.size
-            LocalChoice(c.orderId.value, literal("${c.orderId.value.take(8)} ($count portions)"))
+            val shortId = "\u2066${c.orderId.value.take(8)}\u2069"
+            return LocalChoice(
+                c.orderId.value,
+                text("$shortId ($count portions)", "$shortId ($count حصص)"),
+            )
         }
+        val checkChoices = state.checks.map(::checkChoice)
         val unlockedChecks = state.checks.filterNot { it.paymentLocked }
         val splittable = unlockedChecks.filter { (livePortionCounts[it.orderId] ?: it.portionIds.size) >= 2 }
+        val selectedCheck = state.checks.first()
 
         forms += form(
             LocalAction.FLOOR_ASSIGN_SEAT,
             listOf(
                 idField(LocalField.TABLE_ID, tableId, readOnly = true),
                 revisionField(LocalField.EXPECTED_REVISION, state.revision),
-                choiceField(LocalField.ORDER_ID, checkChoices, initial = state.checks.first().orderId.value),
+                choiceField(LocalField.ORDER_ID, checkChoices, initial = selectedCheck.orderId.value),
                 scalar(LocalField.SEAT_NUMBER, LocalInputKind.INTEGER, LocalScalarValue.Integer(1), maximum = 2),
                 scalar(LocalField.GUEST_LABEL, LocalInputKind.TEXT, maximum = 48),
                 idField(LocalField.PORTION_ID, null),
@@ -156,8 +162,8 @@ internal suspend fun floorTableOpsForms(
             listOf(
                 idField(LocalField.TABLE_ID, tableId, readOnly = true),
                 revisionField(LocalField.EXPECTED_REVISION, state.revision),
-                choiceField(LocalField.ORDER_ID, checkChoices, initial = state.checks.first().orderId.value),
-                scalar(LocalField.PAYMENT_LOCKED, LocalInputKind.CHECKBOX, LocalScalarValue.Flag(true), required = false),
+                choiceField(LocalField.ORDER_ID, checkChoices, initial = selectedCheck.orderId.value),
+                scalar(LocalField.PAYMENT_LOCKED, LocalInputKind.CHECKBOX, LocalScalarValue.Flag(!selectedCheck.paymentLocked), required = false),
             ),
             text(
                 "Lock or unlock a seated check for split/merge protection.",
@@ -166,10 +172,7 @@ internal suspend fun floorTableOpsForms(
         )
 
         if (splittable.isNotEmpty()) {
-            val splitSourceChoices = splittable.map { c ->
-                val count = livePortionCounts[c.orderId] ?: c.portionIds.size
-                LocalChoice(c.orderId.value, literal("${c.orderId.value.take(8)} ($count portions)"))
-            }
+            val splitSourceChoices = splittable.map(::checkChoice)
             forms += form(
                 LocalAction.FLOOR_SPLIT_CHECK,
                 listOf(
@@ -187,10 +190,7 @@ internal suspend fun floorTableOpsForms(
         }
 
         if (unlockedChecks.size >= 2) {
-            val mergeChoices = unlockedChecks.map { c ->
-                val count = livePortionCounts[c.orderId] ?: c.portionIds.size
-                LocalChoice(c.orderId.value, literal("${c.orderId.value.take(8)} ($count portions)"))
-            }
+            val mergeChoices = unlockedChecks.map(::checkChoice)
             forms += form(
                 LocalAction.FLOOR_MERGE_CHECKS,
                 listOf(
@@ -207,7 +207,7 @@ internal suspend fun floorTableOpsForms(
         }
     }
 
-    if (state != null && state.occupancy != LocalTableOccupancyStateV1.AVAILABLE && state.checks.none { it.paymentLocked }) {
+    if (state != null && state.occupancy != LocalTableOccupancyStateV1.AVAILABLE) {
         forms += form(
             LocalAction.FLOOR_RELEASE_TABLE,
             listOf(
@@ -406,42 +406,63 @@ internal fun floorTableOpsRecorded(entry: StoredClientIntentV1, reply: MutationR
             is LocalFloorTableOpsResultV1.Recorded -> {
                 val state = result.table
                 if (!reply.committed || state.tableId != request.tableId) unavailable()
+                val occupancyLabel = when (state.occupancy) {
+                    LocalTableOccupancyStateV1.AVAILABLE -> text("Available", "متاحة")
+                    LocalTableOccupancyStateV1.SEATED -> text("Seated", "مشغولة")
+                    LocalTableOccupancyStateV1.DIRTY -> text("Needs cleaning", "تحتاج تنظيف")
+                }
                 record = LocalRecord(
                     reference = LocalRecordReference(LocalRecordKind.FLOOR_TABLE_STATE, state.tableId, state.revision),
                     title = text("Floor table state", "حالة طاولة القاعة"),
-                    status = literal("${state.occupancy.name} · ${state.checks.size} check(s)"),
+                    status = text(
+                        "${occupancyLabel.english} · ${state.checks.size} check(s)",
+                        "${occupancyLabel.arabic} · ${state.checks.size} فواتير",
+                    ),
                     values = listOf(
-                        recordValue(fieldLabel(LocalField.TABLE_ID), literal(state.tableId.value)),
+                        recordValue(fieldLabel(LocalField.TABLE_ID), literal("\u2066${state.tableId.value}\u2069")),
                         recordValue(fieldLabel(LocalField.EXPECTED_REVISION), literal(state.revision.value.toString())),
                         recordValue(fieldLabel(LocalField.GUEST_COUNT), literal(state.guestCount.toString())),
-                        recordValue(text("Active checks", "الفواتير النشطة"), literal(state.checks.joinToString(",") { it.orderId.value })),
+                        recordValue(text("Active checks", "الفواتير النشطة"), literal(state.checks.joinToString(", ") { "\u2066${it.orderId.value}\u2069" })),
                     ),
                     selectable = false,
                 )
+                val shortTableId = "\u2066${state.tableId.value.take(8)}\u2069"
                 when (request) {
                     is LocalFloorTableOpsRequestV1.SeatGuests -> text(
-                        "Seated ${state.guestCount} guest(s) on table ${state.tableId.value.take(8)}.",
-                        "تم تسكين ${state.guestCount} ضيف على الطاولة ${state.tableId.value.take(8)}.",
+                        "Seated ${state.guestCount} guest(s) on table $shortTableId.",
+                        "تم تسكين ${state.guestCount} ضيف على الطاولة $shortTableId.",
                     )
                     is LocalFloorTableOpsRequestV1.AssignSeat -> text(
                         "Assigned portion to seat #${request.seatNumber} (${request.guestLabel}).",
                         "تم تعيين الحصة للمقعد #${request.seatNumber} (${request.guestLabel}).",
                     )
-                    is LocalFloorTableOpsRequestV1.SetPaymentLock -> text(
-                        "Updated payment lock (${request.locked}) on check ${request.orderId.value.take(8)}.",
-                        "تم تحديث قفل الدفع (${request.locked}) للفاتورة ${request.orderId.value.take(8)}.",
-                    )
-                    is LocalFloorTableOpsRequestV1.SplitCheck -> text(
-                        "Split check ${request.sourceOrderId.value.take(8)} into payable check ${request.targetOrderId.value.take(8)}. Open either check to continue or collect payment.",
-                        "تم تقسيم الفاتورة ${request.sourceOrderId.value.take(8)} إلى الفاتورة القابلة للدفع ${request.targetOrderId.value.take(8)}. افتح أيًا منهما للمتابعة أو التحصيل.",
-                    )
-                    is LocalFloorTableOpsRequestV1.MergeChecks -> text(
-                        "Merged check ${request.sourceOrderId.value.take(8)} into payable check ${request.targetOrderId.value.take(8)}.",
-                        "تم دمج الفاتورة ${request.sourceOrderId.value.take(8)} في الفاتورة القابلة للدفع ${request.targetOrderId.value.take(8)}.",
-                    )
+                    is LocalFloorTableOpsRequestV1.SetPaymentLock -> {
+                        val lockLabel = if (request.locked) text("locked", "مقفلة") else text("unlocked", "مفتوحة")
+                        val shortOrderId = "\u2066${request.orderId.value.take(8)}\u2069"
+                        text(
+                            "Updated payment lock (${lockLabel.english}) on check $shortOrderId.",
+                            "تم تحديث حالة قفل الدفع (${lockLabel.arabic}) للفاتورة $shortOrderId.",
+                        )
+                    }
+                    is LocalFloorTableOpsRequestV1.SplitCheck -> {
+                        val srcId = "\u2066${request.sourceOrderId.value.take(8)}\u2069"
+                        val dstId = "\u2066${request.targetOrderId.value.take(8)}\u2069"
+                        text(
+                            "Split check $srcId into payable check $dstId. Open either check to continue or collect payment.",
+                            "تم تقسيم الفاتورة $srcId إلى الفاتورة القابلة للدفع $dstId. افتح أيًا منهما للمتابعة أو التحصيل.",
+                        )
+                    }
+                    is LocalFloorTableOpsRequestV1.MergeChecks -> {
+                        val srcId = "\u2066${request.sourceOrderId.value.take(8)}\u2069"
+                        val dstId = "\u2066${request.targetOrderId.value.take(8)}\u2069"
+                        text(
+                            "Merged check $srcId into payable check $dstId.",
+                            "تم دمج الفاتورة $srcId في الفاتورة القابلة للدفع $dstId.",
+                        )
+                    }
                     is LocalFloorTableOpsRequestV1.ReleaseTable -> text(
-                        "Released table ${state.tableId.value.take(8)} (${state.occupancy.name}).",
-                        "تم تحرير الطاولة ${state.tableId.value.take(8)} (${state.occupancy.name}).",
+                        "Released table $shortTableId (${occupancyLabel.english}).",
+                        "تم تحرير الطاولة $shortTableId (${occupancyLabel.arabic}).",
                     )
                 }
             }

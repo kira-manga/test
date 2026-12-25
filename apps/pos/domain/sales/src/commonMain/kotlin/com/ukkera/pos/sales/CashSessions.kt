@@ -336,6 +336,34 @@ public object CashSessions {
         return cashTransition(command, session, after, listOf(movement), listOf(SalesUniqueCheck(SalesUniqueKind.CASH_SOURCE, sourceId)))
     }
 
+    /** Atomically accounts a later supplied-unpaid recovery collection into the custodian's OPEN cash session. */
+    public fun applySuppliedUnpaidCollection(
+        session: CashSession,
+        actorId: DomainId,
+        operationId: OperationId,
+        sourceId: DomainId,
+        amount: Money,
+        recordedAt: kotlin.time.Instant,
+        reason: String,
+    ): Pair<CashSession, CashMovement> {
+        requireSessionOwner(session, actorId)
+        amount.requirePositive()
+        requireReason(reason)
+        sameCurrency(session.expectedCash, amount)
+        val totals = session.totals.copy(payIns = session.totals.payIns + amount)
+        val after = session.update(
+            totals = totals,
+            expectedCash = session.expectedCash + amount,
+            cashLedgerRevision = session.cashLedgerRevision.next(),
+        )
+        val evidence = CashierEvidence(sourceId, actorId, recordedAt)
+        val movement = CashMovement(
+            sourceId, operationId, session.id, actorId, CashMovementKind.NON_SALE_PAY_IN,
+            amount, amount.zero(), amount.zero(), evidence, reason,
+        )
+        return after to movement
+    }
+
     /** Original BEFORE guards only. No authorization, command or physical observation is created. */
     public fun requireHistoricalNonSaleBefore(session: CashSession, actorId: DomainId,
         expectedRevision: Revision, kind: CashMovementKind, amount: Money,

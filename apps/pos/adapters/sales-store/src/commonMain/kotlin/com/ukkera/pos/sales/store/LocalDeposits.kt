@@ -15,6 +15,8 @@ import com.ukkera.pos.sales.Deposits
 import com.ukkera.pos.sales.PaidSale
 import com.ukkera.pos.sales.SalesRule
 import com.ukkera.pos.sales.SalesRuleViolation
+import com.ukkera.pos.sales.salesAuthorizationRequirement
+import com.ukkera.pos.security.AuthorizationRequirement
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
@@ -246,12 +248,50 @@ private inline fun domainOutcome(block: () -> ProposedOutcome): ProposedOutcome 
  */
 public class LocalDepositHandler(
     private val terms: TransactionDepositTermsSource = UnavailableDepositTermsSource,
-) : MasterCommandHandler {
+) : MasterCommandHandler, LocalMasterRpcRetainedResultAccessProvider {
     override public val key: CommandKey get() = LocalDepositCodec.COMMAND
     override public val writableKinds: Set<String> = setOf(LocalDepositCodec.KIND, LocalDepositCodec.SALE_INDEX_KIND,
         CashNonSaleStoreProfile.SESSION_KIND, LocalSalesStoreProfile.MOVEMENT_KIND)
     override public val claimNamespaces: Set<String> = setOf(LocalSalesStoreProfile.UNIQUE_NAMESPACE, CashNonSaleStoreProfile.CASH_SOURCE_NAMESPACE)
     override public fun normalize(input: StoredBytes): StoredBytes = LocalDepositCodec.normalize(input)
+
+    override public fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
+        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized
+
+    override public fun rpcRetainedResultRequirements(
+        profile: LocalMasterRpcWorkflowProfile,
+        normalized: StoredBytes,
+        context: CommandContext,
+    ): List<AuthorizationRequirement> {
+        check(supportsRpcWorkflow(profile, normalized) && context.key == key &&
+            semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
+        return when (val request = LocalDepositCodec.decode(normalized)) {
+            is LocalDepositRequestV1.Collect -> listOf(
+                salesAuthorizationRequirement(
+                    SecurityAction.CASH_MOVE,
+                    context.scope,
+                    request.sessionId,
+                    request.expectedSessionRevision,
+                    context.operationId,
+                    context.semanticDigest,
+                    "sales.deposit.collect.original",
+                    context.originalActorId,
+                ),
+            )
+            is LocalDepositRequestV1.Refund -> listOf(
+                salesAuthorizationRequirement(
+                    SecurityAction.REFUND_RECORD,
+                    context.scope,
+                    request.depositId,
+                    request.expectedDepositRevision,
+                    context.operationId,
+                    context.semanticDigest,
+                    "sales.deposit.refund.original",
+                    context.originalActorId,
+                ),
+            )
+        }
+    }
 
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
         check(view.scope == context.scope && context.key == key &&
@@ -411,6 +451,8 @@ public class LocalDepositReadHandler : MasterReadHandler {
     override public val key: ReadKey get() = LocalDepositCodec.QUERY
     override public fun normalize(input: StoredBytes): StoredBytes = LocalDepositCodec.request(
         localSalesDecode(input, LocalDepositQueryV1.serializer(), 1_024)).payload
+    override public fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
+        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized
 
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         check(view.scope == context.scope && context.key == key)

@@ -155,7 +155,8 @@ enum class LocalAction(val workflow: LocalWorkflow) {
     OPENING_BULK_RECORD_CHUNK(LocalWorkflow.INVENTORY);
     /** Closed shared presentation locations, never an authorization grant. */
     fun canAppearIn(target: LocalWorkflow): Boolean = if (target == LocalWorkflow.KITCHEN)
-        this == FOOD_STATION_START || this == FOOD_STATION_READY
+        this == FOOD_STATION_START || this == FOOD_STATION_READY ||
+            this == FOOD_CONFIRM_UNSTARTED || this == FOOD_DISCARD_STARTED
     else target == workflow || when (this) {
         ORDER_CREATE, ORDER_REPLACE, COLLECTION_PREPARE, SALE_FINALIZE, RETAIL_COLLECTION_BEGIN,
         RETAIL_PAYMENT_START, RETAIL_PAYMENT_APPLY, RETAIL_PAYMENT_RESOLUTION,
@@ -382,7 +383,12 @@ data class LocalRecord(
 ) { init { require(values.size <= 32) } }
 
 enum class LocalInputKind { TEXT, MULTILINE, IDENTIFIER, INTEGER, DECIMAL, DATE, CHOICE, REFERENCE, MULTI_CHOICE, MULTI_REFERENCE, CHECKBOX }
-data class LocalChoice(val code: String, val label: LocalText) {
+data class LocalChoice(
+    val code: String,
+    val label: LocalText,
+    val requiresTerminal: Boolean = false,
+    val requiresReference: Boolean = false,
+) {
     init { require(code.length in 1..96 && code.all { it.code in 0x21..0x7e }) }
 }
 data class LocalReferenceChoice(val reference: LocalRecordReference, val label: LocalText)
@@ -466,7 +472,7 @@ sealed interface LocalFormField {
     ) : LocalFormField {
         init {
             require(columns.size in 1..24 && columns.map { it.field }.distinct().size == columns.size)
-            require(minimumLines in 0..maximumLines && maximumLines in 1..64)
+            require(minimumLines in 0..maximumLines && maximumLines in 1..256)
             require(initialLines.size <= maximumLines && initialLines.map { it.lineId }.distinct().size == initialLines.size)
             require(initialLines.all { line -> line.values.all { value -> columns.any { it.field == value.field } } })
             require(allowBlankLines || initialLines.size >= minimumLines)

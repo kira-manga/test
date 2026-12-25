@@ -3,6 +3,13 @@ package com.ukkera.pos.sales.store
 import com.ukkera.pos.database.*
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
+import com.ukkera.pos.sales.CashSession
+import com.ukkera.pos.sales.CashSessionStatus
+import com.ukkera.pos.sales.CashSessions
+import com.ukkera.pos.sales.SalesSnapshotBinding
+import com.ukkera.pos.sales.SalesSnapshotCodec
+import com.ukkera.pos.sales.SalesSnapshotKind
+import com.ukkera.pos.sales.salesAuthorizationRequirement
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
 import kotlinx.serialization.SerialName
@@ -108,6 +115,10 @@ public enum class LocalSuppliedUnpaidRefusalV1 {
     CURRENCY_MISMATCH,
     AMOUNT_EXCEEDS_REMAINING,
     DUPLICATE_COLLECTION,
+    SESSION_NOT_FOUND,
+    SESSION_NOT_OPEN,
+    NOT_SESSION_CUSTODIAN,
+    SELF_WRITE_OFF_FORBIDDEN,
 }
 
 @Serializable
@@ -182,36 +193,98 @@ private suspend fun readSuppliedUnpaidFrom(
     return LocalSalesRow(row, record.view)
 }
 
+internal suspend fun readSuppliedUnpaidCashSession(
+    view: BusinessFactRead,
+    sessionId: DomainId,
+): LocalSalesRow<CashSession>? =
+    readSuppliedUnpaidCashSessionFrom(view.scope, sessionId, { view.aggregate(it) }, { view.claim(it) })
+
+internal suspend fun readSuppliedUnpaidCashSession(
+    command: RuntimeHistoricalCommand,
+    sessionId: DomainId,
+): LocalSalesRow<CashSession>? =
+    readSuppliedUnpaidCashSessionFrom(command.scope, sessionId, { command.aggregateSource(it)?.row }, { command.claim(it) })
+
+private suspend fun readSuppliedUnpaidCashSessionFrom(
+    scope: BranchScope,
+    sessionId: DomainId,
+    aggregate: suspend (AggregateKey) -> StoredAggregate?,
+    claimLookup: suspend (ClaimKey) -> DomainId?,
+): LocalSalesRow<CashSession>? {
+    val row = aggregate(CashNonSaleStoreProfile.sessionKey(sessionId))
+    val claim = claimLookup(LocalSalesStoreProfile.unique("cash_session", sessionId))
+    if (row == null) {
+        requireLocalSalesSource(claim == null)
+        return null
+    }
+    requireLocalSalesSource(row.schema == CashNonSaleStoreProfile.SESSION_SCHEMA && claim == sessionId)
+    val value = SalesSnapshotCodec.decodeCashSession(
+        row.text(),
+        SalesSnapshotBinding(SalesSnapshotKind.CASH_SESSION, scope, sessionId, row.domainRevision()),
+    )
+    return LocalSalesRow(row, value)
+}
+
 internal fun suppliedUnpaidAuthorizationRequirement(
     scope: BranchScope,
     request: LocalSuppliedUnpaidRequestV1,
+    actorId: DomainId,
     operationId: OperationId,
     semanticDigest: PayloadDigest,
-): AuthorizationRequirement {
-    val (action, rev, reason) = when (request) {
-        is LocalSuppliedUnpaidRequestV1.RecordIncident -> Triple(SecurityAction.BRANCH_REPORT, Revision(0), "unpaid.incident.record")
-        is LocalSuppliedUnpaidRequestV1.RecordLaterCollection -> Triple(SecurityAction.BRANCH_REPORT, request.expectedRevision, "unpaid.incident.collect")
-        is LocalSuppliedUnpaidRequestV1.WriteOff -> Triple(SecurityAction.CASH_REVIEW, request.expectedRevision, "unpaid.incident.writeoff")
-    }
-    return AuthorizationRequirement(
-        Permission(action, PermissionVerb.PERFORM),
+    sessionCustodianId: DomainId? = null,
+): AuthorizationRequirement = when (request) {
+    is LocalSuppliedUnpaidRequestV1.RecordIncident -> salesAuthorizationRequirement(
+        SecurityAction.ORDER_EDIT,
         scope,
-        ActionBinding(request.incidentId, rev, semanticDigest, operationId, reason),
+        request.incidentId,
+        Revision(0),
+        operationId,
+        semanticDigest,
+        "unpaid.incident.record",
+        actorId,
+    )
+    is LocalSuppliedUnpaidRequestV1.RecordLaterCollection -> salesAuthorizationRequirement(
+        SecurityAction.CASH_MOVE,
+        scope,
+        request.incidentId,
+        request.expectedRevision,
+        operationId,
+        semanticDigest,
+        "unpaid.incident.collect",
+        sessionCustodianId ?: actorId,
+        request.amount,
+    )
+    is LocalSuppliedUnpaidRequestV1.WriteOff -> salesAuthorizationRequirement(
+        SecurityAction.CASH_REVIEW,
+        scope,
+        request.incidentId,
+        request.expectedRevision,
+        operationId,
+        semanticDigest,
+        "unpaid.incident.writeoff",
+        actorId,
     )
 }
 
-internal fun suppliedUnpaidResources(incidentId: DomainId, actorId: DomainId): Set<RecoveryResourceKey> =
-    setOf(
-        RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, incidentId),
-        RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actorId),
-    )
+internal fun suppliedUnpaidResources(
+    incidentId: DomainId,
+    actorId: DomainId,
+    collectingSessionId: DomainId? = null,
+): Set<RecoveryResourceKey> = buildSet {
+    add(RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, incidentId))
+    add(RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, actorId))
+    collectingSessionId?.let { add(cashResource(it)) }
+}
 
 internal fun proposeSuppliedUnpaid(
     scope: BranchScope,
     actorId: DomainId,
+    operationId: OperationId,
     request: LocalSuppliedUnpaidRequestV1,
     current: LocalSalesRow<LocalSuppliedUnpaidViewV1>?,
     recordedAt: UtcInstant,
+    collectingSession: LocalSalesRow<CashSession>? = null,
+    cashSourceClaimed: Boolean = false,
 ): ProposedOutcome {
     fun refuse(reason: LocalSuppliedUnpaidRefusalV1): ProposedOutcome.Reject =
         ProposedOutcome.Reject("sales.supplied-unpaid.refused",
@@ -261,11 +334,25 @@ internal fun proposeSuppliedUnpaid(
                 refuse(LocalSuppliedUnpaidRefusalV1.ALREADY_CLOSED)
             request.amount.currency != current.value.remainingUnpaidAmount.currency ->
                 refuse(LocalSuppliedUnpaidRefusalV1.CURRENCY_MISMATCH)
-            current.value.collections.any { it.collectionId == request.collectionId } ->
+            current.value.collections.any { it.collectionId == request.collectionId } || cashSourceClaimed ->
                 refuse(LocalSuppliedUnpaidRefusalV1.DUPLICATE_COLLECTION)
             request.amount.minor > current.value.remainingUnpaidAmount.minor ->
                 refuse(LocalSuppliedUnpaidRefusalV1.AMOUNT_EXCEEDS_REMAINING)
+            collectingSession == null -> refuse(LocalSuppliedUnpaidRefusalV1.SESSION_NOT_FOUND)
+            collectingSession.value.status != CashSessionStatus.OPEN -> refuse(LocalSuppliedUnpaidRefusalV1.SESSION_NOT_OPEN)
+            collectingSession.value.custodianId != actorId -> refuse(LocalSuppliedUnpaidRefusalV1.NOT_SESSION_CUSTODIAN)
+            collectingSession.value.expectedCash.currency != request.amount.currency ->
+                refuse(LocalSuppliedUnpaidRefusalV1.CURRENCY_MISMATCH)
             else -> {
+                val (afterSession, movement) = CashSessions.applySuppliedUnpaidCollection(
+                    session = collectingSession.value,
+                    actorId = actorId,
+                    operationId = operationId,
+                    sourceId = request.collectionId,
+                    amount = request.amount,
+                    recordedAt = recordedAt.value,
+                    reason = "Supplied-unpaid recovery collection for incident ${request.incidentId.value}",
+                )
                 val cur = current.value.remainingUnpaidAmount.currency
                 val newLater = Money(cur, current.value.laterCollectedTotal.minor + request.amount.minor)
                 val newRem = Money(cur, current.value.remainingUnpaidAmount.minor - request.amount.minor)
@@ -283,8 +370,12 @@ internal fun proposeSuppliedUnpaid(
                 )
                 ProposedOutcome.Apply(
                     LocalSuppliedUnpaidCodec.result(LocalSuppliedUnpaidResultV1.Recorded(updated)),
-                    listOf(write(updated, current.stored)),
-                    emptyList(),
+                    listOf(
+                        write(updated, current.stored),
+                        cashWrite(afterSession, collectingSession.stored),
+                        cashMovementLiteralWrite(scope, operationId, actorId, movement, recordedAt),
+                    ),
+                    listOf(ClaimChange.Acquire(CashNonSaleStoreProfile.cashSourceClaim(request.collectionId), collectingSession.value.id)),
                 )
             }
         }
@@ -293,6 +384,8 @@ internal fun proposeSuppliedUnpaid(
             current.value.revision != request.expectedRevision -> refuse(LocalSuppliedUnpaidRefusalV1.STALE_REVISION)
             current.value.state in setOf(LocalSuppliedUnpaidStateV1.SETTLED_COLLECTED, LocalSuppliedUnpaidStateV1.WRITTEN_OFF) ->
                 refuse(LocalSuppliedUnpaidRefusalV1.ALREADY_CLOSED)
+            actorId == current.value.recordedByActorId ->
+                refuse(LocalSuppliedUnpaidRefusalV1.SELF_WRITE_OFF_FORBIDDEN)
             else -> {
                 val cur = current.value.remainingUnpaidAmount.currency
                 val updated = current.value.copy(
@@ -317,8 +410,15 @@ internal fun proposeSuppliedUnpaid(
 
 public class LocalSuppliedUnpaidHandler : MasterCommandHandler {
     override public val key: CommandKey = LocalSuppliedUnpaidCodec.COMMAND
-    override public val writableKinds: Set<String> = setOf(LocalSuppliedUnpaidCodec.KIND)
-    override public val claimNamespaces: Set<String> = setOf(LocalSalesStoreProfile.UNIQUE_NAMESPACE)
+    override public val writableKinds: Set<String> = setOf(
+        LocalSuppliedUnpaidCodec.KIND,
+        CashNonSaleStoreProfile.SESSION_KIND,
+        LocalSalesStoreProfile.MOVEMENT_KIND,
+    )
+    override public val claimNamespaces: Set<String> = setOf(
+        LocalSalesStoreProfile.UNIQUE_NAMESPACE,
+        CashNonSaleStoreProfile.CASH_SOURCE_NAMESPACE,
+    )
     override public fun normalize(input: StoredBytes): StoredBytes = LocalSuppliedUnpaidCodec.normalize(input)
 
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
@@ -326,8 +426,21 @@ public class LocalSuppliedUnpaidHandler : MasterCommandHandler {
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalSuppliedUnpaidCodec.decode(normalized)
         val current = readSuppliedUnpaid(view, request.incidentId)
-        val req = suppliedUnpaidAuthorizationRequirement(context.scope, request, context.operationId, context.semanticDigest)
-        val res = suppliedUnpaidResources(request.incidentId, context.originalActorId)
+        val collectingSession = if (request is LocalSuppliedUnpaidRequestV1.RecordLaterCollection) {
+            readSuppliedUnpaidCashSession(view, request.collectingSessionId)
+        } else null
+        val cashSourceClaimed = if (request is LocalSuppliedUnpaidRequestV1.RecordLaterCollection) {
+            view.claim(CashNonSaleStoreProfile.cashSourceClaim(request.collectionId)) != null ||
+                view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.MOVEMENT_KIND, request.collectionId)) != null
+        } else false
+        val req = suppliedUnpaidAuthorizationRequirement(
+            context.scope, request, context.originalActorId, context.operationId, context.semanticDigest,
+            collectingSession?.value?.custodianId,
+        )
+        val res = suppliedUnpaidResources(
+            request.incidentId, context.originalActorId,
+            (request as? LocalSuppliedUnpaidRequestV1.RecordLaterCollection)?.collectingSessionId,
+        )
         return object : PreparedMutation() {
             override val requirement: AuthorizationRequirement = req
             override val affectedResources: Set<RecoveryResourceKey> = res
@@ -335,7 +448,10 @@ public class LocalSuppliedUnpaidHandler : MasterCommandHandler {
             override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
                 check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null &&
                     authorization.isBoundTo(req, context.originalActorId))
-                return proposeSuppliedUnpaid(context.scope, context.originalActorId, request, current, recordedAt)
+                return proposeSuppliedUnpaid(
+                    context.scope, context.originalActorId, context.operationId, request, current, recordedAt,
+                    collectingSession, cashSourceClaimed,
+                )
             }
         }
     }

@@ -12,6 +12,7 @@ import com.ukkera.pos.app.gateway.localPairedClientConnection
 import com.ukkera.pos.app.setup.LocalSetupLanDiscoveredMaster
 import com.ukkera.pos.app.setup.LocalSetupLanEndpoint
 import com.ukkera.pos.app.setup.LocalSetupLanWorkflow
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.rpc.LocalOriginalRpcClientOwner
 import com.ukkera.pos.rpc.LocalRpcClientRecoveryNetworkUnavailable
 import com.ukkera.pos.rpc.LocalRpcFactoryOwner
@@ -35,6 +36,11 @@ import com.ukkera.pos.security.iosProfileKeyId
 import com.ukkera.pos.types.DomainId
 import dev.p2pkit.core.AppId
 import dev.p2pkit.core.PeerFingerprint
+import dev.p2pkit.rpc.RpcEndpoint
+import dev.p2pkit.rpc.RpcExecutionEvidence
+import dev.p2pkit.rpc.RpcFailure
+import dev.p2pkit.rpc.RpcFailureKind
+import dev.p2pkit.rpc.RpcFailurePhase
 import dev.p2pkit.rpc.RpcPlatform
 import dev.p2pkit.rpc.RpcTrustPurpose
 import dev.p2pkit.rpc.RpcTrustStore
@@ -54,6 +60,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -520,8 +527,8 @@ internal class IosSetupLanClientAdapter(
             }
             connecting ?: owned.async(start = CoroutineStart.LAZY) {
                 val rpc = prepareOwned()
-                if (endpoint != null) rpc.connect(activeSettings.validateEndpoint(endpoint))
-                else rpc.connectDiscovered(checkNotNull(candidateId))
+                if (endpoint != null) connectEndpointWithRecovery(rpc, activeSettings.validateEndpoint(endpoint))
+                else connectDiscoveredWithRecovery(rpc, checkNotNull(candidateId))
                 publishAuthentication(rpc)
             }.also {
                 selectedEndpoint = endpoint
@@ -540,6 +547,70 @@ internal class IosSetupLanClientAdapter(
         if (endpoint != null) rpc.connect(activeSettings.validateEndpoint(endpoint))
         else rpc.connectDiscovered(checkNotNull(candidateId))
         authentication?.let { check(it.isCurrent()) }
+    }
+
+    private suspend fun connectEndpointWithRecovery(
+        rpc: LocalOriginalRpcClientOwner,
+        endpoint: RpcEndpoint,
+    ) {
+        var attempt = 0
+        var waitMs = 250L
+        while (true) {
+            if (attempt > 0) rpc.recoverTransport()
+            try {
+                rpc.connect(endpoint)
+                return
+            } catch (failure: RpcFailure) {
+                val isNegotiationRace = failure.kind == RpcFailureKind.NotConnected &&
+                    failure.phase == RpcFailurePhase.Negotiation &&
+                    failure.executionEvidence == RpcExecutionEvidence.NotSent
+                if (!isNegotiationRace || ++attempt >= 6) throw failure
+                PosDiag.warn(
+                    component = "ios.setup.lan_client",
+                    event = "connect_negotiation_retry",
+                    fields = mapOf(
+                        "address" to endpoint.address,
+                        "port" to endpoint.port.toString(),
+                        "attempt" to attempt.toString(),
+                        "nextDelayMs" to waitMs.toString(),
+                    ),
+                    error = failure,
+                )
+                delay(waitMs)
+                waitMs = minOf(2_000L, waitMs * 2L)
+            }
+        }
+    }
+
+    private suspend fun connectDiscoveredWithRecovery(
+        rpc: LocalOriginalRpcClientOwner,
+        candidateId: DomainId,
+    ) {
+        var attempt = 0
+        var waitMs = 250L
+        while (true) {
+            try {
+                rpc.connectDiscovered(candidateId)
+                return
+            } catch (failure: RpcFailure) {
+                val isNegotiationRace = failure.kind == RpcFailureKind.NotConnected &&
+                    failure.phase == RpcFailurePhase.Negotiation &&
+                    failure.executionEvidence == RpcExecutionEvidence.NotSent
+                if (!isNegotiationRace || ++attempt >= 6) throw failure
+                PosDiag.warn(
+                    component = "ios.setup.lan_client",
+                    event = "connect_discovered_negotiation_retry",
+                    fields = mapOf(
+                        "candidateId" to candidateId.value,
+                        "attempt" to attempt.toString(),
+                        "nextDelayMs" to waitMs.toString(),
+                    ),
+                    error = failure,
+                )
+                delay(waitMs)
+                waitMs = minOf(2_000L, waitMs * 2L)
+            }
+        }
     }
 
     private suspend fun publishAuthentication(rpc: LocalOriginalRpcClientOwner) {

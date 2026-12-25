@@ -182,8 +182,8 @@
     <string name="pos_reports_a_current_native_file_host_is_not_bo_ar">مضيف الملفات الأصلي الحالي غير مربوط.</string>
     <string name="pos_reports_required_local_storage_ownership_non_en">Required local storage ownership, non-overwrite or durability primitives are unavailable. This platform/storage path remains unverified.</string>
     <string name="pos_reports_required_local_storage_ownership_non_ar">ضوابط ملكية التخزين المحلي أو عدم الاستبدال أو متانة الحفظ المطلوبة غير متاحة. تظل هذه المنصة أو الوجهة غير متحقق منها.</string>
-    <string name="pos_reports_choose_a_permitted_ascii_csv_name_in_en">Choose a permitted ASCII .csv name inside the fixed app-owned local report directory; other folders are unavailable.</string>
-    <string name="pos_reports_choose_a_permitted_ascii_csv_name_in_ar">اختر اسم .csv مسموحًا بأحرف لاتينية داخل مجلد التقارير المحلي الخاص والثابت للتطبيق؛ المجلدات الأخرى غير متاحة.</string>
+    <string name="pos_reports_choose_a_permitted_ascii_csv_name_in_en">Choose a permitted .csv name inside the fixed app-owned local report directory; other folders are unavailable.</string>
+    <string name="pos_reports_choose_a_permitted_ascii_csv_name_in_ar">اختر اسم .csv مسموحًا داخل مجلد التقارير المحلي الخاص والثابت للتطبيق؛ المجلدات الأخرى غير متاحة.</string>
     <string name="pos_reports_that_destination_name_already_exists_en">That destination name already exists and was not replaced.</string>
     <string name="pos_reports_that_destination_name_already_exists_ar">اسم الوجهة موجود بالفعل ولم يُستبدل.</string>
     <string name="pos_reports_the_bounded_native_receipt_store_is_en">The bounded native receipt store is full. Existing evidence is retained; no new export starts.</string>
@@ -530,4 +530,8 @@
     <string name="pos_dashboard_quick_actions_ar">الوصول السريع لإدارة الفرع</string>
     <string name="pos_dashboard_reports_detail_en">Financial reports &amp; exports</string>
     <string name="pos_dashboard_reports_detail_ar">التقارير المالية والتصدير</string>
+    <string name="pos_dashboard_cached_snapshot_badge_en">Cached snapshot</string>
+    <string name="pos_dashboard_cached_snapshot_badge_ar">لقطة محفوظة</string>
+    <string name="pos_dashboard_period_badge_en">Period: %1$s</string>
+    <string name="pos_dashboard_period_badge_ar">الفترة: %1$s</string>
 </resources>

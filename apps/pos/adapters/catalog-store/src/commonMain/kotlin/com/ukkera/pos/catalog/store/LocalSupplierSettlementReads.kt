@@ -69,10 +69,55 @@ internal class SupplierAdvanceRead : MasterReadHandler {
         requirePurchasingReadContext(view, context, key, normalized)
         val query = purchasingDecode(normalized, LocalSupplierAdvanceQueryV1.serializer())
         val reader = PurchasingReader(view)
-        val page = if (query.id == null) view.aggregateKeys(LocalSupplierSettlementProfile.ADVANCE, query.after, query.limit) else null
-        val keys = page?.keys ?: listOf(purchasingKey(LocalSupplierSettlementProfile.ADVANCE, checkNotNull(query.id)))
-        check(keys.size <= query.limit && keys.distinct().size == keys.size)
-        val selected = keys.mapNotNull { key -> reader.row(key.kind, key.id).also { check(it != null || page == null) } }
+        val matchedKeys = mutableListOf<DomainId>()
+        var nextAfter: DomainId? = null
+        if (query.id != null) {
+            matchedKeys += query.id
+        } else if (query.supplierId == null) {
+            val page = view.aggregateKeys(LocalSupplierSettlementProfile.ADVANCE, query.after, query.limit)
+            check(page.keys.size <= query.limit && page.keys.distinct().size == page.keys.size)
+            matchedKeys += page.keys.map { it.id }
+            nextAfter = page.nextAfter
+        } else {
+            var cursor = query.after
+            var scanned = 0
+            while (matchedKeys.size < query.limit && scanned < 500) {
+                val keyPage = view.aggregateKeys(LocalSupplierSettlementProfile.ADVANCE, cursor, 32)
+                if (keyPage.keys.isEmpty()) {
+                    nextAfter = null
+                    break
+                }
+                var hitLimit = false
+                for (index in keyPage.keys.indices) {
+                    val aggKey = keyPage.keys[index]
+                    scanned++
+                    val rawRow = view.aggregate(aggKey) ?: error("Purchasing advance aggregate vanished during read")
+                    val rawValue = (decodePurchasingRecord(rawRow.payload).body as PurchasingBody.SupplierAdvance).value
+                    if (rawValue.supplierId == query.supplierId) {
+                        matchedKeys += aggKey.id
+                        if (matchedKeys.size == query.limit) {
+                            val hasMoreInBatch = index + 1 < keyPage.keys.size
+                            nextAfter = if (hasMoreInBatch || keyPage.nextAfter != null) aggKey.id else null
+                            hitLimit = true
+                            break
+                        }
+                    }
+                    if (scanned >= 500) {
+                        val hasMoreInBatch = index + 1 < keyPage.keys.size
+                        nextAfter = if (hasMoreInBatch || keyPage.nextAfter != null) aggKey.id else null
+                        hitLimit = true
+                        break
+                    }
+                }
+                if (hitLimit) break
+                cursor = keyPage.nextAfter
+                nextAfter = cursor
+                if (cursor == null) break
+            }
+        }
+        val selected = matchedKeys.mapNotNull { id ->
+            reader.row(LocalSupplierSettlementProfile.ADVANCE, id).also { check(it != null || query.id != null) }
+        }
         val bindings = selected.map { it.row.key.id to it.row.revision }.ifEmpty { listOf((query.id ?: query.supplierId ?: view.scope.branchId) to Revision(0)) }
         val projected = try {
             val advances = selected.mapNotNull { row ->
@@ -82,7 +127,7 @@ internal class SupplierAdvanceRead : MasterReadHandler {
                     value.paymentId, cut.advance.row.revision, cut.index.row.revision, value.amount, cut.allocated, cut.unapplied,
                     cut.advance.value.recordedAt, (cut.index.value.body as PurchasingBody.AdvanceAllocations).allocationIds)
             }
-            LocalSupplierAdvancePageV1(advances, page?.nextAfter)
+            LocalSupplierAdvancePageV1(advances, nextAfter)
         } catch (_: PurchasingHydrationCapacityUnavailable) { LocalSupplierAdvancePageV1(null, null, "purchasing.capacity_unavailable") }
           catch (_: PurchasingInvoiceCaptureUnqualified) { LocalSupplierAdvancePageV1(null, null, "purchasing.invoice_capture_unqualified") }
         return supplierPreparedRead(context, bindings, null, null, { purchasingEncode(projected, LocalSupplierAdvancePageV1.serializer()) }, query.export)

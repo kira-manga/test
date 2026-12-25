@@ -58,7 +58,7 @@ internal fun SetupToolbar(
             title = title ?: posText(Res.string.pos_setup_store_setup_en, Res.string.pos_setup_store_setup_ar),
             showBrandMark = back == null,
             compact = compact,
-            statusPill = if (compact && back != null) null else statusPill,
+            statusPill = statusPill,
             navigationIcon = back?.let { goBack ->
                 {
                     PosTopBarPillButton(

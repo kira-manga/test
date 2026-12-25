@@ -8,6 +8,7 @@ import com.ukkera.pos.app.setup.LocalSetupWork
 import com.ukkera.pos.database.LocalMasterInstallationOutcome
 import com.ukkera.pos.database.LocalMasterLifecycleMode
 import com.ukkera.pos.diagnostics.PosDiag
+import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.LocalBranchInstallationSnapshotV2
 import com.ukkera.pos.security.LocalCompanyAuthorityResult
 import com.ukkera.pos.security.LocalCompanyFoundingAction
@@ -18,6 +19,7 @@ import com.ukkera.pos.security.LocalProvisioner
 import com.ukkera.pos.security.LocalProvisionerInspection
 import com.ukkera.pos.security.LocalProvisionerPendingAction
 import com.ukkera.pos.security.LocalProvisionerPreparation
+import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.security.SelfOwnedAllocationCoordinatesV1
 import com.ukkera.pos.security.SelfOwnedBranchFactsV1
 import com.ukkera.pos.security.SelfOwnedCompanyFactsV1
@@ -28,6 +30,25 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+
+/**
+ * Transient operator credentials supplied when verifying Manager authority prior to
+ * custody-backed setup approvals. Password array is copied on construction and wiped on [clear].
+ */
+public class LocalSetupManagerCredentials(
+    public val login: String,
+    password: CharArray,
+) {
+    private val secret: CharArray = password.copyOf()
+
+    public fun copyPassword(): CharArray = secret.copyOf()
+
+    public fun clear() {
+        secret.fill('\u0000')
+    }
+
+    override fun toString(): String = "LocalSetupManagerCredentials([REDACTED])"
+}
 
 /**
  * Owns unlocked OS head-custody caching, single-owner quick store provisioning, and custody-backed
@@ -48,6 +69,7 @@ internal class SetupQuickStoreCoordinator(
     private val authorityFailure: (LocalCompanyAuthorityResult.Unavailable) -> Unit,
     private val start: (LocalSetupWork, Set<LocalSetupPhase>, () -> SetupOperation) -> Unit,
     private val host: QuickStoreHost,
+    private val managerAuthVerifier: (suspend (SecurityAction, LocalSetupManagerCredentials?) -> Boolean)? = null,
 ) {
     internal sealed class GrantResult {
         class Retained(val coordinates: SelfOwnedAllocationCoordinatesV1) : GrantResult()
@@ -78,6 +100,7 @@ internal class SetupQuickStoreCoordinator(
         fun activeOperationalTargetLocked(): OperationalTargetHandle?
         suspend fun presentInstallationResult(outcome: LocalMasterInstallationOutcome)
         suspend fun attachReopenedCohostClient(): Boolean
+        suspend fun activateInitialOwnerCreationConfiguration(basePolicy: ActivatedLocalPolicy, headSecret: CharArray) {}
         fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray)
         fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray)
         fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray)
@@ -395,6 +418,17 @@ internal class SetupQuickStoreCoordinator(
                                         val connectMark = TimeSource.Monotonic.markNow()
                                         if (host.attachReopenedCohostClient()) {
                                             connectClientMs = connectMark.elapsedNow().inWholeMilliseconds
+                                            if (continueWork()) {
+                                                val upgradeHeadCopy = activeHeadSecret.copyOf()
+                                                try {
+                                                    host.activateInitialOwnerCreationConfiguration(
+                                                        superAccount.policy,
+                                                        upgradeHeadCopy,
+                                                    )
+                                                } finally {
+                                                    upgradeHeadCopy.fill('\u0000')
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -427,25 +461,40 @@ internal class SetupQuickStoreCoordinator(
         }
     }
 
-    fun approveEmployeeEnrollmentWithCustody(reviewId: DomainId) {
+    fun approveEmployeeEnrollmentWithCustody(
+        reviewId: DomainId,
+        managerCredentials: LocalSetupManagerCredentials? = null,
+    ) {
         withCustodySecret(
             reviewId = reviewId,
+            requiredAction = SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION,
+            managerCredentials = managerCredentials,
             missingEvent = "approve_employee_enrollment_custody_missing",
             approveEvent = "approve_employee_enrollment_with_custody",
         ) { secret -> host.approveEmployeeEnrollment(reviewId, secret) }
     }
 
-    fun approveEmployeePolicyWithCustody(reviewId: DomainId) {
+    fun approveEmployeePolicyWithCustody(
+        reviewId: DomainId,
+        managerCredentials: LocalSetupManagerCredentials? = null,
+    ) {
         withCustodySecret(
             reviewId = reviewId,
+            requiredAction = SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION,
+            managerCredentials = managerCredentials,
             missingEvent = "approve_employee_policy_custody_missing",
             approveEvent = "approve_employee_policy_with_custody",
         ) { secret -> host.approveEmployeePolicy(reviewId, secret) }
     }
 
-    fun approveDeviceAdmissionWithCustody(reviewId: DomainId) {
+    fun approveDeviceAdmissionWithCustody(
+        reviewId: DomainId,
+        managerCredentials: LocalSetupManagerCredentials? = null,
+    ) {
         withCustodySecret(
             reviewId = reviewId,
+            requiredAction = SecurityAction.DEVICE_ADMINISTRATION,
+            managerCredentials = managerCredentials,
             missingEvent = "approve_device_custody_missing",
             approveEvent = "approve_device_with_custody",
         ) { secret ->
@@ -459,6 +508,63 @@ internal class SetupQuickStoreCoordinator(
     }
 
     private fun withCustodySecret(
+        reviewId: DomainId,
+        requiredAction: SecurityAction,
+        managerCredentials: LocalSetupManagerCredentials?,
+        missingEvent: String,
+        approveEvent: String,
+        onSecret: (CharArray) -> Unit,
+    ) {
+        val verifier = managerAuthVerifier
+        if (managerCredentials != null && verifier == null) {
+            managerCredentials.clear()
+            PosDiag.warn(
+                "setup.coordinator",
+                "custody_manager_verifier_unavailable",
+                fields = mapOf("reviewId" to reviewId.value, "action" to requiredAction.name),
+            )
+            withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+            return
+        }
+        if (verifier != null) {
+            if (withSetupLock(gate) { isRetiringLocked() }) {
+                managerCredentials?.clear()
+                return
+            }
+            scope.launch {
+                val authorized = try {
+                    verifier(requiredAction, managerCredentials)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    PosDiag.warn(
+                        "setup.coordinator",
+                        "custody_manager_auth_failed",
+                        fields = mapOf("reviewId" to reviewId.value, "action" to requiredAction.name),
+                        error = failure,
+                    )
+                    false
+                } finally {
+                    managerCredentials?.clear()
+                }
+                if (withSetupLock(gate) { isRetiringLocked() }) return@launch
+                if (!authorized) {
+                    PosDiag.warn(
+                        "setup.coordinator",
+                        "custody_manager_auth_denied",
+                        fields = mapOf("reviewId" to reviewId.value, "action" to requiredAction.name),
+                    )
+                    withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+                    return@launch
+                }
+                executeWithCustodySecret(reviewId, missingEvent, approveEvent, onSecret)
+            }
+            return
+        }
+        executeWithCustodySecret(reviewId, missingEvent, approveEvent, onSecret)
+    }
+
+    private fun executeWithCustodySecret(
         reviewId: DomainId,
         missingEvent: String,
         approveEvent: String,

@@ -32,22 +32,15 @@ import java.nio.channels.FileChannel
 import java.nio.channels.FileLock
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.FileStore
-import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.OpenOption
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.nio.file.StandardOpenOption
-import java.nio.file.attribute.AclEntry
-import java.nio.file.attribute.AclEntryFlag
-import java.nio.file.attribute.AclEntryPermission
-import java.nio.file.attribute.AclEntryType
-import java.nio.file.attribute.AclFileAttributeView
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.FileAttribute
 import java.nio.file.attribute.PosixFilePermissions
-import java.nio.file.attribute.UserPrincipal
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantLock
@@ -478,7 +471,7 @@ private fun validNativeReportFileName(name: String, os: DesktopReportOs?): Boole
 private class DesktopReportProfile private constructor(
     val os: DesktopReportOs,
     private val uid: Long,
-    private val principal: UserPrincipal?,
+    private val windowsAccountSid: ByteArray?,
 ) {
     /**
      * True once [qualifyStorage] has verified the backing local filesystem: Linux (`fsync` on file +
@@ -518,21 +511,21 @@ private class DesktopReportProfile private constructor(
         }
     }
 
-    fun newFileAttribute(): FileAttribute<*> = when (os) {
+    fun newFileAttribute(): FileAttribute<*>? = when (os) {
         DesktopReportOs.LINUX, DesktopReportOs.MACOS ->
             PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------"))
-        DesktopReportOs.WINDOWS -> windowsAclAttribute(checkNotNull(principal), directory = false)
+        DesktopReportOs.WINDOWS -> null
     }
 
-    private fun newDirectoryAttribute(): FileAttribute<*> = when (os) {
-        DesktopReportOs.LINUX, DesktopReportOs.MACOS ->
-            PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"))
-        DesktopReportOs.WINDOWS -> windowsAclAttribute(checkNotNull(principal), directory = true)
-    }
+    private fun newDirectoryAttribute(): FileAttribute<*> =
+        PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"))
 
     fun createDirectory(path: Path) {
-        Files.createDirectory(path, newDirectoryAttribute())
-        if (os == DesktopReportOs.WINDOWS) windowsSetAcl(path, checkNotNull(principal), directory = true)
+        if (os == DesktopReportOs.WINDOWS) {
+            DesktopReportNative.windowsCreatePrivateDirectory(path, checkNotNull(windowsAccountSid))
+        } else {
+            Files.createDirectory(path, newDirectoryAttribute())
+        }
     }
 
     fun forceCreatedParent(path: Path) {
@@ -550,7 +543,7 @@ private class DesktopReportProfile private constructor(
         when (os) {
             DesktopReportOs.LINUX -> privateDirectory(path, uid)
             DesktopReportOs.MACOS -> macPrivateDirectory(path, uid)
-            DesktopReportOs.WINDOWS -> windowsPrivateDirectory(path, checkNotNull(principal))
+            DesktopReportOs.WINDOWS -> DesktopReportNative.windowsRequirePrivateOwnerAndAcl(path, directory = true, checkNotNull(windowsAccountSid))
         }
     }
 
@@ -558,7 +551,7 @@ private class DesktopReportProfile private constructor(
         when (os) {
             DesktopReportOs.LINUX -> privateFile(path, uid)
             DesktopReportOs.MACOS -> macPrivateFile(path, uid)
-            DesktopReportOs.WINDOWS -> windowsPrivateFile(path, checkNotNull(principal))
+            DesktopReportOs.WINDOWS -> DesktopReportNative.windowsRequirePrivateOwnerAndAcl(path, directory = false, checkNotNull(windowsAccountSid))
         }
     }
 
@@ -574,12 +567,12 @@ private class DesktopReportProfile private constructor(
 
     fun forceLinkedFile(path: Path) {
         if (os == DesktopReportOs.WINDOWS) {
-            val actual = checkNotNull(principal)
-            windowsPrivateFile(path, actual)
+            val sid = checkNotNull(windowsAccountSid)
+            DesktopReportNative.windowsRequirePrivateOwnerAndAcl(path, directory = false, sid)
             FileChannel.open(path, setOf<OpenOption>(StandardOpenOption.WRITE, NOFOLLOW_LINKS)).use { channel ->
                 channel.force(true)
             }
-            windowsPrivateFile(path, actual)
+            DesktopReportNative.windowsRequirePrivateOwnerAndAcl(path, directory = false, sid)
         }
     }
 
@@ -591,10 +584,10 @@ private class DesktopReportProfile private constructor(
                 // java.nio cannot open a Windows directory as a FileChannel; publication durability
                 // on verified fixed local NTFS is established via forceLinkedFile (FlushFileBuffers
                 // on the newly hard-linked file handle). Verify directory ACL and kernel identity continuity.
-                val actual = checkNotNull(principal)
-                windowsPrivateDirectory(path, actual)
+                val sid = checkNotNull(windowsAccountSid)
+                DesktopReportNative.windowsRequirePrivateOwnerAndAcl(path, directory = true, sid)
                 val before = windowsIdentity(path)
-                windowsPrivateDirectory(path, actual)
+                DesktopReportNative.windowsRequirePrivateOwnerAndAcl(path, directory = true, sid)
                 check(windowsIdentity(path) == before)
             }
         }
@@ -608,14 +601,20 @@ private class DesktopReportProfile private constructor(
         DesktopReportOs.WINDOWS -> readWindowsFile(path, maximum)
     }
 
-    fun openExclusive(path: Path, attribute: FileAttribute<*>): FileChannel = FileChannel.open(
-        path, setOf<OpenOption>(StandardOpenOption.WRITE, StandardOpenOption.CREATE_NEW, NOFOLLOW_LINKS), attribute,
-    )
+    fun openExclusive(path: Path, attribute: FileAttribute<*>?): FileChannel = if (attribute != null) {
+        FileChannel.open(
+            path, setOf<OpenOption>(StandardOpenOption.WRITE, StandardOpenOption.CREATE_NEW, NOFOLLOW_LINKS), attribute,
+        )
+    } else {
+        FileChannel.open(
+            path, setOf<OpenOption>(StandardOpenOption.WRITE, StandardOpenOption.CREATE_NEW, NOFOLLOW_LINKS),
+        )
+    }
 
     fun finishExclusive(path: Path) {
         if (os == DesktopReportOs.WINDOWS) {
-            val actual = checkNotNull(principal)
-            windowsSetAcl(path, actual, directory = false)
+            val sid = checkNotNull(windowsAccountSid)
+            DesktopReportNative.windowsApplyPrivateAcl(path, directory = false, accountSid = sid)
             windowsEnsureIdentity(path)
         }
     }
@@ -623,9 +622,9 @@ private class DesktopReportProfile private constructor(
     fun openLock(path: Path): FileChannel = when (os) {
         DesktopReportOs.LINUX, DesktopReportOs.MACOS -> FileChannel.open(
             path, setOf<OpenOption>(StandardOpenOption.CREATE, StandardOpenOption.READ,
-                StandardOpenOption.WRITE, NOFOLLOW_LINKS), newFileAttribute(),
+                StandardOpenOption.WRITE, NOFOLLOW_LINKS), checkNotNull(newFileAttribute()),
         )
-        DesktopReportOs.WINDOWS -> windowsOpenLock(path, checkNotNull(principal))
+        DesktopReportOs.WINDOWS -> windowsOpenLock(path, checkNotNull(windowsAccountSid))
     }
 
     companion object {
@@ -634,7 +633,7 @@ private class DesktopReportProfile private constructor(
             return when (os) {
                 DesktopReportOs.LINUX -> DesktopReportProfile(os, effectiveLinuxUid(), null)
                 DesktopReportOs.MACOS -> DesktopReportProfile(os, DesktopReportNative.macEffectiveUid(), null)
-                DesktopReportOs.WINDOWS -> DesktopReportProfile(os, 0L, windowsCurrentPrincipal())
+                DesktopReportOs.WINDOWS -> DesktopReportProfile(os, 0L, DesktopReportNative.windowsCurrentUserSid())
             }
         }
     }
@@ -713,76 +712,6 @@ private fun forceMacDirectory(path: Path) {
     check(macIdentity(path) == before)
 }
 
-private fun windowsCurrentPrincipal(): UserPrincipal {
-    val name = System.getProperty("user.name").orEmpty().trim()
-    check(name.isNotEmpty())
-    return FileSystems.getDefault().userPrincipalLookupService.lookupPrincipalByName(name)
-}
-
-private fun windowsAcl(principal: UserPrincipal, directory: Boolean): List<AclEntry> {
-    val permissions = if (directory) windowsDirectoryPermissions else windowsFilePermissions
-    val builder = AclEntry.newBuilder()
-        .setType(AclEntryType.ALLOW)
-        .setPrincipal(principal)
-        .setPermissions(permissions)
-    if (directory) builder.setFlags(setOf(AclEntryFlag.FILE_INHERIT, AclEntryFlag.DIRECTORY_INHERIT))
-    return listOf(builder.build())
-}
-
-private fun windowsAclAttribute(principal: UserPrincipal, directory: Boolean): FileAttribute<List<AclEntry>> {
-    val entries = windowsAcl(principal, directory)
-    return object : FileAttribute<List<AclEntry>> {
-        override fun name(): String = "acl:acl"
-        override fun value(): List<AclEntry> = entries
-    }
-}
-
-private val windowsDirectoryPermissions: Set<AclEntryPermission> = AclEntryPermission.values().toSet()
-private val windowsFilePermissions: Set<AclEntryPermission> =
-    windowsDirectoryPermissions - AclEntryPermission.DELETE_CHILD
-
-private fun windowsSetAcl(path: Path, principal: UserPrincipal, directory: Boolean) {
-    val view = Files.getFileAttributeView(path, AclFileAttributeView::class.java, NOFOLLOW_LINKS)
-        ?: error("Windows ACL view unavailable")
-    view.setAcl(windowsAcl(principal, directory))
-}
-
-private fun windowsReadAcl(path: Path): List<AclEntry> {
-    val view = Files.getFileAttributeView(path, AclFileAttributeView::class.java, NOFOLLOW_LINKS)
-        ?: error("Windows ACL view unavailable")
-    return view.acl
-}
-
-private fun windowsCreateDirectory(path: Path, principal: UserPrincipal) {
-    Files.createDirectory(path, windowsAclAttribute(principal, directory = true))
-    windowsSetAcl(path, principal, directory = true)
-}
-
-private fun windowsPrivateDirectory(path: Path, principal: UserPrincipal) {
-    val attributes = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-    check(attributes.isDirectory && !attributes.isSymbolicLink && !attributes.isOther)
-    check(Files.getOwner(path, NOFOLLOW_LINKS) == principal)
-    val acl = windowsReadAcl(path)
-    check(acl.isNotEmpty())
-    check(acl.none { it.type() == AclEntryType.ALLOW && it.principal() != principal })
-    val applicable = acl.firstOrNull { it.type() == AclEntryType.ALLOW && it.principal() == principal &&
-        AclEntryFlag.INHERIT_ONLY !in it.flags() }
-    check(applicable != null && applicable.permissions().containsAll(windowsDirectoryPermissions))
-    check(applicable.flags().containsAll(setOf(AclEntryFlag.FILE_INHERIT, AclEntryFlag.DIRECTORY_INHERIT)))
-}
-
-private fun windowsPrivateFile(path: Path, principal: UserPrincipal) {
-    val attributes = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-    check(attributes.isRegularFile && !attributes.isSymbolicLink && !attributes.isOther)
-    check(Files.getOwner(path, NOFOLLOW_LINKS) == principal)
-    val acl = windowsReadAcl(path)
-    check(acl.isNotEmpty())
-    check(acl.none { it.type() == AclEntryType.ALLOW && it.principal() != principal })
-    val applicable = acl.firstOrNull { it.type() == AclEntryType.ALLOW && it.principal() == principal &&
-        AclEntryFlag.INHERIT_ONLY !in it.flags() }
-    check(applicable != null && applicable.permissions().containsAll(windowsFilePermissions))
-}
-
 private fun windowsIdentity(path: Path): String =
     DesktopReportNative.windowsFileIdentity(path, Files.isDirectory(path, NOFOLLOW_LINKS))
 
@@ -790,7 +719,7 @@ private fun windowsEnsureIdentity(path: Path) {
     check(DesktopReportNative.windowsFileIdentity(path, Files.isDirectory(path, NOFOLLOW_LINKS)).isNotEmpty())
 }
 
-private fun windowsOpenLock(path: Path, principal: UserPrincipal): FileChannel {
+private fun windowsOpenLock(path: Path, accountSid: ByteArray): FileChannel {
     val existed = Files.exists(path, NOFOLLOW_LINKS)
     var created = false
     val channel = if (existed) {
@@ -798,15 +727,15 @@ private fun windowsOpenLock(path: Path, principal: UserPrincipal): FileChannel {
     } else {
         try {
             FileChannel.open(path, setOf<OpenOption>(StandardOpenOption.READ, StandardOpenOption.WRITE,
-                StandardOpenOption.CREATE_NEW, NOFOLLOW_LINKS), windowsAclAttribute(principal, directory = false))
+                StandardOpenOption.CREATE_NEW, NOFOLLOW_LINKS))
                 .also { created = true }
         } catch (_: FileAlreadyExistsException) {
             FileChannel.open(path, setOf<OpenOption>(StandardOpenOption.READ, StandardOpenOption.WRITE, NOFOLLOW_LINKS))
         }
     }
     try {
-        if (created) windowsSetAcl(path, principal, directory = false)
-        windowsPrivateFile(path, principal)
+        if (created) DesktopReportNative.windowsApplyPrivateAcl(path, directory = false, accountSid = accountSid)
+        DesktopReportNative.windowsRequirePrivateOwnerAndAcl(path, directory = false, accountSid = accountSid)
         windowsEnsureIdentity(path)
         return channel
     } catch (failure: Exception) {

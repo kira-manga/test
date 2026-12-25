@@ -61,6 +61,11 @@ internal abstract class CountOutput {
             if (target == key) recognized = true
         }
     }
+    object NoOp : CountOutput() {
+        override suspend fun record(value: StockRelationalBody) = Unit
+        override suspend fun claim(key: ClaimKey, owner: DomainId) = Unit
+        override suspend fun document(key: AggregateKey, before: StoredAggregate?, value: StockCountWire) = Unit
+    }
 }
 
 internal class CountPlan(val id: DomainId, val result: StoredBytes, val deadline: UtcInstant?,
@@ -130,12 +135,6 @@ internal suspend fun countPlan(request: LocalStockRelationalCommand, read: Stock
     } else localStockCheck(basis == null && input.surplusBasisId == null, LocalStockFailure.BASIS_UNAVAILABLE)
     output.claim(LocalStockStoreProfile.sourceClaim(id), id)
     if (difference.scaled != 0L) {
-        // Counting is not quality release. Preserve the original restriction in
-        // both current planning and exact retained validation; never legitimize
-        // an old count that erased recall/expiry protection.
-        output.record(StockRelationalBody.Position(position.copy(onHand = input.counted,
-            safety = if (difference.scaled < 0L && position.safety == StockSafety.CLEAR)
-                StockSafety.COUNT_REVIEW else position.safety)))
         if (positionKey.pool.ownership == StockOwnership.CompanyOwned) {
             val pool = (read.normal(LocalStockRelationalProfileV2.poolKey(positionKey.pool))?.body as? StockRelationalBody.Pool)?.value
                 ?: inconsistentStock()
@@ -155,6 +154,7 @@ internal suspend fun countPlan(request: LocalStockRelationalCommand, read: Stock
             output.record(metadata.body)
         }
         touch(positionKey.pool.skuId)
+        var hasClaims = false
         if (difference.scaled < 0) {
             // Every holder is retained, including paid/unknown claims in excess of counted stock.
             // Never truncate, expire money, or resell the rights merely to make a count balance.
@@ -165,6 +165,7 @@ internal suspend fun countPlan(request: LocalStockRelationalCommand, read: Stock
                     val reservation = read.normal(LocalStockRelationalProfileV2.reservationKey(allocation.value.reservationId))?.body
                         as? StockRelationalBody.Reservation ?: inconsistentStock()
                     localStockCheck(read.claim(LocalStockStoreProfile.reservationClaim(reservation.value.id)) == reservation.value.id)
+                    if (reservation.value.retainsStockClaim) hasClaims = true
                     var allocations = 0L; var holds = 0L; var existing = false
                     val hold = StockRelationalBody.Hold(InventoryHoldRecord(reservation.value.id, ReservationHold(ReservationHoldReason.COUNT_SHORTAGE, positionKey)))
                     read.range(StockQueryV2.ReservationMembers(reservation.value.id)) { source -> when (val body = source.body) {
@@ -190,6 +191,14 @@ internal suspend fun countPlan(request: LocalStockRelationalCommand, read: Stock
                 } else localStockCheck(member.body is StockRelationalBody.Hold && member.body.value.hold.position == positionKey)
             }
         }
+        // Counting is not quality release. Preserve the original restriction in
+        // both current planning and exact retained validation; never legitimize
+        // an old count that erased recall/expiry protection. Transition CLEAR to
+        // COUNT_REVIEW on shortage only when active claiming reservations exist
+        // (matching InventoryPlanner.recordCountShortage).
+        output.record(StockRelationalBody.Position(position.copy(onHand = input.counted,
+            safety = if (hasClaims && position.safety == StockSafety.CLEAR)
+                StockSafety.COUNT_REVIEW else position.safety)))
     }
     output.document(key, row, before.copy(counted = input.counted, postedBy = read.actorId, postedAt = read.now,
         postingReasonCode = input.reasonCode, surplusBasis = basis?.let(StockCountSurplusBasisWire::from)))

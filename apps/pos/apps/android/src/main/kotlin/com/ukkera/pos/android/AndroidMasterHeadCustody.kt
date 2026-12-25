@@ -1,15 +1,21 @@
 package com.ukkera.pos.android
 
 import android.app.Application
-import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 import android.util.Base64
 import com.ukkera.pos.app.gateway.setup.LocalMasterHeadCustody
 import com.ukkera.pos.app.gateway.setup.LocalMasterQuickBranchProfile
 import com.ukkera.pos.app.setup.LocalBusinessType
 import com.ukkera.pos.diagnostics.PosDiag
 import java.io.File
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.CharBuffer
+import java.nio.charset.CodingErrorAction
 import java.security.KeyStore
 import java.util.UUID
 import javax.crypto.Cipher
@@ -45,28 +51,15 @@ internal class AndroidMasterHeadCustody(
         profile: LocalMasterQuickBranchProfile,
     ) {
         synchronized(lock) {
-            val secretBytes = String(headSecret).encodeToByteArray()
-            val encodedSecret = try {
-                Base64.encodeToString(secretBytes, Base64.NO_WRAP)
-            } finally {
-                secretBytes.fill(0)
-            }
-            val lines = listOf(
-                FORMAT_V2,
-                sanitize(headLogin),
-                encodedSecret,
-                sanitize(profile.branchName),
-                profile.businessType.name,
-                sanitize(profile.currencyCode),
-                sanitize(profile.taxRatePercent),
-                sanitize(profile.ownerLogin),
-                sanitize(profile.ownerDisplayName),
-            )
-            val plain = lines.joinToString("\n", postfix = "\n").encodeToByteArray()
+            val plain = encodePayloadBytes(headLogin, headSecret, profile)
             try {
                 val sealed = seal(plain)
-                writeAtomic(storageFile, sealed)
-                runCatching { if (legacyFile.exists()) legacyFile.delete() }
+                try {
+                    writeAtomic(storageFile, sealed)
+                    runCatching { if (legacyFile.exists()) legacyFile.delete() }
+                } finally {
+                    sealed.fill(0)
+                }
             } finally {
                 plain.fill(0)
             }
@@ -203,33 +196,134 @@ internal class AndroidMasterHeadCustody(
         return null
     }
 
+    private fun encodePayloadBytes(
+        headLogin: String,
+        headSecret: CharArray,
+        profile: LocalMasterQuickBranchProfile,
+    ): ByteArray {
+        val secretBytes = encodeCharsToUtf8(headSecret)
+        val encodedSecretBytes = try {
+            Base64.encode(secretBytes, Base64.NO_WRAP)
+        } finally {
+            secretBytes.fill(0)
+        }
+        try {
+            val parts = arrayOf(
+                FORMAT_V2.encodeToByteArray(),
+                sanitize(headLogin).encodeToByteArray(),
+                encodedSecretBytes,
+                sanitize(profile.branchName).encodeToByteArray(),
+                profile.businessType.name.encodeToByteArray(),
+                sanitize(profile.currencyCode).encodeToByteArray(),
+                sanitize(profile.taxRatePercent).encodeToByteArray(),
+                sanitize(profile.ownerLogin).encodeToByteArray(),
+                sanitize(profile.ownerDisplayName).encodeToByteArray(),
+            )
+            var totalSize = 0
+            for (part in parts) totalSize += part.size + 1
+            val out = ByteArray(totalSize)
+            var offset = 0
+            for (part in parts) {
+                part.copyInto(out, offset)
+                offset += part.size
+                out[offset++] = '\n'.code.toByte()
+            }
+            return out
+        } finally {
+            encodedSecretBytes.fill(0)
+        }
+    }
+
     private fun parsePlain(bytes: ByteArray, expectedHeader: String): Payload? = try {
-        val lines = bytes.decodeToString(throwOnInvalidSequence = true).trimEnd('\n').split('\n')
-        if (lines.size < 9 || lines[0] != expectedHeader) {
+        val ranges = splitByteLines(bytes)
+        if (ranges.size < 9) {
             null
         } else {
-            val decodedBytes = Base64.decode(lines[2], Base64.DEFAULT)
-            val secretChars = try {
-                decodedBytes.decodeToString(throwOnInvalidSequence = true).toCharArray()
-            } finally {
-                decodedBytes.fill(0)
+            fun decodeMeta(index: Int): String {
+                val (start, end) = ranges[index]
+                return String(bytes, start, end - start, Charsets.UTF_8)
             }
-            val type = LocalBusinessType.entries.firstOrNull { it.name == lines[4] } ?: LocalBusinessType.RETAIL
-            Payload(
-                headLogin = lines[1],
-                secret = secretChars,
-                profile = LocalMasterQuickBranchProfile(
-                    branchName = lines[3],
-                    businessType = type,
-                    currencyCode = lines[5].ifBlank { "EGP" },
-                    taxRatePercent = lines[6].ifBlank { "0" },
-                    ownerLogin = lines[7],
-                    ownerDisplayName = lines[8],
-                ),
-            )
+            if (decodeMeta(0) != expectedHeader) {
+                null
+            } else {
+                val (secretStart, secretEnd) = ranges[2]
+                val encodedSlice = bytes.copyOfRange(secretStart, secretEnd)
+                val decodedBytes = try {
+                    Base64.decode(encodedSlice, Base64.DEFAULT)
+                } finally {
+                    encodedSlice.fill(0)
+                }
+                val secretChars = try {
+                    decodeUtf8ToChars(decodedBytes)
+                } finally {
+                    decodedBytes.fill(0)
+                }
+                val type = LocalBusinessType.entries.firstOrNull { it.name == decodeMeta(4) } ?: LocalBusinessType.RETAIL
+                Payload(
+                    headLogin = decodeMeta(1),
+                    secret = secretChars,
+                    profile = LocalMasterQuickBranchProfile(
+                        branchName = decodeMeta(3),
+                        businessType = type,
+                        currencyCode = decodeMeta(5).ifBlank { "EGP" },
+                        taxRatePercent = decodeMeta(6).ifBlank { "0" },
+                        ownerLogin = decodeMeta(7),
+                        ownerDisplayName = decodeMeta(8),
+                    ),
+                )
+            }
         }
     } catch (_: Exception) {
         null
+    }
+
+    private fun splitByteLines(bytes: ByteArray): List<Pair<Int, Int>> {
+        var effectiveEnd = bytes.size
+        while (effectiveEnd > 0 && bytes[effectiveEnd - 1] == '\n'.code.toByte()) {
+            effectiveEnd--
+        }
+        val lines = ArrayList<Pair<Int, Int>>(10)
+        var start = 0
+        for (i in 0 until effectiveEnd) {
+            if (bytes[i] == '\n'.code.toByte()) {
+                lines.add(start to i)
+                start = i + 1
+            }
+        }
+        lines.add(start to effectiveEnd)
+        return lines
+    }
+
+    private fun encodeCharsToUtf8(chars: CharArray): ByteArray {
+        val byteBuffer = Charsets.UTF_8.newEncoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+            .encode(CharBuffer.wrap(chars))
+        return try {
+            val out = ByteArray(byteBuffer.remaining())
+            byteBuffer.get(out)
+            out
+        } finally {
+            if (byteBuffer.hasArray()) {
+                byteBuffer.array().fill(0)
+            }
+        }
+    }
+
+    private fun decodeUtf8ToChars(bytes: ByteArray): CharArray {
+        val charBuffer = Charsets.UTF_8.newDecoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+            .decode(ByteBuffer.wrap(bytes))
+        return try {
+            val out = CharArray(charBuffer.remaining())
+            charBuffer.get(out)
+            out
+        } finally {
+            if (charBuffer.hasArray()) {
+                charBuffer.array().fill('\u0000')
+            }
+        }
     }
 
     private fun getOrCreateKey(): SecretKey {
@@ -285,15 +379,41 @@ internal class AndroidMasterHeadCustody(
         val tmp = File(parent, ".${target.name}.${UUID.randomUUID()}.tmp")
         try {
             tmp.outputStream().use { out ->
+                Os.fchmod(out.fd, 0b110_000_000)
                 out.write(data)
                 out.fd.sync()
             }
-            if (!tmp.renameTo(target)) {
-                if (target.exists()) target.delete()
-                check(tmp.renameTo(target)) { "Failed replacing AndroidMasterHeadCustody file" }
-            }
+            Os.rename(tmp.path, target.path)
+            syncDirectory(parent)
+        } catch (failure: ErrnoException) {
+            throw IOException("Failed atomically replacing AndroidMasterHeadCustody file", failure)
         } finally {
             runCatching { if (tmp.exists()) tmp.delete() }
+        }
+    }
+
+    private fun syncDirectory(directory: File) {
+        val canonical = directory.canonicalFile
+        val before = Os.lstat(canonical.path)
+        if (!OsConstants.S_ISDIR(before.st_mode)) {
+            throw IOException("Custody parent path is not a directory")
+        }
+        val descriptor = Os.open(
+            canonical.path,
+            OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW or OsConstants.O_NONBLOCK,
+            0,
+        )
+        try {
+            val opened = Os.fstat(descriptor)
+            if (!OsConstants.S_ISDIR(opened.st_mode) ||
+                opened.st_dev != before.st_dev ||
+                opened.st_ino != before.st_ino
+            ) {
+                throw IOException("Custody parent directory identity changed during fsync")
+            }
+            Os.fsync(descriptor)
+        } finally {
+            runCatching { Os.close(descriptor) }
         }
     }
 

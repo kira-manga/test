@@ -2647,4 +2647,18 @@
     <string name="pos_setup_open_advanced_pairing_btn_ar">فتح الاقتران المتقدم</string>
     <string name="pos_setup_submit_new_request_en">Submit new request</string>
     <string name="pos_setup_submit_new_request_ar">إرسال طلب جديد</string>
+    <string name="pos_setup_backup_reason_retention_incomplete_en">Backup saved, but old backup retention cleanup was incomplete</string>
+    <string name="pos_setup_backup_reason_retention_incomplete_ar">تم حفظ النسخة الاحتياطية لكن تنظيف النسخ القديمة لم يكتمل</string>
+    <string name="pos_setup_backup_reason_approval_required_en">Stop the Master service cleanly with explicit approval before restoring</string>
+    <string name="pos_setup_backup_reason_approval_required_ar">أوقف خدمة الجهاز الرئيسي بشكل سليم بموافقة صريحة قبل الاستعادة</string>
+    <string name="pos_setup_backup_reason_not_found_en">Requested backup entry was not found</string>
+    <string name="pos_setup_backup_reason_not_found_ar">لم يُعثر على النسخة الاحتياطية المطلوبة</string>
+    <string name="pos_setup_backup_reason_corrupt_en">Backup integrity or signature check failed</string>
+    <string name="pos_setup_backup_reason_corrupt_ar">فشل التحقق من سلامة النسخة الاحتياطية أو توقيعها</string>
+    <string name="pos_setup_backup_reason_schema_unsupported_en">Backup schema version is not supported by this build</string>
+    <string name="pos_setup_backup_reason_schema_unsupported_ar">إصدار مخطط النسخة الاحتياطية غير مدعوم في هذا الإصدار</string>
+    <string name="pos_setup_backup_reason_storage_error_en">Local backup storage error</string>
+    <string name="pos_setup_backup_reason_storage_error_ar">خطأ في تخزين النسخ الاحتياطي المحلي</string>
+    <string name="pos_setup_backup_reason_key_unavailable_en">Backup encryption key is unavailable</string>
+    <string name="pos_setup_backup_reason_key_unavailable_ar">مفتاح تشفير النسخ الاحتياطي غير متاح</string>
 </resources>

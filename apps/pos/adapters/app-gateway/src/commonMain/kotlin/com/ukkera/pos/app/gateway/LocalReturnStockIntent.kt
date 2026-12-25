@@ -59,7 +59,8 @@ internal suspend fun prepareReturnStock(access: GatewayAccess, intent: LocalComm
         if (quantity.scaled > allocation.remainingQuantity.scaled ||
             quantity.scaled > stock.remainingQuantity.scaled - totalScaled) invalid(LocalField.QUANTITY)
         val destination = custody ?: invalid(LocalField.CUSTODY)
-        if (stock.requestedDisposition == LocalReturnDispositionV1.QUARANTINE && destination != LocalReturnStockCustodyV1.QUARANTINE ||
+        if ((stock.requestedDisposition == LocalReturnDispositionV1.QUARANTINE || stock.requestedDisposition == LocalReturnDispositionV1.WASTE) &&
+            destination != LocalReturnStockCustodyV1.QUARANTINE ||
             destination == LocalReturnStockCustodyV1.RELEASED && (allocation.currentSafety != "CLEAR" ||
                 allocation.expiresAt?.let { cut.reply.observedAt >= it } == true)) invalid(LocalField.CUSTODY)
         // The source header and each selected allocation are independently conserving.

@@ -198,12 +198,19 @@ internal suspend fun configurationWorkflow(access: GatewayAccess, query: LocalWo
     val after = pageParts?.get(2)?.takeIf { it != "-" }?.let { try { DomainId(it) } catch (_: IllegalArgumentException) { invalid() } }
     if (kind == LocalConfigurationProfile.SUPPLIER && access.installed.has(LocalSupplierProfileV2.QUERY))
         return supplierWorkflowV2(access, query, after)
-    val barcode = if (kind == LocalConfigurationProfile.SKU && reference == null && query.search.length >= 4 && query.search.all { it in '0'..'9' }) query.search else null
-    val cut = configurationRead(access, LocalConfigurationQueryV1(kind, id = reference?.id, after = if (barcode == null) after else null, limit = 25, barcode = barcode))
+    val trimmedSearch = query.search.trim()
+    val barcode = if (kind == LocalConfigurationProfile.SKU && reference == null) isExactBarcodeQuery(trimmedSearch) else null
+    val serverSearch = if (kind == LocalConfigurationProfile.SKU && reference == null && barcode == null &&
+        trimmedSearch.isNotEmpty() && trimmedSearch.length <= 128 && trimmedSearch.none { it.code < 0x20 || it.code == 0x7f }
+    ) trimmedSearch else null
+    val cut = configurationRead(access, LocalConfigurationQueryV1(kind, id = reference?.id, after = if (barcode == null) after else null, limit = 25, barcode = barcode, search = serverSearch))
     val detail = cut.page.detail
-    val records = cut.page.items.filter { query.search.isBlank() || barcode != null || it.id.value == query.search ||
-        it.code?.contains(query.search, ignoreCase = true) == true || it.names?.english?.contains(query.search, ignoreCase = true) == true ||
-        it.names?.arabic?.contains(query.search) == true }.map { row -> configurationRecord(kind, row, detail) }
+    val normalizedQuery = normalizeSearchText(trimmedSearch)
+    val records = cut.page.items.filter {
+        normalizedQuery.isEmpty() || barcode != null ||
+            matchesNormalizedSearch(normalizedQuery, it.id.value, it.code, it.names?.english, it.names?.arabic) ||
+            it.barcodes.any { b -> matchesNormalizedSearch(normalizedQuery, b) }
+    }.map { row -> configurationRecord(kind, row, detail) }
     val forms = mutableListOf<LocalActionForm>()
     if (access.installed.has(LocalConfigurationProfile.COMMAND)) {
         when (query.workflow) {
@@ -214,7 +221,7 @@ internal suspend fun configurationWorkflow(access: GatewayAccess, query: LocalWo
                     val selected = selectedWarehouse
                     val row = selected?.let { value -> cut.page.items.singleOrNull { it.id == value.id } }
                     forms += form(LocalAction.WAREHOUSE_CONFIGURE, configurationBase(LocalField.WAREHOUSE_ID, selected?.id, row?.storageRevision,
-                        selected?.names, selected?.active ?: if (access.installed.isWarehouseOnly) true else null),
+                        selected?.names, selected?.active ?: true),
                         text("Create a warehouse or rename the selected warehouse using its displayed storage revision. An inactive request is recorded as requiring controlled retirement; directory configuration cannot retire a warehouse.",
                             "أنشئ مخزنًا أو أعد تسمية المخزن المختار باستخدام مراجعة التخزين المعروضة. يُسجل طلب إلغاء النشاط بوصفه متطلبًا لتقاعد مضبوط؛ ولا تتيح إعدادات الدليل إيقاف المخزن."))
                 }
@@ -256,7 +263,7 @@ internal suspend fun configurationWorkflow(access: GatewayAccess, query: LocalWo
         }
     }
     val next = if (reference != null || barcode != null) null else cut.page.nextAfter?.let { "cfg|$kind|${it.value}" }
-        ?: kinds.getOrNull(kinds.indexOf(kind) + 1)?.let { "cfg|$it|-" }
+        ?: if (query.workflow == LocalWorkflow.SETUP) null else kinds.getOrNull(kinds.indexOf(kind) + 1)?.let { "cfg|$it|-" }
     val notice = if (access.installed.isWarehouseOnly) text(
         "Warehouse directory. Only this current page is shown. Changes and original-result recovery require their own current Master permission. ${readCut(cut.reply).english}",
         "دليل المخازن. تُعرض هذه الصفحة الحالية فقط. يتطلب التعديل واستعادة النتيجة الأصلية إذنًا ساريًا خاصًا من الجهاز الرئيسي. ${readCut(cut.reply).arabic}")
@@ -363,8 +370,15 @@ internal suspend fun prepareConfiguration(access: GatewayAccess, intent: LocalCo
                     kind != LocalBasisKindV1.OPENING && !detail.canPurchase) invalid(LocalField.SKU_ID)
                 val warehouse = line.reference(LocalField.WAREHOUSE_ID, LocalRecordKind.WAREHOUSE)
                 currentConfigurationReference(access, warehouse, LocalRecordKind.WAREHOUSE, LocalField.WAREHOUSE_ID)
+                val maxQty = try {
+                    Quantity.parse(detail.baseUnitId, line.decimal(LocalField.MAXIMUM_QUANTITY), detail.quantityScale)
+                } catch (_: IllegalArgumentException) {
+                    invalid(LocalField.MAXIMUM_QUANTITY)
+                } catch (_: ArithmeticException) {
+                    invalid(LocalField.MAXIMUM_QUANTITY)
+                }
                 LocalApprovedStockLineV1(row.lineId, sku.id, warehouse.id,
-                    Quantity.parse(detail.baseUnitId, line.decimal(LocalField.MAXIMUM_QUANTITY), detail.quantityScale),
+                    maxQty,
                     line.money(LocalField.MAXIMUM_OWNED_VALUE), line.flag(LocalField.INSPECTION_REQUIRED)).also { line.finish() }
             }
             LocalConfigurationRequestV1.ApproveReceiving(LocalReceivingApprovalV1(id, kind, supplier, validFrom, validUntil, lines))
@@ -438,7 +452,6 @@ private fun kindLabel(kind: String): LocalText = when (kind) {
 private fun configurationRecord(kind: String, row: LocalConfigurationListItemV1, detail: LocalConfigurationDetailV1?): LocalRecord =
     LocalRecord(LocalRecordReference(configurationRecordKind(kind), row.id, row.revision), names(row.names, row.id),
         row.active?.let { if (it) text("Active", "نشط") else text("Inactive", "غير نشط") }, buildList {
-            add(recordValue(fieldLabel(LocalField.EXPECTED_STORAGE_REVISION), literal(row.storageRevision.value.toString())))
             row.code?.let { add(recordValue(text("Code", "الرمز"), literal(it))) }
             when (detail) {
                 is LocalConfigurationDetailV1.Sku -> {

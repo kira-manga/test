@@ -9,6 +9,7 @@ import com.ukkera.pos.sales.store.*
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
+import kotlinx.coroutines.CancellationException
 
 internal val foodActions: Set<LocalAction> = setOf(LocalAction.FOOD_CREATE, LocalAction.FOOD_CREATE_DRAFT, LocalAction.FOOD_ADD, LocalAction.FOOD_SEND,
     LocalAction.FOOD_STATION_START, LocalAction.FOOD_STATION_READY, LocalAction.FOOD_CONFIRM_UNSTARTED, LocalAction.FOOD_SERVE,
@@ -106,13 +107,8 @@ internal fun foodCheckForms(access: GatewayAccess, body: LocalFoodUiBody.Check):
 /** The UI fills the read-only recipient only after an actual eligible-recipient selection. */
 internal fun foodOfferSelectionForm(access: GatewayAccess, orderId: DomainId, revision: Revision,
     financial: LocalFoodUiFinancial? = null): LocalActionForm? {
-    if (!access.installed.has(LocalFoodProfileV1.COMMAND) || !access.installed.has(LocalFoodHandoffProfileV2.QUERY) ||
-        !access.installed.has(LocalFoodHandoffResponsibilityCodecV1.QUERY) || !access.allow(LocalAction.FOOD_OFFER_HANDOFF, orderId) ||
-        financial?.paymentUnresolved == true) return null
-    return form(LocalAction.FOOD_OFFER_HANDOFF, foodOrderFields(orderId, revision) +
-        listOf(idField(LocalField.HANDOFF_ID, readOnly = true), idField(LocalField.RECIPIENT_ID, readOnly = true)) +
-        foodHandoffFinancialFields(financial), foodHandoffNotice())
-        .copy(title = text("Choose an eligible recipient", "اختيار مستلم مؤهل"))
+    // Hidden while backend handoff-offer hold remains in place so waiters never see a dead form.
+    return null
 }
 
 internal fun foodHandoffFinancialFields(value: LocalFoodUiFinancial?): List<LocalFormField> = value?.let {
@@ -291,14 +287,25 @@ private suspend fun routeFreshFoodPreparation(access: GatewayAccess, intent: Loc
     }
     if (request is LocalFoodRequestV1.OfferHandoff || request is LocalFoodRequestV1.AcceptHandoff ||
         request is LocalFoodRequestV1.CancelHandoff) return LocalFoodCodecV1.command(intent.operationId, request)
-    val normalized = if (request is LocalFoodRequestV1.Station &&
-        (request.action == LocalFoodStationActionV1.START || request.action == LocalFoodStationActionV1.READY))
-        LocalStockRelationalQueriesV2.normalized(access.read(LocalStockRelationalQueriesV2.stationProfile(request.stationId)).payload)
-    else access.installed.has(LocalStockRelationalQueriesV2.PROFILE) &&
-        LocalStockRelationalQueriesV2.normalized(access.read(LocalStockRelationalQueriesV2.profile()).payload)
+    val stationIdForProfile = when (request) {
+        is LocalFoodRequestV1.Station -> request.stationId
+        is LocalFoodRequestV1.DiscardStarted -> request.stationId
+        else -> null
+    }
+    val normalized = if (stationIdForProfile != null && access.installed.has(LocalStockRelationalQueriesV2.STATION_PROFILE)) {
+        LocalStockRelationalQueriesV2.normalized(access.read(LocalStockRelationalQueriesV2.stationProfile(stationIdForProfile)).payload)
+    } else if (access.installed.has(LocalStockRelationalQueriesV2.PROFILE)) {
+        try {
+            LocalStockRelationalQueriesV2.normalized(access.read(LocalStockRelationalQueriesV2.profile()).payload)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: GatewayFailure) {
+            if (failure.problem == LocalServiceProblem.DENIED) access.installed.has(LocalFoodStockCodecV2.COMMAND)
+            else throw failure
+        }
+    } else false
     if (!normalized) return LocalFoodCodecV1.command(intent.operationId, request)
-    if (!access.installed.has(LocalFoodStockCodecV2.COMMAND) ||
-        request is LocalFoodRequestV1.Station && request.action == LocalFoodStationActionV1.CONFIRM_UNSTARTED)
+    if (!access.installed.has(LocalFoodStockCodecV2.COMMAND))
         throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
     return LocalFoodStockCodecV2.command(intent.operationId, LocalFoodStockRequestV2.Preparation(request))
 }

@@ -231,7 +231,7 @@ jobs:
           PY
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: pos-checkout-reopen-depth-${{ inputs.prior_paid_sales }}paid-${{ matrix.mode }}-${{ github.run_id }}

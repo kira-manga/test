@@ -786,4 +786,10 @@
     <string name="pos_food_line_seat_note_separate_from_check_n_ar">ملاحظة مقعد السطر (منفصلة عن ملاحظة الطلب)</string>
     <string name="pos_food_s_0_items_en">0 items</string>
     <string name="pos_food_s_0_items_ar">لا أصناف</string>
+    <string name="pos_food_occupancy_available_en">Available</string>
+    <string name="pos_food_occupancy_available_ar">متاحة</string>
+    <string name="pos_food_occupancy_seated_en">Seated</string>
+    <string name="pos_food_occupancy_seated_ar">مشغولة</string>
+    <string name="pos_food_occupancy_dirty_cleaning_en">Dirty / Cleaning</string>
+    <string name="pos_food_occupancy_dirty_cleaning_ar">تحتاج تنظيف</string>
 </resources>

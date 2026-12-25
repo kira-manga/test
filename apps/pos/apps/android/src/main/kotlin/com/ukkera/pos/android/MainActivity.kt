@@ -205,8 +205,16 @@ class MainActivity : ComponentActivity() {
     private var trainingDocumentFileHost: AndroidLocalPurchasingDocumentFiles.Binding? = null
     private val documentPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val app = application as PosApplication
-        app.documentFiles.onActivityResult(this, result.resultCode, result.data)
-        app.trainingDocumentFiles.onActivityResult(this, result.resultCode, result.data)
+        when (activeCompositionMode()) {
+            LocalSetupCompositionMode.LIVE ->
+                app.documentFiles.onActivityResult(this, result.resultCode, result.data)
+            LocalSetupCompositionMode.TRAINING ->
+                app.trainingDocumentFiles.onActivityResult(this, result.resultCode, result.data)
+        }
+    }
+    private fun activeCompositionMode(): LocalSetupCompositionMode = when (route) {
+        EntryRoute.TRAINING_SETUP, EntryRoute.TRAINING_EMPLOYEE -> LocalSetupCompositionMode.TRAINING
+        EntryRoute.CHOICE, EntryRoute.SETUP, EntryRoute.EMPLOYEE -> LocalSetupCompositionMode.LIVE
     }
     private var pairingDocumentHost: AndroidLocalSetupPairingDocuments.Binding? = null
     private val pairingDocumentPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->

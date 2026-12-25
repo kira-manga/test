@@ -101,8 +101,13 @@ internal class RoomSelfOwnedMasterComposition(
                 store.bindLocalDisplayDelivery(it,localPeer)
             }
     }
-    internal fun deny() { rpcPeers.retireAll(); operationalEndpoint?.stopAccepting(); owner.denyBusiness() }
+    internal fun stopAcceptingIngress() { rpcPeers.retireAll(); operationalEndpoint?.stopAccepting() }
+    internal fun deny() { stopAcceptingIngress(); owner.denyBusiness() }
     internal suspend fun close() {
-        deny(); operationalEndpoint?.awaitQuiescence(); rpcPeers.awaitCleanup(); owner.close()
+        stopAcceptingIngress()
+        operationalEndpoint?.awaitQuiescence()
+        rpcPeers.awaitCleanup()
+        owner.denyBusiness()
+        owner.close()
     }
 }

@@ -212,7 +212,20 @@ private class PurchasingOrderHandler(
                         purchaseRequire(units.singleOrNull { it.id == goods.quantity.unitId }
                             ?.let { goods.quantity.scale <= it.maximumScale } == true, "purchasing.unit_snapshot_required")
                     }
-                    if (item?.tracking == StockTracking.SERIAL) goods.baseQuantity().requireWholeUnits()
+                    if (item?.tracking == StockTracking.SERIAL) {
+                        val base = goods.baseQuantity()
+                        val unitFactor = when (base.scale) {
+                            0 -> 1L
+                            1 -> 10L
+                            2 -> 100L
+                            3 -> 1_000L
+                            4 -> 10_000L
+                            5 -> 100_000L
+                            6 -> 1_000_000L
+                            else -> error("Unsupported quantity scale ${base.scale}")
+                        }
+                        purchaseRequire(base.scaled % unitFactor == 0L, "purchasing.serial_whole_units_required")
+                    }
                     purchaseRequire(goods.amountsAgree(), "purchasing.order_amount_variance")
                 }
                 // Keep the existing exact document source shape. The publication is

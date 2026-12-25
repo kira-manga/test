@@ -3,6 +3,7 @@ package com.ukkera.pos.app.gateway.setup
 import com.ukkera.pos.app.setup.LocalLanPairingBeaconV1
 import com.ukkera.pos.app.setup.LocalLanPairingInviteV1
 import com.ukkera.pos.app.setup.LocalSetupPairingDocumentKind
+import com.ukkera.pos.security.sha256
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
@@ -48,7 +49,8 @@ internal class LanPairingCourierState(
     private val createdMark: TimeMark = TimeSource.Monotonic.markNow()
     private var approvedServedMark: TimeMark? = null
     private var retired: Boolean = false
-    private var identityBytes: ByteArray? = null
+    private val candidateIdentities = LinkedHashMap<String, ByteArray>()
+    private var activeIdentityKey: String? = null
     private var challengeBytes: ByteArray? = null
     private var possessionBytes: ByteArray? = null
     private var approvedMasterBytes: ByteArray? = null
@@ -72,12 +74,42 @@ internal class LanPairingCourierState(
         return false
     }
 
-    fun hasIdentity(): Boolean = withSetupLock(lock) { !isExpiredLocked() && identityBytes != null }
+    fun hasIdentity(): Boolean = withSetupLock(lock) { !isExpiredLocked() && candidateIdentities.isNotEmpty() }
     fun hasChallenge(): Boolean = withSetupLock(lock) { !isExpiredLocked() && challengeBytes != null }
     fun hasPossession(): Boolean = withSetupLock(lock) { !isExpiredLocked() && possessionBytes != null }
     fun hasApprovedMaster(): Boolean = withSetupLock(lock) { !isExpiredLocked() && approvedMasterBytes != null }
 
-    fun copyIdentity(): ByteArray? = withSetupLock(lock) { if (isExpiredLocked()) null else identityBytes?.copyOf() }
+    fun copyIdentity(): ByteArray? = withSetupLock(lock) {
+        if (isExpiredLocked()) return@withSetupLock null
+        val key = activeIdentityKey ?: candidateIdentities.keys.firstOrNull() ?: return@withSetupLock null
+        candidateIdentities[key]?.copyOf()
+    }
+
+    fun copyCandidateIdentities(): Map<String, ByteArray> = withSetupLock(lock) {
+        if (isExpiredLocked()) emptyMap()
+        else candidateIdentities.entries.associate { (k, v) -> k to v.copyOf() }
+    }
+
+    fun selectCandidateIdentity(digestKey: String): Boolean = withSetupLock(lock) {
+        if (isExpiredLocked() || digestKey !in candidateIdentities) false
+        else {
+            activeIdentityKey = digestKey
+            true
+        }
+    }
+
+    fun evictCandidateIdentity(digestKey: String) {
+        val changed = withSetupLock(lock) {
+            val removed = candidateIdentities.remove(digestKey) ?: return@withSetupLock false
+            removed.fill(0)
+            if (activeIdentityKey == digestKey) {
+                activeIdentityKey = candidateIdentities.keys.firstOrNull()
+            }
+            true
+        }
+        if (changed) onChanged()
+    }
+
     fun copyPossession(): ByteArray? = withSetupLock(lock) { if (isExpiredLocked()) null else possessionBytes?.copyOf() }
 
     fun publishChallenge(bytes: ByteArray) {
@@ -101,7 +133,9 @@ internal class LanPairingCourierState(
     fun clearSecrets() {
         withSetupLock(lock) {
             retired = true
-            identityBytes?.fill(0); identityBytes = null
+            candidateIdentities.values.forEach { it.fill(0) }
+            candidateIdentities.clear()
+            activeIdentityKey = null
             challengeBytes?.fill(0); challengeBytes = null
             possessionBytes?.fill(0); possessionBytes = null
             approvedMasterBytes?.fill(0); approvedMasterBytes = null
@@ -141,14 +175,19 @@ internal class LanPairingCourierState(
             }
             LanPairingVerb.PUT_IDENTITY -> {
                 if (payload.isEmpty()) return encodeLanPairingResponse("INVALID", ByteArray(0))
+                val key = sha256(payload).value
                 var changed = false
                 val status = withSetupLock(lock) {
                     if (isExpiredLocked()) return@withSetupLock "EXPIRED"
-                    val existing = identityBytes
+                    val existing = candidateIdentities[key]
                     if (existing != null) {
                         return@withSetupLock if (existing.contentEquals(payload)) "OK" else "CONFLICT"
                     }
-                    identityBytes = payload.copyOf()
+                    if (candidateIdentities.size >= LAN_PAIRING_MAX_CANDIDATE_IDENTITIES) {
+                        return@withSetupLock "CONFLICT"
+                    }
+                    candidateIdentities[key] = payload.copyOf()
+                    if (activeIdentityKey == null) activeIdentityKey = key
                     changed = true
                     "OK"
                 }
@@ -242,6 +281,7 @@ internal interface LanPairingServerHandle {
 internal const val LAN_PAIRING_PROTOCOL_MAGIC: String = "UKKPAIR1"
 internal const val LAN_PAIRING_MAX_FRAME_BYTES: Int = 2_200_000
 internal const val LAN_PAIRING_MAX_CONCURRENT_CONNECTIONS: Int = 8
+internal const val LAN_PAIRING_MAX_CANDIDATE_IDENTITIES: Int = 4
 internal const val LAN_PAIRING_LONG_POLL_WAIT_MILLIS: Long = 3_000L
 internal val LAN_PAIRING_CONNECTION_DEADLINE: Duration = 10.seconds
 internal val LAN_PAIRING_SESSION_TTL: Duration = 15.minutes

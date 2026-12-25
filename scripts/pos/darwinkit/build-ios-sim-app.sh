@@ -3,7 +3,7 @@
 # (xtool + Swift Linux toolchain + rcodesign + Gradle-linked UkkeraPos.framework).
 #
 # Zero macOS runners required. Produces UkkeraPos.app and UkkeraPos-simulator.app.zip
-# ready for Linux DarwinKit x86sim execution and ui-test-actions v5.7.4 live E2E.
+# ready for Linux DarwinKit x86sim execution and ui-test-actions v5.8.3 live E2E.
 set -euo pipefail
 umask 077
 
@@ -154,6 +154,7 @@ resolved["DTPlatformName"] = "iphonesimulator"
 resolved["DTSDKName"] = "iphonesimulator"
 resolved["UIDeviceFamily"] = [1, 2]
 resolved["CADisableMinimumFrameDurationOnPhone"] = True
+resolved["UkkeraSimulatorQualificationE2E"] = True
 
 raw_xml = plistlib.dumps(resolved, fmt=plistlib.FMT_XML)
 assert b"$(" not in raw_xml, f"Unresolved Xcode placeholder remained in Info.plist:\n{raw_xml.decode()}"
@@ -323,6 +324,9 @@ merged["CFBundleIdentifier"] = bundle_id
 merged["UkkeraAppIdentifierPrefix"] = app_id_prefix
 merged["MinimumOSVersion"] = ios_min
 merged["CADisableMinimumFrameDurationOnPhone"] = True
+# Stamp simulator-only qualification opt-in BEFORE rcodesign embeds simulator-test.entitlements
+# so Keychain entitlements are never stripped by post-build Info.plist re-signing.
+merged["UkkeraSimulatorQualificationE2E"] = True
 merged.setdefault("NSLocalNetworkUsageDescription", "Ukkera POS connects to the approved local branch Master and paired POS devices on your local network.")
 merged.setdefault("NSBonjourServices", ["_p2pkit2._tcp"])
 

@@ -1,12 +1,12 @@
-name: POS live interactive UI feature E2E (ui-test-actions v5.8.1, 3-platform 5-shard Ubuntu 24.04, auxiliary)
+name: POS live interactive UI feature E2E (ui-test-actions v5.8.3, 5-platform 5-shard, auxiliary)
 
 on:
   workflow_dispatch:
     inputs:
       platforms:
-        description: Target platforms to run live interactive UI feature E2E on (100% ubuntu-24.04; iOS uses x86sim)
+        description: Target platforms to run live interactive UI feature E2E on (Linux/Android/iOS on Ubuntu 24.04; Windows on windows-2025; macOS runtime-only on macos-15)
         type: choice
-        options: [all, linux, android, ios]
+        options: [all, linux, android, ios, windows, macos]
         default: all
       shard_mode:
         description: Run 5 balanced parallel shards (~8-22m wall clock) or a single shard
@@ -14,17 +14,25 @@ on:
         options: [parallel-5, '1/5', '2/5', '3/5', '4/5', '5/5', all]
         default: parallel-5
       linux_run_id:
-        description: pos-desktop-native run ID supplying pos-linux-deb-x64-<id>-1
+        description: pos-desktop-native run ID supplying pos-linux-deb-x64-<id>-* (or 'latest')
         type: string
-        default: '51639194293'
+        default: 'latest'
       android_run_id:
-        description: pos-hosted-ui run ID supplying pos-android-fresh-apk-<id>
+        description: pos-hosted-ui run ID supplying pos-android-fresh-apk-<id> (or 'latest')
         type: string
-        default: '50302038473'
+        default: 'latest'
       ios_run_id:
-        description: Run ID supplying pos-ios-simulator-app-<id>-<attempt>
+        description: pos-apple-darwinkit run ID supplying pos-ios-simulator-app-<id>-<attempt> (or 'latest')
         type: string
-        default: '50518994865'
+        default: 'latest'
+      windows_run_id:
+        description: pos-desktop-native run ID supplying pos-windows-dist-x64-<id>-* (or 'latest')
+        type: string
+        default: 'latest'
+      macos_run_id:
+        description: pos-desktop-native or pos-apple-darwinkit run ID supplying DarwinKit arm64 DMG (or 'latest')
+        type: string
+        default: 'latest'
       ios_artifact_attempt:
         description: Attempt suffix on pos-ios-simulator-app-<id>-<attempt>
         type: string
@@ -44,7 +52,10 @@ concurrency:
 
 jobs:
   live-ui-features:
-    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
+    if: >-
+      github.repository == 'kira-manga/test' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/')) &&
+      (inputs.platforms == 'all' || inputs.platforms == 'linux' || inputs.platforms == 'android' || inputs.platforms == 'ios')
     name: Live UI Feature E2E (${{ matrix.platform }} shard ${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 28
@@ -72,12 +83,13 @@ jobs:
             scripts/pos/live_e2e
             scripts/pos/ui
             scripts/pos/darwinkit
+            apps/pos/core/security/src/iosTest/resources/simulator-test.entitlements
             SOURCE-REVISION.txt
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: 5733585bd4e5f351c48630764f812ca5fa9b46d4 # v5.8.1
+          ref: b0e34eebf6c77f0c501a9a637739b1de0032e3bd # v5.8.3
           persist-credentials: false
           path: ui-client
 
@@ -90,7 +102,7 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check --quiet pillow
 
-      - name: Install Linux X11 + AT-SPI2 + Java ATK Wrapper dependencies
+      - name: Install Linux X11 + AT-SPI2 + Java ATK Wrapper + Noto Arabic fonts
         if: matrix.platform == 'linux'
         shell: bash
         run: |
@@ -100,19 +112,38 @@ jobs:
             xvfb x11-utils xdotool xclip wmctrl dbus-x11 \
             at-spi2-core python3-pyatspi \
             libatk-wrapper-java libatk-wrapper-java-jni \
-            openbox
+            fonts-noto-core openbox
 
       - name: Download & install packaged Linux .deb build
         if: matrix.platform == 'linux'
         shell: bash
+        env:
+          REQ_RUN_ID: ${{ inputs.linux_run_id }}
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/pos-e2e"
           mkdir -p "$work/pkg" "$work/report/logs"
-          if ! gh run download "${{ inputs.linux_run_id }}" --repo kira-manga/test \
-            --name "pos-linux-deb-x64-${{ inputs.linux_run_id }}-1" --dir "$work/pkg"; then
-            gh run download "${{ inputs.linux_run_id }}" --repo kira-manga/test \
-              --name "pos-linux-deb-x64-${{ inputs.linux_run_id }}" --dir "$work/pkg"
+          RUN_ID="$REQ_RUN_ID"
+          ART_NAME=""
+          if [[ -z "$RUN_ID" || "$RUN_ID" == "latest" ]]; then
+            for cand in $(gh run list --repo kira-manga/test --workflow pos-desktop-native.yml --status success --limit 15 --json databaseId --jq '.[].databaseId'); do
+              art="$(gh api "repos/kira-manga/test/actions/runs/${cand}/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | startswith("pos-linux-deb-x64-"))) | .name' | head -n 1 || true)"
+              if [[ -n "$art" ]]; then
+                RUN_ID="$cand"
+                ART_NAME="$art"
+                break
+              fi
+            done
+          fi
+          [[ -n "$RUN_ID" && "$RUN_ID" != "latest" ]] || { echo "::error::Could not resolve latest pos-linux-deb-x64 run ID"; exit 1; }
+          if [[ -z "$ART_NAME" ]]; then
+            ART_NAME="$(gh api "repos/kira-manga/test/actions/runs/${RUN_ID}/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | startswith("pos-linux-deb-x64-"))) | .name' | head -n 1 || true)"
+          fi
+          echo "Resolved Linux artifact: run_id=$RUN_ID artifact=${ART_NAME:-auto}"
+          if [[ -n "$ART_NAME" ]]; then
+            gh run download "$RUN_ID" --repo kira-manga/test --name "$ART_NAME" --dir "$work/pkg"
+          elif ! gh run download "$RUN_ID" --repo kira-manga/test --name "pos-linux-deb-x64-${RUN_ID}-1" --dir "$work/pkg"; then
+            gh run download "$RUN_ID" --repo kira-manga/test --name "pos-linux-deb-x64-${RUN_ID}" --dir "$work/pkg"
           fi
           DEB="$(find "$work/pkg" -name '*.deb' -print -quit)"
           test -f "$DEB"
@@ -136,14 +167,33 @@ jobs:
       - name: Boot Android KVM emulator & install fresh APK (single install)
         if: matrix.platform == 'android'
         shell: bash
+        env:
+          REQ_RUN_ID: ${{ inputs.android_run_id }}
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/pos-e2e"
           mkdir -p "$work/pkg" "$work/report/logs"
-          if ! gh run download "${{ inputs.android_run_id }}" --repo kira-manga/test \
-            --name "pos-android-fresh-apk-${{ inputs.android_run_id }}" --dir "$work/pkg"; then
-            gh run download "${{ inputs.android_run_id }}" --repo kira-manga/test \
-              --name "pos-android-fresh-apk-${{ inputs.android_run_id }}-1" --dir "$work/pkg"
+          RUN_ID="$REQ_RUN_ID"
+          ART_NAME=""
+          if [[ -z "$RUN_ID" || "$RUN_ID" == "latest" ]]; then
+            for cand in $(gh run list --repo kira-manga/test --workflow pos-hosted-ui.yml --status success --limit 15 --json databaseId --jq '.[].databaseId'); do
+              art="$(gh api "repos/kira-manga/test/actions/runs/${cand}/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | startswith("pos-android-fresh-apk-"))) | .name' | head -n 1 || true)"
+              if [[ -n "$art" ]]; then
+                RUN_ID="$cand"
+                ART_NAME="$art"
+                break
+              fi
+            done
+          fi
+          [[ -n "$RUN_ID" && "$RUN_ID" != "latest" ]] || { echo "::error::Could not resolve latest pos-android-fresh-apk run ID"; exit 1; }
+          if [[ -z "$ART_NAME" ]]; then
+            ART_NAME="$(gh api "repos/kira-manga/test/actions/runs/${RUN_ID}/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | startswith("pos-android-fresh-apk-"))) | .name' | head -n 1 || true)"
+          fi
+          echo "Resolved Android artifact: run_id=$RUN_ID artifact=${ART_NAME:-auto}"
+          if [[ -n "$ART_NAME" ]]; then
+            gh run download "$RUN_ID" --repo kira-manga/test --name "$ART_NAME" --dir "$work/pkg"
+          elif ! gh run download "$RUN_ID" --repo kira-manga/test --name "pos-android-fresh-apk-${RUN_ID}" --dir "$work/pkg"; then
+            gh run download "$RUN_ID" --repo kira-manga/test --name "pos-android-fresh-apk-${RUN_ID}-1" --dir "$work/pkg"
           fi
           APK="$(find "$work/pkg" -name '*.apk' -print -quit)"
           test -f "$APK"
@@ -164,9 +214,9 @@ jobs:
         if: matrix.platform == 'ios'
         run: sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
 
-      - name: Install DarwinKit v1.1.13 x86sim (iOS on Ubuntu 24.04)
+      - name: Install DarwinKit v1.2.1 x86sim (iOS on Ubuntu 24.04)
         if: matrix.platform == 'ios'
-        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.13
+        uses: ios-linux/darwinkit/actions/setup-toolchain@cc37c50d2b5fa94e712577b8f4c5a5c4c0f994f0 # v1.2.1
         with:
           install_xtool: 'false'
           install_x86sim: 'true'
@@ -179,6 +229,8 @@ jobs:
         env:
           GHCR_TOKEN: ${{ secrets.DARWINKIT_GHCR_TOKEN }}
           IOS_BUILD: ${{ inputs.x86sim_ios_build }}
+          REQ_RUN_ID: ${{ inputs.ios_run_id }}
+          REQ_ATTEMPT: ${{ inputs.ios_artifact_attempt }}
           KEEP_SYSTEM_RESOURCES: 'true'
           UNPACK_XCODE: 'false'
         run: |
@@ -198,27 +250,50 @@ jobs:
           x86sim ctl xip applesim "/mnt/darwinkit/inputs/XcodeSystemResources.pkg" --out "$X86SIM_APPLESIM"
           sudo rm -rf /mnt/darwinkit
           x86sim runtime fetch "$IOS_BUILD"
-          if ! gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test \
-            --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}-${{ inputs.ios_artifact_attempt }}" --dir "$work/pkg"; then
-            gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test \
-              --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}" --dir "$work/pkg"
+
+          RUN_ID="$REQ_RUN_ID"
+          ART_NAME=""
+          if [[ -z "$RUN_ID" || "$RUN_ID" == "latest" ]]; then
+            for cand in $(gh run list --repo kira-manga/test --workflow pos-apple-darwinkit.yml --status success --limit 15 --json databaseId --jq '.[].databaseId'); do
+              art="$(gh api "repos/kira-manga/test/actions/runs/${cand}/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | startswith("pos-ios-simulator-app-"))) | .name' | head -n 1 || true)"
+              if [[ -n "$art" ]]; then
+                RUN_ID="$cand"
+                ART_NAME="$art"
+                break
+              fi
+            done
+          fi
+          [[ -n "$RUN_ID" && "$RUN_ID" != "latest" ]] || { echo "::error::Could not resolve latest pos-ios-simulator-app run ID"; exit 1; }
+          if [[ -z "$ART_NAME" ]]; then
+            ART_NAME="$(gh api "repos/kira-manga/test/actions/runs/${RUN_ID}/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | startswith("pos-ios-simulator-app-"))) | .name' | head -n 1 || true)"
+          fi
+          echo "Resolved iOS Simulator artifact: run_id=$RUN_ID artifact=${ART_NAME:-auto}"
+          if [[ -n "$ART_NAME" ]]; then
+            gh run download "$RUN_ID" --repo kira-manga/test --name "$ART_NAME" --dir "$work/pkg"
+          elif ! gh run download "$RUN_ID" --repo kira-manga/test --name "pos-ios-simulator-app-${RUN_ID}-${REQ_ATTEMPT}" --dir "$work/pkg"; then
+            gh run download "$RUN_ID" --repo kira-manga/test --name "pos-ios-simulator-app-${RUN_ID}" --dir "$work/pkg"
           fi
           ZIP="$(find "$work/pkg" -name '*.zip' -print -quit)"
           test -f "$ZIP"
           unzip -q "$ZIP" -d "$work/app"
           APP_BUNDLE="$(find "$work/app" -maxdepth 4 -name '*.app' -print -quit)"
           test -d "$APP_BUNDLE"
-          # Opt this ephemeral simulator-only .app copy into IosPosSceneHost.sharedSimulatorQualification
-          # (strictly guarded behind #if targetEnvironment(simulator) && !iosPhysicalDeviceTarget)
-          python3 -c 'import plistlib,sys; p=sys.argv[1]; d=plistlib.load(open(p,"rb")); d["UkkeraSimulatorQualificationE2E"]=True; plistlib.dump(d,open(p,"wb"))' "$APP_BUNDLE/Info.plist"
-          rcodesign sign "$APP_BUNDLE"
+          # Preserve simulator Keychain entitlements: fresh builds from build-ios-sim-app.sh already
+          # stamp UkkeraSimulatorQualificationE2E=True BEFORE signing. If testing an older artifact
+          # without that key, stamp it and re-sign WITH --entitlements-xml-path so entitlements are never stripped.
+          if python3 -c 'import plistlib,sys; d=plistlib.load(open(sys.argv[1],"rb")); sys.exit(0 if d.get("UkkeraSimulatorQualificationE2E") is True else 1)' "$APP_BUNDLE/Info.plist"; then
+            echo "UkkeraSimulatorQualificationE2E already stamped before signing; preserving original signature & entitlements."
+          else
+            python3 -c 'import plistlib,sys; p=sys.argv[1]; d=plistlib.load(open(p,"rb")); d["UkkeraSimulatorQualificationE2E"]=True; plistlib.dump(d,open(p,"wb"))' "$APP_BUNDLE/Info.plist"
+            rcodesign sign --entitlements-xml-path "$GITHUB_WORKSPACE/apps/pos/core/security/src/iosTest/resources/simulator-test.entitlements" "$APP_BUNDLE"
+          fi
           BUNDLE_ID="$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1],"rb"))["CFBundleIdentifier"])' "$APP_BUNDLE/Info.plist")"
           x86sim device create --model "iPhone 17 Pro" --ios "$IOS_BUILD" pos-sim
           x86sim --phone pos-sim fidelity 1x
           x86sim start pos-sim > "$work/report/logs/x86sim-boot.log" 2>&1
           x86sim --phone pos-sim wait home 600
           x86sim --phone pos-sim install "$APP_BUNDLE"
-          x86sim --phone pos-sim launch "$BUNDLE_ID" > "$work/report/logs/x86sim-app.log" 2>&1 || true
+          (x86sim --phone pos-sim launch "$BUNDLE_ID" --oslog || x86sim --phone pos-sim launch "$BUNDLE_ID") > "$work/report/logs/x86sim-app.log" 2>&1 || true
           echo "POS_DEVICE=pos-sim" >> "$GITHUB_ENV"
           echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
           echo "POS_X86SIM_BIN=$(command -v x86sim)" >> "$GITHUB_ENV"
@@ -379,8 +454,9 @@ jobs:
                   x86sim --phone "$POS_DEVICE" app-state "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --json 2>&1 || true
                 } >> "$logs/x86sim-app.log"
                 {
-                  echo "=== x86sim app logs & symbolicated crash report ==="
-                  x86sim --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --lines 1000 2>&1 || true
+                  echo "=== x86sim app logs (--oslog) & symbolicated crash report ==="
+                  (x86sim --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --oslog --lines 2000 || \
+                    x86sim --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --lines 2000) 2>&1 || true
                   echo "=== x86sim job logs list ==="
                   x86sim --phone "$POS_DEVICE" logs 2>&1 || true
                 } > "$logs/x86sim-syslog.log"
@@ -415,5 +491,369 @@ jobs:
         if: always()
         with:
           name: pos-live-e2e-features-${{ matrix.platform }}-s${{ matrix.shard == 'all' && 'all' || (matrix.shard == '1/5' && '1' || (matrix.shard == '2/5' && '2' || (matrix.shard == '3/5' && '3' || (matrix.shard == '4/5' && '4' || '5')))) }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/pos-e2e/report
+          retention-days: 14
+
+  live-ui-windows:
+    if: >-
+      github.repository == 'kira-manga/test' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/')) &&
+      (inputs.platforms == 'all' || inputs.platforms == 'windows')
+    name: Live UI Feature E2E (windows shard ${{ matrix.shard }})
+    runs-on: windows-2025
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.shard_mode == 'parallel-5' && '["1/5","2/5","3/5","4/5","5/5"]' || format('["{0}"]', inputs.shard_mode)) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      POS_PLATFORM: windows
+      POS_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/pos/live_e2e
+            scripts/pos/ui
+            apps/pos/apps/desktop/packaging/windows/UkkeraPOS-Test-Signing.cer
+            SOURCE-REVISION.txt
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: ui-test-actions/ui-test-actions
+          ref: b0e34eebf6c77f0c501a9a637739b1de0032e3bd # v5.8.3
+          persist-credentials: false
+          path: ui-client
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+
+      - name: Install Python test dependencies
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check --quiet pillow
+
+      - name: Download & install Windows package + Master service + enable Java Access Bridge
+        shell: pwsh
+        env:
+          REQ_RUN_ID: ${{ inputs.windows_run_id }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'pos-e2e'
+          New-Item -ItemType Directory -Force -Path "$work\pkg", "$work\app", "$work\report\logs" | Out-Null
+
+          $runId = $env:REQ_RUN_ID
+          $artName = ''
+          if ([string]::IsNullOrWhiteSpace($runId) -or $runId -eq 'latest') {
+            $runs = gh run list --repo kira-manga/test --workflow pos-desktop-native.yml --status success --limit 15 --json databaseId | ConvertFrom-Json
+            foreach ($r in $runs) {
+              $cand = "$($r.databaseId)"
+              $arts = (gh api "repos/kira-manga/test/actions/runs/$cand/artifacts" | ConvertFrom-Json).artifacts
+              $match = $arts | Where-Object { -not $_.expired -and ($_.name -like 'pos-windows-dist-x64-*' -or $_.name -like 'pos-windows-msi-*') } | Select-Object -First 1
+              if ($match) {
+                $runId = $cand
+                $artName = $match.name
+                break
+              }
+            }
+          }
+          if ([string]::IsNullOrWhiteSpace($runId) -or $runId -eq 'latest') {
+            throw 'Could not resolve latest Windows package run ID from pos-desktop-native.yml'
+          }
+          if ([string]::IsNullOrWhiteSpace($artName)) {
+            $arts = (gh api "repos/kira-manga/test/actions/runs/$runId/artifacts" | ConvertFrom-Json).artifacts
+            $match = $arts | Where-Object { -not $_.expired -and ($_.name -like 'pos-windows-dist-x64-*' -or $_.name -like 'pos-windows-msi-*' -or $_.name -like 'pos-windows-fresh-service-test-msi-*') } | Select-Object -First 1
+            if ($match) { $artName = $match.name }
+          }
+          Write-Host "Resolved Windows artifact: run_id=$runId artifact=$artName"
+          if ($artName) {
+            gh run download $runId --repo kira-manga/test --name $artName --dir "$work\pkg"
+          } else {
+            gh run download $runId --repo kira-manga/test --dir "$work\pkg"
+          }
+
+          $cer = Join-Path $env:GITHUB_WORKSPACE 'apps\pos\apps\desktop\packaging\windows\UkkeraPOS-Test-Signing.cer'
+          $msix = Get-ChildItem -Path "$work\pkg" -Recurse -Filter '*.msix' | Select-Object -First 1
+          $msi = Get-ChildItem -Path "$work\pkg" -Recurse -Filter '*.msi' | Select-Object -First 1
+          $zip = Get-ChildItem -Path "$work\pkg" -Recurse -Filter '*.app.zip' | Select-Object -First 1
+          $app = ''
+
+          if ($msix) {
+            if (Test-Path -LiteralPath $cer) {
+              Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+              Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+            }
+            Add-AppxPackage -Path $msix.FullName
+            try {
+              Start-Service -Name 'UkkeraPOSTestMaster' -ErrorAction SilentlyContinue
+              $svc = Get-Service -Name 'UkkeraPOSTestMaster' -ErrorAction SilentlyContinue
+              if ($svc) { Write-Host "UkkeraPOSTestMaster service status: $($svc.Status)" }
+            } catch {
+              Write-Host "Service start note: $($_.Exception.Message)"
+            }
+            $alias = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\ukkera-pos-test.exe'
+            if (Test-Path -LiteralPath $alias) { $app = $alias }
+          } elseif ($msi) {
+            if (Test-Path -LiteralPath $cer) {
+              Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+              Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+            }
+            $proc = Start-Process msiexec.exe -ArgumentList "/i `"$($msi.FullName)`" /qn /norestart /l*v `"$work\report\logs\msi-install.log`"" -Wait -PassThru
+            if ($proc.ExitCode -ne 0) { throw "msiexec failed with $($proc.ExitCode)" }
+            $alias = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\ukkera-pos-test.exe'
+            if (Test-Path -LiteralPath $alias) { $app = $alias }
+          }
+
+          if ([string]::IsNullOrWhiteSpace($app) -and $zip) {
+            Expand-Archive -Path $zip.FullName -DestinationPath "$work\app" -Force
+            $exe = Get-ChildItem -Path "$work\app" -Recurse -Filter 'UkkeraPOS.exe' | Select-Object -First 1
+            if ($exe) { $app = $exe.FullName }
+          }
+          if ([string]::IsNullOrWhiteSpace($app)) {
+            $exe = Get-ChildItem -Path "$env:ProgramFiles\UkkeraPOS", "C:\Program Files", "$work\app" -Recurse -Filter 'UkkeraPOS.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($exe) { $app = $exe.FullName }
+          }
+          if ([string]::IsNullOrWhiteSpace($app)) {
+            throw "Could not locate UkkeraPOS.exe or ukkera-pos-test.exe after installing Windows package"
+          }
+
+          # Enable Java Access Bridge for Windows semantic Compose Desktop accessibility
+          $jabPaths = @($work, $env:JAVA_HOME_17_X64, $env:JAVA_HOME, "$env:ProgramFiles\UkkeraPOS", "C:\Program Files\Java", "C:\Program Files\Eclipse Adoptium") | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+          $jab = Get-ChildItem -Path $jabPaths -Recurse -Filter 'jabswitch.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($jab) {
+            & $jab.FullName -enable
+            Write-Host "Enabled Java Access Bridge via $($jab.FullName)"
+          }
+          "POS_BIN=$app" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Installed Windows POS executable: $app"
+
+      - name: Run TCP-9100 loopback listener + sharded live UI E2E (Windows)
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/pos-e2e"
+          report="$work/report"
+          logs="$report/logs"
+          mkdir -p "$report" "$logs"
+
+          python scripts/pos/live_e2e/tcp9100_listener.py \
+            --host 127.0.0.1 --port 9100 --control-port 19100 \
+            --output "$logs/tcp9100-raw.json" > "$logs/tcp9100-listener.log" 2>&1 &
+          TCP_PID=$!
+          trap 'kill "$TCP_PID" 2>/dev/null || true' EXIT
+          sleep 1
+
+          UI_TEST_BASH="$(cygpath -aw "$BASH")"
+          export UI_TEST_BASH
+          POS_BIN_CLEAN="$(printf '%s' "$POS_BIN" | tr -d '\r')"
+          LAUNCH_CMD="pwsh -NoProfile -Command \"Start-Process -FilePath '$POS_BIN_CLEAN'\""
+          READY_CMD="pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/pos/live_e2e/maximize_windows_pos.ps1"
+
+          set -o pipefail
+          python -u scripts/pos/live_e2e/scenarios_full_features.py \
+            --platform windows \
+            --shard "$POS_SHARD" \
+            --uita-dir "$GITHUB_WORKSPACE/ui-client" \
+            --work-dir "$work/uita" \
+            --report-dir "$report" \
+            --launch-cmd "$LAUNCH_CMD" \
+            --ready-cmd "$READY_CMD" 2>&1 | tee "$logs/driver-transcript.log"
+
+      - name: Collect complete untruncated Windows logs
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          work="$RUNNER_TEMP/pos-e2e"
+          report="$work/report"
+          logs="$report/logs"
+          mkdir -p "$logs"
+          if [[ -f "$work/uita/uita-startup.log" ]]; then
+            cp -f "$work/uita/uita-startup.log" "$logs/uita-startup.log"
+          fi
+          find "$work/uita" -maxdepth 3 -type f -name '*.log' ! -name 'uita-startup.log' -exec cp -f {} "$logs/" \; 2>/dev/null || true
+          pwsh -NoProfile -Command "
+            Get-Service UkkeraPOSTestMaster -ErrorAction SilentlyContinue | Format-List | Out-File -Encoding utf8 '$logs/windows-service.log'
+            Get-ChildItem -Path 'C:\ProgramData\UkkeraPOSMaster' -Recurse -ErrorAction SilentlyContinue | Select-Object FullName,Length | Out-File -Append -Encoding utf8 '$logs/windows-service.log'
+            Get-ChildItem -Path 'C:\Windows\ServiceProfiles\LocalService\AppData\Local\Ukkera' -Recurse -ErrorAction SilentlyContinue | Select-Object FullName,Length | Out-File -Append -Encoding utf8 '$logs/windows-service.log'
+          " 2>/dev/null || true
+          find "$report" -maxdepth 4 -type f | sort | head -n 120 || true
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pos-live-e2e-features-windows-s${{ matrix.shard == 'all' && 'all' || (matrix.shard == '1/5' && '1' || (matrix.shard == '2/5' && '2' || (matrix.shard == '3/5' && '3' || (matrix.shard == '4/5' && '4' || '5')))) }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/pos-e2e/report
+          retention-days: 14
+
+  live-ui-macos:
+    if: >-
+      github.repository == 'kira-manga/test' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/')) &&
+      (inputs.platforms == 'all' || inputs.platforms == 'macos')
+    name: Live UI Feature E2E (macos shard ${{ matrix.shard }}, runtime-only)
+    runs-on: macos-15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.shard_mode == 'parallel-5' && '["1/5","2/5","3/5","4/5","5/5"]' || format('["{0}"]', inputs.shard_mode)) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      POS_PLATFORM: macos
+      POS_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/pos/live_e2e
+            scripts/pos/ui
+            SOURCE-REVISION.txt
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: ui-test-actions/ui-test-actions
+          ref: b0e34eebf6c77f0c501a9a637739b1de0032e3bd # v5.8.3
+          persist-credentials: false
+          path: ui-client
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+
+      - name: Install Python test dependencies
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check --quiet pillow
+
+      - name: Download DarwinKit-built arm64 .dmg, install to /Applications & unlock per-job Keychain
+        shell: bash
+        env:
+          REQ_RUN_ID: ${{ inputs.macos_run_id }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/pos-e2e"
+          mkdir -p "$work/pkg" "$work/mount" "$work/report/logs"
+
+          RUN_ID="$REQ_RUN_ID"
+          ART_NAME=""
+          if [[ -z "$RUN_ID" || "$RUN_ID" == "latest" ]]; then
+            for wf in pos-desktop-native.yml pos-apple-darwinkit.yml; do
+              for cand in $(gh run list --repo kira-manga/test --workflow "$wf" --status success --limit 15 --json databaseId --jq '.[].databaseId'); do
+                art="$(gh api "repos/kira-manga/test/actions/runs/${cand}/artifacts" --jq '.artifacts[] | select(.expired == false and ((.name | startswith("pos-mac-dmg-arm64-")) or (.name | startswith("pos-darwinkit-macos-dmg-arm64-")) or (.name | startswith("pos-macos-dmg-arm64-")))) | .name' | head -n 1 || true)"
+                if [[ -n "$art" ]]; then
+                  RUN_ID="$cand"
+                  ART_NAME="$art"
+                  break 2
+                fi
+              done
+            done
+          fi
+          [[ -n "$RUN_ID" && "$RUN_ID" != "latest" ]] || { echo "::error::Could not resolve latest Linux/DarwinKit-built macOS arm64 DMG run ID"; exit 1; }
+          if [[ -z "$ART_NAME" ]]; then
+            ART_NAME="$(gh api "repos/kira-manga/test/actions/runs/${RUN_ID}/artifacts" --jq '.artifacts[] | select(.expired == false and ((.name | startswith("pos-mac-dmg-arm64-")) or (.name | startswith("pos-darwinkit-macos-dmg-arm64-")) or (.name | startswith("pos-macos-dmg-arm64-")))) | .name' | head -n 1 || true)"
+          fi
+          echo "Resolved DarwinKit macOS arm64 DMG artifact: run_id=$RUN_ID artifact=${ART_NAME:-auto}"
+          if [[ -n "$ART_NAME" ]]; then
+            gh run download "$RUN_ID" --repo kira-manga/test --name "$ART_NAME" --dir "$work/pkg"
+          else
+            gh run download "$RUN_ID" --repo kira-manga/test --name "pos-mac-dmg-arm64-${RUN_ID}-1" --dir "$work/pkg"
+          fi
+
+          DMG="$(find "$work/pkg" -name '*.dmg' -print -quit)"
+          test -f "$DMG"
+          hdiutil attach -nobrowse -readonly -mountpoint "$work/mount" "$DMG" >/dev/null
+          APP="$(find "$work/mount" -maxdepth 2 -name '*.app' -print -quit)"
+          test -d "$APP"
+          rm -rf /Applications/UkkeraPOS.app
+          ditto "$APP" /Applications/UkkeraPOS.app
+          hdiutil detach "$work/mount" >/dev/null || hdiutil detach "$work/mount" -force >/dev/null || true
+          xattr -dr com.apple.quarantine /Applications/UkkeraPOS.app 2>/dev/null || true
+          codesign --verify --deep --strict /Applications/UkkeraPOS.app || echo "::warning::codesign strict verify returned non-zero (expected for ad-hoc signed builds)"
+
+          # Provision a clean, unlocked per-job login Keychain in BOTH current session and gui/$UID launchd session
+          KC="$HOME/Library/Keychains/ukkera-e2e.keychain-db"
+          rm -f "$KC"
+          KC_PASS="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+          security create-keychain -p "$KC_PASS" "$KC"
+          security set-keychain-settings "$KC"
+          security unlock-keychain -p "$KC_PASS" "$KC"
+          security list-keychains -d user -s "$KC"
+          security default-keychain -d user -s "$KC"
+          sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security unlock-keychain -p "$KC_PASS" "$KC" || true
+          sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security list-keychains -d user -s "$KC" || true
+          sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" security default-keychain -d user -s "$KC" || true
+          sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" swift -e '
+            import Foundation; import Security
+            let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.ukkera.pos.e2e.probe", kSecAttrAccount as String: "probe", kSecValueData as String: Data("ok".utf8), kSecUseDataProtectionKeychain as String: false]
+            SecItemDelete(q as CFDictionary)
+            let st = SecItemAdd(q as CFDictionary, nil)
+            SecItemDelete(q as CFDictionary)
+            print("MACOS_KEYCHAIN_PROBE=\(st == errSecSuccess ? "OK" : "ERR_\(st)")")
+          ' || true
+
+          echo "POS_BIN=/Applications/UkkeraPOS.app/Contents/MacOS/UkkeraPOS" >> "$GITHUB_ENV"
+          echo "POS_APP=/Applications/UkkeraPOS.app" >> "$GITHUB_ENV"
+
+      - name: Run TCP-9100 loopback listener + sharded live UI E2E (macOS runtime-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/pos-e2e"
+          report="$work/report"
+          logs="$report/logs"
+          mkdir -p "$report" "$logs"
+
+          python scripts/pos/live_e2e/tcp9100_listener.py \
+            --host 127.0.0.1 --port 9100 --control-port 19100 \
+            --output "$logs/tcp9100-raw.json" > "$logs/tcp9100-listener.log" 2>&1 &
+          TCP_PID=$!
+          trap 'kill "$TCP_PID" 2>/dev/null || true' EXIT
+          sleep 1
+
+          LAUNCH_CMD="open '$POS_APP'"
+          READY_CMD="for i in \$(seq 1 40); do pgrep -f 'UkkeraPOS.app/Contents/MacOS/UkkeraPOS' >/dev/null && exit 0; sleep 0.5; done; exit 1"
+
+          set -o pipefail
+          python -u scripts/pos/live_e2e/scenarios_full_features.py \
+            --platform macos \
+            --shard "$POS_SHARD" \
+            --uita-dir "$GITHUB_WORKSPACE/ui-client" \
+            --work-dir "$work/uita" \
+            --report-dir "$report" \
+            --launch-cmd "$LAUNCH_CMD" \
+            --ready-cmd "$READY_CMD" 2>&1 | tee "$logs/driver-transcript.log"
+
+      - name: Collect complete untruncated macOS logs
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          work="$RUNNER_TEMP/pos-e2e"
+          report="$work/report"
+          logs="$report/logs"
+          mkdir -p "$logs/macos-service-logs"
+          if [[ -f "$work/uita/uita-startup.log" ]]; then
+            cp -f "$work/uita/uita-startup.log" "$logs/uita-startup.log"
+          fi
+          find "$work/uita" -maxdepth 3 -type f -name '*.log' ! -name 'uita-startup.log' -exec cp -f {} "$logs/" \; 2>/dev/null || true
+          cp -R "$HOME/Library/Logs"/com.ukkera.pos* "$logs/macos-service-logs/" 2>/dev/null || true
+          launchctl print "gui/$(id -u)/com.ukkera.pos.master" > "$logs/macos-service-logs/launchctl-print.txt" 2>&1 || true
+          ls -laR "$HOME/Library/Application Support/com.ukkera.pos.master" > "$logs/macos-service-logs/app-support-tree.txt" 2>&1 || true
+          for f in "$HOME/Library/Logs/DiagnosticReports"/UkkeraPOS* /Library/Logs/DiagnosticReports/UkkeraPOS*; do
+            if [[ -f "$f" ]]; then
+              cp -f "$f" "$logs/macos-service-logs/" 2>/dev/null || true
+            fi
+          done
+          find "$report" -maxdepth 4 -type f | sort | head -n 120 || true
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pos-live-e2e-features-macos-s${{ matrix.shard == 'all' && 'all' || (matrix.shard == '1/5' && '1' || (matrix.shard == '2/5' && '2' || (matrix.shard == '3/5' && '3' || (matrix.shard == '4/5' && '4' || '5')))) }}-${{ github.run_id }}
           path: ${{ runner.temp }}/pos-e2e/report
           retention-days: 14

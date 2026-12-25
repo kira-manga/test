@@ -1,4 +1,4 @@
-name: POS owner test packages (Ubuntu 24.04 + DarwinKit v1.1.13, auxiliary)
+name: POS owner test packages (Ubuntu 24.04 + DarwinKit v1.2.1, auxiliary)
 
 on:
   workflow_dispatch:
@@ -36,7 +36,7 @@ concurrency:
 
 env:
   AUTHORIZED_REPOSITORY: kira-manga/test
-  DARWINKIT_REF: v1.1.13
+  DARWINKIT_REF: cc37c50d2b5fa94e712577b8f4c5a5c4c0f994f0 # v1.2.1
   GRADLE_OPTS: >-
     -Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8
 
@@ -61,8 +61,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-home-cache-cleanup: true
-      - name: Install DarwinKit v1.1.13 rcodesign + UDIF packaging tools
-        uses: ios-linux/darwinkit/actions/setup-toolchain@v1.1.13
+      - name: Install DarwinKit v1.2.1 rcodesign + UDIF packaging tools
+        uses: ios-linux/darwinkit/actions/setup-toolchain@cc37c50d2b5fa94e712577b8f4c5a5c4c0f994f0 # v1.2.1
         with:
           install_xtool: 'false'
           install_x86sim: 'false'
@@ -82,8 +82,8 @@ jobs:
           bash scripts/pos/darwinkit/build-macos-desktop-linux.sh \
             "${{ matrix.arch }}" \
             "$RUNNER_TEMP/owner-apple-${{ matrix.arch }}"
-      - name: Package UDIF .dmg via DarwinKit v1.1.13
-        uses: ios-linux/darwinkit/actions/package-macos@v1.1.13
+      - name: Package UDIF .dmg via DarwinKit v1.2.1
+        uses: ios-linux/darwinkit/actions/package-macos@cc37c50d2b5fa94e712577b8f4c5a5c4c0f994f0 # v1.2.1
         with:
           app_name: UkkeraPOS
           bundle_id: com.ukkera.pos.local.desktop
@@ -112,7 +112,7 @@ jobs:
             --candidate "$CAND" --output "build/pos-public-artifacts/owner-apple-${ARCH}"
       - name: Upload macOS DMG installer
         if: steps.public_safe.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: pos-owner-apple-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/pos-public-artifacts/owner-apple-${{ matrix.arch }}
@@ -206,7 +206,7 @@ jobs:
             --output "build/pos-public-artifacts/owner-android"
       - name: Upload retained-signer installable Android APKs
         if: always() && steps.public_safe.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: pos-owner-android-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/pos-public-artifacts/owner-android

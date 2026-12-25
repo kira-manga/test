@@ -80,12 +80,14 @@ internal class LocalConfigurationHistoryProducer(private val signatures: Company
         check(oldCursor == null || oldCursor.body is ConfigurationBody.CatalogCursor)
         val body: ConfigurationBody = when (request) {
             is LocalConfigurationRequestV1.InstallCompanySku -> {
-                check(command.claim(BATCH_UNIT_INDEX_MODE_CLAIM) == null)
+                val batchModeOwner = command.claim(BATCH_UNIT_INDEX_MODE_CLAIM)
+                check(batchModeOwner == null || batchModeOwner == command.scope.branchId)
                 val signed = request.publication; val sku = signed.definition
                 verify(signed, command.scope)
                 val priorSigned = (previous?.body as? ConfigurationBody.Sku)?.value
                 val prior = priorSigned?.definition
                 check(previous == null || prior != null)
+                check(batchModeOwner == null || (sku.unitDefinitions != null && sku.conversions.isEmpty() && prior?.conversions.orEmpty().isEmpty()))
                 // Legacy originals without the additive extension keep their old proof shape.
                 // A product-bearing original never substitutes today's completion membership.
                 val completed = if (sku.unitDefinitions != null || sku.productDefinition != null || sku.variantValues != null ||
@@ -371,8 +373,32 @@ internal class LocalConfigurationHistoryProducer(private val signatures: Company
         previous: LocalSignedSkuV1?, completed: List<CompanyBusinessPublicationOutput>): LocalCatalogUnitResolution {
         fun unavailable(): LocalCatalogUnitResolution =
             LocalCatalogUnitResolution(null, "catalog.unit_history_required", sourceUnavailable = true)
-        if (command.claim(BATCH_UNIT_INDEX_MODE_CLAIM) != null) return unavailable()
         val sku = signed.definition
+        val batchModeOwner = command.claim(BATCH_UNIT_INDEX_MODE_CLAIM)
+        if (batchModeOwner != null) {
+            if (batchModeOwner != command.scope.branchId) return unavailable()
+            localCatalogUnitShapeRejection(sku)?.let { return LocalCatalogUnitResolution(null, it) }
+            val defs = sku.unitDefinitions ?: return unavailable()
+            if (sku.conversions.isNotEmpty() || previous?.definition?.conversions.orEmpty().isNotEmpty()) {
+                return unavailable()
+            }
+            if (previous != null) {
+                val prevPubRow = command.aggregateSource(
+                    LocalConfigurationProfile.key(LocalConfigurationProfile.PUBLICATION, previous.definition.publicationId),
+                )?.row ?: return unavailable()
+                val prevPubRec = decodeRecord(command.scope, prevPubRow)
+                if (prevPubRec.revision != Revision(0) || prevPubRec.signedSku() != previous) return unavailable()
+            }
+            for (unit in defs) {
+                val unitRow = command.aggregateSource(
+                    LocalConfigurationProfile.key(LocalConfigurationProfile.UNIT_INDEX, unit.id),
+                )?.row ?: return unavailable()
+                val indexRec = decodeCatalogUnitIndex(command.scope, unitRow)
+                if (indexRec.isLegacy) return LocalCatalogUnitResolution(null, "catalog.legacy_unit_identity")
+                if (indexRec.definition != unit) return LocalCatalogUnitResolution(null, "catalog.unit_definition_conflict")
+            }
+            return LocalCatalogUnitResolution(defs.toList(), null)
+        }
         localCatalogUnitShapeRejection(sku)?.let { return LocalCatalogUnitResolution(null, it) }
         if (sku.unitDefinitions == null) return LocalCatalogUnitResolution(null,
             if (previous?.definition?.unitDefinitions != null) "catalog.unit_definitions_required" else null)

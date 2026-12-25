@@ -404,6 +404,7 @@ internal fun reprintAuthorizationRequirement(
     request: LocalDocumentReprintRequestV1,
     operationId: OperationId,
     semanticDigest: PayloadDigest,
+    ownerActorId: DomainId? = null,
 ): AuthorizationRequirement {
     val (revision, reason) = when (request) {
         is LocalDocumentReprintRequestV1.Begin -> Revision(0) to "document.reprint.begin"
@@ -413,6 +414,8 @@ internal fun reprintAuthorizationRequirement(
         Permission(SecurityAction.RETURN_RECEIPT_LOOKUP, PermissionVerb.PERFORM),
         scope,
         ActionBinding(request.reprintId, revision, semanticDigest, operationId, reason),
+        owner = if (request is LocalDocumentReprintRequestV1.RecordOutcome && ownerActorId != null)
+            OwnerConstraint.OwnerPrivate(ownerActorId) else OwnerConstraint.Unrestricted,
     )
 }
 
@@ -437,7 +440,8 @@ private suspend fun reprintTargetExistsFrom(
         aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, request.documentId)) != null ||
             aggregate(AggregateKey(LocalFoodFinancialProfileV1.SALE, request.documentId)) != null
     LocalDocumentKindV1.REFUND_DOCUMENT ->
-        aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.RETURN_KIND, request.documentId)) != null
+        aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.RETURN_KIND, request.documentId)) != null ||
+            aggregate(AggregateKey(LocalFoodFinancialProfileV1.REFUND, request.documentId)) != null
 }
 
 internal fun proposeDocumentReprint(
@@ -717,7 +721,8 @@ public class LocalImmutableDocumentReadHandler(
             is LocalImmutableDocumentQueryV1.RefundDocument -> {
                 if (!localSalesSourcePresent(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.RETURN_KIND, query.returnId),
                         listOf(LocalSalesStoreProfile.unique("accepted_return", query.returnId)))) {
-                    LocalImmutableDocumentReadResultV1.NotAvailable
+                    readFoodRefundDocument(view, catalogPublications, query.returnId)
+                        ?: LocalImmutableDocumentReadResultV1.NotAvailable
                 } else {
                     val accepted = readAcceptedReturn(view, query.saleId, query.claimId, query.returnId).accepted.value
                     val saleCut = readReturnSaleSource(view, query.saleId)
@@ -830,7 +835,9 @@ public class LocalDocumentReprintHandler : MasterCommandHandler, LocalMasterRpcR
         }
         val head = docId?.let { readReprintHead(view, it) }
         val targetExists = if (request is LocalDocumentReprintRequestV1.Begin) reprintTargetExists(view, request) else true
-        val req = reprintAuthorizationRequirement(context.scope, request, context.operationId, context.semanticDigest)
+        val ownerActorId = if (request is LocalDocumentReprintRequestV1.RecordOutcome)
+            existingReprint?.value?.requestedByActorId ?: context.originalActorId else null
+        val req = reprintAuthorizationRequirement(context.scope, request, context.operationId, context.semanticDigest, ownerActorId)
         val res = reprintResources(request.reprintId, docId, context.originalActorId)
         return object : PreparedMutation() {
             override val requirement: AuthorizationRequirement = req
@@ -1251,6 +1258,72 @@ private suspend fun readFoodPaidReceiptDocument(
                     collectorId = p.collectorId,
                     cashSessionId = p.cashSessionId,
                 )
+            },
+            returnPolicySourceId = null,
+            legacyFinalizeProfile = false,
+            fiscalStatus = LocalDocumentFiscalStatusV1.NOT_SUBMITTED_LOCAL_ONLY,
+            reprintCount = reprints,
+        ),
+    )
+}
+
+private suspend fun readFoodRefundDocument(
+    view: CommandReadView,
+    catalogPublications: CatalogPublicationSummaryPort,
+    refundId: DomainId,
+): LocalImmutableDocumentReadResultV1.Document? {
+    val observed = foodFinancialObserve(view, LocalFoodFinancialProfileV1.REFUND, refundId) ?: return null
+    val foodRefund = foodFinancialRefund(observed.second)
+    val orderRow = foodObserveRow(view, LocalFoodProfileV1.ORDER, foodRefund.orderId) ?: return null
+    val order = orderRow.envelope.body as? FoodBodyV1.Order ?: return null
+    val collection = foodRefund.originalCollection
+    val quotes = collection.quote.batches.map { it.quote }
+    val priceSources = HashMap<DomainId, LocalSalesPriceSourceV2>()
+    for (batchId in order.batchIds) {
+        val batchRow = foodObserveRow(view, LocalFoodProfileV1.PRICE_BATCH, batchId) ?: continue
+        val batch = batchRow.envelope.body as? FoodBodyV1.PriceBatch ?: continue
+        for (src in batch.sources) priceSources[src.portionId] = src
+    }
+    val cur = foodRefund.amount.currency
+    val zero = Money(cur, 0L)
+    val components = ArrayList<LocalDocumentComponentViewV1>()
+    for (batch in collection.quote.batches) {
+        for (c in batch.quote.components) {
+            components += LocalDocumentComponentViewV1(c.key, c.kind.name, c.posted)
+        }
+    }
+    val lines = enrichFoodDocumentLines(view, catalogPublications, order, quotes, priceSources)
+    val reprints = readReprintHead(view, refundId)?.value?.reprintIds?.size?.toLong() ?: 0L
+    return LocalImmutableDocumentReadResultV1.Document(
+        LocalImmutableDocumentViewV1(
+            kind = LocalDocumentKindV1.REFUND_DOCUMENT,
+            documentId = foodRefund.id,
+            documentNumber = documentNumber(LocalDocumentKindV1.REFUND_DOCUMENT, foodRefund.id),
+            organizationId = view.scope.organizationId,
+            companyId = view.scope.companyId,
+            branchId = view.scope.branchId,
+            originalCreatorId = order.creatorId,
+            collectorId = collection.collectorId,
+            cashSessionId = collection.cashSessionId,
+            relatedOrderId = foodRefund.orderId,
+            relatedSaleId = foodRefund.saleId,
+            beforeDiscountPayable = foodRefund.amount,
+            advertisedDiscount = zero,
+            totalPayable = foodRefund.amount,
+            lines = lines,
+            components = components,
+            payments = foodRefund.attempts.mapNotNull { attempt ->
+                attempt.refund?.let { r ->
+                    LocalImmutableDocumentPaymentV1(
+                        attemptId = attempt.id,
+                        tender = tenderView(r.tender),
+                        amount = r.amount,
+                        cashReceived = null,
+                        changeGiven = null,
+                        collectorId = r.payingActorId,
+                        cashSessionId = r.payingCashSessionId,
+                    )
+                }
             },
             returnPolicySourceId = null,
             legacyFinalizeProfile = false,

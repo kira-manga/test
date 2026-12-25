@@ -9,6 +9,7 @@ import com.sun.jna.WString
 import com.sun.jna.ptr.IntByReference
 import com.sun.jna.ptr.PointerByReference
 import com.sun.jna.win32.StdCallLibrary
+import java.security.MessageDigest
 import java.util.Locale
 
 /**
@@ -28,12 +29,18 @@ import java.util.Locale
 internal object DesktopWindowsUnixSocketTmpDir {
     internal const val UNIX_DOMAIN_TMPDIR_PROPERTY: String = "jdk.net.unixdomain.tmpdir"
     internal const val SOCKET_DIR_NAME: String = ".ukkera-pos-ipc"
+    internal const val DEFAULT_PROGRAM_DATA_ROOT: String = "C:\\ProgramData"
+    internal const val PROGRAM_DATA_APP_DIR: String = "UkkeraPOS"
+    internal const val PROGRAM_DATA_IPC_DIR: String = "ipc"
 
     // Windows sockaddr_un.sun_path is 108 bytes including NUL; OpenJDK appends "\socket_<up to 20 digits>" (~28 bytes).
     internal const val MAX_SAFE_TMPDIR_UTF8_BYTES: Int = 72
 
     private const val BUILTIN_ADMIN_SID: String = "S-1-5-32-544"
     private val WINDOWS_DRIVE_ROOT_REGEX = Regex("^[A-Za-z]:\\\\.*")
+    private val PROGRAM_DATA_ROOT_REGEX = Regex("^[A-Za-z]:\\\\ProgramData$", RegexOption.IGNORE_CASE)
+    private val PROGRAM_DATA_FALLBACK_REGEX =
+        Regex("^[A-Za-z]:\\\\ProgramData\\\\UkkeraPOS\\\\ipc\\\\[0-9a-f]{12}$", RegexOption.IGNORE_CASE)
     private val SID_SAFE_REGEX = Regex("^S-1-\\d+(-\\d+)+$")
     private val PROTECTED_DACL_FLAGS_REGEX = Regex("^(?:P|AI|AR)+$")
 
@@ -101,8 +108,16 @@ internal object DesktopWindowsUnixSocketTmpDir {
      * Validates a Windows `user.home` string strictly without depending on the host JVM's filesystem
      * semantics so drive-root, UNC/device, traversal, MSIX-VFS, and UTF-8 length rules are enforced
      * identically on Windows and in cross-platform JVM unit tests.
+     *
+     * When a validated `<user.home>\.ukkera-pos-ipc` exceeds [MAX_SAFE_TMPDIR_UTF8_BYTES] (for
+     * example, non-ASCII/Arabic or long Windows usernames), falls back to a short ASCII path under
+     * `C:\ProgramData\UkkeraPOS\ipc\<sha256-user-prefix-12>` hardened with the exact same
+     * owner-only `PROTECTED_DACL_SECURITY_INFORMATION` DACL (#857).
      */
-    internal fun resolveSafeWindowsCandidate(userHome: String?): String? {
+    internal fun resolveSafeWindowsCandidate(
+        userHome: String?,
+        programDataRoot: String? = System.getenv("ProgramData"),
+    ): String? {
         val trimmed = userHome?.trim().orEmpty()
         if (trimmed.isEmpty()) return null
         // Reject UNC (\\server\share), Win32 device paths (\\?\, \\.\), and forward-slash UNC (//server/share).
@@ -117,9 +132,45 @@ internal object DesktopWindowsUnixSocketTmpDir {
         val segments = cleaned.substring(3).split('\\')
         if (segments.any { it.isEmpty() || it == "." || it == ".." }) return null
         val candidate = "$cleaned\\$SOCKET_DIR_NAME"
-        if (candidate.toByteArray(Charsets.UTF_8).size > MAX_SAFE_TMPDIR_UTF8_BYTES) return null
-        return candidate
+        if (candidate.toByteArray(Charsets.UTF_8).size <= MAX_SAFE_TMPDIR_UTF8_BYTES) {
+            return candidate
+        }
+        return resolveProgramDataFallbackCandidate(cleaned, programDataRoot)
     }
+
+    internal fun resolveProgramDataFallbackCandidate(
+        cleanedUserHome: String,
+        programDataRoot: String? = System.getenv("ProgramData"),
+    ): String? {
+        val normalizedBase = programDataRoot
+            ?.trim()
+            ?.replace('/', '\\')
+            ?.trimEnd('\\')
+            ?.takeIf { PROGRAM_DATA_ROOT_REGEX.matches(it) }
+            ?: DEFAULT_PROGRAM_DATA_ROOT
+        val prefix = sha256UserPrefix12(cleanedUserHome)
+        val fallback = "$normalizedBase\\$PROGRAM_DATA_APP_DIR\\$PROGRAM_DATA_IPC_DIR\\$prefix"
+        return fallback.takeIf { it.toByteArray(Charsets.UTF_8).size <= MAX_SAFE_TMPDIR_UTF8_BYTES }
+    }
+
+    internal fun sha256UserPrefix12(cleanedUserHome: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(cleanedUserHome.lowercase(Locale.ROOT).toByteArray(Charsets.UTF_8))
+        val sb = StringBuilder(12)
+        for (i in 0 until 6) {
+            val b = digest[i].toInt() and 0xFF
+            sb.append(HEX_CHARS[b ushr 4])
+            sb.append(HEX_CHARS[b and 0x0F])
+        }
+        return sb.toString()
+    }
+
+    internal fun isProgramDataFallbackPath(candidatePath: String): Boolean {
+        val normalized = candidatePath.replace('/', '\\').trimEnd('\\')
+        return PROGRAM_DATA_FALLBACK_REGEX.matches(normalized)
+    }
+
+    private const val HEX_CHARS: String = "0123456789abcdef"
 
     /**
      * Returns every ancestor directory prefix between the drive root and [candidatePath]'s immediate
@@ -151,8 +202,16 @@ internal object DesktopWindowsUnixSocketTmpDir {
         if (!Platform.isWindows()) return false
         val ancestors = ancestorDirectories(candidatePath)
         if (ancestors.isEmpty()) return false
-        for (ancestor in ancestors) {
-            if (!WindowsUnixDirNative.isNonReparseDirectory(ancestor)) return false
+        val isFallback = isProgramDataFallbackPath(candidatePath)
+        for ((index, ancestor) in ancestors.withIndex()) {
+            val ok = if (isFallback && index >= 1) {
+                // Create C:\ProgramData\UkkeraPOS and C:\ProgramData\UkkeraPOS\ipc if absent,
+                // verifying each via non-following reparse-point check; C:\ProgramData must exist.
+                WindowsUnixDirNative.ensureNonReparseDirectory(ancestor)
+            } else {
+                WindowsUnixDirNative.isNonReparseDirectory(ancestor)
+            }
+            if (!ok) return false
         }
 
         val userSid = WindowsUnixDirNative.currentProcessUserSid() ?: return false
@@ -266,6 +325,14 @@ internal object WindowsUnixDirNative {
         } finally {
             kernel.CloseHandle(handle)
         }
+    }
+
+    fun ensureNonReparseDirectory(path: String): Boolean {
+        val created = kernel.CreateDirectoryW(WString(path), null) != 0
+        if (!created && Native.getLastError() != ERROR_ALREADY_EXISTS) {
+            return false
+        }
+        return isNonReparseDirectory(path)
     }
 
     fun createAndVerifyOwnerOnlyDirectory(path: String, userSid: String, sddl: String): Boolean {
