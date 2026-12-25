@@ -77,6 +77,7 @@ internal class WorkflowSearchUiState(
 ) {
     var searchEnterHeld by mutableStateOf(false)
     var workflowScanBanner by mutableStateOf<Pair<String, Boolean>?>(null)
+    var searchValidationError by mutableStateOf<String?>(null)
     var lastWorkflowAutoSearch by mutableStateOf(initialSearch)
     var showCompactSections: Boolean
         get() = showCompactSectionsState.value
@@ -314,8 +315,28 @@ private fun WorkflowSearchAndFiltersSection(
     val paymentCorrectionsOnly = modePolicy.mode == LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY
     val customerReceiptsOnly = modePolicy.mode == LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY
 
+    val requiresSaleUuidLookup =
+        (state.workflow == LocalWorkflow.RETURNS && state.returnQuery.section == LocalReturnSection.RECEIPTS) ||
+            customerReceiptsOnly || paymentCorrectionsOnly
+
+    fun looksLikeUuid(input: String): Boolean {
+        val s = input.trim()
+        if (s.length != 36) return false
+        for (i in 0 until 36) {
+            val ch = s[i]
+            if (i == 8 || i == 13 || i == 18 || i == 23) {
+                if (ch != '-') return false
+            } else {
+                val hex = ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F'
+                if (!hex) return false
+            }
+        }
+        return true
+    }
+
     val submitWorkflowSearch: () -> Unit = {
         val raw = state.search
+        val trimmed = raw.trim()
         val isScanWorkflow = state.workflow in setOf(
             LocalWorkflow.CHECKOUT,
             LocalWorkflow.CATALOG,
@@ -323,7 +344,17 @@ private fun WorkflowSearchAndFiltersSection(
             LocalWorkflow.INVENTORY,
         )
         val isStructuredSelector = raw.contains(':') || raw.startsWith("arrival2")
-        if (isScanWorkflow && peripheralConfig.scannerEnabled && raw.isNotBlank() && !isStructuredSelector) {
+        if (requiresSaleUuidLookup && trimmed.isNotEmpty() && !isStructuredSelector && !looksLikeUuid(trimmed)) {
+            val errMsg = posResolvedText(
+                language,
+                Res.string.pos_workflow_invalid_sale_uuid_en,
+                Res.string.pos_workflow_invalid_sale_uuid_ar,
+            )
+            searchUiState.searchValidationError = errMsg
+            searchUiState.workflowScanBanner = errMsg to true
+            searchUiState.lastWorkflowAutoSearch = raw
+        } else if (isScanWorkflow && peripheralConfig.scannerEnabled && raw.isNotBlank() && !isStructuredSelector) {
+            searchUiState.searchValidationError = null
             searchUiState.scanCoordinator.updateConfig(peripheralConfig)
             val looksLikeScaleOrFramed =
                 (peripheralConfig.scannerPrefix.isNotEmpty() && raw.startsWith(peripheralConfig.scannerPrefix)) ||
@@ -380,6 +411,7 @@ private fun WorkflowSearchAndFiltersSection(
                 controller.refresh(token)
             }
         } else {
+            searchUiState.searchValidationError = null
             searchUiState.workflowScanBanner = null
             searchUiState.lastWorkflowAutoSearch = raw
             controller.refresh(token)
@@ -621,6 +653,9 @@ private fun WorkflowSearchAndFiltersSection(
             LocalWorkflow.INVENTORY -> posText(Res.string.pos_workflow_search_stock_sku_or_warehouse_en, Res.string.pos_workflow_search_stock_sku_or_warehouse_ar)
             LocalWorkflow.PURCHASING -> posText(Res.string.pos_workflow_search_suppliers_pos_or_invoices_en, Res.string.pos_workflow_search_suppliers_pos_or_invoices_ar)
             LocalWorkflow.EXCEPTIONS -> posText(Res.string.pos_workflow_search_exceptions_variances_or_ids_en, Res.string.pos_workflow_search_exceptions_variances_or_ids_ar)
+            LocalWorkflow.CATALOG -> posText(Res.string.pos_workflow_search_catalog_products_en, Res.string.pos_workflow_search_catalog_products_ar)
+            LocalWorkflow.ORDERS -> posText(Res.string.pos_workflow_search_orders_en, Res.string.pos_workflow_search_orders_ar)
+            LocalWorkflow.CHECKOUT -> posText(Res.string.pos_workflow_search_checkout_en, Res.string.pos_workflow_search_checkout_ar)
             else -> copy(Copy.LOCAL_SEARCH)
         }
         val searchPlaceholder = language.text(when (state.workflow) {
@@ -664,14 +699,21 @@ private fun WorkflowSearchAndFiltersSection(
         ) {
             OutlinedTextField(
                 value = state.search,
-                onValueChange = { controller.changeSearch(it, token) },
+                onValueChange = {
+                    searchUiState.searchValidationError = null
+                    if (requiresSaleUuidLookup) searchUiState.workflowScanBanner = null
+                    controller.changeSearch(it, token)
+                },
                 enabled = !localBusy && !state.formFrozen && !(state.workflow == LocalWorkflow.INVENTORY &&
                     state.inventorySection == LocalInventorySection.SETUP),
+                isError = searchUiState.searchValidationError != null,
                 singleLine = true,
                 label = { Text(searchLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 placeholder = { Text(searchPlaceholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { PosIcon(Glyph.SEARCH) },
-                supportingText = if (invoiceMatchingOnly) ({
+                supportingText = searchUiState.searchValidationError?.let { err ->
+                    { Text(err) }
+                } ?: if (invoiceMatchingOnly) ({
                     Text(posText(Res.string.pos_workflow_select_a_captured_invoice_before_mat_en, Res.string.pos_workflow_select_a_captured_invoice_before_mat_ar))
                 }) else if (invoiceCaptureOnly) ({
                     Text(posText(Res.string.pos_workflow_browse_invoices_to_capture_without_a_en, Res.string.pos_workflow_browse_invoices_to_capture_without_a_ar))
@@ -705,7 +747,7 @@ private fun WorkflowSearchAndFiltersSection(
             )
             if (needsExplicitLookup) {
                 OutlinedButton(
-                    onClick = { controller.refresh(token) },
+                    onClick = { submitWorkflowSearch() },
                     enabled = !localBusy && !state.formFrozen,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),

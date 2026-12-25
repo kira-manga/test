@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalBranchReportExportCoverage
 import com.ukkera.pos.app.LocalBranchReportExportHistory
@@ -174,8 +176,9 @@ internal fun LocalBranchReportScreen(
                         }
                         if (secondarySections.isNotEmpty()) {
                             PosChip(
-                                selected = showAllReportSections,
+                                selected = false,
                                 onClick = { showAllReportSections = !showAllReportSections },
+                                leadingGlyph = if (showAllReportSections) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
                                 label = if (showAllReportSections) {
                                     posText(Res.string.pos_reports_fewer_reports_en, Res.string.pos_reports_fewer_reports_ar)
                                 } else {
@@ -507,16 +510,22 @@ internal fun LocalBranchReportScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        PosPrimaryButton(
-                            text = if (selectedReport) {
-                                posText(Res.string.pos_reports_choose_local_destination_export_sele_en, Res.string.pos_reports_choose_local_destination_export_sele_ar)
-                            } else {
-                                posText(Res.string.pos_reports_choose_local_destination_export_a_fr_en, Res.string.pos_reports_choose_local_destination_export_a_fr_ar)
-                            },
+                        Button(
                             onClick = { export(null) },
                             enabled = canRead && filesBound && page != null,
-                            modifier = Modifier.testTag(PosTestTags.REPORTS_EXPORT_BUTTON),
-                        )
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.touchTarget().testTag(PosTestTags.REPORTS_EXPORT_BUTTON),
+                        ) {
+                            Text(
+                                if (selectedReport) {
+                                    posText(Res.string.pos_reports_choose_local_destination_export_sele_en, Res.string.pos_reports_choose_local_destination_export_sele_ar)
+                                } else {
+                                    posText(Res.string.pos_reports_choose_local_destination_export_a_fr_en, Res.string.pos_reports_choose_local_destination_export_a_fr_ar)
+                                },
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         if (!selectedReport) {
                             OutlinedButton(
                                 onClick = { export(LocalBranchReportExportCoverage.COMPLETE_CURRENT_SECTION_V2) },

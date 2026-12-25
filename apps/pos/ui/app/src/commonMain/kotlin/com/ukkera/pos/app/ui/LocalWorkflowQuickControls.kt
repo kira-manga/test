@@ -60,6 +60,7 @@ internal fun LocalCatalogQuickGuideCard(
     selectedStep: CatalogPublicationStep,
     onSelectStep: (CatalogPublicationStep) -> Unit,
     enabled: Boolean,
+    canAuthorCatalog: Boolean = true,
 ) {
     val advancedSteps = setOf(
         CatalogPublicationStep.PRODUCT_SKU,
@@ -82,17 +83,29 @@ internal fun LocalCatalogQuickGuideCard(
                 subtitle = posText(Res.string.pos_workflow_catalog_header_subtitle_en, Res.string.pos_workflow_catalog_header_subtitle_ar),
                 modifier = Modifier.weight(1f),
             )
-            PosPrimaryButton(
-                text = posText(Res.string.pos_workflow_add_product_en, Res.string.pos_workflow_add_product_ar),
-                onClick = {
-                    onSelectStep(
-                        if (selectedStep == CatalogPublicationStep.QUICK_ADD) CatalogPublicationStep.NONE
-                        else CatalogPublicationStep.QUICK_ADD,
-                    )
-                },
-                enabled = enabled,
-                glyph = Glyph.PLUS,
+            if (canAuthorCatalog) {
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_workflow_add_product_en, Res.string.pos_workflow_add_product_ar),
+                    onClick = {
+                        onSelectStep(
+                            if (selectedStep == CatalogPublicationStep.QUICK_ADD) CatalogPublicationStep.NONE
+                            else CatalogPublicationStep.QUICK_ADD,
+                        )
+                    },
+                    enabled = enabled,
+                    glyph = Glyph.PLUS,
+                )
+            }
+        }
+        if (!canAuthorCatalog) {
+            Notice(
+                posText(
+                    Res.string.pos_workflow_catalog_counter_readonly_notice_en,
+                    Res.string.pos_workflow_catalog_counter_readonly_notice_ar,
+                ),
+                info = true,
             )
+            return@PosCard
         }
         FlowRow(
             modifier = Modifier.fillMaxWidth(),

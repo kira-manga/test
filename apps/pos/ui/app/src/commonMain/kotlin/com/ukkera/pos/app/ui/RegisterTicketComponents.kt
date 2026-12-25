@@ -153,8 +153,12 @@ internal fun RegisterTicketPanel(
                 }
             }
             if (channels.size > 1) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(channels, key = { it.code }) { choice ->
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    channels.forEach { choice ->
                         PosChip(
                             selected = channel == choice.code,
                             enabled = !busy,

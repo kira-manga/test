@@ -56,8 +56,8 @@ internal suspend fun returnReceiptWorkflow(access: GatewayAccess, query: LocalWo
     if (id == null) {
         if (query.cursor != null) invalid()
         return LocalWorkflowPage(query.workflow, emptyList(), emptyList(), text(
-            "Enter an original sale ID to read its authorized local return projection. To retain a claim without a known receipt, use My remedy claims.",
-            "أدخل معرف البيع الأصلي لقراءة بيانات المرتجع المحلية المصرح بها. لحفظ مطالبة دون إيصال معلوم، استخدم مطالبات المعالجة الخاصة بي."))
+            "Enter an original sale ID to read its authorized local return projection. To retain a claim without a known receipt, use My returns.",
+            "أدخل معرف البيع الأصلي لقراءة بيانات المرتجع المحلية المصرح بها. لحفظ مطالبة دون إيصال معلوم، استخدم مرتجعاتي."))
     }
     val prefix = "return-receipt:${id.value}"
     val cursor = returnPageCursor(query.cursor, prefix)

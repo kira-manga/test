@@ -326,7 +326,12 @@ internal fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSe
                     )
                 }
 
-                maintenance.outcome?.let { outcome ->
+                maintenance.outcome?.takeIf {
+                    it !in setOf(
+                        LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_PRUNED,
+                        LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_NOTHING_ELIGIBLE,
+                    )
+                }?.let { outcome ->
                     val label = when (outcome) {
                         LocalSetupMaintenanceOutcome.INSPECTED -> posText(Res.string.pos_setup_storage_status_refreshed_en, Res.string.pos_setup_storage_status_refreshed_ar)
                         LocalSetupMaintenanceOutcome.COMPACTED -> posText(Res.string.pos_setup_sealed_and_saved_archive_for_histori_en, Res.string.pos_setup_sealed_and_saved_archive_for_histori_ar, maintenance.compactedOperations ?: 0, BilingualRtlFormatting.isolateCode((maintenance.compactedOperations ?: 0).toString()))
@@ -334,8 +339,8 @@ internal fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSe
                         LocalSetupMaintenanceOutcome.REFUSED -> posText(Res.string.pos_setup_compaction_refused_by_safety_guard_en, Res.string.pos_setup_compaction_refused_by_safety_guard_ar)
                         LocalSetupMaintenanceOutcome.BUSY -> posText(Res.string.pos_setup_master_is_currently_busy_maintenance_en, Res.string.pos_setup_master_is_currently_busy_maintenance_ar)
                         LocalSetupMaintenanceOutcome.UNAVAILABLE -> posText(Res.string.pos_setup_storage_maintenance_is_unavailable_f_en, Res.string.pos_setup_storage_maintenance_is_unavailable_f_ar)
-                        LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_PRUNED -> posText(Res.string.pos_setup_pruned_sealed_client_archive_segment_en, Res.string.pos_setup_pruned_sealed_client_archive_segment_ar, maintenance.prunedClientSegments ?: 0, formatStorageBytes(maintenance.reclaimedClientBytes ?: 0L, language), BilingualRtlFormatting.isolateCode((maintenance.prunedClientSegments ?: 0).toString()))
-                        LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_NOTHING_ELIGIBLE -> posText(Res.string.pos_setup_no_sealed_client_archive_segments_ol_en, Res.string.pos_setup_no_sealed_client_archive_segments_ol_ar, maintenance.retentionDays, BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString()))
+                        LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_PRUNED,
+                        LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_NOTHING_ELIGIBLE -> ""
                     }
                     val caution = outcome in setOf(LocalSetupMaintenanceOutcome.REFUSED, LocalSetupMaintenanceOutcome.UNAVAILABLE)
                     val reasonSuffix = maintenance.reason?.takeIf { it.isNotBlank() }?.let {
@@ -408,6 +413,30 @@ internal fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSe
             ) {
                 Text(
                     posText(Res.string.pos_setup_remove_archive_copies_older_than_day_en, Res.string.pos_setup_remove_archive_copies_older_than_day_ar, retentionDays, BilingualRtlFormatting.isolateCode(retentionDays.toString())),
+                )
+            }
+            maintenance?.outcome?.takeIf {
+                it == LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_PRUNED ||
+                    it == LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_NOTHING_ELIGIBLE
+            }?.let { archiveOutcome ->
+                val archiveLabel = when (archiveOutcome) {
+                    LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_PRUNED -> posText(
+                        Res.string.pos_setup_pruned_sealed_client_archive_segment_en,
+                        Res.string.pos_setup_pruned_sealed_client_archive_segment_ar,
+                        maintenance.prunedClientSegments ?: 0,
+                        formatStorageBytes(maintenance.reclaimedClientBytes ?: 0L, language),
+                        BilingualRtlFormatting.isolateCode((maintenance.prunedClientSegments ?: 0).toString()),
+                    )
+                    else -> posText(
+                        Res.string.pos_setup_no_sealed_client_archive_segments_ol_en,
+                        Res.string.pos_setup_no_sealed_client_archive_segments_ol_ar,
+                        maintenance.retentionDays,
+                        BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString()),
+                    )
+                }
+                Notice(
+                    archiveLabel,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             if (!pruneSupported) {

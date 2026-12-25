@@ -16,7 +16,11 @@ internal object AndroidSelfOwnedProcess : SelfOwnedProcessPlatform {
         try { Process.killProcess(pid) } catch (_: Throwable) { /* lease remains held */ }
         try { Process.sendSignal(pid, 9) } catch (_: Throwable) { /* no replacement is admitted */ }
     }
-    override fun info(message: String) { Log.i("UkkeraNativeOwner", message) }
+    override fun info(message: String) {
+        if (java.lang.Boolean.getBoolean("ukkera.lan.verifierDiagnostics")) {
+            Log.i("UkkeraNativeOwner", message)
+        }
+    }
     override fun warn(message: String) { Log.w("UkkeraNativeOwner", message) }
     override fun errno(failure: Throwable): Int? = (failure as? ErrnoException)?.errno
 }

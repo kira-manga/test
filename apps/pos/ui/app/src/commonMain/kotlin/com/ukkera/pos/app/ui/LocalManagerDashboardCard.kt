@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -320,7 +323,7 @@ internal fun LocalManagerDashboardCard(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 tiles.chunked(columns).forEach { rowTiles ->
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         rowTiles.forEach { tile ->
@@ -333,7 +336,7 @@ internal fun LocalManagerDashboardCard(
                                     1.dp,
                                     if (tile.accent && attentionCount > 0 && tile.tag == "dashboard-kpi-attention") AmberBorder else Outline,
                                 ),
-                                modifier = Modifier.weight(1f).touchTarget().testTag(tile.tag),
+                                modifier = Modifier.weight(1f).fillMaxHeight().touchTarget().testTag(tile.tag),
                             ) {
                                 Column(
                                     modifier = Modifier.padding(12.dp),
@@ -359,7 +362,7 @@ internal fun LocalManagerDashboardCard(
                                             text = tile.caption,
                                             style = MaterialTheme.typography.bodySmall,
                                             color = Muted,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                     }

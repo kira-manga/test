@@ -61,15 +61,24 @@ internal fun SetupToolbar(
             statusPill = statusPill,
             navigationIcon = back?.let { goBack ->
                 {
-                    PosTopBarPillButton(
-                        text = backLabel ?: if (lockOnBack) {
-                            posText(Res.string.pos_setup_device_choices_en, Res.string.pos_setup_device_choices_ar)
-                        } else {
-                            posText(Res.string.pos_setup_back_to_store_ready_en, Res.string.pos_setup_back_to_store_ready_ar)
-                        },
-                        glyph = Glyph.BACK,
-                        onClick = { if (lockOnBack) controller.lockPresentation(); goBack() },
-                    )
+                    val resolvedBackLabel = backLabel ?: if (lockOnBack) {
+                        posText(Res.string.pos_setup_device_choices_en, Res.string.pos_setup_device_choices_ar)
+                    } else {
+                        posText(Res.string.pos_setup_back_to_store_ready_en, Res.string.pos_setup_back_to_store_ready_ar)
+                    }
+                    if (narrowPhone) {
+                        PosTopBarIconButton(
+                            glyph = Glyph.BACK,
+                            contentDescription = resolvedBackLabel,
+                            onClick = { if (lockOnBack) controller.lockPresentation(); goBack() },
+                        )
+                    } else {
+                        PosTopBarPillButton(
+                            text = resolvedBackLabel,
+                            glyph = Glyph.BACK,
+                            onClick = { if (lockOnBack) controller.lockPresentation(); goBack() },
+                        )
+                    }
                 }
             },
             actions = {

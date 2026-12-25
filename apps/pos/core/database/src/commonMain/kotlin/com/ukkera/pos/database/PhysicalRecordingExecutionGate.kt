@@ -99,11 +99,8 @@ public class PhysicalRecordingAdmission(
 internal class PhysicalRecordingServiceLatch(private val instructions: PhysicalInstructionPublicationRegistry? = null) {
     private val denied = MutableStateFlow(false)
     fun deny() {
-        val previouslyDenied = denied.value
         instructions?.denyService()
         denied.value = true
-        if (!previouslyDenied) try { reportPhysicalRecordingFailure(IllegalStateException()) }
-            catch (_: Throwable) { /* Observation cannot change the completed denial. */ }
     }
     fun current(): Boolean = !denied.value
 }

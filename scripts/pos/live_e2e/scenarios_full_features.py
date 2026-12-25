@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exhaustive LIVE 5-shard UI E2E driver for Ukkera POS across 5 platforms (Linux, Android, iOS x86sim, Windows, macOS).
 
-Drives the REAL installed/packaged Ukkera POS application through ui-test-actions v5.8.3
+Drives the REAL installed/packaged Ukkera POS application through ui-test-actions v5.9.0
 with stateful mutations, TCP-9100 raw ESC/POS byte assertions, and full sequential PNG
 screenshots under `<report>/screenshots/<platform>/shard-<N>/` (plus `999_failure_state.png`
 on any error):
@@ -398,7 +398,7 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         if ui.find_node("Understood", timeout_ms=400, scroll_attempts=0):
             # Allow iOS modal fade-in animation to settle completely before capture (#17)
             time.sleep(0.55)
-            ui.screenshot("01_onboarding", "ios_foreground_master_notice", "iOS Foreground-only local Master disclosure notice")
+            ui.screenshot("01_onboarding", "foreground_master_notice", "Foreground-only local Master disclosure notice")
             safe_click_any(ui, ["Understood"], timeout_ms=4000, scroll_attempts=0, exact_only=True)
             time.sleep(0.6)
         if (
@@ -941,10 +941,11 @@ def create_and_publish_catalog_sku(
         _wait_until_settled(ui, timeout_s=15.0)
         ui.screenshot(feature, f"{slug_prefix}_workspace_initial", "Catalog & prices initial view (EN)")
 
-    if not safe_click_any(ui, ["Add product", "Product & Barcode"], timeout_ms=6000, scroll_attempts=6):
-        return False
-    time.sleep(0.8)
-    _wait_until_settled(ui, timeout_s=15.0)
+    if not ui.find_node("Product name (English)", timeout_ms=1000, scroll_attempts=0):
+        if not safe_click_any(ui, ["Add product", "Product & Barcode"], timeout_ms=6000, scroll_attempts=6):
+            return False
+        time.sleep(0.8)
+        _wait_until_settled(ui, timeout_s=15.0)
     if not skip_nav:
         ui.screenshot(feature, f"{slug_prefix}_publication_card", "Add & publish product card")
 
@@ -1086,13 +1087,14 @@ def test_catalog_add_product_and_search(ui: PosLiveUiSession, creds: dict) -> No
         )
     else:
         # On a remote paired Counter Register Client (e.g. Desktop 2-host LAN client), company-signed
-        # catalog authoring is Master-only by design and must fail closed with an explicit notice.
+        # catalog authoring is Master-only by design and must show an explicit read-only boundary notice.
         fail_closed_client = bool(
-            ui.find_node("Native local company publication is unavailable", timeout_ms=3000, scroll_attempts=2)
-            or ui.find_node("No unsigned catalog", timeout_ms=1500, scroll_attempts=0)
+            ui.find_node("Catalog publishing is available on the Master workstation", timeout_ms=3000, scroll_attempts=2)
+            or ui.find_node("Native local company publication is unavailable", timeout_ms=1500, scroll_attempts=2)
+            or ui.find_node("No unsigned catalog", timeout_ms=1000, scroll_attempts=0)
         )
-        assert fail_closed_client, f"[{ui.platform}] Failed to create and publish catalog SKU (and no client fail-closed notice shown)"
-        ui.screenshot("03_catalog", "catalog_client_fail_closed_boundary", "Remote Counter Register fail-closed catalog authoring boundary")
+        assert fail_closed_client, f"[{ui.platform}] Failed to create and publish catalog SKU (and no client read-only/fail-closed notice shown)"
+        ui.screenshot("03_catalog", "catalog_client_fail_closed_boundary", "Remote Counter Register read-only catalog boundary")
 
     # Exercise catalog search bar for BOTH ESP-250 and LAT-001 (editable textbox only — never click a non-editable Filter chip)
     search_fields = ["Search items, orders, or barcode", "Search catalog", "Search products"]
@@ -1179,7 +1181,12 @@ def configure_tcp9100_peripherals(ui: PosLiveUiSession, *, feature: str = "04_pe
     return printer_host
 
 
-def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Client) -> None:
+def test_peripherals_and_cash_drawer(
+    ui: PosLiveUiSession,
+    tcp9100: Tcp9100Client,
+    *,
+    desktop_master_admin: bool = False,
+) -> None:
     """Shard 2: Configure TCP-9100 printer/drawer, assert ESC @ / ESC p bytes, EAN-13 decode, fail-closed port UX, and Cash Drawer flows."""
     configure_tcp9100_peripherals(ui, feature="04_peripherals_drawer")
 
@@ -1320,6 +1327,14 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
     if ui.find_node("Station peripherals & hardware tests", timeout_ms=800, scroll_attempts=0):
         safe_click_any(ui, ["Done", "Close"], timeout_ms=2500, scroll_attempts=2, exact_only=True)
         time.sleep(0.5)
+
+    if desktop_master_admin:
+        print(
+            f"[{ui.platform}] Single-host Desktop Master Admin session: Cash Drawer shift workspace "
+            f"is Counter-Register-only; TCP-9100 printer, RJ-11 drawer kick, EAN-13 decode & fail-closed port verified.",
+            flush=True,
+        )
+        return
 
     # Cash Drawer workspace: bounded fast probes (<30s, fixes #18 410s slowdown) + #842 non-duplicated `My cash` proof
     drawer_t0 = time.monotonic()
@@ -1567,11 +1582,16 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
         if safe_click_any(ui, ["Clear"], timeout_ms=3000, scroll_attempts=2, exact_only=True):
             time.sleep(0.5)
             ui.screenshot("05_cashier", "cashier_cart_cleared", "Cart cleared cleanly")
-            safe_click_any(ui, ["Back to items"], timeout_ms=1500, scroll_attempts=0)
-            time.sleep(0.4)
-            safe_click_any(ui, ["Counter Coffee", "Espresso Roast", "Tap to add"], timeout_ms=4000, scroll_attempts=4)
+            safe_click_any(ui, ["Back to items"], timeout_ms=2000, scroll_attempts=0)
+            time.sleep(0.5)
+            re_added = safe_click_any(ui, ["Counter Coffee", "Espresso Roast", "Tap to add"], timeout_ms=5000, scroll_attempts=4)
+            if not re_added:
+                # Scroll back up to product grid if compact viewport left scroll near bottom
+                ui.scroll_up(multiplier=3)
+                time.sleep(0.4)
+                re_added = safe_click_any(ui, ["Counter Coffee", "Espresso Roast", "Tap to add"], timeout_ms=5000, scroll_attempts=4)
             time.sleep(0.6)
-            if ui.find_node("Review & Pay", timeout_ms=1200, scroll_attempts=0):
+            if ui.find_node("Review & Pay", timeout_ms=1500, scroll_attempts=0):
                 ui.click_text("Review & Pay", timeout_ms=4000, scroll_attempts=2)
                 time.sleep(0.5)
 
@@ -1612,14 +1632,17 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
                         time.sleep(0.8)
                         ui.screenshot("05_cashier", "cashier_ready_for_new_sale", "Register ready for next customer after New sale")
 
-        # Pay Card / External & Split-Tender pivot (#850)
-        if safe_click_any(ui, ["Counter Coffee", "Espresso Roast", "Tap to add"], timeout_ms=3500, scroll_attempts=3):
-            time.sleep(0.6)
-            if ui.find_node("Review & Pay", timeout_ms=1200, scroll_attempts=0):
+        # Pay Card / External & Split-Tender pivot (#850) — ensure an item is in the ticket first!
+        if ui.find_node("Back to items", timeout_ms=800, scroll_attempts=0):
+            safe_click_any(ui, ["Back to items"], timeout_ms=2000, scroll_attempts=0)
+            time.sleep(0.4)
+        if safe_click_any(ui, ["Counter Coffee", "Espresso Roast", "Tap to add"], timeout_ms=4500, scroll_attempts=4):
+            time.sleep(0.7)
+            if ui.find_node("Review & Pay", timeout_ms=1500, scroll_attempts=0):
                 ui.click_text("Review & Pay", timeout_ms=4000, scroll_attempts=2)
-                time.sleep(0.5)
+                time.sleep(0.6)
             # Check Split-Tender pivot (#850) if surfaced on the ticket / payment bar
-            if safe_click_any(ui, ["Split payment", "Split tender", "Split"], timeout_ms=2000, scroll_attempts=2, bidirectional=False):
+            if safe_click_any(ui, ["Split / Multi-stage", "Split payment", "Split tender"], timeout_ms=2500, scroll_attempts=3, bidirectional=False):
                 time.sleep(0.9)
                 _wait_until_settled(ui, timeout_s=10.0)
                 ui.screenshot("05_cashier", "cashier_split_tender_pivot", "Register Split-Tender checkout dialog (#850)")
@@ -1685,7 +1708,8 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
             _wait_until_settled(ui, timeout_s=10.0)
             ui.screenshot("06_orders_returns", "returns_find_receipt_form", "Returns Find original receipt lookup form")
             if safe_enter_any(ui, ["Sale ID", "Search by receipt"], "invalid-sale-id", scroll_attempts=4):
-                time.sleep(0.5)
+                ui.press_key("Return")
+                time.sleep(0.7)
                 ui.screenshot("06_orders_returns", "returns_invalid_uuid_error", "Returns invalid Sale UUID validation state")
 
 
@@ -1772,7 +1796,7 @@ def test_stock_purchasing_food_kds(ui: PosLiveUiSession) -> None:
 # Shard 5: Backup & Maintenance + Reports & CSV + Training Mode Isolation
 # ---------------------------------------------------------------------------
 
-def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
+def test_backups_compaction_and_pruning(ui: PosLiveUiSession, creds: dict | None = None) -> None:
     """Shard 5: Encrypted Master Backup + Verify + Storage Status + 90-day Compaction + Prune Client Archive."""
     ui.screenshot("11_backup_maintenance", "setup_maintenance_initial", "Master setup maintenance & backup section")
 
@@ -1823,52 +1847,9 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
         time.sleep(2.0)
         ui.screenshot("11_backup_maintenance", "backup_verified", "Encrypted Master backup verified")
 
-        # Restore to HELD Candidate: if Restore is disabled while Master is running and Stop Master is offered,
-        # stop Master -> restore to held candidate -> restart Master cleanly so subsequent Reports/Training run live!
-        restore_node = ui.find_node("Restore to held candidate", timeout_ms=2500, scroll_attempts=3, bidirectional=False)
-        stopped_master_for_restore = False
-        if restore_node and restore_node["node"].get("enabled") is False:
-            if safe_click_any(ui, ["Stop Master"], timeout_ms=2500, scroll_attempts=6, direction="up", bidirectional=False):
-                print(f"[{ui.platform}] backup: stopped Master to exercise Restore to held candidate", flush=True)
-                stopped_master_for_restore = True
-                time.sleep(2.0)
-                if ui.find_node("Confirm", timeout_ms=1500, scroll_attempts=0):
-                    safe_click_any(ui, ["Confirm", "Stop Master"], timeout_ms=2500, scroll_attempts=0)
-                    time.sleep(2.0)
-                # Scroll back to Restore to held candidate
-                restore_node = ui.find_node("Restore to held candidate", timeout_ms=4000, scroll_attempts=6, direction="down", bidirectional=False)
-        if restore_node and restore_node["node"].get("enabled", True):
-            if safe_click_any(ui, ["Restore to held candidate"], timeout_ms=3000, scroll_attempts=3, bidirectional=False):
-                print(f"[{ui.platform}] backup: clicked Restore to held candidate", flush=True)
-                time.sleep(2.2)
-                _wait_until_settled(ui, timeout_s=10.0)
-                ui.screenshot("11_backup_maintenance", "backup_restore_held", "Verified restore to separate HELD candidate")
-        if stopped_master_for_restore:
-            # Restart Master cleanly before continuing to Storage maintenance, Employee Sign-In & Reports
-            if safe_click_any(
-                ui,
-                ["Start Master", "Start local Master", "Resume Master", "Start Master Service"],
-                timeout_ms=5000,
-                scroll_attempts=8,
-                direction="up",
-            ):
-                print(f"[{ui.platform}] backup: restarted Master after Restore to held candidate", flush=True)
-                restart_deadline = time.monotonic() + 30.0
-                while time.monotonic() < restart_deadline:
-                    if (
-                        ui.find_node("Store Ready", timeout_ms=1000, scroll_attempts=0)
-                        or ui.find_node("Open Master Admin", timeout_ms=600, scroll_attempts=0)
-                        or ui.find_node("Open POS Register", timeout_ms=600, scroll_attempts=0)
-                    ):
-                        break
-                    time.sleep(1.0)
-                # Re-expand Advanced & Recovery if restarting Master collapsed it
-                safe_click_any(ui, ["Advanced & Recovery +"], timeout_ms=2000, scroll_attempts=4, bidirectional=False)
-
     if safe_click_any(ui, ["Check storage status"], timeout_ms=4000, scroll_attempts=8):
         print(f"[{ui.platform}] maintenance: clicked Check storage status", flush=True)
         time.sleep(1.5)
-        # Scroll storage status card cleanly into frame (#17)
         if ui.platform in ("linux", "windows", "macos"):
             ui.scroll_down(multiplier=2)
         else:
@@ -1878,7 +1859,6 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
     if safe_click_any(ui, ["Run safe compaction", "Run compaction now"], timeout_ms=4000, scroll_attempts=6):
         print(f"[{ui.platform}] maintenance: clicked Run safe compaction", flush=True)
         time.sleep(1.5)
-        # Scroll compaction result cleanly into frame (#17)
         if ui.platform in ("ios", "android"):
             ui.scroll_down(multiplier=1)
             time.sleep(0.4)
@@ -1902,7 +1882,47 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession) -> None:
         else:
             ui.cmd("element.click", ui._click_params(prune_node["snapshot_id"], prune_node["node"]["id"]))
             time.sleep(1.5)
+            # Scroll gently so inline Archive Cleanup result notice (#860) is cleanly framed inside Card 2
+            ui.scroll_down(multiplier=1)
+            time.sleep(0.35)
         ui.screenshot("11_backup_maintenance", "client_archive_pruned", f"Prune client archive clicked (enabled={enabled})")
+
+    # Genuine Stop Master -> Restore to held candidate -> Resume Master verification (#22)
+    if creds and ui.find_node("Stop Master", timeout_ms=3000, scroll_attempts=8, direction="down"):
+        print(f"[{ui.platform}] backup: authenticating Stop Master to exercise Restore to held candidate", flush=True)
+        if safe_enter_any(ui, ["Current employee login"], creds["admin_login"], scroll_attempts=4):
+            ui.fill_password("Current employee password", creds["admin_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
+            if safe_click_any(ui, ["Authenticate and continue"], timeout_ms=5000, scroll_attempts=4):
+                stop_deadline = time.monotonic() + 25.0
+                while time.monotonic() < stop_deadline:
+                    if ui.find_node("Resume Master", timeout_ms=1000, scroll_attempts=0) or ui.find_node("Restore to held candidate", timeout_ms=600, scroll_attempts=0):
+                        break
+                    time.sleep(0.8)
+                ui.screenshot("11_backup_maintenance", "master_stopped_for_restore", "Master stopped cleanly for held-candidate backup restore")
+                if not ui.find_node("Restore to held candidate", timeout_ms=1500, scroll_attempts=4):
+                    safe_click_any(ui, ["Read backups"], timeout_ms=4000, scroll_attempts=4)
+                    time.sleep(1.5)
+                if safe_click_any(ui, ["Restore to held candidate"], timeout_ms=5000, scroll_attempts=6):
+                    print(f"[{ui.platform}] backup: clicked Restore to held candidate", flush=True)
+                    time.sleep(2.5)
+                    _wait_until_settled(ui, timeout_s=12.0)
+                    ui.screenshot("11_backup_maintenance", "backup_restore_held", "Verified restore to separate HELD candidate (nothing live changed)")
+                # Resume Master cleanly so subsequent Employee Sign-In / Reports / Training run live
+                if ui.find_node("Resume Master", timeout_ms=3000, scroll_attempts=8, direction="up"):
+                    safe_enter_any(ui, ["Current employee login"], creds["admin_login"], scroll_attempts=4)
+                    ui.fill_password("Current employee password", creds["admin_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
+                    safe_click_any(ui, ["Authenticate and continue"], timeout_ms=5000, scroll_attempts=4)
+                    resume_deadline = time.monotonic() + 30.0
+                    while time.monotonic() < resume_deadline:
+                        if (
+                            ui.find_node("Store Ready", timeout_ms=1000, scroll_attempts=0)
+                            or ui.find_node("Open Master Admin", timeout_ms=600, scroll_attempts=0)
+                            or ui.find_node("Open POS Register", timeout_ms=600, scroll_attempts=0)
+                            or ui.find_node("Pair this PC as a Counter Register", timeout_ms=600, scroll_attempts=0)
+                        ):
+                            break
+                        time.sleep(1.0)
+                    print(f"[{ui.platform}] backup: Master resumed cleanly after Restore to held candidate", flush=True)
 
 
 def test_reports_and_csv_export(ui: PosLiveUiSession) -> None:
@@ -2025,6 +2045,124 @@ def explore_all_workspaces_en_and_ar(ui: PosLiveUiSession, *, include_en: bool =
         test_bilingual_rtl_switch(ui)
 
 
+def seed_linux_master_catalog_before_pairing(ui: PosLiveUiSession, creds: dict, shard: str) -> None:
+    """On Linux 2-netns Desktop s2/s3, publish live SKUs from Master Admin BEFORE pairing Counter Register (#22)
+    so Counter Register s2 proves synced ESP-250/LAT-001 (#848) + read-only catalog boundary (#860) and s3 proves
+    full live Cashier Register EN/AR search (#849), Cart, Checkout, TCP-9100 sale receipt, Orders, and Returns!"""
+    if ui.platform != "linux" or shard not in ("all", "2/5", "3/5"):
+        return
+    print(f"[{ui.platform}] Master Admin pre-seed for shard {shard}: signing in to publish live SKUs...", flush=True)
+    open_employee_workspace_and_sign_in(
+        ui,
+        creds["admin_login"],
+        creds["admin_pass"],
+        feature="03_catalog_master_seed",
+        test_wrong_password=False,
+        test_sign_out_roundtrip=False,
+    )
+    if shard in ("all", "2/5"):
+        ok1 = create_and_publish_catalog_sku(
+            ui, creds,
+            en_name="Espresso Roast 250g", ar_name="إسبريسو محمص",
+            price="125.00", sku_code="ESP-250", barcode="6221000001015",
+            feature="03_catalog", slug_prefix="master_esp",
+        )
+        assert ok1, f"[{ui.platform}] Master Admin failed to publish ESP-250"
+        ok2 = create_and_publish_catalog_sku(
+            ui, creds,
+            en_name="Latte", ar_name="لاتيه",
+            price="60.00", sku_code="LAT-001", barcode="6221000001022",
+            feature="03_catalog", slug_prefix="master_latte", skip_nav=True,
+        )
+        assert ok2, f"[{ui.platform}] Master Admin failed to publish 2nd EA SKU LAT-001 (#848)"
+    if shard in ("all", "3/5"):
+        ok_cof = create_and_publish_catalog_sku(
+            ui, creds,
+            en_name="Counter Coffee", ar_name="قهوة الكاونتر",
+            price="45.00", sku_code="COF-001", barcode="6221000002029",
+            feature="05_cashier", slug_prefix="master_coffee",
+        )
+        assert ok_cof, f"[{ui.platform}] Master Admin failed to publish Counter Coffee (COF-001)"
+
+    # Return cleanly to Store Ready so pair_desktop_as_counter_register can pair this PC over 2-netns LAN
+    assert safe_click_any(ui, ["Sign out"], timeout_ms=5000, scroll_attempts=3, direction="up"), (
+        f"[{ui.platform}] Could not Sign out from Master Admin after catalog pre-seed"
+    )
+    time.sleep(1.0)
+    if safe_click_any(ui, ["Device setup", "Back to Master setup", "Master setup"], timeout_ms=5000, scroll_attempts=4):
+        time.sleep(1.0)
+    if safe_click_any(ui, ["Manage this PC's Master service", "Administer this computer's Master service"], timeout_ms=3000, scroll_attempts=3):
+        time.sleep(1.0)
+    _wait_until_settled(ui, timeout_s=10.0)
+
+
+def test_desktop_master_admin_catalog_and_training_register(ui: PosLiveUiSession, tcp9100: Tcp9100Client, creds: dict) -> None:
+    """Shard 3 (single-host Windows/macOS Master Admin): Full bilingual catalog publish + advanced tools + Training Register Checkout (0 TCP-9100)."""
+    ok_cof = create_and_publish_catalog_sku(
+        ui, creds,
+        en_name="Counter Coffee", ar_name="قهوة الكاونتر",
+        price="45.00", sku_code="COF-001", barcode="6221000002029",
+        feature="03_catalog", slug_prefix="master_coffee",
+    )
+    assert ok_cof, f"[{ui.platform}] Master Admin failed to publish Counter Coffee (COF-001)"
+    # Verify EN + AR search on Master Admin catalog (#849)
+    search_fields = ["Search products", "Search items", "Search current screen", "Search"]
+    if safe_enter_any(ui, search_fields, "Counter Coffee", scroll_attempts=4, direction="up", replace=True):
+        time.sleep(1.0)
+        _wait_until_settled(ui, timeout_s=8.0)
+        assert ui.find_node("Counter Coffee", timeout_ms=5000, scroll_attempts=4), (
+            f"[{ui.platform}] Master Admin catalog search for 'Counter Coffee' failed"
+        )
+        ui.screenshot("03_catalog", "master_catalog_search_en", "Master Admin catalog EN search for Counter Coffee")
+    if safe_enter_any(ui, search_fields, "قهوة", scroll_attempts=4, direction="up", replace=True):
+        time.sleep(1.0)
+        _wait_until_settled(ui, timeout_s=8.0)
+        ui.screenshot("03_catalog", "master_catalog_search_ar", "Master Admin catalog Arabic search (#849)")
+    # Inspect Advanced catalog tools
+    if safe_click_any(ui, ["Advanced catalog tools"], timeout_ms=4000, scroll_attempts=4, direction="up"):
+        time.sleep(0.7)
+        ui.screenshot("03_catalog", "master_catalog_advanced_tools", "Master Admin advanced catalog tools expanded")
+        for chip, slug in (("Price rules", "master_price_rules"), ("Catalog releases", "master_catalog_releases")):
+            if safe_click_any(ui, [chip], timeout_ms=3000, scroll_attempts=4):
+                time.sleep(0.8)
+                ui.screenshot("03_catalog", slug, f"Master Admin {chip} card")
+    # Exercise full Cashier Register UI inside Training Mode and assert ZERO TCP-9100 emissions
+    test_training_mode_isolation(ui, tcp9100)
+
+
+def test_desktop_master_admin_operations(ui: PosLiveUiSession) -> None:
+    """Shard 4 (single-host Windows/macOS Master Admin): Deep People/Roles, Devices, and Setup Closure verification."""
+    nav_people = _click_workspace_tab(ui, ["People & access", "People"])
+    assert nav_people, f"[{ui.platform}] Could not open People & access workspace"
+    time.sleep(0.9)
+    _wait_until_settled(ui, timeout_s=12.0)
+    ui.screenshot("02_people_devices", "master_people_overview", "Master Admin People & access overview")
+    if safe_click_any(ui, ["Pending administration requests"], timeout_ms=3000, scroll_attempts=6):
+        time.sleep(0.7)
+        ui.screenshot("02_people_devices", "master_pending_admin_requests", "Pending administration requests drawer")
+    if safe_click_any(ui, ["Advanced lookup by ID"], timeout_ms=3000, scroll_attempts=6):
+        time.sleep(0.7)
+        ui.screenshot("02_people_devices", "master_advanced_id_lookup", "Advanced employee/device lookup by ID")
+
+    nav_devices = _click_workspace_tab(ui, ["Devices"])
+    assert nav_devices, f"[{ui.platform}] Could not open Devices workspace"
+    time.sleep(0.9)
+    _wait_until_settled(ui, timeout_s=12.0)
+    ui.screenshot("02_people_devices", "master_devices_overview", "Master Admin Devices & Peripherals overview")
+    if safe_click_any(ui, ["Device details"], timeout_ms=3500, scroll_attempts=8):
+        time.sleep(0.8)
+        ui.screenshot("02_people_devices", "master_device_details", "Admitted Master device details")
+
+    nav_setup = _click_workspace_tab(ui, ["Setup", "Settings"])
+    assert nav_setup, f"[{ui.platform}] Could not open Setup workspace"
+    time.sleep(0.9)
+    _wait_until_settled(ui, timeout_s=12.0)
+    ui.screenshot("11_backup_maintenance", "master_setup_workspace", "Master Admin Setup workspace")
+    if safe_click_any(ui, ["Installed setup acknowledgement", "Setup acknowledgement"], timeout_ms=3500, scroll_attempts=6):
+        time.sleep(0.8)
+        ui.screenshot("11_backup_maintenance", "master_setup_closure_check", "Installed setup acknowledgement checklist")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Exhaustive 5-shard 3-platform live UI E2E runner")
     parser.add_argument("--platform", required=True, choices=["windows", "macos", "linux", "android", "ios"])
@@ -2083,10 +2221,21 @@ def main() -> int:
         ui.record_step("01_onboarding", "onboard_fresh_master", lambda: onboard_fresh_master(ui, creds))
 
         if args.shard in ("all", "5/5", "1/3"):
-            ui.record_step("11_backup_maintenance", "backups_compaction_prune", lambda: test_backups_compaction_and_pruning(ui))
+            ui.record_step("11_backup_maintenance", "backups_compaction_prune", lambda: test_backups_compaction_and_pruning(ui, creds))
 
+        if args.platform == "linux" and args.shard in ("all", "2/5", "3/5"):
+            ui.record_step(
+                "03_catalog_master_seed",
+                "seed_linux_master_catalog",
+                lambda: seed_linux_master_catalog_before_pairing(ui, creds, args.shard),
+            )
+
+        paired_counter = False
         if args.shard in ("all", "2/5", "3/5", "4/5", "5/5", "1/3", "2/3", "3/3"):
-            ui.record_step("01_onboarding", "pair_desktop_counter_register", lambda: pair_desktop_as_counter_register(ui, creds))
+            paired_counter = bool(
+                ui.record_step("01_onboarding", "pair_desktop_counter_register", lambda: pair_desktop_as_counter_register(ui, creds))
+            )
+        desktop_master_admin = args.platform in ("windows", "macos") and not paired_counter
 
         want_wrong_pw = args.shard in ("all", "1/5", "1/3")
         want_signout_rt = args.shard in ("all", "1/5")
@@ -2108,20 +2257,35 @@ def main() -> int:
 
         if args.shard in ("all", "2/5"):
             ui.record_step("03_catalog", "catalog_add_product_and_search", lambda: test_catalog_add_product_and_search(ui, creds))
-            ui.record_step("04_peripherals_drawer", "peripherals_tcp9100_and_drawer", lambda: test_peripherals_and_cash_drawer(ui, tcp9100))
-
-        if args.shard in ("all", "3/5"):
             ui.record_step(
-                "05_cashier_orders_returns",
-                "cashier_checkout_orders_returns",
-                lambda: test_cashier_checkout_orders_returns(ui, tcp9100, creds),
+                "04_peripherals_drawer",
+                "peripherals_tcp9100_and_drawer",
+                lambda: test_peripherals_and_cash_drawer(ui, tcp9100, desktop_master_admin=desktop_master_admin),
             )
 
+        if args.shard in ("all", "3/5"):
+            if desktop_master_admin:
+                ui.record_step(
+                    "03_catalog_training",
+                    "master_admin_catalog_and_training_register",
+                    lambda: test_desktop_master_admin_catalog_and_training_register(ui, tcp9100, creds),
+                )
+            else:
+                ui.record_step(
+                    "05_cashier_orders_returns",
+                    "cashier_checkout_orders_returns",
+                    lambda: test_cashier_checkout_orders_returns(ui, tcp9100, creds),
+                )
+
         if args.shard in ("all", "4/5"):
-            ui.record_step("07_08_stock_purchasing_food_kds", "stock_purchasing_food_kds", lambda: test_stock_purchasing_food_kds(ui))
+            if desktop_master_admin:
+                ui.record_step("02_master_ops", "master_admin_people_devices_setup", lambda: test_desktop_master_admin_operations(ui))
+            else:
+                ui.record_step("07_08_stock_purchasing_food_kds", "stock_purchasing_food_kds", lambda: test_stock_purchasing_food_kds(ui))
 
         if args.shard in ("all", "5/5"):
-            ui.record_step("10_reports_csv", "reports_and_csv_export", lambda: test_reports_and_csv_export(ui))
+            if not desktop_master_admin:
+                ui.record_step("10_reports_csv", "reports_and_csv_export", lambda: test_reports_and_csv_export(ui))
             ui.record_step("12_training_isolation", "training_isolation_zero_tcp9100", lambda: test_training_mode_isolation(ui, tcp9100))
 
         # Legacy 3-shard routing

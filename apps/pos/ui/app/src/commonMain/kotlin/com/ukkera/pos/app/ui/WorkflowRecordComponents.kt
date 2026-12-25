@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
@@ -412,7 +413,15 @@ internal fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, 
         else -> {
             LaunchedEffect(isError) { if (isError && editable) focus.requestFocus() }
             val numeric = field.kind in setOf(LocalInputKind.INTEGER, LocalInputKind.DECIMAL, LocalInputKind.DATE, LocalInputKind.IDENTIFIER)
-            val technical = numeric || field.field == LocalField.SERIAL_CODE
+            val machineCode = numeric || field.field in setOf(
+                LocalField.SERIAL_CODE,
+                LocalField.REASON,
+                LocalField.VARIANCE_REASON,
+                LocalField.SKU_CODE,
+                LocalField.BARCODE,
+                LocalField.CHARGE_CODE,
+                LocalField.TAX_CATEGORY,
+            )
             OutlinedTextField(value = input.text, onValueChange = { raw ->
                 if (raw.length <= field.maximumCharacters) {
                     val normalized = when {
@@ -429,12 +438,17 @@ internal fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, 
                     if (validationError != null) Text(validationError)
                     else field.help?.let { Text(language.text(it)) } ?: if (!field.required) Text(copy(Copy.OPTIONAL)) else Unit
                 },
-                textStyle = MaterialTheme.typography.bodyLarge.let { if (technical) it.copy(textDirection = TextDirection.Ltr) else it },
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = if (field.field == LocalField.SERIAL_CODE) false else null, keyboardType = when (field.kind) {
-                    LocalInputKind.DECIMAL -> KeyboardType.Decimal
-                    LocalInputKind.INTEGER -> KeyboardType.Number
-                    else -> KeyboardType.Text
-                }, imeAction = if (field.kind == LocalInputKind.MULTILINE) ImeAction.Default else ImeAction.Next),
+                textStyle = MaterialTheme.typography.bodyLarge.let { if (machineCode) it.copy(textDirection = TextDirection.Ltr) else it },
+                keyboardOptions = KeyboardOptions(
+                    capitalization = if (machineCode) KeyboardCapitalization.None else KeyboardCapitalization.Unspecified,
+                    autoCorrectEnabled = if (machineCode) false else null,
+                    keyboardType = when (field.kind) {
+                        LocalInputKind.DECIMAL -> KeyboardType.Decimal
+                        LocalInputKind.INTEGER -> KeyboardType.Number
+                        else -> KeyboardType.Text
+                    },
+                    imeAction = if (field.kind == LocalInputKind.MULTILINE) ImeAction.Default else ImeAction.Next,
+                ),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { validationError?.let { error(it) } })
         }

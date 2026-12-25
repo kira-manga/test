@@ -40,6 +40,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -68,6 +69,7 @@ import com.ukkera.pos.catalog.StandardEan13ScaleLabelRulesV1
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.types.UtcInstant
 import kotlin.time.Clock
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.ukkera.pos.app.resources.*
 
@@ -89,6 +91,7 @@ internal fun LocalPeripheralsSettingsSection(
     onUnsavedChangesChanged: (Boolean) -> Unit = {},
 ) {
     val language = LocalAppLanguage.current
+    val focusManager = LocalFocusManager.current
 
     val currentConfig by gateway.config.collectAsState()
     val caps = gateway.capabilities
@@ -103,22 +106,26 @@ internal fun LocalPeripheralsSettingsSection(
     var busyAction by remember { mutableStateOf(false) }
     var hardwareTestFeedback by remember { mutableStateOf<String?>(null) }
     var hardwareTestCaution by remember { mutableStateOf(false) }
+    var hardwareFeedbackSeq by remember { mutableStateOf(0) }
 
     var scanTestInput by remember { mutableStateOf("") }
     var scanTestFeedback by remember { mutableStateOf<String?>(null) }
     var scanTestCaution by remember { mutableStateOf(false) }
+    var scanFeedbackSeq by remember { mutableStateOf(0) }
     var scanTestEnterHeld by remember { mutableStateOf(false) }
     val hardwareFeedbackRequester = remember { BringIntoViewRequester() }
     val scanFeedbackRequester = remember { BringIntoViewRequester() }
     val ltrTextStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr)
 
-    LaunchedEffect(hardwareTestFeedback) {
-        if (hardwareTestFeedback != null) {
+    LaunchedEffect(hardwareFeedbackSeq) {
+        if (hardwareFeedbackSeq > 0 && hardwareTestFeedback != null) {
+            delay(60)
             hardwareFeedbackRequester.bringIntoView()
         }
     }
-    LaunchedEffect(scanTestFeedback) {
-        if (scanTestFeedback != null) {
+    LaunchedEffect(scanFeedbackSeq) {
+        if (scanFeedbackSeq > 0 && scanTestFeedback != null) {
+            delay(60)
             scanFeedbackRequester.bringIntoView()
         }
     }
@@ -263,6 +270,7 @@ internal fun LocalPeripheralsSettingsSection(
     }
 
     fun runScanTest() {
+        focusManager.clearFocus()
         scanCoordinator.updateConfig(draft)
         when (val decoded = scanCoordinator.decodeSubmittedInput(scanTestInput)) {
             is LocalDecodedScanV1.StandardBarcode -> {
@@ -283,6 +291,7 @@ internal fun LocalPeripheralsSettingsSection(
                 scanTestFeedback = posResolvedText(language, Res.string.pos_platform_scan_rejected_en, Res.string.pos_platform_scan_rejected_ar, decoded.code, decoded.detail, BilingualRtlFormatting.isolateCode(decoded.code), BilingualRtlFormatting.isolateCode(decoded.detail))
             }
         }
+        scanFeedbackSeq++
     }
 
     PosCard(modifier = Modifier.testTag(PosTestTags.PERIPHERALS_SECTION), padding = PaddingValues(16.dp)) {
@@ -803,6 +812,17 @@ internal fun LocalPeripheralsSettingsSection(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
+            hardwareTestFeedback?.let { feedback ->
+                Notice(
+                    feedback,
+                    caution = hardwareTestCaution,
+                    modifier = Modifier
+                        .bringIntoViewRequester(hardwareFeedbackRequester)
+                        .semantics {
+                            liveRegion = if (hardwareTestCaution) LiveRegionMode.Assertive else LiveRegionMode.Polite
+                        },
+                )
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosPrimaryButton(
                     text = posText(Res.string.pos_platform_save_peripheral_settings_en, Res.string.pos_platform_save_peripheral_settings_ar),
@@ -813,6 +833,7 @@ internal fun LocalPeripheralsSettingsSection(
                 )
                 OutlinedButton(
                     onClick = {
+                        focusManager.clearFocus()
                         if (!applyConfig()) return@OutlinedButton
                         busyAction = true
                         hardwareTestFeedback = null
@@ -821,11 +842,12 @@ internal fun LocalPeripheralsSettingsSection(
                                 val doc = EscPosReceiptBuilderV1.sampleBilingualTestReceipt(
                                     branchNameEn = branchName.orEmpty().ifBlank { "Ukkera POS Branch" },
                                     cashierName = actorName.orEmpty().ifBlank { "Station Test" },
-                                    timestampUtc = UtcInstant(Clock.System.now()).canonicalString(),
+                                    timestampUtc = EscPosReceiptBuilderV1.formatReceiptUtcTimestamp(),
                                 )
                                 val (msg, caution) = formatActionResult(gateway.printReceipt(doc))
                                 hardwareTestFeedback = msg
                                 hardwareTestCaution = caution
+                                hardwareFeedbackSeq++
                             } finally {
                                 busyAction = false
                             }
@@ -839,6 +861,7 @@ internal fun LocalPeripheralsSettingsSection(
                 }
                 OutlinedButton(
                     onClick = {
+                        focusManager.clearFocus()
                         if (!applyConfig()) return@OutlinedButton
                         busyAction = true
                         hardwareTestFeedback = null
@@ -849,6 +872,7 @@ internal fun LocalPeripheralsSettingsSection(
                                 )
                                 hardwareTestFeedback = msg
                                 hardwareTestCaution = caution
+                                hardwareFeedbackSeq++
                             } finally {
                                 busyAction = false
                             }
@@ -865,6 +889,7 @@ internal fun LocalPeripheralsSettingsSection(
                 ) {
                     OutlinedButton(
                         onClick = {
+                            focusManager.clearFocus()
                             if (!applyConfig()) return@OutlinedButton
                             busyAction = true
                             hardwareTestFeedback = null
@@ -885,6 +910,7 @@ internal fun LocalPeripheralsSettingsSection(
                                             hardwareTestFeedback = posResolvedText(language, Res.string.pos_platform_scale_unavailable_en, Res.string.pos_platform_scale_unavailable_ar, read.reason, BilingualRtlFormatting.isolateCode(read.reason))
                                         }
                                     }
+                                    hardwareFeedbackSeq++
                                 } finally {
                                     busyAction = false
                                 }
@@ -897,17 +923,6 @@ internal fun LocalPeripheralsSettingsSection(
                         Text(posText(Res.string.pos_platform_read_live_scale_weight_en, Res.string.pos_platform_read_live_scale_weight_ar))
                     }
                 }
-            }
-            hardwareTestFeedback?.let { feedback ->
-                Notice(
-                    feedback,
-                    caution = hardwareTestCaution,
-                    modifier = Modifier
-                        .bringIntoViewRequester(hardwareFeedbackRequester)
-                        .semantics {
-                            liveRegion = if (hardwareTestCaution) LiveRegionMode.Assertive else LiveRegionMode.Polite
-                        },
-                )
             }
 
             // Interactive Scanner & Scale Label Test Box

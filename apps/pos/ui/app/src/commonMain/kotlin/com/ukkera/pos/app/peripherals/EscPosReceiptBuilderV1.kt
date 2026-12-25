@@ -129,12 +129,18 @@ object EscPosReceiptBuilderV1 {
         return out.toByteArray()
     }
 
+    /** Formats a [UtcInstant] cleanly for thermal receipts (`YYYY-MM-DD HH:MM:SS UTC`). */
+    fun formatReceiptUtcTimestamp(instant: UtcInstant = UtcInstant(Clock.System.now())): String {
+        val raw = instant.canonicalString()
+        return if (raw.length >= 19 && raw[10] == 'T') "${raw.substring(0, 10)} ${raw.substring(11, 19)} UTC" else raw
+    }
+
     /** Generates a clearly non-fiscal bilingual hardware test receipt for Peripherals Settings. */
     fun sampleBilingualTestReceipt(
         branchNameEn: String,
-        branchNameAr: String? = "فرع أوكيرا لنقاط البيع",
+        branchNameAr: String? = "فرع عُكرة لنقاط البيع",
         cashierName: String = "Station Test",
-        timestampUtc: String = UtcInstant(Clock.System.now()).canonicalString(),
+        timestampUtc: String = formatReceiptUtcTimestamp(),
     ): LocalReceiptPrintDocument = LocalReceiptPrintDocument(
         branchNameEn = branchNameEn.ifBlank { "Ukkera POS" },
         branchNameAr = branchNameAr,

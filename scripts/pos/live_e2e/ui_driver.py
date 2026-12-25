@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified ui-test-actions v5.8.3 live UI driver for Ukkera POS across Linux, Android, iOS (x86sim), Windows, and macOS.
+"""Unified ui-test-actions v5.9.0 live UI driver for Ukkera POS across Linux, Android, iOS (x86sim), Windows, and macOS.
 
 Supports: linux (AT-SPI2+X11), android (ADB+Daemon), ios (x86sim on Linux or Simulator+AXe), windows (JAB+UIA).
 Runs ui-test-actions in transport=local (zero bearer token leakage, sub-50ms commands), captures
@@ -282,7 +282,7 @@ class PosLiveUiSession:
         png = self.session.fetch("/v1/screenshot")
         if png.startswith(b"\x89PNG\r\n\x1a\n"):
             self.width, self.height = struct.unpack_from(">II", png, 16)
-        print(f"[{self.platform}] ui-test-actions v5.8.3 session ready ({self.width}x{self.height})", flush=True)
+        print(f"[{self.platform}] ui-test-actions v5.9.0 session ready ({self.width}x{self.height})", flush=True)
 
     def wait_for_first_frame(
         self,
@@ -1021,7 +1021,7 @@ class PosLiveUiSession:
         label_contains: str | None = None,
         secret_index: int = 0,
     ) -> None:
-        """Route text entry on Linux DarwinKit x86sim strictly through ui-test-actions v5.8.3 (zero xcrun)."""
+        """Route text entry on Linux DarwinKit x86sim strictly through ui-test-actions v5.9.0 (zero xcrun)."""
         time.sleep(0.55)
         if is_password:
             # Scoped text.insert on a password node triggers automation._scoped_text -> _sensitive=True

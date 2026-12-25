@@ -67,8 +67,10 @@ private fun reportStaticFailure(phase: String, failure: Throwable) {
 }
 
 internal actual fun reportRuntimeHistoryStage(stage: RuntimeHistoryDiagnosticStage) {
-    try { android.util.Log.i("UkkeraNativeOwner", "Runtime history phase: ${stage.name}") }
-    catch (_: Throwable) { /* Observation cannot change the outcome or skip mandatory denial. */ }
+    try {
+        if (!localMasterRpcReadTraceEnabled()) return
+        android.util.Log.i("UkkeraNativeOwner", "Runtime history phase: ${stage.name}")
+    } catch (_: Throwable) { /* Observation cannot change the outcome or skip mandatory denial. */ }
 }
 
 internal actual fun retainedOriginalReadProfileEnabled(): Boolean = false

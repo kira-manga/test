@@ -390,12 +390,16 @@ internal fun LazyListScope.workflowPageRecordsItems(
                         subtitle = posText(Res.string.pos_workflow_enter_payment_correction_sale_uuid_a_en, Res.string.pos_workflow_enter_payment_correction_sale_uuid_a_ar),
                     )
                 } else {
+                    val hasTopRefreshButton = state.workflow == LocalWorkflow.RETURNS ||
+                        state.workflow == LocalWorkflow.EXCEPTIONS ||
+                        (state.workflow == LocalWorkflow.CASH && state.cashQuery.section != com.ukkera.pos.app.LocalCashSection.MY_CASH) ||
+                        modePolicy.mode == LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY
                     PosEmptyState(
                         glyph = areaGlyph(area),
                         title = copy(Copy.NO_RECORDS),
                         subtitle = posText(Res.string.pos_workflow_try_adjusting_your_search_filter_or_en, Res.string.pos_workflow_try_adjusting_your_search_filter_or_ar),
-                        actionLabel = copy(Copy.REFRESH),
-                        onAction = if (!localBusy && !state.formFrozen) ({ controller.refresh(token) }) else null,
+                        actionLabel = if (hasTopRefreshButton) null else copy(Copy.REFRESH),
+                        onAction = if (!hasTopRefreshButton && !localBusy && !state.formFrozen) ({ controller.refresh(token) }) else null,
                     )
                 }
             }

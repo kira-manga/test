@@ -3,7 +3,7 @@
 # (xtool + Swift Linux toolchain + rcodesign + Gradle-linked UkkeraPos.framework).
 #
 # Zero macOS runners required. Produces UkkeraPos.app and UkkeraPos-simulator.app.zip
-# ready for Linux DarwinKit x86sim execution and ui-test-actions v5.8.3 live E2E.
+# ready for Linux DarwinKit x86sim execution and ui-test-actions v5.9.0 live E2E.
 set -euo pipefail
 umask 077
 

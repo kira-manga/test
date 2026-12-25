@@ -1438,4 +1438,14 @@
     <string name="pos_workflow_quick_add_invalid_price_ar">أدخل اسماً صحيحاً للمنتج وسعر بيع صالحاً.</string>
     <string name="pos_workflow_review_this_retained_selection_or_re_customer_receipt_en">Review this retained selection or request through its compatible original workflow. This counter goods-receipt connection cannot continue it. Its original evidence remains retained.</string>
     <string name="pos_workflow_review_this_retained_selection_or_re_customer_receipt_ar">راجع هذا الاختيار أو الطلب المحفوظ عبر مساره الأصلي المتوافق. لا يمكن لاتصال استلام البضاعة من المنضدة هذا متابعته. يبقى دليله الأصلي محفوظًا.</string>
+    <string name="pos_workflow_catalog_counter_readonly_notice_en">Catalog publishing is available on the Master workstation. Products published on the Master appear here automatically.</string>
+    <string name="pos_workflow_catalog_counter_readonly_notice_ar">نشر الكتالوج متاح من الجهاز الرئيسي فقط. المنتجات المنشورة على الجهاز الرئيسي تظهر هنا تلقائيًا.</string>
+    <string name="pos_workflow_invalid_sale_uuid_en">Enter a valid sale receipt UUID (for example, 550e8400-e29b-41d4-a716-446655440000).</string>
+    <string name="pos_workflow_invalid_sale_uuid_ar">أدخل معرف إيصال بيع بصيغة UUID صحيحة (مثل 550e8400-e29b-41d4-a716-446655440000).</string>
+    <string name="pos_workflow_search_catalog_products_en">Search products, barcodes, or SKUs</string>
+    <string name="pos_workflow_search_catalog_products_ar">ابحث عن المنتجات أو الباركود أو الرموز</string>
+    <string name="pos_workflow_search_orders_en">Search orders or customers</string>
+    <string name="pos_workflow_search_orders_ar">ابحث عن الطلبات أو العملاء</string>
+    <string name="pos_workflow_search_checkout_en">Search product, barcode, or order</string>
+    <string name="pos_workflow_search_checkout_ar">ابحث عن منتج أو باركود أو طلب</string>
 </resources>

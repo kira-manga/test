@@ -1,4 +1,4 @@
-name: POS live interactive UI feature E2E (ui-test-actions v5.8.3, 5-platform 5-shard, auxiliary)
+name: POS live interactive UI feature E2E (ui-test-actions v5.9.0, 5-platform 5-shard, auxiliary)
 
 on:
   workflow_dispatch:
@@ -89,7 +89,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: b0e34eebf6c77f0c501a9a637739b1de0032e3bd # v5.8.3
+          ref: 08b217d7d09cf1504d99a7dc920212b2a0a669c5 # v5.9.0
           persist-credentials: false
           path: ui-client
 
@@ -293,7 +293,7 @@ jobs:
           x86sim start pos-sim > "$work/report/logs/x86sim-boot.log" 2>&1
           x86sim --phone pos-sim wait home 600
           x86sim --phone pos-sim install "$APP_BUNDLE"
-          (x86sim --phone pos-sim launch "$BUNDLE_ID" --oslog || x86sim --phone pos-sim launch "$BUNDLE_ID") > "$work/report/logs/x86sim-app.log" 2>&1 || true
+          (x86sim --phone pos-sim launch --oslog "$BUNDLE_ID" || x86sim --phone pos-sim launch "$BUNDLE_ID") > "$work/report/logs/x86sim-app.log" 2>&1 || true
           echo "POS_DEVICE=pos-sim" >> "$GITHUB_ENV"
           echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
           echo "POS_X86SIM_BIN=$(command -v x86sim)" >> "$GITHUB_ENV"
@@ -455,8 +455,7 @@ jobs:
                 } >> "$logs/x86sim-app.log"
                 {
                   echo "=== x86sim app logs (--oslog) & symbolicated crash report ==="
-                  (x86sim --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --oslog --lines 2000 || \
-                    x86sim --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --lines 2000) 2>&1 || true
+                  x86sim --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --lines 2000 2>&1 || true
                   echo "=== x86sim job logs list ==="
                   x86sim --phone "$POS_DEVICE" logs 2>&1 || true
                 } > "$logs/x86sim-syslog.log"
@@ -523,7 +522,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: b0e34eebf6c77f0c501a9a637739b1de0032e3bd # v5.8.3
+          ref: 08b217d7d09cf1504d99a7dc920212b2a0a669c5 # v5.9.0
           persist-credentials: false
           path: ui-client
 
@@ -717,7 +716,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: b0e34eebf6c77f0c501a9a637739b1de0032e3bd # v5.8.3
+          ref: 08b217d7d09cf1504d99a7dc920212b2a0a669c5 # v5.9.0
           persist-credentials: false
           path: ui-client
 
