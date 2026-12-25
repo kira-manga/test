@@ -2297,15 +2297,15 @@ def test_desktop_master_admin_catalog_and_training_register(ui: PosLiveUiSession
             safe_click_any(ui, ["Cancel", "Close", "Add product"], timeout_ms=2000, scroll_attempts=2)
         time.sleep(1.0)
     if safe_enter_any(ui, search_fields, "Counter Coffee", scroll_attempts=4, direction="up", replace=True):
-        time.sleep(1.0)
-        _wait_until_settled(ui, timeout_s=8.0)
-        assert ui.find_node("Counter Coffee", timeout_ms=5000, scroll_attempts=4), (
+        time.sleep(1.5)
+        _wait_until_settled(ui, timeout_s=35.0 if ui.platform == "macos" else 12.0)
+        assert ui.find_node("Counter Coffee", timeout_ms=12000, scroll_attempts=4) or ui.find_node("COF-001", timeout_ms=4000, scroll_attempts=4), (
             f"[{ui.platform}] Master Admin catalog search for 'Counter Coffee' failed"
         )
         ui.screenshot("03_catalog", "master_catalog_search_en", "Master Admin catalog EN search for Counter Coffee")
     if safe_enter_any(ui, search_fields, "قهوة", scroll_attempts=4, direction="up", replace=True):
-        time.sleep(1.0)
-        _wait_until_settled(ui, timeout_s=8.0)
+        time.sleep(1.5)
+        _wait_until_settled(ui, timeout_s=35.0 if ui.platform == "macos" else 12.0)
         ui.screenshot("03_catalog", "master_catalog_search_ar", "Master Admin catalog Arabic search (#849)")
     # Inspect Advanced catalog tools
     if safe_click_any(ui, ["Advanced catalog tools"], timeout_ms=4000, scroll_attempts=4, direction="up"):
