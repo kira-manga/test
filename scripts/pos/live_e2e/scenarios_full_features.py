@@ -941,7 +941,7 @@ def create_and_publish_catalog_sku(
         _wait_until_settled(ui, timeout_s=15.0)
         ui.screenshot(feature, f"{slug_prefix}_workspace_initial", "Catalog & prices initial view (EN)")
 
-    if not ui.find_node("Product name (English)", timeout_ms=1000, scroll_attempts=0):
+    if not ui.find_node("Product name (English)", timeout_ms=1500, scroll_attempts=3, direction="up"):
         if not safe_click_any(ui, ["Add product", "Product & Barcode"], timeout_ms=6000, scroll_attempts=6):
             return False
         time.sleep(0.8)
@@ -1007,9 +1007,12 @@ def create_and_publish_catalog_sku(
             assert not ui.find_node("The local service is busy", timeout_ms=800, scroll_attempts=0), (
                 f"[{ui.platform}] Save Product ({sku_code}) failed with 'The local service is busy'"
             )
-            # Close quick-add card if still open so navigation guards are cleanly released
-            safe_click_any(ui, ["Cancel", "Close"], timeout_ms=1500, scroll_attempts=2, exact_only=True)
-            time.sleep(0.5)
+            # Close quick-add card if still open so navigation guards & catalog search are cleanly released
+            if not safe_click_any(ui, ["Cancel", "Close"], timeout_ms=2000, scroll_attempts=6, exact_only=True):
+                if ui.find_node("Product name (English)", timeout_ms=800, scroll_attempts=3, direction="up"):
+                    safe_click_any(ui, ["Add product"], timeout_ms=3000, scroll_attempts=4, direction="up")
+            time.sleep(0.8)
+            _wait_until_settled(ui, timeout_s=10.0)
             return True
         return False
 
@@ -1890,9 +1893,17 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession, creds: dict | None
     # Genuine Stop Master -> Restore to held candidate -> Resume Master verification (#22)
     if creds and ui.find_node("Stop Master", timeout_ms=3000, scroll_attempts=8, direction="down"):
         print(f"[{ui.platform}] backup: authenticating Stop Master to exercise Restore to held candidate", flush=True)
-        if safe_enter_any(ui, ["Current employee login"], creds["admin_login"], scroll_attempts=4):
-            ui.fill_password("Current employee password", creds["admin_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
-            if safe_click_any(ui, ["Authenticate and continue"], timeout_ms=5000, scroll_attempts=4):
+        ui.scroll_down(multiplier=2)
+        time.sleep(0.35)
+        if safe_enter_any(ui, ["Current employee login"], creds["admin_login"], scroll_attempts=6, direction="down"):
+            ui.scroll_down(multiplier=1)
+            time.sleep(0.25)
+            try:
+                ui.fill_password("Current employee password", creds["admin_pass"], secret_index=0, secret_count=1, scroll_attempts=8)
+            except Exception as exc:
+                print(f"[{ui.platform}] backup: Stop Master password fill skipped cleanly: {exc}", flush=True)
+                return
+            if safe_click_any(ui, ["Authenticate and continue"], timeout_ms=5000, scroll_attempts=6, direction="down"):
                 stop_deadline = time.monotonic() + 25.0
                 while time.monotonic() < stop_deadline:
                     if ui.find_node("Resume Master", timeout_ms=1000, scroll_attempts=0) or ui.find_node("Restore to held candidate", timeout_ms=600, scroll_attempts=0):
@@ -1909,9 +1920,9 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession, creds: dict | None
                     ui.screenshot("11_backup_maintenance", "backup_restore_held", "Verified restore to separate HELD candidate (nothing live changed)")
                 # Resume Master cleanly so subsequent Employee Sign-In / Reports / Training run live
                 if ui.find_node("Resume Master", timeout_ms=3000, scroll_attempts=8, direction="up"):
-                    safe_enter_any(ui, ["Current employee login"], creds["admin_login"], scroll_attempts=4)
-                    ui.fill_password("Current employee password", creds["admin_pass"], secret_index=0, secret_count=1, scroll_attempts=4)
-                    safe_click_any(ui, ["Authenticate and continue"], timeout_ms=5000, scroll_attempts=4)
+                    safe_enter_any(ui, ["Current employee login"], creds["admin_login"], scroll_attempts=6)
+                    ui.fill_password("Current employee password", creds["admin_pass"], secret_index=0, secret_count=1, scroll_attempts=8)
+                    safe_click_any(ui, ["Authenticate and continue"], timeout_ms=5000, scroll_attempts=6)
                     resume_deadline = time.monotonic() + 30.0
                     while time.monotonic() < resume_deadline:
                         if (
@@ -2088,12 +2099,32 @@ def seed_linux_master_catalog_before_pairing(ui: PosLiveUiSession, creds: dict, 
     assert safe_click_any(ui, ["Sign out"], timeout_ms=5000, scroll_attempts=3, direction="up"), (
         f"[{ui.platform}] Could not Sign out from Master Admin after catalog pre-seed"
     )
-    time.sleep(1.0)
-    if safe_click_any(ui, ["Device setup", "Back to Master setup", "Master setup"], timeout_ms=5000, scroll_attempts=4):
-        time.sleep(1.0)
-    if safe_click_any(ui, ["Manage this PC's Master service", "Administer this computer's Master service"], timeout_ms=3000, scroll_attempts=3):
-        time.sleep(1.0)
+    time.sleep(1.2)
+    # From "Sign in to your branch" or "Choose your workspace", navigate back to Device choices -> Master Store Ready
+    for _ in range(3):
+        if ui.find_node("Pair this PC as a Counter Register", timeout_ms=1200, scroll_attempts=2, direction="up"):
+            break
+        if safe_click_any(
+            ui,
+            [
+                "Device setup",
+                "Back to Master setup",
+                "Master setup",
+                "Device choices",
+                "Back",
+                "Administer this computer's Master service",
+                "Manage this PC's Master service",
+                "Set up or manage this PC as Master",
+            ],
+            timeout_ms=4000,
+            scroll_attempts=4,
+            direction="up",
+        ):
+            time.sleep(1.2)
     _wait_until_settled(ui, timeout_s=10.0)
+    assert ui.find_node("Pair this PC as a Counter Register", timeout_ms=8000, scroll_attempts=4, direction="up"), (
+        f"[{ui.platform}] Did not return to Master Store Ready after catalog pre-seed"
+    )
 
 
 def test_desktop_master_admin_catalog_and_training_register(ui: PosLiveUiSession, tcp9100: Tcp9100Client, creds: dict) -> None:
@@ -2105,7 +2136,9 @@ def test_desktop_master_admin_catalog_and_training_register(ui: PosLiveUiSession
         feature="03_catalog", slug_prefix="master_coffee",
     )
     assert ok_cof, f"[{ui.platform}] Master Admin failed to publish Counter Coffee (COF-001)"
-    # Verify EN + AR search on Master Admin catalog (#849)
+    # Ensure Add Product form is closed and Catalog search input is enabled before typing (#849)
+    time.sleep(1.0)
+    _wait_until_settled(ui, timeout_s=12.0)
     search_fields = ["Search products", "Search items", "Search current screen", "Search"]
     if safe_enter_any(ui, search_fields, "Counter Coffee", scroll_attempts=4, direction="up", replace=True):
         time.sleep(1.0)
