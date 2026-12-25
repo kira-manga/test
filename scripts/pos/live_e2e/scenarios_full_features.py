@@ -211,14 +211,8 @@ def open_master_setup(ui: PosLiveUiSession, mode: str = "LIVE") -> None:
             ui.click_text("SYNTHETIC TRAINING 1 - NOT LIVE", timeout_ms=10000, scroll_attempts=3)
         time.sleep(0.8)
 
-    if ui.platform == "macos":
-        if ui.find_node("Install Master service", timeout_ms=3000):
-            ui.screenshot("01_onboarding", "macos_install_service_prompt", "macOS LaunchAgent install prompt")
-            ui.click_text("Install Master service", timeout_ms=8000, scroll_attempts=2)
-            time.sleep(2.5)
-
-    if ui.platform == "linux":
-        deadline = time.monotonic() + 18.0
+    if ui.platform in ("linux", "macos"):
+        deadline = time.monotonic() + 24.0
         while time.monotonic() < deadline:
             if (
                 ui.find_node("Create Store", timeout_ms=400)
@@ -231,15 +225,20 @@ def open_master_setup(ui: PosLiveUiSession, mode: str = "LIVE") -> None:
                 "Install & Start Master Service",
                 "Install & start Master service",
                 "Start Master Service",
+                "Install Master service",
             ):
                 if ui.find_node(install_lbl, timeout_ms=600):
-                    ui.screenshot("01_onboarding", "linux_install_service_prompt", "Linux Master service install prompt")
+                    ui.screenshot("01_onboarding", f"{ui.platform}_install_service_prompt", f"{ui.platform} Master service install prompt")
                     ui.click_text(install_lbl, timeout_ms=8000, scroll_attempts=2)
-                    time.sleep(3.5)
+                    time.sleep(4.0)
                     clicked_install = True
                     break
             if clicked_install:
-                break
+                # Wait for LaunchAgent / systemd service to come up and click Reconnect if shown
+                if ui.find_node("Reconnect to setup", timeout_ms=2500):
+                    ui.click_text("Reconnect to setup", timeout_ms=6000, scroll_attempts=2)
+                    time.sleep(2.5)
+                continue
             time.sleep(0.5)
 
     if ui.find_node("Reconnect to setup", timeout_ms=2500):
