@@ -1004,13 +1004,15 @@ def test_catalog_add_product_and_search(ui: PosLiveUiSession, creds: dict) -> No
         ui.screenshot("03_catalog", "catalog_client_fail_closed_boundary", "Remote Counter Register fail-closed catalog authoring boundary")
     # Exercise catalog search bar (editable textbox only — never click a non-editable Filter chip)
     if safe_enter_any(ui, ["Search items, orders, or barcode", "Search catalog", "Search products"], "ESP-250", scroll_attempts=4, direction="up"):
+        if ui.platform == "ios":
+            ui.press_key("Return")
         time.sleep(1.2)
         _wait_until_settled(ui, timeout_s=12.0)
-        ui.screenshot("03_catalog", "catalog_search_filtered", "Catalog search/filter for ESP-250")
         if created:
             assert ui.find_node("Espresso Roast 250g", timeout_ms=6000, scroll_attempts=4), (
                 f"[{ui.platform}] Catalog search for SKU code 'ESP-250' did not display 'Espresso Roast 250g'"
             )
+        ui.screenshot("03_catalog", "catalog_search_filtered", "Catalog search/filter for ESP-250")
     elif safe_click_any(ui, ["Saved drafts", "Saved product proposals"], timeout_ms=3000, scroll_attempts=6):
         time.sleep(0.8)
         ui.screenshot("03_catalog", "catalog_saved_proposals", "Catalog saved product proposals")
@@ -1057,6 +1059,9 @@ def configure_tcp9100_peripherals(ui: PosLiveUiSession, *, feature: str = "04_pe
     ui.click_text("Enable RJ-11 cash drawer kick", timeout_ms=6000, scroll_attempts=8)
     ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
     time.sleep(0.8)
+    if ui.platform == "ios" and not ui.find_node("Station peripheral settings saved", timeout_ms=3000, scroll_attempts=0):
+        ui.click_text("Save peripheral settings", timeout_ms=4000, scroll_attempts=4)
+        ui.find_node("Station peripheral settings saved", timeout_ms=4000, scroll_attempts=0)
     ui.screenshot(feature, "peripherals_tcp9100_saved", f"Peripherals configured to {printer_host}:9100")
     if opened_sheet and feature != "04_peripherals_drawer":
         safe_click_any(ui, ["Done", "Close"], timeout_ms=3000, scroll_attempts=2, exact_only=True)
@@ -1070,11 +1075,14 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
 
     tcp9100.reset()
     if ui.platform == "ios":
-        # Dismiss software keyboard and bring Print/Drawer test buttons above Save/Scanner card into view.
-        ui.scroll_up(multiplier=2)
-        time.sleep(0.4)
-    ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8, direction="up" if ui.platform == "ios" else "down")
+        # Center Print/Drawer test buttons above the bottom tab bar after Save confirmation banner appears.
+        ui.scroll_down(multiplier=1)
+        time.sleep(0.5)
+    ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8, direction="down")
     time.sleep(2.5)
+    if tcp9100.status()["total_receipt_inits"] == 0:
+        ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=4, direction="down")
+        time.sleep(2.5)
     if ui.platform == "linux":
         ui.scroll_down(multiplier=2)
         time.sleep(0.3)
