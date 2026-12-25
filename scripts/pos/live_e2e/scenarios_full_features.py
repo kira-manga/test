@@ -391,7 +391,7 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         ui.click_text("Set up store", timeout_ms=8000, scroll_attempts=8)
 
     # Wait until StoreSetupGuide completes installation & LAN Host settles
-    deadline = time.monotonic() + 180.0
+    deadline = time.monotonic() + (330.0 if ui.platform == "macos" else 180.0)
     poll_idx = 0
     while time.monotonic() < deadline:
         poll_idx += 1
@@ -1904,8 +1904,16 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession, creds: dict | None
                 print(f"[{ui.platform}] backup: Stop Master password fill skipped cleanly: {exc}", flush=True)
                 return
             if safe_click_any(ui, ["Authenticate and continue"], timeout_ms=5000, scroll_attempts=6, direction="down"):
-                stop_deadline = time.monotonic() + 25.0
+                stop_deadline = time.monotonic() + 30.0
                 while time.monotonic() < stop_deadline:
+                    if ui.find_node("Reconnect to setup", timeout_ms=700, scroll_attempts=0):
+                        safe_click_any(ui, ["Reconnect to setup"], timeout_ms=4000, scroll_attempts=0)
+                        time.sleep(1.5)
+                        continue
+                    if ui.find_node("Resume setup", timeout_ms=500, scroll_attempts=0):
+                        safe_click_any(ui, ["Resume setup"], timeout_ms=4000, scroll_attempts=0)
+                        time.sleep(1.2)
+                        continue
                     if ui.find_node("Resume Master", timeout_ms=1000, scroll_attempts=0) or ui.find_node("Restore to held candidate", timeout_ms=600, scroll_attempts=0):
                         break
                     time.sleep(0.8)
@@ -1923,8 +1931,16 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession, creds: dict | None
                     safe_enter_any(ui, ["Current employee login"], creds["admin_login"], scroll_attempts=6)
                     ui.fill_password("Current employee password", creds["admin_pass"], secret_index=0, secret_count=1, scroll_attempts=8)
                     safe_click_any(ui, ["Authenticate and continue"], timeout_ms=5000, scroll_attempts=6)
-                    resume_deadline = time.monotonic() + 30.0
+                    resume_deadline = time.monotonic() + 40.0
                     while time.monotonic() < resume_deadline:
+                        if ui.find_node("Reconnect to setup", timeout_ms=600, scroll_attempts=0):
+                            safe_click_any(ui, ["Reconnect to setup"], timeout_ms=4000, scroll_attempts=0)
+                            time.sleep(1.2)
+                            continue
+                        if ui.find_node("Resume setup", timeout_ms=500, scroll_attempts=0):
+                            safe_click_any(ui, ["Resume setup"], timeout_ms=4000, scroll_attempts=0)
+                            time.sleep(1.2)
+                            continue
                         if (
                             ui.find_node("Store Ready", timeout_ms=1000, scroll_attempts=0)
                             or ui.find_node("Open Master Admin", timeout_ms=600, scroll_attempts=0)
@@ -2101,12 +2117,14 @@ def seed_linux_master_catalog_before_pairing(ui: PosLiveUiSession, creds: dict, 
     )
     time.sleep(1.2)
     # From "Sign in to your branch" or "Choose your workspace", navigate back to Device choices -> Master Store Ready
-    for _ in range(3):
+    for _ in range(5):
         if ui.find_node("Pair this PC as a Counter Register", timeout_ms=1200, scroll_attempts=2, direction="up"):
             break
         if safe_click_any(
             ui,
             [
+                "Resume setup",
+                "Reconnect to setup",
                 "Device setup",
                 "Back to Master setup",
                 "Master setup",
