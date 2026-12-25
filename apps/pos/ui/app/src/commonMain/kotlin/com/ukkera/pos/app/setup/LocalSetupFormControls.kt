@@ -133,7 +133,7 @@ internal fun Consent(label: String, checked: Boolean, enabled: Boolean, change: 
     Row(Modifier.fillMaxWidth().touchTarget().toggleable(value = checked, enabled = enabled,
         role = Role.Checkbox, onValueChange = change), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
-        Text(label, modifier = Modifier.padding(top = 12.dp))
+        Text(label, modifier = Modifier.weight(1f).padding(top = 12.dp))
     }
 }
 

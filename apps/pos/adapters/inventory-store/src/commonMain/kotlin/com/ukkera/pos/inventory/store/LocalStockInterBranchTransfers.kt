@@ -590,6 +590,7 @@ private suspend fun receiveInterBranchPlan(
     read: StockReceiptAccess,
     interBranch: LocalStockInterBranchAuthority,
     destinationWarehouse: LocalStockWarehouseAuthority,
+    verifySkuPositionsRange: Boolean = true,
 ): StockReceiptPlan {
     localStockCheck(command.operationId == read.operationId)
     val input = command.request
@@ -675,6 +676,22 @@ private suspend fun receiveInterBranchPlan(
             stored
         }
         val currentPosition = (read.normal(LocalStockRelationalProfileV2.positionKey(positionKey))?.body as? StockRelationalBody.Position)?.value
+        if (verifySkuPositionsRange && (dispatch.serialId != null || dispatch.lotId != null)) {
+            val expectedExpiresAt = dispatch.expiresAt?.value?.toEpochMilliseconds()
+            read.range(StockQueryV2.SkuPositions(dispatch.skuId)) { row ->
+                val position = (row.body as? StockRelationalBody.Position)?.value ?: inconsistentStock()
+                if (dispatch.lotId != null && position.key.lotId == dispatch.lotId) {
+                    localStockCheck(
+                        position.expiresAtEpochMillis == expectedExpiresAt &&
+                            position.safety != StockSafety.RECALLED && position.safety != StockSafety.EXPIRED,
+                        LocalStockFailure.UNSAFE_STOCK,
+                    )
+                }
+                if (dispatch.serialId != null && position.key.serialId == dispatch.serialId && position.onHand.scaled > 0L) {
+                    throw LocalStockRejected(LocalStockFailure.INVALID_SERIAL)
+                }
+            }
+        }
         val currentPool = (read.normal(LocalStockRelationalProfileV2.poolKey(poolKey))?.body as? StockRelationalBody.Pool)?.value
         requireReceiptPoolBefore(read, poolKey, currentPool, proposedReceipt.accepted)
         val posting = mapInventoryDomainFailure {
@@ -945,11 +962,17 @@ internal suspend fun requireInterBranchStockProducer(
             dispatchInterBranchPlan(request, access, interBranch, authority.retainedWarehouse(original, request.request.source.warehouseId))
         is LocalStockRelationalCommand.ReceiveInterBranch -> {
             val dispatch = request.request.dispatchEvidence.commit.fact.dispatch
+            var hasSkuRange = false
+            original.frames { frame ->
+                val range = (frame as? RetainedCommandFrameV2.Source)?.value as? StreamedSourceObservationV2.StockRange
+                if (range?.query == StockQueryV2.SkuPositions(dispatch.skuId)) hasSkuRange = true
+            }
             receiveInterBranchPlan(
                 request,
                 access,
                 interBranch,
                 authority.retainedWarehouse(original, dispatch.destinationWarehouseId),
+                verifySkuPositionsRange = hasSkuRange,
             )
         }
         is LocalStockRelationalCommand.RecordInterBranchReceipt ->
@@ -1123,11 +1146,17 @@ internal suspend fun retainedInterBranchStockDeadline(
         ).deadline
     is LocalStockRelationalCommand.ReceiveInterBranch -> {
         val dispatch = request.request.dispatchEvidence.commit.fact.dispatch
+        var hasSkuRange = false
+        stock.original.frames { frame ->
+            val range = (frame as? RetainedCommandFrameV2.Source)?.value as? StreamedSourceObservationV2.StockRange
+            if (range?.query == StockQueryV2.SkuPositions(dispatch.skuId)) hasSkuRange = true
+        }
         receiveInterBranchPlan(
             request,
             RetainedReceiptAccess(stock),
             interBranch,
             authority.retainedWarehouse(stock.original, dispatch.destinationWarehouseId),
+            verifySkuPositionsRange = hasSkuRange,
         ).deadline
     }
     else -> inconsistentStock()

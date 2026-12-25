@@ -54,6 +54,15 @@ public class ReceiptEntitlement internal constructor(
     public val scope: BranchScope get() = sale.scope
     public val cursors: List<StoredReturnCursor> = frozenList(cursors, 256)
     public val remainingComponentTenders: List<OriginalComponentTenderAllocation> = frozenList(remainingComponentTenders)
+
+    internal fun sameImage(other: ReceiptEntitlement): Boolean = this === other || (
+        revision == other.revision &&
+            SalesSnapshotCodec.samePaidSale(sale, other.sale) &&
+            cursors.size == other.cursors.size &&
+            cursors.zip(other.cursors).all { (a, b) -> a.portionId == b.portionId && a.consumedQuantity == b.consumedQuantity } &&
+            remainingComponentTenders.size == other.remainingComponentTenders.size &&
+            remainingComponentTenders.zip(other.remainingComponentTenders).all { (a, b) -> a.sameImage(b) }
+        )
 }
 
 public data class ReturnReceiptLine(

@@ -423,7 +423,11 @@ internal fun LifecycleAuthorityForm(
                     val selected = login
                     val owned = password.toCharArray()
                     login = ""; password = ""
-                    submit(selected, owned)
+                    try {
+                        submit(selected, owned)
+                    } finally {
+                        owned.fill('\u0000')
+                    }
                 }
             },
             enabled = enabled && login.isNotBlank() && password.length >= 4,

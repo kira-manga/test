@@ -246,6 +246,15 @@ internal class LocalMasterRpcSessionFence(
         return current && session.isActive && !denied.value
     }
 
+    private fun pruneExpiredSessionsLocked() {
+        // Prune naturally expired/disconnected SDK sessions so long-running Masters
+        // do not hit RESOURCE_CENSUS_FULL after 128 lifetime sessions.
+        val deadKeys = sessions.entries.filter { (_, e) -> !e.session.isActive }.map { it.key }
+        for (dead in deadKeys) {
+            sessions.remove(dead)?.active?.value = false
+        }
+    }
+
     private suspend fun retainEmployeeSession(
         token: Any,
         observed: LocalMasterRpcSessionEpoch,
@@ -274,12 +283,7 @@ internal class LocalMasterRpcSessionFence(
                 val key = SessionKey(session)
                 val existing = sessions[key]
                 if (existing == null && sessions.size >= MAXIMUM_SESSIONS) {
-                    // Prune naturally expired/disconnected SDK sessions so long-running Masters
-                    // do not hit RESOURCE_CENSUS_FULL after 128 lifetime sessions.
-                    val deadKeys = sessions.entries.filter { (_, e) -> !e.session.isActive }.map { it.key }
-                    for (dead in deadKeys) {
-                        sessions.remove(dead)?.active?.value = false
-                    }
+                    pruneExpiredSessionsLocked()
                 }
                 when {
                     existing != null -> existing.exchangeDevice == null && existing.identity == identity &&
@@ -314,10 +318,7 @@ internal class LocalMasterRpcSessionFence(
                 val key = SessionKey(session)
                 val existing = sessions[key]
                 if (existing == null && sessions.size >= MAXIMUM_SESSIONS) {
-                    val deadKeys = sessions.entries.filter { (_, e) -> !e.session.isActive }.map { it.key }
-                    for (dead in deadKeys) {
-                        sessions.remove(dead)?.active?.value = false
-                    }
+                    pruneExpiredSessionsLocked()
                 }
                 when {
                     existing != null -> existing.active.value && existing.resourceDisclosure &&
@@ -363,6 +364,9 @@ internal class LocalMasterRpcSessionFence(
             if (denied.value || origin.value !== token) false else {
                 val key = SessionKey(session)
                 val existing = sessions[key]
+                if (existing == null && sessions.size >= MAXIMUM_SESSIONS) {
+                    pruneExpiredSessionsLocked()
+                }
                 when {
                     existing != null -> existing.active.value && !existing.resourceDisclosure &&
                         existing.exchangeDevice == null && existing.identityCandidate == candidate && existing.identity == null
@@ -429,6 +433,9 @@ internal class LocalMasterRpcSessionFence(
             else {
                 val key = SessionKey(session)
                 val existing = sessions[key]
+                if (existing == null && sessions.size >= MAXIMUM_SESSIONS) {
+                    pruneExpiredSessionsLocked()
+                }
                 when {
                     existing != null -> existing.exchangeDevice == device
                     sessions.size >= MAXIMUM_SESSIONS -> false
@@ -463,6 +470,9 @@ internal class LocalMasterRpcSessionFence(
             else {
                 val key = SessionKey(session)
                 val existing = sessions[key]
+                if (existing == null && sessions.size >= MAXIMUM_SESSIONS) {
+                    pruneExpiredSessionsLocked()
+                }
                 when {
                     existing != null -> existing.active.value && !existing.resourceDisclosure &&
                         (existing.exchangeOrigin === origin && existing.exchangeDevice != null ||
@@ -510,6 +520,9 @@ internal class LocalMasterRpcSessionFence(
             else {
                 val key = SessionKey(session)
                 val existing = sessions[key]
+                if (existing == null && sessions.size >= MAXIMUM_SESSIONS) {
+                    pruneExpiredSessionsLocked()
+                }
                 when {
                     existing != null -> existing.active.value && !existing.resourceDisclosure &&
                         (existing.exchangeDevice == device || existing.identity == null &&

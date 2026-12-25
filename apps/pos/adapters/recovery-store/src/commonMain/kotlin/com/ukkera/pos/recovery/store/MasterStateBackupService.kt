@@ -119,7 +119,9 @@ public class MasterStateBackupService(
         guarded {
             val head = readHead()
             val now = clock()
-            if (head != null && now - head.createdAtEpochMillis in 0 until configuration.scheduleIntervalMillis) {
+            if (head != null &&
+                (now < head.createdAtEpochMillis || now - head.createdAtEpochMillis in 0L until configuration.scheduleIntervalMillis)
+            ) {
                 MasterBackupOutcome.NotDue
             } else create(MasterBackupTrigger.SCHEDULED)
         }

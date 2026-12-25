@@ -10,7 +10,6 @@ import com.ukkera.pos.types.*
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /**
  * Master-authoritative resumable bulk opening-stock batch and durable chunk checkpoint (#141 / #18).
@@ -305,7 +304,7 @@ public object LocalBulkOpeningCodec {
     internal const val MAX_RECORD_BYTES: Int = 65_536
     internal const val MAX_OUTPUT_BYTES: Int = 65_536
 
-    private val json = Json { encodeDefaults = true; explicitNulls = false }
+    private val json = StoreJsonProfiles.StrictOmitNulls
 
     public fun command(operationId: OperationId, request: LocalBulkOpeningRequestV1): MutationRequest =
         MutationRequest(operationId, COMMAND, encode(request))
@@ -451,16 +450,16 @@ internal suspend fun findLegacyBulkOpeningReceiptOwner(
     view: CommandReadView,
     documentId: DomainId,
 ): DomainId? {
-    var after: String? = null
-    while (true) {
-        val page = view.claimKeys(LocalBulkOpeningCodec.CLAIM_NAMESPACE, "batch/", after, limit = 50)
-        for (entry in page.entries) {
-            if (isLegacyBulkOpeningReceiptOwner(view.scope, entry.ownerId, documentId, { view.aggregate(it) }, { view.claim(it) })) {
-                return entry.ownerId
-            }
+    var found: DomainId? = null
+    StoreCursorPaginator.scanClaimKeys(view, LocalBulkOpeningCodec.CLAIM_NAMESPACE, "batch/", pageSize = 50) { entry ->
+        if (isLegacyBulkOpeningReceiptOwner(view.scope, entry.ownerId, documentId, { view.aggregate(it) }, { view.claim(it) })) {
+            found = entry.ownerId
+            false
+        } else {
+            true
         }
-        after = page.nextAfter ?: return null
     }
+    return found
 }
 
 internal suspend fun findLegacyBulkOpeningReceiptOwner(
@@ -518,32 +517,32 @@ internal suspend fun findBulkOpeningSliceConflictOwner(
     val excludedBatch = if (firstEntrySkuIds.isNotEmpty() && excludeBatchId != null) {
         readBulkOpeningBatchFrom(view.scope, excludeBatchId, { view.aggregate(it) }, { view.claim(it) })?.record?.batch
     } else null
-    var after: String? = null
-    while (true) {
-        val page = view.claimKeys(LocalBulkOpeningCodec.CLAIM_NAMESPACE, "batch/", after, limit = 50)
-        for (entry in page.entries) {
-            val batchId = entry.ownerId
-            if (batchId == excludeBatchId) continue
-            if (batchHasSliceConflict(
-                    scope = view.scope,
-                    batchId = batchId,
-                    readAggregate = { view.aggregate(it) },
-                    readClaim = { view.claim(it) },
-                    sourceIds = sourceIds,
-                    lineIds = lineIds,
-                    serialIds = serialIds,
-                    serialCodes = serialCodes,
-                    skuLots = skuLots,
-                    firstEntrySkuIds = firstEntrySkuIds,
-                    excludedBatch = excludedBatch,
-                    historicalRule = BulkOpeningHistoricalConflictRule.CURRENT,
-                )
-            ) {
-                return batchId
-            }
+    var conflictOwner: DomainId? = null
+    StoreCursorPaginator.scanClaimKeys(view, LocalBulkOpeningCodec.CLAIM_NAMESPACE, "batch/", pageSize = 50) { entry ->
+        val batchId = entry.ownerId
+        if (batchId == excludeBatchId) return@scanClaimKeys true
+        if (batchHasSliceConflict(
+                scope = view.scope,
+                batchId = batchId,
+                readAggregate = { view.aggregate(it) },
+                readClaim = { view.claim(it) },
+                sourceIds = sourceIds,
+                lineIds = lineIds,
+                serialIds = serialIds,
+                serialCodes = serialCodes,
+                skuLots = skuLots,
+                firstEntrySkuIds = firstEntrySkuIds,
+                excludedBatch = excludedBatch,
+                historicalRule = BulkOpeningHistoricalConflictRule.CURRENT,
+            )
+        ) {
+            conflictOwner = batchId
+            false
+        } else {
+            true
         }
-        after = page.nextAfter ?: return null
     }
+    return conflictOwner
 }
 
 internal suspend fun findBulkOpeningSliceConflictOwner(

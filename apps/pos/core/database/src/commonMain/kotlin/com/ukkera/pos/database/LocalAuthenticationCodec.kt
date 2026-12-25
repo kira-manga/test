@@ -106,16 +106,7 @@ internal object LocalAuthenticationCodec {
 }
 
 private const val LIFECYCLE_PROFILE = "ukkera.local-master-lifecycle-event/v1"
-private val authenticationJson = Json {
-    encodeDefaults = true
-    explicitNulls = true
-    ignoreUnknownKeys = false
-    isLenient = false
-    coerceInputValues = false
-    allowSpecialFloatingPointValues = false
-    allowStructuredMapKeys = false
-    prettyPrint = false
-}
+private val authenticationJson = CanonicalDatabaseJson
 private val peekJson = Json {
     encodeDefaults = false
     explicitNulls = false

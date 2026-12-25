@@ -1055,6 +1055,10 @@ public class AndroidSelfOwnedMasterService private constructor(
                 if (installation.get()?.isCompleted == false) return task.busy()
                 scope.launch(start = CoroutineStart.LAZY) {
                     try { response.complete(task.perform()) }
+                    catch (cancelled: CancellationException) {
+                        response.complete(task.unavailable())
+                        throw cancelled
+                    }
                     catch (failure: Throwable) {
                         reportMasterFailure(platform.diagnostics, "Original master native work refused", failure)
                         PosDiag.warn("master.service", "employee_work_failed", fields = mapOf("task" to (task::class.simpleName ?: "work")), error = failure)
@@ -1886,6 +1890,10 @@ public class AndroidSelfOwnedMasterService private constructor(
                             composed.owner.originalRecord.record.receipt?.digest == receipt.digest)
                         val acknowledgedReceipt = composed.owner.resumeAdditionalBranchInstallationAcknowledgement(authorizer)
                         response.complete(completeInstallation(composed, acknowledgedReceipt))
+                    } catch (cancelled: CancellationException) {
+                        val outcome = withContext(NonCancellable) { originalInstallationFailure() }
+                        response.complete(outcome)
+                        throw cancelled
                     } catch (failure: Throwable) {
                         reportMasterFailure(platform.diagnostics, "Additional-branch installation refused", failure)
                         response.complete(originalInstallationFailure())
@@ -1970,6 +1978,10 @@ public class AndroidSelfOwnedMasterService private constructor(
                                 LocalMasterInstallationOutcome.AcknowledgementPending
                                 else LocalMasterInstallationOutcome.Unresolved)
                         }
+                    } catch (cancelled: CancellationException) {
+                        val outcome = withContext(NonCancellable) { originalInstallationFailure() }
+                        response.complete(outcome)
+                        throw cancelled
                     } catch(failure: Throwable) {
                         reportMasterFailure(platform.diagnostics, "Original installation refused", failure)
                         response.complete(originalInstallationFailure())
@@ -2012,6 +2024,10 @@ public class AndroidSelfOwnedMasterService private constructor(
                             val receipt=existing.owner.resumeInstallationAcknowledgement()
                             response.complete(completeInstallation(existing,receipt))
                         } else response.complete(finishReopenedAcknowledgement())
+                    } catch (cancelled: CancellationException) {
+                        val outcome = withContext(NonCancellable) { originalInstallationFailure() }
+                        response.complete(outcome)
+                        throw cancelled
                     } catch(failure: Throwable) {
                         reportMasterFailure(platform.diagnostics, "Original installation acknowledgement refused", failure)
                         PosDiag.warn("master.service", "ack_resume_failed", error = failure)
@@ -2107,7 +2123,13 @@ public class AndroidSelfOwnedMasterService private constructor(
     }
 
     private suspend fun originalInstallationFailure(): LocalMasterInstallationOutcome {
-        val confirmed=installedReceipt ?: try { observeConfirmedOriginalReceipt() } catch (_: Exception) { null }
+        val confirmed = installedReceipt ?: try {
+            observeConfirmedOriginalReceipt()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
         if(confirmed!=null) {
             installedReceipt=confirmed
             // A partial activation is never available as business ingress. Keep runtime held;

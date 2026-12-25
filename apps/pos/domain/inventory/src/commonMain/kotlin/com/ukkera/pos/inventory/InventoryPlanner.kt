@@ -53,7 +53,7 @@ public object InventoryPlanner {
             val sameLot = work.positions.filter { sameLot(it.key, receipt.position) }
             guard(sameLot.all { it.expiresAtEpochMillis == receipt.expiresAtEpochMillis },
                 InventoryFailure.INVALID_STATE, "Lot expiry cannot be changed by another receipt")
-            val existing = work.positions.firstOrNull { it.key == receipt.position }
+            val existing = work.position(receipt.position)
             existing?.let { requireSameUnit(it.onHand, receipt.quantity) }
             val initialSafety = when {
                 sameLot.any { it.safety == StockSafety.RECALLED } -> StockSafety.RECALLED
@@ -66,7 +66,7 @@ public object InventoryPlanner {
                 guard(receipt.position.custody != StockCustody.REJECTED_HELD,
                     InventoryFailure.WRONG_OWNERSHIP, "Rejected supplier custody is not purchased inventory")
                 val value = receipt.originalValue ?: throw InventoryRejection(InventoryFailure.INVALID_STATE, "Owned receipt needs its book value")
-                val pool = work.pools.firstOrNull { it.key == receipt.position.pool }
+                val pool = work.pool(receipt.position.pool)
                 val previous = pool?.value ?: MovingAverageState.empty(receipt.quantity.unitId, receipt.quantity.scale, value.currency)
                 val valuation = MovingAveragePlanner.receive(previous, previous.revision, receipt.receiptId, receipt.quantity, value,
                     receipt.valueOrigin)
@@ -131,9 +131,9 @@ public object InventoryPlanner {
                 work.effects += InventoryEffect.SerialRegistrationConfirmed(before, after)
             }
         }
-        val qualified = work.positions.first { it.key == source }
+        val qualified = work.requirePosition(source)
         val destination = source.copy(custody = StockCustody.RELEASED)
-        val existing = work.positions.firstOrNull { it.key == destination }
+        val existing = work.position(destination)
         guard(existing == null || (existing.safety == StockSafety.CLEAR && existing.expiresAtEpochMillis == previous.expiresAtEpochMillis),
             InventoryFailure.UNSAFE_STOCK, "Released destination is not safe")
         work.claimSource(releaseId)
@@ -221,7 +221,7 @@ public object InventoryPlanner {
         requireOwnedTransferCut(snapshot.pools)
         // Expiry facts and their collateral holds precede the paired movements, never disappear.
         work.markExpiredStock(nowEpochMillis)
-        val previous = work.positions.firstOrNull { it.key == source }
+        val previous = work.position(source)
             ?: throw InventoryRejection(InventoryFailure.INSUFFICIENT_STOCK, "Owned source custody is absent")
         requireSameUnit(previous.onHand, quantity)
         val claimed = work.reservations.filter { it.retainsStockClaim }.flatMap { it.allocations }
@@ -229,16 +229,16 @@ public object InventoryPlanner {
         guard(claimed <= previous.onHand && quantity <= previous.onHand - claimed,
             InventoryFailure.INSUFFICIENT_STOCK, "Reserved and held custody cannot be transferred")
         val destination = source.copy(pool = source.pool.copy(warehouseId = destinationWarehouseId))
-        val existing = work.positions.firstOrNull { it.key == destination }
+        val existing = work.position(destination)
         if (existing != null) {
             requireSameUnit(existing.onHand, quantity)
             guard(existing.safety == previous.safety && existing.expiresAtEpochMillis == previous.expiresAtEpochMillis &&
                 existing.serialRegistrationId == previous.serialRegistrationId,
                 InventoryFailure.UNSAFE_STOCK, "Transfer cannot replace destination safety or serial qualification")
         }
-        val sourcePool = work.pools.firstOrNull { it.key == source.pool }
+        val sourcePool = work.pool(source.pool)
             ?: throw InventoryRejection(InventoryFailure.INVALID_STATE, "Source valuation pool is absent")
-        val destinationPool = work.pools.firstOrNull { it.key == destination.pool } ?: run {
+        val destinationPool = work.pool(destination.pool) ?: run {
             guard(work.positions.none { it.key.pool == destination.pool }, InventoryFailure.INVALID_STATE,
                 "A present owned destination cannot have a missing value history")
             OwnedValuationPool(destination.pool, MovingAverageState.empty(quantity.unitId, quantity.scale, sourcePool.value.currency))
@@ -393,7 +393,7 @@ public object InventoryPlanner {
         time(nowEpochMillis)
         activeReservation(snapshot, reservationId, expectedReservationRevision)
         work.markExpiredStock(nowEpochMillis)
-        val reservation = work.reservations.first { it.reservationId == reservationId }
+        val reservation = work.requireReservation(reservationId)
         val holds = safetyHolds(work, reservation, nowEpochMillis)
         if (reservation.status == ReservationStatus.HELD || holds.isNotEmpty()) {
             work.hold(reservation, holds)
@@ -427,7 +427,7 @@ public object InventoryPlanner {
             InventoryFailure.INVALID_STATE, "Recipe issue must pin its recipe and required stations")
         activeReservation(snapshot, reservationId, expectedReservationRevision)
         work.markExpiredStock(nowEpochMillis)
-        val reservation = work.reservations.first { it.reservationId == reservationId }
+        val reservation = work.requireReservation(reservationId)
         guard(purpose == ValueIssuePurpose.RETAIL || reservation.allocations.none { it.position.serialId != null },
             InventoryFailure.UNSUPPORTED_LINEAGE, "Serialized stock supports retail issue, not recipe consumption")
         val holds = safetyHolds(work, reservation, nowEpochMillis)
@@ -439,14 +439,14 @@ public object InventoryPlanner {
         work.requireReservationBefore(reservation)
         val costed = mutableListOf<IssuedStockAllocation>()
         reservation.allocations.groupBy { it.position.pool }.forEach { (key, allocations) ->
-            val pool = work.pools.first { it.key == key }
+            val pool = work.requirePool(key)
             val valuePlan = MovingAveragePlanner.issue(pool.value, pool.value.revision, issueId,
                 allocations.map { ValueSliceRequest(it.allocationId, it.quantity) }, purpose)
             work.setPool(OwnedValuationPool(key, valuePlan.next))
             work.effects += InventoryEffect.Valuation(key, valuePlan)
             val values = (valuePlan.fact as ValuationFact.Issue).slices.associateBy { it.allocationId }
             allocations.forEach { allocation ->
-                val position = work.positions.first { it.key == allocation.position }
+                val position = work.requirePosition(allocation.position)
                 work.setPosition(position.copy(onHand = position.onHand - allocation.quantity))
                 work.effects += InventoryEffect.Movement(issueId, allocation.position, -allocation.quantity,
                     StockMovementReason.ISSUE, allocation.allocationId)
@@ -489,7 +489,7 @@ public object InventoryPlanner {
         val shortage = position.onHand - counted
         if (shortage.scaled != 0L) {
             if (key.pool.ownership == StockOwnership.CompanyOwned) {
-                val pool = work.pools.first { it.key == key.pool }
+                val pool = work.requirePool(key.pool)
                 val valuePlan = MovingAveragePlanner.issue(pool.value, pool.value.revision, countId,
                     listOf(ValueSliceRequest(countId, shortage)), ValueIssuePurpose.COUNT_LOSS)
                 work.setPool(OwnedValuationPool(key.pool, valuePlan.next))
@@ -696,22 +696,22 @@ public object InventoryPlanner {
             if (restoration.destination.serialId != null) guard(work.positions.none {
                 it.key.serialId == restoration.destination.serialId && it.onHand.scaled != 0L
             }, InventoryFailure.INVALID_ORIGINAL_ALLOCATION, "The original sold serial is already in local custody")
-            val source = work.positions.first { it.key == original.allocation.position }
+            val source = work.requirePosition(original.allocation.position)
             guard(restoration.destination.custody == StockCustody.QUARANTINE ||
                 (restoration.destination.custody == StockCustody.RELEASED && source.isSellableAt(nowEpochMillis)),
                 InventoryFailure.UNSAFE_STOCK, "Unsafe originals must go to quarantine, not sellable stock")
             if (restoration.destination.custody == StockCustody.RELEASED) work.requireBefore(source.expiresAtEpochMillis)
         }
         restorations.groupBy { it.destination.pool }.forEach { (key, items) ->
-            val pool = work.pools.first { it.key == key }
+            val pool = work.requirePool(key)
             val valuePlan = MovingAveragePlanner.restoreOriginal(pool.value, pool.value.revision, restorationId,
                 items.map { ValueRestorationRequest(issue.issueId, it.allocationId, it.quantity) })
             work.setPool(OwnedValuationPool(key, valuePlan.next))
             work.effects += InventoryEffect.Valuation(key, valuePlan)
             items.forEach { item ->
                 val original = byId.getValue(item.allocationId)
-                val source = work.positions.first { it.key == original.allocation.position }
-                val previous = work.positions.firstOrNull { it.key == item.destination }
+                val source = work.requirePosition(original.allocation.position)
+                val previous = work.position(item.destination)
                 val safety = if (source.expiresAtEpochMillis != null && nowEpochMillis >= source.expiresAtEpochMillis &&
                     source.safety == StockSafety.CLEAR) StockSafety.EXPIRED else source.safety
                 val position = StockPosition(item.destination, (previous?.onHand ?: zeroLike(item.quantity)) + item.quantity,
@@ -770,7 +770,7 @@ public object InventoryPlanner {
             holds += ReservationHold(ReservationHoldReason.RESERVATION_EXPIRED)
         }
         reservation.allocations.groupBy { it.position }.forEach { (key, allocations) ->
-            val position = work.positions.first { it.key == key }
+            val position = work.requirePosition(key)
             val own = allocations.fold(zeroLike(position.onHand)) { total, item -> total + item.quantity }
             val others = work.reservations.filter { it.retainsStockClaim && it.reservationId != reservation.reservationId }
                 .flatMap { it.allocations }.filter { it.position == key }
@@ -806,13 +806,31 @@ private fun copyIssue(issue: StockIssue, allocations: List<IssuedStockAllocation
     StockIssue(issue.issueId, issue.reservationId, issue.binding, allocations, issue.purpose, revision, kitchen)
 
 private class WorkingInventory(val source: InventorySnapshot, val operationId: OperationId) {
-    val positions = source.positions.toMutableList()
-    val pools = source.pools.toMutableList()
-    val reservations = source.reservations.toMutableList()
-    val issues = source.issues.toMutableList()
-    val sourceIds = source.sourceIds.toMutableList()
+    private val positionMap: LinkedHashMap<StockPositionKey, StockPosition> =
+        source.positions.associateByTo(LinkedHashMap()) { it.key }
+    private val poolMap: LinkedHashMap<StockPoolKey, OwnedValuationPool> =
+        source.pools.associateByTo(LinkedHashMap()) { it.key }
+    private val reservationMap: LinkedHashMap<DomainId, StockReservation> =
+        source.reservations.associateByTo(LinkedHashMap()) { it.reservationId }
+    private val issueMap: LinkedHashMap<DomainId, StockIssue> =
+        source.issues.associateByTo(LinkedHashMap()) { it.issueId }
+    private val sourceIdSet: LinkedHashSet<DomainId> =
+        source.sourceIds.toCollection(LinkedHashSet())
+    val positions: Collection<StockPosition> get() = positionMap.values
+    val pools: Collection<OwnedValuationPool> get() = poolMap.values
+    val reservations: Collection<StockReservation> get() = reservationMap.values
+    val issues: Collection<StockIssue> get() = issueMap.values
     val effects = mutableListOf<InventoryEffect>()
     private var deadline: Long? = null
+
+    fun position(key: StockPositionKey): StockPosition? = positionMap[key]
+    fun requirePosition(key: StockPositionKey): StockPosition =
+        positionMap[key] ?: throw NoSuchElementException("Position missing: $key")
+    fun pool(key: StockPoolKey): OwnedValuationPool? = poolMap[key]
+    fun requirePool(key: StockPoolKey): OwnedValuationPool =
+        poolMap[key] ?: throw NoSuchElementException("Pool missing: $key")
+    fun requireReservation(id: DomainId): StockReservation =
+        reservationMap[id] ?: throw NoSuchElementException("Reservation missing: $id")
 
     fun requireBefore(exclusive: Long?) {
         if (exclusive != null) deadline = deadline?.let { minOf(it, exclusive) } ?: exclusive
@@ -821,19 +839,18 @@ private class WorkingInventory(val source: InventorySnapshot, val operationId: O
     fun requireReservationBefore(reservation: StockReservation) {
         requireBefore(reservation.expiresAtEpochMillis)
         reservation.allocations.forEach { allocation ->
-            requireBefore(positions.first { it.key == allocation.position }.expiresAtEpochMillis)
+            requireBefore(requirePosition(allocation.position).expiresAtEpochMillis)
         }
     }
 
     fun claimSource(id: DomainId) {
-        guard(id !in sourceIds, InventoryFailure.DUPLICATE_SOURCE, "Movement/correction source was already consumed")
-        sourceIds += id
+        guard(sourceIdSet.add(id), InventoryFailure.DUPLICATE_SOURCE, "Movement/correction source was already consumed")
     }
 
-    fun setPosition(value: StockPosition) { positions.removeAll { it.key == value.key }; positions += value }
-    fun setPool(value: OwnedValuationPool) { pools.removeAll { it.key == value.key }; pools += value }
-    fun setReservation(value: StockReservation) { reservations.removeAll { it.reservationId == value.reservationId }; reservations += value }
-    fun setIssue(value: StockIssue) { issues.removeAll { it.issueId == value.issueId }; issues += value }
+    fun setPosition(value: StockPosition) { positionMap.remove(value.key); positionMap[value.key] = value }
+    fun setPool(value: OwnedValuationPool) { poolMap.remove(value.key); poolMap[value.key] = value }
+    fun setReservation(value: StockReservation) { reservationMap.remove(value.reservationId); reservationMap[value.reservationId] = value }
+    fun setIssue(value: StockIssue) { issueMap.remove(value.issueId); issueMap[value.issueId] = value }
 
     fun hold(prior: StockReservation, additional: List<ReservationHold>) {
         val holds = (prior.holds + additional).distinct()
@@ -860,9 +877,9 @@ private class WorkingInventory(val source: InventorySnapshot, val operationId: O
     }
 
     fun finish(): InventoryPlan {
-        guard(positions.size <= InventoryPlanner.MAX_POSITIONS && pools.size <= InventoryPlanner.MAX_POOLS &&
-            reservations.size <= InventoryPlanner.MAX_RESERVATIONS && issues.size <= InventoryPlanner.MAX_ISSUES &&
-            sourceIds.size <= InventoryPlanner.MAX_OPERATIONS * InventoryPlanner.MAX_ALLOCATIONS,
+        guard(positionMap.size <= InventoryPlanner.MAX_POSITIONS && poolMap.size <= InventoryPlanner.MAX_POOLS &&
+            reservationMap.size <= InventoryPlanner.MAX_RESERVATIONS && issueMap.size <= InventoryPlanner.MAX_ISSUES &&
+            sourceIdSet.size <= InventoryPlanner.MAX_OPERATIONS * InventoryPlanner.MAX_ALLOCATIONS,
             InventoryFailure.BOUND_EXCEEDED, "Bounded inventory state exceeded")
         guard(positions.all { it.key.pool.scope == source.scope } && pools.all { it.key.scope == source.scope },
             InventoryFailure.WRONG_SCOPE, "Mixed inventory scope")
@@ -870,24 +887,29 @@ private class WorkingInventory(val source: InventorySnapshot, val operationId: O
             val first = sameSku.first().onHand
             sameSku.forEach { requireSameUnit(first, it.onHand) }
         }
-        requireSerialCut(positions, reservations)
-        requireOwnedTransferCut(pools)
-        pools.forEach { pool ->
-            val quantity = positions.filter { it.key.pool == pool.key }.fold(Quantity(pool.value.unitId, 0, pool.value.scale)) { sum, item ->
+        val positionList = positionMap.values.toList()
+        val poolList = poolMap.values.toList()
+        val reservationList = reservationMap.values.toList()
+        val issueList = issueMap.values.toList()
+        val sourceIdList = sourceIdSet.toList()
+        requireSerialCut(positionList, reservationList)
+        requireOwnedTransferCut(poolList)
+        poolList.forEach { pool ->
+            val quantity = positionList.filter { it.key.pool == pool.key }.fold(Quantity(pool.value.unitId, 0, pool.value.scale)) { sum, item ->
                 requireSameUnit(sum, item.onHand); sum + item.onHand
             }
             check(quantity == pool.value.onHand) { "Physical owned custody and valuation quantity differ" }
         }
-        positions.forEach { position ->
-            if (position.key.pool.ownership == StockOwnership.CompanyOwned) check(pools.any { it.key == position.key.pool })
-            val claims = reservations.filter { it.retainsStockClaim && it.allocations.any { allocation -> allocation.position == position.key } }
+        positionList.forEach { position ->
+            if (position.key.pool.ownership == StockOwnership.CompanyOwned) check(position.key.pool in poolMap)
+            val claims = reservationList.filter { it.retainsStockClaim && it.allocations.any { allocation -> allocation.position == position.key } }
             val claimed = claims.flatMap { it.allocations }.filter { it.position == position.key }
                 .fold(zeroLike(position.onHand)) { sum, allocation -> sum + allocation.quantity }
             guard(claimed <= position.onHand || claims.all { it.status == ReservationStatus.HELD },
                 InventoryFailure.INVALID_STATE, "Short claims must remain explicit safety holds")
         }
-        val next = InventorySnapshot(source.scope, source.revision.next(), positions, pools, reservations, issues,
-            source.operationIds + operationId, sourceIds)
+        val next = InventorySnapshot(source.scope, source.revision.next(), positionList, poolList, reservationList, issueList,
+            source.operationIds + operationId, sourceIdList)
         return InventoryPlan(operationId, source, next, effects, deadline)
     }
 }

@@ -8,6 +8,7 @@ import android.util.Base64
 import com.ukkera.pos.app.gateway.setup.LocalMasterHeadCustody
 import com.ukkera.pos.app.gateway.setup.LocalMasterQuickBranchProfile
 import com.ukkera.pos.app.setup.LocalBusinessType
+import com.ukkera.pos.diagnostics.PosDiag
 import java.io.File
 import java.security.KeyStore
 import java.util.UUID
@@ -102,32 +103,100 @@ internal class AndroidMasterHeadCustody(
     )
 
     private fun readPayloadLocked(): Payload? {
-        if (storageFile.isFile) {
-            val raw = runCatching { storageFile.readBytes() }.getOrNull() ?: return null
-            val plain = runCatching { open(raw) }.getOrNull() ?: return null
+        if (storageFile.exists()) {
+            if (!storageFile.isFile) {
+                PosDiag.error(
+                    component = "setup.head_custody.android",
+                    event = "custody_not_regular_file",
+                    fields = mapOf("file" to storageFile.name),
+                )
+                return null
+            }
+            val raw = try {
+                storageFile.readBytes()
+            } catch (failure: Exception) {
+                PosDiag.error(
+                    component = "setup.head_custody.android",
+                    event = "custody_read_failed",
+                    fields = mapOf("file" to storageFile.name),
+                    error = failure,
+                )
+                return null
+            }
+            val plain = try {
+                open(raw)
+            } catch (failure: Exception) {
+                PosDiag.error(
+                    component = "setup.head_custody.android",
+                    event = "custody_decrypt_failed",
+                    fields = mapOf("file" to storageFile.name),
+                    error = failure,
+                )
+                return null
+            } finally {
+                raw.fill(0)
+            }
             return try {
-                parsePlain(plain, expectedHeader = FORMAT_V2)
+                parsePlain(plain, expectedHeader = FORMAT_V2) ?: run {
+                    PosDiag.error(
+                        component = "setup.head_custody.android",
+                        event = "custody_corrupt_payload",
+                        fields = mapOf("file" to storageFile.name, "format" to "v2"),
+                    )
+                    null
+                }
             } finally {
                 plain.fill(0)
             }
         }
         // Transparent one-time migration from legacy plaintext v1 file if present.
-        if (legacyFile.isFile) {
-            val raw = runCatching { legacyFile.readBytes() }.getOrNull() ?: return null
+        if (legacyFile.exists()) {
+            if (!legacyFile.isFile) {
+                PosDiag.error(
+                    component = "setup.head_custody.android",
+                    event = "custody_not_regular_file",
+                    fields = mapOf("file" to legacyFile.name),
+                )
+                return null
+            }
+            val raw = try {
+                legacyFile.readBytes()
+            } catch (failure: Exception) {
+                PosDiag.error(
+                    component = "setup.head_custody.android",
+                    event = "custody_read_failed",
+                    fields = mapOf("file" to legacyFile.name),
+                    error = failure,
+                )
+                return null
+            }
             val parsed = try {
                 parsePlain(raw, expectedHeader = FORMAT_V1)
             } finally {
                 raw.fill(0)
             }
-            if (parsed != null) {
-                runCatching {
-                    val copy = parsed.secret.copyOf()
-                    try {
-                        saveHeadCustody(parsed.headLogin, copy, parsed.profile)
-                    } finally {
-                        copy.fill('\u0000')
-                    }
+            if (parsed == null) {
+                PosDiag.error(
+                    component = "setup.head_custody.android",
+                    event = "custody_corrupt_payload",
+                    fields = mapOf("file" to legacyFile.name, "format" to "v1"),
+                )
+                return null
+            }
+            runCatching {
+                val copy = parsed.secret.copyOf()
+                try {
+                    saveHeadCustody(parsed.headLogin, copy, parsed.profile)
+                } finally {
+                    copy.fill('\u0000')
                 }
+            }.onFailure { failure ->
+                PosDiag.warn(
+                    component = "setup.head_custody.android",
+                    event = "custody_v1_upgrade_failed",
+                    fields = mapOf("file" to legacyFile.name),
+                    error = failure,
+                )
             }
             return parsed
         }

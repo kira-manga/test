@@ -760,7 +760,6 @@ internal class AndroidLocalSetupNativeServices(
 
         override suspend fun connect(endpoint: LocalSetupLanEndpoint) {
             AndroidLocalNetworkPermission.requireGranted(application)
-            settings.validateEndpoint(endpoint)
             connectSelected(endpoint, null)
         }
 
@@ -774,6 +773,7 @@ internal class AndroidLocalSetupNativeServices(
             check((endpoint == null) != (candidateId == null))
             val pending = gate.withLock {
                 check(workCurrent() && recovering?.isCompleted != false) { "Original Client attachment is retired" }
+                endpoint?.let { activeSettings.validateEndpoint(it) }
                 if (connecting != null) check(selectedEndpoint == endpoint && selectedCandidateId == candidateId) {
                     "Selected Master differs"
                 }
@@ -906,40 +906,62 @@ internal class AndroidLocalSetupNativeServices(
                     try { authentication.get()?.denyNewWork() }
                     catch (failure: Throwable) { denialFailure.compareAndSet(null, failure) }
                     owned.async(start = CoroutineStart.LAZY) {
-                        oldDiscovery?.join()
-                        oldConnection?.join()
-                        authentication.get()?.let { old -> old.denyNewWork(); old.actualGateway.closeAndAwait() }
-                        denialFailure.get()?.let { throw it }
-                        val rpc = checkNotNull(preparing).await()
-                        AndroidLocalNetworkPermission.requireGranted(application)
+                        var rpcRecoverEntered = false
+                        var rpc: AndroidOriginalRpcClientOwner? = null
                         try {
-                            rpc.recoverTransport(replacement?.lan)
-                        } catch (networkUnavailable: com.ukkera.pos.rpc.LocalRpcClientRecoveryNetworkUnavailable) {
+                            oldDiscovery?.join()
+                            oldConnection?.join()
+                            authentication.get()?.let { old -> old.denyNewWork(); old.actualGateway.closeAndAwait() }
+                            denialFailure.get()?.let { throw it }
+                            val owner = checkNotNull(preparing).await()
+                            rpc = owner
+                            AndroidLocalNetworkPermission.requireGranted(application)
+                            rpcRecoverEntered = true
+                            try {
+                                owner.recoverTransport(replacement?.lan)
+                            } catch (networkUnavailable: com.ukkera.pos.rpc.LocalRpcClientRecoveryNetworkUnavailable) {
+                                gate.withLock {
+                                    if (current() && closing == null) {
+                                        authentication.set(null)
+                                        discovering = null
+                                        connecting = null
+                                        selectedEndpoint = null
+                                        selectedCandidateId = null
+                                        networkReselectionRequired = true
+                                        recovering = null
+                                    }
+                                }
+                                throw com.ukkera.pos.app.gateway.setup.LocalSetupLanClientNetworkUnavailable(cause = networkUnavailable)
+                            }
                             gate.withLock {
-                                if (current() && closing == null) {
-                                    authentication.set(null)
-                                    discovering = null
-                                    connecting = null
-                                    selectedEndpoint = null
-                                    selectedCandidateId = null
-                                    networkReselectionRequired = true
-                                    recovering = null
+                                check(current() && closing == null && credentials?.isCurrent() != false) {
+                                    "Recovered native Client attachment is retired"
+                                }
+                                if (replacement != null) activeSettings = replacement
+                                networkReselectionRequired = false
+                                authentication.set(null)
+                                discovering = null
+                                connecting = null
+                                selectedEndpoint = null
+                                selectedCandidateId = null
+                                transportChanging.set(false)
+                            }
+                        } catch (networkUnavailable: com.ukkera.pos.app.gateway.setup.LocalSetupLanClientNetworkUnavailable) {
+                            throw networkUnavailable
+                        } catch (failure: Throwable) {
+                            val closureConfirmed = denialFailure.get() == null && (
+                                !rpcRecoverEntered ||
+                                    networkReselectionRequired ||
+                                    rpc?.phase?.value == com.ukkera.pos.rpc.LocalRpcFactoryPhase.CLOSED
+                                )
+                            if (closureConfirmed) {
+                                gate.withLock {
+                                    if (current() && closing == null) {
+                                        recovering = null
+                                    }
                                 }
                             }
-                            throw com.ukkera.pos.app.gateway.setup.LocalSetupLanClientNetworkUnavailable(cause = networkUnavailable)
-                        }
-                        gate.withLock {
-                            check(current() && closing == null && credentials?.isCurrent() != false) {
-                                "Recovered native Client attachment is retired"
-                            }
-                            if (replacement != null) activeSettings = replacement
-                            networkReselectionRequired = false
-                            authentication.set(null)
-                            discovering = null
-                            connecting = null
-                            selectedEndpoint = null
-                            selectedCandidateId = null
-                            transportChanging.set(false)
+                            throw failure
                         }
                     }.also { recovering = it; it.start() }
                 }
@@ -965,8 +987,8 @@ internal class AndroidLocalSetupNativeServices(
             currentCoroutineContext().ensureActive()
             if (!workCurrent() || !captured.isCompleted || captured.isCancelled) return null
             val res = captured.await().fetchSelfRegistrationBranchInfo() ?: return null
-            val bType = runCatching { com.ukkera.pos.app.setup.LocalBusinessType.valueOf(res.businessType) }
-                .getOrDefault(com.ukkera.pos.app.setup.LocalBusinessType.RETAIL)
+            val bType = runCatching { com.ukkera.pos.app.setup.LocalBusinessType.valueOf(res.businessType) }.getOrNull()
+                ?: return null
             return com.ukkera.pos.app.setup.LocalBranchRegistrationInfoV1(
                 branchName = res.branchName,
                 companyName = res.companyName,

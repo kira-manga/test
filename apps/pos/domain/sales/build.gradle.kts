@@ -26,7 +26,6 @@ kotlin {
             api(project(":domain:pricing"))
             api(project(":domain:inventory"))
             implementation(libs.serialization.json)
-            implementation(libs.coroutines.core)
             implementation(libs.datetime)
         }
         commonTest.dependencies {

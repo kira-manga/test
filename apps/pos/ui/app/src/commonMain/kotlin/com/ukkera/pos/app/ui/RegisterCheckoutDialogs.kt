@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
@@ -288,7 +289,7 @@ internal fun RegisterPaymentConfirmationDialog(
                 },
                 enabled = cashSufficient && externalReady,
                 glyph = Glyph.CHECK,
-                modifier = Modifier.heightIn(min = 52.dp),
+                modifier = Modifier.heightIn(min = 52.dp).testTag(PosTestTags.REGISTER_CONFIRM_PAYMENT_BUTTON),
             )
         },
         dismissButton = {
@@ -419,7 +420,7 @@ internal fun RegisterCompletedReceiptCard(
                 val noticeText = when (hw) {
                     is LocalReceiptDispatchStatus.Dispatched -> when {
                         completed.reprintCount > 0 -> posResolvedText(language, Res.string.pos_register_receipt_copy_printed_en, Res.string.pos_register_receipt_copy_printed_ar, completed.reprintCount, language.digits(completed.reprintCount.toString()))
-                        hw.message.english.contains("drawer", ignoreCase = true) -> posResolvedText(language, Res.string.pos_register_receipt_printed_cash_drawer_opened_en, Res.string.pos_register_receipt_printed_cash_drawer_opened_ar)
+                        hw.drawerKicked -> posResolvedText(language, Res.string.pos_register_receipt_printed_cash_drawer_opened_en, Res.string.pos_register_receipt_printed_cash_drawer_opened_ar)
                         else -> posResolvedText(language, Res.string.pos_register_receipt_printed_en, Res.string.pos_register_receipt_printed_ar)
                     }
                     is LocalReceiptDispatchStatus.NotConfigured,
@@ -433,7 +434,7 @@ internal fun RegisterCompletedReceiptCard(
                     text = posText(Res.string.pos_register_new_sale_en, Res.string.pos_register_new_sale_ar),
                     onClick = onNewSale,
                     glyph = Glyph.PLUS,
-                    modifier = Modifier.heightIn(min = 52.dp),
+                    modifier = Modifier.heightIn(min = 52.dp).testTag(PosTestTags.REGISTER_NEW_SALE_BUTTON),
                 )
                 OutlinedButton(
                     onClick = onReprint,
@@ -441,7 +442,7 @@ internal fun RegisterCompletedReceiptCard(
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, Outline),
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
-                    modifier = Modifier.heightIn(min = 52.dp).touchTarget(),
+                    modifier = Modifier.heightIn(min = 52.dp).touchTarget().testTag(PosTestTags.REGISTER_REPRINT_RECEIPT_BUTTON),
                 ) {
                     PosIcon(Glyph.PRINTER, tint = Muted, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))

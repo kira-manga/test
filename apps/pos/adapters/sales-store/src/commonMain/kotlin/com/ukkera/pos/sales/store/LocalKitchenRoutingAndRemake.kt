@@ -3,6 +3,7 @@ package com.ukkera.pos.sales.store
 import com.ukkera.pos.database.*
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
+import com.ukkera.pos.sales.FoodPreparationStatus
 import com.ukkera.pos.sales.FoodStationDeliveryMode
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
@@ -188,12 +189,28 @@ private suspend fun readKitchenRoutingFrom(
     return LocalSalesRow(row, rec.view)
 }
 
+internal suspend fun kitchenRoutingRequiredOwnerId(
+    request: LocalKitchenRoutingRequestV1,
+    actorId: DomainId,
+    current: LocalKitchenRoutingViewV1?,
+    observeOrder: suspend (DomainId) -> FoodBodyV1.Order?,
+): DomainId = when (request) {
+    is LocalKitchenRoutingRequestV1.EnqueueRoute ->
+        observeOrder(request.orderId)?.ownerId ?: current?.recordedByActorId ?: actorId
+    is LocalKitchenRoutingRequestV1.RecordWasteRemake ->
+        observeOrder(request.orderId)?.ownerId ?: current?.recordedByActorId ?: actorId
+    is LocalKitchenRoutingRequestV1.AcknowledgeRoute,
+    is LocalKitchenRoutingRequestV1.RecordRouteFailure ->
+        current?.let { observeOrder(it.orderId)?.ownerId ?: it.recordedByActorId } ?: actorId
+}
+
 internal fun kitchenRoutingAuthorizationRequirement(
     scope: BranchScope,
     request: LocalKitchenRoutingRequestV1,
     actorId: DomainId,
     operationId: OperationId,
     semanticDigest: PayloadDigest,
+    ownerId: DomainId = actorId,
 ): AuthorizationRequirement {
     val (revision, reason) = when (request) {
         is LocalKitchenRoutingRequestV1.EnqueueRoute -> Revision(0) to "kitchen.routing.enqueue"
@@ -205,7 +222,7 @@ internal fun kitchenRoutingAuthorizationRequirement(
         Permission(SecurityAction.ORDER_EDIT, PermissionVerb.PERFORM),
         scope,
         ActionBinding(request.recordId, revision, semanticDigest, operationId, reason),
-        owner = OwnerConstraint.OwnerPrivate(actorId),
+        owner = OwnerConstraint.OwnerPrivate(ownerId),
     )
 }
 
@@ -222,6 +239,7 @@ internal fun proposeKitchenRouting(
     current: LocalSalesRow<LocalKitchenRoutingViewV1>?,
     existingRemakeOwner: DomainId?,
     recordedAt: UtcInstant,
+    originalWastePortion: FoodBodyV1? = null,
 ): ProposedOutcome {
     fun refuse(reason: LocalKitchenRoutingRefusalV1): ProposedOutcome.Reject =
         ProposedOutcome.Reject("sales.kitchen-routing.refused",
@@ -304,33 +322,45 @@ internal fun proposeKitchenRouting(
                 }
             }
         }
-        is LocalKitchenRoutingRequestV1.RecordWasteRemake -> when {
-            current != null -> refuse(LocalKitchenRoutingRefusalV1.RECORD_ID_EXISTS)
-            !request.originalStartedAndDiscarded -> refuse(LocalKitchenRoutingRefusalV1.WASTE_AFTER_START_REQUIRED)
-            existingRemakeOwner != null -> refuse(LocalKitchenRoutingRefusalV1.DUPLICATE_REMAKE_FOR_WASTE)
-            else -> {
-                val created = LocalKitchenRoutingViewV1(
-                    recordId = request.recordId,
-                    revision = Revision(0),
-                    kind = "WASTE_REMAKE",
-                    orderId = request.orderId,
-                    portionId = request.originalWastePortionId,
-                    replacementPortionId = request.replacementPortionId,
-                    consumedWastePreserved = true,
-                    chargeCustomer = request.chargeCustomer,
-                    wasteReason = request.wasteReason,
-                    recordedByActorId = actorId,
-                    createdAt = recordedAt,
-                    lastUpdatedAt = recordedAt,
-                )
-                ProposedOutcome.Apply(
-                    LocalKitchenRoutingCodec.result(LocalKitchenRoutingResultV1.Recorded(created)),
-                    listOf(write(created, null)),
-                    listOf(
-                        ClaimChange.Acquire(LocalKitchenRoutingCodec.idClaim(created.recordId), created.recordId),
-                        ClaimChange.Acquire(LocalKitchenRoutingCodec.wasteRemakeClaim(request.originalWastePortionId), created.recordId),
-                    ),
-                )
+        is LocalKitchenRoutingRequestV1.RecordWasteRemake -> {
+            val wasteAfterStartConfirmed = when (originalWastePortion) {
+                is FoodBodyV1.Portion ->
+                    originalWastePortion.orderId == request.orderId &&
+                        originalWastePortion.preparation.status == FoodPreparationStatus.WASTE_AFTER_START &&
+                        request.originalStartedAndDiscarded
+                is FoodBodyV1.QuotedPortion ->
+                    originalWastePortion.orderId == request.orderId && request.originalStartedAndDiscarded
+                null -> request.originalStartedAndDiscarded
+                else -> false
+            }
+            when {
+                current != null -> refuse(LocalKitchenRoutingRefusalV1.RECORD_ID_EXISTS)
+                !wasteAfterStartConfirmed -> refuse(LocalKitchenRoutingRefusalV1.WASTE_AFTER_START_REQUIRED)
+                existingRemakeOwner != null -> refuse(LocalKitchenRoutingRefusalV1.DUPLICATE_REMAKE_FOR_WASTE)
+                else -> {
+                    val created = LocalKitchenRoutingViewV1(
+                        recordId = request.recordId,
+                        revision = Revision(0),
+                        kind = "WASTE_REMAKE",
+                        orderId = request.orderId,
+                        portionId = request.originalWastePortionId,
+                        replacementPortionId = request.replacementPortionId,
+                        consumedWastePreserved = true,
+                        chargeCustomer = request.chargeCustomer,
+                        wasteReason = request.wasteReason,
+                        recordedByActorId = actorId,
+                        createdAt = recordedAt,
+                        lastUpdatedAt = recordedAt,
+                    )
+                    ProposedOutcome.Apply(
+                        LocalKitchenRoutingCodec.result(LocalKitchenRoutingResultV1.Recorded(created)),
+                        listOf(write(created, null)),
+                        listOf(
+                            ClaimChange.Acquire(LocalKitchenRoutingCodec.idClaim(created.recordId), created.recordId),
+                            ClaimChange.Acquire(LocalKitchenRoutingCodec.wasteRemakeClaim(request.originalWastePortionId), created.recordId),
+                        ),
+                    )
+                }
             }
         }
     }
@@ -349,7 +379,17 @@ public class LocalKitchenRoutingHandler : MasterCommandHandler {
         val current = readKitchenRouting(view, request.recordId)
         val existingRemakeOwner = if (request is LocalKitchenRoutingRequestV1.RecordWasteRemake)
             view.claim(LocalKitchenRoutingCodec.wasteRemakeClaim(request.originalWastePortionId)) else null
-        val req = kitchenRoutingAuthorizationRequirement(context.scope, request, context.originalActorId, context.operationId, context.semanticDigest)
+        val originalWastePortion = if (request is LocalKitchenRoutingRequestV1.RecordWasteRemake)
+            foodObserveRow(view, LocalFoodProfileV1.PORTION, request.originalWastePortionId)?.envelope?.body else null
+        val requiredOwner = kitchenRoutingRequiredOwnerId(
+            request = request,
+            actorId = context.originalActorId,
+            current = current?.value,
+            observeOrder = { orderId -> foodObserveRow(view, LocalFoodProfileV1.ORDER, orderId)?.envelope?.body as? FoodBodyV1.Order },
+        )
+        val req = kitchenRoutingAuthorizationRequirement(
+            context.scope, request, context.originalActorId, context.operationId, context.semanticDigest, requiredOwner,
+        )
         val resources = kitchenRoutingResources(request.recordId, context.originalActorId)
         return object : PreparedMutation() {
             override val requirement: AuthorizationRequirement = req
@@ -358,7 +398,9 @@ public class LocalKitchenRoutingHandler : MasterCommandHandler {
             override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
                 check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null &&
                     authorization.isBoundTo(req, context.originalActorId))
-                return proposeKitchenRouting(context.scope, context.originalActorId, request, current, existingRemakeOwner, recordedAt)
+                return proposeKitchenRouting(
+                    context.scope, context.originalActorId, request, current, existingRemakeOwner, recordedAt, originalWastePortion,
+                )
             }
         }
     }
@@ -374,12 +416,16 @@ public class LocalKitchenRoutingReadHandler : MasterReadHandler {
         check(view.scope == context.scope && context.key == key)
         val query = localSalesDecode(normalized, LocalKitchenRoutingQueryV1.serializer(), 512)
         val found = readKitchenRouting(view, query.recordId)?.value
+        val ownerId = found?.let { rec ->
+            (foodObserveRow(view, LocalFoodProfileV1.ORDER, rec.orderId)?.envelope?.body as? FoodBodyV1.Order)?.ownerId
+                ?: rec.recordedByActorId
+        } ?: context.actorId
         val result: LocalKitchenRoutingReadResultV1 = if (found == null) LocalKitchenRoutingReadResultV1.NotFound
             else LocalKitchenRoutingReadResultV1.Found(found)
         val binding = ActionBinding(query.recordId, Revision(0), context.semanticDigest, null, "kitchen.routing.read")
         val required = listOf(AuthorizationRequirement(
             Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM),
-            context.scope, binding, owner = OwnerConstraint.OwnerPrivate(context.actorId),
+            context.scope, binding, owner = OwnerConstraint.OwnerPrivate(ownerId),
         ))
         return object : PreparedRead() {
             override val requirements: List<AuthorizationRequirement> = required

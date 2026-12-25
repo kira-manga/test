@@ -21,7 +21,6 @@ import com.ukkera.pos.security.LocalAuthenticatedPeerSource
 import com.ukkera.pos.security.LocalAuthenticationEnvironment
 import com.ukkera.pos.security.ProtectedPepperReference
 import com.ukkera.pos.security.ProtectedStorageKeyReference
-import com.ukkera.pos.security.SelfOwnedIosNativeProfileV1
 import com.ukkera.pos.types.DomainId
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -164,12 +163,7 @@ public class IosSelfOwnedMasterRoom private constructor(
      * Observes the current committed schema/history anchor on the active writer connection and
      * returns an updated [IosMasterOriginalDatabaseBindingV1] bound to this exact file identity (#441).
      */
-    public fun observeCurrentBinding(): IosMasterOriginalDatabaseBindingV1 = runBlocking {
-        observeCurrentBindingSuspend()
-    }
-
-    /** Suspending variant of [observeCurrentBinding] safe for coroutine callers. */
-    public suspend fun observeCurrentBindingSuspend(): IosMasterOriginalDatabaseBindingV1 {
+    public suspend fun observeCurrentBinding(): IosMasterOriginalDatabaseBindingV1 {
         assertActive()
         val currentHistory = database.useWriterConnection { connection ->
             readHistoryAnchorFromTransactor(connection)
@@ -177,6 +171,10 @@ public class IosSelfOwnedMasterRoom private constructor(
         assertActive()
         return initialBinding.copy(historyAnchor = currentHistory)
     }
+
+    /** Suspending alias of [observeCurrentBinding] kept for source compatibility. */
+    public suspend fun observeCurrentBindingSuspend(): IosMasterOriginalDatabaseBindingV1 =
+        observeCurrentBinding()
 
     /**
      * Captures a consistent SQLite snapshot via `VACUUM INTO ?` and reads the exact committed
@@ -364,36 +362,22 @@ public class IosSelfOwnedMasterRoom private constructor(
         return composition.endpoint
     }
 
-    /**
-     * Closes the owned Room database and releases the exclusive writer slot ONLY upon confirmed
-     * completion. Any failure or cancellation leaves the wrapper in an unconfirmed state so
-     * subsequent [close] calls and competing writer opens fail closed (#441).
-     */
-    override fun close() {
-        val shouldClose = withLifecycleLock {
-            when (phase) {
-                LifecyclePhase.CLOSED -> false
-                LifecyclePhase.CLOSING, LifecyclePhase.UNCERTAIN -> throw IllegalStateException(
-                    "iOS owned MasterRoomDatabase closure is unconfirmed",
-                    unconfirmedCloseFailure,
-                )
-                LifecyclePhase.OPEN -> {
-                    phase = LifecyclePhase.CLOSING
-                    true
-                }
+    private fun beginCloseLocked(): Boolean = withLifecycleLock {
+        when (phase) {
+            LifecyclePhase.CLOSED -> false
+            LifecyclePhase.CLOSING, LifecyclePhase.UNCERTAIN -> throw IllegalStateException(
+                "iOS owned MasterRoomDatabase closure is unconfirmed",
+                unconfirmedCloseFailure,
+            )
+            LifecyclePhase.OPEN -> {
+                phase = LifecyclePhase.CLOSING
+                true
             }
         }
-        if (!shouldClose) return
-        // Release lifecycleLock BEFORE acquiring Room's writer connection via runBlocking so
-        // an in-flight writer worker calling assertActive() cannot AB-BA deadlock with close().
-        try {
-            runBlocking {
-                database.useWriterConnection { connection ->
-                    checkpointMasterWal(connection)
-                }
-            }
-            closeDatabase()
-        } catch (failure: Throwable) {
+    }
+
+    private fun finishClose(failure: Throwable?) {
+        if (failure != null) {
             withLifecycleLock {
                 unconfirmedCloseFailure = failure
                 phase = LifecyclePhase.UNCERTAIN
@@ -405,6 +389,54 @@ public class IosSelfOwnedMasterRoom private constructor(
             phase = LifecyclePhase.CLOSED
             releaseWriterSlot()
         }
+    }
+
+    /**
+     * Closes the owned Room database and releases the exclusive writer slot ONLY upon confirmed
+     * completion. Any failure or cancellation leaves the wrapper in an unconfirmed state so
+     * subsequent [close] calls and competing writer opens fail closed (#441).
+     *
+     * Avoids `runBlocking { database.useWriterConnection { ... } }` so synchronous teardown never
+     * blocks a coroutine dispatcher thread; closing the database invokes `DurableWalConnection.close()`,
+     * which checkpoints the WAL synchronously. Coroutine callers should prefer [closeSuspend].
+     */
+    override fun close() {
+        if (!beginCloseLocked()) return
+        var firstError: Throwable? = null
+        try {
+            closeDatabase()
+        } catch (closeFailure: Throwable) {
+            firstError = closeFailure
+        }
+        finishClose(firstError)
+    }
+
+    /**
+     * Suspending counterpart to [close] for coroutine callers such as
+     * [IosSelfOwnedMasterService.quiesceAndClose]: checkpoints WAL on Room's writer connection
+     * without blocking a coroutine thread via `runBlocking`, and always closes the underlying
+     * Room database in `finally` so a WAL checkpoint failure never leaks SQLite descriptors.
+     */
+    public suspend fun closeSuspend(): Boolean {
+        if (!beginCloseLocked()) return true
+        var firstError: Throwable? = null
+        try {
+            database.useWriterConnection { connection ->
+                checkpointMasterWal(connection)
+            }
+        } catch (failure: Throwable) {
+            firstError = failure
+        } finally {
+            try {
+                closeDatabase()
+            } catch (closeFailure: Throwable) {
+                val existing = firstError
+                if (existing == null) firstError = closeFailure
+                else if (existing !== closeFailure) existing.addSuppressed(closeFailure)
+            }
+        }
+        finishClose(firstError)
+        return true
     }
 
     override fun toString(): String = "IosSelfOwnedMasterRoom([REDACTED])"
@@ -458,7 +490,7 @@ public class IosSelfOwnedMasterRoom private constructor(
         }
 
         /** Creates one brand-new owned current-schema v10 Room database inside an OS-verified production namespace. */
-        public fun createNew(
+        public suspend fun createNewSuspend(
             namespace: IosSelfOwnedOriginalNamespace,
             originalKeyCustody: IosMasterOriginalKeyCustody? = null,
         ): IosSelfOwnedMasterRoom =
@@ -470,13 +502,21 @@ public class IosSelfOwnedMasterRoom private constructor(
                 isSimulatorFixture = false,
             )
 
+        /** Synchronous compatibility wrapper around [createNewSuspend] for non-coroutine callers. */
+        public fun createNew(
+            namespace: IosSelfOwnedOriginalNamespace,
+            originalKeyCustody: IosMasterOriginalKeyCustody? = null,
+        ): IosSelfOwnedMasterRoom = runBlocking {
+            createNewSuspend(namespace, originalKeyCustody)
+        }
+
         /**
          * Opens an existing owned current-schema v10 Room database inside an OS-verified production
          * namespace. Enforces exclusive single-writer ownership and pre-open read-only validation of
          * file existence, non-empty SQLite header, schema v10, triggers, and optional bound original
          * file/key/history BEFORE opening Room read-write (#441).
          */
-        public fun openExisting(
+        public suspend fun openExistingSuspend(
             namespace: IosSelfOwnedOriginalNamespace,
             expectedBinding: IosMasterOriginalDatabaseBindingV1? = null,
             originalKeyCustody: IosMasterOriginalKeyCustody? = null,
@@ -490,6 +530,15 @@ public class IosSelfOwnedMasterRoom private constructor(
                 isSimulatorFixture = false,
             )
 
+        /** Synchronous compatibility wrapper around [openExistingSuspend] for non-coroutine callers. */
+        public fun openExisting(
+            namespace: IosSelfOwnedOriginalNamespace,
+            expectedBinding: IosMasterOriginalDatabaseBindingV1? = null,
+            originalKeyCustody: IosMasterOriginalKeyCustody? = null,
+        ): IosSelfOwnedMasterRoom = runBlocking {
+            openExistingSuspend(namespace, expectedBinding, originalKeyCustody)
+        }
+
         /** Simulator-test-only fixture creation; never accepted by production composition APIs (#462). */
         internal fun createNewForSimulatorFixture(
             databaseDirectoryPath: () -> String,
@@ -497,7 +546,7 @@ public class IosSelfOwnedMasterRoom private constructor(
             applyDatabaseProtection: (String) -> Unit = {},
             originalKeyCustody: IosMasterOriginalKeyCustody? = null,
             closeDatabaseOverride: ((MasterRoomDatabase) -> Unit)? = null,
-        ): IosSelfOwnedMasterRoom =
+        ): IosSelfOwnedMasterRoom = runBlocking {
             createNewInternal(
                 databaseDirectoryPath = databaseDirectoryPath,
                 verifyContinuity = verifyContinuity,
@@ -506,6 +555,7 @@ public class IosSelfOwnedMasterRoom private constructor(
                 isSimulatorFixture = true,
                 closeDatabaseOverride = closeDatabaseOverride,
             )
+        }
 
         /** Simulator-test-only fixture reopen; never accepted by production composition APIs (#462). */
         internal fun openExistingForSimulatorFixture(
@@ -515,7 +565,7 @@ public class IosSelfOwnedMasterRoom private constructor(
             expectedBinding: IosMasterOriginalDatabaseBindingV1? = null,
             originalKeyCustody: IosMasterOriginalKeyCustody? = null,
             closeDatabaseOverride: ((MasterRoomDatabase) -> Unit)? = null,
-        ): IosSelfOwnedMasterRoom =
+        ): IosSelfOwnedMasterRoom = runBlocking {
             openExistingInternal(
                 databaseDirectoryPath = databaseDirectoryPath,
                 verifyContinuity = verifyContinuity,
@@ -525,9 +575,10 @@ public class IosSelfOwnedMasterRoom private constructor(
                 isSimulatorFixture = true,
                 closeDatabaseOverride = closeDatabaseOverride,
             )
+        }
 
         /** Opens an existing owned Room database or creates a new one bound to [custody] (#447, #436). */
-        internal fun openOrCreateForCustody(
+        internal suspend fun openOrCreateForCustody(
             custody: com.ukkera.pos.security.IosOriginalTargetCustody,
             allowCreate: Boolean,
         ): IosSelfOwnedMasterRoom {
@@ -554,7 +605,7 @@ public class IosSelfOwnedMasterRoom private constructor(
             }
         }
 
-        private fun createNewInternal(
+        private suspend fun createNewInternal(
             databaseDirectoryPath: () -> String,
             verifyContinuity: () -> Unit,
             applyDatabaseProtection: (String) -> Unit,
@@ -577,10 +628,8 @@ public class IosSelfOwnedMasterRoom private constructor(
                 database = opened
                 val createdStamp = statRegularDatabaseFile(dbPath)
                 applyDatabaseProtection(dbPath)
-                val historyAnchor = runBlocking {
-                    opened.useWriterConnection { connection ->
-                        readHistoryAnchorFromTransactor(connection)
-                    }
+                val historyAnchor = opened.useWriterConnection { connection ->
+                    readHistoryAnchorFromTransactor(connection)
                 }
                 val signingPubHex = originalKeyCustody?.signingKey?.let { encodeHex(it.uncompressedPublicPoint()) }
                 val binding = IosMasterOriginalDatabaseBindingV1(
@@ -618,7 +667,7 @@ public class IosSelfOwnedMasterRoom private constructor(
             }
         }
 
-        private fun openExistingInternal(
+        private suspend fun openExistingInternal(
             databaseDirectoryPath: () -> String,
             verifyContinuity: () -> Unit,
             verifyDatabaseProtection: (String) -> Unit,
@@ -726,7 +775,7 @@ public class IosSelfOwnedMasterRoom private constructor(
             }
         }
 
-        private fun openAndVerifyRoom(
+        private suspend fun openAndVerifyRoom(
             dbPath: String,
             verifyContinuity: () -> Unit,
             allowCreate: Boolean,
@@ -745,13 +794,11 @@ public class IosSelfOwnedMasterRoom private constructor(
             val database = buildIosOwnedMasterRoom(builder, driver)
             try {
                 // Force lazy Room 3 initialization, schema v10 creation/verification, and
-                // durability PRAGMAs (TRUNCATE + synchronous=FULL + foreign_keys=ON) immediately.
-                runBlocking {
-                    database.useWriterConnection { connection ->
-                        requireDurableWriter(connection)
-                        connection.usePrepared("SELECT identity_hash FROM room_master_table WHERE id=42") {
-                            check(it.step() && it.getColumnType(0) == 3 && it.getText(0).length == 32 && !it.step())
-                        }
+                // durability PRAGMAs (WAL + synchronous=FULL + foreign_keys=ON) immediately.
+                database.useWriterConnection { connection ->
+                    requireDurableWriter(connection)
+                    connection.usePrepared("SELECT identity_hash FROM room_master_table WHERE id=42") {
+                        check(it.step() && it.getColumnType(0) == 3 && it.getText(0).length == 32 && !it.step())
                     }
                 }
                 return database

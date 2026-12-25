@@ -3,9 +3,6 @@ package com.ukkera.pos.recovery.store
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE
-import com.ukkera.pos.security.NativeHistoryOwnedSqlV2
-import com.ukkera.pos.security.NativeHistoryPhysicalReadProfileV2
-import com.ukkera.pos.security.NativeHistoryTableV2
 import com.ukkera.pos.types.DomainId
 import java.io.File
 import java.io.FileOutputStream
@@ -15,34 +12,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Generated Room schema identities exported under
- * `core/database/schemas/com.ukkera.pos.database.MasterRoomDatabase/{7,8,9,10}.json`.
- */
-public object MasterRoomSchemaMigrationRegistry {
-    public const val ROOM_7_IDENTITY: String = "a06a6ac54e0e94955d5e8ccb3236db07"
-    public const val ROOM_8_IDENTITY: String = "0469a73b6b2fbc64c216409a3e72daf8"
-    public const val ROOM_9_IDENTITY: String = "b5ec656e50ee8f7500033aa642016395"
-    public const val ROOM_10_IDENTITY: String = "23be03e7b60a5aa0d98e14a54b23cf65"
-
-    public const val TARGET_SCHEMA_VERSION: Int = NativeHistoryPhysicalReadProfileV2.ROOM_SCHEMA_VERSION
-
-    public val supportedIdentities: Map<Int, String> = mapOf(
-        7 to ROOM_7_IDENTITY,
-        8 to ROOM_8_IDENTITY,
-        9 to ROOM_9_IDENTITY,
-        10 to ROOM_10_IDENTITY,
-    )
-}
-
-/**
  * Genuine SQLite-backed migration runner operating exclusively on a verified HELD restore
  * candidate inside [FileMasterRestoreTarget] (#54, #206, #428).
  *
- * Enforces `PRAGMA trusted_schema=OFF`, `PRAGMA journal_mode=TRUNCATE`, `PRAGMA synchronous=FULL`,
- * `PRAGMA foreign_keys=ON`, exact source identity validation, explicit step-by-step migrations
- * (no no-op default), full target schema validation before commit, `PRAGMA integrity_check=ok`,
- * `PRAGMA foreign_key_check` empty, atomic `migration-record.json` publication, and fail-closed
- * platform directory durability sync.
+ * Enforces `PRAGMA trusted_schema=OFF`, `PRAGMA journal_mode=WAL` (followed by verified
+ * `PRAGMA main.wal_checkpoint(TRUNCATE)` with zero remaining `-wal`/`-shm` sidecars),
+ * `PRAGMA synchronous=FULL`, `PRAGMA foreign_keys=ON`, exact source identity validation,
+ * explicit step-by-step migrations (no no-op default), full target schema validation before
+ * commit, `PRAGMA integrity_check=ok`, `PRAGMA foreign_key_check` empty, atomic
+ * `migration-record.json` publication, and fail-closed platform directory durability sync.
  */
 public class JcaSqliteHeldCandidateMigrationRunner private constructor(
     private val restoreDirectory: File,
@@ -362,6 +340,10 @@ public class JcaSqliteHeldCandidateMigrationRunner private constructor(
         // Stage migration on a private sibling copy so candidate/master.db retains its verified
         // pre-migration SHA-256 until the migrated DB and commit provenance are durable.
         val stagedDbFile = File(candidateDir, STAGED_MIGRATING_DATABASE_FILE)
+        val stagedWalFile = File("${stagedDbFile.path}-wal")
+        val stagedShmFile = File("${stagedDbFile.path}-shm")
+        if (stagedWalFile.exists()) check(stagedWalFile.delete())
+        if (stagedShmFile.exists()) check(stagedShmFile.delete())
         if (stagedDbFile.exists()) check(stagedDbFile.delete())
         FileOutputStream(stagedDbFile).use { out ->
             dbFile.inputStream().use { input -> input.copyTo(out, 64 * 1024) }
@@ -470,12 +452,12 @@ public class JcaSqliteHeldCandidateMigrationRunner private constructor(
                 }
             }
         } catch (failure: Throwable) {
-            runCatching { if (stagedDbFile.exists()) stagedDbFile.delete() }
+            cleanupStagedDbAndSidecars(stagedDbFile)
             throw failure
         }
 
-        if (File("${stagedDbFile.path}-wal").exists() || File("${stagedDbFile.path}-shm").exists()) {
-            runCatching { if (stagedDbFile.exists()) stagedDbFile.delete() }
+        if (stagedWalFile.exists() || stagedShmFile.exists()) {
+            cleanupStagedDbAndSidecars(stagedDbFile)
             throw MasterRestoreMigrationException(
                 MasterRestoreRefusal.INTEGRITY_FAILED,
                 "Post-migration WAL sidecars remained after truncate checkpoint",
@@ -487,7 +469,7 @@ public class JcaSqliteHeldCandidateMigrationRunner private constructor(
         val (_, migratedSha) = FileMasterStateSnapshot.measure(stagedDbFile)
         val (observedVersion, observedIdentity) = FileMasterStateSnapshot.readSchema(stagedDbFile)
         if (observedVersion != toSchemaVersion || observedIdentity != targetRoomIdentityHash) {
-            runCatching { if (stagedDbFile.exists()) stagedDbFile.delete() }
+            cleanupStagedDbAndSidecars(stagedDbFile)
             throw MasterRestoreMigrationException(
                 MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
                 "Post-migration schema identity mismatch",
@@ -650,7 +632,7 @@ public class JcaSqliteHeldCandidateMigrationRunner private constructor(
             targetRoomIdentityHash = MasterRoomSchemaMigrationRegistry.ROOM_10_IDENTITY,
             supportedSourceIdentities = MasterRoomSchemaMigrationRegistry.supportedIdentities,
             applyStepSql = ::applyRoomStepMigration,
-            validateTargetSchema = ::validateRoom10Schema,
+            validateTargetSchema = { conn -> validateRoom10Schema(conn) },
             directorySync = directorySync,
             beforeReceiptPublish = beforeReceiptPublish,
             beforeCommitCleanup = beforeCommitCleanup,
@@ -673,7 +655,7 @@ public class JcaSqliteHeldCandidateMigrationRunner private constructor(
             targetRoomIdentityHash = MasterRoomSchemaMigrationRegistry.ROOM_10_IDENTITY,
             supportedSourceIdentities = MasterRoomSchemaMigrationRegistry.supportedIdentities,
             applyStepSql = ::applyRoomStepMigration,
-            validateTargetSchema = ::validateRoom10Schema,
+            validateTargetSchema = { conn -> validateRoom10Schema(conn) },
             directorySync = directorySync,
             beforeReceiptPublish = beforeReceiptPublish,
             beforeCommitCleanup = beforeCommitCleanup,
@@ -682,260 +664,12 @@ public class JcaSqliteHeldCandidateMigrationRunner private constructor(
             durableDeleteOverride = durableDelete,
         )
 
-        private fun applyRoomStepMigration(conn: SQLiteConnection, fromVersion: Int, toVersion: Int) {
-            val hasOwnedGuards = conn.hasSqliteObject("trigger", "__rh_guard_1_update")
-            when (fromVersion to toVersion) {
-                7 to 8 -> {
-                    if (conn.hasSqliteObject("table", "runtime_history_state_node_v1")) {
-                        throw MasterRestoreMigrationException(
-                            MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
-                            "Unexpected preexisting runtime_history_state_node_v1 in schema 7",
-                        )
-                    }
-                    conn.execSql(
-                        "CREATE TABLE `runtime_history_state_node_v1` " +
-                            "(`digest` TEXT NOT NULL, `bytes` BLOB NOT NULL, PRIMARY KEY(`digest`))",
-                    )
-                }
-                8 to 9 -> {
-                    if (conn.hasSqliteObject("table", "runtime_history_ordinary_commit_witness_v1")) {
-                        throw MasterRestoreMigrationException(
-                            MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
-                            "Unexpected preexisting runtime_history_ordinary_commit_witness_v1 in schema 8",
-                        )
-                    }
-                    conn.execSql(
-                        "CREATE TABLE `runtime_history_ordinary_commit_witness_v1` " +
-                            "(`singleton` INTEGER NOT NULL, `sequence` INTEGER NOT NULL, `bytes` BLOB NOT NULL, PRIMARY KEY(`singleton`))",
-                    )
-                    if (hasOwnedGuards) {
-                        installOwnedGuardsForTable(conn, NativeHistoryTableV2.ORDINARY_COMMIT_WITNESS.sqlName)
-                    }
-                }
-                9 to 10 -> {
-                    if (!conn.hasSqliteObject("table", "runtime_history_state_node_v1")) {
-                        throw MasterRestoreMigrationException(
-                            MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
-                            "Missing runtime_history_state_node_v1 in schema 9",
-                        )
-                    }
-                    val existingColumns = conn.tableColumns("runtime_history_state_node_v1").map { it.name }
-                    if (existingColumns != listOf("digest", "bytes")) {
-                        throw MasterRestoreMigrationException(
-                            MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
-                            "Unexpected runtime_history_state_node_v1 columns in schema 9: $existingColumns",
-                        )
-                    }
-                    val legacyRows = conn.queryLong("SELECT count(*) FROM `runtime_history_state_node_v1`")
-                    if (legacyRows != 0L) {
-                        throw MasterRestoreMigrationException(
-                            MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
-                            "Non-empty legacy digest-only runtime_history_state_node_v1 rows cannot map to v10 locations",
-                        )
-                    }
-                    conn.execSql("DROP TABLE `runtime_history_state_node_v1`")
-                    conn.execSql(
-                        "CREATE TABLE `runtime_history_state_node_v1` " +
-                            "(`location` BLOB NOT NULL, `digest` TEXT NOT NULL, `bytes` BLOB NOT NULL, PRIMARY KEY(`location`))",
-                    )
-                    if (hasOwnedGuards) {
-                        installOwnedGuardsForTable(conn, NativeHistoryTableV2.STATE_NODE.sqlName)
-                    }
-                }
-                else -> throw MasterRestoreMigrationException(
-                    MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
-                    "No defined Room migration step from $fromVersion to $toVersion",
-                )
-            }
-        }
-
-        private fun installOwnedGuardsForTable(conn: SQLiteConnection, tableName: String) {
-            for ((name, guard) in NativeHistoryOwnedSqlV2.persistentGuards) {
-                if (guard.table != tableName) continue
-                if (conn.hasSqliteObject("trigger", name)) {
-                    conn.execSql("DROP TRIGGER `$name`")
-                }
-                conn.execSql(requireNotNull(guard.sql))
-            }
-        }
-
-        private fun validateRoom10Schema(conn: SQLiteConnection) {
-            val actualVersion = conn.queryLong("PRAGMA main.user_version").toInt()
-            if (actualVersion != MasterRoomSchemaMigrationRegistry.TARGET_SCHEMA_VERSION) {
-                throw MasterRestoreMigrationException(
-                    MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
-                    "Expected user_version=10 after migration, got $actualVersion",
-                )
-            }
-            val actualIdentity = conn.queryText("SELECT identity_hash FROM room_master_table WHERE id = 42")
-            if (actualIdentity != MasterRoomSchemaMigrationRegistry.ROOM_10_IDENTITY) {
-                throw MasterRestoreMigrationException(
-                    MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
-                    "Expected Room 10 identity hash after migration",
-                )
-            }
-            val existingTables = conn.sqliteObjects("table").keys
-            val requiredTables = NativeHistoryTableV2.entries.map { it.sqlName }.toSet() + "room_master_table"
-            if (!existingTables.containsAll(requiredTables)) {
-                val missing = (requiredTables - existingTables).sorted()
-                throw MasterRestoreMigrationException(
-                    MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
-                    "Migrated Room 10 candidate missing required tables: $missing",
-                )
-            }
-            for (table in NativeHistoryTableV2.entries) {
-                val actualColumns = conn.tableColumns(table.sqlName)
-                val expectedColumns = NativeHistoryPhysicalReadProfileV2.columns(table)
-                if (actualColumns.size != expectedColumns.size) {
-                    throw MasterRestoreMigrationException(
-                        MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
-                        "Column count mismatch on ${table.sqlName}: ${actualColumns.size} != ${expectedColumns.size}",
-                    )
-                }
-                for ((ordinal, pair) in expectedColumns.zip(actualColumns).withIndex()) {
-                    val (want, got) = pair
-                    val expectedPk = table.keyColumns.indexOf(want.name) + 1
-                    if (got.ordinal != ordinal ||
-                        got.name != want.name ||
-                        got.type.uppercase() != want.type.name ||
-                        got.notNull == want.nullable ||
-                        got.pkOrdinal != expectedPk
-                    ) {
-                        throw MasterRestoreMigrationException(
-                            MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
-                            "Column definition mismatch on ${table.sqlName}.${want.name}",
-                        )
-                    }
-                }
-                val expectedIndices = NativeHistoryPhysicalReadProfileV2.indices(table)
-                if (expectedIndices.isNotEmpty()) {
-                    val actualIndices = conn.tableIndices(table.sqlName)
-                    for (expectedIndex in expectedIndices) {
-                        val actualIndex = actualIndices[expectedIndex.name]
-                            ?: throw MasterRestoreMigrationException(
-                                MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
-                                "Missing index ${expectedIndex.name} on ${table.sqlName}",
-                            )
-                        if (actualIndex.unique != expectedIndex.unique || actualIndex.columns != expectedIndex.columns) {
-                            throw MasterRestoreMigrationException(
-                                MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
-                                "Index mismatch ${expectedIndex.name} on ${table.sqlName}",
-                            )
-                        }
-                    }
-                }
-            }
-            if (conn.hasSqliteObject("trigger", "__rh_guard_1_update")) {
-                val triggers = conn.sqliteObjects("trigger")
-                for ((name, expectedGuard) in NativeHistoryOwnedSqlV2.persistentGuards) {
-                    val actual = triggers[name]
-                        ?: throw MasterRestoreMigrationException(
-                            MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
-                            "Missing owned runtime-history guard trigger $name",
-                        )
-                    if (actual.first != expectedGuard.table ||
-                        NativeHistoryOwnedSqlV2.normalized(actual.second) != NativeHistoryOwnedSqlV2.normalized(expectedGuard.sql)
-                    ) {
-                        throw MasterRestoreMigrationException(
-                            MasterRestoreRefusal.SCHEMA_UNSUPPORTED,
-                            "Owned runtime-history guard trigger mismatch for $name",
-                        )
-                    }
-                }
-                if (conn.queryLong("SELECT count(*) FROM `runtime_history_write_frame_v2`") != 0L ||
-                    conn.queryLong("SELECT count(*) FROM `runtime_history_capture_v2`") != 0L
-                ) {
-                    throw MasterRestoreMigrationException(
-                        MasterRestoreRefusal.INTEGRITY_FAILED,
-                        "Restored candidate contains an uncommitted runtime history write frame",
-                    )
-                }
-            }
-        }
-    }
-}
-
-private data class ObservedSqliteColumn(
-    val ordinal: Int,
-    val name: String,
-    val type: String,
-    val notNull: Boolean,
-    val pkOrdinal: Int,
-)
-
-private data class ObservedSqliteIndex(
-    val name: String,
-    val unique: Boolean,
-    val columns: List<String>,
-)
-
-private fun SQLiteConnection.execSql(sql: String) {
-    prepare(sql).use { it.step() }
-}
-
-private fun SQLiteConnection.queryLong(sql: String): Long =
-    prepare(sql).use { check(it.step()); it.getLong(0) }
-
-private fun SQLiteConnection.queryText(sql: String): String =
-    prepare(sql).use { check(it.step()); it.getText(0) }
-
-private fun SQLiteConnection.hasSqliteObject(type: String, name: String): Boolean =
-    prepare("SELECT 1 FROM main.sqlite_master WHERE type = ? AND name = ?").use { stmt ->
-        stmt.bindText(1, type)
-        stmt.bindText(2, name)
-        stmt.step()
-    }
-
-private fun SQLiteConnection.sqliteObjects(type: String): Map<String, Pair<String, String?>> = buildMap {
-    prepare("SELECT name, tbl_name, sql FROM main.sqlite_master WHERE type = ?").use { stmt ->
-        stmt.bindText(1, type)
-        while (stmt.step()) {
-            val name = stmt.getText(0)
-            val table = stmt.getText(1)
-            val sql = if (stmt.isNull(2)) null else stmt.getText(2)
-            put(name, table to sql)
-        }
-    }
-}
-
-private fun SQLiteConnection.tableColumns(tableName: String): List<ObservedSqliteColumn> = buildList {
-    val quoted = "`" + tableName.replace("`", "``") + "`"
-    prepare("PRAGMA table_xinfo($quoted)").use { stmt ->
-        while (stmt.step()) {
-            if (stmt.getLong(6) != 0L) continue
-            add(
-                ObservedSqliteColumn(
-                    ordinal = stmt.getLong(0).toInt(),
-                    name = stmt.getText(1),
-                    type = stmt.getText(2),
-                    notNull = stmt.getLong(3) != 0L,
-                    pkOrdinal = stmt.getLong(5).toInt(),
-                ),
-            )
-        }
-    }
-}
-
-private fun SQLiteConnection.tableIndices(tableName: String): Map<String, ObservedSqliteIndex> {
-    val quoted = "`" + tableName.replace("`", "``") + "`"
-    val raw = buildList {
-        prepare("PRAGMA index_list($quoted)").use { stmt ->
-            while (stmt.step()) {
-                add(stmt.getText(1) to (stmt.getLong(2) != 0L))
-            }
-        }
-    }
-    return buildMap {
-        for ((indexName, unique) in raw) {
-            val quotedIdx = "`" + indexName.replace("`", "``") + "`"
-            val cols = buildList {
-                prepare("PRAGMA index_info($quotedIdx)").use { stmt ->
-                    while (stmt.step()) {
-                        if (!stmt.isNull(2)) add(stmt.getText(2))
-                    }
-                }
-            }
-            put(indexName, ObservedSqliteIndex(indexName, unique, cols))
+        private fun cleanupStagedDbAndSidecars(stagedDbFile: File) {
+            runCatching { if (stagedDbFile.exists()) stagedDbFile.delete() }
+            val walFile = File("${stagedDbFile.path}-wal")
+            runCatching { if (walFile.exists()) walFile.delete() }
+            val shmFile = File("${stagedDbFile.path}-shm")
+            runCatching { if (shmFile.exists()) shmFile.delete() }
         }
     }
 }

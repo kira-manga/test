@@ -22,7 +22,7 @@ public object SalesSnapshotLinks {
             collection.originalCreatorId == order.originalCreatorId && collection.collectorId == order.ownerId &&
             collection.cashSessionId == session.id && collection.collectorId == session.custodianId && order.collectionId == collection.id &&
             order.handoff == null && order.paidSaleId == collection.saleId)
-        snapshotCheck(StoredPricingSnapshotCodec.encode(order.quote) == StoredPricingSnapshotCodec.encode(collection.quote) &&
+        snapshotCheck(StoredPricingSnapshotCodec.sameSnapshot(order.quote, collection.quote) &&
             order.priceSourceReference == collection.priceSourceReference &&
             order.returnPolicySourceReference == collection.returnPolicySourceReference)
         snapshotCheck(order.stockRequirements.sameSource(collection.stockRequirements))

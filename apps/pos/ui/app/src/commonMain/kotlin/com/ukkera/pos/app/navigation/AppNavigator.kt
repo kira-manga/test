@@ -22,6 +22,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -195,21 +196,26 @@ class AppNavigator(
         }
         cleanup.throwIfFailed()
         workspaceMode = display.workspaceMode
-        mutableState.value = state.value.copy(stacks = stacks,
-            selectedArea = before.selectedArea.takeIf { it in areas } ?: areas.first(),
-            revision = identity(), confirmation = null,
-            rootHasDraft = before.rootHasDraft && removed.isEmpty())
+        mutableState.update {
+            it.copy(
+                stacks = stacks,
+                selectedArea = before.selectedArea.takeIf { area -> area in areas } ?: areas.first(),
+                revision = identity(),
+                confirmation = null,
+                rootHasDraft = before.rootHasDraft && removed.isEmpty(),
+            )
+        }
         refreshGuard()
     }
 
     /** Host removal invalidates in-flight callbacks and immediately removes protected history. */
     fun detachHost() {
         try { replaceRoot(SecurityRoot.BOOTSTRAP) }
-        finally { mutableState.value = state.value.copy(attached = false) }
+        finally { mutableState.update { it.copy(attached = false) } }
     }
 
     fun attachHost() {
-        if (!state.value.attached) mutableState.value = state.value.copy(attached = true, revision = identity())
+        mutableState.update { if (!it.attached) it.copy(attached = true, revision = identity()) else it }
     }
 
     fun token(): NavigationToken = state.value.let {
@@ -263,7 +269,7 @@ class AppNavigator(
         guards[entryId] = handle to kind
         // Guard ownership changes are navigation-policy changes even when the visible enum is
         // unchanged. They must fence a delayed restoration and any previous discard consent.
-        mutableState.value = current.copy(revision = identity(), confirmation = null)
+        mutableState.update { it.copy(revision = identity(), confirmation = null) }
         refreshGuard()
         if (state.value.isWorkspace) onWorkspaceStateChanged?.invoke()
         return handle
@@ -272,20 +278,22 @@ class AppNavigator(
     fun removeGuard(handle: GuardHandle) {
         if (guards[handle.entryId]?.first != handle) return
         guards.remove(handle.entryId)
-        mutableState.value = state.value.copy(revision = identity(), confirmation = null)
+        mutableState.update { it.copy(revision = identity(), confirmation = null) }
         refreshGuard()
         if (state.value.isWorkspace) onWorkspaceStateChanged?.invoke()
     }
 
     fun setRootDraft(hasDraft: Boolean) {
         if (state.value.rootHasDraft == hasDraft) return
-        mutableState.value = state.value.copy(rootHasDraft = hasDraft, revision = identity(), confirmation = null)
+        mutableState.update { it.copy(rootHasDraft = hasDraft, revision = identity(), confirmation = null) }
         if (state.value.isWorkspace) onWorkspaceStateChanged?.invoke()
     }
 
     private fun refreshGuard() {
-        val next = guards[state.value.activeEntry.id]?.second ?: LeaveGuard.CLEAN
-        if (state.value.guard != next) mutableState.value = state.value.copy(guard = next, confirmation = null)
+        mutableState.update { current ->
+            val next = guards[current.activeEntry.id]?.second ?: LeaveGuard.CLEAN
+            if (current.guard != next) current.copy(guard = next, confirmation = null) else current
+        }
     }
 
     fun navigate(action: NavigationAction, token: NavigationToken): NavigationResult {
@@ -314,12 +322,12 @@ class AppNavigator(
     }
 
     private fun confirm(action: NavigationAction, token: NavigationToken): NavigationResult {
-        mutableState.value = state.value.copy(confirmation = LeaveConfirmation(identity(), token, action))
+        mutableState.update { it.copy(confirmation = LeaveConfirmation(identity(), token, action)) }
         return NavigationResult.CONFIRM_DISCARD
     }
 
     fun cancelLeave(confirmationId: Long) {
-        if (state.value.confirmation?.id == confirmationId) mutableState.value = state.value.copy(confirmation = null)
+        mutableState.update { if (it.confirmation?.id == confirmationId) it.copy(confirmation = null) else it }
     }
 
     fun confirmLeave(confirmationId: Long): NavigationResult {
@@ -330,8 +338,14 @@ class AppNavigator(
         guards.remove(current.activeEntry.id)
         // Discarding entry-local edits cannot acknowledge a retained workspace basket. Only a
         // confirmed context exit transfers responsibility for clearing the root-owned draft.
-        mutableState.value = current.copy(confirmation = null, guard = LeaveGuard.CLEAN,
-            rootHasDraft = current.rootHasDraft && !leavesRoot(pending.action, current))
+        val leavingRoot = leavesRoot(pending.action, current)
+        mutableState.update {
+            it.copy(
+                confirmation = null,
+                guard = LeaveGuard.CLEAN,
+                rootHasDraft = it.rootHasDraft && !leavingRoot,
+            )
+        }
         return apply(pending.action)
     }
 
@@ -366,7 +380,7 @@ class AppNavigator(
                 } else {
                     denyOutgoingRetail(current)
                     beforeEntryDeparture(current.activeEntry.id)
-                    mutableState.value = state.value.copy(selectedArea = action.area, revision = identity())
+                    mutableState.update { it.copy(selectedArea = action.area, revision = identity()) }
                     refreshGuard()
                 }
             }
@@ -378,7 +392,7 @@ class AppNavigator(
             NavigationAction.CloseHost -> {
                 denyRetailPhysical()
                 beforeEntryDeparture(current.activeEntry.id)
-                mutableState.value = state.value.copy(revision = identity())
+                mutableState.update { it.copy(revision = identity()) }
                 return NavigationResult.EXIT_PLATFORM
             }
         }
@@ -389,7 +403,7 @@ class AppNavigator(
     private fun exitResult(current: NavigationState): NavigationResult {
         denyRetailPhysical()
         beforeEntryDeparture(current.activeEntry.id)
-        mutableState.value = state.value.copy(revision = identity())
+        mutableState.update { it.copy(revision = identity()) }
         return when {
             current.isWorkspace -> NavigationResult.LEAVE_WORKSPACE
             current.root != SecurityRoot.BOOTSTRAP -> NavigationResult.LEAVE_AUTHENTICATION
@@ -405,7 +419,7 @@ class AppNavigator(
         }
         val removed = current.activeStack.map { it.id }.toSet() - entries.map { it.id }.toSet()
         removed.forEach { guards.remove(it) }
-        mutableState.value = state.value.copy(stacks = current.stacks + (current.selectedArea to entries), revision = identity())
+        mutableState.update { it.copy(stacks = it.stacks + (current.selectedArea to entries), revision = identity()) }
         refreshGuard()
     }
 
@@ -451,11 +465,16 @@ class AppNavigator(
         denyRetailPhysical()
         beforeEntryDeparture(current.activeEntry.id)
         guards.clear()
-        mutableState.value = state.value.copy(
-            revision = identity(), selectedArea = candidate.selectedArea,
-            stacks = current.stacks + candidate.stacks.associate { it.area to it.routes.map { route -> NavigationEntry(identity(), route) } },
-            guard = LeaveGuard.CLEAN, rootHasDraft = false, confirmation = null,
-        )
+        mutableState.update {
+            it.copy(
+                revision = identity(),
+                selectedArea = candidate.selectedArea,
+                stacks = it.stacks + candidate.stacks.associate { stack -> stack.area to stack.routes.map { route -> NavigationEntry(identity(), route) } },
+                guard = LeaveGuard.CLEAN,
+                rootHasDraft = false,
+                confirmation = null,
+            )
+        }
         return true
     }
 

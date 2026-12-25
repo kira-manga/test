@@ -46,6 +46,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -110,7 +111,6 @@ internal fun WelcomeScreen(runtime: UkkeraRuntime, token: NavigationToken, onLoc
 
 @Composable
 private fun WelcomeBrandPanel(modifier: Modifier) {
-    val arabic = LocalAppLanguage.current == AppLanguage.ARABIC
     Surface(modifier, color = Forest, shape = RoundedCornerShape(20.dp)) {
         Column(Modifier.padding(32.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
             Surface(color = PrimaryEmerald, shape = RoundedCornerShape(12.dp)) {
@@ -160,7 +160,6 @@ private fun WorkspaceChoices(
     onLocalSetupRequest: (() -> Unit)?,
 ) {
     val presentation by runtime.presentation.collectAsState()
-    val arabic = LocalAppLanguage.current == AppLanguage.ARABIC
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SectionHeading(copy(Copy.CHOOSE_WORKSPACE))
 
@@ -170,14 +169,14 @@ private fun WorkspaceChoices(
                 text = copy(Copy.SIGN_IN),
                 onClick = { runtime.openSignIn(company = false, token) },
                 glyph = Glyph.PERSON,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag(PosTestTags.WELCOME_BRANCH_SIGN_IN_BUTTON),
             )
             onLocalSetupRequest?.let { setup ->
                 HorizontalDivider(color = Outline)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedButton(
                         onClick = { if (!runtime.closed && runtime.navigator.isCurrent(token)) setup() },
-                        modifier = Modifier.fillMaxWidth().touchTarget(),
+                        modifier = Modifier.fillMaxWidth().touchTarget().testTag(PosTestTags.WELCOME_DEVICE_SETUP_BUTTON),
                         shape = RoundedCornerShape(12.dp),
                     ) {
                         Text(
@@ -241,7 +240,6 @@ internal fun SignInScreen(
     onBackToEntry: (() -> Unit)? = null,
 ) {
     val presentation by runtime.presentation.collectAsState()
-    val arabic = LocalAppLanguage.current == AppLanguage.ARABIC
     val configured = if (company) runtime.dependencies.centralServicesEnabled && runtime.dependencies.centralGateway.configured
         else runtime.dependencies.branchGateway.configured
     val secretMaxLength = if (company) LOCAL_CREDENTIAL_SECRET_MAX_LENGTH else runtime.dependencies.branchGateway.signInSecretMaxLength
@@ -307,7 +305,7 @@ internal fun SignInScreen(
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = fieldColors,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SIGN_IN_ACCOUNT_INPUT),
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
                 )
@@ -323,7 +321,7 @@ internal fun SignInScreen(
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SIGN_IN_PASSWORD_INPUT),
                 )
                 if (account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH || secret.length > secretMaxLength) {
                     Notice(copy(if (secretMaxLength == 1024) Copy.REMOTE_SIGN_IN_ENTRY_INVALID else Copy.CREDENTIAL_ENTRY_INVALID), caution = true)
@@ -355,7 +353,7 @@ internal fun SignInScreen(
                 Button(
                     onClick = ::submit,
                     enabled = configured && !presentation.signingIn && localSignInInputSupported(account, secret.length, secretMaxLength),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget().testTag(PosTestTags.SIGN_IN_SUBMIT_BUTTON),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = PrimaryEmerald,

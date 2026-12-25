@@ -350,6 +350,17 @@ public object ResumableBulkOpeningPlanner {
         checkpoint: ResumableOpeningCheckpoint,
         record: CommittedOpeningChunkRecord,
     ): ResumableOpeningCheckpoint {
+        require(
+            checkpoint.batchId == plan.batchId &&
+                checkpoint.scope == plan.scope &&
+                checkpoint.basisId == plan.basisId &&
+                checkpoint.basisRevision == plan.basisRevision &&
+                checkpoint.planDigest == plan.planDigest &&
+                checkpoint.totalChunks == plan.chunks.size &&
+                checkpoint.explicitZeroAllocations == plan.explicitZeroAllocations,
+        ) {
+            "Checkpoint does not match canonical opening batch plan identity/digest"
+        }
         require(checkpoint.committedChunks.size <= plan.chunks.size) {
             "Checkpoint committed chunk count (${checkpoint.committedChunks.size}) exceeds plan size (${plan.chunks.size})"
         }

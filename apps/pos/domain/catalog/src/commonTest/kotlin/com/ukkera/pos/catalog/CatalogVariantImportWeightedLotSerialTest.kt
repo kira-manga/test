@@ -277,6 +277,149 @@ class CatalogVariantImportWeightedLotSerialTest {
     }
 
     @Test
+    fun csvImportHardeningRejectsMalformedQuotesInvalidBooleansMissingTaxAndCheckpointMismatch() {
+        val existingSku = CF.sku(id = cid(200), productId = cid(100))
+        val catalog = CF.valid(
+            CF.definition(
+                units = listOf(CF.each, CF.kg),
+                products = listOf(CF.product(cid(100)), CF.product(cid(105))),
+                skus = listOf(existingSku),
+                namespaces = listOf(ean13Ns),
+            ),
+        )
+        val header = "sku_id,product_id,sku_key,product_name,base_unit,quantity_scale,tracking,fulfillment,unit_price_egp,barcode_namespace,barcode,measured,requires_expiry"
+
+        // 1a. Unterminated quote at EOF & mid-field unescaped quote -> MALFORMED_CSV_ROW
+        val unterminatedCsv = """
+            $header
+            ${cid(240).value},${cid(105).value},000240-SKU,"Olive-Oil,each,0,QUANTITY,RETAIL,50.00,,,false,false
+        """.trimIndent()
+        val unterminatedPreview = CatalogCsvImporter.preview(cid(720), catalog, unterminatedCsv)
+        assertFalse(unterminatedPreview.valid)
+        assertTrue(unterminatedPreview.issues.any { it.code == CatalogCsvRowIssueCode.MALFORMED_CSV_ROW })
+
+        val midFieldQuoteCsv = """
+            $header
+            ${cid(241).value},${cid(105).value},000241-SKU,Olive"Oil,each,0,QUANTITY,RETAIL,50.00,,,false,false
+        """.trimIndent()
+        val midFieldQuotePreview = CatalogCsvImporter.preview(cid(721), catalog, midFieldQuoteCsv)
+        assertFalse(midFieldQuotePreview.valid)
+        assertTrue(midFieldQuotePreview.issues.any { it.code == CatalogCsvRowIssueCode.MALFORMED_CSV_ROW })
+
+        val trailingAfterCloseQuoteCsv = """
+            $header
+            ${cid(242).value},${cid(105).value},000242-SKU,"Olive"Oil,each,0,QUANTITY,RETAIL,50.00,,,false,false
+        """.trimIndent()
+        val trailingPreview = CatalogCsvImporter.preview(cid(722), catalog, trailingAfterCloseQuoteCsv)
+        assertFalse(trailingPreview.valid)
+        assertTrue(trailingPreview.issues.any { it.code == CatalogCsvRowIssueCode.MALFORMED_CSV_ROW })
+
+        // Valid RFC-4180 escaped quotes still parse cleanly.
+        val validQuoted = CatalogCsvImporter.parseCsvTable("a,b\n\"hello \"\"world\"\"\",00123")
+        assertEquals(listOf(listOf("a", "b"), listOf("hello \"world\"", "00123")), validQuoted)
+
+        // 1b. Strict boolean parsing: typos like "ture" / "maybe" rejected with INVALID_BOOLEAN; 1/0/yes/no/blank accepted.
+        val typoBooleanCsv = """
+            $header
+            ${cid(243).value},${cid(105).value},000243-SKU,Tea,each,0,QUANTITY,RETAIL,40.00,,,ture,maybe
+        """.trimIndent()
+        val typoBooleanPreview = CatalogCsvImporter.preview(cid(723), catalog, typoBooleanCsv)
+        assertFalse(typoBooleanPreview.valid)
+        assertEquals(2, typoBooleanPreview.issues.count { it.code == CatalogCsvRowIssueCode.INVALID_BOOLEAN })
+
+        val validBooleanVariantsCsv = """
+            $header
+            ${cid(244).value},${cid(105).value},000244-SKU,Tea-A,kg,3,LOT,RETAIL,40.00,,,1,yes
+            ${cid(245).value},${cid(105).value},000245-SKU,Tea-B,each,0,QUANTITY,RETAIL,45.00,,,no,0
+            ${cid(246).value},${cid(105).value},000246-SKU,Tea-C,each,0,QUANTITY,RETAIL,50.00,,,,
+        """.trimIndent()
+        val validBoolPreview = CatalogCsvImporter.preview(cid(724), catalog, validBooleanVariantsCsv)
+        assertTrue(validBoolPreview.valid, "Expected valid boolean variants, got ${validBoolPreview.issues}")
+        assertTrue(validBoolPreview.acceptedRows[0].measured)
+        assertTrue(validBoolPreview.acceptedRows[0].requiresExpiry)
+        assertFalse(validBoolPreview.acceptedRows[1].measured)
+        assertFalse(validBoolPreview.acceptedRows[1].requiresExpiry)
+        assertFalse(validBoolPreview.acceptedRows[2].measured)
+        assertFalse(validBoolPreview.acceptedRows[2].requiresExpiry)
+
+        // 1c. Missing tax category in apply must fail closed instead of silently dropping prices.
+        val noTaxCatalog = CF.valid(
+            CF.definition(
+                units = listOf(CF.each),
+                products = listOf(CF.product(cid(100))),
+                skus = listOf(existingSku),
+                prices = emptyList(),
+                activePrices = emptyList(),
+                taxCategories = emptyList(),
+            ),
+        )
+        val noTaxCsv = """
+            $header
+            ${cid(247).value},${cid(100).value},000247-SKU,NoTaxItem,each,0,QUANTITY,RETAIL,60.00,,,false,false
+        """.trimIndent()
+        val noTaxPreview = CatalogCsvImporter.preview(cid(725), noTaxCatalog, noTaxCsv)
+        assertTrue(noTaxPreview.valid)
+        val noTaxApply = assertIs<CatalogCsvImportApplyResult.Rejected>(
+            CatalogCsvImporter.apply(noTaxCatalog, noTaxPreview, OperationId(cid(726).value), CF.now) { row, _ -> cid(770 + row) },
+        )
+        assertEquals(CatalogCsvImportApplyFailure.MISSING_TAX_CATEGORY, noTaxApply.reason)
+
+        // Unknown explicit defaultTaxCategoryId also fails closed with MISSING_TAX_CATEGORY.
+        val unknownTaxApply = assertIs<CatalogCsvImportApplyResult.Rejected>(
+            CatalogCsvImporter.apply(
+                catalog,
+                validBoolPreview,
+                OperationId(cid(727).value),
+                CF.now,
+                defaultTaxCategoryId = cid(999),
+            ) { row, _ -> cid(775 + row) },
+        )
+        assertEquals(CatalogCsvImportApplyFailure.MISSING_TAX_CATEGORY, unknownTaxApply.reason)
+
+        // 1d. Idempotent replay preserves created/updated SKU IDs, and mismatched checkpoint importId is rejected.
+        val mixedCsv = """
+            $header
+            ${existingSku.id.value},${existingSku.productId.value},${existingSku.key.original},Updated-Product,each,0,QUANTITY,RETAIL,120.00,,,false,false
+            ${cid(248).value},${cid(105).value},000248-SKU,New-Product,each,0,QUANTITY,RETAIL,80.00,,,false,false
+        """.trimIndent()
+        val mixedImportId = cid(728)
+        val mixedPreview = CatalogCsvImporter.preview(mixedImportId, catalog, mixedCsv)
+        assertTrue(mixedPreview.valid)
+        val firstMixed = assertIs<CatalogCsvImportApplyResult.Applied>(
+            CatalogCsvImporter.apply(catalog, mixedPreview, OperationId(cid(729).value), CF.now) { row, _ -> cid(780 + row) },
+        )
+        assertEquals(listOf(cid(248)), firstMixed.createdSkuIds)
+        assertEquals(listOf(existingSku.id), firstMixed.updatedSkuIds)
+        assertEquals(Revision(2), firstMixed.resultingSkus.single { it.id == existingSku.id }.revision)
+
+        val replayMixed = assertIs<CatalogCsvImportApplyResult.Applied>(
+            CatalogCsvImporter.apply(
+                catalog,
+                mixedPreview,
+                OperationId(cid(729).value),
+                CF.now,
+                existingCheckpoint = firstMixed.checkpoint,
+            ) { row, _ -> cid(785 + row) },
+        )
+        assertTrue(replayMixed.idempotentReplay)
+        assertEquals(firstMixed.createdSkuIds, replayMixed.createdSkuIds)
+        assertEquals(firstMixed.updatedSkuIds, replayMixed.updatedSkuIds)
+
+        // Mismatched existingCheckpoint.importId fails closed with CONFLICTING_IMPORT_IDENTITY.
+        val otherPreview = CatalogCsvImporter.preview(cid(730), catalog, mixedCsv)
+        val mismatchReject = assertIs<CatalogCsvImportApplyResult.Rejected>(
+            CatalogCsvImporter.apply(
+                catalog,
+                otherPreview,
+                OperationId(cid(731).value),
+                CF.now,
+                existingCheckpoint = firstMixed.checkpoint,
+            ) { row, _ -> cid(788 + row) },
+        )
+        assertEquals(CatalogCsvImportApplyFailure.CONFLICTING_IMPORT_IDENTITY, mismatchReject.reason)
+    }
+
+    @Test
     fun weightedBarcodePreciseUnitsMassVolumeEvidenceAndHistoricalPackPinning() {
         val cheeseProduct = CF.product(cid(110))
         val oilProduct = CF.product(cid(111))

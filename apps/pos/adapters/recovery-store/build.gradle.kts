@@ -28,18 +28,15 @@ kotlin {
         jvmMain.get().dependsOn(jcaMain)
         androidMain.get().dependsOn(jcaMain)
         jcaMain.dependencies {
-            implementation(libs.sqlite.bundled)
             implementation(libs.coroutines.core)
         }
         jvmMain.dependencies {
             implementation(libs.jna)
         }
-        iosMain.dependencies {
-            implementation(libs.sqlite.bundled)
-        }
         commonMain.dependencies {
             api(project(":core:recovery"))
             api(project(":core:security"))
+            implementation(libs.sqlite.bundled)
             implementation(libs.serialization.json)
             implementation(libs.coroutines.core)
         }

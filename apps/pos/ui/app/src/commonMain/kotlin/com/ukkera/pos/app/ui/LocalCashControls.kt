@@ -86,14 +86,17 @@ internal fun LocalCashControls(
                     } else {
                         kicking = true
                         scope.launch {
-                            val status = withContext(Dispatchers.Default) {
-                                LocalSaleReceiptPrinter.dispatchDrawerKick(
-                                    gateway = gateway,
-                                    purpose = "Operator cash-drawer open (Cash workspace)",
-                                )
+                            try {
+                                val status = withContext(Dispatchers.Default) {
+                                    LocalSaleReceiptPrinter.dispatchDrawerKick(
+                                        gateway = gateway,
+                                        purpose = "Operator cash-drawer open (Cash workspace)",
+                                    )
+                                }
+                                drawerFeedback = status
+                            } finally {
+                                kicking = false
                             }
-                            drawerFeedback = status
-                            kicking = false
                         }
                     }
                 }

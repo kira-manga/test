@@ -86,6 +86,7 @@ internal fun DesktopMasterConsole(
     var controller by remember { mutableStateOf<DesktopRemoteSetupController?>(null) }
     var unavailable by remember { mutableStateOf(false) }
     var diagnostics by remember { mutableStateOf<com.ukkera.pos.app.setup.LocalMasterStartupDiagnostics?>(null) }
+    var serviceAgentMessage by remember { mutableStateOf<com.ukkera.pos.app.LocalText?>(null) }
     var fixJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var employee by remember { mutableStateOf(false) }
     var demoCounterRegister by remember { mutableStateOf(false) }
@@ -106,6 +107,7 @@ internal fun DesktopMasterConsole(
                 val profile = slot?.let(::LocalTrainingSdkProfileV1) ?: LocalMasterSdkProfileV1
                 DesktopRemoteSetupController.connectMaster(openMasterConsole(slot), composition.pairingDocuments, scope, profile)
             }.onFailure { failure ->
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
                 PosDiag.warn(
                     component = "desktop.master_console",
                     event = "connect_failed",
@@ -117,7 +119,9 @@ internal fun DesktopMasterConsole(
         unavailable = controller == null
         if (unavailable) {
             diagnostics = withContext(Dispatchers.IO) {
-                runCatching { DesktopMasterDiagnostics.probe() }.getOrNull()
+                runCatching { DesktopMasterDiagnostics.probe() }
+                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                    .getOrNull()
             }
         }
     }
@@ -128,6 +132,16 @@ internal fun DesktopMasterConsole(
             PosTheme {
                 Surface(Modifier.fillMaxSize(), color = CanvasBg) {
                     Column(Modifier.fillMaxSize()) {
+                        serviceAgentMessage?.let { status ->
+                            Surface(color = SurfaceWhite) {
+                                Text(
+                                    text = if (language == AppLanguage.ARABIC) status.arabic else status.english,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp),
+                                )
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        }
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             LocalSetupConnectionScreen(
                                 phase = if (unavailable) LocalSetupConnectionPhase.UNAVAILABLE else LocalSetupConnectionPhase.CONNECTING,
@@ -141,9 +155,20 @@ internal fun DesktopMasterConsole(
                                     if (currentDiag != null && !currentDiag.fixInProgress && fixJob?.isActive != true) {
                                         diagnostics = currentDiag.copy(fixInProgress = true, lastFixMessage = null)
                                         fixJob = scope.launch {
-                                            val fixErr = withContext(Dispatchers.IO) {
-                                                DesktopMasterDiagnostics.runAutoFix().exceptionOrNull()?.message
+                                            val fixFailure = withContext(Dispatchers.IO) {
+                                                DesktopMasterDiagnostics.runAutoFix().exceptionOrNull()
                                             }
+                                            if (fixFailure is kotlinx.coroutines.CancellationException) throw fixFailure
+                                            if (fixFailure != null) {
+                                                PosDiag.warn("desktop.master_console", "auto_fix_failed", error = fixFailure)
+                                            }
+                                            val fixErr = if (fixFailure != null) {
+                                                if (language == AppLanguage.ARABIC) {
+                                                    "تعذر بدء خدمة الجهاز الرئيسي تلقائيًا. يرجى التحقق من حالة الخدمة والمحاولة مرة أخرى."
+                                                } else {
+                                                    "Could not start the Master service automatically. Check service status and try again."
+                                                }
+                                            } else null
                                             if (fixErr == null) {
                                                 // Give the newly started Master service up to 5s to bind its IPC channel.
                                                 repeat(10) {
@@ -152,6 +177,8 @@ internal fun DesktopMasterConsole(
                                                         runCatching {
                                                             openMasterConsole(slot).close()
                                                             true
+                                                        }.onFailure {
+                                                            if (it is kotlinx.coroutines.CancellationException) throw it
                                                         }.getOrDefault(false)
                                                     }
                                                     if (ready) {
@@ -161,7 +188,9 @@ internal fun DesktopMasterConsole(
                                                 }
                                             }
                                             val refreshed = withContext(Dispatchers.IO) {
-                                                runCatching { DesktopMasterDiagnostics.probe() }.getOrNull()
+                                                runCatching { DesktopMasterDiagnostics.probe() }
+                                                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                                                    .getOrNull()
                                             }
                                             diagnostics = (refreshed ?: currentDiag).copy(
                                                 fixInProgress = false,
@@ -193,7 +222,9 @@ internal fun DesktopMasterConsole(
                 // Probe diagnostics BEFORE clearing controller so exiting this branch cannot
                 // cancel the probe and leave the Start/Restart recovery action hidden.
                 diagnostics = withContext(Dispatchers.IO) {
-                    runCatching { DesktopMasterDiagnostics.probe() }.getOrNull()
+                    runCatching { DesktopMasterDiagnostics.probe() }
+                        .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                        .getOrNull()
                 }
                 controller = null
                 unavailable = true
@@ -288,14 +319,20 @@ internal fun DesktopMasterConsole(
                                             if (Platform.isMac()) MacServiceAgentActions(
                                                 language = language,
                                                 actionScope = scope,
+                                                statusMessage = serviceAgentMessage,
+                                                onStatusMessage = { serviceAgentMessage = it },
                                                 onBeforeChange = {
+                                                    serviceAgentMessage = null
                                                     current.close(); controller = null; employee = false
                                                 },
                                             ) { attempt++ }
                                             if (Platform.isLinux()) LinuxServiceAgentActions(
                                                 language = language,
                                                 actionScope = scope,
+                                                statusMessage = serviceAgentMessage,
+                                                onStatusMessage = { serviceAgentMessage = it },
                                                 onBeforeChange = {
+                                                    serviceAgentMessage = null
                                                     current.close(); controller = null; employee = false
                                                 },
                                             ) { attempt++ }
@@ -347,11 +384,12 @@ internal fun DesktopMasterConsole(
 private fun MacServiceAgentActions(
     language: AppLanguage,
     actionScope: kotlinx.coroutines.CoroutineScope,
+    statusMessage: com.ukkera.pos.app.LocalText?,
+    onStatusMessage: (com.ukkera.pos.app.LocalText?) -> Unit,
     onBeforeChange: () -> Unit = {},
     onChanged: () -> Unit,
 ) {
     val arabic = language == AppLanguage.ARABIC
-    var message by remember { mutableStateOf<String?>(null) }
     var installed by remember { mutableStateOf<Boolean?>(null) }
     var busy by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
@@ -374,10 +412,22 @@ private fun MacServiceAgentActions(
                 actionScope.launch {
                     onBeforeChange()
                     val outcome = withContext(Dispatchers.IO) {
-                        val error = DesktopMacServiceAgent.install().exceptionOrNull()?.message
+                        val error = DesktopMacServiceAgent.install().exceptionOrNull()
+                        if (error is kotlinx.coroutines.CancellationException) throw error
                         error to DesktopMacServiceAgent.isInstalled()
                     }
-                    message = outcome.first
+                    val failure = outcome.first
+                    if (failure != null) {
+                        PosDiag.warn("desktop.master_console", "mac_service_install_failed", error = failure)
+                        onStatusMessage(
+                            com.ukkera.pos.app.LocalText(
+                                "Could not install the Master service. Check macOS permissions and retry.",
+                                "تعذر تثبيت خدمة الجهاز الرئيسي. تحقق من أذونات macOS وأعد المحاولة.",
+                            ),
+                        )
+                    } else {
+                        onStatusMessage(null)
+                    }
                     installed = outcome.second
                     busy = false
                     onChanged()
@@ -393,17 +443,31 @@ private fun MacServiceAgentActions(
                 actionScope.launch {
                     onBeforeChange()
                     val outcome = withContext(Dispatchers.IO) {
-                        val error = DesktopMacServiceAgent.uninstall().exceptionOrNull()?.message
+                        val error = DesktopMacServiceAgent.uninstall().exceptionOrNull()
+                        if (error is kotlinx.coroutines.CancellationException) throw error
                         error to DesktopMacServiceAgent.isInstalled()
                     }
-                    message = outcome.first
+                    val failure = outcome.first
+                    if (failure != null) {
+                        PosDiag.warn("desktop.master_console", "mac_service_uninstall_failed", error = failure)
+                        onStatusMessage(
+                            com.ukkera.pos.app.LocalText(
+                                "Could not remove the Master service. Check macOS permissions and retry.",
+                                "تعذر إزالة خدمة الجهاز الرئيسي. تحقق من أذونات macOS وأعد المحاولة.",
+                            ),
+                        )
+                    } else {
+                        onStatusMessage(null)
+                    }
                     installed = outcome.second
                     busy = false
                     onChanged()
                 }
             },
         ) { Text(posText(Res.string.pos_platform_remove_master_service_en, Res.string.pos_platform_remove_master_service_ar)) }
-        message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        statusMessage?.let {
+            Text(if (arabic) it.arabic else it.english, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 
@@ -412,11 +476,12 @@ private fun MacServiceAgentActions(
 private fun LinuxServiceAgentActions(
     language: AppLanguage,
     actionScope: kotlinx.coroutines.CoroutineScope,
+    statusMessage: com.ukkera.pos.app.LocalText?,
+    onStatusMessage: (com.ukkera.pos.app.LocalText?) -> Unit,
     onBeforeChange: () -> Unit = {},
     onChanged: () -> Unit,
 ) {
     val arabic = language == AppLanguage.ARABIC
-    var message by remember { mutableStateOf<String?>(null) }
     var installed by remember { mutableStateOf<Boolean?>(null) }
     var busy by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
@@ -437,10 +502,22 @@ private fun LinuxServiceAgentActions(
                 actionScope.launch {
                     onBeforeChange()
                     val outcome = withContext(Dispatchers.IO) {
-                        val error = DesktopLinuxServiceAgent.install().exceptionOrNull()?.message
+                        val error = DesktopLinuxServiceAgent.install().exceptionOrNull()
+                        if (error is kotlinx.coroutines.CancellationException) throw error
                         error to DesktopLinuxServiceAgent.isInstalled()
                     }
-                    message = outcome.first
+                    val failure = outcome.first
+                    if (failure != null) {
+                        PosDiag.warn("desktop.master_console", "linux_service_install_failed", error = failure)
+                        onStatusMessage(
+                            com.ukkera.pos.app.LocalText(
+                                "Could not install or start the Master service. Check system service permissions and retry.",
+                                "تعذر تثبيت أو تشغيل خدمة الجهاز الرئيسي. تحقق من أذونات خدمات النظام وأعد المحاولة.",
+                            ),
+                        )
+                    } else {
+                        onStatusMessage(null)
+                    }
                     installed = outcome.second
                     busy = false
                     onChanged()
@@ -456,17 +533,31 @@ private fun LinuxServiceAgentActions(
                 actionScope.launch {
                     onBeforeChange()
                     val outcome = withContext(Dispatchers.IO) {
-                        val error = DesktopLinuxServiceAgent.uninstall().exceptionOrNull()?.message
+                        val error = DesktopLinuxServiceAgent.uninstall().exceptionOrNull()
+                        if (error is kotlinx.coroutines.CancellationException) throw error
                         error to DesktopLinuxServiceAgent.isInstalled()
                     }
-                    message = outcome.first
+                    val failure = outcome.first
+                    if (failure != null) {
+                        PosDiag.warn("desktop.master_console", "linux_service_uninstall_failed", error = failure)
+                        onStatusMessage(
+                            com.ukkera.pos.app.LocalText(
+                                "Could not stop or remove the Master service. Check system service permissions and retry.",
+                                "تعذر إيقاف أو إزالة خدمة الجهاز الرئيسي. تحقق من أذونات خدمات النظام وأعد المحاولة.",
+                            ),
+                        )
+                    } else {
+                        onStatusMessage(null)
+                    }
                     installed = outcome.second
                     busy = false
                     onChanged()
                 }
             },
         ) { Text(posText(Res.string.pos_platform_stop_remove_master_service_en, Res.string.pos_platform_stop_remove_master_service_ar)) }
-        message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        statusMessage?.let {
+            Text(if (arabic) it.arabic else it.english, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 

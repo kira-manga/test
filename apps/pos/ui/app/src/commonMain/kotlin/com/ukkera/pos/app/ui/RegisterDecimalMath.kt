@@ -165,9 +165,10 @@ internal fun parseEgpMinor(raw: String): Long? {
         .replace('٬', ',')
         .replace(",", "")
         .trim()
-    if (trimmed.isEmpty() || trimmed.startsWith("-")) return null
+    if (trimmed.isEmpty() || trimmed == "." || trimmed.startsWith("-")) return null
     val parts = trimmed.split('.')
     if (parts.size > 2) return null
+    if (parts[0].isEmpty() && (parts.size < 2 || parts[1].isEmpty())) return null
     val whole = parts[0].ifEmpty { "0" }.toLongOrNull() ?: return null
     if (whole < 0L || whole > Long.MAX_VALUE / 100L - 1L) return null
     val frac = if (parts.size == 2) parts[1] else ""
@@ -191,9 +192,10 @@ internal fun parseCanonicalPositiveDecimal(raw: String): String? {
     val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
         .replace('٫', '.')
         .trim()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty() || trimmed == ".") return null
     val parts = trimmed.split('.')
     if (parts.size > 2) return null
+    if (parts[0].isEmpty() && (parts.size < 2 || parts[1].isEmpty())) return null
     val wholeStr = parts[0].trimStart('0').ifEmpty { "0" }
     if (wholeStr.any { it !in '0'..'9' }) return null
     val fracStr = if (parts.size == 2) parts[1] else ""
@@ -203,8 +205,13 @@ internal fun parseCanonicalPositiveDecimal(raw: String): String? {
     return if (trimmedFrac.isEmpty()) wholeStr else "$wholeStr.$trimmedFrac"
 }
 
-internal fun normalizeCanonicalDecimal(raw: String, scale: Int): String =
-    parseCanonicalPositiveDecimal(raw) ?: "1"
+internal fun normalizeCanonicalDecimal(raw: String, scale: Int): String? {
+    val canonical = parseCanonicalPositiveDecimal(raw) ?: return null
+    val s = maxOf(scale, fractionalDigits(canonical))
+    if (s > 6) return null
+    val scaled = parseScaled(canonical, s) ?: return null
+    return if (scaled <= 0L) null else formatScaled(scaled, s)
+}
 
 private fun fractionalDigits(raw: String): Int {
     val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
@@ -215,21 +222,27 @@ private fun fractionalDigits(raw: String): Int {
     return normalized.substring(dot + 1).trimEnd('0').length
 }
 
-internal fun addCanonicalDecimals(a: String, b: String, scale: Int): String {
-    val s = maxOf(scale, fractionalDigits(a), fractionalDigits(b)).coerceIn(0, 6)
-    val factor = pow10(s)
-    val va = parseScaled(a, s) ?: factor
-    val vb = parseScaled(b, s) ?: factor
-    val sum = if (va > Long.MAX_VALUE - vb) Long.MAX_VALUE else va + vb
-    return formatScaled(sum, s)
+internal fun addCanonicalDecimals(a: String, b: String, scale: Int): String? {
+    val s = maxOf(scale, fractionalDigits(a), fractionalDigits(b))
+    if (s < 0 || s > 6) return null
+    val va = parseScaled(a, s) ?: return null
+    val vb = parseScaled(b, s) ?: return null
+    if (va > Long.MAX_VALUE - vb) return null
+    val sum = va + vb
+    return if (sum <= 0L) null else formatScaled(sum, s)
 }
 
 internal fun stepCanonicalDecimal(current: String, step: Int, scale: Int): String? {
-    val s = maxOf(scale, fractionalDigits(current)).coerceIn(0, 6)
+    val s = maxOf(scale, fractionalDigits(current))
+    if (s < 0 || s > 6) return null
     val factor = pow10(s)
-    val cur = parseScaled(current, s) ?: factor
-    val delta = step.toLong() * factor
-    val next = if (delta > 0L && cur > Long.MAX_VALUE - delta) Long.MAX_VALUE else cur + delta
+    val cur = parseScaled(current, s) ?: return null
+    val stepLong = step.toLong()
+    if (stepLong > 0L && stepLong > Long.MAX_VALUE / factor) return null
+    if (stepLong < 0L && stepLong < Long.MIN_VALUE / factor) return null
+    val delta = stepLong * factor
+    if (delta > 0L && cur > Long.MAX_VALUE - delta) return null
+    val next = cur + delta
     return if (next <= 0L) null else formatScaled(next, s)
 }
 

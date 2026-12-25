@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -52,7 +53,9 @@ import com.ukkera.pos.app.LocalSetupResultView
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.app.resources.*
@@ -82,7 +85,7 @@ internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationTo
         onDispose { if (!runtime.navigator.isActiveEntry(token)) controller.deactivate() }
     }
     if (!active) return
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().testTag(PosTestTags.SETUP_CLOSURE_SCREEN), contentAlignment = Alignment.TopCenter) {
         LazyColumn(Modifier.widthIn(max = 1100.dp).fillMaxSize().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item { Header(state, controller, token) }
@@ -123,7 +126,7 @@ private fun Header(state: LocalSetupClosureState, controller: LocalSetupClosureC
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         StatusPill(posText(Res.string.pos_setup_saved_result_read_setup_result_read_en, Res.string.pos_setup_saved_result_read_setup_result_read_ar))
         StatusPill(posText(Res.string.pos_setup_checkpoints_setup_checkpoints_read_en, Res.string.pos_setup_checkpoints_setup_checkpoints_read_ar), caution = true)
-        OutlinedButton(onClick = { controller.refresh(token) }, enabled = !state.busy, modifier = Modifier.touchTarget()) {
+        OutlinedButton(onClick = { controller.refresh(token) }, enabled = !state.busy, modifier = Modifier.touchTarget().testTag(PosTestTags.SETUP_CLOSURE_REFRESH_BUTTON)) {
             Text(posText(Res.string.pos_setup_reload_protected_reads_en, Res.string.pos_setup_reload_protected_reads_ar))
         }
     }
@@ -245,6 +248,7 @@ private fun PrerequisiteList(result: LocalSetupResultView) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PendingSection(state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
     SectionHeading(posText(Res.string.pos_setup_retained_setup_originals_en, Res.string.pos_setup_retained_setup_originals_ar))
@@ -263,7 +267,7 @@ private fun PendingSection(state: LocalSetupClosureState, controller: LocalSetup
                 ReviewField(posText(Res.string.pos_setup_original_operation_en, Res.string.pos_setup_original_operation_ar), entry.operationId.value)
                 ReviewField(posText(Res.string.pos_setup_phase_en, Res.string.pos_setup_phase_ar), entry.phase)
                 if (entry.recorded) ReviewField(posText(Res.string.pos_setup_retained_result_en, Res.string.pos_setup_retained_result_ar), entry.recordedCode.orEmpty())
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { controller.lookup(token, entry.operationId) },
                         enabled = !state.busy, modifier = Modifier.touchTarget()) {
                         Text(posText(Res.string.pos_setup_look_up_same_original_en, Res.string.pos_setup_look_up_same_original_ar))
@@ -489,9 +493,11 @@ private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OpeningSection(checkpoints: LocalSetupCheckpointView,
     state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
+    val language = LocalAppLanguage.current
     SectionHeading(posText(Res.string.pos_setup_opening_settlement_en, Res.string.pos_setup_opening_settlement_ar))
     val completed = checkpoints.opening
     if (completed != null) {
@@ -501,11 +507,11 @@ private fun OpeningSection(checkpoints: LocalSetupCheckpointView,
                 ReviewField(posText(Res.string.pos_setup_stock_choice_en, Res.string.pos_setup_stock_choice_ar),
                     if (completed.stockExplicitZero) posText(Res.string.pos_setup_explicit_zero_en, Res.string.pos_setup_explicit_zero_ar) else posText(Res.string.pos_setup_declared_en, Res.string.pos_setup_declared_ar))
                 ReviewField(posText(Res.string.pos_setup_stock_rows_en, Res.string.pos_setup_stock_rows_ar), completed.stockRowCount.toString())
-                ReviewField(posText(Res.string.pos_setup_stock_value_en, Res.string.pos_setup_stock_value_ar), money(completed.stockValueTotalMinor, completed.currency))
+                ReviewField(posText(Res.string.pos_setup_stock_value_en, Res.string.pos_setup_stock_value_ar), money(completed.stockValueTotalMinor, completed.currency, language))
                 ReviewField(posText(Res.string.pos_setup_float_choice_en, Res.string.pos_setup_float_choice_ar),
                     if (completed.floatExplicitZero) posText(Res.string.pos_setup_explicit_zero_en, Res.string.pos_setup_explicit_zero_ar) else posText(Res.string.pos_setup_declared_en, Res.string.pos_setup_declared_ar))
                 ReviewField(posText(Res.string.pos_setup_float_rows_en, Res.string.pos_setup_float_rows_ar), completed.floatRowCount.toString())
-                ReviewField(posText(Res.string.pos_setup_float_total_en, Res.string.pos_setup_float_total_ar), money(completed.floatTotalMinor, completed.currency))
+                ReviewField(posText(Res.string.pos_setup_float_total_en, Res.string.pos_setup_float_total_ar), money(completed.floatTotalMinor, completed.currency, language))
                 ReviewField(posText(Res.string.pos_setup_stock_manifest_digest_en, Res.string.pos_setup_stock_manifest_digest_ar), completed.stockManifestDigest ?: posText(Res.string.pos_setup_none_explicit_zero_en, Res.string.pos_setup_none_explicit_zero_ar))
                 ReviewField(posText(Res.string.pos_setup_float_manifest_digest_en, Res.string.pos_setup_float_manifest_digest_ar), completed.floatManifestDigest ?: posText(Res.string.pos_setup_none_explicit_zero_en, Res.string.pos_setup_none_explicit_zero_ar))
                 ReviewField(posText(Res.string.pos_setup_operation_en, Res.string.pos_setup_operation_ar), completed.operationId.value)
@@ -528,7 +534,7 @@ private fun OpeningSection(checkpoints: LocalSetupCheckpointView,
     var floatChoice by remember { mutableStateOf<String?>(null) }
     var confirmed by remember { mutableStateOf(false) }
     var localProblem by remember { mutableStateOf<LocalText?>(null) }
-    val preview = controller.openingPreview()
+    val preview = remember(state.openingStockRows, state.openingFloatRows) { controller.openingPreview() }
     Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             StatusPill(posText(Res.string.pos_setup_no_opening_checkpoint_retained_en, Res.string.pos_setup_no_opening_checkpoint_retained_ar), caution = true)
@@ -545,7 +551,7 @@ private fun OpeningSection(checkpoints: LocalSetupCheckpointView,
             SetupTextField(posText(Res.string.pos_setup_stock_source_identity_uuid_en, Res.string.pos_setup_stock_source_identity_uuid_ar), stockSource, { stockSource = it })
             SetupTextField(posText(Res.string.pos_setup_retained_stock_receipt_uuid_en, Res.string.pos_setup_retained_stock_receipt_uuid_ar), stockReceipt, { stockReceipt = it })
             SetupTextField(posText(Res.string.pos_setup_retained_stock_opening_operation_uui_en, Res.string.pos_setup_retained_stock_opening_operation_uui_ar), stockOperation, { stockOperation = it })
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = {
                         val row = parseStockRow(stockSource, stockReceipt, stockOperation)
@@ -564,7 +570,7 @@ private fun OpeningSection(checkpoints: LocalSetupCheckpointView,
                     modifier = Modifier.touchTarget(),
                 ) { Text(posText(Res.string.pos_setup_record_new_stock_row_en, Res.string.pos_setup_record_new_stock_row_ar)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = stockChoice == "DECLARED", onClick = { stockChoice = "DECLARED" },
                     label = { Text(posText(Res.string.pos_setup_declared_stock_en, Res.string.pos_setup_declared_stock_ar, state.openingStockRows.size)) },
                     modifier = Modifier.touchTarget())
@@ -585,7 +591,7 @@ private fun OpeningSection(checkpoints: LocalSetupCheckpointView,
             SetupTextField(posText(Res.string.pos_setup_float_source_identity_uuid_en, Res.string.pos_setup_float_source_identity_uuid_ar), floatSource, { floatSource = it })
             SetupTextField(posText(Res.string.pos_setup_retained_cash_session_uuid_en, Res.string.pos_setup_retained_cash_session_uuid_ar), floatSession, { floatSession = it })
             SetupTextField(posText(Res.string.pos_setup_retained_cash_opening_operation_uuid_en, Res.string.pos_setup_retained_cash_opening_operation_uuid_ar), floatOperation, { floatOperation = it })
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = {
                         val row = parseFloatRow(floatSource, floatSession, floatOperation)
@@ -604,7 +610,7 @@ private fun OpeningSection(checkpoints: LocalSetupCheckpointView,
                     modifier = Modifier.touchTarget(),
                 ) { Text(posText(Res.string.pos_setup_record_new_float_row_en, Res.string.pos_setup_record_new_float_row_ar)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = floatChoice == "DECLARED", onClick = { floatChoice = "DECLARED" },
                     label = { Text(posText(Res.string.pos_setup_declared_float_en, Res.string.pos_setup_declared_float_ar, state.openingFloatRows.size)) },
                     modifier = Modifier.touchTarget())
@@ -706,10 +712,10 @@ private fun parseFloatRow(source: String, session: String, operation: String): L
     LocalSetupOpeningFloatRow(DomainId(source.trim()), DomainId(session.trim()), OperationId(operation.trim()))
 } catch (_: IllegalArgumentException) { null }
 
-private fun money(minor: Long, currency: String): String {
-    val sign = if (minor < 0) "-" else ""
-    val absolute = kotlin.math.abs(minor)
-    return "$sign${absolute / 100}.${(absolute % 100).toString().padStart(2, '0')} $currency"
+private fun money(minor: Long, currency: String, language: AppLanguage): String {
+    val parsedCurrency = Currency.entries.firstOrNull { it.name.equals(currency.trim(), ignoreCase = true) }
+        ?: Currency.EGP
+    return formatMoneyGrouped(Money(parsedCurrency, minor), language)
 }
 
 @Composable

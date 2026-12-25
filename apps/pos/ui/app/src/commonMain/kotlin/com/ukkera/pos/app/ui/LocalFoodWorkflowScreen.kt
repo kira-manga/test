@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -48,7 +49,11 @@ import com.ukkera.pos.app.resources.*
 /** Content in the existing recovery/form LazyColumn; no gateway, mutation or second lifecycle. */
 @OptIn(ExperimentalLayoutApi::class)
 internal fun LazyListScope.localFoodContent(state: LocalWorkspaceState, controller: LocalWorkflowController, token: NavigationToken) {
-    item("food-navigation") { FoodNavigation(state, controller, token) }
+    item("food-navigation") {
+        Box(Modifier.fillMaxWidth().testTag(PosTestTags.FOOD_SCREEN)) {
+            FoodNavigation(state, controller, token)
+        }
+    }
     if (controller.foodTableAssignmentsOnly && state.foodQuery is LocalFoodUiQuery.Check &&
         state.readProblem in setOf(LocalServiceProblem.UNAVAILABLE, LocalServiceProblem.FOOD_TARGET_UNAVAILABLE))
         item("food-table-check-unavailable") { Notice(posText(Res.string.pos_food_this_check_s_detail_is_unavailable_t_en, Res.string.pos_food_this_check_s_detail_is_unavailable_t_ar), caution = true) }
@@ -521,7 +526,7 @@ internal fun LazyListScope.localFoodContent(state: LocalWorkspaceState, controll
                                                             shape = RoundedCornerShape(8.dp),
                                                         ) {
                                                             Text(
-                                                                "${language.foodQuantity(task.quantity)}×",
+                                                                BilingualRtlFormatting.isolateCode("${language.foodQuantity(task.quantity)}×"),
                                                                 style = MaterialTheme.typography.titleMedium,
                                                                 fontWeight = FontWeight.Bold,
                                                                 color = OnMint,

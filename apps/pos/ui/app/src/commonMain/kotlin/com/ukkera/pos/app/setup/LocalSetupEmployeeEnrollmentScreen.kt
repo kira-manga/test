@@ -28,12 +28,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.CanvasBg
 import com.ukkera.pos.app.ui.GrantDetails
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Notice
+import com.ukkera.pos.app.ui.PosTestTags
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.ScopeDetails
@@ -74,7 +76,7 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
     }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
-            Surface(modifier.fillMaxSize(), color = CanvasBg) {
+            Surface(modifier.fillMaxSize().testTag(PosTestTags.ENROLLMENT_SCREEN), color = CanvasBg) {
                 Column(Modifier.fillMaxSize()) {
                     SetupToolbar(
                         controller = controller,
@@ -89,12 +91,12 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                             verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             item {
                                 LocalSetupCompositionNotice(controller)
-                    if (!enabled) CircularProgressIndicator()
+                    if (view.work != null) CircularProgressIndicator()
                     view.problem?.let { Notice(problemText(it), caution = true) }
                     if (selected == null) {
                         val originals = view.employeeEnrollments
                         if (originals?.newDefinitionAvailable == true) Button(onClick = controller::beginEmployeeEnrollment,
-                            enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
+                            enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget().testTag(PosTestTags.ENROLLMENT_SUBMIT_BUTTON)) {
                             Text(posText(Res.string.pos_setup_add_employee_b39b51_en, Res.string.pos_setup_add_employee_b39b51_ar))
                         }
                         else Notice(posText(Res.string.pos_setup_inspect_the_unfinished_original_befo_en, Res.string.pos_setup_inspect_the_unfinished_original_befo_ar), caution = true)

@@ -131,6 +131,7 @@ public class DesktopSetupIpcServer(
                         }
                     }
                 }.getOrElse { failure ->
+                    if (failure is kotlinx.coroutines.CancellationException) throw failure
                     if (closing || endpoint == null) return@launch
                     acceptFailureStreak = (acceptFailureStreak + 1).coerceAtMost(8)
                     val backoffMs = (50L shl (acceptFailureStreak - 1)).coerceAtMost(2_000L)
@@ -288,14 +289,14 @@ public class DesktopSetupIpcServer(
             "createStoreWithSingleOwner" -> s.createStoreWithSingleOwner(requireNotNull(c.quickBranch).value(), secret(0))
             "approvePendingEmployeeRegistration" -> s.approvePendingEmployeeRegistration(
                 id(),
-                c.actions.orEmpty().mapNotNull { runCatching { com.ukkera.pos.security.SecurityAction.valueOf(it) }.getOrNull() }.toSet(),
+                c.actions.orEmpty().map { com.ukkera.pos.security.SecurityAction.valueOf(it) }.toSet(),
             )
             "submitClientEmployeeRegistration" -> s.submitClientEmployeeRegistration(
                 displayName = requireNotNull(c.text),
                 login = requireNotNull(c.text2),
                 password = secret(0),
                 requestedRole = com.ukkera.pos.app.setup.LocalEmployeeRolePreset.valueOf(requireNotNull(c.kind)),
-                requestedActions = c.actions.orEmpty().mapNotNull { runCatching { com.ukkera.pos.security.SecurityAction.valueOf(it) }.getOrNull() }.toSet(),
+                requestedActions = c.actions.orEmpty().map { com.ukkera.pos.security.SecurityAction.valueOf(it) }.toSet(),
                 sourceDeviceName = c.payload.orEmpty(),
             )
             "prepareOriginalBranch" -> s.prepareOriginalBranch(requireNotNull(c.text))

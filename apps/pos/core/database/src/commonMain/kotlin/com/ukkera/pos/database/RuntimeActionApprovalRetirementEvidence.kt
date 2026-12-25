@@ -7,7 +7,6 @@ import com.ukkera.pos.types.MinorUnitsSerializer
 import com.ukkera.pos.types.Revision
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Exact old issued bytes plus the current cancelling requester at the actual native before cut. */
 @Serializable
@@ -88,10 +87,7 @@ private data class RuntimeActionApprovalRetirementDependenciesV1(
 
 internal object RuntimeActionApprovalRetirementEvidenceCodec {
     private const val MAX_BYTES = 64 * 1024
-    private val json = Json {
-        encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false
-        coerceInputValues = false; allowSpecialFloatingPointValues = false; allowStructuredMapKeys = false; prettyPrint = false
-    }
+    private val json = CanonicalDatabaseJson
     private val prefix = ("{\"schema\":\"" + RuntimeActionApprovalRetirementEvidenceV1.PROFILE + "\",").encodeToByteArray()
     fun hasProfile(bytes: ByteArray): Boolean = bytes.size in prefix.size..MAX_BYTES && prefix.indices.all { bytes[it] == prefix[it] }
     fun encode(value: RuntimeActionApprovalRetirementEvidenceV1): ByteArray = guarded {

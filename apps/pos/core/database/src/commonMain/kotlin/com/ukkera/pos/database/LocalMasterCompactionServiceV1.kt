@@ -71,6 +71,8 @@ public data class LocalVerifiedBackupCoverageV1(
     public val proof: RecoveryEvidenceRef,
     public val installationId: DomainId,
     public val createdAtEpochMillis: Long,
+    public val coveredSequence: Long? = null,
+    public val historyGeneration: Long? = null,
 )
 
 /** Durable persistence sink for sealed [CompactedArchiveSegmentV1] artifacts. */
@@ -250,6 +252,7 @@ internal object LocalMasterCompactionSupportV1 {
         archiveSegmentSink: LocalCompactedArchiveSinkV1?,
         alreadyArchivedThroughSequence: Long? = null,
         policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
+        expectedHistoryGeneration: Long? = null,
     ): LocalMasterCompactionOutcomeV1 = executeBackupGatedWithReader(
         scope = scope,
         authority = authority,
@@ -261,6 +264,7 @@ internal object LocalMasterCompactionSupportV1 {
         archiveSegmentSink = archiveSegmentSink,
         alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
         policy = policy,
+        expectedHistoryGeneration = expectedHistoryGeneration,
         readLoan = object : CompactionReadLoanProvider {
             override suspend fun <T> read(block: suspend (Transactor) -> T): CompactionReadLoanResult<T> =
                 CompactionReadLoanResult.Value(
@@ -290,6 +294,7 @@ internal object LocalMasterCompactionSupportV1 {
         alreadyArchivedThroughSequence: Long? = null,
         policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
         readLoan: CompactionReadLoanProvider,
+        expectedHistoryGeneration: Long? = null,
     ): LocalMasterCompactionOutcomeV1 {
         val inspection = when (
             val loan = readLoan.read { connection ->
@@ -327,9 +332,18 @@ internal object LocalMasterCompactionSupportV1 {
             )
         }
         val newestEligibleMillis = status.eligibleNewestCommittedAtMillis
+        val newestEligibleSequence = status.eligibleLastSequence
+        val sequenceCovered = backupCoverage.coveredSequence == null ||
+            (newestEligibleSequence != null && backupCoverage.coveredSequence >= newestEligibleSequence)
+        val generationMatches = backupCoverage.historyGeneration == null ||
+            (backupCoverage.historyGeneration >= 0L &&
+                (expectedHistoryGeneration == null || backupCoverage.historyGeneration == expectedHistoryGeneration))
         if (backupCoverage.installationId != installationId ||
             newestEligibleMillis == null ||
-            backupCoverage.createdAtEpochMillis < newestEligibleMillis
+            newestEligibleSequence == null ||
+            backupCoverage.createdAtEpochMillis < newestEligibleMillis ||
+            !sequenceCovered ||
+            !generationMatches
         ) {
             return LocalMasterCompactionOutcomeV1.Refused(
                 reason = BACKUP_DOES_NOT_COVER_ELIGIBLE_RANGE,

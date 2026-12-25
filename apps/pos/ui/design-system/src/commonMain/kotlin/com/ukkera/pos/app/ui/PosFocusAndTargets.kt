@@ -9,8 +9,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.dp
@@ -29,7 +31,11 @@ private data object VisibleKeyboardFocusElement : ModifierNodeElement<VisibleKey
     }
 }
 
-private class VisibleKeyboardFocusNode : Modifier.Node(), FocusEventModifierNode, DrawModifierNode {
+private class VisibleKeyboardFocusNode :
+    Modifier.Node(),
+    FocusEventModifierNode,
+    DrawModifierNode,
+    CompositionLocalConsumerModifierNode {
     private var focused: Boolean = false
 
     override fun onFocusEvent(focusState: FocusState) {
@@ -43,15 +49,15 @@ private class VisibleKeyboardFocusNode : Modifier.Node(), FocusEventModifierNode
     override fun ContentDrawScope.draw() {
         drawContent()
         if (focused) {
-            // Two-tone WCAG 2.2 AA focus ring: inner white separation halo (>= 5.42:1 vs dark CTAs)
-            // plus outer deep Ukkera brand-teal stroke (>= 5.27:1 vs white, page, and #D0E6E6 nav fill).
+            val tokens = currentValueOf(LocalUkkeraTokens)
+            // Two-tone WCAG 2.2 AA focus ring adapting dynamically to light and dark themes.
             val innerInset = 3.dp.toPx()
             val innerBounds = Size(
                 (size.width - innerInset * 2).coerceAtLeast(0f),
                 (size.height - innerInset * 2).coerceAtLeast(0f),
             )
             drawRoundRect(
-                UkkeraLightTokens.surface.card,
+                tokens.surface.card,
                 Offset(innerInset, innerInset),
                 innerBounds,
                 CornerRadius(9.dp.toPx()),
@@ -63,7 +69,7 @@ private class VisibleKeyboardFocusNode : Modifier.Node(), FocusEventModifierNode
                 (size.height - outerInset * 2).coerceAtLeast(0f),
             )
             drawRoundRect(
-                UkkeraLightTokens.border.focus,
+                tokens.border.focus,
                 Offset(outerInset, outerInset),
                 outerBounds,
                 CornerRadius(11.dp.toPx()),

@@ -308,4 +308,8 @@
     <string name="pos_diag_copy_cmd_ar">نسخ الأمر</string>
     <string name="pos_diag_copied_en">Copied</string>
     <string name="pos_diag_copied_ar">تم النسخ</string>
+    <string name="pos_platform_uncertain_hardware_outcome_localized_en">Uncertain hardware outcome (%1$s). Check the device before retrying.</string>
+    <string name="pos_platform_uncertain_hardware_outcome_localized_ar">نتيجة غير مؤكدة من الجهاز (%1$s). افحص الجهاز قبل إعادة المحاولة.</string>
+    <string name="pos_platform_failed_before_dispatch_localized_en">Could not reach the peripheral device. Check connection and settings.</string>
+    <string name="pos_platform_failed_before_dispatch_localized_ar">تعذر الوصول إلى الجهاز الطرفي. تحقق من الاتصال والإعدادات.</string>
 </resources>

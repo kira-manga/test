@@ -36,6 +36,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -103,7 +104,7 @@ internal fun LocalAdministrationScreen(
         state.operationProblem != null ||
         state.originalDetailsRestricted
 
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.fillMaxSize().testTag(PosTestTags.ADMIN_SCREEN), contentAlignment = Alignment.TopCenter) {
         val compact = maxWidth < 600.dp
         LazyColumn(
             modifier = Modifier.widthIn(max = 1040.dp).fillMaxSize().padding(if (compact) 12.dp else 20.dp),
@@ -163,7 +164,7 @@ internal fun LocalAdministrationScreen(
                             onClick = { controller.refresh(token) },
                             enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.touchTarget(),
+                            modifier = Modifier.touchTarget().testTag(PosTestTags.ADMIN_REFRESH_BUTTON),
                         ) {
                             Text(posText(Res.string.pos_admin_retry_en, Res.string.pos_admin_retry_ar))
                         }
@@ -194,6 +195,8 @@ internal fun LocalAdministrationScreen(
                         gateway = runtime.dependencies.peripherals,
                         branchName = runtimePresentation.display?.branchName,
                         actorName = runtimePresentation.display?.actorName,
+                        runtime = runtime,
+                        entryId = token.entryId,
                     )
                 }
             }

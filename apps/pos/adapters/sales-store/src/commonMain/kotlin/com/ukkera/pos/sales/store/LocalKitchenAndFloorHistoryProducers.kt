@@ -21,8 +21,28 @@ public class LocalKitchenRoutingHistoryProducer : RuntimeHistoryBusinessProducer
         val current = readKitchenRouting(command, request.recordId)
         val existingRemakeOwner = if (request is LocalKitchenRoutingRequestV1.RecordWasteRemake)
             command.claim(LocalKitchenRoutingCodec.wasteRemakeClaim(request.originalWastePortionId)) else null
-        command.requireRequirement(kitchenRoutingAuthorizationRequirement(command.scope, request, command.actorId, command.operationId, command.semanticDigest))
-        val outcome = proposeKitchenRouting(command.scope, command.actorId, request, current, existingRemakeOwner, command.recordedAt)
+        val originalWastePortion = if (request is LocalKitchenRoutingRequestV1.RecordWasteRemake) {
+            command.aggregateSource(LocalFoodProfileV1.key(LocalFoodProfileV1.PORTION, request.originalWastePortionId))?.row
+                ?.let { row -> foodStoredEnvelope(row.schema, row.payload).body }
+        } else null
+        val requiredOwner = kitchenRoutingRequiredOwnerId(
+            request = request,
+            actorId = command.actorId,
+            current = current?.value,
+            observeOrder = { orderId ->
+                val row = command.aggregateSource(LocalFoodProfileV1.key(LocalFoodProfileV1.ORDER, orderId))?.row
+                    ?: return@kitchenRoutingRequiredOwnerId null
+                foodStoredEnvelope(row.schema, row.payload).body as? FoodBodyV1.Order
+            },
+        )
+        command.requireRequirement(
+            kitchenRoutingAuthorizationRequirement(
+                command.scope, request, command.actorId, command.operationId, command.semanticDigest, requiredOwner,
+            ),
+        )
+        val outcome = proposeKitchenRouting(
+            command.scope, command.actorId, request, current, existingRemakeOwner, command.recordedAt, originalWastePortion,
+        )
         val resources = kitchenRoutingResources(request.recordId, command.actorId)
         return when (outcome) {
             is ProposedOutcome.Apply -> {

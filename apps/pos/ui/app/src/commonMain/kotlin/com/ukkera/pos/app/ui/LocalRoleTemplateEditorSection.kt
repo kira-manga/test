@@ -35,6 +35,7 @@ import com.ukkera.pos.app.LocalAdministrationWorkspace
 import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.BranchRoleGrantTemplateV1
 import com.ukkera.pos.security.BranchRolePolicyComposerV1
 import com.ukkera.pos.security.BranchRoleTemplateDefaultsV1
@@ -65,6 +66,7 @@ internal fun LocalRoleTemplatesSection(
     state: LocalAdministrationWorkspace,
     token: NavigationToken,
 ) {
+    val language = LocalAppLanguage.current
     val ws = state.roleTemplates
     val enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput
     var editingExisting by remember { mutableStateOf<BranchRoleTemplateV1?>(null) }
@@ -365,7 +367,17 @@ internal fun LocalRoleTemplatesSection(
                                 draftGrants = draftGrants.filterNot { it.action == grant.action && it.verb == grant.verb } + grant
                                 draftValidationError = null
                             } catch (error: IllegalArgumentException) {
-                                draftValidationError = error.message
+                                PosDiag.warn(
+                                    component = "RoleTemplateEditor",
+                                    event = "invalid_grant",
+                                    message = error.message ?: "Invalid grant configuration",
+                                    error = error,
+                                )
+                                draftValidationError = posResolvedText(
+                                    language,
+                                    Res.string.pos_admin_invalid_grant_configuration_en,
+                                    Res.string.pos_admin_invalid_grant_configuration_ar,
+                                )
                             }
                         },
                         enabled = enabled,
@@ -433,13 +445,19 @@ internal fun LocalRoleTemplatesSection(
                         },
                         glyph = Glyph.CHECK,
                         onClick = {
+                            val existing = editingExisting
+                            val nextRevision = existing?.revision?.next() ?: Revision(1)
+                            val sessions = draftSessions.toIntOrNull()
+                            if (sessions == null || sessions !in 1..16) {
+                                draftValidationError = invalidSessionsText
+                                return@PosPrimaryButton
+                            }
+                            val approvalMs = draftApprovalMs.toLongOrNull()
+                            if (approvalMs == null) {
+                                draftValidationError = invalidApprovalText
+                                return@PosPrimaryButton
+                            }
                             try {
-                                val existing = editingExisting
-                                val nextRevision = existing?.revision?.next() ?: Revision(1)
-                                val sessions = draftSessions.toIntOrNull()
-                                    ?: throw IllegalArgumentException(invalidSessionsText)
-                                val approvalMs = draftApprovalMs.toLongOrNull()
-                                    ?: throw IllegalArgumentException(invalidApprovalText)
                                 val template = BranchRoleTemplateV1(
                                     templateId = existing?.templateId ?: draftId,
                                     displayName = draftName.trim(),
@@ -454,7 +472,17 @@ internal fun LocalRoleTemplatesSection(
                                 controller.saveRoleTemplate(token, template, expectedRevision = existing?.revision)
                                 editorOpen = false
                             } catch (error: IllegalArgumentException) {
-                                draftValidationError = error.message
+                                PosDiag.warn(
+                                    component = "RoleTemplateEditor",
+                                    event = "invalid_role_template",
+                                    message = error.message ?: "Invalid role template configuration",
+                                    error = error,
+                                )
+                                draftValidationError = posResolvedText(
+                                    language,
+                                    Res.string.pos_admin_invalid_role_template_configuration_en,
+                                    Res.string.pos_admin_invalid_role_template_configuration_ar,
+                                )
                             }
                         },
                         enabled = enabled && draftName.isNotBlank(),
@@ -495,6 +523,7 @@ internal fun LocalLiveEmployeePolicyEditorCard(
         )
         return
     }
+    val language = LocalAppLanguage.current
     val ws = state.roleTemplates
     val customTemplates = remember(ws.templates) { ws.templates.filterNot { it.archived } }
     val starterCashier = remember { BranchRoleTemplateDefaultsV1.cashierTemplate(DomainId("00000000-0000-4000-8000-000000000001")) }

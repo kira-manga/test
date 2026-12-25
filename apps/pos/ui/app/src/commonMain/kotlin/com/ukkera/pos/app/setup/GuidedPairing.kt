@@ -41,14 +41,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.setup.LocalSetupFreshDevicePairingStage as Stage
 import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.BilingualRtlFormatting
 import com.ukkera.pos.app.ui.CanvasBg
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Notice
 import com.ukkera.pos.app.ui.PosCard
 import com.ukkera.pos.app.ui.PosPrimaryButton
+import com.ukkera.pos.app.ui.PosTestTags
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.StatusPill
@@ -349,7 +352,7 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
     var showRegisterAccount by remember(controller, connected) { mutableStateOf(false) }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
-            Surface(modifier.fillMaxSize(), color = CanvasBg) {
+            Surface(modifier.fillMaxSize().testTag(PosTestTags.PAIRING_SCREEN), color = CanvasBg) {
                 Column(Modifier.fillMaxSize()) {
                     SetupToolbar(
                         controller = controller,
@@ -377,8 +380,10 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                             val invite = journey.invite ?: courier?.invite
                             val approval = view.deviceAdmission
                             val liveMatchCode = courier?.matchCode
-                            if (!liveMatchCode.isNullOrBlank()) {
-                                journey.lastKnownMatchCode = liveMatchCode
+                            LaunchedEffect(liveMatchCode) {
+                                if (!liveMatchCode.isNullOrBlank()) {
+                                    journey.lastKnownMatchCode = liveMatchCode
+                                }
                             }
                             val matchCode = liveMatchCode ?: journey.lastKnownMatchCode
                             when {
@@ -513,7 +518,11 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                             }
                                             courier?.manualHostPortHint?.let { hint ->
                                                 Text(
-                                                    text = posText(Res.string.pos_setup_manual_address_help_en, Res.string.pos_setup_manual_address_help_ar, hint),
+                                                    text = posText(
+                                                        Res.string.pos_setup_manual_address_help_en,
+                                                        Res.string.pos_setup_manual_address_help_ar,
+                                                        BilingualRtlFormatting.isolateCode(hint),
+                                                    ),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = Muted,
                                                 )

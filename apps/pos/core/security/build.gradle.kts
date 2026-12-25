@@ -46,7 +46,9 @@ kotlin {
             implementation(libs.datetime)
         }
         androidMain.dependencies {
-            api(project(":adapters:android-native-files"))
+            if (rootProject.findProject(":adapters:android-native-files") != null) {
+                api(project(":adapters:android-native-files"))
+            }
             implementation(libs.p2pkit.lan)
         }
         commonTest.dependencies {

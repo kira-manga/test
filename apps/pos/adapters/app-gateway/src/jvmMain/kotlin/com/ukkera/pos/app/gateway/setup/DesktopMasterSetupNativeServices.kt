@@ -335,7 +335,7 @@ public class DesktopMasterSetupNativeServices(
 
     private inner class Lifecycle : LocalSetupLifecycleMaster {
         @Volatile private var acquired: AndroidSelfOwnedMasterService? = null
-        private var denied = false
+        @Volatile private var denied = false
         private val value: AndroidSelfOwnedMasterService get() = checkNotNull(acquired)
         fun capture(value: AndroidSelfOwnedMasterService) { acquired = value }
         override val mode: StateFlow<LocalMasterLifecycleMode> get() = value.mode

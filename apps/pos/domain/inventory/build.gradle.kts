@@ -23,12 +23,10 @@ kotlin {
         commonMain.dependencies {
             api(project(":core:types"))
             implementation(libs.serialization.json)
-            implementation(libs.coroutines.core)
-            implementation(libs.datetime)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
-            implementation(libs.coroutines.test)
+            implementation(libs.datetime)
         }
         jvmTest.dependencies { implementation(kotlin("test-junit")) }
     }

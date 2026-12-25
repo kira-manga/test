@@ -73,12 +73,28 @@ public data class PromotionAndOverrideAdminState(
     public fun activePromotionRules(): List<PromotionRule> =
         rules.values.filter { it.status == PromotionAdminStatus.ACTIVE }.map { it.rule }.sortedBy { it.ruleId.value }
 
-    public fun effectiveUnitPrice(skuId: DomainId, companyRuleId: DomainId, base: UnitPrice, at: UtcInstant): UnitPrice {
+    public fun effectiveUnitPrice(
+        skuId: DomainId,
+        companyRuleId: DomainId,
+        base: UnitPrice,
+        at: UtcInstant,
+        overridesPermitted: Boolean = true,
+    ): UnitPrice {
+        if (!overridesPermitted) return base
         val active = branchOverrides[skuId to companyRuleId] ?: return base
         val price = active.overrideUnitPrice ?: return base
         val inWindow = at >= active.effectiveFrom && (active.effectiveUntil == null || at < active.effectiveUntil)
         return if (inWindow) price else base
     }
+
+    public fun effectiveUnitPrice(bounds: BranchPriceOverridePolicyBounds, at: UtcInstant): UnitPrice =
+        effectiveUnitPrice(
+            skuId = bounds.skuId,
+            companyRuleId = bounds.companyRuleId,
+            base = bounds.companyBaseUnitPrice,
+            at = at,
+            overridesPermitted = bounds.overridesPermitted,
+        )
 
     public companion object {
         public fun empty(scope: DomainId): PromotionAndOverrideAdminState =
@@ -148,7 +164,7 @@ public object PromotionAndBranchOverrideAdmin {
         if (state.revision != expectedRevision) {
             return PromotionOverrideAdminResult.Rejected(PromotionOverrideAdminFailure.STALE_REVISION, "Expected admin revision ${expectedRevision.value}, actual ${state.revision.value}")
         }
-        if (!bounds.overridesPermitted) {
+        if (newUnitPrice != null && !bounds.overridesPermitted) {
             return PromotionOverrideAdminResult.Rejected(PromotionOverrideAdminFailure.BRANCH_OVERRIDES_DISABLED_BY_COMPANY, "Company policy prohibits branch price overrides for SKU ${bounds.skuId}")
         }
         if (effectiveUntil != null && effectiveUntil <= effectiveFrom) {

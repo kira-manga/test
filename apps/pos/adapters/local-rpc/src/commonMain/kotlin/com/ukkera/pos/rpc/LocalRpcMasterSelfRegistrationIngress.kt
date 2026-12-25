@@ -20,9 +20,12 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * Host-side mTLS RPC ingress for paired-client employee self-registration:
@@ -51,9 +54,17 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         val peer: LocalMasterRpcRegisteredPeer,
         val scope: RpcAuthorizationScope,
         var handled: Boolean = false,
+        var handledAt: TimeMark? = null,
     )
 
+    private fun DeviceScopeEntry.isReclaimable(): Boolean =
+        !scope.session.isActive ||
+            !physical.isConnected ||
+            !peer.isCurrent() ||
+            (handled && handledAt?.elapsedNow()?.let { it >= HANDLED_REPLY_GRACE } == true)
+
     private val gate = Mutex()
+    private val callbackSlots = Semaphore(MAX_CONCURRENT_CALLBACKS)
     private val activeScopes = mutableListOf<DeviceScopeEntry>()
     private val submitRequestCustody = LocalRpcBusinessRequestCustody(isRetired)
     private var inFlightCallbacks: Int = 0
@@ -97,8 +108,10 @@ internal class LocalRpcMasterSelfRegistrationIngress(
                         }
                     } finally {
                         request.destroy()
-                        request.awaitCleanup()
-                        submitRequestCustody.reap()
+                        withContext(NonCancellable) {
+                            request.awaitCleanup()
+                            submitRequestCustody.reap()
+                        }
                     }
                 }
             },
@@ -136,21 +149,30 @@ internal class LocalRpcMasterSelfRegistrationIngress(
     }
 
     private suspend fun <T> withCallback(onRetired: () -> T, body: suspend () -> T): T {
-        val admitted = gate.withLock {
-            if (isRetired()) false else {
-                inFlightCallbacks++
-                true
-            }
-        }
-        if (!admitted) return onRetired()
+        var acquired = false
+        var admitted = false
         return try {
+            acquired = callbackSlots.tryAcquire()
+            if (!acquired) return onRetired()
+            admitted = gate.withLock {
+                if (isRetired()) false else {
+                    inFlightCallbacks++
+                    true
+                }
+            }
+            if (!admitted) return onRetired()
             body()
         } finally {
-            val completeDrained = gate.withLock {
-                inFlightCallbacks--
-                if (inFlightCallbacks == 0) drained else null
+            withContext(NonCancellable) {
+                if (admitted) {
+                    val completeDrained = gate.withLock {
+                        inFlightCallbacks--
+                        if (inFlightCallbacks == 0) drained else null
+                    }
+                    completeDrained?.complete(Unit)
+                }
+                if (acquired) callbackSlots.release()
             }
-            completeDrained?.complete(Unit)
         }
     }
 
@@ -160,7 +182,7 @@ internal class LocalRpcMasterSelfRegistrationIngress(
 
     suspend fun reapExpired() {
         val stale = gate.withLock {
-            activeScopes.filter { !it.scope.session.isActive || !it.physical.isConnected || !it.peer.isCurrent() }
+            activeScopes.filter { it.isReclaimable() }
         }
         if (stale.isNotEmpty()) {
             withContext(NonCancellable) {
@@ -242,7 +264,7 @@ internal class LocalRpcMasterSelfRegistrationIngress(
             val scope = RpcAuthorizationScope(session, RESOURCE)
             val staleSessions = mutableListOf<RpcApplicationSession>()
             val published = gate.withLock {
-                val stale = activeScopes.filter { !it.scope.session.isActive || !it.physical.isConnected || !it.peer.isCurrent() }
+                val stale = activeScopes.filter { it.isReclaimable() }
                 if (stale.isNotEmpty()) {
                     activeScopes.removeAll(stale.toSet())
                     stale.forEach { staleSessions += it.scope.session }
@@ -344,21 +366,33 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         return entry
     }
 
+    private suspend fun markHandlerCompleted(entry: DeviceScopeEntry) {
+        withContext(NonCancellable) {
+            gate.withLock {
+                entry.handledAt = TimeSource.Monotonic.markNow()
+            }
+        }
+    }
+
     private suspend fun handleBranchInfo(
         context: RpcCallContext,
         request: LocalRpcBranchInfoRequest,
     ): RpcReply<LocalRpcBranchInfoResponse, LocalRpcSelfRegistrationError> {
         val entry = claimHandlerEntry(context, selfRegistrationBranchInfoProcedure.name)
             ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
-        currentCoroutineContext().ensureActive()
-        if (!request.validateShape()) return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
-        val info = withContext(Dispatchers.IO) { handler.branchInfo(entry.peer.nativePeer.deviceId) }
-        if (info == null) {
-            PosDiag.warn("LocalRpcSelfReg", "branch_info_unavailable", "handler.branchInfo returned null", mapOf("deviceId" to entry.peer.nativePeer.deviceId.value))
-            return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+        return try {
+            currentCoroutineContext().ensureActive()
+            if (!request.validateShape()) return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
+            val info = withContext(Dispatchers.IO) { handler.branchInfo(entry.peer.nativePeer.deviceId) }
+            if (info == null) {
+                PosDiag.warn("LocalRpcSelfReg", "branch_info_unavailable", "handler.branchInfo returned null", mapOf("deviceId" to entry.peer.nativePeer.deviceId.value))
+                return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+            }
+            PosDiag.info("LocalRpcSelfReg", "branch_info_ok", "Served branch info to paired client", mapOf("deviceId" to entry.peer.nativePeer.deviceId.value, "branch" to info.branchName))
+            RpcReply.Success(info)
+        } finally {
+            markHandlerCompleted(entry)
         }
-        PosDiag.info("LocalRpcSelfReg", "branch_info_ok", "Served branch info to paired client", mapOf("deviceId" to entry.peer.nativePeer.deviceId.value, "branch" to info.branchName))
-        return RpcReply.Success(info)
     }
 
     private suspend fun handleSubmit(
@@ -367,17 +401,21 @@ internal class LocalRpcMasterSelfRegistrationIngress(
     ): RpcReply<LocalRpcSelfRegistrationStatusResponse, LocalRpcSelfRegistrationError> {
         if (!request.claimForCallback()) {
             request.destroy()
-            context.authorizationScope?.session?.let { revokeMatchingScope(it) }
+            withContext(NonCancellable) {
+                context.authorizationScope?.session?.let { revokeMatchingScope(it) }
+            }
             PosDiag.warn("LocalRpcSelfReg", "submit_claim_failed", "Failed to claim submit request in handler")
             return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
         }
         var passwordCopy: CharArray? = null
+        var claimedEntry: DeviceScopeEntry? = null
         try {
             val activeEntry = claimHandlerEntry(context, selfRegistrationSubmitProcedure.name)
                 ?: run {
                     PosDiag.warn("LocalRpcSelfReg", "submit_scope_missing", "No active scope in handleSubmit")
                     return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
                 }
+            claimedEntry = activeEntry
             currentCoroutineContext().ensureActive()
             if (!request.validateShape()) {
                 PosDiag.warn("LocalRpcSelfReg", "submit_invalid_shape", "Invalid shape in handleSubmit", mapOf("requestId" to request.requestId))
@@ -409,8 +447,11 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         } finally {
             passwordCopy?.fill('\u0000')
             request.destroy()
-            request.awaitCleanup()
-            submitRequestCustody.reap()
+            withContext(NonCancellable) {
+                claimedEntry?.let { markHandlerCompleted(it) }
+                request.awaitCleanup()
+                submitRequestCustody.reap()
+            }
         }
     }
 
@@ -420,18 +461,24 @@ internal class LocalRpcMasterSelfRegistrationIngress(
     ): RpcReply<LocalRpcSelfRegistrationStatusResponse, LocalRpcSelfRegistrationError> {
         val entry = claimHandlerEntry(context, selfRegistrationStatusProcedure.name)
             ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
-        currentCoroutineContext().ensureActive()
-        if (!request.validateShape()) return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
-        val status = withContext(Dispatchers.IO) {
-            handler.queryRegistrationStatus(entry.peer.nativePeer.deviceId, DomainId(request.requestId))
-        } ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.NOT_FOUND)
-        return RpcReply.Success(status)
+        return try {
+            currentCoroutineContext().ensureActive()
+            if (!request.validateShape()) return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
+            val status = withContext(Dispatchers.IO) {
+                handler.queryRegistrationStatus(entry.peer.nativePeer.deviceId, DomainId(request.requestId))
+            } ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.NOT_FOUND)
+            RpcReply.Success(status)
+        } finally {
+            markHandlerCompleted(entry)
+        }
     }
 
     private companion object {
         private const val PRINCIPAL = "paired-device-self-registration"
         private const val RESOURCE = "pos.registration"
         private const val MAX_ACTIVE_SCOPES = 32
+        private const val MAX_CONCURRENT_CALLBACKS = 64
         private const val SCOPE_LIFETIME_SECONDS = 15
+        private val HANDLED_REPLY_GRACE = 2.seconds
     }
 }

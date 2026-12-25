@@ -13,11 +13,10 @@ import com.ukkera.pos.types.JournalSequence
 import com.ukkera.pos.types.OperationId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 private const val TRANSFER_EVIDENCE_DOMAIN = "ukkera.inter-branch-transfer.commit/v1\n"
 private const val MAX_TRANSFER_EVIDENCE_BYTES = 24_576
-private val transferJson = Json { encodeDefaults = true }
+private val transferJson = StoreJsonProfiles.StrictExplicitNulls
 
 @Serializable
 public sealed interface InterBranchTransferFactV1 {

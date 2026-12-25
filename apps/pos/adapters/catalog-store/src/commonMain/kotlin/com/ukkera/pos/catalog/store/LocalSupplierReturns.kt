@@ -12,7 +12,6 @@ import com.ukkera.pos.types.*
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /**
  * Supplier return dispatch, claim/variance recognition, and inspected replacement receipt
@@ -294,7 +293,7 @@ public object LocalSupplierReturnCodec {
     internal const val MAX_RECORD_BYTES: Int = 32_768
     internal const val MAX_OUTPUT_BYTES: Int = 65_536
 
-    private val json = Json { encodeDefaults = true; explicitNulls = false }
+    private val json = StoreJsonProfiles.StrictOmitNulls
 
     public fun command(operationId: OperationId, request: LocalSupplierReturnRequestV1): MutationRequest =
         MutationRequest(operationId, COMMAND, encode(request))
@@ -976,6 +975,7 @@ public class LocalSupplierReturnCompositeVerifier(
     private val configuration: LocalConfigurationRepository,
 ) : LocalStockRelationalCompositeVerifier {
     override public val commands: Set<CommandKey> = setOf(LocalSupplierReturnCodec.COMMAND)
+    override public val requiresStandardStockTransitions: Boolean = false
 
     override public suspend fun requireOriginalSource(
         original: RetainedOriginalV2,

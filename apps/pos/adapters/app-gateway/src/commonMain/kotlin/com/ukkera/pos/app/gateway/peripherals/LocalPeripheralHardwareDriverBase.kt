@@ -220,10 +220,10 @@ public class LocalPeripheralHardwareDriverBase(
             ?: initialConfig
 
     private val configMonitor = LocalSetupMonitor()
+    private val scannerMonitor = LocalSetupMonitor()
     private val mutableConfig = MutableStateFlow(effectiveInitialConfig)
     override public val config: StateFlow<LocalPeripheralStationConfig> = mutableConfig.asStateFlow()
 
-    @kotlin.concurrent.Volatile
     private var serialScannerDecoder: SerialAsciiScannerDecoderV1 = buildSerialScannerDecoder(effectiveInitialConfig)
 
     override public fun updateConfig(config: LocalPeripheralStationConfig): Result<Unit> = withSetupLock(configMonitor) {
@@ -234,7 +234,9 @@ public class LocalPeripheralHardwareDriverBase(
             if (persisted.isFailure) return@withSetupLock persisted
         }
         mutableConfig.value = config
-        serialScannerDecoder = buildSerialScannerDecoder(config)
+        withSetupLock(scannerMonitor) {
+            serialScannerDecoder = buildSerialScannerDecoder(config)
+        }
         Result.success(Unit)
     }
 
@@ -338,7 +340,9 @@ public class LocalPeripheralHardwareDriverBase(
     }
 
     override public fun decodeSerialScannerChunk(chunk: ByteArray): List<ScannerDecodeResultV1> =
-        serialScannerDecoder.feed(chunk)
+        withSetupLock(scannerMonitor) {
+            serialScannerDecoder.feed(chunk)
+        }
 
     override public fun parseSerialScaleFrame(
         frameBytes: ByteArray,

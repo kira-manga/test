@@ -151,6 +151,27 @@ public class CashSession internal constructor(
         totals, expectedCash, reservedCashOut, cashLedgerRevision, status, pendingAttemptIds,
         pendingTransferIds, closingCut, closeReport, review,
     )
+
+    internal fun sameImage(other: CashSession): Boolean = this === other || (
+        id == other.id &&
+            scope == other.scope &&
+            drawerId == other.drawerId &&
+            custodianId == other.custodianId &&
+            businessDate == other.businessDate &&
+            revision == other.revision &&
+            opening == other.opening &&
+            openingSourceId == other.openingSourceId &&
+            totals == other.totals &&
+            expectedCash == other.expectedCash &&
+            reservedCashOut == other.reservedCashOut &&
+            cashLedgerRevision == other.cashLedgerRevision &&
+            status == other.status &&
+            pendingAttemptIds == other.pendingAttemptIds &&
+            pendingTransferIds == other.pendingTransferIds &&
+            closingCut == other.closingCut &&
+            closeReport == other.closeReport &&
+            review == other.review
+        )
 }
 
 public enum class CashMovementKind {
@@ -213,7 +234,22 @@ public class SafeTransfer internal constructor(
     public val closingDisposition: Boolean,
     public val status: SafeTransferStatus,
     public val receipt: CashierEvidence? = null,
-)
+) {
+    internal fun sameImage(other: SafeTransfer): Boolean = this === other || (
+        id == other.id &&
+            scope == other.scope &&
+            revision == other.revision &&
+            senderSessionId == other.senderSessionId &&
+            senderDrawerId == other.senderDrawerId &&
+            senderCustodianId == other.senderCustodianId &&
+            receivingCustodyId == other.receivingCustodyId &&
+            amount == other.amount &&
+            sentEvidence == other.sentEvidence &&
+            closingDisposition == other.closingDisposition &&
+            status == other.status &&
+            receipt == other.receipt
+        )
+}
 
 public data class SafeTransferChanged(public val transfer: SafeTransfer) : SalesEffect
 
@@ -696,11 +732,17 @@ internal fun CashSession.finishRecordedAttempt(
 
 /** Compares every persisted field, including unchanged cash, reservation and report fields. */
 internal fun requireCashHistoryImage(actual: CashSession, expected: CashSession) {
-    requireSales(SalesSnapshotCodec.encodeCashSession(actual) == SalesSnapshotCodec.encodeCashSession(expected),
-        SalesRule.INVALID_STATE)
+    checkedSnapshot {
+        validateStoredCash(actual)
+        validateStoredCash(expected)
+    }
+    requireSales(actual.sameImage(expected), SalesRule.INVALID_STATE)
 }
 
 internal fun requireSafeTransferHistoryImage(actual: SafeTransfer, expected: SafeTransfer) {
-    requireSales(SalesSnapshotCodec.encodeSafeTransfer(actual) == SalesSnapshotCodec.encodeSafeTransfer(expected),
-        SalesRule.INVALID_EVIDENCE)
+    checkedSnapshot {
+        validateStoredTransfer(actual)
+        validateStoredTransfer(expected)
+    }
+    requireSales(actual.sameImage(expected), SalesRule.INVALID_EVIDENCE)
 }

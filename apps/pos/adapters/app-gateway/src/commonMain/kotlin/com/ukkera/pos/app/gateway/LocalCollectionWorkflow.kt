@@ -152,13 +152,21 @@ internal suspend fun collectionBeginForm(access: GatewayAccess, order: LocalOrde
             "تسمح هذه النسخة بإعداد طلب مستحقه صفر فقط، مع بقاء صلاحية تثبيت البيع الصفري مطلوبة بشكل منفصل. تحجز مخزونًا فعليًا لكنها لا تثبت الطلب أو تحصّل مالًا. يظل إعداد الطلب المدفوع غير متاح حتى تأهيل التسجيل المحمي لنتيجة الحركة الفعلية."), version = if (normalized) 2 else 1)
 }
 
+private fun hasAtomicCounterCheckoutHints(access: GatewayAccess, order: LocalOrderViewV1): Boolean {
+    val finalizeAction = if (order.payable.minor == 0L) SecurityAction.COLLECTION_FINALIZE_ZERO else SecurityAction.COLLECTION_FINALIZE
+    if (!access.hasHint(Permission(SecurityAction.COLLECTION_BEGIN, PermissionVerb.PERFORM), order.orderId)) return false
+    if (order.payable.minor > 0L &&
+        !access.hasHint(Permission(SecurityAction.COLLECTION_ATTEST, PermissionVerb.PERFORM), order.orderId)
+    ) return false
+    return access.hasHint(Permission(finalizeAction, PermissionVerb.PERFORM), order.orderId)
+}
+
 /** Single-commit counter checkout form (formVersion = 3) for unlocked normalized orders. */
 internal suspend fun atomicCounterCheckoutForm(access: GatewayAccess, order: LocalOrderViewV1, profile: LocalOrderStockProfileV2?): LocalActionForm? {
     if (profile != LocalOrderStockProfileV2.NORMALIZED || order.collectionId != null || order.saleId != null || order.handoffId != null ||
         !access.installed.has(LocalCollectionStockCodecV2.COMMAND) ||
         !access.hasHint(Permission(SecurityAction.CASH_READ, PermissionVerb.PERFORM))) return null
-    val finalizeAction = if (order.payable.minor == 0L) SecurityAction.COLLECTION_FINALIZE_ZERO else SecurityAction.COLLECTION_FINALIZE
-    if (!access.hasHint(Permission(finalizeAction, PermissionVerb.PERFORM), order.orderId)) return null
+    if (!hasAtomicCounterCheckoutHints(access, order)) return null
     val own = LocalCashReadCodec.decode(access.read(LocalCashReadCodec.request(LocalCashQueryV1.OwnCash)).payload) as? LocalCashReadResultV1.OwnCash ?: return null
     val session = own.session ?: return null
     if (own.custodianId != access.view.actorId || session.custodianId != access.view.actorId || session.status != "OPEN") return null
@@ -250,8 +258,7 @@ internal suspend fun prepareCollection(access: GatewayAccess, intent: LocalComma
                 val cut = orderRead(access, LocalOrderQueryV1.Order(orderId))
                 val order = cut.orders.singleOrNull() ?: invalid(LocalField.ORDER_ID)
                 if (cut.stockProfiles[orderId] != LocalOrderStockProfileV2.NORMALIZED) invalid(LocalField.ORDER_ID)
-                val finalizeAction = if (order.payable.minor == 0L) SecurityAction.COLLECTION_FINALIZE_ZERO else SecurityAction.COLLECTION_FINALIZE
-                if (!access.hasHint(Permission(finalizeAction, PermissionVerb.PERFORM), orderId)) throw GatewayFailure(LocalServiceProblem.DENIED)
+                if (!hasAtomicCounterCheckoutHints(access, order)) throw GatewayFailure(LocalServiceProblem.DENIED)
                 if (order.orderId != orderId || order.ownerId != access.view.actorId || order.revision != expectedOrder ||
                     order.collectionId != null || order.saleId != null || order.handoffId != null) invalid(LocalField.ORDER_ID)
                 val amount = input.money(LocalField.AMOUNT)

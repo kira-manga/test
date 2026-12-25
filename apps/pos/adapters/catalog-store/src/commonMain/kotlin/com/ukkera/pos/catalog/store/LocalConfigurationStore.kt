@@ -13,6 +13,8 @@ import com.ukkera.pos.sales.store.LocalSalesTenderSnapshot
 import com.ukkera.pos.sales.store.TransactionSalesTenderSource
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -95,6 +97,7 @@ public class LocalConfigurationHandler(
     private val signatures: CompanyPublicationSignatureVerifier,
     nativePublications: LocalCompanyBusinessPublications? = null,
 ) : MasterCommandHandler, LocalMasterRpcRetainedResultAccessProvider {
+    private val signatureCache = VerifiedCompanyPublicationSignatureCache(signatures)
     private val unitAuthority = LocalCatalogUnitAuthority(nativePublications)
     private val productAuthority = LocalCatalogProductAuthority(nativePublications)
     override val key: CommandKey = LocalConfigurationProfile.COMMAND
@@ -151,12 +154,11 @@ public class LocalConfigurationHandler(
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalConfigurationCodec.decode(normalized)
         val sourceResources = mutableSetOf(RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, context.originalActorId))
-        fun track(record: ConfigurationRecord): ConfigurationRecord = record.also {
+        suspend fun track(record: ConfigurationRecord): ConfigurationRecord = record.also {
             sourceResources += RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, it.id)
             sourceResources += RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, it.authorizedBy)
             (it.body as? ConfigurationBody.Sku)?.value?.let { signed ->
-                check(signatures.verify(signed.definition.company, signed.signingKeyId,
-                    LocalConfigurationCodec.canonicalPublication(signed.definition), signed.signatureHex))
+                check(signatureCache.verify(signed))
                 // Generic SKU consumers (for example receiving eligibility) do not use
                 // retail prices. The company install adds its old/new rule+tax set below.
                 sourceResources += companySourceResources(it, emptyList())
@@ -201,10 +203,8 @@ public class LocalConfigurationHandler(
                 val nativePublications = view.originalNativeBusinessPublications()
                 sourceUnavailable = nativePublications == null || nativePublications.company != view.scope.company()
                 val value = request.publication.definition
-                val bytes = LocalConfigurationCodec.canonicalPublication(value)
-                val publicationAuthenticated = try { value.company == view.scope.company() &&
-                    signatures.verify(value.company, request.publication.signingKeyId, bytes, request.publication.signatureHex)
-                } finally { bytes.fill(0) }
+                val publicationAuthenticated = value.company == view.scope.company() &&
+                    signatureCache.verify(request.publication)
                 val oldSku = (previous?.body as? ConfigurationBody.Sku)?.value?.definition
                 if (previous != null && oldSku == null) error("Invalid catalog storage")
                 val units = unitAuthority.activation(view, request.publication,
@@ -269,8 +269,6 @@ public class LocalConfigurationHandler(
                     val item = source(LocalConfigurationProfile.SKU, line.skuId)
                     val signed = (item?.body as? ConfigurationBody.Sku)?.value
                     val sku = signed?.definition
-                    if (signed != null) check(signatures.verify(signed.definition.company, signed.signingKeyId,
-                        LocalConfigurationCodec.canonicalPublication(signed.definition), signed.signatureHex))
                     val warehouse = source(LocalConfigurationProfile.WAREHOUSE, line.warehouseId)
                     if (sku == null || !sku.active || sku.tracking == LocalTrackingV1.NONE ||
                         (request.approval.kind != LocalBasisKindV1.OPENING && !sku.canPurchase) ||
@@ -364,6 +362,7 @@ public class LocalConfigurationRepository(
     private val signatures: CompanyPublicationSignatureVerifier,
     nativePublications: LocalCompanyBusinessPublications? = null,
 ) : LocalStockAuthorityReader, TransactionSalesTenderSource, com.ukkera.pos.inventory.store.LocalLegacyStockHistorySources {
+    private val signatureCache = VerifiedCompanyPublicationSignatureCache(signatures)
     private val unitAuthority = LocalCatalogUnitAuthority(nativePublications)
     private val productAuthority = LocalCatalogProductAuthority(nativePublications)
     /** Historical receiving uses actual retained literal inputs, not today's mutable catalog.
@@ -445,18 +444,16 @@ public class LocalConfigurationRepository(
         return originalStockItem(command.scope, source.row, sources)
     }
 
-    private fun verifiedStockSku(scope: BranchScope, row: StoredAggregate): LocalSignedSkuV1 {
+    private suspend fun verifiedStockSku(scope: BranchScope, row: StoredAggregate): LocalSignedSkuV1 {
         val record = decodeRecord(scope, row)
         val signed = (record.body as? ConfigurationBody.Sku)?.value ?: error("Invalid catalog storage")
         val value = signed.definition
         check(row.key.kind == LocalConfigurationProfile.SKU && value.skuId == row.key.id && value.company == scope.company())
-        val bytes = LocalConfigurationCodec.canonicalPublication(value)
-        try { check(signatures.verify(value.company, signed.signingKeyId, bytes, signed.signatureHex)) }
-        finally { bytes.fill(0) }
+        check(signatureCache.verify(signed))
         return signed
     }
 
-    private fun originalStockItem(scope: BranchScope, row: StoredAggregate,
+    private suspend fun originalStockItem(scope: BranchScope, row: StoredAggregate,
         sources: List<LocalStockSourceStamp>): LocalStockItemAuthority {
         val value = verifiedStockSku(scope, row).definition
         // Only exact native-retained/BEFORE reads reach this branch. Do not re-admit an old
@@ -533,10 +530,68 @@ public class LocalConfigurationRepository(
             setOf(RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, tenderId)))
     }
 
-    public fun readHandler(): MasterReadHandler = ConfigurationReadHandler(signatures, unitAuthority, productAuthority)
+    public fun readHandler(): MasterReadHandler = ConfigurationReadHandler(signatureCache, unitAuthority, productAuthority)
 }
 
-private class ConfigurationReadHandler(private val signatures: CompanyPublicationSignatureVerifier,
+private data class VerifiedPublicationSignatureKey(
+    val publicationId: DomainId,
+    val payloadSha256: PayloadDigest,
+    val authorityKeyDigest: PayloadDigest,
+)
+
+/**
+ * Bounded, thread-safe LRU cache for verified immutable company publication signatures.
+ * Keys bind `(publicationId, payloadSha256, authorityKeyDigest)` and cache positive verifications only.
+ */
+internal class VerifiedCompanyPublicationSignatureCache(
+    private val signatures: CompanyPublicationSignatureVerifier,
+    private val maxEntries: Int = 1_024,
+) {
+    private val mutex = Mutex()
+    private val entries = LinkedHashMap<VerifiedPublicationSignatureKey, Unit>()
+
+    suspend fun verify(signed: LocalSignedSkuV1): Boolean {
+        val definition = signed.definition
+        val bytes = LocalConfigurationCodec.canonicalPublication(definition)
+        return try {
+            val payloadSha = sha256(bytes)
+            val authorityRoot = (signatures as? NativeCompanyPublicationSignatureVerifier)?.authorityFingerprint
+                ?: "verifier:${signatures::class.simpleName ?: "anonymous"}"
+            val authorityKeyDigest = sha256(
+                "$authorityRoot/${definition.company.organizationId.value}/${definition.company.companyId.value}/${signed.signingKeyId.value}/${signed.signatureHex}"
+                    .encodeToByteArray(),
+            )
+            val cacheKey = VerifiedPublicationSignatureKey(definition.publicationId, payloadSha, authorityKeyDigest)
+            val cached = mutex.withLock {
+                if (entries.remove(cacheKey) != null) {
+                    entries[cacheKey] = Unit
+                    true
+                } else {
+                    false
+                }
+            }
+            if (cached) return true
+            val verified = signatures.verify(definition.company, signed.signingKeyId, bytes, signed.signatureHex)
+            if (verified) {
+                mutex.withLock {
+                    entries.remove(cacheKey)
+                    entries[cacheKey] = Unit
+                    while (entries.size > maxEntries) {
+                        val oldest = entries.keys.firstOrNull() ?: break
+                        entries.remove(oldest)
+                    }
+                }
+            }
+            verified
+        } finally {
+            bytes.fill(0)
+        }
+    }
+}
+
+private const val CONFIGURATION_AGGREGATE_BATCH_SIZE: Int = 100
+
+private class ConfigurationReadHandler(private val signatureCache: VerifiedCompanyPublicationSignatureCache,
     private val unitAuthority: LocalCatalogUnitAuthority,
     private val productAuthority: LocalCatalogProductAuthority) : MasterReadHandler {
     override val key: ReadKey = LocalConfigurationProfile.QUERY
@@ -578,16 +633,22 @@ private class ConfigurationReadHandler(private val signatures: CompanyPublicatio
         val page = if (query.id == null && query.barcode == null) view.aggregateKeys(query.kind, query.after, query.limit) else null
         val selectedId = query.id ?: scanned
         val keys = page?.keys ?: selectedId?.let { listOf(LocalConfigurationProfile.key(query.kind, it)) }.orEmpty()
+        val batchedRows = if (keys.size > 1) {
+            val loaded = LinkedHashMap<DomainId, StoredAggregate>(keys.size)
+            for (chunk in keys.map { it.id }.chunked(CONFIGURATION_AGGREGATE_BATCH_SIZE)) {
+                loaded.putAll(view.aggregates(query.kind, chunk))
+            }
+            loaded
+        } else null
         val records = keys.mapNotNull { key ->
-            val row = view.aggregate(key)
+            val row = if (batchedRows != null) batchedRows[key.id] else view.aggregate(key)
             // A key selected in this SAME writer transaction cannot disappear without an error.
             // A genuinely absent direct-ID/scan remains a bounded empty result, not a fake page.
             check(row != null || (page == null && scanned == null)) { "Catalog page/identity lost its source" }
             row?.let {
                 val record = decodeRecord(view.scope, it)
                 (record.body as? ConfigurationBody.Sku)?.value?.let { signed ->
-                    check(signatures.verify(signed.definition.company, signed.signingKeyId,
-                        LocalConfigurationCodec.canonicalPublication(signed.definition), signed.signatureHex))
+                    check(signatureCache.verify(signed))
                 }
                 it to record
             }
@@ -615,7 +676,6 @@ private class ConfigurationReadHandler(private val signatures: CompanyPublicatio
             when (val body = record.body) {
                 is ConfigurationBody.Sku -> {
                     val value = body.value.definition
-                    check(signatures.verify(value.company, body.value.signingKeyId, LocalConfigurationCodec.canonicalPublication(value), body.value.signatureHex))
                     val units = unitAuthority.current(view, body.value)
                     val product = productAuthority.current(view, body.value)
                     // A retained historical barcode claim is not current scan eligibility.

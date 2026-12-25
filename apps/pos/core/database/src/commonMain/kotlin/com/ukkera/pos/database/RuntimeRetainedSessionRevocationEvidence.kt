@@ -3,9 +3,7 @@ package com.ukkera.pos.database
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Exact hashes of the target records read on the actual administrative writer loan.
  * The retained session is ACTIVE, interactive and on the operator's device. Startup also
@@ -37,8 +35,8 @@ internal data class RuntimeRetainedSessionRevocationTargetV1(
     fun matchesIssuances(access: LocalAccessIssuance?, refresh: LocalRefreshIssuance?): Boolean =
         access != null && refresh != null &&
             retainedSessionIssuancesMatch(session, credentialRevision, access.admissionRevisionAtIssue, access, refresh) &&
-            accessDigest == retainedRevocationDigest(ProtectedLocalSecurityCodec.encodeIssuance(access)) &&
-            refreshDigest == retainedRevocationDigest(LocalAuthenticationCodec.encodeRefresh(refresh))
+            accessDigest == runtimeAccountMutationDigest(ProtectedLocalSecurityCodec.encodeIssuance(access)) &&
+            refreshDigest == runtimeAccountMutationDigest(LocalAuthenticationCodec.encodeRefresh(refresh))
 
     override fun toString(): String = "RuntimeRetainedSessionRevocationTargetV1([REDACTED])"
 }
@@ -72,27 +70,14 @@ internal data class RuntimeRetainedSessionRevocationEvidenceV1(
     val dependencies: RuntimeRetainedSessionRevocationDependenciesV1 get() = RuntimeRetainedSessionRevocationDependenciesV1(
         authorization.dependencies, target.accountBeforeDigest, target.accessDigest, target.refreshDigest)
 
-    fun protectedFinalDeclaration(): NativeHistoryProtectedFinalDeclaration {
-        validate()
-        return NativeHistoryProtectedFinalDeclaration(command.requestId, semanticDigest, authorization.actorId,
-            authorization.sessionId, authorization.access.issuerContextId, authorization.access.issuedAt,
-            at, authorization.access.expiresAtElapsedMillis)
-    }
+    fun protectedFinalDeclaration(): NativeHistoryProtectedFinalDeclaration =
+        buildAccountMutationProtectedFinalDeclaration(command, semanticDigest, authorization, at, ::validate)
 
     fun validate() {
-        require(schema == PROFILE && command.action == LocalAdministrationAction.REVOKE_SESSION)
-        authorization.validate()
-        target.validate(command, authorization)
-        require(requirement.value() == sessionRevocationRequirement(authorization.scope, authorization.actorId, command))
-        val access = authorization.access
-        require(at.bootId == access.observedAt.bootId && at.elapsedMillis >= access.observedAt.elapsedMillis &&
-            at.elapsedMillis < access.expiresAtElapsedMillis)
-        require(images.size == MAX_IMAGES)
-        images.forEach { it.validate() }
-        require(images[0].table == RuntimeHistoryTableV2.ACCOUNT && images[0].recordId == command.targetId &&
-            images[0].dimension == null && images[0].revision == command.expectedRevision.next())
-        require(images[1].table == RuntimeHistoryTableV2.AUTH_EVENT && images[1].recordId == command.requestId &&
-            images[1].dimension == null && images[1].revision == Revision(0))
+        require(command.action == LocalAdministrationAction.REVOKE_SESSION)
+        validateAccountMutationEvidenceEnvelope(
+            schema, PROFILE, command, requirement, authorization, at, images, MAX_IMAGES,
+        ) { target.validate(command, authorization) }
     }
 
     override fun toString(): String = "RuntimeRetainedSessionRevocationEvidenceV1([REDACTED])"
@@ -141,22 +126,15 @@ internal class RuntimeRetainedSessionRevocationCapture private constructor(
             if (session.status != SessionStatus.ACTIVE || session.authenticationPurpose != AuthenticationPurpose.INTERACTIVE ||
                 session.deviceId != principal.deviceId ||
                 !retainedSessionIssuancesMatch(session, targetBefore.credentialRevision, facts.admission.revision, access, refresh)) return null
-            val requirement = sessionRevocationRequirement(principal.scope, principal.actorId, command)
-            val snapshot = RuntimeCommandAuthorizationSnapshotV1.capture(principal, facts, observed)
-            require(permitted.isBoundTo(requirement, principal.actorId) && permitted.approvalId == null &&
-                permitted.principalKind == principal.kind && permitted.authenticationId == principal.sessionId &&
-                permitted.generation == principal.generation && permitted.policyRevision == facts.policy.revision)
-            require(event.scope == principal.scope && event.eventId == command.requestId &&
-                event.kind == LocalAuthEventKind.SESSION_REVOKED && event.targetId == command.targetId &&
-                event.operatorId == principal.actorId && event.sessionId == session.sessionId &&
-                event.accountRevision == command.expectedRevision.next() &&
-                event.contentDigest == localAdministrationRequestDigest(principal.scope, principal.actorId, command))
+            val captured = captureAccountMutationAuthorization(
+                principal, facts, permitted, command, observed, event, LocalAuthEventKind.SESSION_REVOKED, session.sessionId,
+            )
             val target = RuntimeRetainedSessionRevocationTargetV1(
-                retainedRevocationDigest(ProtectedLocalSecurityCodec.encodeAccount(targetBefore)), targetBefore.credentialRevision,
-                before.generation, session, retainedRevocationDigest(ProtectedLocalSecurityCodec.encodeIssuance(access)),
-                retainedRevocationDigest(LocalAuthenticationCodec.encodeRefresh(refresh)))
-            target.validate(command, snapshot)
-            return RuntimeRetainedSessionRevocationCapture(command, RuntimeCommandRequirementV1.capture(requirement), snapshot, target, event.at)
+                runtimeAccountMutationDigest(ProtectedLocalSecurityCodec.encodeAccount(targetBefore)), targetBefore.credentialRevision,
+                before.generation, session, runtimeAccountMutationDigest(ProtectedLocalSecurityCodec.encodeIssuance(access)),
+                runtimeAccountMutationDigest(LocalAuthenticationCodec.encodeRefresh(refresh)))
+            target.validate(command, captured.snapshot)
+            return RuntimeRetainedSessionRevocationCapture(command, captured.requirement, captured.snapshot, target, event.at)
         }
     }
 }
@@ -264,33 +242,17 @@ internal class RuntimeSessionRevocationHistoryCapture private constructor(
 internal enum class RuntimeRetainedSessionRevocationTargetOwner { ORIGINAL, ENROLLED_EMPLOYEE }
 
 internal object RuntimeRetainedSessionRevocationEvidenceCodec {
-    private const val MAX_BYTES: Int = 16 * 1024
-    private val json = Json {
-        encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false
-        coerceInputValues = false; allowSpecialFloatingPointValues = false; allowStructuredMapKeys = false; prettyPrint = false
-    }
-    private val prefix = ("{\"schema\":\"" + RuntimeRetainedSessionRevocationEvidenceV1.PROFILE + "\",").encodeToByteArray()
-    fun hasProfile(bytes: ByteArray): Boolean = bytes.size in prefix.size..MAX_BYTES && prefix.indices.all { bytes[it] == prefix[it] }
-    fun encode(value: RuntimeRetainedSessionRevocationEvidenceV1): ByteArray = guarded {
-        value.validate()
-        val bytes = json.encodeToString(RuntimeRetainedSessionRevocationEvidenceV1.serializer(), value)
-            .encodeToByteArray(throwOnInvalidSequence = true)
-        if (bytes.size !in 1..MAX_BYTES) { bytes.fill(0); historyCapacityV2(false) }
-        bytes
-    }
-    fun decode(bytes: ByteArray): RuntimeRetainedSessionRevocationEvidenceV1 = guarded {
-        historyCapacityV2(bytes.size in 1..MAX_BYTES)
-        val value = json.decodeFromString(RuntimeRetainedSessionRevocationEvidenceV1.serializer(), bytes.decodeToString(throwOnInvalidSequence = true))
-        val canonical = encode(value)
-        try { historyShapeV2(canonical.contentEquals(bytes)) } finally { canonical.fill(0) }
-        value
-    }
-    fun dependencies(value: RuntimeRetainedSessionRevocationEvidenceV1): ByteArray = json
-        .encodeToString(RuntimeRetainedSessionRevocationDependenciesV1.serializer(), value.dependencies).encodeToByteArray()
-    private inline fun <T> guarded(block: () -> T): T = try { block() }
-    catch (cancelled: CancellationException) { throw cancelled }
-    catch (failure: RuntimeHistoryFormatRejectedV2) { throw failure }
-    catch (_: Exception) { throw RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED) }
+    private val codec = RuntimeAccountMutationEvidenceProfileCodec(
+        profile = RuntimeRetainedSessionRevocationEvidenceV1.PROFILE,
+        serializer = RuntimeRetainedSessionRevocationEvidenceV1.serializer(),
+        dependenciesSerializer = RuntimeRetainedSessionRevocationDependenciesV1.serializer(),
+        validate = RuntimeRetainedSessionRevocationEvidenceV1::validate,
+        dependenciesOf = RuntimeRetainedSessionRevocationEvidenceV1::dependencies,
+    )
+    fun hasProfile(bytes: ByteArray): Boolean = codec.hasProfile(bytes)
+    fun encode(value: RuntimeRetainedSessionRevocationEvidenceV1): ByteArray = codec.encode(value)
+    fun decode(bytes: ByteArray): RuntimeRetainedSessionRevocationEvidenceV1 = codec.decode(bytes)
+    fun dependencies(value: RuntimeRetainedSessionRevocationEvidenceV1): ByteArray = codec.dependencies(value)
 }
 
 internal fun retainedSessionIssuancesMatch(session: LocalSessionRecord, credentialRevision: Revision,
@@ -304,5 +266,3 @@ internal fun retainedSessionIssuancesMatch(session: LocalSessionRecord, credenti
         refresh.admissionRevisionAtIssue == access.admissionRevisionAtIssue &&
         refresh.issuerContextId == access.issuerContextId && refresh.issuedAt == access.issuedAt &&
         access.expiresAtElapsedMillis <= refresh.expiresAtElapsedMillis
-
-private fun retainedRevocationDigest(bytes: ByteArray): PayloadDigest = try { sha256(bytes) } finally { bytes.fill(0) }

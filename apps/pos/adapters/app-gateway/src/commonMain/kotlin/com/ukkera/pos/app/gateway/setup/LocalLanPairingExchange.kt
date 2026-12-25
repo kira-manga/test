@@ -141,13 +141,19 @@ internal class LanPairingCourierState(
             }
             LanPairingVerb.PUT_IDENTITY -> {
                 if (payload.isEmpty()) return encodeLanPairingResponse("INVALID", ByteArray(0))
-                withSetupLock(lock) {
-                    if (isExpiredLocked()) return encodeLanPairingResponse("EXPIRED", ByteArray(0))
-                    identityBytes?.fill(0)
+                var changed = false
+                val status = withSetupLock(lock) {
+                    if (isExpiredLocked()) return@withSetupLock "EXPIRED"
+                    val existing = identityBytes
+                    if (existing != null) {
+                        return@withSetupLock if (existing.contentEquals(payload)) "OK" else "CONFLICT"
+                    }
                     identityBytes = payload.copyOf()
+                    changed = true
+                    "OK"
                 }
-                onChanged()
-                encodeLanPairingResponse("OK", ByteArray(0))
+                if (changed) onChanged()
+                encodeLanPairingResponse(status, ByteArray(0))
             }
             LanPairingVerb.GET_CHALLENGE -> {
                 val data = withSetupLock(lock) { if (isExpiredLocked()) null else challengeBytes?.copyOf() }
@@ -157,13 +163,19 @@ internal class LanPairingCourierState(
             }
             LanPairingVerb.PUT_POSSESSION -> {
                 if (payload.isEmpty()) return encodeLanPairingResponse("INVALID", ByteArray(0))
-                withSetupLock(lock) {
-                    if (isExpiredLocked()) return encodeLanPairingResponse("EXPIRED", ByteArray(0))
-                    possessionBytes?.fill(0)
+                var changed = false
+                val status = withSetupLock(lock) {
+                    if (isExpiredLocked()) return@withSetupLock "EXPIRED"
+                    val existing = possessionBytes
+                    if (existing != null) {
+                        return@withSetupLock if (existing.contentEquals(payload)) "OK" else "CONFLICT"
+                    }
                     possessionBytes = payload.copyOf()
+                    changed = true
+                    "OK"
                 }
-                onChanged()
-                encodeLanPairingResponse("OK", ByteArray(0))
+                if (changed) onChanged()
+                encodeLanPairingResponse(status, ByteArray(0))
             }
             LanPairingVerb.GET_APPROVED -> {
                 val data = withSetupLock(lock) {

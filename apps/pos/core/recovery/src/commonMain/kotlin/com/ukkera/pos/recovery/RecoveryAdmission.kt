@@ -489,7 +489,7 @@ public class RecoveryAdmissionMachine(
         if (!verifier.verifies(ResourceReconciliationAssertion(proposal, obligations, unmatched, state.quarantinedTail))) {
             return refused(state, RecoveryRefusal.EVIDENCE_NOT_VERIFIED)
         }
-        if (state.reconciliations.size == MAX_RECOVERY_ITEMS) {
+        if (state.reconciliations.size == MAX_RECOVERY_ITEMS || state.revision.value == Long.MAX_VALUE) {
             return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
         }
         // A reconciliation is not itself readmission, and does not erase obligations/history gaps.
@@ -523,7 +523,7 @@ public class RecoveryAdmissionMachine(
         if (!verifier.verifies(ResourceReadmissionAssertion(proposal, reconciliation, obligations, holds))) {
             return refused(state, RecoveryRefusal.EVIDENCE_NOT_VERIFIED)
         }
-        if (state.readmissions.size == MAX_RECOVERY_ITEMS) {
+        if (state.readmissions.size == MAX_RECOVERY_ITEMS || state.revision.value == Long.MAX_VALUE) {
             return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
         }
         return applied(state.copy(revision = state.revision.next(), readmissions = state.readmissions + proposal))
@@ -571,10 +571,14 @@ public class RecoveryAdmissionMachine(
             ) {
                 return refused(state, RecoveryRefusal.CONFLICTING_LATE_EVIDENCE)
             }
+            if (state.revision.value == Long.MAX_VALUE) {
+                return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
+            }
             // The contradictory evidence is retained; original facts are never overwritten.
+            val nextRevision = state.revision.next()
             val hold = RecoveryResourceHold(proposal.ingestId, listOf(RecoveryResourceSelector.WholeBranch),
-                RecoveryHoldReason.CONFLICTING_LATE_EVIDENCE, state.revision.next())
-            return applied(state.copy(revision = state.revision.next(), holds = state.holds + hold,
+                RecoveryHoldReason.CONFLICTING_LATE_EVIDENCE, nextRevision)
+            return applied(state.copy(revision = nextRevision, holds = state.holds + hold,
                 quarantinedTail = state.quarantinedTail + proposal))
         }
         val usedAdjustments = state.lateTail.flatMap { it.proposal.matches }.map { it.adjustmentId }.toSet()
@@ -601,11 +605,15 @@ public class RecoveryAdmissionMachine(
         if (unmatched.isNotEmpty() && state.holds.any { it.holdId == proposal.ingestId }) {
             return refused(state, RecoveryRefusal.IDENTITY_CONFLICT)
         }
+        if (state.revision.value == Long.MAX_VALUE) {
+            return refused(state, RecoveryRefusal.CAPACITY_REQUIRES_PROTECTED_ARCHIVE)
+        }
+        val nextRevision = state.revision.next()
         val newHolds = if (unmatched.isEmpty()) emptyList() else listOf(RecoveryResourceHold(
             proposal.ingestId, unmatched.map { RecoveryResourceSelector.Resource(it.resource) }.distinct(),
-            RecoveryHoldReason.UNMATCHED_LATE_EFFECT, state.revision.next(),
+            RecoveryHoldReason.UNMATCHED_LATE_EFFECT, nextRevision,
         ))
-        return applied(state.copy(revision = state.revision.next(), holds = state.holds + newHolds,
+        return applied(state.copy(revision = nextRevision, holds = state.holds + newHolds,
             lateTail = state.lateTail + RecordedLateTail(proposal, unmatched.map { it.effectId }.toSet())))
     }
 

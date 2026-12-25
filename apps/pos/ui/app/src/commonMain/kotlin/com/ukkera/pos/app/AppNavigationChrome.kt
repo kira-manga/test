@@ -582,7 +582,6 @@ internal fun CompactMoreWorkspacesDialog(
     onSelect: (AppArea) -> Unit,
     onOpenStationHardware: (() -> Unit)? = null,
 ) {
-    val language = LocalAppLanguage.current
     val allAreas = state.stacks.keys.toList()
     val (_, overflow) = remember(allAreas) { partitionCompactAreas(allAreas) }
     val grouped = remember(overflow) {

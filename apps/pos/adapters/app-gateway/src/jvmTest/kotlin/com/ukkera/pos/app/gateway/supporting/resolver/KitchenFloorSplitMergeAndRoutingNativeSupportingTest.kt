@@ -492,6 +492,25 @@ class KitchenFloorSplitMergeAndRoutingNativeSupportingTest {
             ).detail
             assertTrue(readMergedOut == null || readMergedOut.portions.isEmpty())
 
+            // Attempting to release table while unpaid order1 is still open MUST be refused with ACTIVE_CHECKS_REMAINING!
+            val blockedRelease = execFloorRaw(
+                f,
+                LocalFloorTableOpsRequestV1.ReleaseTable(table5, Revision(6), markCleanAvailable = false),
+            )
+            assertFalse(blockedRelease.committed, "ReleaseTable must refuse while unpaid check order1 remains open")
+            assertEquals(
+                LocalFloorTableOpsResultV1.Refused(LocalFloorTableOpsRefusalV1.ACTIVE_CHECKS_REMAINING),
+                LocalFloorTableOpsCodec.decodeResult(blockedRelease.result),
+            )
+
+            // Collect & finalize payment for order1 so the check is closed before releasing the table.
+            val ownerForRelease = f.uiOwner()
+            try {
+                collectAndFinalizeCash(f, ownerForRelease, m.cash, order1, money(34_200))
+            } finally {
+                ownerForRelease.close()
+            }
+
             // Release table -> DIRTY_CLEANING, then mark AVAILABLE.
             val dirty = assertIs<LocalFloorTableOpsResultV1.Recorded>(
                 execFloor(f, LocalFloorTableOpsRequestV1.ReleaseTable(table5, Revision(6), markCleanAvailable = false)),

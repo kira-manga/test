@@ -291,7 +291,6 @@ private fun TableDefinition(table: LocalFoodUiTable) {
 
 @Composable
 private fun ConfigurationMeta(id: String, revision: Long, order: Int) {
-    val language = LocalAppLanguage.current
     val orderIso = BilingualRtlFormatting.isolateCode("#$order")
     val revIso = BilingualRtlFormatting.isolateCode(revision.toString())
     val shortIdIso = BilingualRtlFormatting.isolateCode(id.take(8))

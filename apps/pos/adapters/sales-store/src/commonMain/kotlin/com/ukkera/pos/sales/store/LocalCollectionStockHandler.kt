@@ -96,8 +96,41 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
         val additionalResources = if (request is LocalCollectionStockRequestV2.ReassignOrder) setOf(
             orderResource(request.recipientId), orderResource(DomainId(context.operationId.value)),
             RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, request.recipientId)) else emptySet()
+        val additionalRequirements = if (request is LocalCollectionStockRequestV2.AtomicCounterCheckout) {
+            buildList {
+                add(
+                    salesAuthorizationRequirement(
+                        SecurityAction.COLLECTION_BEGIN,
+                        context.scope,
+                        admission.target,
+                        admission.revision,
+                        context.operationId,
+                        context.semanticDigest,
+                        "collection.atomic_checkout.begin",
+                        admission.owner,
+                        admission.amount,
+                    ),
+                )
+                if (admission.amount != null && admission.amount.minor > 0L) {
+                    add(
+                        salesAuthorizationRequirement(
+                            SecurityAction.COLLECTION_ATTEST,
+                            context.scope,
+                            admission.target,
+                            admission.revision,
+                            context.operationId,
+                            context.semanticDigest,
+                            "collection.atomic_checkout.attest",
+                            admission.owner,
+                            admission.amount,
+                        ),
+                    )
+                }
+            }
+        } else emptyList()
         return CommercePrepared(context, admission, additionalResources,
-            technicalFailuresAreUncertain = request is LocalCollectionStockRequestV2.ReassignOrder) { command, at, sink ->
+            technicalFailuresAreUncertain = request is LocalCollectionStockRequestV2.ReassignOrder,
+            additionalRequirements = additionalRequirements) { command, at, sink ->
             sink.requireContext(view.requireStockRelational(), context)
             val loan = CommerceLoan(view, stock, sink, tenderPolicies)
             suspend fun proposeOn(stockSources: CommandReadView): StreamedMutationDecision {
@@ -571,6 +604,7 @@ private suspend fun collectionOrderAdmission(view: CommandReadView, context: Com
 internal class CommercePrepared(private val context: CommandContext, admission: CommerceAdmission,
     additionalResources: Set<RecoveryResourceKey>,
     private val technicalFailuresAreUncertain: Boolean,
+    override val additionalRequirements: List<AuthorizationRequirement> = emptyList(),
     private val proposal: suspend (SalesCommand, UtcInstant, StreamedCommandSink) -> StreamedMutationDecision) : PreparedStreamingMutation() {
     private val reason = admission.reason
     override val requirement: AuthorizationRequirement = salesAuthorizationRequirement(admission.action, context.scope, admission.target,

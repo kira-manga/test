@@ -25,6 +25,8 @@ import com.ukkera.pos.app.ui.posText
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
 
+private val OWNER_LOGIN_REGEX: Regex = Regex("[a-z][a-z0-9._-]{2,63}")
+
 /**
  * Single-account commercial Master store setup.
  *
@@ -64,7 +66,7 @@ internal fun CreateYourStoreCard(
     val ownerNameError = if ((submitted || ownerName.isNotEmpty()) && cleanOwnerName.isBlank()) {
         posText(Res.string.pos_setup_enter_a_name_en, Res.string.pos_setup_enter_a_name_ar)
     } else null
-    val loginValid = Regex("[a-z][a-z0-9._-]{2,63}").matches(cleanLogin)
+    val loginValid = OWNER_LOGIN_REGEX.matches(cleanLogin)
     val loginError = if ((submitted || ownerLogin.isNotEmpty()) && !loginValid) {
         posText(
             Res.string.pos_setup_use_3_64_characters_a_z_0_9_starting_en,
@@ -140,7 +142,11 @@ internal fun CreateYourStoreCard(
         }
         SetupInput(
             value = taxRate,
-            change = { next -> if (next.length <= 6 && next.all { it.isDigit() || it == '.' }) taxRate = next },
+            change = { next ->
+                if (next.length <= 6 && next.count { it == '.' } <= 1 && next.all { it.isDigit() || it == '.' }) {
+                    taxRate = next
+                }
+            },
             label = posText(Res.string.pos_setup_tax_rate_percent_en, Res.string.pos_setup_tax_rate_percent_ar),
             enabled = enabled,
             maximum = 6,

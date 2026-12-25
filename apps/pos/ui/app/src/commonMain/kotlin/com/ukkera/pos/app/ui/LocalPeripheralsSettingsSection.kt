@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -34,6 +35,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -44,6 +46,8 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.PlatformFamily
+import com.ukkera.pos.app.UkkeraRuntime
+import com.ukkera.pos.app.navigation.LeaveGuard
 import com.ukkera.pos.app.peripherals.EscPosReceiptBuilderV1
 import com.ukkera.pos.app.peripherals.LocalDecodedScanV1
 import com.ukkera.pos.app.peripherals.LocalDrawerPin
@@ -57,6 +61,7 @@ import com.ukkera.pos.catalog.ScaleDecodeFailureV1
 import com.ukkera.pos.catalog.ScaleProtocolV1
 import com.ukkera.pos.catalog.ScannerLineTerminatorV1
 import com.ukkera.pos.catalog.ScannerProtocolV1
+import com.ukkera.pos.diagnostics.PosDiag
 import kotlinx.coroutines.launch
 import com.ukkera.pos.app.resources.*
 
@@ -75,6 +80,8 @@ internal fun LocalPeripheralsSettingsSection(
     gateway: LocalPeripheralHardwareGateway,
     branchName: String?,
     actorName: String?,
+    runtime: UkkeraRuntime? = null,
+    entryId: Long? = null,
 ) {
     val language = LocalAppLanguage.current
 
@@ -82,6 +89,7 @@ internal fun LocalPeripheralsSettingsSection(
     val caps = gateway.capabilities
     val scope = rememberCoroutineScope()
 
+    var lastSyncedConfig by remember { mutableStateOf(currentConfig) }
     var draft by remember { mutableStateOf(currentConfig) }
     var portInput by remember { mutableStateOf(currentConfig.printerPort.toString()) }
     var baudInput by remember { mutableStateOf(currentConfig.scaleBaudRate.toString()) }
@@ -100,10 +108,31 @@ internal fun LocalPeripheralsSettingsSection(
     val showIosMfiNotice = caps.platformFamily == PlatformFamily.IOS &&
         (!caps.supportsUsbEscPos || !caps.supportsBluetoothEscPos)
 
+    val hasUnsavedEdits = draft != lastSyncedConfig ||
+        portInput != lastSyncedConfig.printerPort.toString() ||
+        baudInput != lastSyncedConfig.scaleBaudRate.toString()
+
+    // Preserve unsaved operator edits against background gateway.config emissions.
     LaunchedEffect(currentConfig) {
-        draft = currentConfig
-        portInput = currentConfig.printerPort.toString()
-        baudInput = currentConfig.scaleBaudRate.toString()
+        if (!hasUnsavedEdits) {
+            draft = currentConfig
+            portInput = currentConfig.printerPort.toString()
+            baudInput = currentConfig.scaleBaudRate.toString()
+            lastSyncedConfig = currentConfig
+        }
+    }
+
+    DisposableEffect(runtime, entryId, hasUnsavedEdits) {
+        val handle = if (runtime != null && entryId != null && hasUnsavedEdits) {
+            runtime.navigator.registerGuard(entryId, LeaveGuard.DIRTY)
+        } else {
+            null
+        }
+        onDispose {
+            if (handle != null && runtime != null) {
+                runtime.navigator.removeGuard(handle)
+            }
+        }
     }
 
     val scanCoordinator = remember { LocalScanInputCoordinatorV1(currentConfig) }
@@ -134,11 +163,20 @@ internal fun LocalPeripheralsSettingsSection(
         val result = gateway.updateConfig(candidate)
         return if (result.isSuccess) {
             draft = candidate
+            portInput = candidate.printerPort.toString()
+            baudInput = candidate.scaleBaudRate.toString()
+            lastSyncedConfig = candidate
             saveError = null
             saveFeedback = posResolvedText(language, Res.string.pos_platform_station_peripheral_settings_saved_en, Res.string.pos_platform_station_peripheral_settings_saved_ar)
             true
         } else {
-            saveError = result.exceptionOrNull()?.message ?: posResolvedText(language, Res.string.pos_platform_invalid_peripheral_configuration_en, Res.string.pos_platform_invalid_peripheral_configuration_ar)
+            PosDiag.warn(
+                component = "PeripheralsSettings",
+                event = "config_save_rejected",
+                message = result.exceptionOrNull()?.message ?: "Invalid peripheral configuration",
+                error = result.exceptionOrNull(),
+            )
+            saveError = posResolvedText(language, Res.string.pos_platform_invalid_peripheral_configuration_en, Res.string.pos_platform_invalid_peripheral_configuration_ar)
             saveFeedback = null
             hardwareTestFeedback = null
             false
@@ -167,8 +205,32 @@ internal fun LocalPeripheralsSettingsSection(
 
     fun formatActionResult(result: LocalPeripheralActionResult): Pair<String, Boolean> = when (result) {
         is LocalPeripheralActionResult.Acknowledged -> posResolvedText(language, Res.string.pos_platform_acknowledged_by_bytes_sent_en, Res.string.pos_platform_acknowledged_by_bytes_sent_ar, result.transportSummary, result.bytesTransferred, BilingualRtlFormatting.isolateCode(result.transportSummary), BilingualRtlFormatting.isolateCode(result.bytesTransferred.toString())) to false
-        is LocalPeripheralActionResult.Uncertain -> posResolvedText(language, Res.string.pos_platform_uncertain_hardware_outcome_check_the_en, Res.string.pos_platform_uncertain_hardware_outcome_check_the_ar, uncertainCauseLabel(result.cause), result.detail, BilingualRtlFormatting.isolateCode(result.detail)) to true
-        is LocalPeripheralActionResult.FailedBeforeDispatch -> posResolvedText(language, Res.string.pos_platform_failed_before_dispatch_en, Res.string.pos_platform_failed_before_dispatch_ar, result.reason, BilingualRtlFormatting.isolateCode(result.reason)) to true
+        is LocalPeripheralActionResult.Uncertain -> {
+            PosDiag.warn(
+                component = "PeripheralsSettings",
+                event = "hardware_test_uncertain",
+                message = result.detail,
+                fields = mapOf("cause" to result.cause.name),
+            )
+            posResolvedText(
+                language,
+                Res.string.pos_platform_uncertain_hardware_outcome_localized_en,
+                Res.string.pos_platform_uncertain_hardware_outcome_localized_ar,
+                uncertainCauseLabel(result.cause),
+            ) to true
+        }
+        is LocalPeripheralActionResult.FailedBeforeDispatch -> {
+            PosDiag.warn(
+                component = "PeripheralsSettings",
+                event = "hardware_test_failed_before_dispatch",
+                message = result.reason,
+            )
+            posResolvedText(
+                language,
+                Res.string.pos_platform_failed_before_dispatch_localized_en,
+                Res.string.pos_platform_failed_before_dispatch_localized_ar,
+            ) to true
+        }
     }
 
     fun runScanTest() {
@@ -194,7 +256,7 @@ internal fun LocalPeripheralsSettingsSection(
         }
     }
 
-    PosCard(padding = PaddingValues(16.dp)) {
+    PosCard(modifier = Modifier.testTag(PosTestTags.PERIPHERALS_SECTION), padding = PaddingValues(16.dp)) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -653,6 +715,7 @@ internal fun LocalPeripheralsSettingsSection(
                     glyph = Glyph.CHECK,
                     onClick = { applyConfig() },
                     enabled = !busyAction,
+                    modifier = Modifier.testTag(PosTestTags.PERIPHERALS_SAVE_BUTTON),
                 )
                 OutlinedButton(
                     onClick = {
@@ -675,7 +738,7 @@ internal fun LocalPeripheralsSettingsSection(
                     },
                     enabled = !busyAction && draft.printerEnabled,
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.touchTarget(),
+                    modifier = Modifier.touchTarget().testTag(PosTestTags.PERIPHERALS_TEST_PRINT_BUTTON),
                 ) {
                     Text(posText(Res.string.pos_platform_print_bilingual_test_receipt_en, Res.string.pos_platform_print_bilingual_test_receipt_ar))
                 }
@@ -698,7 +761,7 @@ internal fun LocalPeripheralsSettingsSection(
                     },
                     enabled = !busyAction && draft.drawerEnabled,
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.touchTarget(),
+                    modifier = Modifier.touchTarget().testTag(PosTestTags.PERIPHERALS_TEST_DRAWER_BUTTON),
                 ) {
                     Text(posText(Res.string.pos_platform_test_cash_drawer_kick_en, Res.string.pos_platform_test_cash_drawer_kick_ar))
                 }
