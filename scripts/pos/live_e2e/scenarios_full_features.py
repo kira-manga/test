@@ -1012,6 +1012,9 @@ def test_catalog_add_product_and_search(ui: PosLiveUiSession, creds: dict) -> No
             assert ui.find_node("Espresso Roast 250g", timeout_ms=6000, scroll_attempts=4), (
                 f"[{ui.platform}] Catalog search for SKU code 'ESP-250' did not display 'Espresso Roast 250g'"
             )
+            if ui.platform == "ios":
+                ui.scroll_down(multiplier=1)
+                time.sleep(0.5)
         ui.screenshot("03_catalog", "catalog_search_filtered", "Catalog search/filter for ESP-250")
     elif safe_click_any(ui, ["Saved drafts", "Saved product proposals"], timeout_ms=3000, scroll_attempts=6):
         time.sleep(0.8)
@@ -1112,6 +1115,9 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
 
     # Live EAN-13 weighted scale barcode decode (prefix 20, PLU 00101, 1.250 kg, check digit 4)
     if safe_enter_any(ui, ["Scan barcode or EAN-13 scale label"], "2000101012504", scroll_attempts=8):
+        if ui.platform == "ios":
+            ui.press_key("Return")
+            time.sleep(0.5)
         if safe_click_any(ui, ["Decode scan input"], timeout_ms=4000, scroll_attempts=4):
             time.sleep(0.8)
             ui.screenshot("04_peripherals_drawer", "ean13_weight_label_decoded", "Live EAN-13 weighted barcode 2000101012504 decoded (1.250 kg)")
@@ -1130,15 +1136,16 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
     elif ui.platform == "ios":
         if ui.is_ios_x86sim():
-            ui.fill_field("9100", "91001", scroll_attempts=12, direction="up", exact_only=True)
+            assert safe_enter_any(ui, ["Port", "9100"], "91001", scroll_attempts=12, direction="up", exact_only=True), (
+                "[ios] Could not find Port field to test fail-closed invalid TCP port validation"
+            )
+            ui.press_key("Return")
+            time.sleep(0.4)
         else:
             ui._bring_onscreen_and_click("9100", timeout_ms=8000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
             time.sleep(0.35)
             ui.cmd("text.insert", {"text": "1"}, check=False)
             time.sleep(0.3)
-        if ui.find_node("Thermal receipt / kitchen printer", timeout_ms=1200, scroll_attempts=0):
-            safe_click_any(ui, ["Thermal receipt / kitchen printer"], timeout_ms=1200, scroll_attempts=0)
-            time.sleep(0.25)
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
         time.sleep(1.0)
         assert (
