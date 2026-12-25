@@ -817,8 +817,8 @@ class PosLiveUiSession:
                     if refound:
                         found = refound
                     continue
-                if "stale" in msg:
-                    time.sleep(0.4)
+                if "stale" in msg or "backend_failed" in msg or "503" in msg:
+                    time.sleep(1.0 if ("backend_failed" in msg or "503" in msg) else 0.4)
                     refound = (
                         self.find_node(text_contains, timeout_ms=4000, scroll_attempts=0, exact_only=exact_only, prefer_editable=prefer_editable)
                         or self.find_node(text_contains, timeout_ms=3000, scroll_attempts=2, direction="up", exact_only=exact_only, prefer_editable=prefer_editable)
@@ -827,7 +827,7 @@ class PosLiveUiSession:
                     if refound:
                         found = refound
                         continue
-                    raise AssertionError(f"[{self.platform}] Control '{text_contains}' disappeared after stale snapshot")
+                    raise AssertionError(f"[{self.platform}] Control '{text_contains}' disappeared after {msg}")
                 if b and b.get("width", 0) > 0 and b.get("height", 0) > 0 and self._is_onscreen(node) and (
                     "not_actionable" in msg or "unclickable" in msg
                 ):
