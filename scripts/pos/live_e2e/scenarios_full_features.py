@@ -637,6 +637,13 @@ def open_employee_workspace_and_sign_in(
                 time.sleep(0.8)
 
     if not ui.find_node(login, timeout_ms=600, scroll_attempts=0):
+        # After Stop Master -> Resume Master, wait briefly for Account field to become enabled once IPC reconnects
+        acc_deadline = time.monotonic() + 20.0
+        while time.monotonic() < acc_deadline:
+            acc_node = ui.find_node("Account", timeout_ms=1000, scroll_attempts=0)
+            if acc_node is None or acc_node["node"].get("enabled", True):
+                break
+            time.sleep(1.0)
         safe_enter_any(ui, ["Account", "Login", "Employee login", "Username"], login, scroll_attempts=4)
     ui.fill_password("Password", password, secret_index=0, secret_count=1, scroll_attempts=4)
     ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=3)
@@ -2156,8 +2163,20 @@ def test_desktop_master_admin_catalog_and_training_register(ui: PosLiveUiSession
     assert ok_cof, f"[{ui.platform}] Master Admin failed to publish Counter Coffee (COF-001)"
     # Ensure Add Product form is closed and Catalog search input is enabled before typing (#849)
     time.sleep(1.0)
-    _wait_until_settled(ui, timeout_s=12.0)
+    _wait_until_settled(ui, timeout_s=15.0)
     search_fields = ["Search products", "Search items", "Search current screen", "Search"]
+    srch_deadline = time.monotonic() + 20.0
+    while time.monotonic() < srch_deadline:
+        node = None
+        for sf in search_fields:
+            node = ui.find_node(sf, timeout_ms=600, scroll_attempts=0)
+            if node is not None:
+                break
+        if node is not None and node["node"].get("enabled", True):
+            break
+        if ui.find_node("Product name (English)", timeout_ms=500, scroll_attempts=0):
+            safe_click_any(ui, ["Cancel", "Close", "Add product"], timeout_ms=2000, scroll_attempts=2)
+        time.sleep(1.0)
     if safe_enter_any(ui, search_fields, "Counter Coffee", scroll_attempts=4, direction="up", replace=True):
         time.sleep(1.0)
         _wait_until_settled(ui, timeout_s=8.0)
