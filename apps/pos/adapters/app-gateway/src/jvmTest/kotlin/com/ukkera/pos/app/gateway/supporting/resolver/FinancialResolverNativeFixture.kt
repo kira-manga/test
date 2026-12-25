@@ -574,7 +574,7 @@ internal class FinancialResolverNativeFixture(private val supportingReads: List<
                             inner.propose(authorization, recordedAt, sink).also { decision ->
                                 if (captureProbeStockRejection && decision is StreamedMutationDecision.Reject) {
                                     lastProbeStockFailure = runCatching {
-                                        LocalStockCommandCodec.decodeResult(decision.result).failure
+                                        com.ukkera.pos.inventory.store.LocalStockCommands.decodeResult(decision.result).failure
                                     }.getOrNull()
                                 }
                             }
