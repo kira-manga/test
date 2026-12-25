@@ -135,7 +135,7 @@
     <string name="pos_platform_scanner_serial_usb_cdc_device_path_en">Scanner serial / USB-CDC device path</string>
     <string name="pos_platform_scanner_serial_usb_cdc_device_path_ar">مسار منفذ الماسح التسلسلي / ⁦USB-CDC⁩</string>
     <string name="pos_platform_weighing_scale_ean_13_20_29_labels_en">Weighing scale &amp; EAN-13 20–29 labels</string>
-    <string name="pos_platform_weighing_scale_ean_13_20_29_labels_ar">الميزان وملصقات ⁦EAN-13⁩ (بادئة ⁦‎20–29‎⁩)</string>
+    <string name="pos_platform_weighing_scale_ean_13_20_29_labels_ar">الميزان وملصقات ⁦EAN-13⁩ (بادئة 20 إلى 29)</string>
     <string name="pos_platform_enable_scale_integration_en">Enable scale integration</string>
     <string name="pos_platform_enable_scale_integration_ar">تفعيل ربط الميزان</string>
     <string name="pos_platform_scale_mode_en">Scale mode</string>
@@ -149,7 +149,7 @@
     <string name="pos_platform_mettler_toledo_sics_en">Mettler-Toledo SICS</string>
     <string name="pos_platform_mettler_toledo_sics_ar">ميزان ⁦Mettler-Toledo SICS⁩</string>
     <string name="pos_platform_prefix_20_29_en">Prefix (20–29)</string>
-    <string name="pos_platform_prefix_20_29_ar">البادئة (⁦‎20–29‎⁩)</string>
+    <string name="pos_platform_prefix_20_29_ar">البادئة (20 إلى 29)</string>
     <string name="pos_platform_internal_payload_check_digit_en">Internal payload check digit</string>
     <string name="pos_platform_internal_payload_check_digit_ar">رقم تحقق داخلي للقيمة</string>
     <string name="pos_platform_scale_serial_device_path_en">Scale serial device path</string>

@@ -884,8 +884,8 @@ class PosLiveUiSession:
         """Type text into the currently focused field across all backends."""
         self._enter_focused_text(value, replace=replace, is_password=is_password)
 
-    def _x86sim_find_secure_refs(self) -> list[dict]:
-        """Return fresh snapshot refs for visible iOS x86sim password/secure fields sorted top-to-bottom."""
+    def _x86sim_find_secure_refs_with_y(self) -> list[tuple[float, dict]]:
+        """Return (cy, fresh snapshot ref) pairs for visible iOS x86sim password/secure fields sorted top-to-bottom."""
         snap = self.cmd("tree.snapshot", {}, check=False) or {}
         snap_id = snap.get("snapshot_id", "")
         if not snap_id:
@@ -905,9 +905,14 @@ class PosLiveUiSession:
             )
             if is_pw:
                 b = n.get("bounds") or {}
-                refs.append((float(b.get("y", 0)), float(b.get("x", 0)), {"snapshot_id": snap_id, "id": n["id"]}))
+                cy = float(b.get("y", 0)) + float(b.get("height", 0)) / 2.0
+                refs.append((cy, float(b.get("x", 0)), {"snapshot_id": snap_id, "id": n["id"]}))
         refs.sort(key=lambda item: (item[0], item[1]))
-        return [item[2] for item in refs]
+        return [(item[0], item[2]) for item in refs]
+
+    def _x86sim_find_secure_refs(self) -> list[dict]:
+        """Return fresh snapshot refs for visible iOS x86sim password/secure fields sorted top-to-bottom."""
+        return [ref for _, ref in self._x86sim_find_secure_refs_with_y()]
 
     def _x86sim_enter_text(
         self,
@@ -926,22 +931,31 @@ class PosLiveUiSession:
             # -> ios_x86sim.secure_entry (native secure typing, never touches pasteboard).
             # Note: tapping a Compose iOS password field changes its AX label from "Password" to
             # "Secure field" and shifts bounds when the software keyboard animates in, causing
-            # HTTP 409 stale_snapshot: target_changed on an older ref. Always retry once with a
-            # freshly snapshotted Secure field ref!
+            # HTTP 409 stale_snapshot: target_changed on an older ref. Always track the clicked y
+            # coordinate so we pick the exact Secure field even if an earlier password field
+            # scrolled off the top of the screen!
             candidate_refs: list[dict] = []
             if target_ref:
                 candidate_refs.append(target_ref)
+            clicked_cy: float | None = None
             for attempt in range(6):
                 ref = candidate_refs[attempt] if attempt < len(candidate_refs) else None
                 fresh_node = None
                 if ref is None:
-                    # Prefer matching the exact field label first (e.g. "Confirm password" stays
-                    # labeled until focused, whereas an already-filled Password becomes "Secure field").
                     if label_contains:
                         fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
-                        if not fresh or ((fresh["node"].get("bounds") or {}).get("y", 0) + (fresh["node"].get("bounds") or {}).get("height", 0) / 2.0) > 460:
-                            # Scroll up using safe left-margin swipe above the iOS keyboard so we never
-                            # hit the "Select | Select All" popup or software keyboard.
+                        if not fresh and clicked_cy is None:
+                            for _ in range(2):
+                                self.cmd(
+                                    "pointer.swipe",
+                                    {"x": 24, "y": int(self.height * 0.50), "end_x": 24, "end_y": int(self.height * 0.18), "duration_ms": 280},
+                                    check=False,
+                                )
+                                time.sleep(0.35)
+                                fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
+                                if fresh:
+                                    break
+                        elif fresh and ((fresh["node"].get("bounds") or {}).get("y", 0) + (fresh["node"].get("bounds") or {}).get("height", 0) / 2.0) > 460:
                             for _ in range(2):
                                 self.cmd(
                                     "pointer.swipe",
@@ -959,9 +973,9 @@ class PosLiveUiSession:
                             fresh_node = fresh["node"]
                             b = fresh_node.get("bounds") or {}
                             cy = (b["y"] + b["height"] / 2.0) if b.get("height", 0) > 0 else 0
-                            # Ensure focus moves onto the target field if it is unobstructed above the keyboard.
                             if 124 <= cy <= 460:
                                 cx = int(b["x"] + b["width"] / 2.0)
+                                clicked_cy = cy
                                 self.cmd("pointer.click", {"x": cx, "y": int(cy)}, check=False)
                                 time.sleep(0.35)
                                 fresh2 = self.find_node(label_contains, timeout_ms=1200, scroll_attempts=0, prefer_editable=True)
@@ -969,19 +983,22 @@ class PosLiveUiSession:
                                     fresh = fresh2
                                     ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]}
                                 else:
-                                    # Field was just focused and renamed to "Secure field" — pick the exact secret_index!
-                                    fresh_refs = self._x86sim_find_secure_refs()
-                                    if secret_index < len(fresh_refs):
-                                        ref = fresh_refs[secret_index]
+                                    # Field was just focused and renamed to "Secure field" — match by closest y!
+                                    sec_y = self._x86sim_find_secure_refs_with_y()
+                                    if sec_y:
+                                        sec_y.sort(key=lambda item: abs(item[0] - cy))
+                                        if abs(sec_y[0][0] - cy) <= 95.0:
+                                            ref = sec_y[0][1]
                             if ref is None and fresh:
                                 ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]}
                     if ref is None:
-                        fresh_refs = self._x86sim_find_secure_refs()
-                        # CRITICAL: never clamp secret_index=1 down to index 0 (that would overwrite
-                        # Password and leave Confirm password blank!). Only use secure_refs when
-                        # enough Secure field nodes exist!
-                        if secret_index < len(fresh_refs):
-                            ref = fresh_refs[secret_index]
+                        sec_y = self._x86sim_find_secure_refs_with_y()
+                        if sec_y and clicked_cy is not None:
+                            sec_y.sort(key=lambda item: abs(item[0] - clicked_cy))
+                            if abs(sec_y[0][0] - clicked_cy) <= 120.0:
+                                ref = sec_y[0][1]
+                        elif sec_y and secret_index < len(sec_y):
+                            ref = sec_y[secret_index][1]
                 if ref:
                     r = self.cmd(
                         "text.insert",

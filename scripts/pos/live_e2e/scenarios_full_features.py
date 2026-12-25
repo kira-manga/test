@@ -978,10 +978,13 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
 
     tcp9100.reset()
     ui.click_text("Print bilingual test receipt", timeout_ms=6000, scroll_attempts=8)
-    time.sleep(2.0)
+    time.sleep(2.5)
     ui.screenshot("04_peripherals_drawer", "hardware_test_print", "Hardware test print triggered")
     ui.click_text("Test cash drawer kick", timeout_ms=6000, scroll_attempts=8)
-    time.sleep(2.0)
+    time.sleep(2.5)
+    if tcp9100.status()["total_drawer_kicks"] == 0:
+        ui.click_text("Test cash drawer kick", timeout_ms=6000, scroll_attempts=4)
+        time.sleep(2.5)
     ui.screenshot("04_peripherals_drawer", "hardware_test_drawer_kick", "Hardware drawer kick triggered")
 
     cap = tcp9100.status()
@@ -1107,8 +1110,36 @@ def test_peripherals_and_cash_drawer(ui: PosLiveUiSession, tcp9100: Tcp9100Clien
 # ---------------------------------------------------------------------------
 
 def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100Client, creds: dict) -> None:
-    """Shard 3: Full Cashier Register flows (add, qty +/-, clear, Pay Cash + TCP-9100 + Reprint, Pay Card), Orders, and Returns."""
+    """Shard 3: Full Cashier Register flows (initialize stock, open cash shift, add SKU, qty +/-, clear, Pay Cash + TCP-9100 + Reprint, Pay Card), Orders, and Returns."""
     configure_tcp9100_peripherals(ui, feature="05_cashier")
+
+    # Initialize proved-empty normalized stock storage on fresh branch so checkout succeeds cleanly
+    if _click_workspace_tab(ui, ["Stock"]):
+        time.sleep(0.8)
+        _wait_until_settled(ui, timeout_s=12.0)
+        if safe_click_any(ui, ["Setup"], timeout_ms=3500, scroll_attempts=4):
+            time.sleep(0.8)
+            _wait_until_settled(ui, timeout_s=10.0)
+            if safe_click_any(ui, ["Initialize proved-empty stock storage"], timeout_ms=3000, scroll_attempts=6):
+                time.sleep(0.6)
+                safe_enter_any(ui, ["Reason"], "Fresh branch E2E stock initialization", scroll_attempts=4)
+                safe_click_any(ui, ["I understand this is empty-stock initialization"], timeout_ms=4000, scroll_attempts=6)
+                if safe_click_any(ui, ["Submit", "Stage", "Initialize"], timeout_ms=4000, scroll_attempts=6):
+                    time.sleep(1.8)
+                    _wait_until_settled(ui, timeout_s=15.0)
+                    ui.screenshot("05_cashier", "stock_initialized_fresh", "Fresh branch normalized stock initialized")
+
+    # Open cash drawer shift so Pay Cash completes end-to-end
+    if _click_workspace_tab(ui, ["Cash drawer", "Drawer"]):
+        time.sleep(0.8)
+        _wait_until_settled(ui, timeout_s=12.0)
+        if safe_click_any(ui, ["Open cash session", "Open shift", "Open drawer session"], timeout_ms=3500, scroll_attempts=6):
+            time.sleep(0.7)
+            safe_enter_any(ui, ["Opening float", "Float", "Amount"], "500.00", scroll_attempts=5)
+            if safe_click_any(ui, ["Stage", "Submit", "Open session", "Confirm"], timeout_ms=4000, scroll_attempts=6):
+                time.sleep(1.5)
+                _wait_until_settled(ui, timeout_s=12.0)
+                ui.screenshot("05_cashier", "cash_shift_ready_for_checkout", "Cash drawer shift opened for register checkout")
 
     nav_sell = _click_workspace_tab(ui, ["Sell", "Cashier"])
     assert nav_sell, f"[{ui.platform}] Could not open Sell / Cashier workspace"

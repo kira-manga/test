@@ -642,7 +642,10 @@ internal class CommercePrepared(private val context: CommandContext, admission: 
             if (technicalFailuresAreUncertain) throw failure
             when (failure.failure) {
                 LocalStockFailure.BOUND_EXCEEDED -> commerceCapacity()
-                LocalStockFailure.INSUFFICIENT_STOCK, LocalStockFailure.UNSAFE_STOCK -> commerceReject("sales.stock.unavailable",
+                LocalStockFailure.INSUFFICIENT_STOCK,
+                LocalStockFailure.UNSAFE_STOCK,
+                LocalStockFailure.PRODUCER_UNAVAILABLE,
+                -> commerceReject("sales.stock.unavailable",
                     LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.STOCK_REQUIRED)))
                 else -> throw failure
             }

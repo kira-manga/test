@@ -860,7 +860,10 @@ private class FoodStockPrepared(private val context: CommandContext, admission: 
         catch (failure: LocalStockRejected) {
             when (failure.failure) {
                 LocalStockFailure.BOUND_EXCEEDED -> refuse("food.stock.capacity_required")
-                LocalStockFailure.INSUFFICIENT_STOCK, LocalStockFailure.UNSAFE_STOCK -> refuse("food.stock.unavailable")
+                LocalStockFailure.INSUFFICIENT_STOCK,
+                LocalStockFailure.UNSAFE_STOCK,
+                LocalStockFailure.PRODUCER_UNAVAILABLE,
+                -> refuse("food.stock.unavailable")
                 else -> throw failure
             }
         }

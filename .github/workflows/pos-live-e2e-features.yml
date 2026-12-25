@@ -253,10 +253,10 @@ jobs:
 
           case "$POS_PLATFORM" in
             linux)
-              "$POS_BIN" --service > "$logs/pos-service.log" 2>&1 &
+              JAVA_TOOL_OPTIONS='-Ddev.p2pkit.lan.trace=true' "$POS_BIN" --service > "$logs/pos-service.log" 2>&1 &
               MASTER_SVC_PID=$!
               sleep 2
-              LAUNCH_CMD="openbox >/dev/null 2>&1 & sleep 1; (dbus-send --session --dest=org.a11y.Bus --print-reply /org/a11y/bus org.a11y.Status.IsEnabled || true; env | grep -iE 'DISPLAY|DBUS|AT_SPI|ATK' || true) > '$logs/atspi-bus.log' 2>&1; JAVA_TOOL_OPTIONS='-Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar -Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni' '$POS_BIN' > '$logs/pos-app.log' 2>&1 &"
+              LAUNCH_CMD="openbox >/dev/null 2>&1 & sleep 1; (dbus-send --session --dest=org.a11y.Bus --print-reply /org/a11y/bus org.a11y.Status.IsEnabled || true; env | grep -iE 'DISPLAY|DBUS|AT_SPI|ATK' || true) > '$logs/atspi-bus.log' 2>&1; JAVA_TOOL_OPTIONS='-Ddev.p2pkit.lan.trace=true -Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar -Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni' '$POS_BIN' > '$logs/pos-app.log' 2>&1 &"
               READY_CMD="for i in \$(seq 1 40); do wmctrl -l 2>/dev/null | grep -qi 'Ukkera' && (wmctrl -l >> '$logs/atspi-bus.log' 2>&1 || true) && exit 0; sleep 0.5; done; exit 1"
               ;;
             android)
