@@ -629,10 +629,9 @@ class PosLiveUiSession:
         if is_header_clipped:
             top_margin = 125
         elif self.platform == "ios":
-            # On iPhone (402x874), TopAppBar (y=60..124, containing 'العربية'/Lock/Sign out)
-            # and the Workspace Tab LazyRow (y=124..186) are sticky overlays above scrollable content.
-            # Keep body controls below y=200 so taps never accidentally hit 'العربية' or tabs!
-            top_margin = 55 if is_sticky_header else 200
+            # On iPhone (402x874), TopAppBar spans y=60..118. Setup screens have no workspace tab row
+            # (e.g. 'Create Store' starts at y=155, cy=179), so use 124px top safe margin.
+            top_margin = 55 if is_sticky_header else 124
         else:
             top_margin = 20 if self.platform == "windows" else (28 if self.platform == "macos" else 30)
         bottom_margin = 110 if self.platform == "ios" else (95 if self.platform in ("macos", "windows") else (65 if self.platform == "android" else 55))
@@ -707,7 +706,11 @@ class PosLiveUiSession:
                     dist = abs(cy - (self.height / 2.0))
                     # Proportional scroll distance so deep Grant lists scroll quickly on macOS/Windows.
                     boost = max(1, min(14, int(dist / 140.0)))
-                    want_up = cy < (200 if self.platform == "ios" else 130)
+                    want_up = cy < (124 if self.platform == "ios" else 130)
+                    # If the page is already at top/bottom scroll limit and the control is clearly
+                    # visible within the viewport, stop pre-scrolling and click it directly.
+                    if stuck_count >= 2 and 55 <= cy <= self.height - 55:
+                        break
                     if self.platform == "ios" and want_up and cy >= 65 and stuck_count >= 1:
                         # Already at top of scroll container on a non-tabbed screen (e.g. onboarding header); safe to click.
                         break

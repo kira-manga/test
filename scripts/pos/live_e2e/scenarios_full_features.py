@@ -494,15 +494,17 @@ def pair_desktop_as_counter_register(ui: PosLiveUiSession, creds: dict) -> bool:
             time.sleep(0.8)
     ui.screenshot("01_onboarding", "desktop_client_master_discovered", "Client discovered local Master over LAN")
 
-    # Click the discovered Master store card button (in the right pane) to initiate pairing exchange
-    clicked_store = safe_click_any(ui, [f"{creds['branch_name']} •", creds["branch_name"]], timeout_ms=8000, scroll_attempts=4)
-    assert clicked_store, f"[{ui.platform}] Could not select discovered Master store card"
+    # Click 'Request Pairing' on the discovered Master store card in the right pane
+    if ui.find_node("Device name", timeout_ms=1000, scroll_attempts=0) or ui.find_node("Register name", timeout_ms=600, scroll_attempts=0):
+        safe_enter_any(ui, ["Device name", "Register name"], f"Counter-{ui.platform.upper()}", scroll_attempts=2)
+    clicked_request = safe_click_any(
+        ui,
+        ["Request Pairing", "Request pairing", "Connect to Store", "Pair This Device"],
+        timeout_ms=10000,
+        scroll_attempts=4,
+    )
+    assert clicked_request, f"[{ui.platform}] Could not click Request Pairing on discovered Master card"
     time.sleep(1.5)
-    # Optional device name + Connect button if shown before automatic courier exchange
-    if ui.find_node("Device name", timeout_ms=1200, scroll_attempts=0) or ui.find_node("Register name", timeout_ms=800, scroll_attempts=0):
-        safe_enter_any(ui, ["Device name", "Register name"], f"Counter-{ui.platform.upper()}", scroll_attempts=3)
-    if ui.find_node("Connect to Store", timeout_ms=1200, scroll_attempts=0) or ui.find_node("Request pairing", timeout_ms=800, scroll_attempts=0):
-        safe_click_any(ui, ["Connect to Store", "Request pairing", "Pair This Device"], timeout_ms=6000, scroll_attempts=4)
 
     # 3) Master pane (left): wait for 6-digit match code + Approve & Connect button
     approve_deadline = time.monotonic() + 35.0
