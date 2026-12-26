@@ -1559,9 +1559,10 @@ class PosLiveUiSession:
         replace: bool = True,
     ) -> None:
         """Fill a password field across all platforms, handling ui-test-actions v5.x password label redaction."""
-        # Fast path: unredacted label match (desktop, iOS, & v4.x)
+        # Fast path: unredacted editable label match (desktop, iOS, & v4.x); skip non-editable static labels
+        # so an external field heading above a Linux AT-SPI redacted `password text` falls through cleanly to `pw_nodes` (#31).
         found = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
-        if found:
+        if found and (self.platform == "android" or self._is_editable_node(found["node"])):
             if self.platform == "android":
                 resolved = self._resolve_android_editable_target(label_contains)
                 if resolved and self._is_editable_node(resolved["node"]):
@@ -1644,7 +1645,8 @@ class PosLiveUiSession:
                 )
                 is_edit = bool(props.get("editable", True))
                 b = n.get("bounds") or {}
-                if is_pw and is_edit and b.get("height", 0) >= 24 and self._is_onscreen(n):
+                has_linux_semantic_action = self.platform == "linux" and bool(n.get("actions"))
+                if is_pw and is_edit and ((b.get("height", 0) >= 24 and self._is_onscreen(n)) or has_linux_semantic_action):
                     pw_nodes.append(n)
             # Also check if label became visible after scrolling (Compose on iOS exposes
             # both an editable textbox node and an inner static text node with the same label).
@@ -1679,7 +1681,7 @@ class PosLiveUiSession:
                 self._enter_focused_text(value, replace=replace, is_password=True)
                 return
             if len(pw_nodes) >= secret_count and secret_index < len(pw_nodes):
-                pw_nodes.sort(key=lambda n: (n["bounds"]["y"], n["bounds"]["x"]))
+                pw_nodes.sort(key=lambda n: ((n.get("bounds") or {}).get("y", 0), (n.get("bounds") or {}).get("x", 0)))
                 target = pw_nodes[secret_index]
                 if self.is_ios_x86sim():
                     self._x86sim_enter_text(
