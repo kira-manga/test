@@ -1723,9 +1723,11 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
         if discount_section_seen and safe_click_any(ui, ["Discount / Promo"], timeout_ms=2000, scroll_attempts=2):
             time.sleep(0.5)
             ui.screenshot("05_cashier", "cashier_discount_promo_controls", "Register Discount / Promo controls (#859)")
-            # Collapse/keep clean NONE before Pay Cash
+            # Keep clean NONE and close the Discount / Promo dialog before Clear / Pay Cash
             safe_click_any(ui, ["None"], timeout_ms=1500, scroll_attempts=2, exact_only=True)
-            time.sleep(0.3)
+            time.sleep(0.25)
+            safe_click_any(ui, ["Done", "Close"], timeout_ms=1500, scroll_attempts=2, exact_only=True)
+            time.sleep(0.35)
 
         # Clear cart check
         if safe_click_any(ui, ["Clear"], timeout_ms=3000, scroll_attempts=2, exact_only=True):

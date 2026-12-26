@@ -99,9 +99,7 @@ internal fun RegisterTicketPanel(
 ) {
     val language = LocalAppLanguage.current
     var confirmClearOpen by remember { mutableStateOf(false) }
-    var discountSectionExpanded by remember {
-        mutableStateOf(manualDiscountMode != RegisterDiscountMode.NONE || promoCode.isNotBlank())
-    }
+    var discountDialogOpen by remember { mutableStateOf(false) }
 
     if (confirmClearOpen) {
         AlertDialog(
@@ -418,40 +416,24 @@ internal fun RegisterTicketPanel(
         }
     }
 
-    val ticketDiscountSection: @Composable () -> Unit = {
-        if (onManualDiscountModeChange != null && onManualDiscountInputChange != null && onPromoCodeChange != null) {
-            val hasDiscountOrPromo = manualDiscountMode != RegisterDiscountMode.NONE || promoCode.isNotBlank()
-            val expanded = discountSectionExpanded || hasDiscountOrPromo
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(
-                    onClick = { discountSectionExpanded = !expanded },
-                    enabled = !busy,
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
-                    modifier = Modifier.fillMaxWidth().testTag(PosTestTags.REGISTER_DISCOUNT_TOGGLE),
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            posText(Res.string.pos_register_r2_discount_promo_section_en, Res.string.pos_register_r2_discount_promo_section_ar),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = PrimaryEmerald,
-                        )
-                        Text(
-                            if (expanded) "−" else "+",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = PrimaryEmerald,
-                        )
-                    }
-                }
-                if (expanded) {
+    if (discountDialogOpen && onManualDiscountModeChange != null && onManualDiscountInputChange != null && onPromoCodeChange != null) {
+        AlertDialog(
+            onDismissRequest = { discountDialogOpen = false },
+            containerColor = SurfaceWhite,
+            shape = RoundedCornerShape(20.dp),
+            title = {
+                Text(
+                    posText(Res.string.pos_register_r2_discount_promo_section_en, Res.string.pos_register_r2_discount_promo_section_ar),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         PosChip(
                             selected = manualDiscountMode == RegisterDiscountMode.NONE,
@@ -524,6 +506,56 @@ internal fun RegisterTicketPanel(
                         modifier = Modifier.fillMaxWidth().testTag(PosTestTags.REGISTER_PROMO_CODE_INPUT),
                     )
                 }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { discountDialogOpen = false },
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PrimaryEmerald,
+                        contentColor = UkkeraLightTokens.brand.actionOn,
+                    ),
+                    modifier = Modifier.touchTarget(),
+                ) {
+                    Text(posText(Res.string.pos_setup_done_en, Res.string.pos_setup_done_ar))
+                }
+            },
+        )
+    }
+
+    val ticketDiscountTrigger: @Composable () -> Unit = {
+        if (onManualDiscountModeChange != null && onManualDiscountInputChange != null && onPromoCodeChange != null) {
+            val activeSummary = buildList {
+                if (manualDiscountMode != RegisterDiscountMode.NONE && manualDiscountInput.isNotBlank()) {
+                    add(if (manualDiscountMode == RegisterDiscountMode.PERCENT) "${manualDiscountInput.trim()}%" else manualDiscountInput.trim())
+                }
+                if (promoCode.isNotBlank()) add(promoCode.trim())
+            }.joinToString(" · ")
+            TextButton(
+                onClick = { discountDialogOpen = true },
+                enabled = !busy,
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+                modifier = Modifier.fillMaxWidth().testTag(PosTestTags.REGISTER_DISCOUNT_TOGGLE),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        posText(Res.string.pos_register_r2_discount_promo_section_en, Res.string.pos_register_r2_discount_promo_section_ar),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = PrimaryEmerald,
+                    )
+                    Text(
+                        activeSummary.ifEmpty { "+" },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrimaryEmerald,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -533,8 +565,9 @@ internal fun RegisterTicketPanel(
         val basketCurrency = remember(cart) {
             cart.firstOrNull { it.unitPrice != null }?.unitPrice?.let(::extractCurrencyFromLocalText) ?: Currency.EGP
         }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             HorizontalDivider(color = Outline)
+            ticketDiscountTrigger()
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (provisionalSubtotalMinor != null) {
                     Row(
@@ -580,8 +613,8 @@ internal fun RegisterTicketPanel(
                     disabledContainerColor = DisabledSurface,
                     disabledContentColor = DisabledText,
                 ),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CASH_BUTTON),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CASH_BUTTON),
             ) {
                 PosIcon(
                     Glyph.WALLET,
@@ -595,43 +628,72 @@ internal fun RegisterTicketPanel(
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-            OutlinedButton(
-                onClick = onPayCard,
-                enabled = payEnabled,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, if (payEnabled) PrimaryEmerald else Outline),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = SurfaceWhite,
-                    contentColor = PrimaryEmerald,
-                    disabledContainerColor = DisabledSurface,
-                    disabledContentColor = DisabledText,
-                ),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CARD_BUTTON),
-            ) {
-                Text(
-                    posText(Res.string.pos_register_pay_card_external_en, Res.string.pos_register_pay_card_external_ar),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
             if (onHoldTicket != null) {
                 val holdEnabled = cart.isNotEmpty() && !busy
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = onPayCard,
+                        enabled = payEnabled,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, if (payEnabled) PrimaryEmerald else Outline),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = SurfaceWhite,
+                            contentColor = PrimaryEmerald,
+                            disabledContainerColor = DisabledSurface,
+                            disabledContentColor = DisabledText,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                        modifier = Modifier.weight(1.3f).heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CARD_BUTTON),
+                    ) {
+                        Text(
+                            posText(Res.string.pos_register_pay_card_external_en, Res.string.pos_register_pay_card_external_ar),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onHoldTicket,
+                        enabled = holdEnabled,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Outline),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = SurfaceSubtle,
+                            contentColor = TextPrimary,
+                            disabledContainerColor = DisabledSurface,
+                            disabledContentColor = DisabledText,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_HOLD_TICKET_BUTTON),
+                    ) {
+                        Text(
+                            posText(Res.string.pos_register_r2_hold_park_en, Res.string.pos_register_r2_hold_park_ar),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            } else {
                 OutlinedButton(
-                    onClick = onHoldTicket,
-                    enabled = holdEnabled,
+                    onClick = onPayCard,
+                    enabled = payEnabled,
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Outline),
+                    border = BorderStroke(1.dp, if (payEnabled) PrimaryEmerald else Outline),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = SurfaceSubtle,
-                        contentColor = TextPrimary,
+                        containerColor = SurfaceWhite,
+                        contentColor = PrimaryEmerald,
                         disabledContainerColor = DisabledSurface,
                         disabledContentColor = DisabledText,
                     ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_HOLD_TICKET_BUTTON),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CARD_BUTTON),
                 ) {
                     Text(
-                        posText(Res.string.pos_register_r2_hold_park_en, Res.string.pos_register_r2_hold_park_ar),
+                        posText(Res.string.pos_register_pay_card_external_en, Res.string.pos_register_pay_card_external_ar),
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
@@ -664,14 +726,12 @@ internal fun RegisterTicketPanel(
                 } else {
                     items(cart, key = { it.skuRef.id.value }) { item -> ticketItemCard(item) }
                 }
-                item(key = "ticket-discount") { ticketDiscountSection() }
                 item(key = "ticket-footer") { ticketFooter() }
             }
         } else {
-            // Keep only the header pinned at top and totals/pay CTAs pinned at bottom; put channel
-            // chips, cart lines (or empty placeholder), and the expandable Discount/Promo panel in
-            // the scrollable middle region so expanding Discount/Promo never clips active cart
-            // lines on 1440x900 / 1366x768 desktop displays (#871).
+            // Keep header pinned at top and compact totals/pay/discount trigger pinned at bottom;
+            // Discount / Promo edits open in a clean modal dialog so active cart lines and empty
+            // state never clip or slice on 1440x900 / 1366x768 desktop displays (#871).
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ticketHeader()
                 HorizontalDivider(color = Outline)
@@ -689,7 +749,6 @@ internal fun RegisterTicketPanel(
                     } else {
                         items(cart, key = { it.skuRef.id.value }) { item -> ticketItemCard(item) }
                     }
-                    item(key = "ticket-discount") { ticketDiscountSection() }
                 }
                 ticketFooter()
             }
