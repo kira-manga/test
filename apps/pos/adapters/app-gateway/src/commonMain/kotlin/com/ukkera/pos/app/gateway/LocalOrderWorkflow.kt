@@ -193,8 +193,9 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
                     }
                     row.quantityScale?.let { add(recordValue(text("Quantity precision", "دقة الكمية"), literal(it.toString()))) }
                     row.fulfillment?.let { add(recordValue(text("Fulfillment", "التنفيذ"), literal(it.name))) }
-                    if (row.tracking == LocalTrackingV1.SERIAL) {
-                        add(recordValue(fieldLabel(LocalField.TRACKING), literal(row.tracking.name)))
+                    val tracking = row.tracking
+                    if (tracking == LocalTrackingV1.SERIAL) {
+                        add(recordValue(fieldLabel(LocalField.TRACKING), literal(tracking.name)))
                     }
                     if (row.conversions.isNotEmpty()) {
                         add(recordValue(fieldLabel(LocalField.CONVERSION_ID), literal(

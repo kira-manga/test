@@ -186,8 +186,9 @@ private suspend fun managerReturnCaseWorkflow(access: GatewayAccess, query: Loca
         throw GatewayFailure(LocalServiceProblem.DENIED)
     }
     val value = managerReturnCaseRead(access, id) ?: return returnNotAvailable(query.workflow)
-    if (query.reference?.kind == LocalRecordKind.RETURN_CASE_HISTORY) {
-        if (query.reference.id != id || query.reference.parentId != null || query.reference.revision != null) invalid()
+    val ref = query.reference
+    if (ref?.kind == LocalRecordKind.RETURN_CASE_HISTORY) {
+        if (ref.id != id || ref.parentId != null || ref.revision != null) invalid()
         val prefix = "manager-return-events:${id.value}"
         val cursor = returnPageCursor(query.cursor, prefix)
         if (cursor != null && cursor.revision != value.summary.revision) returnRestart()
