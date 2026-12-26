@@ -68,7 +68,7 @@ jobs:
       X86SIM_APPLESIM: /mnt/x86sim/data/applesim
       X86SIM_NO_AUTO_AOT: '1'
       X86SIM_APP_AOT: '0'
-      A64_BOOTWATCH: '0'
+      A64_BOOTWATCH: '1'
       A64_DROP: com.apple.PosterBoard
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262

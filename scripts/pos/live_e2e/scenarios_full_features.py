@@ -1389,12 +1389,15 @@ def test_peripherals_and_cash_drawer(
             time.sleep(0.3)
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
         time.sleep(1.0)
-        # Wave 2B (#861) places peripheral validation feedback ABOVE the Save/Test buttons; search UP first!
+        # Wave 2B (#861) places peripheral validation feedback right above Save/Test buttons
+        # (already at the current viewport after clicking Save); check current view first before scrolling!
         banner = (
-            ui.find_node("Invalid peripheral configuration", timeout_ms=3000, scroll_attempts=8, direction="up")
-            or ui.find_node("must be between 1 and 65535", timeout_ms=2000, scroll_attempts=4, direction="up")
-            or ui.find_node("Invalid peripheral configuration", timeout_ms=2000, scroll_attempts=4, direction="down")
-            or ui.find_node("must be between 1 and 65535", timeout_ms=1500, scroll_attempts=4, direction="down")
+            ui.find_node("Invalid peripheral configuration", timeout_ms=2500, scroll_attempts=0)
+            or ui.find_node("must be between 1 and 65535", timeout_ms=1500, scroll_attempts=0)
+            or ui.find_node("Invalid peripheral configuration", timeout_ms=2000, scroll_attempts=3, direction="up")
+            or ui.find_node("must be between 1 and 65535", timeout_ms=1500, scroll_attempts=3, direction="up")
+            or ui.find_node("Invalid peripheral configuration", timeout_ms=2000, scroll_attempts=8, direction="down")
+            or ui.find_node("must be between 1 and 65535", timeout_ms=1500, scroll_attempts=8, direction="down")
         )
         assert banner, "[ios] Expected fail-closed invalid TCP port validation banner"
         # Frame the fail-closed validation banner cleanly before capture (#17)
