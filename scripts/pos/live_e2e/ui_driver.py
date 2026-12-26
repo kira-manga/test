@@ -1690,9 +1690,15 @@ class PosLiveUiSession:
                 self._enter_focused_text(value, replace=replace, is_password=True)
                 return
             # On Linux AT-SPI2, an external field label (e.g. Stop Master 'Current employee password', #878)
-            # sits directly above the redacted `password text` node whose desktop bounds JAW may omit.
-            if self.platform == "linux" and labeled:
-                for lbl_node in labeled:
+            # sits directly above the redacted `password text` node; Java ATK Wrapper may omit STATE_SHOWING
+            # (visible=False) and desktop bounds on scrolled Compose nodes while AT-SPI Action("click") still works.
+            if self.platform == "linux":
+                linux_labeled = [
+                    n for n in nodes
+                    if n.get("enabled", True)
+                    and any(label_contains in str(n.get(k) or "") for k in ("text", "name", "label"))
+                ]
+                for lbl_node in linux_labeled:
                     lb = lbl_node.get("bounds") or {}
                     try:
                         lbl_idx = nodes.index(lbl_node)
