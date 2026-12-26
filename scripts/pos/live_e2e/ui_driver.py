@@ -1215,9 +1215,12 @@ class PosLiveUiSession:
                 time.sleep(0.6)
                 refound = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
                 if not refound:
-                    self.scroll_up(multiplier=1)
-                    time.sleep(0.6)
-                    refound = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
+                    for _ in range(2):
+                        self.scroll_up(multiplier=1)
+                        time.sleep(0.5)
+                        refound = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
+                        if refound:
+                            break
                 if refound:
                     rb = refound["node"].get("bounds") or {}
                     ry = (rb["y"] + rb["height"] / 2.0) if rb.get("height", 0) > 0 else 0

@@ -1305,7 +1305,15 @@ def configure_tcp9100_peripherals(ui: PosLiveUiSession, *, feature: str = "04_pe
                     ui.cmd("pointer.click", {"x": int(cb["x"] + 24), "y": int(cb["y"] + cb["height"] / 2.0)}, check=False)
                     time.sleep(0.4)
     safe_click_any(ui, ["TCP/IP 9100"], timeout_ms=4000, scroll_attempts=6)
-    ui.fill_field("Printer IP / Hostname", printer_host, scroll_attempts=8)
+    if ui.platform == "ios":
+        try:
+            ui.fill_field("Printer IP / Hostname", printer_host, scroll_attempts=8)
+        except RuntimeError:
+            ui.scroll_up(multiplier=2)
+            time.sleep(0.5)
+            ui.fill_field("Printer IP / Hostname", printer_host, scroll_attempts=8)
+    else:
+        ui.fill_field("Printer IP / Hostname", printer_host, scroll_attempts=8)
     if ui.platform == "ios":
         # Dismiss iOS software keyboard before clicking lower checkboxes / Save button.
         ui.press_key("Return")
