@@ -1237,6 +1237,10 @@ class PosLiveUiSession:
                         self.scroll_down(multiplier=1)
                         time.sleep(0.6)
                         refound = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True) or refound
+                    elif 0 < ry < 155:
+                        self.scroll_up(multiplier=1)
+                        time.sleep(0.6)
+                        refound = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True) or refound
                     self.cmd("element.click", self._click_params(refound["snapshot_id"], refound["node"]["id"]), check=False)
                     time.sleep(0.6)
                     refound2 = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
