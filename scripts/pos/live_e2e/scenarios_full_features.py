@@ -2119,7 +2119,10 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession, creds: dict | None
                         else:
                             raise
                     safe_click_any(ui, ["Authenticate and continue"], timeout_ms=5000, scroll_attempts=6)
-                    resume_deadline = time.monotonic() + (150.0 if ui.platform == "macos" else 40.0)
+                    if ui.platform == "ios":
+                        time.sleep(2.5)
+                        ui.scroll_up(multiplier=6)
+                    resume_deadline = time.monotonic() + (150.0 if ui.platform == "macos" else (75.0 if ui.platform == "ios" else 40.0))
                     while time.monotonic() < resume_deadline:
                         if ui.find_node("Reconnect to setup", timeout_ms=600, scroll_attempts=0):
                             safe_click_any(ui, ["Reconnect to setup"], timeout_ms=4000, scroll_attempts=0)
