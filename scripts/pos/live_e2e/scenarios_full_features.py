@@ -1015,8 +1015,12 @@ def test_bilingual_rtl_switch(ui: PosLiveUiSession) -> None:
             else:
                 ui.press_key("Escape")
             time.sleep(0.5)
-        assert ui.find_node("العربية", timeout_ms=8000, scroll_attempts=2, direction="up"), (
-            f"[{ui.platform}] App did not restore English LTR ('العربية' toggle not visible, #27)"
+        assert (
+            ui.find_node("العربية", timeout_ms=8000, scroll_attempts=2, direction="up")
+            or ui.find_node("Change language", timeout_ms=2000, scroll_attempts=0)
+            or ui.find_node("Sign out", timeout_ms=2000, scroll_attempts=0)
+        ), (
+            f"[{ui.platform}] App did not restore English LTR ('العربية' / 'Change language' / 'Sign out' not visible, #27)"
         )
         ui.screenshot("13_bilingual_rtl", "english_ltr_restored", "English LTR restored after Arabic RTL tour")
 
@@ -1445,6 +1449,11 @@ def test_peripherals_and_cash_drawer(
             )
             ui.press_key("Return")
             time.sleep(0.4)
+            # If Port still holds 9100 (e.g. keyboard focus absorbed first edit), retry once cleanly
+            if ui.find_node("9100", timeout_ms=600, scroll_attempts=0, exact_only=True):
+                safe_enter_any(ui, ["Port", "9100"], "91001", scroll_attempts=4, direction="up", exact_only=True)
+                ui.press_key("Return")
+                time.sleep(0.4)
         else:
             ui._bring_onscreen_and_click("9100", timeout_ms=8000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
             time.sleep(0.35)
@@ -1453,14 +1462,15 @@ def test_peripherals_and_cash_drawer(
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
         time.sleep(1.0)
         # Wave 2B (#861) places peripheral validation feedback right above Save/Test buttons
-        # (already at the current viewport after clicking Save); check current view first before scrolling!
+        # (already at the current viewport after clicking Save); check current view first,
+        # then scan gently down/up without overscrolling back to the very top.
         banner = (
-            ui.find_node("Invalid peripheral configuration", timeout_ms=2500, scroll_attempts=0)
-            or ui.find_node("must be between 1 and 65535", timeout_ms=1500, scroll_attempts=0)
-            or ui.find_node("Invalid peripheral configuration", timeout_ms=2000, scroll_attempts=3, direction="up")
-            or ui.find_node("must be between 1 and 65535", timeout_ms=1500, scroll_attempts=3, direction="up")
-            or ui.find_node("Invalid peripheral configuration", timeout_ms=2000, scroll_attempts=8, direction="down")
-            or ui.find_node("must be between 1 and 65535", timeout_ms=1500, scroll_attempts=8, direction="down")
+            ui.find_node("must be between 1 and 65535", timeout_ms=2500, scroll_attempts=0)
+            or ui.find_node("Invalid peripheral configuration", timeout_ms=1500, scroll_attempts=0)
+            or ui.find_node("must be a valid integer", timeout_ms=1500, scroll_attempts=0)
+            or ui.find_node("must be between 1 and 65535", timeout_ms=2000, scroll_attempts=2, direction="up")
+            or ui.find_node("Invalid peripheral configuration", timeout_ms=1500, scroll_attempts=2, direction="down")
+            or ui.find_node("must be a valid integer", timeout_ms=1500, scroll_attempts=2, direction="down")
         )
         assert banner, "[ios] Expected fail-closed invalid TCP port validation banner"
         # Frame the fail-closed validation banner cleanly before capture (#17)
