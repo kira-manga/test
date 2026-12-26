@@ -1637,17 +1637,24 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
                 if safe_click_any(ui, ["Save operation for review", "Submit", "Stage", "Initialize"], timeout_ms=4000, scroll_attempts=6):
                     time.sleep(2.2)
                     _wait_until_settled(ui, timeout_s=15.0)
-                    for _sub_try in range(6):
+                    for _sub_try in range(8):
                         if safe_click_any(
                             ui,
-                            ["Send exactly this saved operation", "Submit saved operation", "Submit operation", "Submit"],
+                            [
+                                "Acknowledge result and continue",
+                                "Send exactly this saved operation",
+                                "Submit saved operation",
+                                "Submit operation",
+                                "Submit",
+                            ],
                             timeout_ms=4500,
                             scroll_attempts=6,
                         ):
                             time.sleep(2.2)
                             _wait_until_settled(ui, timeout_s=15.0)
                             if (
-                                not ui.find_node("Send exactly this saved operation", timeout_ms=700, scroll_attempts=0)
+                                not ui.find_node("Acknowledge result and continue", timeout_ms=1200, scroll_attempts=3)
+                                and not ui.find_node("Send exactly this saved operation", timeout_ms=700, scroll_attempts=0)
                                 and not ui.find_node("Submit saved operation", timeout_ms=700, scroll_attempts=0)
                                 and not ui.find_node("Review the saved operation", timeout_ms=500, scroll_attempts=0)
                             ):
@@ -1671,10 +1678,15 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
             if safe_click_any(ui, ["Save operation for review", "Stage", "Submit", "Open session", "Confirm"], timeout_ms=4000, scroll_attempts=6):
                 time.sleep(1.5)
                 _wait_until_settled(ui, timeout_s=12.0)
-                for _cs_try in range(4):
+                for _cs_try in range(6):
                     if safe_click_any(
                         ui,
-                        ["Send exactly this saved operation", "Submit saved operation", "Submit operation"],
+                        [
+                            "Acknowledge result and continue",
+                            "Send exactly this saved operation",
+                            "Submit saved operation",
+                            "Submit operation",
+                        ],
                         timeout_ms=2500,
                         scroll_attempts=4,
                     ):
