@@ -1045,7 +1045,15 @@ def create_and_publish_catalog_sku(
             time.sleep(0.35)
         safe_click_any(ui, ["Piece / Each", "Piece"], timeout_ms=3000, scroll_attempts=4)
         safe_click_any(ui, ["14% VAT (Included)", "14% VAT included", "0% Tax-Exempt"], timeout_ms=4000, scroll_attempts=6)
-        safe_enter_any(ui, ["SKU code", "Code"], sku_code, scroll_attempts=6)
+        try:
+            safe_enter_any(ui, ["SKU code", "Code"], sku_code, scroll_attempts=6)
+        except (AssertionError, RuntimeError):
+            if ui.platform == "ios":
+                ui.scroll_up(multiplier=1)
+                time.sleep(0.35)
+                safe_enter_any(ui, ["SKU code", "Code"], sku_code, scroll_attempts=6, direction="up")
+            else:
+                raise
         safe_enter_any(ui, ["Barcode (optional)", "Barcode"], barcode, scroll_attempts=6)
         if ui.platform == "ios":
             ui.press_key("Return")
