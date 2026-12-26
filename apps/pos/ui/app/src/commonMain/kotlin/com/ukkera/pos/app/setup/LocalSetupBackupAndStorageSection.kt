@@ -522,8 +522,8 @@ internal fun LifecycleAuthorityForm(
             posText(Res.string.pos_setup_this_action_requires_the_employee_s_en, Res.string.pos_setup_this_action_requires_the_employee_s_ar),
             caution = true,
         )
-        SetupInput(login, { login = it }, posText(Res.string.pos_setup_current_employee_login_en, Res.string.pos_setup_current_employee_login_ar), enabled, 128)
-        SetupSecret(password, { password = it }, posText(Res.string.pos_setup_current_employee_password_en, Res.string.pos_setup_current_employee_password_ar), enabled)
+        SetupInput(login, { login = it }, posText(Res.string.pos_setup_current_employee_login_en, Res.string.pos_setup_current_employee_login_ar), enabled, 128, externalLabel = true)
+        SetupSecret(password, { password = it }, posText(Res.string.pos_setup_current_employee_password_en, Res.string.pos_setup_current_employee_password_ar), enabled, externalLabel = true)
         PosPrimaryButton(
             text = posText(Res.string.pos_setup_authenticate_and_continue_en, Res.string.pos_setup_authenticate_and_continue_ar),
             onClick = {

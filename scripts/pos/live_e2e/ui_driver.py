@@ -1237,6 +1237,10 @@ class PosLiveUiSession:
                         self.scroll_down(multiplier=1)
                         time.sleep(0.6)
                         refound = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True) or refound
+                    elif 0 < ry < 155:
+                        self.scroll_up(multiplier=1)
+                        time.sleep(0.6)
+                        refound = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True) or refound
                     self.cmd("element.click", self._click_params(refound["snapshot_id"], refound["node"]["id"]), check=False)
                     time.sleep(0.6)
                     refound2 = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
@@ -1559,9 +1563,10 @@ class PosLiveUiSession:
         replace: bool = True,
     ) -> None:
         """Fill a password field across all platforms, handling ui-test-actions v5.x password label redaction."""
-        # Fast path: unredacted label match (desktop, iOS, & v4.x)
+        # Fast path: unredacted editable label match (desktop, iOS, & v4.x); skip non-editable static labels
+        # so an external field heading above a Linux AT-SPI redacted `password text` falls through cleanly to `pw_nodes` (#31).
         found = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
-        if found:
+        if found and (self.platform == "android" or self._is_editable_node(found["node"])):
             if self.platform == "android":
                 resolved = self._resolve_android_editable_target(label_contains)
                 if resolved and self._is_editable_node(resolved["node"]):
@@ -1644,7 +1649,17 @@ class PosLiveUiSession:
                 )
                 is_edit = bool(props.get("editable", True))
                 b = n.get("bounds") or {}
-                if is_pw and is_edit and b.get("height", 0) >= 24 and self._is_onscreen(n):
+                has_bounds_onscreen = b.get("height", 0) >= 24 and self._is_onscreen(n)
+                # On Linux AT-SPI2, only accept bounds-less semantic-action password nodes on the
+                # final attempt (after scrolling) so offscreen fields with bounds=None never sort
+                # ahead of onscreen fields with real coordinates (#31).
+                has_linux_last_resort = (
+                    self.platform == "linux"
+                    and attempt == scroll_attempts
+                    and b.get("height", 0) <= 0
+                    and bool(n.get("actions"))
+                )
+                if is_pw and is_edit and (has_bounds_onscreen or has_linux_last_resort):
                     pw_nodes.append(n)
             # Also check if label became visible after scrolling (Compose on iOS exposes
             # both an editable textbox node and an inner static text node with the same label).
@@ -1678,8 +1693,48 @@ class PosLiveUiSession:
                 self.cmd("element.click", self._click_params(snap_id, chosen["id"]))
                 self._enter_focused_text(value, replace=replace, is_password=True)
                 return
+            # On Linux AT-SPI2, an external field label (e.g. Stop Master 'Current employee password', #878)
+            # sits directly above the redacted `password text` node; Java ATK Wrapper may omit STATE_SHOWING
+            # (visible=False) and desktop bounds on scrolled Compose nodes while AT-SPI Action("click") still works.
+            if self.platform == "linux":
+                linux_labeled = [
+                    n for n in nodes
+                    if n.get("enabled", True)
+                    and any(label_contains in str(n.get(k) or "") for k in ("text", "name", "label"))
+                ]
+                for lbl_node in linux_labeled:
+                    lb = lbl_node.get("bounds") or {}
+                    try:
+                        lbl_idx = nodes.index(lbl_node)
+                    except ValueError:
+                        lbl_idx = -1
+                    adj_pw = None
+                    if lbl_idx >= 0:
+                        for cand in nodes[lbl_idx + 1 : lbl_idx + 4]:
+                            crole = str(cand.get("role") or "").lower()
+                            cprops = cand.get("properties") or {}
+                            if bool(cprops.get("password")) or crole in ("password text", "password", "password_text", "password-text"):
+                                adj_pw = cand
+                                break
+                    if adj_pw is not None:
+                        clicked = False
+                        try:
+                            res_click = self.cmd("element.click", self._click_params(snap_id, adj_pw["id"]), check=False)
+                            clicked = not (isinstance(res_click, dict) and res_click.get("ok") is False)
+                        except Exception:
+                            clicked = False
+                        if not clicked and lb.get("height", 0) > 0 and lb.get("y", 0) + lb.get("height", 0) + 32 < self.height - 40:
+                            cx = int(lb["x"] + max(80, lb.get("width", 160) // 2))
+                            cy = int(lb["y"] + lb["height"] + 28)
+                            self.cmd("pointer.click", {"x": cx, "y": cy})
+                            clicked = True
+                        if clicked:
+                            time.sleep(0.25)
+                            self._enter_focused_text(value, replace=replace, is_password=True)
+                            return
             if len(pw_nodes) >= secret_count and secret_index < len(pw_nodes):
-                pw_nodes.sort(key=lambda n: (n["bounds"]["y"], n["bounds"]["x"]))
+                if all((n.get("bounds") or {}).get("height", 0) > 0 for n in pw_nodes):
+                    pw_nodes.sort(key=lambda n: (n["bounds"]["y"], n["bounds"]["x"]))
                 target = pw_nodes[secret_index]
                 if self.is_ios_x86sim():
                     self._x86sim_enter_text(

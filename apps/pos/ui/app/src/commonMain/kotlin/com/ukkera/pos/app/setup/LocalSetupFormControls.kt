@@ -2,6 +2,7 @@ package com.ukkera.pos.app.setup
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.LocalAppLanguage
+import com.ukkera.pos.app.ui.Muted
 import com.ukkera.pos.app.ui.PosSecondaryButton
 import com.ukkera.pos.app.ui.PosTopAppBar
 import com.ukkera.pos.app.ui.PosTopBarIconButton
@@ -110,44 +113,81 @@ internal fun SetupToolbar(
 }
 
 @Composable
-internal fun SetupInput(value: String, change: (String) -> Unit, label: String, enabled: Boolean, maximum: Int, error: String? = null) {
+internal fun SetupInput(
+    value: String,
+    change: (String) -> Unit,
+    label: String,
+    enabled: Boolean,
+    maximum: Int,
+    error: String? = null,
+    externalLabel: Boolean = false,
+) {
     val focus = LocalFocusManager.current
-    OutlinedTextField(
-        value = value,
-        onValueChange = { if (it.length <= maximum) change(it) },
-        label = { Text(label) },
-        isError = error != null,
-        supportingText = if (error == null) null else ({ Text(error) }),
-        enabled = enabled,
-        singleLine = true,
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth(),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-        keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
-    )
+    val field: @Composable () -> Unit = {
+        OutlinedTextField(
+            value = value,
+            onValueChange = { if (it.length <= maximum) change(it) },
+            label = if (externalLabel) null else ({ Text(label) }),
+            placeholder = if (externalLabel) ({ Text(label) }) else null,
+            isError = error != null,
+            supportingText = if (error == null) null else ({ Text(error) }),
+            enabled = enabled,
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
+        )
+    }
+    if (externalLabel) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(text = label, style = MaterialTheme.typography.labelMedium, color = Muted)
+            field()
+        }
+    } else {
+        field()
+    }
 }
 
 @Composable
-internal fun SetupSecret(value: String, change: (String) -> Unit, label: String, enabled: Boolean,
-    submit: (() -> Unit)? = null, error: String? = null) {
+internal fun SetupSecret(
+    value: String,
+    change: (String) -> Unit,
+    label: String,
+    enabled: Boolean,
+    submit: (() -> Unit)? = null,
+    error: String? = null,
+    externalLabel: Boolean = false,
+) {
     val focus = LocalFocusManager.current
-    OutlinedTextField(
-        value = value,
-        onValueChange = { if (it.length <= 256) change(it) },
-        label = { Text(label) },
-        isError = error != null,
-        supportingText = if (error == null) null else ({ Text(error) }),
-        enabled = enabled,
-        singleLine = true,
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Password,
-            imeAction = if (submit == null) ImeAction.Next else ImeAction.Done,
-        ),
-        keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }, onDone = { submit?.invoke() }),
-    )
+    val field: @Composable () -> Unit = {
+        OutlinedTextField(
+            value = value,
+            onValueChange = { if (it.length <= 256) change(it) },
+            label = if (externalLabel) null else ({ Text(label) }),
+            placeholder = if (externalLabel) ({ Text(label) }) else null,
+            isError = error != null,
+            supportingText = if (error == null) null else ({ Text(error) }),
+            enabled = enabled,
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = if (submit == null) ImeAction.Next else ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }, onDone = { submit?.invoke() }),
+        )
+    }
+    if (externalLabel) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(text = label, style = MaterialTheme.typography.labelMedium, color = Muted)
+            field()
+        }
+    } else {
+        field()
+    }
 }
 
 @Composable
