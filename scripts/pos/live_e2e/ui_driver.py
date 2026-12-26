@@ -343,8 +343,27 @@ class PosLiveUiSession:
 
     def screenshot(self, feature: str, slug: str, caption: str = "", *, crop_windows_app: bool = True) -> Path:
         assert self.session is not None
+        _, ClientError, _ = _import_uita(self.library_dir)
         t0 = time.monotonic()
-        raw = self.session.fetch("/v1/screenshot")
+        raw: bytes | None = None
+        last_exc: Exception | None = None
+        for attempt in range(3):
+            try:
+                raw = self.session.fetch("/v1/screenshot")
+                break
+            except ClientError as exc:
+                last_exc = exc
+                status = getattr(exc, "status", None) or getattr(exc, "http_status", None) or 0
+                is_transient = status in (500, 502, 503, 504) or any(
+                    f"HTTP {code}" in str(exc) for code in (500, 502, 503, 504)
+                )
+                if attempt < 2 and is_transient:
+                    time.sleep(0.5 * (attempt + 1))
+                    continue
+                raise
+        if raw is None:
+            assert last_exc is not None
+            raise last_exc
         if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
             raise AssertionError(f"[{self.platform}] screenshot did not return PNG")
         if self.platform == "windows" and crop_windows_app:
