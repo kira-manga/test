@@ -1611,7 +1611,7 @@ class PosLiveUiSession:
                 is_pw = (
                     bool(props.get("password"))
                     or bool(n.get("password"))
-                    or role in ("password_field", "secure_text_field", "password", "password text", "password-text")
+                    or role in ("password_field", "secure_text_field", "password", "password text", "password-text", "password_text")
                     or "secure field" in lbl_l
                 )
                 is_edit = bool(props.get("editable", True))

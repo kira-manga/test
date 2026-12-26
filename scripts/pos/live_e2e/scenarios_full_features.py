@@ -278,6 +278,9 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         ui.fill_field("Manager full name", creds["head_name"], scroll_attempts=6, replace=replace_flag)
         ui.fill_field("Username", creds["admin_login"], scroll_attempts=6, replace=replace_flag)
         ui.fill_password("Password", creds["admin_pass"], secret_index=0, secret_count=2, scroll_attempts=8)
+        if ui.platform == "ios":
+            ui.scroll_down()
+            time.sleep(0.35)
         ui.fill_password("Confirm password", creds["admin_pass"], secret_index=1, secret_count=2, scroll_attempts=8)
         ui.screenshot("01_onboarding", "create_store_filled", "Filled 1-step Create your store form")
         ui.click_text("Create Store", timeout_ms=8000, scroll_attempts=6)
