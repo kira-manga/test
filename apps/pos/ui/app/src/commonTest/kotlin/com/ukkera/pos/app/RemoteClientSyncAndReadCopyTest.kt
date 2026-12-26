@@ -79,9 +79,17 @@ class RemoteClientSyncAndReadCopyTest {
             localReadProblemCopy(LocalServiceProblem.STORAGE_UNCERTAIN, remoteMasterClient = false),
         )
 
-        // Non-STORAGE_UNCERTAIN read problems keep their exact existing mappings even on remote clients.
-        assertFalse(isRemoteReadDisconnectCopy(LocalServiceProblem.UNAVAILABLE, remoteMasterClient = true))
-        assertEquals(Copy.LOCAL_UNAVAILABLE, localReadProblemCopy(LocalServiceProblem.UNAVAILABLE, remoteMasterClient = true))
+        // Remote client UNAVAILABLE (transient LAN timeout / session check disconnect) also uses remote disconnect copy.
+        assertTrue(isRemoteReadDisconnectCopy(LocalServiceProblem.UNAVAILABLE, remoteMasterClient = true))
+        assertEquals(
+            Copy.REMOTE_READ_DISCONNECTED,
+            localReadProblemCopy(LocalServiceProblem.UNAVAILABLE, remoteMasterClient = true),
+        )
+        assertFalse(isRemoteReadDisconnectCopy(LocalServiceProblem.UNAVAILABLE, remoteMasterClient = false))
+        assertEquals(
+            Copy.LOCAL_UNAVAILABLE,
+            localReadProblemCopy(LocalServiceProblem.UNAVAILABLE, remoteMasterClient = false),
+        )
         assertEquals(Copy.LOCAL_DENIED, localReadProblemCopy(LocalServiceProblem.DENIED, remoteMasterClient = true))
         assertEquals(Copy.LOCAL_SESSION_ENDED, localReadProblemCopy(LocalServiceProblem.SESSION_ENDED, remoteMasterClient = true))
         assertEquals(Copy.LOCAL_RETRY_LATER, localReadProblemCopy(LocalServiceProblem.RETRY_LATER, remoteMasterClient = true))

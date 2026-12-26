@@ -86,7 +86,7 @@ internal fun localProblem(problem: LocalServiceProblem): String = when (problem)
 }
 
 internal fun isRemoteReadDisconnectCopy(problem: LocalServiceProblem, remoteMasterClient: Boolean): Boolean =
-    remoteMasterClient && problem == LocalServiceProblem.STORAGE_UNCERTAIN
+    remoteMasterClient && (problem == LocalServiceProblem.STORAGE_UNCERTAIN || problem == LocalServiceProblem.UNAVAILABLE)
 
 internal fun localReadProblemCopy(problem: LocalServiceProblem, remoteMasterClient: Boolean): Copy? = when {
     isRemoteReadDisconnectCopy(problem, remoteMasterClient) -> Copy.REMOTE_READ_DISCONNECTED

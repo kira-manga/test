@@ -873,10 +873,17 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
 
     internal fun localSessionEnded(session: BranchUiSession, problem: LocalServiceProblem = LocalServiceProblem.SESSION_ENDED) {
         if (!closed && branchSession === session) {
+            val wasRemote = session.isRemoteMasterClient
             clearPersistedRouteCheckpoint()
             changeRoot(SecurityRoot.BOOTSTRAP)
             navigator.quarantineRestore("")
-            mutablePresentation.update { it.copy(locallyLocked = true, sessionProblem = problem) }
+            mutablePresentation.update {
+                it.copy(
+                    locallyLocked = true,
+                    sessionProblem = problem,
+                    remoteMasterClient = wasRemote,
+                )
+            }
         }
     }
 

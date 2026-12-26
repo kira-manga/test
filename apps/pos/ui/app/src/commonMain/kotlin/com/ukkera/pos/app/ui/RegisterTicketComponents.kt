@@ -206,20 +206,21 @@ internal fun RegisterTicketPanel(
     }
 
     val ticketItemCard: @Composable (RegisterCartItem) -> Unit = { item ->
+        val itemCurrency = remember(item.unitPrice) { extractCurrencyFromLocalText(item.unitPrice) }
         val unitMinor = remember(item.unitPrice) { extractEgpMinorFromLocalText(item.unitPrice) }
         val extendedLineMinor = remember(item.quantity, item.unitPrice) {
             computeExtendedLineMinorFromUnitPrice(item.quantity, item.unitPrice)
         }
-        val unitCalcText = remember(item.quantity, unitMinor, extendedLineMinor, language) {
+        val unitCalcText = remember(item.quantity, unitMinor, extendedLineMinor, itemCurrency, language) {
             if (unitMinor != null && extendedLineMinor != null) {
-                formatUnitCalculationForLocale(item.quantity, unitMinor, language)
+                formatUnitCalculationForLocale(item.quantity, unitMinor, language, itemCurrency)
             } else {
                 null
             }
         }
-        val extendedLineText = remember(extendedLineMinor, item.unitPrice, language) {
+        val extendedLineText = remember(extendedLineMinor, itemCurrency, item.unitPrice, language) {
             when {
-                extendedLineMinor != null -> formatMoneyGrouped(Money(Currency.EGP, extendedLineMinor), language)
+                extendedLineMinor != null -> formatMoneyGrouped(Money(itemCurrency, extendedLineMinor), language)
                 item.unitPrice != null -> {
                     val raw = language.text(item.unitPrice).ifBlank { item.unitPrice.english }.trim()
                     formatAmountForLocale(raw, language)
@@ -529,9 +530,11 @@ internal fun RegisterTicketPanel(
 
     val ticketFooter: @Composable () -> Unit = {
         val provisionalSubtotalMinor = remember(cart) { computeProvisionalBasketMinor(cart) }
+        val basketCurrency = remember(cart) {
+            cart.firstOrNull { it.unitPrice != null }?.unitPrice?.let(::extractCurrencyFromLocalText) ?: Currency.EGP
+        }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             HorizontalDivider(color = Outline)
-            ticketDiscountSection()
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (provisionalSubtotalMinor != null) {
                     Row(
@@ -550,7 +553,7 @@ internal fun RegisterTicketPanel(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            formatMoneyGrouped(Money(Currency.EGP, provisionalSubtotalMinor), language),
+                            formatMoneyGrouped(Money(basketCurrency, provisionalSubtotalMinor), language),
                             style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary,
@@ -661,19 +664,32 @@ internal fun RegisterTicketPanel(
                 } else {
                     items(cart, key = { it.skuRef.id.value }) { item -> ticketItemCard(item) }
                 }
+                item(key = "ticket-discount") { ticketDiscountSection() }
                 item(key = "ticket-footer") { ticketFooter() }
             }
         } else {
+            // Keep only the header pinned at top and totals/pay CTAs pinned at bottom; put channel
+            // chips, cart lines (or empty placeholder), and the expandable Discount/Promo panel in
+            // the scrollable middle region so expanding Discount/Promo never clips active cart
+            // lines on 1440x900 / 1366x768 desktop displays (#871).
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ticketHeader()
-                if (channels.size > 1) ticketChannels()
                 HorizontalDivider(color = Outline)
-                if (cart.isEmpty()) {
-                    ticketEmpty(Modifier.weight(1f))
-                } else {
-                    LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (channels.size > 1) {
+                        item(key = "ticket-channels") { ticketChannels() }
+                    }
+                    if (cart.isEmpty()) {
+                        item(key = "ticket-empty") {
+                            ticketEmpty(Modifier.fillMaxWidth().padding(vertical = 20.dp))
+                        }
+                    } else {
                         items(cart, key = { it.skuRef.id.value }) { item -> ticketItemCard(item) }
                     }
+                    item(key = "ticket-discount") { ticketDiscountSection() }
                 }
                 ticketFooter()
             }

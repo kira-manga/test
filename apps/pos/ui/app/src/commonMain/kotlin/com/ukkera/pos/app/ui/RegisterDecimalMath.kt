@@ -15,29 +15,69 @@ internal fun formatTenderInputForLocale(minor: Long, language: AppLanguage): Str
     }
 }
 
+internal fun extractCurrencyFromLocalText(value: LocalText?): Currency {
+    if (value == null) return Currency.EGP
+    val raw = value.english.ifBlank { value.arabic }.trim().uppercase()
+    if (raw.isEmpty()) return Currency.EGP
+    for (currency in Currency.entries) {
+        if (raw.startsWith("${currency.name} ") || raw.endsWith(" ${currency.name}") ||
+            raw.startsWith(currency.name) || raw.endsWith(currency.name)
+        ) {
+            return currency
+        }
+    }
+    for (currency in Currency.entries) {
+        val arLabel = AppLanguage.ARABIC.currencyLabel(currency)
+        if (arLabel.isNotBlank() && (raw.contains(arLabel) || value.arabic.contains(arLabel))) {
+            return currency
+        }
+    }
+    return Currency.EGP
+}
+
 internal fun extractEgpMinorFromLocalText(value: LocalText?): Long? {
     val rawNumeric = extractNumericPriceString(value) ?: return null
-    return parseEgpMinor(rawNumeric)
+    val currency = extractCurrencyFromLocalText(value)
+    return parseMoneyMinor(rawNumeric, currency)
+}
+
+private fun parseMoneyMinor(raw: String, currency: Currency): Long? {
+    val scale = currency.fractionDigits
+    if (scale == 2) return parseEgpMinor(raw)
+    val canonical = parseNonNegativeCanonicalDecimal(raw) ?: return null
+    val dot = canonical.indexOf('.')
+    val fracLen = if (dot < 0) 0 else canonical.length - dot - 1
+    if (fracLen > scale) return null
+    val wholeStr = if (dot < 0) canonical else canonical.substring(0, dot)
+    val fracStr = if (dot < 0) "" else canonical.substring(dot + 1)
+    val paddedFrac = fracStr.padEnd(scale, '0')
+    val whole = wholeStr.toLongOrNull() ?: return null
+    val factor = pow10(scale)
+    if (whole > (Long.MAX_VALUE - factor) / factor) return null
+    val frac = if (paddedFrac.isEmpty()) 0L else (paddedFrac.toLongOrNull() ?: return null)
+    return whole * factor + frac
 }
 
 private fun extractNumericPriceString(value: LocalText?): String? {
     if (value == null) return null
     val raw = value.english.ifBlank { value.arabic }.trim()
     if (raw.isEmpty() || raw == "—" || raw == "-") return null
-    val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
+    var cleaned = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
         .replace("\u2066", "")
         .replace("\u2069", "")
         .replace('٫', '.')
         .replace('٬', ',')
         .replace(",", "")
         .trim()
-    return normalized.uppercase()
-        .removePrefix("EGP")
-        .removeSuffix("EGP")
-        .removePrefix("ج.م")
-        .removeSuffix("ج.م")
-        .trim()
-        .takeIf { it.isNotEmpty() }
+        .uppercase()
+    for (currency in Currency.entries) {
+        cleaned = cleaned.removePrefix(currency.name).removeSuffix(currency.name).trim()
+        val arLabel = AppLanguage.ARABIC.currencyLabel(currency).uppercase()
+        if (arLabel.isNotBlank()) {
+            cleaned = cleaned.removePrefix(arLabel).removeSuffix(arLabel).trim()
+        }
+    }
+    return cleaned.takeIf { it.isNotEmpty() }
 }
 
 /**
@@ -155,10 +195,15 @@ internal fun computeProvisionalBasketMinor(cart: List<RegisterCartItem>): Long? 
     return total
 }
 
-internal fun formatUnitCalculationForLocale(quantityRaw: String, unitMinor: Long, language: AppLanguage): String {
+internal fun formatUnitCalculationForLocale(
+    quantityRaw: String,
+    unitMinor: Long,
+    language: AppLanguage,
+    currency: Currency = Currency.EGP,
+): String {
     val qtyCanonical = parseCanonicalPositiveDecimal(quantityRaw) ?: quantityRaw.trim()
-    val groupedWithCurrency = formatMoneyGrouped(Money(Currency.EGP, unitMinor), language)
-    val currencyLabel = language.currencyLabel(Currency.EGP)
+    val groupedWithCurrency = formatMoneyGrouped(Money(currency, unitMinor), language)
+    val currencyLabel = language.currencyLabel(currency)
     val unitAmount = groupedWithCurrency
         .removeSuffix("\u00A0$currencyLabel")
         .removeSuffix(" $currencyLabel")
