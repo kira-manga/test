@@ -1322,12 +1322,33 @@ def configure_tcp9100_peripherals(ui: PosLiveUiSession, *, feature: str = "04_pe
     else:
         ui.fill_field("Printer IP / Hostname", printer_host, scroll_attempts=8)
     if ui.platform == "ios":
-        # Dismiss iOS software keyboard before clicking lower checkboxes / Save button.
+        # Dismiss iOS software keyboard cleanly and scroll Enable RJ-11 cash drawer kick into mid-viewport
+        # (well above the 402x874 bottom tab bar) before toggling it (#31).
         ui.press_key("Return")
         time.sleep(0.4)
+        ui.scroll_down(multiplier=1)
+        time.sleep(0.45)
     if ui.platform not in ("android", "windows", "ios"):
         ui.fill_field("Port", "9100", scroll_attempts=6, exact_only=True)
     ui.click_text("Enable RJ-11 cash drawer kick", timeout_ms=6000, scroll_attempts=8)
+    if ui.platform == "ios":
+        # Confirm draft.drawerEnabled actually flipped ON (`Drawer pin` / `RJ-11 Pin 2` expands when enabled);
+        # if iOS absorbed the first tap (e.g. keyboard dismissal / bottom-bar overlap), retry cleanly (#31).
+        for _rj_retry in range(2):
+            time.sleep(0.45)
+            if ui.find_node("Drawer pin", timeout_ms=1000, scroll_attempts=0) or ui.find_node(
+                "RJ-11 Pin 2", timeout_ms=800, scroll_attempts=0
+            ):
+                break
+            ui.scroll_down(multiplier=1)
+            time.sleep(0.4)
+            rj_chk = ui.find_node("Enable RJ-11 cash drawer kick", timeout_ms=2000, scroll_attempts=2, direction="up")
+            if rj_chk:
+                rb = rj_chk["node"].get("bounds") or {}
+                if rb.get("height", 0) > 0 and rb.get("y", 0) >= 124 and (rb["y"] + rb["height"]) < 740:
+                    ui.cmd("pointer.click", {"x": int(rb["x"] + 24), "y": int(rb["y"] + rb["height"] / 2.0)}, check=False)
+                else:
+                    ui.click_text("Enable RJ-11 cash drawer kick", timeout_ms=4000, scroll_attempts=4)
     ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
     time.sleep(0.8)
     if ui.platform == "ios" and not ui.find_node("Station peripheral settings saved", timeout_ms=3000, scroll_attempts=0):
@@ -1455,23 +1476,32 @@ def test_peripherals_and_cash_drawer(
                 "[ios] Could not find Port field to test fail-closed invalid TCP port validation"
             )
             time.sleep(0.4)
-            # Verify Port value actually mutated away from 9100; if Compose Number keyboard
-            # absorbed text.replace, append '1' (9100 -> 91001) or clipboard-paste 91001.
-            port_after = ui.find_node("Port", timeout_ms=1500, scroll_attempts=0, exact_only=True, prefer_editable=True)
-            port_val = str((port_after or {}).get("node", {}).get("value") or "")
+            # Verify Port value actually mutated away from 9100; inspect both `value` and `text` on Compose iOS.
+            def _read_ios_port_val() -> str:
+                hit = ui.find_node("Port", timeout_ms=1500, scroll_attempts=0, exact_only=True, prefer_editable=True)
+                if not hit:
+                    return ""
+                n = hit["node"]
+                for k in ("value", "text"):
+                    v = str(n.get(k) or "").strip()
+                    if v and v != "Port":
+                        return v
+                return ""
+
+            port_val = _read_ios_port_val()
             print(f"[ios] Port field after replace: value={port_val!r}", flush=True)
             if port_val in ("", "9100"):
                 ui.cmd("text.insert", {"text": "1"}, check=False)
-                time.sleep(0.3)
-                port_after2 = ui.find_node("Port", timeout_ms=1200, scroll_attempts=0, exact_only=True, prefer_editable=True)
-                port_val2 = str((port_after2 or {}).get("node", {}).get("value") or "")
+                time.sleep(0.35)
+                port_val2 = _read_ios_port_val()
                 print(f"[ios] Port field after fallback insert: value={port_val2!r}", flush=True)
                 if port_val2 in ("", "9100"):
                     ui._ios_x86sim_clipboard_paste("91001", "Port", already_focused=True)
-                    time.sleep(0.3)
-            # Dismiss keyboard gently by tapping non-interactive heading rather than Return on Number pad
-            ui.scroll_down(multiplier=1)
-            time.sleep(0.4)
+                    time.sleep(0.35)
+                    print(f"[ios] Port field after clipboard paste: value={_read_ios_port_val()!r}", flush=True)
+            # Scroll down cleanly past the iOS Number pad to reveal Save peripheral settings
+            ui.scroll_down(multiplier=2)
+            time.sleep(0.45)
         else:
             ui._bring_onscreen_and_click("9100", timeout_ms=8000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
             time.sleep(0.35)

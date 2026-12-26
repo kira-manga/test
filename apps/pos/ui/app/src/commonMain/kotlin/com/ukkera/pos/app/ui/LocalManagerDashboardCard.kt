@@ -238,14 +238,30 @@ internal fun LocalManagerDashboardCard(
             } ?: "—"
             val staffCaption = accountsSnapshot?.let { snap ->
                 val isSingleSession = snap.activeSessionsCount == 1
-                posText(
-                    if (isSingleSession) Res.string.pos_dashboard_staff_caption_one_en else Res.string.pos_dashboard_staff_caption_en,
-                    if (isSingleSession) Res.string.pos_dashboard_staff_caption_one_ar else Res.string.pos_dashboard_staff_caption_ar,
-                    BilingualRtlFormatting.isolateCode(language.digits(snap.activeSessionsCount.toString())),
-                    BilingualRtlFormatting.isolateCode(
-                        language.digits(snap.totalStaffCount.toString()) + if (snap.hasMore) "+" else "",
-                    ),
+                val activeDigits = BilingualRtlFormatting.isolateCode(language.digits(snap.activeSessionsCount.toString()))
+                val totalDigits = BilingualRtlFormatting.isolateCode(
+                    language.digits(snap.totalStaffCount.toString()) + if (snap.hasMore) "+" else "",
                 )
+                if (columns <= 2) {
+                    val sessionsLine = posText(
+                        if (isSingleSession) Res.string.pos_dashboard_staff_sessions_one_en else Res.string.pos_dashboard_staff_sessions_en,
+                        if (isSingleSession) Res.string.pos_dashboard_staff_sessions_one_ar else Res.string.pos_dashboard_staff_sessions_ar,
+                        activeDigits,
+                    )
+                    val totalLine = posText(
+                        Res.string.pos_dashboard_staff_total_en,
+                        Res.string.pos_dashboard_staff_total_ar,
+                        totalDigits,
+                    )
+                    "$sessionsLine\n$totalLine"
+                } else {
+                    posText(
+                        if (isSingleSession) Res.string.pos_dashboard_staff_caption_one_en else Res.string.pos_dashboard_staff_caption_en,
+                        if (isSingleSession) Res.string.pos_dashboard_staff_caption_one_ar else Res.string.pos_dashboard_staff_caption_ar,
+                        activeDigits,
+                        totalDigits,
+                    )
+                }
             }
             val deviceValue = devicesSnapshot?.let { snap ->
                 BilingualRtlFormatting.isolateCode(
