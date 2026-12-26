@@ -1,3 +1,3 @@
 source_repo=ukkera/kmp-apps
-source_branch=wave3c/fix-872-873-and-audit
-source_revision=ddafbb021055b7987de4662281c494e916dcb4e0
+source_branch=main
+source_revision=ae7d9cd66bdc5a63ca1fc08e93e7f673df4bf2b2
