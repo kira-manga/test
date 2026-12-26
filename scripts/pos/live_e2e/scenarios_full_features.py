@@ -277,16 +277,13 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         ui.fill_field("Store / Branch name", creds["branch_name"], scroll_attempts=6, replace=replace_flag)
         ui.fill_field("Manager full name", creds["head_name"], scroll_attempts=6, replace=replace_flag)
         ui.fill_field("Username", creds["admin_login"], scroll_attempts=6, replace=replace_flag)
+        if ui.platform == "ios":
+            # Scroll the Quick Store form to the bottom while Username is focused so BOTH Password
+            # and Confirm password sit cleanly above the iOS keyboard (y < 460pt).
+            ui.scroll_down(multiplier=2)
+            time.sleep(0.4)
         ui.fill_password("Password", creds["admin_pass"], secret_index=0, secret_count=2, scroll_attempts=8)
-        if ui.platform == "ios":
-            # Trigger ImeAction.Next so Compose moves focus straight to Confirm password & scrolls it
-            # into view without swiping across the focused Password field (which pops Select/Select All).
-            ui.press_key("Return")
-            time.sleep(0.45)
         ui.fill_password("Confirm password", creds["admin_pass"], secret_index=1, secret_count=2, scroll_attempts=8)
-        if ui.platform == "ios":
-            ui.press_key("Return")
-            time.sleep(0.45)
         ui.screenshot("01_onboarding", "create_store_filled", "Filled 1-step Create your store form")
         ui.click_text("Create Store", timeout_ms=8000, scroll_attempts=6)
     else:
