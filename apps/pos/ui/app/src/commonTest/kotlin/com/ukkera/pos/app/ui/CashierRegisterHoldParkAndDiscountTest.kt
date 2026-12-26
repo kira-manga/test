@@ -15,9 +15,19 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CashierRegisterHoldParkAndDiscountTest {
@@ -193,85 +203,94 @@ class CashierRegisterHoldParkAndDiscountTest {
 
     @Test
     fun holdParkPreservesOrderIsolationAndAutoParksActiveCartOnResume() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val controllerScope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + SupervisorJob())
         val workflows = RecordingWorkflowGateway()
-        val (runtime, _, controller) = signedInHarness(workflows, backgroundScope)
-        advanceUntilIdle()
-        val form = createOrderForm()
-        val activities = listOf(LocalChoice("SUPERMARKET", LocalText("Supermarket", "سوبرماركت")))
-        val channels = listOf(
-            LocalChoice("COUNTER", LocalText("Counter", "كاونتر")),
-            LocalChoice("TAKEAWAY", LocalText("Takeaway", "سفري")),
-        )
+        val (runtime, _, controller) = signedInHarness(workflows, controllerScope)
+        try {
+            runCurrent()
+            advanceUntilIdle()
+            val form = createOrderForm()
+            val activities = listOf(LocalChoice("SUPERMARKET", LocalText("Supermarket", "سوبرماركت")))
+            val channels = listOf(
+                LocalChoice("COUNTER", LocalText("Counter", "كاونتر")),
+                LocalChoice("TAKEAWAY", LocalText("Takeaway", "سفري")),
+            )
 
-        // Customer A builds cart + creates draft order #A
-        controller.addSkuToCart(skuRecord(1, "Milk", "40.00"))
-        controller.selectChannel("TAKEAWAY")
-        controller.setManualDiscountMode(RegisterDiscountMode.PERCENT)
-        controller.setManualDiscountInput("10")
-        controller.setPromoCode("WELCOME10")
-        controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
-        advanceUntilIdle()
+            // Customer A builds cart + creates draft order #A
+            controller.addSkuToCart(skuRecord(1, "Milk", "40.00"))
+            controller.selectChannel("TAKEAWAY")
+            controller.setManualDiscountMode(RegisterDiscountMode.PERCENT)
+            controller.setManualDiscountInput("10")
+            controller.setPromoCode("WELCOME10")
+            controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
+            runCurrent()
+            advanceUntilIdle()
 
-        val customerADraftOrder = controller.state.value.activeDraftOrder
-        assertNotNull(
-            customerADraftOrder,
-            "Customer A should have an activeDraftOrder after quoting (phase=${controller.state.value.phase}, err=${controller.state.value.errorBanner}, staged=${workflows.stagedIntents.size})",
-        )
-        controller.returnToBuilding()
+            val customerADraftOrder = controller.state.value.activeDraftOrder
+            assertNotNull(
+                customerADraftOrder,
+                "Customer A should have an activeDraftOrder after quoting (phase=${controller.state.value.phase}, err=${controller.state.value.errorBanner}, staged=${workflows.stagedIntents.size}, scopeActive=${controllerScope.isActive}, inFlight=${controller.state.value.mutationInFlight})",
+            )
+            controller.returnToBuilding()
 
-        // Park Customer A -> live activeDraftOrder MUST reset to null so Customer B cannot overwrite #A!
-        controller.holdCurrentTicket("Customer A")
-        val afterPark = controller.state.value
-        assertTrue(afterPark.cart.isEmpty())
-        assertNull(afterPark.activeDraftOrder, "Order isolation invariant: live activeDraftOrder must be null after parking")
-        assertEquals(RegisterDiscountMode.NONE, afterPark.manualDiscountMode)
-        assertEquals("", afterPark.manualDiscountInput)
-        assertEquals("", afterPark.promoCode)
-        assertEquals(1, afterPark.parkedTickets.size)
-        val parkedA = afterPark.parkedTickets.single()
-        assertEquals("Customer A", parkedA.label)
-        assertEquals(customerADraftOrder, parkedA.activeDraftOrder)
-        assertEquals("TAKEAWAY", parkedA.channel)
-        assertEquals(RegisterDiscountMode.PERCENT, parkedA.manualDiscountMode)
-        assertEquals("10", parkedA.manualDiscountInput)
-        assertEquals("WELCOME10", parkedA.promoCode)
+            // Park Customer A -> live activeDraftOrder MUST reset to null so Customer B cannot overwrite #A!
+            controller.holdCurrentTicket("Customer A")
+            val afterPark = controller.state.value
+            assertTrue(afterPark.cart.isEmpty())
+            assertNull(afterPark.activeDraftOrder, "Order isolation invariant: live activeDraftOrder must be null after parking")
+            assertEquals(RegisterDiscountMode.NONE, afterPark.manualDiscountMode)
+            assertEquals("", afterPark.manualDiscountInput)
+            assertEquals("", afterPark.promoCode)
+            assertEquals(1, afterPark.parkedTickets.size)
+            val parkedA = afterPark.parkedTickets.single()
+            assertEquals("Customer A", parkedA.label)
+            assertEquals(customerADraftOrder, parkedA.activeDraftOrder)
+            assertEquals("TAKEAWAY", parkedA.channel)
+            assertEquals(RegisterDiscountMode.PERCENT, parkedA.manualDiscountMode)
+            assertEquals("10", parkedA.manualDiscountInput)
+            assertEquals("WELCOME10", parkedA.promoCode)
 
-        // LeaveGuard MUST stay DIRTY when parkedTickets is non-empty even with empty live cart
-        assertEquals(LeaveGuard.DIRTY, runtime.navigator.state.value.guard)
+            // LeaveGuard MUST stay DIRTY when parkedTickets is non-empty even with empty live cart
+            assertEquals(LeaveGuard.DIRTY, runtime.navigator.state.value.guard)
 
-        // Customer B starts a new cart -> must issue ORDER_CREATE (new order), NEVER ORDER_REPLACE on Customer A's order
-        controller.addSkuToCart(skuRecord(2, "Bread", "25.00"))
-        controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
-        advanceUntilIdle()
-        assertEquals(2, workflows.stagedIntents.size)
-        assertEquals(LocalAction.ORDER_CREATE, workflows.stagedIntents[1].action)
-        val customerBDraftOrder = controller.state.value.activeDraftOrder
-        assertNotNull(customerBDraftOrder)
-        assertTrue(customerBDraftOrder.orderId != customerADraftOrder.orderId)
-        controller.returnToBuilding()
+            // Customer B starts a new cart -> must issue ORDER_CREATE (new order), NEVER ORDER_REPLACE on Customer A's order
+            controller.addSkuToCart(skuRecord(2, "Bread", "25.00"))
+            controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
+            runCurrent()
+            advanceUntilIdle()
+            assertEquals(2, workflows.stagedIntents.size)
+            assertEquals(LocalAction.ORDER_CREATE, workflows.stagedIntents[1].action)
+            val customerBDraftOrder = controller.state.value.activeDraftOrder
+            assertNotNull(customerBDraftOrder)
+            assertTrue(customerBDraftOrder.orderId != customerADraftOrder.orderId)
+            controller.returnToBuilding()
 
-        // Resuming Customer A while Customer B's cart is non-empty MUST auto-park Customer B first!
-        controller.resumeParkedTicket(parkedA.id)
-        val afterResumeA = controller.state.value
-        assertEquals(customerADraftOrder, afterResumeA.activeDraftOrder)
-        assertEquals(listOf(id(1)), afterResumeA.cart.map { it.skuRef.id })
-        assertEquals("TAKEAWAY", afterResumeA.selectedChannel)
-        assertEquals(RegisterDiscountMode.PERCENT, afterResumeA.manualDiscountMode)
-        assertEquals("10", afterResumeA.manualDiscountInput)
-        assertEquals("WELCOME10", afterResumeA.promoCode)
-        assertEquals(1, afterResumeA.parkedTickets.size)
-        val autoParkedB = afterResumeA.parkedTickets.single()
-        assertEquals(customerBDraftOrder, autoParkedB.activeDraftOrder)
-        assertEquals(listOf(id(2)), autoParkedB.cart.map { it.skuRef.id })
+            // Resuming Customer A while Customer B's cart is non-empty MUST auto-park Customer B first!
+            controller.resumeParkedTicket(parkedA.id)
+            val afterResumeA = controller.state.value
+            assertEquals(customerADraftOrder, afterResumeA.activeDraftOrder)
+            assertEquals(listOf(id(1)), afterResumeA.cart.map { it.skuRef.id })
+            assertEquals("TAKEAWAY", afterResumeA.selectedChannel)
+            assertEquals(RegisterDiscountMode.PERCENT, afterResumeA.manualDiscountMode)
+            assertEquals("10", afterResumeA.manualDiscountInput)
+            assertEquals("WELCOME10", afterResumeA.promoCode)
+            assertEquals(1, afterResumeA.parkedTickets.size)
+            val autoParkedB = afterResumeA.parkedTickets.single()
+            assertEquals(customerBDraftOrder, autoParkedB.activeDraftOrder)
+            assertEquals(listOf(id(2)), autoParkedB.cart.map { it.skuRef.id })
 
-        // Discarding auto-parked B and clearing live cart returns LeaveGuard to CLEAN
-        controller.discardParkedTicket(autoParkedB.id)
-        assertTrue(controller.state.value.parkedTickets.isEmpty())
-        controller.clearCart()
-        assertEquals(LeaveGuard.CLEAN, runtime.navigator.state.value.guard)
-
-        controller.close()
-        runtime.close()
+            // Discarding auto-parked B and clearing live cart returns LeaveGuard to CLEAN
+            controller.discardParkedTicket(autoParkedB.id)
+            assertTrue(controller.state.value.parkedTickets.isEmpty())
+            controller.clearCart()
+            assertEquals(LeaveGuard.CLEAN, runtime.navigator.state.value.guard)
+        } finally {
+            controller.close()
+            runtime.close()
+            controllerScope.cancel()
+            Dispatchers.resetMain()
+        }
     }
 
     @Test
@@ -315,102 +334,113 @@ class CashierRegisterHoldParkAndDiscountTest {
 
     @Test
     fun manualDiscountPromoSerialAndConversionForwardToOrderCreateAndReplace() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val controllerScope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + SupervisorJob())
         val workflows = RecordingWorkflowGateway()
-        val (runtime, _, controller) = signedInHarness(workflows, backgroundScope)
-        advanceUntilIdle()
-        val form = createOrderForm()
-        val activities = listOf(LocalChoice("SUPERMARKET", LocalText("Supermarket", "سوبرماركت")))
-        val channels = listOf(LocalChoice("COUNTER", LocalText("Counter", "كاونتر")))
+        val (runtime, _, controller) = signedInHarness(workflows, controllerScope)
+        try {
+            runCurrent()
+            advanceUntilIdle()
+            val form = createOrderForm()
+            val activities = listOf(LocalChoice("SUPERMARKET", LocalText("Supermarket", "سوبرماركت")))
+            val channels = listOf(LocalChoice("COUNTER", LocalText("Counter", "كاونتر")))
 
-        val serialId = id(777)
-        val conversionId = id(888)
-        controller.addSkuToCart(skuRecord(10, "Serialized Phone", "5000.00", serialTracked = true))
-        controller.addSkuToCart(skuRecord(11, "Water Pack", "10.00", conversionText = "${conversionId.value}@1:12/1"))
+            val serialId = id(777)
+            val conversionId = id(888)
+            controller.addSkuToCart(skuRecord(10, "Serialized Phone", "5000.00", serialTracked = true))
+            controller.addSkuToCart(skuRecord(11, "Water Pack", "10.00", conversionText = "${conversionId.value}@1:12/1"))
 
-        // Serial item qty cannot be incremented above 1
-        controller.updateItemQty(id(10), +1)
-        assertEquals("1", controller.state.value.cart.first { it.skuRef.id == id(10) }.quantity)
+            // Serial item qty cannot be incremented above 1
+            controller.updateItemQty(id(10), +1)
+            assertEquals("1", controller.state.value.cart.first { it.skuRef.id == id(10) }.quantity)
 
-        controller.setItemSerialId(id(10), serialId.value)
-        controller.selectItemConversion(id(11), conversionId)
+            controller.setItemSerialId(id(10), serialId.value)
+            controller.selectItemConversion(id(11), conversionId)
 
-        // Invalid fixed discount is rejected before staging
-        controller.setManualDiscountMode(RegisterDiscountMode.FIXED)
-        controller.setManualDiscountInput("0")
-        controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
-        advanceUntilIdle()
-        assertTrue(workflows.stagedIntents.isEmpty())
-        assertNotNull(controller.state.value.errorBanner)
+            // Invalid fixed discount is rejected before staging
+            controller.setManualDiscountMode(RegisterDiscountMode.FIXED)
+            controller.setManualDiscountInput("0")
+            controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
+            runCurrent()
+            advanceUntilIdle()
+            assertTrue(workflows.stagedIntents.isEmpty())
+            assertNotNull(controller.state.value.errorBanner)
 
-        // Invalid percentage > 100 is rejected before staging
-        controller.setManualDiscountMode(RegisterDiscountMode.PERCENT)
-        controller.setManualDiscountInput("101")
-        controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
-        advanceUntilIdle()
-        assertTrue(workflows.stagedIntents.isEmpty())
-        assertNotNull(controller.state.value.errorBanner)
+            // Invalid percentage > 100 is rejected before staging
+            controller.setManualDiscountMode(RegisterDiscountMode.PERCENT)
+            controller.setManualDiscountInput("101")
+            controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
+            runCurrent()
+            advanceUntilIdle()
+            assertTrue(workflows.stagedIntents.isEmpty())
+            assertNotNull(controller.state.value.errorBanner)
 
-        // Valid fixed discount + promo + serialId + conversionId forward cleanly into ORDER_CREATE
-        controller.setManualDiscountMode(RegisterDiscountMode.FIXED)
-        controller.setManualDiscountInput("25.50")
-        controller.setPromoCode("SUMMER25")
-        controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
-        advanceUntilIdle()
+            // Valid fixed discount + promo + serialId + conversionId forward cleanly into ORDER_CREATE
+            controller.setManualDiscountMode(RegisterDiscountMode.FIXED)
+            controller.setManualDiscountInput("25.50")
+            controller.setPromoCode("SUMMER25")
+            controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
+            runCurrent()
+            advanceUntilIdle()
 
-        assertEquals(
-            1,
-            workflows.stagedIntents.size,
-            "Expected ORDER_CREATE staged (phase=${controller.state.value.phase}, err=${controller.state.value.errorBanner})",
-        )
-        val createIntent = workflows.stagedIntents[0]
-        assertEquals(LocalAction.ORDER_CREATE, createIntent.action)
-        assertEquals(
-            LocalScalarValue.Choice("FIXED_MINOR"),
-            createIntent.values.single { it.field == LocalField.MANUAL_DISCOUNT_MODE }.value,
-        )
-        assertEquals(
-            LocalScalarValue.Decimal("25.50"),
-            createIntent.values.single { it.field == LocalField.MANUAL_DISCOUNT_VALUE }.value,
-        )
-        assertEquals(
-            LocalScalarValue.Text("SUMMER25"),
-            createIntent.values.single { it.field == LocalField.PROMO_CODE }.value,
-        )
-        val serialLine = createIntent.lines.single { line ->
-            (line.values.single { it.field == LocalField.SKU_ID }.value as LocalScalarValue.Reference).value.id == id(10)
+            assertEquals(
+                1,
+                workflows.stagedIntents.size,
+                "Expected ORDER_CREATE staged (phase=${controller.state.value.phase}, err=${controller.state.value.errorBanner}, scopeActive=${controllerScope.isActive}, inFlight=${controller.state.value.mutationInFlight})",
+            )
+            val createIntent = workflows.stagedIntents[0]
+            assertEquals(LocalAction.ORDER_CREATE, createIntent.action)
+            assertEquals(
+                LocalScalarValue.Choice("FIXED_MINOR"),
+                createIntent.values.single { it.field == LocalField.MANUAL_DISCOUNT_MODE }.value,
+            )
+            assertEquals(
+                LocalScalarValue.Decimal("25.50"),
+                createIntent.values.single { it.field == LocalField.MANUAL_DISCOUNT_VALUE }.value,
+            )
+            assertEquals(
+                LocalScalarValue.Text("SUMMER25"),
+                createIntent.values.single { it.field == LocalField.PROMO_CODE }.value,
+            )
+            val serialLine = createIntent.lines.single { line ->
+                (line.values.single { it.field == LocalField.SKU_ID }.value as LocalScalarValue.Reference).value.id == id(10)
+            }
+            assertEquals(
+                LocalScalarValue.Identifier(serialId),
+                serialLine.values.single { it.field == LocalField.SERIAL_ID }.value,
+            )
+            val packLine = createIntent.lines.single { line ->
+                (line.values.single { it.field == LocalField.SKU_ID }.value as LocalScalarValue.Reference).value.id == id(11)
+            }
+            assertEquals(
+                LocalScalarValue.Identifier(conversionId),
+                packLine.values.single { it.field == LocalField.CONVERSION_ID }.value,
+            )
+
+            // Changing discount mode from FIXED to PERCENT triggers ORDER_REPLACE with updated discount fields
+            controller.returnToBuilding()
+            controller.setManualDiscountMode(RegisterDiscountMode.PERCENT)
+            controller.setManualDiscountInput("12.5")
+            controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
+            runCurrent()
+            advanceUntilIdle()
+
+            assertEquals(2, workflows.stagedIntents.size)
+            val replaceIntent = workflows.stagedIntents[1]
+            assertEquals(LocalAction.ORDER_REPLACE, replaceIntent.action)
+            assertEquals(
+                LocalScalarValue.Choice("PERCENT_BPS"),
+                replaceIntent.values.single { it.field == LocalField.MANUAL_DISCOUNT_MODE }.value,
+            )
+            assertEquals(
+                LocalScalarValue.Decimal("12.50"),
+                replaceIntent.values.single { it.field == LocalField.MANUAL_DISCOUNT_VALUE }.value,
+            )
+        } finally {
+            controller.close()
+            runtime.close()
+            controllerScope.cancel()
+            Dispatchers.resetMain()
         }
-        assertEquals(
-            LocalScalarValue.Identifier(serialId),
-            serialLine.values.single { it.field == LocalField.SERIAL_ID }.value,
-        )
-        val packLine = createIntent.lines.single { line ->
-            (line.values.single { it.field == LocalField.SKU_ID }.value as LocalScalarValue.Reference).value.id == id(11)
-        }
-        assertEquals(
-            LocalScalarValue.Identifier(conversionId),
-            packLine.values.single { it.field == LocalField.CONVERSION_ID }.value,
-        )
-
-        // Changing discount mode from FIXED to PERCENT triggers ORDER_REPLACE with updated discount fields
-        controller.returnToBuilding()
-        controller.setManualDiscountMode(RegisterDiscountMode.PERCENT)
-        controller.setManualDiscountInput("12.5")
-        controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
-        advanceUntilIdle()
-
-        assertEquals(2, workflows.stagedIntents.size)
-        val replaceIntent = workflows.stagedIntents[1]
-        assertEquals(LocalAction.ORDER_REPLACE, replaceIntent.action)
-        assertEquals(
-            LocalScalarValue.Choice("PERCENT_BPS"),
-            replaceIntent.values.single { it.field == LocalField.MANUAL_DISCOUNT_MODE }.value,
-        )
-        assertEquals(
-            LocalScalarValue.Decimal("12.50"),
-            replaceIntent.values.single { it.field == LocalField.MANUAL_DISCOUNT_VALUE }.value,
-        )
-
-        controller.close()
-        runtime.close()
     }
 }

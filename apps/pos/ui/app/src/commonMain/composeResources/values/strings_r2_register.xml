@@ -52,4 +52,14 @@
     <string name="pos_register_r2_unit_pack_ar">عبوة (%1$s)</string>
     <string name="pos_register_r2_invalid_serial_id_en">Enter a valid UUID for Serial ID on %1$s.</string>
     <string name="pos_register_r2_invalid_serial_id_ar">أدخل معرف UUID صالحًا للمسلسل للصنف %2$s.</string>
+    <string name="pos_register_r2_default_ticket_label_en">Ticket #%1$s</string>
+    <string name="pos_register_r2_default_ticket_label_ar">فاتورة #%1$s</string>
+    <string name="pos_register_r2_channel_counter_en">Counter</string>
+    <string name="pos_register_r2_channel_counter_ar">كاونتر</string>
+    <string name="pos_register_r2_channel_takeaway_en">Takeaway</string>
+    <string name="pos_register_r2_channel_takeaway_ar">سفري</string>
+    <string name="pos_register_r2_channel_dine_in_en">Dine-in</string>
+    <string name="pos_register_r2_channel_dine_in_ar">صالة</string>
+    <string name="pos_register_r2_channel_delivery_en">Delivery</string>
+    <string name="pos_register_r2_channel_delivery_ar">توصيل</string>
 </resources>

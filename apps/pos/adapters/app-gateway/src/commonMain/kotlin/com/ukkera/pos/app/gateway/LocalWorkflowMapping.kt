@@ -1237,6 +1237,8 @@ internal class InputValues(values: List<LocalScalarInput>) {
     } catch (_: ArithmeticException) {
         // Typed input conversion only; the stage boundary still decides whether a write may exist.
         invalid(field)
+    } catch (_: IllegalArgumentException) {
+        invalid(field)
     }
     fun flag(field: LocalField): Boolean = (take(field) as? LocalScalarValue.Flag)?.value ?: invalid(field)
     fun optionalFlag(field: LocalField): Boolean? = when (val value = take(field, true)) {

@@ -270,6 +270,8 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         ), f"[{ui.platform}] Create your store form did not open"
         ui.find_node("Manager full name", timeout_ms=4000, scroll_attempts=0)
         time.sleep(0.6)
+        currency_selector_seen = bool(ui.find_node("Store currency", timeout_ms=1500, scroll_attempts=2))
+        print(f"[{ui.platform}] Wave 3 #859 Quick Store currency selector visible={currency_selector_seen}", flush=True)
         ui.screenshot("01_onboarding", "create_store_form", "1-step Create your store form")
         replace_flag = ui.is_ios_x86sim() or ui.platform != "ios"
         ui.fill_field("Store / Branch name", creds["branch_name"], scroll_attempts=6, replace=replace_flag)
@@ -1686,6 +1688,33 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
         if safe_click_any(ui, ["Decrease quantity", "−", "-"], timeout_ms=2500, scroll_attempts=2):
             time.sleep(0.5)
             ui.screenshot("05_cashier", "cashier_qty_decremented", "Cart quantity decremented (-)")
+
+        # Wave 3 #859 live proof: Hold / Park ticket -> Parked (1) drawer -> Resume ticket + Discount / Promo controls
+        if safe_click_any(ui, ["Hold / Park"], timeout_ms=3000, scroll_attempts=3):
+            time.sleep(0.6)
+            parked_seen = bool(ui.find_node("Parked (1)", timeout_ms=3000, scroll_attempts=3))
+            print(f"[{ui.platform}] Wave 3 #859 Hold/Park badge 'Parked (1)' visible={parked_seen}", flush=True)
+            assert parked_seen, f"[{ui.platform}] Expected 'Parked (1)' badge after tapping Hold / Park (#859)"
+            ui.screenshot("05_cashier", "cashier_ticket_parked", "Ticket parked cleanly (Parked (1) badge, #859)")
+            if safe_click_any(ui, ["Parked (1)"], timeout_ms=3000, scroll_attempts=3):
+                time.sleep(0.6)
+                ui.screenshot("05_cashier", "cashier_parked_drawer", "Parked tickets drawer showing held ticket (#859)")
+                resumed = safe_click_any(ui, ["Resume"], timeout_ms=4000, scroll_attempts=3, exact_only=True)
+                assert resumed, f"[{ui.platform}] Could not click 'Resume' inside Parked tickets drawer (#859)"
+                time.sleep(0.6)
+                if ui.find_node("Review & Pay", timeout_ms=1200, scroll_attempts=0):
+                    ui.click_text("Review & Pay", timeout_ms=4000, scroll_attempts=2)
+                    time.sleep(0.5)
+                ui.screenshot("05_cashier", "cashier_parked_resumed", "Parked ticket resumed back into live register (#859)")
+
+        discount_section_seen = bool(ui.find_node("Discount / Promo", timeout_ms=1500, scroll_attempts=3))
+        print(f"[{ui.platform}] Wave 3 #859 Discount / Promo section visible={discount_section_seen}", flush=True)
+        if discount_section_seen and safe_click_any(ui, ["Discount / Promo"], timeout_ms=2000, scroll_attempts=2):
+            time.sleep(0.5)
+            ui.screenshot("05_cashier", "cashier_discount_promo_controls", "Register Discount / Promo controls (#859)")
+            # Collapse/keep clean NONE before Pay Cash
+            safe_click_any(ui, ["None"], timeout_ms=1500, scroll_attempts=2, exact_only=True)
+            time.sleep(0.3)
 
         # Clear cart check
         if safe_click_any(ui, ["Clear"], timeout_ms=3000, scroll_attempts=2, exact_only=True):

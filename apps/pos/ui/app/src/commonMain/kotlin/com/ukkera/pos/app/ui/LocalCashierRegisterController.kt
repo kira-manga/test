@@ -71,6 +71,7 @@ internal data class ParkedRegisterTicket(
     val manualDiscountMode: RegisterDiscountMode = RegisterDiscountMode.NONE,
     val manualDiscountInput: String = "",
     val promoCode: String = "",
+    val defaultSequenceNumber: Int? = null,
 )
 
 internal sealed interface RegisterPhase {
@@ -373,8 +374,9 @@ internal class LocalCashierRegisterController(
                     ),
                 )
             }
-            val cleanLabel = label?.trim()?.takeIf { it.isNotEmpty() }?.take(64)
-                ?: "Ticket #${nextParkedTicketSequence++}"
+            val explicitLabel = label?.trim()?.takeIf { it.isNotEmpty() }?.take(64)
+            val seq = if (explicitLabel == null) nextParkedTicketSequence++ else null
+            val cleanLabel = explicitLabel ?: "Ticket #$seq"
             val ticket = ParkedRegisterTicket(
                 id = DomainId.random(),
                 label = cleanLabel,
@@ -386,6 +388,7 @@ internal class LocalCashierRegisterController(
                 manualDiscountMode = current.manualDiscountMode,
                 manualDiscountInput = current.manualDiscountInput,
                 promoCode = current.promoCode,
+                defaultSequenceNumber = seq,
             )
             // Order isolation invariant: live activeDraftOrder MUST reset to null so the next
             // customer's checkout NEVER overwrites the parked customer's order via ORDER_REPLACE.
@@ -420,9 +423,10 @@ internal class LocalCashierRegisterController(
                         ),
                     )
                 }
+                val autoSeq = nextParkedTicketSequence++
                 val autoParked = ParkedRegisterTicket(
                     id = DomainId.random(),
-                    label = "Ticket #${nextParkedTicketSequence++}",
+                    label = "Ticket #$autoSeq",
                     parkedAtEpochMillis = clock.now().toEpochMilliseconds(),
                     cart = current.cart.toList(),
                     channel = current.selectedChannel,
@@ -431,6 +435,7 @@ internal class LocalCashierRegisterController(
                     manualDiscountMode = current.manualDiscountMode,
                     manualDiscountInput = current.manualDiscountInput,
                     promoCode = current.promoCode,
+                    defaultSequenceNumber = autoSeq,
                 )
                 remaining + autoParked
             } else {

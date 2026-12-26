@@ -31,6 +31,7 @@ internal class LocalSalesPrepared(
     private val reason: String,
     amount: Money? = null,
     resources: Set<RecoveryResourceKey>,
+    override val additionalRequirements: List<AuthorizationRequirement> = emptyList(),
     override val recoveryHoldBarrierKinds: Set<RecoveryResourceKind> = emptySet(),
     override val admissionRestriction: PreparedMutationAdmissionRestriction? = null,
     private val proposal: (SalesCommand, UtcInstant) -> ProposedOutcome,

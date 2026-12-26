@@ -12,7 +12,7 @@ import com.ukkera.pos.database.ClaimKeyEntry
 import com.ukkera.pos.database.ClaimKeyPage
 import com.ukkera.pos.database.CommandContext
 import com.ukkera.pos.database.CommandReadView
-import com.ukkera.pos.database.CompanyBusinessPublicationOutput
+import com.ukkera.pos.security.CompanyBusinessPublicationOutput
 import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.ProposedOutcome
 import com.ukkera.pos.database.ReadContext

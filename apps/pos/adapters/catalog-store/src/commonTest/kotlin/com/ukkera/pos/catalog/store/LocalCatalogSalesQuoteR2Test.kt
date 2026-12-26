@@ -11,6 +11,7 @@ import com.ukkera.pos.sales.store.LocalOrderSelectionV1
 import com.ukkera.pos.sales.store.LocalSalesActivity
 import com.ukkera.pos.sales.store.LocalSalesChannel
 import com.ukkera.pos.security.CompanyScope
+import com.ukkera.pos.types.Code
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
@@ -137,6 +138,8 @@ class LocalCatalogSalesQuoteR2Test {
         assertTrue(validateManualDiscountSelection(base.copy(manualDiscountKind = LocalOrderManualDiscountKindV1.PERCENT_BPS, manualDiscountValue = 1_500L)))
         assertFalse(validateManualDiscountSelection(base.copy(manualDiscountKind = LocalOrderManualDiscountKindV1.FIXED_MINOR, manualDiscountValue = 0L)))
         assertFalse(validateManualDiscountSelection(base.copy(manualDiscountKind = LocalOrderManualDiscountKindV1.PERCENT_BPS, manualDiscountValue = 10_001L)))
+        // Entered promo codes fail closed until branch promotion catalog rules are activated.
+        assertFalse(validateManualDiscountSelection(base.copy(enteredPromoCodes = listOf(Code.exact("VIP10")))))
 
         assertEquals(PercentageRate.parse("12.50"), manualDiscountBpsToPercentageRate(1_250L))
         assertEquals(PercentageRate.parse("0.01"), manualDiscountBpsToPercentageRate(1L))

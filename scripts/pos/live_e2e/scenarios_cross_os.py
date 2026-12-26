@@ -944,11 +944,29 @@ def run_client(
                 _wait_until_settled(ui, timeout_s=20.0)
                 ui.screenshot("cross_os_client", slug, f"Remote Client {nav_label} live over LAN")
 
-        # Network drop & recovery check
+        # Network drop & recovery check (also verifies #865 P1-2, P2-2, P2-3 live!)
         relay.publish_phase(ph("client_ready_for_fault_test"), {"ready": True})
         relay.wait_phase("network_offline_active", timeout=120.0)
-        time.sleep(2.0)
-        ui.screenshot("cross_os_client", "client_during_network_outage", "Client during simulated network outage")
+        time.sleep(1.5)
+        # Trigger a read-only refresh/tab read while LAN is offline so #865 remote disconnect copy & status pill surface cleanly
+        safe_click_any(ui, ["Refresh", "Orders"], timeout_ms=2500, scroll_attempts=2)
+        time.sleep(2.5)
+        outage_blob = "\n".join(ui.dump_tree_text(max_nodes=800))
+        remote_disconnect_copy = "Unable to reach the branch Master over the local network" in outage_blob
+        stale_local_loading = "Checking the local service" in outage_blob
+        reconnecting_or_offline_pill = ("Reconnecting" in outage_blob) or ("Offline" in outage_blob)
+        print(
+            f"[client:{ui.platform}] #865 outage check: remote_disconnect_copy={remote_disconnect_copy} "
+            f"reconnecting_or_offline_pill={reconnecting_or_offline_pill} stale_local_loading={stale_local_loading}",
+            flush=True,
+        )
+        assert not stale_local_loading, (
+            f"[client:{ui.platform}] #865 P2-2 regression: remote Client displayed 'Checking the local service'!"
+        )
+        assert "local storage" not in outage_blob.lower(), (
+            f"[client:{ui.platform}] #865 P1-2 regression: remote Client displayed local storage failure copy during LAN outage!"
+        )
+        ui.screenshot("cross_os_client", "client_during_network_outage", "Client during simulated network outage (#865)")
         relay.wait_phase("network_restored", timeout=120.0)
         time.sleep(4.0)
         # If the client surfaced a transient disconnect banner + Retry button during the outage,

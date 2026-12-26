@@ -574,6 +574,16 @@ private class StockAdminHandler(private val repository: LocalStockRepository, pr
         val permission = stockAdministrationPermission(request)
         return object : PreparedStreamingMutation() {
             override val requirement = AuthorizationRequirement(permission, context.scope, binding)
+            override val additionalRequirements: List<AuthorizationRequirement> =
+                if (request is LocalStockRelationalCommand.AdjustReceiptCost) {
+                    listOf(
+                        AuthorizationRequirement(
+                            Permission(SecurityAction.INVENTORY_COST_READ, PermissionVerb.PERFORM),
+                            context.scope,
+                            binding,
+                        ),
+                    )
+                } else emptyList()
             override val affectedResources: Set<RecoveryResourceKey> = setOf(RecoveryResourceKey(RecoveryResourceKind.STOCK, id),
                 RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, context.originalActorId))
             override val recoveryHoldBarrierKinds: Set<RecoveryResourceKind> = when (request) {

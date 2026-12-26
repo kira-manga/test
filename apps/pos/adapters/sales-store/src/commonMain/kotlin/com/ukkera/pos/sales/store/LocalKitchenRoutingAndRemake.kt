@@ -425,7 +425,7 @@ internal fun proposeKitchenRouting(
                         portionId = request.originalWastePortionId,
                         replacementPortionId = request.replacementPortionId,
                         consumedWastePreserved = true,
-                        chargeCustomer = false,
+                        chargeCustomer = if (legacyUncheckedPortionReplay) request.chargeCustomer else false,
                         wasteReason = request.wasteReason,
                         recordedByActorId = actorId,
                         createdAt = recordedAt,

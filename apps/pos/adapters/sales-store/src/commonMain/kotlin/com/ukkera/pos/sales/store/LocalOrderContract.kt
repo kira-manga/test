@@ -17,6 +17,7 @@ import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.sales.RetailStockRequirements
 import com.ukkera.pos.sales.Tender
 import com.ukkera.pos.security.BranchScope
+import com.ukkera.pos.security.LimitUse
 import com.ukkera.pos.types.Code
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
@@ -219,6 +220,7 @@ public fun interface TransactionSalesQuoteSource {
 public interface PreparedSalesQuote {
     public val scope: BranchScope
     public val recoveryResources: Set<RecoveryResourceKey>
+    public fun manualDiscountLimitUse(): LimitUse.Proportional? = null
     public fun quote(quoteId: DomainId, quoteRevision: Revision, at: UtcInstant): LocalSalesQuotedOrder
 }
 

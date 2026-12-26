@@ -44,6 +44,7 @@ import com.ukkera.pos.sales.store.LocalSalesPriceSourceProfile
 import com.ukkera.pos.sales.store.PreparedSalesQuote
 import com.ukkera.pos.sales.store.TransactionSalesQuoteSource
 import com.ukkera.pos.security.BranchScope
+import com.ukkera.pos.security.LimitUse
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Quantity
@@ -153,7 +154,8 @@ private suspend fun selectedRetailCurrent(view: BusinessFactRead, selection: Loc
         for (line in selection.lines) {
             if (line.quantity.scaled <= 0 || line.modifierIds.isNotEmpty() ||
                 (line.variantId != null && line.variantId != line.itemId)) return null
-            if (line.serialId != null && !seenSerials.add(line.serialId)) return null
+            val serialId = line.serialId
+            if (serialId != null && !seenSerials.add(serialId)) return null
             val sku = definitions[line.itemId] ?: run {
                 val row = view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.SKU, line.itemId)) ?: return null
                 val record = decodeRecord(view.scope, row)
@@ -253,9 +255,11 @@ internal fun validateManualDiscountSelection(selection: LocalOrderSelectionV1): 
             LocalOrderManualDiscountKindV1.PERCENT_BPS -> if (value !in 1L..10_000L) return false
         }
     }
-    if (selection.enteredPromoCodes.size > 8 ||
-        selection.enteredPromoCodes.map { it.normalizedKey }.distinct().size != selection.enteredPromoCodes.size
-    ) return false
+    if (selection.enteredPromoCodes.isNotEmpty()) {
+        // Promotion catalog rules are not yet activated on local branches; fail closed rather
+        // than accepting an entered promo code with zero discount applied.
+        return false
+    }
     return true
 }
 
@@ -356,6 +360,50 @@ private class SelectedRetailQuote(
     private val manualDiscountKind: LocalOrderManualDiscountKindV1? = null,
     private val manualDiscountValue: Long? = null,
 ) : PreparedSalesQuote {
+    override fun manualDiscountLimitUse(): LimitUse.Proportional? {
+        val kind = manualDiscountKind ?: return null
+        val value = manualDiscountValue ?: return null
+        var minTotalMinor = 0L
+        var maxTotalMinor = 0L
+        for ((_, baseQuantity, pricing) in lines) {
+            val candidates = pricing.candidateUnitPrices(channel, baseQuantity)
+            if (candidates.isEmpty()) {
+                return LimitUse.Proportional(Money(Currency.EGP, Long.MAX_VALUE), Money(Currency.EGP, Long.MAX_VALUE))
+            }
+            var lineMin = Long.MAX_VALUE
+            var lineMax = 0L
+            for (unitPrice in candidates) {
+                val extended = try {
+                    (unitPrice.amount.toFraction() * baseQuantity.toFraction()).toScaledLongExact(Currency.EGP.fractionDigits)
+                } catch (_: ArithmeticException) {
+                    return LimitUse.Proportional(Money(Currency.EGP, Long.MAX_VALUE), Money(Currency.EGP, Long.MAX_VALUE))
+                }
+                if (extended < lineMin) lineMin = extended
+                if (extended > lineMax) lineMax = extended
+            }
+            if (lineMin > Long.MAX_VALUE - minTotalMinor || lineMax > Long.MAX_VALUE - maxTotalMinor) {
+                return LimitUse.Proportional(Money(Currency.EGP, Long.MAX_VALUE), Money(Currency.EGP, Long.MAX_VALUE))
+            }
+            minTotalMinor += lineMin
+            maxTotalMinor += lineMax
+        }
+        return when (kind) {
+            LocalOrderManualDiscountKindV1.FIXED_MINOR -> {
+                val basis = minTotalMinor.coerceAtLeast(value).coerceAtLeast(1L)
+                LimitUse.Proportional(Money(Currency.EGP, value), Money(Currency.EGP, basis))
+            }
+            LocalOrderManualDiscountKindV1.PERCENT_BPS -> {
+                val basis = maxTotalMinor.coerceAtLeast(10_000L)
+                val discountMinor = if (value > 0L && basis <= (Long.MAX_VALUE - 9_999L) / value) {
+                    ((basis * value + 9_999L) / 10_000L).coerceAtLeast(1L)
+                } else {
+                    Long.MAX_VALUE
+                }
+                LimitUse.Proportional(Money(Currency.EGP, discountMinor), Money(Currency.EGP, basis))
+            }
+        }
+    }
+
     override fun quote(quoteId: DomainId, quoteRevision: Revision, at: UtcInstant): LocalSalesQuotedOrder {
         val selected = lines.map { (line, baseQuantity, pricing) ->
             Triple(line, baseQuantity, pricing.resolve(channel, baseQuantity, at))
@@ -625,7 +673,8 @@ private suspend fun originalRetailQuote(source: LocalCommerceOriginalRead, selec
     val seenSerials = mutableSetOf<DomainId>()
     for (line in selection.lines) {
         check(line.quantity.scaled > 0 && line.modifierIds.isEmpty() && (line.variantId == null || line.variantId == line.itemId))
-        if (line.serialId != null) check(seenSerials.add(line.serialId))
+        val serialId = line.serialId
+        if (serialId != null) check(seenSerials.add(serialId))
         val sku = definitions[line.itemId] ?: run {
             val record = checkNotNull(catalogue.configuration(LocalConfigurationProfile.SKU, line.itemId))
             val value = record.signedSku().definition

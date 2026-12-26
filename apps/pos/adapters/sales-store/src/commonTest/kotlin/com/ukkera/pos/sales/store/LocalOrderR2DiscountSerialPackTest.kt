@@ -1,5 +1,6 @@
 package com.ukkera.pos.sales.store
 
+import com.ukkera.pos.database.CommandContext
 import com.ukkera.pos.inventory.store.LocalStockAllocationRequest
 import com.ukkera.pos.pricing.AdjustmentStage
 import com.ukkera.pos.pricing.DiscountLimits
@@ -15,10 +16,17 @@ import com.ukkera.pos.pricing.StackingPermission
 import com.ukkera.pos.pricing.TaxInclusion
 import com.ukkera.pos.pricing.TaxSnapshot
 import com.ukkera.pos.sales.RetailStockDemandV2
+import com.ukkera.pos.security.BranchScope
+import com.ukkera.pos.security.LimitUse
+import com.ukkera.pos.security.OwnerConstraint
+import com.ukkera.pos.security.PermissionVerb
+import com.ukkera.pos.security.SecurityAction
+import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.Code
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
+import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.PercentageRate
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
@@ -341,5 +349,44 @@ class LocalOrderR2DiscountSerialPackTest {
         )
         requireSelectedQuote(packSelection, packQuote, orderId, Revision(0), normalized = true)
         assertTrue(packQuote.payable == Money(Currency.EGP, 12_000L))
+    }
+
+    @Test
+    fun manualDiscountRequiresMasterDiscountPermissionAndProportionalCeilings() {
+        val actorId = id(91)
+        val scope = BranchScope(id(92), id(93), id(94))
+        val context = CommandContext(
+            scope = scope,
+            originalActorId = actorId,
+            operationId = OperationId("00000000-0000-4000-8000-000000000095"),
+            key = LocalSalesStoreProfile.ORDER_COMMAND,
+            semanticDigest = sha256("discount-auth-test".encodeToByteArray()),
+        )
+        val line = LocalOrderLineV1(lineId, portionId, skuId, Quantity(eachUnit, 2, 0))
+        val plainSelection = LocalOrderSelectionV1(
+            LocalSalesActivity.SUPERMARKET, LocalSalesChannel.COUNTER, Currency.EGP, Revision(1), listOf(line),
+        )
+        assertTrue(
+            manualDiscountRequirements(plainSelection, null, context, orderId, Revision(0), actorId, "order.create.discount").isEmpty(),
+        )
+
+        val discountedSelection = plainSelection.copy(
+            manualDiscountKind = LocalOrderManualDiscountKindV1.PERCENT_BPS,
+            manualDiscountValue = 1_500L,
+        )
+        val limit = LimitUse.Proportional(Money(Currency.EGP, 1_500L), Money(Currency.EGP, 10_000L))
+        val reqs = manualDiscountRequirements(discountedSelection, limit, context, orderId, Revision(0), actorId, "order.create.discount")
+        val discountReq = reqs.single()
+        assertEquals(SecurityAction.DISCOUNT, discountReq.permission.action)
+        assertEquals(PermissionVerb.PERFORM, discountReq.permission.verb)
+        assertEquals(limit, discountReq.limitUse)
+        assertEquals(OwnerConstraint.OwnerPrivate(actorId), discountReq.owner)
+
+        // Missing quote limit falls back fail-closed to Long.MAX_VALUE so unverified discounts can never bypass ceilings.
+        val fallbackReq = manualDiscountRequirements(discountedSelection, null, context, orderId, Revision(0), actorId, "order.create.discount").single()
+        assertEquals(
+            LimitUse.Proportional(Money(Currency.EGP, Long.MAX_VALUE), Money(Currency.EGP, Long.MAX_VALUE)),
+            fallbackReq.limitUse,
+        )
     }
 }

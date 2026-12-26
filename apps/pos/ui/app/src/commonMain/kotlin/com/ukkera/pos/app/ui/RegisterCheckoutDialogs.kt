@@ -600,8 +600,22 @@ internal fun ParkedTicketsDialog(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
+                                    val displayLabel = ticket.defaultSequenceNumber?.let { seq ->
+                                        posText(
+                                            Res.string.pos_register_r2_default_ticket_label_en,
+                                            Res.string.pos_register_r2_default_ticket_label_ar,
+                                            language.digits(seq.toString()),
+                                        )
+                                    } ?: ticket.label
+                                    val channelLabel = when (ticket.channel.uppercase()) {
+                                        "COUNTER" -> posText(Res.string.pos_register_r2_channel_counter_en, Res.string.pos_register_r2_channel_counter_ar)
+                                        "TAKEAWAY" -> posText(Res.string.pos_register_r2_channel_takeaway_en, Res.string.pos_register_r2_channel_takeaway_ar)
+                                        "DINE_IN" -> posText(Res.string.pos_register_r2_channel_dine_in_en, Res.string.pos_register_r2_channel_dine_in_ar)
+                                        "DELIVERY" -> posText(Res.string.pos_register_r2_channel_delivery_en, Res.string.pos_register_r2_channel_delivery_ar)
+                                        else -> ticket.channel
+                                    }
                                     Text(
-                                        ticket.label,
+                                        displayLabel,
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         color = TextPrimary,
@@ -609,7 +623,7 @@ internal fun ParkedTicketsDialog(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f),
                                     )
-                                    StatusPill(text = ticket.channel, info = true)
+                                    StatusPill(text = channelLabel, info = true)
                                 }
                                 Row(
                                     Modifier.fillMaxWidth(),
