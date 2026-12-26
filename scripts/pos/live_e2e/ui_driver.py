@@ -1689,6 +1689,39 @@ class PosLiveUiSession:
                 self.cmd("element.click", self._click_params(snap_id, chosen["id"]))
                 self._enter_focused_text(value, replace=replace, is_password=True)
                 return
+            # On Linux AT-SPI2, an external field label (e.g. Stop Master 'Current employee password', #878)
+            # sits directly above the redacted `password text` node whose desktop bounds JAW may omit.
+            if self.platform == "linux" and labeled:
+                for lbl_node in labeled:
+                    lb = lbl_node.get("bounds") or {}
+                    try:
+                        lbl_idx = nodes.index(lbl_node)
+                    except ValueError:
+                        lbl_idx = -1
+                    adj_pw = None
+                    if lbl_idx >= 0:
+                        for cand in nodes[lbl_idx + 1 : lbl_idx + 4]:
+                            crole = str(cand.get("role") or "").lower()
+                            cprops = cand.get("properties") or {}
+                            if bool(cprops.get("password")) or crole in ("password text", "password", "password_text", "password-text"):
+                                adj_pw = cand
+                                break
+                    if adj_pw is not None:
+                        clicked = False
+                        try:
+                            res_click = self.cmd("element.click", self._click_params(snap_id, adj_pw["id"]), check=False)
+                            clicked = not (isinstance(res_click, dict) and res_click.get("ok") is False)
+                        except Exception:
+                            clicked = False
+                        if not clicked and lb.get("height", 0) > 0 and lb.get("y", 0) + lb.get("height", 0) + 32 < self.height - 40:
+                            cx = int(lb["x"] + max(80, lb.get("width", 160) // 2))
+                            cy = int(lb["y"] + lb["height"] + 28)
+                            self.cmd("pointer.click", {"x": cx, "y": cy})
+                            clicked = True
+                        if clicked:
+                            time.sleep(0.25)
+                            self._enter_focused_text(value, replace=replace, is_password=True)
+                            return
             if len(pw_nodes) >= secret_count and secret_index < len(pw_nodes):
                 if all((n.get("bounds") or {}).get("height", 0) > 0 for n in pw_nodes):
                     pw_nodes.sort(key=lambda n: (n["bounds"]["y"], n["bounds"]["x"]))
