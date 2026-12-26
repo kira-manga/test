@@ -806,8 +806,10 @@ def _click_workspace_tab(ui: PosLiveUiSession, candidates: list[str], *, rtl: bo
                 return picked
             ui.cmd("pointer.click", {"x": ui.width // 2, "y": 140}, check=False)
             time.sleep(0.4)
+        # CompactBottomBar layouts have no top horizontal tab strip; skip 32-step horizontal sweep.
+        return None
 
-    tab_y = max(130, min(int(ui.height * 0.176), 175))
+    tab_y = None
     for anchor in (
         "Sell", "Orders", "Cash drawer", "Stock", "Devices", "Catalog & prices", "Reports",
         "بيع", "الطلبات", "درج النقدية",
@@ -819,6 +821,8 @@ def _click_workspace_tab(ui: PosLiveUiSession, candidates: list[str], *, rtl: bo
             if 80 <= cy <= 260:
                 tab_y = cy
                 break
+    if tab_y is None:
+        return safe_click_any(ui, candidates, timeout_ms=1500, scroll_attempts=0)
 
     x_right = max(int(ui.width * 0.88), 280)
     x_left = min(int(ui.width * 0.12), 50)
