@@ -2030,7 +2030,7 @@ def test_backups_compaction_and_pruning(ui: PosLiveUiSession, creds: dict | None
                 "message": "Prune client archive button appeared disabled despite clientArchivePruner",
             })
         else:
-            ui.cmd("element.click", ui._click_params(prune_node["snapshot_id"], prune_node["node"]["id"]))
+            safe_click_any(ui, ["Remove archive copies older than 90 days", "Remove archive copies"], timeout_ms=5000, scroll_attempts=3)
             time.sleep(1.5)
             # Scroll gently so inline Archive Cleanup result notice (#860) is cleanly framed inside Card 2
             ui.scroll_down(multiplier=1)
