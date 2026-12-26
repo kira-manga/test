@@ -68,8 +68,9 @@ internal fun validPaymentCorrectionReportRow(row: LocalBranchReportRowV1, observ
         LocalBranchReportMetricV1.CORRECTED_CLASSIFICATION_DELTA, LocalBranchReportMetricV1.CASH_CLASSIFICATION_DELTA,
         LocalBranchReportMetricV1.PHYSICAL_CASH_DELTA)
     val amounts = row.amounts.associate { it.metric to it.amount }
-    if (amounts.keys != expected || row.amounts.size != expected.size ||
-        amounts.values.any { it.currency != Currency.EGP }) return false
+    if (amounts.keys != expected || row.amounts.size != expected.size) return false
+    val currency = amounts.getValue(LocalBranchReportMetricV1.CORRECTED_CLASSIFICATION_DELTA).currency
+    if (amounts.values.any { it.currency != currency }) return false
     val previous = amounts.getValue(LocalBranchReportMetricV1.PREVIOUS_CLASSIFICATION_DELTA)
     val corrected = amounts.getValue(LocalBranchReportMetricV1.CORRECTED_CLASSIFICATION_DELTA)
     val closingExpected = amounts.getValue(LocalBranchReportMetricV1.CLOSING_EXPECTED)
@@ -78,7 +79,7 @@ internal fun validPaymentCorrectionReportRow(row: LocalBranchReportRowV1, observ
         closingExpected.minor < 0 || count.minor < 0 ||
         count - closingExpected != amounts.getValue(LocalBranchReportMetricV1.VARIANCE) ||
         amounts.getValue(LocalBranchReportMetricV1.PHYSICAL_CASH_DELTA).minor != 0L) return false
-    val zero = Money(Currency.EGP, 0)
+    val zero = Money(currency, 0)
     val cashDelta = (if (detail.correctedClassification.kind == "CASH") corrected else zero) +
         (if (detail.previousClassification.kind == "CASH") previous else zero)
     return amounts.getValue(LocalBranchReportMetricV1.CASH_CLASSIFICATION_DELTA) == cashDelta

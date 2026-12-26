@@ -1,7 +1,23 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.CommandContext
+import com.ukkera.pos.database.PreparedMutationAdmissionRestriction
+import com.ukkera.pos.inventory.CollectionBinding
+import com.ukkera.pos.inventory.CollectionExposure
+import com.ukkera.pos.inventory.InventoryAllocationRecord
+import com.ukkera.pos.inventory.InventoryIssueSlice
+import com.ukkera.pos.inventory.InventoryReservationHeader
+import com.ukkera.pos.inventory.InventoryScope
+import com.ukkera.pos.inventory.ReservationStatus
+import com.ukkera.pos.inventory.StockAllocation
+import com.ukkera.pos.inventory.StockCustody
+import com.ukkera.pos.inventory.StockOwnership
+import com.ukkera.pos.inventory.StockPoolKey
+import com.ukkera.pos.inventory.StockPositionKey
+import com.ukkera.pos.inventory.ValueIssuePurpose
 import com.ukkera.pos.inventory.store.LocalStockAllocationRequest
+import com.ukkera.pos.inventory.store.LocalStockIssueHeader
+import kotlinx.coroutines.test.runTest
 import com.ukkera.pos.pricing.AdjustmentStage
 import com.ukkera.pos.pricing.DiscountLimits
 import com.ukkera.pos.pricing.DiscountValue
@@ -366,27 +382,106 @@ class LocalOrderR2DiscountSerialPackTest {
         val plainSelection = LocalOrderSelectionV1(
             LocalSalesActivity.SUPERMARKET, LocalSalesChannel.COUNTER, Currency.EGP, Revision(1), listOf(line),
         )
-        assertTrue(
-            manualDiscountRequirements(plainSelection, null, context, orderId, Revision(0), actorId, "order.create.discount").isEmpty(),
-        )
+        val plainAdmission = manualDiscountAdmission(plainSelection, null, context, orderId, Revision(0), actorId, "order.create.discount")
+        assertTrue(plainAdmission.requirements.isEmpty())
+        assertEquals(null, plainAdmission.admissionRestriction)
 
         val discountedSelection = plainSelection.copy(
             manualDiscountKind = LocalOrderManualDiscountKindV1.PERCENT_BPS,
             manualDiscountValue = 1_500L,
         )
         val limit = LimitUse.Proportional(Money(Currency.EGP, 1_500L), Money(Currency.EGP, 10_000L))
-        val reqs = manualDiscountRequirements(discountedSelection, limit, context, orderId, Revision(0), actorId, "order.create.discount")
-        val discountReq = reqs.single()
+        val discountedAdmission = manualDiscountAdmission(discountedSelection, limit, context, orderId, Revision(0), actorId, "order.create.discount")
+        assertEquals(null, discountedAdmission.admissionRestriction)
+        val discountReq = discountedAdmission.requirements.single()
         assertEquals(SecurityAction.DISCOUNT, discountReq.permission.action)
         assertEquals(PermissionVerb.PERFORM, discountReq.permission.verb)
         assertEquals(limit, discountReq.limitUse)
         assertEquals(OwnerConstraint.OwnerPrivate(actorId), discountReq.owner)
 
-        // Missing quote limit falls back fail-closed to Long.MAX_VALUE so unverified discounts can never bypass ceilings.
-        val fallbackReq = manualDiscountRequirements(discountedSelection, null, context, orderId, Revision(0), actorId, "order.create.discount").single()
-        assertEquals(
-            LimitUse.Proportional(Money(Currency.EGP, Long.MAX_VALUE), Money(Currency.EGP, Long.MAX_VALUE)),
-            fallbackReq.limitUse,
+        // Missing quote limit MUST fail closed via PreparedMutationAdmissionRestriction.SOURCE_UNAVAILABLE
+        // (never fabricate Long.MAX_VALUE / Long.MAX_VALUE and never throw out of prepare()).
+        val unavailable = manualDiscountAdmission(discountedSelection, null, context, orderId, Revision(0), actorId, "order.create.discount")
+        assertTrue(unavailable.requirements.isEmpty())
+        assertEquals(PreparedMutationAdmissionRestriction.SOURCE_UNAVAILABLE, unavailable.admissionRestriction)
+    }
+
+    @Test
+    fun serialRetailAllocationsAndIssueSlicesAcceptMatchingSerialAndRejectMismatch() = runTest {
+        val companyId = id(101)
+        val branchId = id(102)
+        val actorId = id(103)
+        val reservationId = id(104)
+        val issueId = id(105)
+        val serialId = id(106)
+        val wrongSerialId = id(107)
+        val allocId = id(108)
+        val collectionId = id(109)
+
+        val pool = StockPoolKey(InventoryScope(companyId, branchId), skuId, warehouseId, StockOwnership.CompanyOwned)
+        val demand = RetailStockDemandV2(portionId, skuId, warehouseId, Quantity(eachUnit, 1, 0), serialId = serialId)
+        val binding = CollectionBinding(orderId, Revision(0), collectionId, actorId, CollectionExposure.UNKNOWN)
+        val header = InventoryReservationHeader(
+            id = reservationId,
+            binding = binding,
+            revision = Revision(1),
+            status = ReservationStatus.RESERVED,
+            expiresAtEpochMillis = null,
+            allocationCount = 1L,
+            holdCount = 0L,
+            issueId = null,
         )
+        val matchingPos = StockPositionKey(pool, lotId = null, custody = StockCustody.RELEASED, serialId = serialId)
+        val matchingAlloc = StockAllocation(allocId, portionId, matchingPos, Quantity(eachUnit, 1, 0))
+        val matchingRecord = InventoryAllocationRecord(reservationId, matchingAlloc)
+
+        // Matching serial passes RetailAllocationCheck (used by live Finalize, Begin, AtomicCounterCheckout & replay).
+        val checkOk = RetailAllocationCheck(listOf(demand), reservationId)
+        checkOk.observe(matchingRecord)
+        checkOk.finish(header)
+
+        // Null or wrong serial fails closed in RetailAllocationCheck.
+        val nullSerialPos = StockPositionKey(pool, lotId = null, custody = StockCustody.RELEASED, serialId = null)
+        assertFailsWith<IllegalStateException> {
+            RetailAllocationCheck(listOf(demand), reservationId)
+                .observe(InventoryAllocationRecord(reservationId, StockAllocation(allocId, portionId, nullSerialPos, Quantity(eachUnit, 1, 0))))
+        }
+        val wrongSerialPos = StockPositionKey(pool, lotId = null, custody = StockCustody.RELEASED, serialId = wrongSerialId)
+        assertFailsWith<IllegalStateException> {
+            RetailAllocationCheck(listOf(demand), reservationId)
+                .observe(InventoryAllocationRecord(reservationId, StockAllocation(allocId, portionId, wrongSerialPos, Quantity(eachUnit, 1, 0))))
+        }
+
+        // Matching serial passes requireRetailIssueSlices (used by Finalize & AtomicCounterCheckout producer replay).
+        val issueHeader = LocalStockIssueHeader(
+            id = issueId,
+            reservationId = reservationId,
+            binding = binding,
+            purpose = ValueIssuePurpose.RETAIL,
+            revision = Revision(1),
+            allocationCount = 1L,
+            originalValue = Money(Currency.EGP, 5_000L),
+            recipeSnapshotId = null,
+            requiredStationIds = emptyList(),
+            startedStationIds = emptyList(),
+            disposition = null,
+        )
+        requireRetailIssueSlices(listOf(demand), issueHeader) { consume ->
+            consume(InventoryIssueSlice(issueId, matchingAlloc, Money(Currency.EGP, 5_000L), Quantity(eachUnit, 0, 0)))
+        }
+
+        // Mismatched serial fails closed in requireRetailIssueSlices.
+        assertFailsWith<IllegalStateException> {
+            requireRetailIssueSlices(listOf(demand), issueHeader) { consume ->
+                consume(
+                    InventoryIssueSlice(
+                        issueId,
+                        StockAllocation(allocId, portionId, wrongSerialPos, Quantity(eachUnit, 1, 0)),
+                        Money(Currency.EGP, 5_000L),
+                        Quantity(eachUnit, 0, 0),
+                    ),
+                )
+            }
+        }
     }
 }

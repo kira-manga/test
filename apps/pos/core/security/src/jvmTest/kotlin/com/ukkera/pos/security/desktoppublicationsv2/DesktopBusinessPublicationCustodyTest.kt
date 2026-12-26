@@ -78,7 +78,7 @@ class DesktopBusinessPublicationCustodyTest {
             }
         }
         session(seam) { s ->
-            assertEquals(6, value(s.stage { it.retained() }).size)
+            assertEquals(outputs.size, value(s.stage { it.retained() }).size)
             for (output in outputs) {
                 val recovered = value(s.stage { it.recover(output.originalActionId) })
                 assertEquals(output.originalActionId, recovered.originalActionId)

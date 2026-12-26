@@ -148,6 +148,7 @@ internal fun LocalBranchReportScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     SectionHeading(
                         title = if (dashboardContext != null) {
@@ -162,6 +163,7 @@ internal fun LocalBranchReportScreen(
                         sessionProblem = sessionProblem,
                         working = state.working,
                         onlineText = posText(Res.string.pos_reports_local_live_data_en, Res.string.pos_reports_local_live_data_ar),
+                        wasOffline = state.reconnectingFromOffline,
                     )
                 }
             }

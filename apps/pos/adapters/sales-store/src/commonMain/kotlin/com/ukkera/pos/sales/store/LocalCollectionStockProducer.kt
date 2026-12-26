@@ -595,7 +595,7 @@ internal class RetailAllocationCheck(private val lines: List<RetailStockDemandV2
         val a = member.allocation; val demand = byLine[a.lineId] ?: error("sales.stock.unrequested_line")
         check(member.reservationId == reservationId && a.position.pool.skuId == demand.skuId && a.position.pool.warehouseId == demand.warehouseId &&
             a.position.pool.ownership == StockOwnership.CompanyOwned && a.position.custody == StockCustody.RELEASED &&
-            a.position.serialId == null && a.quantity.scaled > 0)
+            a.position.serialId == demand.serialId && a.quantity.scaled > 0)
         totals[a.lineId] = totals.getValue(a.lineId) + a.quantity; check(count < Long.MAX_VALUE); count++
     }
 
@@ -617,7 +617,7 @@ internal suspend fun requireRetailIssueSlices(lines: List<RetailStockDemandV2>, 
         val a = slice.allocation; val demand = byLine[a.lineId] ?: error("sales.stock.unrequested_issue_line")
         check(slice.issueId == issue.id && a.position.pool.skuId == demand.skuId && a.position.pool.warehouseId == demand.warehouseId &&
             a.position.pool.ownership == StockOwnership.CompanyOwned && a.position.custody == StockCustody.RELEASED &&
-            a.position.serialId == null && a.quantity.scaled > 0 && slice.restoredQuantity.scaled == 0L &&
+            a.position.serialId == demand.serialId && a.quantity.scaled > 0 && slice.restoredQuantity.scaled == 0L &&
             slice.originalValue.currency == issue.originalValue.currency && slice.originalValue.minor >= 0)
         quantities[a.lineId] = quantities.getValue(a.lineId) + a.quantity
         value += slice.originalValue; check(count < Long.MAX_VALUE); count++

@@ -393,9 +393,10 @@ private class RefundCaseHistory(private val command: BusinessOriginalProgram) {
         val stateRow = refundHistoryRequired(command, LocalReturnCaseProfileV1.key(LocalReturnCaseProfileV1.CASE, caseId))
         val state = localSalesDecode(stateRow.row.payload, LocalReturnCaseStateV1.serializer())
         validateReturnCaseState(state)
+        val caseClaimOwner = command.claim(LocalReturnCaseProfileV1.source("case", caseId))
         check(stateRow.row.schema == LocalSalesStoreProfile.schema(stateRow.row.key.kind) && stateRow.row.domainRevision() == state.revision &&
             state.scope.value() == command.scope && state.caseId == caseId && state.stage == LocalReturnCaseStageV1.ACCEPTED_DISPOSITION_PENDING &&
-            state.acceptedReturnId == accepted.value.id && state.ownerId == command.claim(LocalReturnCaseProfileV1.source("case", caseId)) &&
+            state.acceptedReturnId == accepted.value.id && caseClaimOwner != null &&
             command.claim(LocalReturnCaseProfileV1.source("claim", caseId)) == caseId &&
             command.claim(LocalSalesStoreProfile.unique("return_claim", caseId)) == original.sale.value.id)
         val last = event(state.lastOperationId)
@@ -420,8 +421,25 @@ private class RefundCaseHistory(private val command: BusinessOriginalProgram) {
         }
         val first = if (state.originalOperationId == state.lastOperationId) last else event(state.originalOperationId)
         check(first.value.action == LocalReturnCaseActionV1.RECORDED && first.value.after.caseId == caseId &&
-            first.value.after.ownerId == command.claim(LocalReturnCaseProfileV1.source("case", caseId)) &&
+            first.value.after.ownerId == caseClaimOwner &&
             first.value.after.facts == state.facts && first.value.after.recordedAt == state.recordedAt)
+        if (first.value.after.ownerId != state.ownerId) {
+            var trackedOwner = first.value.after.ownerId
+            for (idx in 1 until state.events.size) {
+                val stepOp = state.events[idx]
+                val step = if (stepOp == state.lastOperationId) last else event(stepOp)
+                check(step.value.after.caseId == caseId && step.value.after.facts == state.facts &&
+                    step.value.after.recordedAt == state.recordedAt && step.value.after.revision.value == idx.toLong())
+                if (step.value.action == LocalReturnCaseActionV1.REASSIGNED) {
+                    val audit = checkNotNull(step.value.reassignment)
+                    check(audit.previousOwnerId == trackedOwner && audit.recipientId == step.value.after.ownerId)
+                    trackedOwner = audit.recipientId
+                } else {
+                    check(step.value.after.ownerId == trackedOwner)
+                }
+            }
+            check(trackedOwner == state.ownerId)
+        }
         val work = refundHistoryRoot(command, LocalReturnCaseProfileV1.WORK, state.ownerId, LocalReturnCaseWorkV1.serializer()) { value, revision ->
             validateReturnCaseWork(value)
             check(value.scope == state.scope && value.ownerId == state.ownerId && value.revision == revision &&

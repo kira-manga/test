@@ -152,6 +152,52 @@ class RemoteClientSyncAndReadCopyTest {
     }
 
     @Test
+    fun syncBadgeStatusStaysReconnectingWhileRetryingAfterOfflineEvenWhenReadProblemClears() {
+        // #865 / #877: Starting a refresh clears readProblem to null before the read returns,
+        // while preserving wasOffline = true (reconnectingFromOffline). Verify both lifecycles:
+        // 1) OFFLINE -> RECONNECTING -> AUTO_SYNCING (recovery succeeds)
+        connectivityReadProblems.forEach { problem ->
+            assertEquals(
+                SyncBadgeStatus.OFFLINE,
+                syncBadgeStatus(readProblem = problem, sessionProblem = null, working = false, wasOffline = false),
+            )
+            assertEquals(
+                SyncBadgeStatus.RECONNECTING,
+                syncBadgeStatus(readProblem = null, sessionProblem = null, working = true, wasOffline = true),
+                "Retrying after $problem must render RECONNECTING rather than flashing AUTO_SYNCING",
+            )
+            assertEquals(
+                SyncBadgeStatus.AUTO_SYNCING,
+                syncBadgeStatus(readProblem = null, sessionProblem = null, working = false, wasOffline = false),
+            )
+        }
+
+        // 2) OFFLINE -> RECONNECTING -> OFFLINE (retry fails again)
+        assertEquals(
+            SyncBadgeStatus.OFFLINE,
+            syncBadgeStatus(readProblem = LocalServiceProblem.STORAGE_UNCERTAIN, sessionProblem = null, working = false, wasOffline = false),
+        )
+        assertEquals(
+            SyncBadgeStatus.RECONNECTING,
+            syncBadgeStatus(readProblem = null, sessionProblem = null, working = true, wasOffline = true),
+        )
+        assertEquals(
+            SyncBadgeStatus.OFFLINE,
+            syncBadgeStatus(readProblem = LocalServiceProblem.STORAGE_UNCERTAIN, sessionProblem = null, working = false, wasOffline = false),
+        )
+
+        // 3) Healthy online refresh never flashes RECONNECTING, and idle wasOffline never gets stuck.
+        assertEquals(
+            SyncBadgeStatus.AUTO_SYNCING,
+            syncBadgeStatus(readProblem = null, sessionProblem = null, working = true, wasOffline = false),
+        )
+        assertEquals(
+            SyncBadgeStatus.AUTO_SYNCING,
+            syncBadgeStatus(readProblem = null, sessionProblem = null, working = false, wasOffline = true),
+        )
+    }
+
+    @Test
     fun syncMetadataNoticeSplitsWithoutTrailingMiddotInEnglishAndArabicRtl() {
         val english = splitSyncMetadataNotice(
             "Synced · rev 42 · 2026-04-12 05:30:00 UTC",

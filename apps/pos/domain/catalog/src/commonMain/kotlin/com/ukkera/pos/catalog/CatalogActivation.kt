@@ -119,8 +119,10 @@ public object BranchCatalogValidator {
             if (source == null || source.context != override.basedOn.context || override.basedOn.skuId !in i.skus) {
                 c.add(CatalogIssueCode.MISSING_REFERENCE, override.id, detail = "Override must retain the exact company SKU/context/rule identity it references")
             }
-            if (override.unitPrice.currency != Currency.EGP || override.unitPrice.amount < ExactDecimal.parse("0")) {
-                c.add(CatalogIssueCode.INVALID_PRICE_RULE, override.id, detail = "Override price must be nonnegative EGP")
+            if (override.unitPrice.amount < ExactDecimal.parse("0") ||
+                (source != null && override.unitPrice.currency != source.terms.unitPrice.currency)
+            ) {
+                c.add(CatalogIssueCode.INVALID_PRICE_RULE, override.id, detail = "Override price must be nonnegative in the base rule currency")
             }
         }
         for (override in branch.overrides) {
@@ -316,7 +318,9 @@ public object BranchPriceOverrideAdmission {
         if (rule == null || sku == null || !isSellable(i, sku) || rule.reference !in company.activePriceRules ||
             rule.context != proposal.basedOn.context || rule.context !in company.policy.enabledContexts || !targetMatches(i, rule.target, sku)
         ) reasons += BranchOverrideEditFailure.STALE_OR_WRONG_COMPANY_PRICE
-        if (proposal.unitPrice.currency != Currency.EGP || proposal.unitPrice.amount < ExactDecimal.parse("0")) reasons += BranchOverrideEditFailure.INVALID_PRICE
+        if (proposal.unitPrice.amount < ExactDecimal.parse("0") ||
+            (rule != null && proposal.unitPrice.currency != rule.terms.unitPrice.currency)
+        ) reasons += BranchOverrideEditFailure.INVALID_PRICE
         val knownVersions = (branch.overrides + branch.historicalOverrides).filter { it.id == proposal.id }
         val highestKnown = knownVersions.maxByOrNull { it.revision }
         val sameVersion = knownVersions.singleOrNull { it.reference == proposal.reference }

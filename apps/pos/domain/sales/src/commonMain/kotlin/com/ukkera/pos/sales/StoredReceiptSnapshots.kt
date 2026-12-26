@@ -40,10 +40,10 @@ internal data class StoredPaidSale(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val priceSourceReference: SalesPriceSourceReference? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val returnPolicySourceReference: SalesReturnPolicySourceReference? = null,
 ) {
-    fun restore(id: DomainId, scope: BranchScope): PaidSale {
+    fun restore(id: DomainId, scope: BranchScope, allowNonEgp: Boolean = false): PaidSale {
         snapshotCheck(payments.size <= 64 && originalTenderAllocations.size <= 1_024, SalesSnapshotFailure.TOO_LARGE)
         return PaidSale(id, scope, orderId, originalCreatorId, collectorId, collectingSessionId,
-            StoredPricingSnapshotCodec.decode(quote), stockIssueId, payments.map { it.restore() },
+            StoredPricingSnapshotCodec.decode(quote), stockIssueId, payments.map { it.restore(allowNonEgp) },
             originalTenderAllocations.map { it.restore() }, priceSourceReference, returnPolicySourceReference).also(::validateStoredSale)
     }
 
@@ -62,10 +62,10 @@ internal data class StoredReceiptEntitlement(
     val sale: StoredPaidSale, val returnProfile: String, val cursors: List<StoredConsumedQuantity>,
     val remainingComponentTenders: List<StoredComponentTenderRow>,
 ) {
-    fun restore(binding: SalesSnapshotBinding): ReceiptEntitlement {
+    fun restore(binding: SalesSnapshotBinding, allowNonEgp: Boolean = false): ReceiptEntitlement {
         snapshotCheck(returnProfile == PricingProfiles.STORED_RETURN_V1)
         snapshotCheck(cursors.size in 1..256 && remainingComponentTenders.size <= 1_024, SalesSnapshotFailure.TOO_LARGE)
-        val original = sale.restore(binding.id, binding.scope)
+        val original = sale.restore(binding.id, binding.scope, allowNonEgp)
         return ReceiptEntitlement(original, binding.revision,
             cursors.map { restoreOriginalCursor(original.quote, it.portionId, it.consumedQuantity) },
             remainingComponentTenders.map { it.restore() }).also(::validateStoredEntitlement)

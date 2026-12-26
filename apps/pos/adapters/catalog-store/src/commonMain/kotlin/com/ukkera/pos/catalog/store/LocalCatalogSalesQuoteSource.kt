@@ -26,11 +26,24 @@ import com.ukkera.pos.pricing.DiscountValue
 import com.ukkera.pos.pricing.EligibleDiscountPortion
 import com.ukkera.pos.pricing.OperationalPricingEngine
 import com.ukkera.pos.pricing.PriceAdjustment
-import com.ukkera.pos.pricing.PricingRequest
+import com.ukkera.pos.pricing.PricingCharge
 import com.ukkera.pos.pricing.PricingFailure
 import com.ukkera.pos.pricing.PricingRejectedException
+import com.ukkera.pos.pricing.PricingRequest
+import com.ukkera.pos.pricing.PricingSnapshot
+import com.ukkera.pos.pricing.PromotionContext
+import com.ukkera.pos.pricing.PromotionFailure
+import com.ukkera.pos.pricing.PromotionPortionFacts
+import com.ukkera.pos.pricing.PromotionProfiles
+import com.ukkera.pos.pricing.PromotionRejectedException
+import com.ukkera.pos.pricing.PromotionResolution
+import com.ukkera.pos.pricing.PromotionSelectionRequest
+import com.ukkera.pos.pricing.PromotionSelector
 import com.ukkera.pos.pricing.ResolvedPriceLine
 import com.ukkera.pos.pricing.StackingPermission
+import com.ukkera.pos.pricing.TaxInclusion
+import com.ukkera.pos.types.Code
+import com.ukkera.pos.types.ExactRational
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.PercentageRate
 import com.ukkera.pos.recovery.RecoveryResourceKey
@@ -127,9 +140,10 @@ public class LocalCatalogNormalizedSalesQuoteSource(private val signatures: Comp
 
 private suspend fun selectedRetailCurrent(view: BusinessFactRead, selection: LocalOrderSelectionV1,
     signatures: CompanyPublicationSignatureVerifier, stock: LocalStockRepository?, normalized: Boolean): PreparedSalesQuote? {
-        if (selection.currency != Currency.EGP || selection.serviceContextId != null ||
+        if (selection.serviceContextId != null ||
             selection.lines.isEmpty() || selection.lines.size > (if (normalized) 256 else LocalStockStoreProfile.MAX_LINES_PER_COMMAND) ||
             selection.lines.map { it.portionId }.distinct().size != selection.lines.size ||
+            selection.charges.any { it is LocalOrderChargeSelectionV1.Fixed && it.amount.currency != selection.currency } ||
             !validateManualDiscountSelection(selection)) return null
         val cursor = view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.CATALOG_CURSOR, view.scope.branchId))
             ?.let { decodeRecord(view.scope, it) } ?: return null
@@ -204,6 +218,7 @@ private suspend fun selectedRetailCurrent(view: BusinessFactRead, selection: Loc
         if (!normalized && definitions.values.sumOf { it.prices.size } > MAX_CAPTURED_PRICE_CONTEXTS) return null
         val pricing = linkedMapOf<DomainId, PreparedLocalSkuPricing>()
         for ((id, sku) in definitions) pricing[id] = prepareLocalSkuPricing(view, sku, signatures)
+        val activePromotions = readActivePromotionCatalog(view, signatures)
         val cut = if (normalized) null else try {
             checkNotNull(stock).observe(view, definitions.keys.toList())
         } catch (failure: LocalStockRejected) {
@@ -213,7 +228,7 @@ private suspend fun selectedRetailCurrent(view: BusinessFactRead, selection: Loc
             throw failure
         }
         if (cut != null && cut.items.any { it.storageRevision == null }) return null
-        val resources = cut?.let { checkNotNull(stock).resources(it) }.orEmpty() + buildSet {
+        val resources = cut?.let { checkNotNull(stock).resources(it) }.orEmpty() + activePromotions?.resources.orEmpty() + buildSet {
             pricing.values.forEach { addAll(it.resources) }
             captured.forEach { addAll(it.resources) }
             listOf(cursor, routeRecord, warehouseRecord).plus(selectedRecords.values).forEach {
@@ -239,10 +254,12 @@ private suspend fun selectedRetailCurrent(view: BusinessFactRead, selection: Loc
         val lines = selection.lines.mapIndexed { idx, line ->
             Triple(line.copy(modifierIds = line.modifierIds.toList()), resolvedBaseQuantities[idx], pricing.getValue(line.itemId))
         }
+        val categoryIdsBySku = definitions.mapValues { (_, sku) -> sku.productDefinition?.categoryIds.orEmpty().toSet() }
         val charges = selection.charges.map { it.toDomain() }
-        return SelectedRetailQuote(view.scope, selection.channel.name, lines,
+        return SelectedRetailQuote(view.scope, selection.channel.name, selection.currency, lines, categoryIdsBySku,
             route.warehouseId, cut, stock, resources, normalized, returnPolicyCapture, charges,
-            selection.manualDiscountKind, selection.manualDiscountValue)
+            selection.manualDiscountKind, selection.manualDiscountValue,
+            selection.enteredPromoCodes.toList(), activePromotions?.record?.publication?.definition)
 }
 
 internal fun validateManualDiscountSelection(selection: LocalOrderSelectionV1): Boolean {
@@ -254,11 +271,6 @@ internal fun validateManualDiscountSelection(selection: LocalOrderSelectionV1): 
             LocalOrderManualDiscountKindV1.FIXED_MINOR -> if (value <= 0L) return false
             LocalOrderManualDiscountKindV1.PERCENT_BPS -> if (value !in 1L..10_000L) return false
         }
-    }
-    if (selection.enteredPromoCodes.isNotEmpty()) {
-        // Promotion catalog rules are not yet activated on local branches; fail closed rather
-        // than accepting an entered promo code with zero discount applied.
-        return false
     }
     return true
 }
@@ -277,6 +289,7 @@ internal fun buildManualDiscountAdjustment(
     kind: LocalOrderManualDiscountKindV1?,
     value: Long?,
     portionIds: List<DomainId>,
+    stacking: StackingPermission = StackingPermission.EXCLUSIVE,
 ): Pair<List<PriceAdjustment>, DiscountLimits> {
     if (kind == null || value == null) {
         return emptyList<PriceAdjustment>() to DiscountLimits.none(currency)
@@ -300,9 +313,135 @@ internal fun buildManualDiscountAdjustment(
         value = discountValue,
         eligiblePortions = portionIds.map { EligibleDiscountPortion(it) },
         limits = limits,
-        stacking = StackingPermission.EXCLUSIVE,
+        stacking = stacking,
     )
     return listOf(adjustment) to limits
+}
+
+internal fun evaluateRetailPricingSnapshot(
+    quoteId: DomainId,
+    quoteRevision: Revision,
+    currency: Currency,
+    channel: String,
+    at: UtcInstant,
+    resolvedLines: List<ResolvedPriceLine>,
+    portionFacts: List<PromotionPortionFacts>,
+    charges: List<PricingCharge>,
+    manualDiscountKind: LocalOrderManualDiscountKindV1?,
+    manualDiscountValue: Long?,
+    enteredPromoCodes: List<Code>,
+    activeCatalog: LocalPromotionCatalogV1?,
+): PricingSnapshot {
+    val effectiveCatalog = activeCatalog?.takeIf {
+        it.currency == currency &&
+            at >= it.effectiveFrom &&
+            (it.effectiveUntil == null || at < it.effectiveUntil) &&
+            it.rules.isNotEmpty()
+    }
+    if (effectiveCatalog == null) {
+        if (enteredPromoCodes.isNotEmpty()) {
+            throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR)
+        }
+        val (adjustments, basketLimits) = buildManualDiscountAdjustment(
+            quoteId = quoteId,
+            quoteRevision = quoteRevision,
+            currency = currency,
+            kind = manualDiscountKind,
+            value = manualDiscountValue,
+            portionIds = resolvedLines.map { it.portionId },
+        )
+        val linesWithLimits = resolvedLines.map { it.copy(discountLimits = basketLimits) }
+        return try {
+            OperationalPricingEngine.calculate(
+                PricingRequest(
+                    snapshotId = quoteId,
+                    revision = quoteRevision,
+                    currency = currency,
+                    lines = linesWithLimits,
+                    charges = charges,
+                    adjustments = adjustments,
+                    discountLimits = basketLimits,
+                ),
+            )
+        } catch (failure: PricingRejectedException) {
+            throw LocalSalesQuoteUnavailable(
+                if (failure.failure == PricingFailure.ARITHMETIC_OR_POSTING_LIMIT)
+                    LocalSalesQuoteUnavailableReason.CAPACITY_REQUIRED
+                else LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR,
+            )
+        }
+    }
+    val raisedLimits = DiscountLimits(Money(currency, Long.MAX_VALUE), PercentageRate.parse("100"))
+    val linesWithLimits = resolvedLines.map { it.copy(discountLimits = raisedLimits) }
+    val manualStacking = if (effectiveCatalog.manualStackingGroupIds.isNotEmpty()) {
+        StackingPermission.EXPLICITLY_ALLOWED
+    } else {
+        StackingPermission.EXCLUSIVE
+    }
+    val (manualDiscounts, _) = buildManualDiscountAdjustment(
+        quoteId = quoteId,
+        quoteRevision = quoteRevision,
+        currency = currency,
+        kind = manualDiscountKind,
+        value = manualDiscountValue,
+        portionIds = resolvedLines.map { it.portionId },
+        stacking = manualStacking,
+    )
+    val applicationIds = effectiveCatalog.rules.associate { rule ->
+        rule.ruleId to pricingIdentity(
+            "local.promotion.application/v1",
+            listOf(quoteId.value, quoteRevision.value.toString(), effectiveCatalog.publicationId.value, rule.ruleId.value),
+        )
+    }
+    val baseRequest = PricingRequest(
+        snapshotId = quoteId,
+        revision = quoteRevision,
+        currency = currency,
+        lines = linesWithLimits,
+        charges = charges,
+        adjustments = emptyList(),
+        discountLimits = raisedLimits,
+        promotionResolution = PromotionResolution.NONE,
+    )
+    val promoQuote = try {
+        PromotionSelector.quote(
+            PromotionSelectionRequest(
+                pricing = baseRequest,
+                portions = portionFacts,
+                context = PromotionContext(
+                    channel = Code.exact(channel),
+                    effectiveAt = at,
+                    enteredCodes = enteredPromoCodes.toSet(),
+                ),
+                groups = effectiveCatalog.domainGroups(),
+                rules = effectiveCatalog.domainRules(),
+                applicationIds = applicationIds,
+                manualDiscounts = manualDiscounts,
+                calculationGrants = effectiveCatalog.domainCalculationGrants(),
+                profile = PromotionProfiles.GROUP_ORDERED_GREEDY_V1,
+            ),
+        )
+    } catch (failure: PromotionRejectedException) {
+        val reason = when (failure.failure) {
+            PromotionFailure.RESOURCE_LIMIT, PromotionFailure.ARITHMETIC_LIMIT ->
+                LocalSalesQuoteUnavailableReason.CAPACITY_REQUIRED
+            else -> LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR
+        }
+        throw LocalSalesQuoteUnavailable(reason)
+    } catch (failure: PricingRejectedException) {
+        throw LocalSalesQuoteUnavailable(
+            if (failure.failure == PricingFailure.ARITHMETIC_OR_POSTING_LIMIT)
+                LocalSalesQuoteUnavailableReason.CAPACITY_REQUIRED
+            else LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR,
+        )
+    }
+    if (enteredPromoCodes.isNotEmpty()) {
+        val appliedCodes = promoQuote.selected.mapNotNull { it.rule.eligibility.requiredCode }.toSet()
+        if (enteredPromoCodes.any { it !in appliedCodes }) {
+            throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR)
+        }
+    }
+    return promoQuote.pricing
 }
 
 internal fun resolveLineBaseQuantity(line: LocalOrderLineV1, sku: LocalPublishedSkuV1): Quantity? {
@@ -346,93 +485,126 @@ private class LegacyRetailReturnPromiseRefusal(
         throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.RETURN_PROMISE_REQUIRES_NORMALIZED_QUOTE)
 }
 
+private val EXACT_ZERO: ExactRational = ExactRational.ratio(0L, 1L)
+private val EXACT_ONE: ExactRational = ExactRational.ratio(1L, 1L)
+
 private class SelectedRetailQuote(
     override val scope: BranchScope,
     private val channel: String,
+    private val currency: Currency,
     private val lines: List<Triple<com.ukkera.pos.sales.store.LocalOrderLineV1, Quantity, PreparedLocalSkuPricing>>,
+    private val categoryIdsBySku: Map<DomainId, Set<DomainId>>,
     private val warehouseId: DomainId,
     private val cut: LocalStockReadCut?,
     private val stock: LocalStockRepository?,
     override val recoveryResources: Set<RecoveryResourceKey>,
     private val normalized: Boolean,
     private val returnPolicyCapture: LocalSalesReturnPolicyCaptureInputV2?,
-    private val charges: List<com.ukkera.pos.pricing.PricingCharge> = emptyList(),
+    private val charges: List<PricingCharge> = emptyList(),
     private val manualDiscountKind: LocalOrderManualDiscountKindV1? = null,
     private val manualDiscountValue: Long? = null,
+    private val enteredPromoCodes: List<Code> = emptyList(),
+    private val activePromotions: LocalPromotionCatalogV1? = null,
 ) : PreparedSalesQuote {
     override fun manualDiscountLimitUse(): LimitUse.Proportional? {
         val kind = manualDiscountKind ?: return null
         val value = manualDiscountValue ?: return null
-        var minTotalMinor = 0L
-        var maxTotalMinor = 0L
-        for ((_, baseQuantity, pricing) in lines) {
-            val candidates = pricing.candidateUnitPrices(channel, baseQuantity)
-            if (candidates.isEmpty()) {
-                return LimitUse.Proportional(Money(Currency.EGP, Long.MAX_VALUE), Money(Currency.EGP, Long.MAX_VALUE))
-            }
-            var lineMin = Long.MAX_VALUE
-            var lineMax = 0L
-            for (unitPrice in candidates) {
-                val extended = try {
-                    (unitPrice.amount.toFraction() * baseQuantity.toFraction()).toScaledLongExact(Currency.EGP.fractionDigits)
-                } catch (_: ArithmeticException) {
-                    return LimitUse.Proportional(Money(Currency.EGP, Long.MAX_VALUE), Money(Currency.EGP, Long.MAX_VALUE))
+        if (value <= 0L) return null
+        return try {
+            var minTotalGross = EXACT_ZERO
+            var maxTotalGross = EXACT_ZERO
+            for ((line, baseQuantity, pricing) in lines) {
+                val eligiblePrices = pricing.sku.prices.filter { price ->
+                    (price.channel == null || price.channel == channel) &&
+                        price.minimumQuantity.unitId == baseQuantity.unitId &&
+                        price.minimumQuantity.scale == baseQuantity.scale &&
+                        baseQuantity >= price.minimumQuantity &&
+                        (price.maximumQuantityExclusive == null || baseQuantity < price.maximumQuantityExclusive)
                 }
-                if (extended < lineMin) lineMin = extended
-                if (extended > lineMax) lineMax = extended
-            }
-            if (lineMin > Long.MAX_VALUE - minTotalMinor || lineMax > Long.MAX_VALUE - maxTotalMinor) {
-                return LimitUse.Proportional(Money(Currency.EGP, Long.MAX_VALUE), Money(Currency.EGP, Long.MAX_VALUE))
-            }
-            minTotalMinor += lineMin
-            maxTotalMinor += lineMax
-        }
-        return when (kind) {
-            LocalOrderManualDiscountKindV1.FIXED_MINOR -> {
-                val basis = minTotalMinor.coerceAtLeast(value).coerceAtLeast(1L)
-                LimitUse.Proportional(Money(Currency.EGP, value), Money(Currency.EGP, basis))
-            }
-            LocalOrderManualDiscountKindV1.PERCENT_BPS -> {
-                val basis = maxTotalMinor.coerceAtLeast(10_000L)
-                val discountMinor = if (value > 0L && basis <= (Long.MAX_VALUE - 9_999L) / value) {
-                    ((basis * value + 9_999L) / 10_000L).coerceAtLeast(1L)
-                } else {
-                    Long.MAX_VALUE
+                if (eligiblePrices.isEmpty()) return null
+                val pctChargeFactor = charges.filterIsInstance<PricingCharge.Percentage>()
+                    .filter { line.portionId in it.eligiblePortionIds }
+                    .fold(EXACT_ZERO) { acc, charge ->
+                        acc + charge.rate.toFraction() * (EXACT_ONE + charge.tax.rate.toFraction())
+                    }
+                var lineMin: ExactRational? = null
+                var lineMax: ExactRational? = null
+                for (price in eligiblePrices) {
+                    val unitCandidates = listOfNotNull(
+                        price.unitPrice,
+                        pricing.context(price.ruleId, price.effectiveFrom).branch?.unitPrice,
+                    ).filter { it.currency == currency }
+                    val taxRate = price.tax.rate.toFraction()
+                    val factor = EXACT_ONE + taxRate + pctChargeFactor
+                    for (unitPrice in unitCandidates) {
+                        val entered = baseQuantity.toFraction() * unitPrice.toFraction()
+                        val net = when (price.inclusion) {
+                            TaxInclusion.EXCLUSIVE -> entered
+                            TaxInclusion.INCLUSIVE -> entered / (EXACT_ONE + taxRate)
+                        }
+                        val gross = net * factor
+                        if (lineMin == null || gross < lineMin) lineMin = gross
+                        if (lineMax == null || gross > lineMax) lineMax = gross
+                    }
                 }
-                LimitUse.Proportional(Money(Currency.EGP, discountMinor), Money(Currency.EGP, basis))
+                if (lineMin == null || lineMax == null) return null
+                minTotalGross += lineMin
+                maxTotalGross += lineMax
             }
+            val minTotalMinor = minTotalGross.roundHalfUp(currency.fractionDigits)
+            val maxTotalMinor = maxTotalGross.roundHalfUp(currency.fractionDigits)
+            if (minTotalMinor <= 0L || maxTotalMinor <= 0L) return null
+            when (kind) {
+                LocalOrderManualDiscountKindV1.FIXED_MINOR ->
+                    LimitUse.Proportional(Money(currency, value), Money(currency, minTotalMinor))
+                LocalOrderManualDiscountKindV1.PERCENT_BPS -> {
+                    if (value !in 1L..10_000L) return null
+                    val discountMinor = (maxTotalGross * ExactRational.ratio(value, 10_000L))
+                        .roundHalfUp(currency.fractionDigits)
+                    LimitUse.Proportional(Money(currency, discountMinor), Money(currency, maxTotalMinor))
+                }
+            }
+        } catch (_: ArithmeticException) {
+            null
         }
     }
 
     override fun quote(quoteId: DomainId, quoteRevision: Revision, at: UtcInstant): LocalSalesQuotedOrder {
         val selected = lines.map { (line, baseQuantity, pricing) ->
-            Triple(line, baseQuantity, pricing.resolve(channel, baseQuantity, at))
+            val resolvedPrice = pricing.resolve(channel, baseQuantity, at)
+            if (resolvedPrice.effectiveUnitPrice.currency != currency) {
+                throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR)
+            }
+            Triple(line, baseQuantity, resolvedPrice)
         }
-        val (adjustments, basketLimits) = buildManualDiscountAdjustment(
-            quoteId = quoteId,
-            quoteRevision = quoteRevision,
-            currency = Currency.EGP,
-            kind = manualDiscountKind,
-            value = manualDiscountValue,
-            portionIds = selected.map { it.first.portionId },
-        )
         val resolved = selected.map { (line, baseQuantity, price) ->
             // priceRevision remains the company domain. The separately retained companion
             // identifies the exact policy/branch source without rewriting legacy snapshots.
             ResolvedPriceLine(line.lineId, line.portionId, price.company.revision, baseQuantity,
-                price.effectiveUnitPrice, price.company.inclusion, price.company.tax, basketLimits)
+                price.effectiveUnitPrice, price.company.inclusion, price.company.tax)
         }
-        val priced = try {
-            OperationalPricingEngine.calculate(
-                PricingRequest(quoteId, quoteRevision, Currency.EGP, resolved, charges = charges,
-                    adjustments = adjustments, discountLimits = basketLimits),
+        val portionFacts = selected.map { (line, baseQuantity, _) ->
+            PromotionPortionFacts(
+                portionId = line.portionId,
+                skuId = line.itemId,
+                categoryIds = categoryIdsBySku[line.itemId].orEmpty(),
+                availableQuantityForQuote = baseQuantity,
             )
-        } catch (failure: PricingRejectedException) {
-            // Pure pre-collection arithmetic/configuration refusal, not a storage exception or
-            // evidence that any physical payment failed. Never blanket-catch financial errors.
-            throw LocalSalesQuoteUnavailable(if (failure.failure == PricingFailure.ARITHMETIC_OR_POSTING_LIMIT)
-                LocalSalesQuoteUnavailableReason.CAPACITY_REQUIRED else LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR)
         }
+        val priced = evaluateRetailPricingSnapshot(
+            quoteId = quoteId,
+            quoteRevision = quoteRevision,
+            currency = currency,
+            channel = channel,
+            at = at,
+            resolvedLines = resolved,
+            portionFacts = portionFacts,
+            charges = charges,
+            manualDiscountKind = manualDiscountKind,
+            manualDiscountValue = manualDiscountValue,
+            enteredPromoCodes = enteredPromoCodes,
+            activeCatalog = activePromotions,
+        )
         // The pricing engine orders its lines by portion ID. Use that order for the
         // paired stock demand while leaving the original submitted selection intact.
         if (normalized) return LocalSalesQuotedOrder(priced, RetailStockRequirements.normalized(
@@ -606,9 +778,9 @@ private class OriginalRetailCatalogue(private val source: LocalCommerceOriginalR
                 check(history.first.digest == head.eventDigest && history.second.kind == PriceHistoryEventKind.BRANCH_CHANGE)
                 change = checkNotNull(history.second.branchChange)
                 check(change.ruleId == rule && change.overrideRevision == head.revision && change.authorizationReferenceQuantity.scaled > 0 &&
-                    change.authorizationBase.currency == Currency.EGP && change.authorizationBase.minor > 0 &&
-                    change.authorizationDeviation.currency == Currency.EGP && change.authorizationDeviation.minor >= 0 &&
-                    (change.unitPrice == null || change.unitPrice.currency == Currency.EGP && change.unitPrice.amount >= com.ukkera.pos.types.ExactDecimal.parse("0")) &&
+                    change.authorizationBase.currency == company.unitPrice.currency && change.authorizationBase.minor > 0 &&
+                    change.authorizationDeviation.currency == company.unitPrice.currency && change.authorizationDeviation.minor >= 0 &&
+                    (change.unitPrice == null || change.unitPrice.currency == company.unitPrice.currency && change.unitPrice.amount >= com.ukkera.pos.types.ExactDecimal.parse("0")) &&
                     (change.effectiveUntil == null || change.effectiveUntil > change.effectiveFrom) && history.second.actionApprovalId == null)
                 resources += setOf(priceResource(contextId), priceResource(head.eventId), priceResource(history.second.actorId),
                     priceResource(change.companyPublicationId), priceResource(change.policyEntryId), priceResource(change.policyPublicationId))
@@ -640,11 +812,13 @@ private suspend fun requireOriginalRetailQuote(source: LocalCommerceOriginalSour
 
 /** Same complete catalogue/price/promise program for retained equality and native BEFORE
  * reconstruction. The latter has no retained proposal spool and never substitutes today's rows. */
-private suspend fun originalRetailQuote(source: LocalCommerceOriginalRead, selection: LocalOrderSelectionV1,
+internal suspend fun originalRetailQuote(source: LocalCommerceOriginalRead, selection: LocalOrderSelectionV1,
     quoteId: DomainId, quoteRevision: Revision, signatures: CompanyPublicationSignatureVerifier,
     actual: LocalSalesQuotedOrder?): Pair<LocalSalesQuotedOrder, Set<RecoveryResourceKey>> {
     check(selection.lines.size in 1..256 && selection.lines.map { it.portionId }.distinct().size == selection.lines.size &&
-        selection.currency == Currency.EGP && selection.serviceContextId == null && validateManualDiscountSelection(selection))
+        selection.serviceContextId == null &&
+        selection.charges.all { it !is LocalOrderChargeSelectionV1.Fixed || it.amount.currency == selection.currency } &&
+        validateManualDiscountSelection(selection))
     val catalogue = OriginalRetailCatalogue(source, signatures)
     val cursor = checkNotNull(catalogue.configuration(LocalConfigurationProfile.CATALOG_CURSOR, source.scope.branchId))
     check(cursor.body is ConfigurationBody.CatalogCursor && cursor.revision == selection.expectedCatalogRevision)
@@ -659,15 +833,10 @@ private suspend fun originalRetailQuote(source: LocalCommerceOriginalRead, selec
     val resources = catalogue.resources
     for (record in listOf(cursor, routeRecord, warehouseRecord)) resources += setOf(priceResource(record.id), priceResource(record.authorizedBy))
     resources += RecoveryResourceKey(RecoveryResourceKind.STOCK, route.warehouseId)
-    val (adjustments, basketLimits) = buildManualDiscountAdjustment(
-        quoteId = quoteId,
-        quoteRevision = quoteRevision,
-        currency = Currency.EGP,
-        kind = selection.manualDiscountKind,
-        value = selection.manualDiscountValue,
-        portionIds = selection.lines.map { it.portionId },
-    )
+    val activePromotions = readOriginalActivePromotionCatalog(source, signatures)
+    resources += activePromotions?.resources.orEmpty()
     val resolved = mutableListOf<ResolvedPriceLine>()
+    val portionFacts = mutableListOf<PromotionPortionFacts>()
     val provenance = mutableListOf<LocalSalesPriceSourceV2>()
     val demands = mutableListOf<RetailStockDemandV2>()
     val seenSerials = mutableSetOf<DomainId>()
@@ -691,8 +860,15 @@ private suspend fun originalRetailQuote(source: LocalCommerceOriginalRead, selec
         val context = contexts.getValue(sku.skuId).getValue(company.ruleId)
         val applied = context.applied(company, source.recordedAt)
         val effective = if (applied) checkNotNull(context.branch?.unitPrice) else company.unitPrice
+        check(effective.currency == selection.currency)
         val definition = context.policy?.signed?.definition
-        resolved += ResolvedPriceLine(line.lineId, line.portionId, company.revision, baseQuantity, effective, company.inclusion, company.tax, basketLimits)
+        resolved += ResolvedPriceLine(line.lineId, line.portionId, company.revision, baseQuantity, effective, company.inclusion, company.tax)
+        portionFacts += PromotionPortionFacts(
+            portionId = line.portionId,
+            skuId = line.itemId,
+            categoryIds = sku.productDefinition?.categoryIds.orEmpty().toSet(),
+            availableQuantityForQuote = baseQuantity,
+        )
         provenance += LocalSalesPriceSourceV2(source.scope, line.lineId, line.portionId, sku.skuId, sku.publicationId, company.ruleId,
             company.revision, localPriceDigest(company), company.unitPrice, effective, definition?.entryId, definition?.revision,
             definition?.publicationId, context.activation?.definitionDigest, if (applied) context.head?.eventId else null,
@@ -707,9 +883,19 @@ private suspend fun originalRetailQuote(source: LocalCommerceOriginalRead, selec
         }.sortedBy { it.portionId.value }, captured.map { it.publication }.sortedBy { it.publicationId.value })
     }
     if (actual != null) check(actual.returnPolicyCapture == expectedCapture) { "sales.return.original_quote_capture_mismatch" }
-    val quote = OperationalPricingEngine.calculate(
-        PricingRequest(quoteId, quoteRevision, Currency.EGP, resolved, charges = selection.charges.map { it.toDomain() },
-            adjustments = adjustments, discountLimits = basketLimits),
+    val quote = evaluateRetailPricingSnapshot(
+        quoteId = quoteId,
+        quoteRevision = quoteRevision,
+        currency = selection.currency,
+        channel = selection.channel.name,
+        at = source.recordedAt,
+        resolvedLines = resolved,
+        portionFacts = portionFacts,
+        charges = selection.charges.map { it.toDomain() },
+        manualDiscountKind = selection.manualDiscountKind,
+        manualDiscountValue = selection.manualDiscountValue,
+        enteredPromoCodes = selection.enteredPromoCodes,
+        activeCatalog = activePromotions?.record?.publication?.definition,
     )
     val quoted = LocalSalesQuotedOrder(quote, RetailStockRequirements.normalized(
         demands.sortedBy { it.portionId.value }

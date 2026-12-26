@@ -146,14 +146,14 @@ internal data class StoredCostAdjustment(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val transferTargets: List<StoredTransferCostTarget> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val transferCorrection: StoredTransferCorrectionBasis? = null,
 ) {
-    fun restore(): LinkedCostAdjustment {
+    fun restore(currency: Currency = Currency.EGP): LinkedCostAdjustment {
         inventorySnapshotCheck(calculationVersion == MovingAveragePlanner.CALCULATION_VERSION ||
             calculationVersion == LinkedMovingAveragePlanner.CALCULATION_VERSION, InventorySnapshotFailure.UNSUPPORTED_VERSION)
         inventorySnapshotCheck(targetBasis.size <= MovingAveragePlanner.MAX_COST_SOURCES, InventorySnapshotFailure.TOO_LARGE)
         inventorySnapshotCheck(transferTargets.size <= MovingAveragePlanner.MAX_EVENTS, InventorySnapshotFailure.TOO_LARGE)
         inventorySnapshotCheck(deltas.size <= InventorySnapshotCodec.MAX_ARRAY_ENTRIES, InventorySnapshotFailure.TOO_LARGE)
         return LinkedCostAdjustment(adjustmentId, basisRevision, changedSource?.restore(), targetBasis.map { it.restore() }, deltas.map { it.restore() },
-            transferTargets.map { it.restore() }, transferCorrection?.restore(), calculationVersion)
+            transferTargets.map { it.restore() }, transferCorrection?.restore(), calculationVersion, currency)
     }
     companion object {
         fun from(value: LinkedCostAdjustment): StoredCostAdjustment = StoredCostAdjustment(value.calculationVersion,
@@ -187,7 +187,7 @@ internal data class StoredMovingAverageState(
             transferTargets.size <= MovingAveragePlanner.MAX_EVENTS && linkedCorrectionBalances.size <= InventorySnapshotCodec.MAX_ARRAY_ENTRIES,
             InventorySnapshotFailure.TOO_LARGE)
         return MovingAverageState(unitId, scale, currency, revision, onHand, carryingValue, facts.map { it.restore() },
-            costTargets.map { it.restore() }, linkedCorrectionBalances.map { it.restore() }, adjustments.map { it.restore() }, eventIds,
+            costTargets.map { it.restore() }, linkedCorrectionBalances.map { it.restore() }, adjustments.map { it.restore(currency) }, eventIds,
             transferTargets.map { it.restore() }).also {
                 inventorySnapshotCheck(it.calculationVersion == calculationVersion, InventorySnapshotFailure.UNSUPPORTED_VERSION)
             }

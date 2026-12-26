@@ -37,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -64,6 +63,7 @@ internal fun RegisterPaymentConfirmationDialog(
     onCommit: (methodCode: String, tenderedMinor: Long, tenderId: String?, terminal: String, extRef: String) -> Unit,
 ) {
     val language = LocalAppLanguage.current
+    val currency = confirm.currency
 
     val scalars = remember(confirm.atomicForm) {
         confirm.atomicForm.fields.filterIsInstance<LocalFormField.Scalar>()
@@ -78,8 +78,8 @@ internal fun RegisterPaymentConfirmationDialog(
     val terminalField = remember(scalars) { scalars.firstOrNull { it.field == LocalField.PAYMENT_TERMINAL } }
     val referenceField = remember(scalars) { scalars.firstOrNull { it.field == LocalField.EXTERNAL_REFERENCE } }
     var method by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf(confirm.initialMethod) }
-    var tenderedText by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod, language) {
-        mutableStateOf(formatTenderInputForLocale(confirm.payableMinor, language))
+    var tenderedText by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod, currency, language) {
+        mutableStateOf(formatTenderInputForLocale(confirm.payableMinor, language, currency))
     }
     var selectedTenderId by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf(externalTenders.firstOrNull()?.code) }
     var terminal by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
@@ -91,7 +91,7 @@ internal fun RegisterPaymentConfirmationDialog(
     val terminalValid = !requiresTerminal || terminal.isNotBlank()
     val referenceValid = !requiresReference || externalRef.isNotBlank()
 
-    val tenderedMinor = parseEgpMinor(tenderedText)
+    val tenderedMinor = parseMoneyMinor(tenderedText, currency)
     val cashSufficient = !confirm.requiresPayment || method != "CASH" || (tenderedMinor != null && tenderedMinor >= confirm.payableMinor)
     val externalReady = !confirm.requiresPayment || method != "EXTERNAL" ||
         (!selectedTenderId.isNullOrBlank() && terminalValid && referenceValid)
@@ -133,13 +133,13 @@ internal fun RegisterPaymentConfirmationDialog(
                         en.contains("advertised discount") || en == "discount"
                     }?.value
                 }
-                val discountMinor = remember(advertisedDiscountVal) {
-                    extractEgpMinorFromLocalText(advertisedDiscountVal) ?: 0L
+                val discountMinor = remember(advertisedDiscountVal, currency) {
+                    extractEgpMinorFromLocalText(advertisedDiscountVal, currency) ?: 0L
                 }
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFECFDF5),
-                    border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
+                    color = SuccessSurface,
+                    border = BorderStroke(1.dp, SuccessBorder),
                 ) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (discountMinor > 0L && beforeDiscountVal != null && advertisedDiscountVal != null) {
@@ -151,7 +151,7 @@ internal fun RegisterPaymentConfirmationDialog(
                                 posResolvedText(language, Res.string.pos_register_r2_discount_applied_en, Res.string.pos_register_r2_discount_applied_ar),
                                 "−${formatAmountForLocale(language.text(advertisedDiscountVal).ifBlank { advertisedDiscountVal.english }, language)}",
                             )
-                            HorizontalDivider(color = Color(0xFFA7F3D0))
+                            HorizontalDivider(color = SuccessBorder)
                             Text(
                                 posText(Res.string.pos_register_r2_exact_payable_en, Res.string.pos_register_r2_exact_payable_ar),
                                 style = MaterialTheme.typography.labelMedium,
@@ -161,7 +161,7 @@ internal fun RegisterPaymentConfirmationDialog(
                             Text(posText(Res.string.pos_register_total_due_en, Res.string.pos_register_total_due_ar), style = MaterialTheme.typography.labelMedium, color = OnMint)
                         }
                         Text(
-                            formatMoneyGrouped(Money(Currency.EGP, confirm.payableMinor), language),
+                            formatMoneyGrouped(Money(currency, confirm.payableMinor), language),
                             style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
                             color = Forest,
                             fontWeight = FontWeight.Bold,
@@ -170,7 +170,7 @@ internal fun RegisterPaymentConfirmationDialog(
                 }
                 if (!confirm.requiresPayment) {
                     Notice(
-                        posText(Res.string.pos_register_no_payment_due_confirm_to_finalize_t_en, Res.string.pos_register_no_payment_due_confirm_to_finalize_t_ar, formatMoneyGrouped(Money(Currency.EGP, 0L), language)),
+                        posText(Res.string.pos_register_no_payment_due_confirm_to_finalize_t_en, Res.string.pos_register_no_payment_due_confirm_to_finalize_t_ar, formatMoneyGrouped(Money(currency, 0L), language)),
                     )
                 } else {
                     if (methods.size > 1) {
@@ -188,7 +188,7 @@ internal fun RegisterPaymentConfirmationDialog(
                         val cashSupportingText: (@Composable () -> Unit)? = if (!cashSufficient) {
                             @Composable {
                                 Text(
-                                    posText(Res.string.pos_register_enter_at_least_en, Res.string.pos_register_enter_at_least_ar, formatMoneyGrouped(Money(Currency.EGP, confirm.payableMinor), language)),
+                                    posText(Res.string.pos_register_enter_at_least_en, Res.string.pos_register_enter_at_least_ar, formatMoneyGrouped(Money(currency, confirm.payableMinor), language)),
                                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                                     color = ErrorText,
                                 )
@@ -196,7 +196,11 @@ internal fun RegisterPaymentConfirmationDialog(
                         } else if (language == AppLanguage.ARABIC && tenderedMinor != null) {
                             @Composable {
                                 Text(
-                                    "المستلم: ${formatMoneyGrouped(Money(Currency.EGP, tenderedMinor), language)}",
+                                    posText(
+                                        Res.string.pos_register_cash_received_summary_en,
+                                        Res.string.pos_register_cash_received_summary_ar,
+                                        formatMoneyGrouped(Money(currency, tenderedMinor), language),
+                                    ),
                                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                                     color = Muted,
                                 )
@@ -220,7 +224,15 @@ internal fun RegisterPaymentConfirmationDialog(
                                 focusedBorderColor = PrimaryEmerald,
                                 unfocusedBorderColor = Outline,
                             ),
-                            label = { Text(posText(Res.string.pos_register_cash_received_egp_en, Res.string.pos_register_cash_received_egp_ar)) },
+                            label = {
+                                Text(
+                                    posText(
+                                        Res.string.pos_register_cash_received_currency_en,
+                                        Res.string.pos_register_cash_received_currency_ar,
+                                        language.currencyLabel(currency),
+                                    ),
+                                )
+                            },
                             supportingText = cashSupportingText,
                             textStyle = MaterialTheme.typography.titleMedium.copy(
                                 textDirection = TextDirection.Ltr,
@@ -231,7 +243,7 @@ internal fun RegisterPaymentConfirmationDialog(
                         )
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
-                                onClick = { tenderedText = formatTenderInputForLocale(confirm.payableMinor, language) },
+                                onClick = { tenderedText = formatTenderInputForLocale(confirm.payableMinor, language, currency) },
                                 shape = RoundedCornerShape(10.dp),
                                 border = BorderStroke(1.dp, Outline),
                                 colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceSubtle, contentColor = TextPrimary),
@@ -244,17 +256,18 @@ internal fun RegisterPaymentConfirmationDialog(
                                     maxLines = 1,
                                 )
                             }
+                            val majorUnitMinor = pow10(currency.fractionDigits)
                             listOf(
-                                1000L to "+${language.digits("10")}",
-                                2000L to "+${language.digits("20")}",
-                                5000L to "+${language.digits("50")}",
-                                10000L to "+${language.digits("100")}",
+                                (10L * majorUnitMinor) to "+${language.digits("10")}",
+                                (20L * majorUnitMinor) to "+${language.digits("20")}",
+                                (50L * majorUnitMinor) to "+${language.digits("50")}",
+                                (100L * majorUnitMinor) to "+${language.digits("100")}",
                             ).forEach { (addMinor, label) ->
                                 OutlinedButton(
                                     onClick = {
                                         val base = tenderedMinor ?: confirm.payableMinor
                                         val next = (base + addMinor).coerceAtMost(Long.MAX_VALUE / 2L)
-                                        tenderedText = formatTenderInputForLocale(next, language)
+                                        tenderedText = formatTenderInputForLocale(next, language, currency)
                                     },
                                     shape = RoundedCornerShape(10.dp),
                                     border = BorderStroke(1.dp, Outline),
@@ -291,7 +304,7 @@ internal fun RegisterPaymentConfirmationDialog(
                                         color = OnMint,
                                     )
                                     Text(
-                                        formatMoneyGrouped(Money(Currency.EGP, changeMinor), language),
+                                        formatMoneyGrouped(Money(currency, changeMinor), language),
                                         style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
                                         fontWeight = FontWeight.ExtraBold,
                                         color = Forest,
@@ -421,9 +434,9 @@ internal fun RegisterCompletedReceiptCard(
                 }
             }
             Surface(
-                color = Color(0xFFECFDF5),
+                color = SuccessSurface,
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
+                border = BorderStroke(1.dp, SuccessBorder),
             ) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
@@ -540,6 +553,33 @@ internal fun RegisterCompletedReceiptCard(
     }
 }
 
+internal fun parkedTicketLineCountLabel(count: Int, language: AppLanguage): String =
+    when {
+        count == 1 -> posResolvedText(
+            language,
+            Res.string.pos_register_r2_parked_single_line_en,
+            Res.string.pos_register_r2_parked_single_line_ar,
+        )
+        count == 2 -> posResolvedText(
+            language,
+            Res.string.pos_register_r2_parked_lines_two_en,
+            Res.string.pos_register_r2_parked_lines_two_ar,
+            language.digits(count.toString()),
+        )
+        count % 100 in 3..10 -> posResolvedText(
+            language,
+            Res.string.pos_register_r2_parked_lines_count_en,
+            Res.string.pos_register_r2_parked_lines_count_ar,
+            language.digits(count.toString()),
+        )
+        else -> posResolvedText(
+            language,
+            Res.string.pos_register_r2_parked_lines_many_en,
+            Res.string.pos_register_r2_parked_lines_many_ar,
+            language.digits(count.toString()),
+        )
+    }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ParkedTicketsDialog(
@@ -548,6 +588,7 @@ internal fun ParkedTicketsDialog(
     onResume: (DomainId) -> Unit,
     onDiscard: (DomainId) -> Unit,
     onDismiss: () -> Unit,
+    defaultCurrency: Currency = Currency.EGP,
 ) {
     val language = LocalAppLanguage.current
     AlertDialog(
@@ -575,17 +616,13 @@ internal fun ParkedTicketsDialog(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     parkedTickets.forEach { ticket ->
-                        val subtotalMinor = remember(ticket.cart) { computeProvisionalBasketMinor(ticket.cart) }
-                        val lineCountText = if (ticket.cart.size == 1) {
-                            posResolvedText(language, Res.string.pos_register_r2_parked_single_line_en, Res.string.pos_register_r2_parked_single_line_ar)
-                        } else {
-                            posResolvedText(
-                                language,
-                                Res.string.pos_register_r2_parked_lines_count_en,
-                                Res.string.pos_register_r2_parked_lines_count_ar,
-                                language.digits(ticket.cart.size.toString()),
-                            )
+                        val ticketCurrency = remember(ticket.cart, defaultCurrency) {
+                            deriveBasketCurrency(ticket.cart, defaultCurrency)
                         }
+                        val subtotalMinor = remember(ticket.cart, ticketCurrency) {
+                            computeProvisionalBasketMinor(ticket.cart, ticketCurrency)
+                        }
+                        val lineCountText = parkedTicketLineCountLabel(ticket.cart.size, language)
                         Surface(
                             color = SurfaceSubtle,
                             shape = RoundedCornerShape(14.dp),
@@ -637,7 +674,7 @@ internal fun ParkedTicketsDialog(
                                     )
                                     if (subtotalMinor != null) {
                                         Text(
-                                            formatMoneyGrouped(Money(Currency.EGP, subtotalMinor), language),
+                                            formatMoneyGrouped(Money(ticketCurrency, subtotalMinor), language),
                                             style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                                             fontWeight = FontWeight.Bold,
                                             color = PrimaryEmerald,

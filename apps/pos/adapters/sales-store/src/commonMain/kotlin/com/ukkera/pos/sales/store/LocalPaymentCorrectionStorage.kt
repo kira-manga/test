@@ -284,13 +284,21 @@ private fun requirePaymentCorrectionRecordProducer(producer: RetainedCommandEvid
     value: LocalPaymentCorrectionRecordV1) {
     val correction = value.correction
     val profile = LocalPaymentCorrectionProfileV1
+    val isV1 = producer.command == LocalPaymentCorrectionCodec.COMMAND
+    val isV2 = producer.command == LocalPaymentCorrectionCodecV2.COMMAND
+    val normalizedCheck = when {
+        isV1 -> LocalPaymentCorrectionCodec.normalize(producer.normalized) == producer.normalized
+        isV2 -> LocalPaymentCorrectionCodecV2.normalize(producer.normalized) == producer.normalized
+        else -> false
+    }
     requireLocalSalesSource(producer.committed && producer.nativeOriginalProvenance == null &&
-        producer.scope == value.scope.value() && producer.command == LocalPaymentCorrectionCodec.COMMAND &&
+        producer.scope == value.scope.value() && (isV1 || isV2) &&
         producer.operationId == correction.operationId && producer.originalActorId == correction.evidence.actorId &&
         producer.recordedAt == correction.recordedAt && producer.aggregateWrites.size == 2 && producer.jobs.isEmpty() &&
-        LocalPaymentCorrectionCodec.normalize(producer.normalized) == producer.normalized &&
+        normalizedCheck &&
         semanticDigest(producer.scope, producer.originalActorId, producer.command, producer.normalized) == producer.semanticDigest)
-    val request = LocalPaymentCorrectionCodec.decode(producer.normalized)
+    val request = if (isV1) LocalPaymentCorrectionCodec.decode(producer.normalized).toInput()
+        else LocalPaymentCorrectionCodecV2.decode(producer.normalized).toInput()
     requireLocalSalesSource(request.saleId == correction.saleId && request.paymentAttemptId == correction.paymentAttemptId &&
         request.expectedAmount == correction.amount && request.expectedLatestCorrectionId == correction.previousCorrectionId &&
         request.evidence.evidenceId == correction.id && request.evidence.occurredAt == correction.evidence.occurredAt &&

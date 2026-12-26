@@ -129,6 +129,13 @@ internal fun LocalCashierRegisterScreen(
     val skus = remember(page) {
         page?.records?.filter { it.reference.kind == LocalRecordKind.SKU && it.selectable }.orEmpty()
     }
+    val basketCurrency = remember(registerState.cart, skus) {
+        val catalogFallback = skus.firstOrNull { extractSkuSellingPriceValue(it) != null }
+            ?.let(::extractSkuSellingPriceValue)
+            ?.let(::extractCurrencyFromLocalText)
+            ?: Currency.EGP
+        deriveBasketCurrency(registerState.cart, catalogFallback)
+    }
     val orderCreateForm = remember(page) {
         page?.forms?.firstOrNull { it.action == LocalAction.ORDER_CREATE }
     }
@@ -242,7 +249,7 @@ internal fun LocalCashierRegisterScreen(
                         }
                     }
                     is LocalDecodedScanV1.ScaleEmbeddedPrice -> {
-                        val priceText = formatMoneyGrouped(Money(Currency.EGP, decoded.priceMinor), language)
+                        val priceText = formatMoneyGrouped(Money(basketCurrency, decoded.priceMinor), language)
                         pendingWeightScan = null
                         registerController.setScanBanner(
                             posResolvedText(
@@ -325,7 +332,7 @@ internal fun LocalCashierRegisterScreen(
         }
     }
 
-    val cartQtyBySkuId = remember(cart) { cart.associate { it.skuRef.id to it.quantity } }
+    val cartQtyBySkuId = remember(cart) { aggregateCartQtyBySkuId(cart) }
     val payCash: () -> Unit = {
         registerController.startQuoteAndPay(
             token = token,
@@ -631,6 +638,8 @@ internal fun LocalCashierRegisterScreen(
                                 onPromoCodeChange = registerController::setPromoCode,
                                 onSerialIdChange = registerController::setItemSerialId,
                                 onConversionSelect = registerController::selectItemConversion,
+                                onAddAnotherSerialUnit = registerController::addAnotherSerializedUnit,
+                                basketCurrency = basketCurrency,
                             )
                         }
                     } else {
@@ -672,6 +681,8 @@ internal fun LocalCashierRegisterScreen(
                                     onPromoCodeChange = registerController::setPromoCode,
                                     onSerialIdChange = registerController::setItemSerialId,
                                     onConversionSelect = registerController::selectItemConversion,
+                                    onAddAnotherSerialUnit = registerController::addAnotherSerializedUnit,
+                                    basketCurrency = basketCurrency,
                                 )
                             }
                         } else {
@@ -727,9 +738,12 @@ internal fun LocalCashierRegisterScreen(
                             }
                             CompactRegisterCheckoutBar(
                                 itemCount = registerCartUnitCount(cart),
-                                provisionalSubtotalMinor = remember(cart) { computeProvisionalBasketMinor(cart) },
+                                provisionalSubtotalMinor = remember(cart, basketCurrency) {
+                                    computeProvisionalBasketMinor(cart, basketCurrency)
+                                },
                                 busy = busy,
                                 onReview = { registerController.setCompactTicketOpen(true) },
+                                currency = basketCurrency,
                             )
                         }
                     }
@@ -746,6 +760,7 @@ internal fun LocalCashierRegisterScreen(
             onResume = registerController::resumeParkedTicket,
             onDiscard = registerController::discardParkedTicket,
             onDismiss = { registerController.setParkedDrawerOpen(false) },
+            defaultCurrency = basketCurrency,
         )
     }
 

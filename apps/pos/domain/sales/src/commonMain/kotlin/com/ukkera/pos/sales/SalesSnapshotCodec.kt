@@ -2,6 +2,7 @@ package com.ukkera.pos.sales
 
 import com.ukkera.pos.pricing.StoredPricingSnapshotCodec
 import com.ukkera.pos.security.BranchScope
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlinx.serialization.KSerializer
@@ -47,6 +48,8 @@ public object SalesSnapshotCodec {
     public const val NORMALIZED_STOCK_SCHEMA_VERSION: Int = 4
     /** NEW original signed-SKU promise capture; absent companions retain exact v1–v4 bytes. */
     public const val ORIGINAL_PROMISE_SCHEMA_VERSION: Int = 5
+    /** Additive multi-currency snapshot envelope; EGP snapshots retain exact v1–v5 bytes. */
+    public const val MULTI_CURRENCY_SCHEMA_VERSION: Int = 6
     /** A created immutable fact, never the mutable collection or return-entitlement revision. */
     public val PAID_SALE_REVISION: Revision = Revision(0)
     /** A storage bound, NOT permission to use an 8 MiB RPC body. */
@@ -55,23 +58,33 @@ public object SalesSnapshotCodec {
     public fun encodeCashSession(session: CashSession): String = checkedSnapshot {
         validateStoredCash(session)
         encodeSnapshot(SalesSnapshotBinding(SalesSnapshotKind.CASH_SESSION, session.scope, session.id, session.revision),
-            StoredCashSession.from(session), StoredCashSession.serializer())
+            StoredCashSession.from(session), StoredCashSession.serializer(),
+            if (session.expectedCash.currency != Currency.EGP) MULTI_CURRENCY_SCHEMA_VERSION else SCHEMA_VERSION)
     }
 
     public fun decodeCashSession(encoded: String, expected: SalesSnapshotBinding): CashSession = checkedSnapshot {
-        decodeSnapshot(encoded, expected, SalesSnapshotKind.CASH_SESSION, StoredCashSession.serializer()).restore(expected)
-            .also(::validateStoredCash)
+        val decoded = decodeSnapshotWithVersion(encoded, expected, SalesSnapshotKind.CASH_SESSION, StoredCashSession.serializer())
+        val allowNonEgp = decoded.schemaVersion == MULTI_CURRENCY_SCHEMA_VERSION
+        decoded.state.restore(expected).also {
+            validateStoredCash(it)
+            snapshotCheck(allowNonEgp == (it.expectedCash.currency != Currency.EGP), SalesSnapshotFailure.UNSUPPORTED_VERSION)
+        }
     }
 
     public fun encodeSafeTransfer(transfer: SafeTransfer): String = checkedSnapshot {
         validateStoredTransfer(transfer)
         encodeSnapshot(SalesSnapshotBinding(SalesSnapshotKind.SAFE_TRANSFER, transfer.scope, transfer.id, transfer.revision),
-            StoredSafeTransfer.from(transfer), StoredSafeTransfer.serializer())
+            StoredSafeTransfer.from(transfer), StoredSafeTransfer.serializer(),
+            if (transfer.amount.currency != Currency.EGP) MULTI_CURRENCY_SCHEMA_VERSION else SCHEMA_VERSION)
     }
 
     public fun decodeSafeTransfer(encoded: String, expected: SalesSnapshotBinding): SafeTransfer = checkedSnapshot {
-        decodeSnapshot(encoded, expected, SalesSnapshotKind.SAFE_TRANSFER, StoredSafeTransfer.serializer()).restore(expected)
-            .also(::validateStoredTransfer)
+        val decoded = decodeSnapshotWithVersion(encoded, expected, SalesSnapshotKind.SAFE_TRANSFER, StoredSafeTransfer.serializer())
+        val allowNonEgp = decoded.schemaVersion == MULTI_CURRENCY_SCHEMA_VERSION
+        decoded.state.restore(expected).also {
+            validateStoredTransfer(it)
+            snapshotCheck(allowNonEgp == (it.amount.currency != Currency.EGP), SalesSnapshotFailure.UNSUPPORTED_VERSION)
+        }
     }
 
     public fun encodeOrder(order: OwnedOrder): String = checkedSnapshot {
@@ -79,13 +92,18 @@ public object SalesSnapshotCodec {
         encodeSnapshot(SalesSnapshotBinding(SalesSnapshotKind.ORDER, order.scope, order.id, order.revision),
             StoredOrder.from(order), StoredOrder.serializer(), retailSnapshotVersion(
                 !order.stockRequirements.normalized && order.stockRequirements.allocations.any { it.position.serialId != null }, order.priceSourceReference != null,
-                normalized = order.stockRequirements.normalized, promise = order.returnPolicySourceReference != null))
+                normalized = order.stockRequirements.normalized, promise = order.returnPolicySourceReference != null,
+                multiCurrency = order.quote.currency != Currency.EGP))
     }
 
     public fun decodeOrder(encoded: String, expected: SalesSnapshotBinding): OwnedOrder = checkedSnapshot {
-        decodeSnapshot(encoded, expected, SalesSnapshotKind.ORDER, StoredOrder.serializer()) {
+        val decoded = decodeSnapshotWithVersion(encoded, expected, SalesSnapshotKind.ORDER, StoredOrder.serializer()) {
             retailSnapshotVersion(it.stockRequirements?.any { allocation -> allocation.serialId != null } == true, it.priceSourceReference != null, normalized = it.normalizedStock != null, promise = it.returnPolicySourceReference != null)
-        }.restore(expected)
+        }
+        val allowNonEgp = decoded.schemaVersion == MULTI_CURRENCY_SCHEMA_VERSION
+        decoded.state.restore(expected).also {
+            snapshotCheck(allowNonEgp == (it.quote.currency != Currency.EGP), SalesSnapshotFailure.UNSUPPORTED_VERSION)
+        }
     }
 
     public fun encodeCollection(collection: CollectionLock): String = checkedSnapshot {
@@ -93,7 +111,8 @@ public object SalesSnapshotCodec {
         encodeSnapshot(SalesSnapshotBinding(SalesSnapshotKind.COLLECTION, collection.scope, collection.id, collection.revision),
             StoredCollection.from(collection), StoredCollection.serializer(),
             retailSnapshotVersion(!collection.stockRequirements.normalized && collection.stockRequirements.allocations.any { it.position.serialId != null }, collection.priceSourceReference != null,
-                collection.attempts.any { it.resolutionObservation != null }, collection.stockRequirements.normalized, collection.returnPolicySourceReference != null))
+                collection.attempts.any { it.resolutionObservation != null }, collection.stockRequirements.normalized, collection.returnPolicySourceReference != null,
+                multiCurrency = collection.quote.currency != Currency.EGP || collection.attempts.any { it.amount.currency != Currency.EGP }))
     }
 
     /**
@@ -105,10 +124,13 @@ public object SalesSnapshotCodec {
         encoded: String,
         expected: SalesSnapshotBinding,
     ): CollectionLock = checkedSnapshot {
-        decodeSnapshot(encoded, expected, SalesSnapshotKind.COLLECTION, StoredCollection.serializer()) {
+        val decoded = decodeSnapshotWithVersion(encoded, expected, SalesSnapshotKind.COLLECTION, StoredCollection.serializer()) {
             retailSnapshotVersion(it.stockRequirements?.any { allocation -> allocation.serialId != null } == true, it.priceSourceReference != null, it.attempts.any { attempt -> attempt.resolutionObservation != null }, it.normalizedStock != null, it.returnPolicySourceReference != null)
         }
-            .restore(expected)
+        val allowNonEgp = decoded.schemaVersion == MULTI_CURRENCY_SCHEMA_VERSION
+        decoded.state.restore(expected, allowNonEgp = allowNonEgp).also {
+            snapshotCheck(allowNonEgp == (it.quote.currency != Currency.EGP), SalesSnapshotFailure.UNSUPPORTED_VERSION)
+        }
     }
 
     /** Related snapshots must come from the same authoritative read cut, not a client cache. */
@@ -118,17 +140,22 @@ public object SalesSnapshotCodec {
         order: OwnedOrder,
         session: CashSession,
     ): CollectionLock = checkedSnapshot {
-        decodeSnapshot(encoded, expected, SalesSnapshotKind.COLLECTION, StoredCollection.serializer()) {
+        val decoded = decodeSnapshotWithVersion(encoded, expected, SalesSnapshotKind.COLLECTION, StoredCollection.serializer()) {
             retailSnapshotVersion(it.stockRequirements?.any { allocation -> allocation.serialId != null } == true, it.priceSourceReference != null, it.attempts.any { attempt -> attempt.resolutionObservation != null }, it.normalizedStock != null, it.returnPolicySourceReference != null)
-        }.restore(expected)
-            .also { SalesSnapshotLinks.requireCollection(it, order, session) }
+        }
+        val allowNonEgp = decoded.schemaVersion == MULTI_CURRENCY_SCHEMA_VERSION
+        decoded.state.restore(expected, allowNonEgp = allowNonEgp).also {
+            snapshotCheck(allowNonEgp == (it.quote.currency != Currency.EGP), SalesSnapshotFailure.UNSUPPORTED_VERSION)
+            SalesSnapshotLinks.requireCollection(it, order, session)
+        }
     }
 
     /** Standalone immutable financial document; not its mutable return entitlement or a commit receipt. */
     public fun encodePaidSale(sale: PaidSale): String = checkedSnapshot {
         validateStoredSale(sale)
         encodeSnapshot(SalesSnapshotBinding(SalesSnapshotKind.PAID_SALE, sale.scope, sale.id, PAID_SALE_REVISION),
-            StoredPaidSale.from(sale), StoredPaidSale.serializer(), retailSnapshotVersion(false, sale.priceSourceReference != null, sale.payments.any { it.resolutionObservation != null }, promise = sale.returnPolicySourceReference != null))
+            StoredPaidSale.from(sale), StoredPaidSale.serializer(), retailSnapshotVersion(false, sale.priceSourceReference != null, sale.payments.any { it.resolutionObservation != null }, promise = sale.returnPolicySourceReference != null,
+                multiCurrency = sale.quote.currency != Currency.EGP || sale.payments.any { it.amount.currency != Currency.EGP }))
     }
 
     /** Canonical structural equality of two validated PaidSale snapshots without JSON re-encoding. */
@@ -157,10 +184,13 @@ public object SalesSnapshotCodec {
      */
     public fun decodePaidSale(encoded: String, expected: SalesSnapshotBinding): PaidSale = checkedSnapshot {
         snapshotCheck(expected.revision == PAID_SALE_REVISION, SalesSnapshotFailure.BINDING_MISMATCH)
-        decodeSnapshot(encoded, expected, SalesSnapshotKind.PAID_SALE, StoredPaidSale.serializer()) {
+        val decoded = decodeSnapshotWithVersion(encoded, expected, SalesSnapshotKind.PAID_SALE, StoredPaidSale.serializer()) {
             retailSnapshotVersion(false, it.priceSourceReference != null, it.payments.any { payment -> payment.resolutionObservation != null }, promise = it.returnPolicySourceReference != null)
         }
-            .restore(expected.id, expected.scope)
+        val allowNonEgp = decoded.schemaVersion == MULTI_CURRENCY_SCHEMA_VERSION
+        decoded.state.restore(expected.id, expected.scope, allowNonEgp = allowNonEgp).also {
+            snapshotCheck(allowNonEgp == (it.quote.currency != Currency.EGP), SalesSnapshotFailure.UNSUPPORTED_VERSION)
+        }
     }
 
     public fun encodeReceiptEntitlement(entitlement: ReceiptEntitlement): String = checkedSnapshot {
@@ -168,13 +198,18 @@ public object SalesSnapshotCodec {
         encodeSnapshot(SalesSnapshotBinding(SalesSnapshotKind.RECEIPT_ENTITLEMENT, entitlement.scope, entitlement.saleId, entitlement.revision),
             StoredReceiptEntitlement.from(entitlement), StoredReceiptEntitlement.serializer(),
             retailSnapshotVersion(false, entitlement.sale.priceSourceReference != null,
-                entitlement.sale.payments.any { it.resolutionObservation != null }, promise = entitlement.sale.returnPolicySourceReference != null))
+                entitlement.sale.payments.any { it.resolutionObservation != null }, promise = entitlement.sale.returnPolicySourceReference != null,
+                multiCurrency = entitlement.sale.quote.currency != Currency.EGP || entitlement.sale.payments.any { it.amount.currency != Currency.EGP }))
     }
 
     public fun decodeReceiptEntitlement(encoded: String, expected: SalesSnapshotBinding): ReceiptEntitlement = checkedSnapshot {
-        decodeSnapshot(encoded, expected, SalesSnapshotKind.RECEIPT_ENTITLEMENT, StoredReceiptEntitlement.serializer()) {
+        val decoded = decodeSnapshotWithVersion(encoded, expected, SalesSnapshotKind.RECEIPT_ENTITLEMENT, StoredReceiptEntitlement.serializer()) {
             retailSnapshotVersion(false, it.sale.priceSourceReference != null, it.sale.payments.any { payment -> payment.resolutionObservation != null }, promise = it.sale.returnPolicySourceReference != null)
-        }.restore(expected)
+        }
+        val allowNonEgp = decoded.schemaVersion == MULTI_CURRENCY_SCHEMA_VERSION
+        decoded.state.restore(expected, allowNonEgp = allowNonEgp).also {
+            snapshotCheck(allowNonEgp == (it.sale.quote.currency != Currency.EGP), SalesSnapshotFailure.UNSUPPORTED_VERSION)
+        }
     }
 
     public fun encodeReturnClaim(claim: ReturnClaim): String = checkedSnapshot {
@@ -196,7 +231,8 @@ public object SalesSnapshotCodec {
         SalesSnapshotLinks.requireAcceptedReturn(accepted, entitlement, claim)
         encodeSnapshot(SalesSnapshotBinding(SalesSnapshotKind.ACCEPTED_RETURN, accepted.scope, accepted.id, accepted.revision),
             StoredAcceptedReturn.from(accepted), StoredAcceptedReturn.serializer(),
-            retailSnapshotVersion(false, supervised = accepted.attempts.any { it.resolutionObservation != null }))
+            retailSnapshotVersion(false, supervised = accepted.attempts.any { it.resolutionObservation != null },
+                multiCurrency = accepted.originalPayable.currency != Currency.EGP))
     }
 
     public fun decodeAcceptedReturn(
@@ -205,10 +241,14 @@ public object SalesSnapshotCodec {
         entitlement: ReceiptEntitlement,
         claim: ReturnClaim,
     ): AcceptedReturn = checkedSnapshot {
-        decodeSnapshot(encoded, expected, SalesSnapshotKind.ACCEPTED_RETURN, StoredAcceptedReturn.serializer()) {
+        val decoded = decodeSnapshotWithVersion(encoded, expected, SalesSnapshotKind.ACCEPTED_RETURN, StoredAcceptedReturn.serializer()) {
             retailSnapshotVersion(false, supervised = it.attempts.any { attempt -> attempt.resolutionObservation != null })
-        }.restore(expected, entitlement)
-            .also { SalesSnapshotLinks.requireAcceptedReturn(it, entitlement, claim) }
+        }
+        val allowNonEgp = decoded.schemaVersion == MULTI_CURRENCY_SCHEMA_VERSION
+        decoded.state.restore(expected, entitlement).also {
+            snapshotCheck(allowNonEgp == (it.originalPayable.currency != Currency.EGP), SalesSnapshotFailure.UNSUPPORTED_VERSION)
+            SalesSnapshotLinks.requireAcceptedReturn(it, entitlement, claim)
+        }
     }
 }
 
@@ -240,8 +280,9 @@ private data class StoredSnapshotEnvelope<T>(
     val state: T,
 )
 
-private fun retailSnapshotVersion(serial: Boolean, priceSources: Boolean = false, supervised: Boolean = false, normalized: Boolean = false, promise: Boolean = false): Int =
-    if (promise) SalesSnapshotCodec.ORIGINAL_PROMISE_SCHEMA_VERSION
+private fun retailSnapshotVersion(serial: Boolean, priceSources: Boolean = false, supervised: Boolean = false, normalized: Boolean = false, promise: Boolean = false, multiCurrency: Boolean = false): Int =
+    if (multiCurrency) SalesSnapshotCodec.MULTI_CURRENCY_SCHEMA_VERSION
+    else if (promise) SalesSnapshotCodec.ORIGINAL_PROMISE_SCHEMA_VERSION
     else if (normalized) SalesSnapshotCodec.NORMALIZED_STOCK_SCHEMA_VERSION
     else if (supervised) SalesSnapshotCodec.SUPERVISED_SCHEMA_VERSION
     else if (serial || priceSources) SalesSnapshotCodec.SERIAL_SCHEMA_VERSION else SalesSnapshotCodec.SCHEMA_VERSION
@@ -252,17 +293,52 @@ private fun extendedSnapshotKind(kind: SalesSnapshotKind): Boolean = kind in set
 private fun supervisedSnapshotKind(kind: SalesSnapshotKind): Boolean = kind in setOf(
     SalesSnapshotKind.COLLECTION, SalesSnapshotKind.PAID_SALE, SalesSnapshotKind.RECEIPT_ENTITLEMENT, SalesSnapshotKind.ACCEPTED_RETURN)
 
+private fun multiCurrencySnapshotKind(kind: SalesSnapshotKind): Boolean = kind != SalesSnapshotKind.RETURN_CLAIM
+
 internal fun <T> encodeSnapshot(binding: SalesSnapshotBinding, value: T, serializer: KSerializer<T>,
     schemaVersion: Int = SalesSnapshotCodec.SCHEMA_VERSION): String {
     snapshotCheck(schemaVersion == SalesSnapshotCodec.SCHEMA_VERSION ||
         schemaVersion == SalesSnapshotCodec.SERIAL_SCHEMA_VERSION && extendedSnapshotKind(binding.kind) ||
         schemaVersion == SalesSnapshotCodec.SUPERVISED_SCHEMA_VERSION && supervisedSnapshotKind(binding.kind) ||
         schemaVersion == SalesSnapshotCodec.NORMALIZED_STOCK_SCHEMA_VERSION && binding.kind in setOf(SalesSnapshotKind.ORDER, SalesSnapshotKind.COLLECTION) ||
-        schemaVersion == SalesSnapshotCodec.ORIGINAL_PROMISE_SCHEMA_VERSION && extendedSnapshotKind(binding.kind),
+        schemaVersion == SalesSnapshotCodec.ORIGINAL_PROMISE_SCHEMA_VERSION && extendedSnapshotKind(binding.kind) ||
+        schemaVersion == SalesSnapshotCodec.MULTI_CURRENCY_SCHEMA_VERSION && multiCurrencySnapshotKind(binding.kind),
         SalesSnapshotFailure.UNSUPPORTED_VERSION)
     val envelope = StoredSnapshotEnvelope(schemaVersion, binding.kind.name,
         StoredSalesScope.from(binding.scope), binding.id, binding.revision, value)
     return salesSnapshotJson.encodeToString(StoredSnapshotEnvelope.serializer(serializer), envelope).also(::boundSnapshot)
+}
+
+private data class DecodedSnapshot<T>(val schemaVersion: Int, val state: T)
+
+private fun <T> decodeSnapshotWithVersion(
+    encoded: String,
+    expected: SalesSnapshotBinding,
+    kind: SalesSnapshotKind,
+    serializer: KSerializer<T>,
+    requiredVersion: (T) -> Int = { SalesSnapshotCodec.SCHEMA_VERSION },
+): DecodedSnapshot<T> {
+    boundSnapshot(encoded)
+    snapshotCheck(expected.kind == kind, SalesSnapshotFailure.BINDING_MISMATCH)
+    val envelopeSerializer = StoredSnapshotEnvelope.serializer(serializer)
+    val envelope = salesSnapshotJson.decodeFromString(envelopeSerializer, encoded)
+    val versionValid = if (envelope.schemaVersion == SalesSnapshotCodec.MULTI_CURRENCY_SCHEMA_VERSION) {
+        multiCurrencySnapshotKind(kind)
+    } else {
+        envelope.schemaVersion == requiredVersion(envelope.state) &&
+            (envelope.schemaVersion == SalesSnapshotCodec.SCHEMA_VERSION ||
+                envelope.schemaVersion == SalesSnapshotCodec.SERIAL_SCHEMA_VERSION && extendedSnapshotKind(kind) ||
+                envelope.schemaVersion == SalesSnapshotCodec.SUPERVISED_SCHEMA_VERSION && supervisedSnapshotKind(kind) ||
+                envelope.schemaVersion == SalesSnapshotCodec.NORMALIZED_STOCK_SCHEMA_VERSION && kind in setOf(SalesSnapshotKind.ORDER, SalesSnapshotKind.COLLECTION) ||
+                envelope.schemaVersion == SalesSnapshotCodec.ORIGINAL_PROMISE_SCHEMA_VERSION && extendedSnapshotKind(kind))
+    }
+    snapshotCheck(versionValid, SalesSnapshotFailure.UNSUPPORTED_VERSION)
+    snapshotCheck(envelope.kind == kind.name && envelope.scope.restore() == expected.scope &&
+        envelope.id == expected.id && envelope.revision == expected.revision, SalesSnapshotFailure.BINDING_MISMATCH)
+    // Reject duplicate keys, omitted fields, alternate scalar/object encodings and
+    // whitespace as well as unknown fields. This format is emitted only by this codec.
+    snapshotCheck(salesSnapshotJson.encodeToString(envelopeSerializer, envelope) == encoded, SalesSnapshotFailure.NON_CANONICAL)
+    return DecodedSnapshot(envelope.schemaVersion, envelope.state)
 }
 
 internal fun <T> decodeSnapshot(
@@ -271,25 +347,7 @@ internal fun <T> decodeSnapshot(
     kind: SalesSnapshotKind,
     serializer: KSerializer<T>,
     requiredVersion: (T) -> Int = { SalesSnapshotCodec.SCHEMA_VERSION },
-): T {
-    boundSnapshot(encoded)
-    snapshotCheck(expected.kind == kind, SalesSnapshotFailure.BINDING_MISMATCH)
-    val envelopeSerializer = StoredSnapshotEnvelope.serializer(serializer)
-    val envelope = salesSnapshotJson.decodeFromString(envelopeSerializer, encoded)
-    snapshotCheck(envelope.schemaVersion == requiredVersion(envelope.state) &&
-        (envelope.schemaVersion == SalesSnapshotCodec.SCHEMA_VERSION ||
-            envelope.schemaVersion == SalesSnapshotCodec.SERIAL_SCHEMA_VERSION && extendedSnapshotKind(kind) ||
-            envelope.schemaVersion == SalesSnapshotCodec.SUPERVISED_SCHEMA_VERSION && supervisedSnapshotKind(kind) ||
-            envelope.schemaVersion == SalesSnapshotCodec.NORMALIZED_STOCK_SCHEMA_VERSION && kind in setOf(SalesSnapshotKind.ORDER, SalesSnapshotKind.COLLECTION) ||
-            envelope.schemaVersion == SalesSnapshotCodec.ORIGINAL_PROMISE_SCHEMA_VERSION && extendedSnapshotKind(kind)),
-        SalesSnapshotFailure.UNSUPPORTED_VERSION)
-    snapshotCheck(envelope.kind == kind.name && envelope.scope.restore() == expected.scope &&
-        envelope.id == expected.id && envelope.revision == expected.revision, SalesSnapshotFailure.BINDING_MISMATCH)
-    // Reject duplicate keys, omitted fields, alternate scalar/object encodings and
-    // whitespace as well as unknown fields. This format is emitted only by this codec.
-    snapshotCheck(salesSnapshotJson.encodeToString(envelopeSerializer, envelope) == encoded, SalesSnapshotFailure.NON_CANONICAL)
-    return envelope.state
-}
+): T = decodeSnapshotWithVersion(encoded, expected, kind, serializer, requiredVersion).state
 
 private fun boundSnapshot(encoded: String) {
     val length = encoded.length

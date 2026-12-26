@@ -152,7 +152,35 @@ internal fun paymentCorrectionResources(sale: LocalPaymentCorrectionSaleCut?, sa
             entitlementResource(it.sale.id)) + priceSourcesResources(it.sale.priceSourceReference)
     } ?: emptySet()) + tender.resources
 
+internal data class PaymentCorrectionInput(
+    val saleId: DomainId,
+    val paymentAttemptId: DomainId,
+    val expectedSessionRevision: Revision,
+    val expectedLatestCorrectionId: DomainId?,
+    val expectedAmount: Money,
+    val correctedTender: LocalTenderSelectionV1,
+    val evidence: LocalCashEvidenceV1,
+    val reason: String,
+    val terminal: String?,
+    val reference: String?,
+)
+
+internal fun LocalPaymentCorrectionRequestV1.toInput(): PaymentCorrectionInput = PaymentCorrectionInput(
+    saleId, paymentAttemptId, expectedSessionRevision, expectedLatestCorrectionId,
+    expectedAmount, correctedTender, evidence, reason, terminal, reference,
+)
+
+internal fun LocalPaymentCorrectionRequestV2.toInput(): PaymentCorrectionInput = PaymentCorrectionInput(
+    saleId, paymentAttemptId, expectedSessionRevision, expectedLatestCorrectionId,
+    expectedAmount, correctedTender, evidence, reason, terminal, reference,
+)
+
 internal fun paymentCorrectionFirstRefusal(request: LocalPaymentCorrectionRequestV1, source: LocalPaymentCorrectionSaleCut?,
+    payment: PaymentRecord?, head: LocalPaymentCorrectionHeadCut?, duplicate: Boolean,
+    tender: LocalPaymentCorrectionTenderCut): LocalPaymentCorrectionRefusalV1? =
+    paymentCorrectionFirstRefusalInput(request.toInput(), source, payment, head, duplicate, tender)
+
+internal fun paymentCorrectionFirstRefusalInput(request: PaymentCorrectionInput, source: LocalPaymentCorrectionSaleCut?,
     payment: PaymentRecord?, head: LocalPaymentCorrectionHeadCut?, duplicate: Boolean,
     tender: LocalPaymentCorrectionTenderCut): LocalPaymentCorrectionRefusalV1? = when {
     source == null -> LocalPaymentCorrectionRefusalV1.SOURCE_NOT_AVAILABLE
@@ -204,38 +232,83 @@ public class LocalPaymentCorrectionHandler(private val stock: LocalStockReposito
         check(view.scope == context.scope && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalPaymentCorrectionCodec.decode(normalized)
-        val loan = commerceLoan(view, stock, tenderPolicies = policies)
-        val source = findPaymentCorrectionSale(loan, request.saleId)
-        val payment = source?.sale?.payments?.singleOrNull { it.attemptId == request.paymentAttemptId }
-        val records = LocalCurrentPaymentCorrectionSources(loan)
-        val head = if (source != null && payment != null && paymentCorrectionClosed(source.session))
-            records.head(source.sale, payment, source.session) else null
-        val id = request.evidence.evidenceId
-        val duplicate = localSalesSourcePresent(loan, LocalPaymentCorrectionProfileV1.record(id),
-            listOf(LocalPaymentCorrectionProfileV1.recordClaim(id)))
-        if (duplicate) records.record(id)
-        val tender = currentPaymentCorrectionTender(loan, request.correctedTender, tenders, policies)
-        val refusal = paymentCorrectionFirstRefusal(request, source, payment, head, duplicate, tender)
-        if (refusal == null) {
-            val position = head?.row?.value?.revision?.next() ?: Revision(0)
-            requireLocalSalesSource(records.claim(LocalPaymentCorrectionProfileV1.positionClaim(request.paymentAttemptId, position)) == null &&
-                records.claim(LocalPaymentCorrectionProfileV1.membershipClaim(request.paymentAttemptId, id)) == null)
-        }
-        // Only absence/refusal lacks an original payment amount. It cannot produce a
-        // correction; every possible Apply authorizes the actual immutable amount.
-        return LocalSalesPrepared(context, SecurityAction.PAYMENT_CLASSIFICATION_CORRECT, request.saleId,
-            request.expectedSessionRevision, context.originalActorId, LocalPaymentCorrectionProfileV1.REASON,
-            payment?.amount ?: request.expectedAmount, paymentCorrectionResources(source, request.saleId, tender)) { command, now ->
-            if (refusal != null) paymentCorrectionRefused(refusal) else {
-                val actual = checkNotNull(source)
-                val previous = head?.latest?.correctedTender?.let(::paymentCorrectionTender) ?: checkNotNull(payment).tender
-                val value = PaymentClassificationCorrections.record(command, actual.sale, request.paymentAttemptId, actual.session,
-                    request.expectedSessionRevision, request.expectedAmount, checkNotNull(tender.tender),
-                    head?.row?.value?.revision?.next() ?: Revision(0), head?.latest?.id, previous,
-                    request.evidence.domain(context.originalActorId), request.reason, request.terminal, request.reference)
-                paymentCorrectionOutcome(LocalSalesScope.from(context.scope), paymentCorrectionView(value, now),
-                    actual.session.revision, head?.row?.stored?.revision)
-            }
+        return preparePaymentCorrection(request.toInput(), view, context, stock, tenders, policies)
+    }
+}
+
+/**
+ * Multi-currency additive V2 payment classification correction handler (`sales.payment-correction.write` v2).
+ * Shares internal preparation/evaluation logic with V1 while supporting all 11 ISO currencies.
+ */
+public class LocalPaymentCorrectionHandlerV2(private val stock: LocalStockRepository,
+    private val tenders: TransactionSalesTenderSource = UnavailableSalesTenderSource,
+    private val policies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1) : MasterCommandHandler, LocalMasterRpcRetainedResultAccessProvider {
+    override val key: CommandKey get() = LocalPaymentCorrectionCodecV2.COMMAND
+    override val writableKinds: Set<String> = setOf(LocalPaymentCorrectionProfileV1.RECORD, LocalPaymentCorrectionProfileV1.HEAD)
+    override val claimNamespaces: Set<String> = setOf(LocalSalesStoreProfile.UNIQUE_NAMESPACE)
+    override fun normalize(input: StoredBytes): StoredBytes = LocalPaymentCorrectionCodecV2.normalize(input)
+
+    override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
+        (profile == LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS || profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) &&
+            normalize(normalized) == normalized
+
+    override fun rpcRetainedResultRequirements(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes,
+        context: CommandContext): List<AuthorizationRequirement> {
+        check(supportsRpcWorkflow(profile, normalized) && context.key == key &&
+            semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
+        val request = LocalPaymentCorrectionCodecV2.decode(normalized)
+        return listOf(AuthorizationRequirement(Permission(SecurityAction.PAYMENT_CLASSIFICATION_CORRECT, PermissionVerb.PERFORM),
+            context.scope, ActionBinding(request.saleId, request.expectedSessionRevision, context.semanticDigest,
+                context.operationId, LocalPaymentCorrectionProfileV1.REASON), LimitUse.Monetary(request.expectedAmount)))
+    }
+
+    override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
+        check(view.scope == context.scope && context.key == key &&
+            semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
+        val request = LocalPaymentCorrectionCodecV2.decode(normalized)
+        return preparePaymentCorrection(request.toInput(), view, context, stock, tenders, policies)
+    }
+}
+
+private suspend fun preparePaymentCorrection(
+    request: PaymentCorrectionInput,
+    view: CommandReadView,
+    context: CommandContext,
+    stock: LocalStockRepository,
+    tenders: TransactionSalesTenderSource,
+    policies: HistoricalSalesTenderPolicySourceV1,
+): PreparedMutation {
+    val loan = commerceLoan(view, stock, tenderPolicies = policies)
+    val source = findPaymentCorrectionSale(loan, request.saleId)
+    val payment = source?.sale?.payments?.singleOrNull { it.attemptId == request.paymentAttemptId }
+    val records = LocalCurrentPaymentCorrectionSources(loan)
+    val head = if (source != null && payment != null && paymentCorrectionClosed(source.session))
+        records.head(source.sale, payment, source.session) else null
+    val id = request.evidence.evidenceId
+    val duplicate = localSalesSourcePresent(loan, LocalPaymentCorrectionProfileV1.record(id),
+        listOf(LocalPaymentCorrectionProfileV1.recordClaim(id)))
+    if (duplicate) records.record(id)
+    val tender = currentPaymentCorrectionTender(loan, request.correctedTender, tenders, policies)
+    val refusal = paymentCorrectionFirstRefusalInput(request, source, payment, head, duplicate, tender)
+    if (refusal == null) {
+        val position = head?.row?.value?.revision?.next() ?: Revision(0)
+        requireLocalSalesSource(records.claim(LocalPaymentCorrectionProfileV1.positionClaim(request.paymentAttemptId, position)) == null &&
+            records.claim(LocalPaymentCorrectionProfileV1.membershipClaim(request.paymentAttemptId, id)) == null)
+    }
+    // Only absence/refusal lacks an original payment amount. It cannot produce a
+    // correction; every possible Apply authorizes the actual immutable amount.
+    return LocalSalesPrepared(context, SecurityAction.PAYMENT_CLASSIFICATION_CORRECT, request.saleId,
+        request.expectedSessionRevision, context.originalActorId, LocalPaymentCorrectionProfileV1.REASON,
+        payment?.amount ?: request.expectedAmount, paymentCorrectionResources(source, request.saleId, tender)) { command, now ->
+        if (refusal != null) paymentCorrectionRefused(refusal) else {
+            val actual = checkNotNull(source)
+            val previous = head?.latest?.correctedTender?.let(::paymentCorrectionTender) ?: checkNotNull(payment).tender
+            val value = PaymentClassificationCorrections.record(command, actual.sale, request.paymentAttemptId, actual.session,
+                request.expectedSessionRevision, request.expectedAmount, checkNotNull(tender.tender),
+                head?.row?.value?.revision?.next() ?: Revision(0), head?.latest?.id, previous,
+                request.evidence.domain(context.originalActorId), request.reason, request.terminal, request.reference)
+            paymentCorrectionOutcome(LocalSalesScope.from(context.scope), paymentCorrectionView(value, now),
+                actual.session.revision, head?.row?.stored?.revision)
         }
     }
 }
@@ -251,6 +324,11 @@ private fun paymentCorrectionView(value: PaymentClassificationCorrection, at: Ut
 /** Inert historical producer: no employee authorization is reconstructed. The caller
  * separately joins original authority and proves every exact BEFORE source. */
 internal fun paymentCorrectionHistoricalView(request: LocalPaymentCorrectionRequestV1, source: LocalPaymentCorrectionSaleCut,
+    payment: PaymentRecord, head: LocalPaymentCorrectionHeadCut?, tender: Tender, actorId: DomainId,
+    operationId: OperationId, at: UtcInstant): LocalPaymentCorrectionViewV1 =
+    paymentCorrectionHistoricalViewInput(request.toInput(), source, payment, head, tender, actorId, operationId, at)
+
+internal fun paymentCorrectionHistoricalViewInput(request: PaymentCorrectionInput, source: LocalPaymentCorrectionSaleCut,
     payment: PaymentRecord, head: LocalPaymentCorrectionHeadCut?, tender: Tender, actorId: DomainId,
     operationId: OperationId, at: UtcInstant): LocalPaymentCorrectionViewV1 {
     requirePaymentCorrectionSaleSession(source.sale, source.session)

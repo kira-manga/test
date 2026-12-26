@@ -42,6 +42,13 @@ internal data class LocalOpeningCountProgress(
 /** Original-result knowledge only; no previously returned summary, record or FOOD projection. */
 internal data class LocalOperationReadContinuation(val recorded: Boolean, val problem: LocalServiceProblem? = null)
 
+internal val connectivityReadProblems: Set<LocalServiceProblem> = setOf(
+    LocalServiceProblem.UNAVAILABLE,
+    LocalServiceProblem.STORAGE_UNCERTAIN,
+    LocalServiceProblem.RETRY_LATER,
+    LocalServiceProblem.SESSION_ENDED,
+)
+
 internal data class LocalWorkspaceState(
     val workflow: LocalWorkflow = LocalWorkflow.CHECKOUT,
     val search: String = "",
@@ -64,6 +71,7 @@ internal data class LocalWorkspaceState(
     val cashQuery: LocalCashUiQuery = LocalCashUiQuery(),
     val inventorySection: LocalInventorySection = LocalInventorySection.QUANTITIES,
     val readProblem: LocalServiceProblem? = null,
+    val reconnectingFromOffline: Boolean = false,
     val busy: LocalWorkBusy = LocalWorkBusy.NONE,
     val pending: List<LocalPendingOperation> = emptyList(),
     val pendingLoaded: Boolean = false,
@@ -145,6 +153,7 @@ internal fun LocalWorkflowContinuation.cashierPolicyContinuation(): LocalWorkflo
         kitchenBoardOrigin = null, foodUnavailable = null, purchasingQuery = LocalPurchasingUiQuery(),
         purchasingDocuments = LocalPurchasingDocumentPresentation(), actionApproval = null, actionApprovalLookupWorking = false, returnQuery = LocalReturnUiQuery(),
         cashQuery = LocalCashUiQuery(), inventorySection = LocalInventorySection.QUANTITIES,
+        reconnectingFromOffline = false,
         pending = emptyList(), pendingLoaded = false, pendingCursor = null, pendingPageIsFirst = true,
         referencePicker = null, openingCounts = null, form = null, originalLookupInput = "", originalLookupProblem = null,
         formInput = (workspace.formInput ?: workspace.form?.inputContinuation()).takeIf { recover == null },

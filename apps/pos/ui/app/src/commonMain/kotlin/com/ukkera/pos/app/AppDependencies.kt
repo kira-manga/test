@@ -5,6 +5,7 @@ import com.ukkera.pos.app.navigation.AppRoute
 import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.UnavailableLocalPeripheralHardware
 import com.ukkera.pos.security.LocalSetupCompositionMode
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.flow.StateFlow
 
@@ -65,6 +66,8 @@ data class SessionDisplayContext(
     val localDraftEpochs: LocalSessionDraftEpochs? = null,
     /** A status explanation, never a service capability, authority or connectivity guarantee. */
     val workspaceMode: LocalSessionWorkspaceMode = LocalSessionWorkspaceMode.POLICY_FILTERED,
+    /** Branch currency for display/input formatting; defaults to [Currency.EGP] for legacy roots. */
+    val branchCurrency: Currency = Currency.EGP,
 ) {
     init {
         require(actorName.length in 1..128 && companyName.length in 1..160)

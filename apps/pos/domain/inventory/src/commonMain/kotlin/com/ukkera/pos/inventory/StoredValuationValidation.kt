@@ -12,7 +12,7 @@ import com.ukkera.pos.types.Quantity
  * separate reference replay verifies corrections; it never replaces stored facts.
  */
 internal fun validateStoredValuation(state: MovingAverageState) {
-    inventorySnapshotCheck(state.currency == Currency.EGP && state.scale in 0..6)
+    inventorySnapshotCheck(state.scale in 0..6)
     storedQuantity(state.onHand, state.unitId, state.scale, positive = false)
     storedValue(state.carryingValue, state.currency)
     inventorySnapshotCheck(state.onHand.scaled != 0L || state.carryingValue.minor == 0L)
@@ -87,7 +87,8 @@ internal fun validateStoredValuation(state: MovingAverageState) {
             val recorded = requireNotNull(adjustment)
             val version = if (linkedHistory)
                 LinkedMovingAveragePlanner.CALCULATION_VERSION else MovingAveragePlanner.CALCULATION_VERSION
-            inventorySnapshotCheck(recorded.calculationVersion == version && recorded.transferTargetBasis == imports &&
+            inventorySnapshotCheck(recorded.calculationVersion == version && recorded.currency == state.currency &&
+                recorded.transferTargetBasis == imports &&
                 recorded.basisRevision.value == index.toLong() && recorded.targetBasis == targets && recorded.deltas == deltas)
         } else inventorySnapshotCheck(adjustment == null)
         val heldDelta = deltas.firstOrNull { it.destination == ValueDestination.Held }?.value ?: Money(state.currency, 0)

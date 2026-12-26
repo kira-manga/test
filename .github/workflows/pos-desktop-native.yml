@@ -34,7 +34,7 @@ concurrency:
 
 env:
   AUTHORIZED_REPOSITORY: kira-manga/test
-  DARWINKIT_REF: 7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+  DARWINKIT_REF: d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
   GRADLE_OPTS: >-
     -Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dorg.gradle.vfs.watch=false -Dfile.encoding=UTF-8
 
@@ -70,8 +70,8 @@ jobs:
         with:
           gradle-home-cache-cleanup: true
 
-      - name: Install DarwinKit v1.2.4 rcodesign + macOS UDIF packaging tools
-        uses: ios-linux/darwinkit/actions/setup-toolchain@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+      - name: Install DarwinKit v1.2.5 rcodesign + macOS UDIF packaging tools
+        uses: ios-linux/darwinkit/actions/setup-toolchain@d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
         with:
           install_xtool: 'false'
           install_x86sim: 'false'
@@ -132,6 +132,10 @@ jobs:
             echo "::error::macos_sign_mode=p12 requested but MACOS_CERTIFICATE_P12 is not configured"
             exit 1
           fi
+          if [[ "$eff" == "p12" && -z "${P12_PW:-}" ]]; then
+            echo "::error::macOS p12 signing selected (effective_mode=p12) but MACOS_CERTIFICATE_PASSWORD is empty or not configured"
+            exit 1
+          fi
           echo "effective_mode=$eff" >> "$GITHUB_OUTPUT"
           if [[ "$eff" == "p12" ]]; then
             tmp_p12="$RUNNER_TEMP/team-probe.p12"
@@ -161,8 +165,8 @@ jobs:
             "${{ matrix.arch }}" \
             "$RUNNER_TEMP/apple-desktop-${{ matrix.arch }}"
 
-      - name: Sign UkkeraPOS.app & package genuine UDIF .dmg via DarwinKit v1.2.4
-        uses: ios-linux/darwinkit/actions/package-macos@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+      - name: Sign UkkeraPOS.app & package genuine UDIF .dmg via DarwinKit v1.2.5
+        uses: ios-linux/darwinkit/actions/package-macos@d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
         with:
           app_name: UkkeraPOS
           bundle_id: com.ukkera.pos.local.desktop

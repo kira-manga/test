@@ -103,7 +103,7 @@ internal fun validatePromotionRequest(input: PromotionSelectionRequest) {
     }
 }
 
-internal fun validatePromotionCampaign(groups: List<PromotionGroup>, rules: List<PromotionRule>, currency: Currency) {
+public fun validatePromotionCampaign(groups: List<PromotionGroup>, rules: List<PromotionRule>, currency: Currency): Unit {
     promotionRequire(groups.size <= PromotionProfiles.MAX_RULES && rules.size <= PromotionProfiles.MAX_RULES,
         PromotionFailure.RESOURCE_LIMIT, "Promotion campaign exceeds bounded profile")
     val groupMap = groups.associateBy { it.groupId }

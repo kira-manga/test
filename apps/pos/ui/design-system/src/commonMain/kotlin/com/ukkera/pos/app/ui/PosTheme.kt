@@ -9,7 +9,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -176,20 +178,25 @@ private val PosShapes = Shapes(
     extraLarge = RoundedCornerShape(20.dp),
 )
 
+public val LocalPosArabicFontFamily: ProvidableCompositionLocal<FontFamily?> = staticCompositionLocalOf { null }
+
 @Composable
 public fun PosTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
+    val arabicFontFamily = rememberPosArabicFontFamily()
     val typography = if (LocalAppLanguage.current == AppLanguage.ARABIC) {
-        val arabicFontFamily = rememberPosArabicFontFamily()
         remember(arabicFontFamily) { posArabicTypography(arabicFontFamily) }
     } else {
         PosEnglishTypography
     }
     val tokens = if (darkTheme) UkkeraDarkTokens else UkkeraLightTokens
     val colorScheme = if (darkTheme) PosDarkColorScheme else PosColorScheme
-    CompositionLocalProvider(LocalUkkeraTokens provides tokens) {
+    CompositionLocalProvider(
+        LocalUkkeraTokens provides tokens,
+        LocalPosArabicFontFamily provides arabicFontFamily,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = typography,

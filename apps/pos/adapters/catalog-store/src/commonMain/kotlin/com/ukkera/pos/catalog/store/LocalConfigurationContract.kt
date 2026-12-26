@@ -202,7 +202,6 @@ public data class LocalPriceV1(
         require(maximumQuantityExclusive == null || (maximumQuantityExclusive.unitId == minimumQuantity.unitId &&
             maximumQuantityExclusive.scale == minimumQuantity.scale && maximumQuantityExclusive > minimumQuantity))
         require(effectiveUntil == null || effectiveUntil > effectiveFrom)
-        require(unitPrice.currency == Currency.EGP)
         require(unitPrice.amount >= ExactDecimal.parse("0"))
         require(tax.categoryCode.isNotBlank() && tax.categoryCode.length <= 128 &&
             tax.categoryCode.none { it.code < 0x20 || it.code == 0x7f })

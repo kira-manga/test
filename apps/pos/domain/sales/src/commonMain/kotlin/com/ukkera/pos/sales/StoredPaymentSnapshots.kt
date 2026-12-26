@@ -60,11 +60,14 @@ internal sealed interface StoredCollectionOutcome {
     ) : StoredCollectionOutcome
     @Serializable @SerialName("EXTERNAL_ATTESTED") data class ExternalAttested(val evidence: StoredExternalEvidence) : StoredCollectionOutcome
 
-    fun restore(): CollectionOutcome = when (this) {
+    fun restore(allowNonEgp: Boolean = false): CollectionOutcome = when (this) {
         is Unknown -> CollectionOutcome.Unknown(evidence.restore())
         is NotPaid -> CollectionOutcome.NotPaid(evidence.restore(), reason)
         is CashReceived -> {
-            snapshotCheck(received.currency == Currency.EGP && change.currency == Currency.EGP, SalesSnapshotFailure.MALFORMED)
+            snapshotCheck(received.currency == change.currency, SalesSnapshotFailure.MALFORMED)
+            if (!allowNonEgp) {
+                snapshotCheck(received.currency == Currency.EGP && change.currency == Currency.EGP, SalesSnapshotFailure.MALFORMED)
+            }
             CollectionOutcome.CashReceived(received, change, evidence.restore())
         }
         is ExternalAttested -> CollectionOutcome.ExternalAttested(evidence.restore())
@@ -119,10 +122,12 @@ internal data class StoredPaymentRecord(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val resolutionObservation: StoredRetailResolutionLinkV1? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val foodResolutionObservation: StoredFoodResolutionLinkV1? = null,
 ) {
-    fun restore(): PaymentRecord {
-        snapshotCheck(amount.currency == Currency.EGP, SalesSnapshotFailure.MALFORMED)
-        cashReceived?.let { snapshotCheck(it.currency == Currency.EGP, SalesSnapshotFailure.MALFORMED) }
-        changeGiven?.let { snapshotCheck(it.currency == Currency.EGP, SalesSnapshotFailure.MALFORMED) }
+    fun restore(allowNonEgp: Boolean = false): PaymentRecord {
+        if (!allowNonEgp) {
+            snapshotCheck(amount.currency == Currency.EGP, SalesSnapshotFailure.MALFORMED)
+            cashReceived?.let { snapshotCheck(it.currency == Currency.EGP, SalesSnapshotFailure.MALFORMED) }
+            changeGiven?.let { snapshotCheck(it.currency == Currency.EGP, SalesSnapshotFailure.MALFORMED) }
+        }
         return PaymentRecord(attemptId, originalOperationId, recordingOperationId, collectionId,
             collectorId, cashSessionId, payerReference, tender.restore(), amount, cashReceived, changeGiven,
             attestation.restore(), externalEvidence?.restore(), resolutionObservation?.restore(), foodResolutionObservation?.restore()).also(::validateStoredPayment)
@@ -146,10 +151,14 @@ internal data class StoredPaymentAttempt(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val resolutionObservation: StoredRetailResolutionLinkV1? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val foodResolutionObservation: StoredFoodResolutionLinkV1? = null,
 ) {
-    fun restore(): PaymentAttempt {
-        snapshotCheck(amount.currency == Currency.EGP, SalesSnapshotFailure.MALFORMED)
+    fun restore(allowNonEgp: Boolean = false): PaymentAttempt {
+        if (!allowNonEgp) {
+            snapshotCheck(amount.currency == Currency.EGP, SalesSnapshotFailure.MALFORMED)
+        }
         return PaymentAttempt(id, originalOperationId, originalActorId, originalCashSessionId,
-            payerReference, tender.restore(), amount, enumValueOf<AttemptStatus>(status), latestObservation?.restore(), payment?.restore(), resolutionObservation?.restore(), foodResolutionObservation?.restore())
+            payerReference, tender.restore(), amount, enumValueOf<AttemptStatus>(status),
+            latestObservation?.restore(allowNonEgp), payment?.restore(allowNonEgp),
+            resolutionObservation?.restore(), foodResolutionObservation?.restore())
             .also(::validateStoredPaymentAttempt)
     }
 

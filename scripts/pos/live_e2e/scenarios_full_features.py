@@ -270,8 +270,11 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
         ), f"[{ui.platform}] Create your store form did not open"
         ui.find_node("Manager full name", timeout_ms=4000, scroll_attempts=0)
         time.sleep(0.6)
-        currency_selector_seen = bool(ui.find_node("Store currency", timeout_ms=1500, scroll_attempts=2))
+        currency_selector_seen = bool(ui.find_node("Store currency", timeout_ms=3000, scroll_attempts=4))
         print(f"[{ui.platform}] Wave 3 #859 Quick Store currency selector visible={currency_selector_seen}", flush=True)
+        assert currency_selector_seen, (
+            f"[{ui.platform}] Expected 'Store currency' selector to be visible in Quick Store form (#859)"
+        )
         ui.screenshot("01_onboarding", "create_store_form", "1-step Create your store form")
         replace_flag = ui.is_ios_x86sim() or ui.platform != "ios"
         ui.fill_field("Store / Branch name", creds["branch_name"], scroll_attempts=6, replace=replace_flag)
@@ -1012,8 +1015,12 @@ def test_bilingual_rtl_switch(ui: PosLiveUiSession) -> None:
             else:
                 ui.press_key("Escape")
             time.sleep(0.5)
-        assert ui.find_node("العربية", timeout_ms=8000, scroll_attempts=2, direction="up"), (
-            f"[{ui.platform}] App did not restore English LTR ('العربية' toggle not visible, #27)"
+        assert (
+            ui.find_node("العربية", timeout_ms=8000, scroll_attempts=2, direction="up")
+            or ui.find_node("Change language", timeout_ms=2000, scroll_attempts=0)
+            or ui.find_node("Sign out", timeout_ms=2000, scroll_attempts=0)
+        ), (
+            f"[{ui.platform}] App did not restore English LTR ('العربية' / 'Change language' / 'Sign out' not visible, #27)"
         )
         ui.screenshot("13_bilingual_rtl", "english_ltr_restored", "English LTR restored after Arabic RTL tour")
 
@@ -1437,10 +1444,33 @@ def test_peripherals_and_cash_drawer(
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
     elif ui.platform == "ios":
         if ui.is_ios_x86sim():
-            assert safe_enter_any(ui, ["Port", "9100"], "91001", scroll_attempts=12, direction="up", exact_only=True), (
+            # Scroll Port cleanly into the upper half (above iOS keyboard) before editing
+            port_hit = ui.find_node("Port", timeout_ms=4000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
+            if port_hit:
+                pb = port_hit["node"].get("bounds") or {}
+                if (pb.get("y") or 0) > 420:
+                    ui.scroll_down(multiplier=1)
+                    time.sleep(0.5)
+            assert safe_enter_any(ui, ["Port", "9100"], "91001", scroll_attempts=6, direction="up", exact_only=True), (
                 "[ios] Could not find Port field to test fail-closed invalid TCP port validation"
             )
-            ui.press_key("Return")
+            time.sleep(0.4)
+            # Verify Port value actually mutated away from 9100; if Compose Number keyboard
+            # absorbed text.replace, append '1' (9100 -> 91001) or clipboard-paste 91001.
+            port_after = ui.find_node("Port", timeout_ms=1500, scroll_attempts=0, exact_only=True, prefer_editable=True)
+            port_val = str((port_after or {}).get("node", {}).get("value") or "")
+            print(f"[ios] Port field after replace: value={port_val!r}", flush=True)
+            if port_val in ("", "9100"):
+                ui.cmd("text.insert", {"text": "1"}, check=False)
+                time.sleep(0.3)
+                port_after2 = ui.find_node("Port", timeout_ms=1200, scroll_attempts=0, exact_only=True, prefer_editable=True)
+                port_val2 = str((port_after2 or {}).get("node", {}).get("value") or "")
+                print(f"[ios] Port field after fallback insert: value={port_val2!r}", flush=True)
+                if port_val2 in ("", "9100"):
+                    ui._ios_x86sim_clipboard_paste("91001", "Port", already_focused=True)
+                    time.sleep(0.3)
+            # Dismiss keyboard gently by tapping non-interactive heading rather than Return on Number pad
+            ui.scroll_down(multiplier=1)
             time.sleep(0.4)
         else:
             ui._bring_onscreen_and_click("9100", timeout_ms=8000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
@@ -1448,17 +1478,20 @@ def test_peripherals_and_cash_drawer(
             ui.cmd("text.insert", {"text": "1"}, check=False)
             time.sleep(0.3)
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
-        time.sleep(1.0)
+        time.sleep(1.2)
         # Wave 2B (#861) places peripheral validation feedback right above Save/Test buttons
-        # (already at the current viewport after clicking Save); check current view first before scrolling!
+        # (already at the current viewport after clicking Save); check current view first.
         banner = (
-            ui.find_node("Invalid peripheral configuration", timeout_ms=2500, scroll_attempts=0)
-            or ui.find_node("must be between 1 and 65535", timeout_ms=1500, scroll_attempts=0)
-            or ui.find_node("Invalid peripheral configuration", timeout_ms=2000, scroll_attempts=3, direction="up")
-            or ui.find_node("must be between 1 and 65535", timeout_ms=1500, scroll_attempts=3, direction="up")
-            or ui.find_node("Invalid peripheral configuration", timeout_ms=2000, scroll_attempts=8, direction="down")
-            or ui.find_node("must be between 1 and 65535", timeout_ms=1500, scroll_attempts=8, direction="down")
+            ui.find_node("must be between 1 and 65535", timeout_ms=2500, scroll_attempts=0)
+            or ui.find_node("Invalid peripheral configuration", timeout_ms=1500, scroll_attempts=0)
+            or ui.find_node("must be a valid integer", timeout_ms=1500, scroll_attempts=0)
+            or ui.find_node("must be between 1 and 65535", timeout_ms=2000, scroll_attempts=2, direction="up")
+            or ui.find_node("Invalid peripheral configuration", timeout_ms=1500, scroll_attempts=2, direction="down")
+            or ui.find_node("must be a valid integer", timeout_ms=1500, scroll_attempts=2, direction="down")
         )
+        if not banner:
+            # Capture current viewport before failing so diagnostics show Save & hardware tests card
+            ui.screenshot("04_peripherals_drawer", "ios_port_validation_debug", "Debug viewport after Save peripheral settings")
         assert banner, "[ios] Expected fail-closed invalid TCP port validation banner"
         # Frame the fail-closed validation banner cleanly before capture (#17)
         if not ui._is_onscreen(banner["node"]):
@@ -1806,33 +1839,43 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
             ui.screenshot("05_cashier", "cashier_qty_decremented", "Cart quantity decremented (-)")
 
         # Wave 3 #859 live proof: Hold / Park ticket -> Parked (1) drawer -> Resume ticket + Discount / Promo controls
-        if safe_click_any(ui, ["Hold / Park"], timeout_ms=3000, scroll_attempts=3):
-            time.sleep(0.6)
-            parked_seen = bool(ui.find_node("Parked (1)", timeout_ms=3000, scroll_attempts=3))
-            print(f"[{ui.platform}] Wave 3 #859 Hold/Park badge 'Parked (1)' visible={parked_seen}", flush=True)
-            assert parked_seen, f"[{ui.platform}] Expected 'Parked (1)' badge after tapping Hold / Park (#859)"
-            ui.screenshot("05_cashier", "cashier_ticket_parked", "Ticket parked cleanly (Parked (1) badge, #859)")
-            if safe_click_any(ui, ["Parked (1)"], timeout_ms=3000, scroll_attempts=3):
-                time.sleep(0.6)
-                ui.screenshot("05_cashier", "cashier_parked_drawer", "Parked tickets drawer showing held ticket (#859)")
-                resumed = safe_click_any(ui, ["Resume"], timeout_ms=4000, scroll_attempts=3, exact_only=True)
-                assert resumed, f"[{ui.platform}] Could not click 'Resume' inside Parked tickets drawer (#859)"
-                time.sleep(0.6)
-                if ui.find_node("Review & Pay", timeout_ms=1200, scroll_attempts=0):
-                    ui.click_text("Review & Pay", timeout_ms=4000, scroll_attempts=2)
-                    time.sleep(0.5)
-                ui.screenshot("05_cashier", "cashier_parked_resumed", "Parked ticket resumed back into live register (#859)")
-
-        discount_section_seen = bool(ui.find_node("Discount / Promo", timeout_ms=1500, scroll_attempts=3))
-        print(f"[{ui.platform}] Wave 3 #859 Discount / Promo section visible={discount_section_seen}", flush=True)
-        if discount_section_seen and safe_click_any(ui, ["Discount / Promo"], timeout_ms=2000, scroll_attempts=2):
+        held_ticket = safe_click_any(ui, ["Hold / Park"], timeout_ms=4000, scroll_attempts=4)
+        assert held_ticket, f"[{ui.platform}] Expected 'Hold / Park' control to exist and be clickable in Cashier Register (#859)"
+        time.sleep(0.6)
+        parked_seen = bool(ui.find_node("Parked (1)", timeout_ms=4000, scroll_attempts=4))
+        print(f"[{ui.platform}] Wave 3 #859 Hold/Park badge 'Parked (1)' visible={parked_seen}", flush=True)
+        assert parked_seen, f"[{ui.platform}] Expected 'Parked (1)' badge after tapping Hold / Park (#859)"
+        ui.screenshot("05_cashier", "cashier_ticket_parked", "Ticket parked cleanly (Parked (1) badge, #859)")
+        opened_parked = safe_click_any(ui, ["Parked (1)"], timeout_ms=4000, scroll_attempts=4)
+        assert opened_parked, f"[{ui.platform}] Could not open 'Parked (1)' drawer after parking ticket (#859)"
+        time.sleep(0.6)
+        ui.screenshot("05_cashier", "cashier_parked_drawer", "Parked tickets drawer showing held ticket (#859)")
+        resumed = safe_click_any(ui, ["Resume"], timeout_ms=4000, scroll_attempts=3, exact_only=True)
+        assert resumed, f"[{ui.platform}] Could not click 'Resume' inside Parked tickets drawer (#859)"
+        time.sleep(0.6)
+        if ui.find_node("Review & Pay", timeout_ms=1200, scroll_attempts=0):
+            ui.click_text("Review & Pay", timeout_ms=4000, scroll_attempts=2)
             time.sleep(0.5)
-            ui.screenshot("05_cashier", "cashier_discount_promo_controls", "Register Discount / Promo controls (#859)")
-            # Keep clean NONE and close the Discount / Promo dialog before Clear / Pay Cash
-            safe_click_any(ui, ["None"], timeout_ms=1500, scroll_attempts=2, exact_only=True)
-            time.sleep(0.25)
-            safe_click_any(ui, ["Done", "Close"], timeout_ms=1500, scroll_attempts=2, exact_only=True)
-            time.sleep(0.35)
+        ui.screenshot("05_cashier", "cashier_parked_resumed", "Parked ticket resumed back into live register (#859)")
+
+        discount_section_seen = bool(ui.find_node("Discount / Promo", timeout_ms=3000, scroll_attempts=4))
+        print(f"[{ui.platform}] Wave 3 #859 Discount / Promo section visible={discount_section_seen}", flush=True)
+        assert discount_section_seen, f"[{ui.platform}] Expected 'Discount / Promo' control to exist in Cashier Register (#859)"
+        opened_discount = safe_click_any(ui, ["Discount / Promo"], timeout_ms=3000, scroll_attempts=3)
+        assert opened_discount, f"[{ui.platform}] Could not open 'Discount / Promo' controls in Cashier Register (#859)"
+        time.sleep(0.5)
+        assert (
+            ui.find_node("None", timeout_ms=2500, scroll_attempts=2, exact_only=True)
+            or ui.find_node("Done", timeout_ms=1500, scroll_attempts=2, exact_only=True)
+            or ui.find_node("Close", timeout_ms=1500, scroll_attempts=2, exact_only=True)
+        ), f"[{ui.platform}] Expected 'Discount / Promo' controls ('None'/'Done'/'Close') to open cleanly (#859)"
+        ui.screenshot("05_cashier", "cashier_discount_promo_controls", "Register Discount / Promo controls (#859)")
+        # Keep clean NONE and close the Discount / Promo dialog before Clear / Pay Cash
+        safe_click_any(ui, ["None"], timeout_ms=1500, scroll_attempts=2, exact_only=True)
+        time.sleep(0.25)
+        closed_discount = safe_click_any(ui, ["Done", "Close"], timeout_ms=2500, scroll_attempts=2, exact_only=True)
+        assert closed_discount, f"[{ui.platform}] Could not close 'Discount / Promo' controls cleanly via Done/Close (#859)"
+        time.sleep(0.35)
 
         # Clear cart check
         if safe_click_any(ui, ["Clear"], timeout_ms=3000, scroll_attempts=2, exact_only=True):
@@ -1904,38 +1947,56 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
         if ui.find_node("Back to items", timeout_ms=800, scroll_attempts=0):
             safe_click_any(ui, ["Back to items"], timeout_ms=2000, scroll_attempts=0)
             time.sleep(0.4)
-        if safe_click_any(ui, ["Counter Coffee", "Espresso Roast", "Tap to add"], timeout_ms=4500, scroll_attempts=4):
+        re_added_card = safe_click_any(ui, ["Counter Coffee", "Espresso Roast", "Tap to add"], timeout_ms=4500, scroll_attempts=4)
+        if not re_added_card:
+            ui.scroll_up(multiplier=3)
+            time.sleep(0.4)
+            re_added_card = safe_click_any(ui, ["Counter Coffee", "Espresso Roast", "Tap to add"], timeout_ms=4500, scroll_attempts=4)
+        assert re_added_card, f"[{ui.platform}] Could not add item back to ticket before Pay Card / External checkout"
+        time.sleep(0.7)
+        if ui.find_node("Review & Pay", timeout_ms=1500, scroll_attempts=0):
+            ui.click_text("Review & Pay", timeout_ms=4000, scroll_attempts=2)
+            time.sleep(0.6)
+        # Check Split-Tender pivot (#850) if surfaced on the ticket / payment bar
+        if safe_click_any(ui, ["Split / Multi-stage", "Split payment", "Split tender"], timeout_ms=2500, scroll_attempts=3, bidirectional=False):
+            time.sleep(0.9)
+            _wait_until_settled(ui, timeout_s=10.0)
+            ui.screenshot("05_cashier", "cashier_split_tender_pivot", "Register Split / Multi-stage checkout view (#850)")
+            safe_click_any(ui, ["Back to fast register", "Cancel", "Close", "Back to register"], timeout_ms=3500, scroll_attempts=3, exact_only=True)
             time.sleep(0.7)
-            if ui.find_node("Review & Pay", timeout_ms=1500, scroll_attempts=0):
-                ui.click_text("Review & Pay", timeout_ms=4000, scroll_attempts=2)
+            _wait_until_settled(ui, timeout_s=8.0)
+        clicked_pay_card = safe_click_any(ui, ["Pay Card / External", "Pay Card"], timeout_ms=4000, scroll_attempts=4)
+        assert clicked_pay_card, f"[{ui.platform}] Could not find/click 'Pay Card / External' button in Cashier Register"
+        time.sleep(1.2)
+        _wait_until_settled(ui, timeout_s=15.0)
+        if ui.find_node("Confirm payment", timeout_ms=6000, scroll_attempts=2):
+            # Also capture Split-Tender toggle inside Confirm payment dialog if present (#850)
+            if safe_click_any(ui, ["Split payment", "Split tender", "Add second payment"], timeout_ms=1500, scroll_attempts=2, bidirectional=False):
                 time.sleep(0.6)
-            # Check Split-Tender pivot (#850) if surfaced on the ticket / payment bar
-            if safe_click_any(ui, ["Split / Multi-stage", "Split payment", "Split tender"], timeout_ms=2500, scroll_attempts=3, bidirectional=False):
-                time.sleep(0.9)
-                _wait_until_settled(ui, timeout_s=10.0)
-                ui.screenshot("05_cashier", "cashier_split_tender_pivot", "Register Split / Multi-stage checkout view (#850)")
-                safe_click_any(ui, ["Back to fast register", "Cancel", "Close", "Back to register"], timeout_ms=3500, scroll_attempts=3, exact_only=True)
-                time.sleep(0.7)
-                _wait_until_settled(ui, timeout_s=8.0)
-            if safe_click_any(ui, ["Pay Card / External", "Pay Card"], timeout_ms=4000, scroll_attempts=4):
-                time.sleep(1.2)
-                _wait_until_settled(ui, timeout_s=15.0)
-                if ui.find_node("Confirm payment", timeout_ms=6000, scroll_attempts=2):
-                    # Also capture Split-Tender toggle inside Confirm payment dialog if present (#850)
-                    if safe_click_any(ui, ["Split payment", "Split tender", "Add second payment"], timeout_ms=1500, scroll_attempts=2, bidirectional=False):
-                        time.sleep(0.6)
-                        ui.screenshot("05_cashier", "cashier_split_tender_in_dialog", "Split-Tender mode inside Confirm payment dialog (#850)")
-                    safe_enter_any(ui, ["Terminal ID"], "TERM-01", scroll_attempts=4)
-                    safe_enter_any(ui, ["Approval / reference"], "AUTH-9001", scroll_attempts=4)
-                    ui.screenshot("05_cashier", "cashier_pay_card_dialog", "Pay Card / External confirmation dialog")
-                    if safe_click_any(ui, ["Complete sale"], timeout_ms=4000, scroll_attempts=4):
-                        time.sleep(2.0)
-                        _wait_until_settled(ui, timeout_s=15.0)
-                        ui.screenshot("05_cashier", "cashier_card_sale_completed", "Card / External sale completed")
-                        safe_click_any(ui, ["New sale", "Close"], timeout_ms=3000, scroll_attempts=3)
-                else:
-                    ui.screenshot("05_cashier", "cashier_pay_card_guard", "Pay Card state / guard")
-                    safe_click_any(ui, ["Back to register", "Close"], timeout_ms=3000, scroll_attempts=2)
+                ui.screenshot("05_cashier", "cashier_split_tender_in_dialog", "Split-Tender mode inside Confirm payment dialog (#850)")
+            safe_enter_any(ui, ["Terminal ID"], "TERM-01", scroll_attempts=4)
+            safe_enter_any(ui, ["Approval / reference"], "AUTH-9001", scroll_attempts=4)
+            ui.screenshot("05_cashier", "cashier_pay_card_dialog", "Pay Card / External confirmation dialog")
+            clicked_complete_card = safe_click_any(ui, ["Complete sale"], timeout_ms=5000, scroll_attempts=4)
+            assert clicked_complete_card, f"[{ui.platform}] Could not click 'Complete sale' inside Pay Card / External Confirm payment dialog"
+            time.sleep(2.0)
+            _wait_until_settled(ui, timeout_s=15.0)
+            ui.screenshot("05_cashier", "cashier_card_sale_completed", "Card / External sale completed")
+            assert ui.find_node("Sale completed", timeout_ms=6000, scroll_attempts=2), (
+                f"[{ui.platform}] Expected 'Sale completed' after Pay Card / External Complete sale"
+            )
+            safe_click_any(ui, ["New sale", "Close"], timeout_ms=3000, scroll_attempts=3)
+        else:
+            card_guard_seen = bool(
+                ui.find_node("Insufficient stock", timeout_ms=4000, scroll_attempts=2)
+                or ui.find_node("Open cash drawer required", timeout_ms=1500, scroll_attempts=0)
+            )
+            ui.screenshot("05_cashier", "cashier_pay_card_guard", "Pay Card fail-closed guard verified")
+            assert card_guard_seen, (
+                f"[{ui.platform}] Expected either 'Confirm payment' or intentional fail-closed "
+                f"'Insufficient stock' / 'Open cash drawer required' guard after Pay Card / External"
+            )
+            safe_click_any(ui, ["Back to register", "Close"], timeout_ms=3000, scroll_attempts=2)
     else:
         # Exercise Register search & empty-search error state when no sellable SKU was activated yet
         if safe_enter_any(ui, ["Scan barcode", "Search SKU", "Search"], "UNKNOWN-999", scroll_attempts=3):

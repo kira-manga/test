@@ -96,12 +96,16 @@ public class AndroidSelfOwnedRoomDriver internal constructor(
         frameInvocation = coroutines.currentNativeInvocation()
         frame = value
     }
-    internal fun releaseAfterOuter(value: SelfOwnedNativeRoomFrame): Unit = coroutines.nativeSql {
-        check(frame === value && value.nativeDisposition != SelfOwnedNativeSqlDisposition.UNKNOWN && historyReadLoan == null)
-        checkNotNull(connection).requireNoLiveSteppedStatements()
-        checkNotNull(connection).requireCaptureSpool()
-        clearOrdinaryCommitWitness()
-        frame = null; frameInvocation = null
+    internal fun releaseAfterOuter(value: SelfOwnedNativeRoomFrame): Unit {
+        val body: () -> Unit = {
+            check(frame === value && value.nativeDisposition != SelfOwnedNativeSqlDisposition.UNKNOWN && historyReadLoan == null)
+            checkNotNull(connection).requireNoLiveSteppedStatements()
+            checkNotNull(connection).requireCaptureSpool()
+            clearOrdinaryCommitWitness()
+            frame = null; frameInvocation = null
+        }
+        if (value.readOnly || value.isCleanUnmutated) coroutines.nativeSqlForReadOnlySettlement(body)
+        else coroutines.nativeSql(body)
     }
     internal fun retainOrdinaryCommitWitness(value: SelfOwnedNativeRoomFrame, witness: NativeOrdinaryCommitWitnessV2) {
         requireAttached(value)
@@ -347,6 +351,16 @@ public class AndroidSelfOwnedRoomDriver internal constructor(
             if (actor.kind == AndroidOwnedRoomCoroutines.Kind.NATIVE) {
                 check(transaction == null); work.requireActive(); return
             }
+            if (actor.kind == AndroidOwnedRoomCoroutines.Kind.NATIVE_READ_ONLY_SETTLEMENT) {
+                val selected = checkNotNull(frame)
+                check(transaction == null && frameInvocation === actor.invocation &&
+                    (selected.readOnly || selected.isCleanUnmutated) &&
+                    !sql.begin && !sql.commit && !sql.rollback && !sql.housekeeping && !sql.daoScopeControl &&
+                    (sql.sql == CAPTURE_SCHEMA_PROJECTION ||
+                        sql.sql == "SELECT type,name,tbl_name,sql FROM temp.sqlite_schema ORDER BY rowid"))
+                work.requireWatchedRoom(actor.invocation)
+                return
+            }
             val active = transaction
             if (active != null) coroutines.requireSameActor(actor, active.actor)
             if (actor.kind == AndroidOwnedRoomCoroutines.Kind.BACKGROUND) {
@@ -465,7 +479,8 @@ public class AndroidSelfOwnedRoomDriver internal constructor(
                 if (!ready) coroutines.traceStage("initial-sql-step-before-actor")
                 val current = actor()
                 authorize(current, sql, submitting = true)
-                if (current.kind == AndroidOwnedRoomCoroutines.Kind.NATIVE)
+                if (current.kind == AndroidOwnedRoomCoroutines.Kind.NATIVE ||
+                    current.kind == AndroidOwnedRoomCoroutines.Kind.NATIVE_READ_ONLY_SETTLEMENT)
                     return stepDelegate() // Only the closed-purpose, quiescent native cut.
                 val daoAction = if (ready && sql.daoScopeControl &&
                     current.kind == AndroidOwnedRoomCoroutines.Kind.FOREGROUND)

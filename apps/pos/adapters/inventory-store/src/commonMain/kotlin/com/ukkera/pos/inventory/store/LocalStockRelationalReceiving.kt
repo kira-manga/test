@@ -557,7 +557,7 @@ internal suspend fun receiptPlan(inputs: StockReceivingInputs, read: StockReceip
             val before = (records[poolKey] as? StockRelationalBody.Pool)?.value ?: old ?:
                 // Mathematical identity ONLY for a proven new pool with no positions or events.
                 // It is not stocked inventory/default cost and is never separately committed.
-                InventoryPoolProjection(positionKey.pool, Revision(1), stockZeroQuantity(line.baseQuantity), Money(Currency.EGP, 0), 0)
+                InventoryPoolProjection(positionKey.pool, Revision(1), stockZeroQuantity(line.baseQuantity), Money(checkNotNull(value.originalValue).currency, 0), 0)
             val delta = InventoryValuationProjection.receive(before, line.baseQuantity, checkNotNull(value.originalValue))
             val event = StockRelationalBody.ValueEvent(positionKey.pool, value.sourceId, delta.after.lastEventOrdinal,
                 if (opening) StockValueEventKind.OPENING else StockValueEventKind.RECEIVE, before, delta.after, line.baseQuantity,
@@ -578,13 +578,13 @@ internal suspend fun receiptPlan(inputs: StockReceivingInputs, read: StockReceip
         val old = allowances.getValue(id)
         val zero = stockZeroQuantity(approved.maximumBaseQuantity)
         val before = old?.value ?: StockAllowanceWire(id, basis.basisId, basis.supplierId, approved.skuId, approved.warehouseId,
-            zero, Money(Currency.EGP, 0), zero, zero)
+            zero, Money(approved.maximumOwnedValue.currency, 0), zero, zero)
         requireAllowance(before)
         localStockCheck(before.allocationId == id && before.basisId == basis.basisId && before.supplierId == basis.supplierId &&
             before.skuId == approved.skuId && before.warehouseId == approved.warehouseId && before.committedQuantity.unitId == zero.unitId &&
             before.committedQuantity.scale == zero.scale, LocalStockFailure.BASIS_UNAVAILABLE)
         val added = slices.fold(zero) { total, slice -> total + slice.baseQuantity }
-        val value = slices.fold(Money(Currency.EGP, 0)) { total, slice -> total + checkNotNull(slice.request.originalValue) }
+        val value = slices.fold(Money(approved.maximumOwnedValue.currency, 0)) { total, slice -> total + checkNotNull(slice.request.originalValue) }
         val accepted = slices.filter { it.request.disposition == LocalReceiptDisposition.RELEASED.name }.fold(zero) { total, slice -> total + slice.baseQuantity }
         val next = before.copy(committedQuantity = before.committedQuantity + added, committedOwnedValue = before.committedOwnedValue + value,
             acceptedQuantity = before.acceptedQuantity + accepted, pendingInspectionQuantity = before.pendingInspectionQuantity + added - accepted)
@@ -725,10 +725,11 @@ internal suspend fun requireReceiptPoolBefore(read: StockPoolHistoryAccess, pool
             positions = stockCheckedAdd(positions, 1); quantity += position.onHand
         }
     }
-    val seed = InventoryPoolProjection(pool, Revision(1), stockZeroQuantity(unit), Money(Currency.EGP, 0), 0)
+    val poolCurrency = before?.carryingValue?.currency ?: Currency.EGP
+    val seed = InventoryPoolProjection(pool, Revision(1), stockZeroQuantity(unit), Money(poolCurrency, 0), 0)
     var previous = seed; var current: StockRelationalBody.ValueEvent? = null; var eventId: DomainId? = null
     var eventProducer: StreamedProducerIdentityV2? = null
-    var slices = 0L; var sliceQuantity = stockZeroQuantity(unit); var sliceValue = Money(Currency.EGP, 0); var rows = 0L
+    var slices = 0L; var sliceQuantity = stockZeroQuantity(unit); var sliceValue = Money(poolCurrency, 0); var rows = 0L
     // Call-local bounded deduplication on this single immutable read snapshot. Overflow falls
     // back to full re-verification; exact (generation, digest) stamps prevent stale reuse.
     val verifiedRetailIssues = mutableSetOf<DomainId>()
@@ -835,7 +836,7 @@ internal suspend fun requireReceiptPoolBefore(read: StockPoolHistoryAccess, pool
                 }
                 localStockCheck(body.after == delta.after && body.quantityDelta == delta.quantity && body.carryingValueDelta == delta.value)
                 previous = body.after; current = body; eventId = row.key.id; eventProducer = row.producer
-                slices = 0; sliceQuantity = stockZeroQuantity(unit); sliceValue = Money(Currency.EGP, 0)
+                slices = 0; sliceQuantity = stockZeroQuantity(unit); sliceValue = Money(poolCurrency, 0)
             }
             is StockRelationalBody.ValueSlice -> {
                 val event = current ?: inconsistentStock()

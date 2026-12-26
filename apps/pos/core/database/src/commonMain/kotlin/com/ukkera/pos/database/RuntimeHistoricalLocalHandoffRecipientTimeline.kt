@@ -211,7 +211,7 @@ internal class RuntimeHistoricalLocalHandoffRecipientTimeline(
     }
 
     fun before(capture: RuntimeBusinessHistoryJoin.CommandCapture, orderId: DomainId,
-        recipientId: DomainId): RuntimeHistoricalLocalHandoffRecipient? {
+        recipientId: DomainId, action: SecurityAction = SecurityAction.ORDER_HANDOFF): RuntimeHistoricalLocalHandoffRecipient? {
         if (!enabled || !eventsClosed || origins.keys != expectedActors) unavailable()
         requireCut(capture.header)
         historyShapeV2(capture.scope == scope)
@@ -220,7 +220,7 @@ internal class RuntimeHistoricalLocalHandoffRecipientTimeline(
         if (!point.enabled || point.generation.value == Long.MAX_VALUE || !point.credentialPresent) return null
         historyShapeV2(point.policy.scope == scope && point.policy.actorId == recipientId &&
             origin.configuration.scope == scope && origin.configuration.actorId == recipientId)
-        if (!AuthorizationEvaluator.permitsLocalHandoffRecipient(point.policy, scope, orderId)) return null
+        if (!AuthorizationEvaluator.permitsLocalRecipient(point.policy, scope, orderId, action)) return null
         return RuntimeHistoricalLocalHandoffRecipient(recipientId, origin.configuration.login.value,
             point.revision, point.policy.revision)
     }

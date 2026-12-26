@@ -210,13 +210,25 @@ internal class AndroidSelfOwnedHistoryAnchor(
         known(frame.ownerIdentity === ownerIdentity && !frame.consumed)
         val child = frame.preparedChild
         val disposition = frame.nativeDisposition
+        known(disposition != SelfOwnedNativeSqlDisposition.UNKNOWN)
+        if (child == null && (frame.readOnly || frame.isCleanUnmutated) && owner.dataUseDeniedNoIo()) {
+            // Host retirement raced with an already-admitted read-only or clean unmutated loan.
+            // No SQL mutation or history child was ever prepared; settle cleanly against the
+            // original authenticated snapshot rather than firing an unknown native closure.
+            environment.requireCurrent()
+            val original = frame.original
+            known(original.ownerIdentity === ownerIdentity && original.record.pending == null &&
+                frame.installationChild == null &&
+                disposition in setOf(SelfOwnedNativeSqlDisposition.NOT_SUBMITTED, SelfOwnedNativeSqlDisposition.ROLLED_BACK))
+            frame.consumed = true
+            return SelfOwnedNativeRoomSettlement(disposition, original)
+        }
         val ordinaryCut = if (child != null && disposition == SelfOwnedNativeSqlDisposition.COMMITTED &&
             frame.original.record.parent != null && frame.approvedOperationId == null &&
             frame.finalDeadline == null && frame.protectedFinal == null &&
             frame.preparedBusinessPublicationProof == null) observeHistoryTransition(ordinaryRoom = true) else null
         val cut = ordinaryCut?.original ?: snapshotOriginal()
         val old = cut.record
-        known(disposition != SelfOwnedNativeSqlDisposition.UNKNOWN)
         if (child == null) {
             known(old.pending == null && old.parent == frame.original.record.parent)
             frame.consumed = true

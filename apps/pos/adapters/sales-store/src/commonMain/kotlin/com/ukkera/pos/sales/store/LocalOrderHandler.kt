@@ -11,6 +11,7 @@ import com.ukkera.pos.database.LocalMasterRpcRetainedResultAccessProvider
 import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.MasterCommandHandler
 import com.ukkera.pos.database.PreparedMutation
+import com.ukkera.pos.database.PreparedMutationAdmissionRestriction
 import com.ukkera.pos.database.ProposedOutcome
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.database.semanticDigest
@@ -30,9 +31,7 @@ import com.ukkera.pos.sales.salesDiscountAuthorizationRequirement
 import com.ukkera.pos.security.AuthorizationRequirement
 import com.ukkera.pos.security.LimitUse
 import com.ukkera.pos.security.SecurityAction
-import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
-import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Revision
 
 /** Activated catalog/pricing is constructor-trusted; a request cannot inject a quote or approval. */
@@ -73,11 +72,13 @@ public class LocalOrderHandler(private val quoteSource: TransactionSalesQuoteSou
 
     private suspend fun create(request: LocalOrderRequestV1.Create, view: CommandReadView, context: CommandContext): PreparedMutation {
         val program = createProgram(request, view, context.scope, context.operationId, context.originalActorId)
-        val discountRequirements = manualDiscountRequirements(
+        val discountAdmission = manualDiscountAdmission(
             request.selection, program.discountLimitUse, context, request.orderId, Revision(0), context.originalActorId, "order.create.discount",
         )
         return LocalSalesPrepared(context, SecurityAction.ORDER_CREATE, request.orderId, Revision(0), context.originalActorId,
-            "order.create", resources = program.resources, additionalRequirements = discountRequirements) { command, now ->
+            "order.create", resources = program.resources,
+            admissionRestriction = discountAdmission.admissionRestriction,
+            additionalRequirements = discountAdmission.requirements) { command, now ->
             program.evaluate(now) { quote, stock, reference ->
                 val transition = Orders.create(command, context.scope, request.orderId, quote, stock, reference)
                 val after = transition.value
@@ -217,13 +218,15 @@ public class LocalOrderHandler(private val quoteSource: TransactionSalesQuoteSou
         val acceptingNewWork = acceptsNewWork(view, cut.order.value.ownerId)
         val source = quoteSource.current(view, request.selection)
         check(source == null || source.scope == context.scope) { "sales.catalog.scope" }
-        val discountRequirements = manualDiscountRequirements(
+        val discountAdmission = manualDiscountAdmission(
             request.selection, source?.manualDiscountLimitUse(), context, request.orderId, request.expectedRevision,
             cut.order.value.ownerId, "order.replace.discount",
         )
         return LocalSalesPrepared(context, SecurityAction.ORDER_EDIT, request.orderId, request.expectedRevision, cut.order.value.ownerId,
             "order.replace", resources = orderResources(cut) + orderResource(DomainId(context.operationId.value)) +
-                (source?.recoveryResources ?: emptySet()), additionalRequirements = discountRequirements) { command, now ->
+                (source?.recoveryResources ?: emptySet()),
+            admissionRestriction = discountAdmission.admissionRestriction,
+            additionalRequirements = discountAdmission.requirements) { command, now ->
             if (!acceptingNewWork) return@LocalSalesPrepared salesRejected(SalesRule.CLOSING_BLOCKED)
             if (source == null) return@LocalSalesPrepared salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
             val quoteRevision = cut.order.value.quote.revision.next()
@@ -337,8 +340,20 @@ internal class LegacyOrderCreateProgram(
         com.ukkera.pos.sales.SalesPriceSourceReference?) -> com.ukkera.pos.sales.OwnedOrder): ProposedOutcome = body(now, create)
 }
 
-/** Master-enforced discount authorization whenever a selection carries a manual order discount. */
-internal fun manualDiscountRequirements(
+/** Result of evaluating manual-discount authorization during prepare() without throwing out of transaction. */
+internal data class ManualDiscountAdmission(
+    val requirements: List<AuthorizationRequirement> = emptyList(),
+    val admissionRestriction: PreparedMutationAdmissionRestriction? = null,
+)
+
+/**
+ * Master-enforced discount authorization whenever a selection carries a manual order discount.
+ * When the quote source cannot produce a verified limit (e.g. stale catalog revision, inactive SKU,
+ * or unactivated promo), returns [PreparedMutationAdmissionRestriction.SOURCE_UNAVAILABLE] so the
+ * kernel cleanly rolls back and defers with CURRENT_SOURCE_UNAVAILABLE instead of throwing out of
+ * prepare() into an unknown native closure.
+ */
+internal fun manualDiscountAdmission(
     selection: LocalOrderSelectionV1,
     limitUse: LimitUse.Proportional?,
     context: CommandContext,
@@ -346,20 +361,22 @@ internal fun manualDiscountRequirements(
     revision: Revision,
     ownerId: DomainId,
     reason: String,
-): List<AuthorizationRequirement> {
-    if (selection.manualDiscountKind == null) return emptyList()
+): ManualDiscountAdmission {
+    if (selection.manualDiscountKind == null) return ManualDiscountAdmission()
     val effectiveLimit = limitUse
-        ?: LimitUse.Proportional(Money(Currency.EGP, Long.MAX_VALUE), Money(Currency.EGP, Long.MAX_VALUE))
-    return listOf(
-        salesDiscountAuthorizationRequirement(
-            scope = context.scope,
-            targetId = targetId,
-            revision = revision,
-            operationId = context.operationId,
-            payloadDigest = context.semanticDigest,
-            reasonCode = reason,
-            actorId = ownerId,
-            limitUse = effectiveLimit,
+        ?: return ManualDiscountAdmission(admissionRestriction = PreparedMutationAdmissionRestriction.SOURCE_UNAVAILABLE)
+    return ManualDiscountAdmission(
+        requirements = listOf(
+            salesDiscountAuthorizationRequirement(
+                scope = context.scope,
+                targetId = targetId,
+                revision = revision,
+                operationId = context.operationId,
+                payloadDigest = context.semanticDigest,
+                reasonCode = reason,
+                actorId = ownerId,
+                limitUse = effectiveLimit,
+            ),
         ),
     )
 }

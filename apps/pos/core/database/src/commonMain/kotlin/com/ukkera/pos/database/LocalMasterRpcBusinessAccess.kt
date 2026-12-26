@@ -149,6 +149,7 @@ public object LocalMasterLanBusinessRpcKeysV1 {
         CommandKey("sales.order.write", 1),
         CommandKey("sales.branch-report-export", 1),
         CommandKey("sales.payment-correction.write", 1),
+        CommandKey("sales.payment-correction.write", 2),
         CommandKey("sales.customer-receipt.write", 1),
         CommandKey("sales.food.write", 1),
         CommandKey("sales.collection.write", 3),

@@ -24,6 +24,7 @@ internal data class LocalReturnStockAcceptanceCut(
     val acceptance: RetainedCommandEvidence,
     val saleProducer: RetainedStreamedCommand,
     val resources: Set<RecoveryResourceKey>,
+    val originalCaseOwnerId: DomainId = caseRow.value.ownerId,
 )
 
 /** Pure literal decoder only. The caller must qualify the complete genuine CASE producer and
@@ -105,7 +106,7 @@ internal suspend fun readReturnStockAcceptance(view: CommandReadView, saleId: Do
     val original = returnStockAcceptedOriginal(view.scope, sale.sale.value, caseId, returnId, acceptance)
     requireLocalSalesSource(original.accepted.acceptingOperatorId == state.ownerId)
     return LocalReturnStockAcceptanceCut(LocalSalesRow(caseStored, state), event, sale, original, acceptance, saleProducer,
-        returnStockAcceptanceResources(state, actualSaleId, returnId))
+        returnStockAcceptanceResources(state, actualSaleId, returnId), originalCaseOwnerId = first.value.after.ownerId)
 }
 
 /** Direct immutable CASE acceptance dependencies; no requalification of current terms or refund work. */
@@ -131,7 +132,7 @@ internal suspend fun captureReturnStockAcceptance(view: CommandReadView, sink: S
         cut.saleProducer.identity.producer))
     val accepted = cut.original.accepted
     val claims = listOf(
-        LocalReturnCaseProfileV1.source("case", accepted.claimId) to cut.caseRow.value.ownerId,
+        LocalReturnCaseProfileV1.source("case", accepted.claimId) to cut.originalCaseOwnerId,
         LocalReturnCaseProfileV1.source("claim", accepted.claimId) to accepted.claimId,
         LocalSalesStoreProfile.unique("return_claim", accepted.claimId) to accepted.saleId,
         LocalSalesStoreProfile.unique("accepted_return", accepted.id) to accepted.saleId,

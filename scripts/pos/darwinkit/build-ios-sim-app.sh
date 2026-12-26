@@ -297,9 +297,30 @@ else
   cp "$WORK_DIR/Info.plist" "$APP_BUNDLE/Info.plist"
 fi
 
+# Bundle loose iOS AppIcon PNGs from Assets.xcassets/AppIcon.appiconset into UkkeraPos.app/
+# BEFORE Info.plist reconciliation and rcodesign sign so Linux x86sim (without actool/Assets.car)
+# renders the branded Ukkera POS icon on SpringBoard (ukkera/kmp-apps#873).
+APP_ICON_SET="$IOS_SRC_DIR/Assets.xcassets/AppIcon.appiconset"
+if [[ -d "$APP_ICON_SET" ]]; then
+  bundled_icons=0
+  for icon_png in \
+    "AppIcon60x60@2x.png" \
+    "AppIcon60x60@3x.png" \
+    "AppIcon76x76@2x.png" \
+    "AppIcon83.5x83.5@2x.png"; do
+    if [[ -f "$APP_ICON_SET/$icon_png" ]]; then
+      cp -f "$APP_ICON_SET/$icon_png" "$APP_BUNDLE/$icon_png"
+      bundled_icons=$((bundled_icons + 1))
+    fi
+  done
+  [[ -s "$APP_BUNDLE/AppIcon60x60@3x.png" ]] || fail "AppIcon.appiconset exists at $APP_ICON_SET but AppIcon60x60@3x.png was not bundled into $APP_BUNDLE"
+  echo "Bundled $bundled_icons loose iOS AppIcon PNG(s) into $APP_BUNDLE (AppIcon60x60@3x.png verified)."
+fi
+
 # Reconcile Info.plist inside UkkeraPos.app so CFBundleIdentifier, CFBundleExecutable,
-# UkkeraAppIdentifierPrefix, and local network keys are 100% consistent.
+# UkkeraAppIdentifierPrefix, CFBundleIcons, and local network keys are 100% consistent.
 python3 - "$APP_BUNDLE" "$WORK_DIR/Info.plist" "$BUNDLE_ID" "$APP_ID_PREFIX" "$IOS_MIN" <<'PY'
+import copy
 import os
 import plistlib
 from pathlib import Path
@@ -310,7 +331,8 @@ template_plist = Path(sys.argv[2])
 bundle_id, app_id_prefix, ios_min = sys.argv[3:6]
 
 target_plist = app_dir / "Info.plist"
-merged = plistlib.loads(template_plist.read_bytes())
+template_data = plistlib.loads(template_plist.read_bytes())
+merged = copy.deepcopy(template_data)
 if target_plist.is_file():
     existing = plistlib.loads(target_plist.read_bytes())
     # Preserve executable name produced by xtool if present
@@ -318,6 +340,38 @@ if target_plist.is_file():
     merged.update(existing)
     if exe:
         merged["CFBundleExecutable"] = exe
+
+# Preserve CFBundleIcons and CFBundleIcons~ipad from template_plist so xtool never drops them
+for icon_key in ("CFBundleIcons", "CFBundleIcons~ipad"):
+    if icon_key in template_data:
+        merged[icon_key] = copy.deepcopy(template_data[icon_key])
+
+# When Assets.car is absent (Linux cross-build without actool) and loose AppIcon60x60@3x.png is
+# bundled, strip CFBundleIconName from CFBundlePrimaryIcon while keeping CFBundleIconFiles and
+# setting UIPrerenderedIcon = True so iOS SpringBoard / IconServices renders the loose PNG icon.
+if not (app_dir / "Assets.car").is_file() and (app_dir / "AppIcon60x60@3x.png").is_file():
+    default_icon_files = {
+        "CFBundleIcons": ["AppIcon60x60"],
+        "CFBundleIcons~ipad": ["AppIcon60x60", "AppIcon76x76", "AppIcon83.5x83.5"],
+    }
+    for icon_key, fallback_files in default_icon_files.items():
+        icons_dict = merged.get(icon_key)
+        if not isinstance(icons_dict, dict):
+            if icon_key == "CFBundleIcons" or (app_dir / "AppIcon76x76@2x.png").is_file() or (app_dir / "AppIcon83.5x83.5@2x.png").is_file():
+                icons_dict = {}
+                merged[icon_key] = icons_dict
+            else:
+                continue
+        primary = icons_dict.get("CFBundlePrimaryIcon")
+        if not isinstance(primary, dict):
+            primary = {}
+            icons_dict["CFBundlePrimaryIcon"] = primary
+        primary.pop("CFBundleIconName", None)
+        if not primary.get("CFBundleIconFiles"):
+            primary["CFBundleIconFiles"] = list(fallback_files)
+        primary["UIPrerenderedIcon"] = True
+    merged["UIPrerenderedIcon"] = True
+    print(f"Reconciled loose bundle AppIcon keys (no Assets.car): CFBundleIcons={merged.get('CFBundleIcons')} CFBundleIcons~ipad={merged.get('CFBundleIcons~ipad')}")
 
 # Enforce critical Ukkera POS keys
 merged["CFBundleIdentifier"] = bundle_id
@@ -422,11 +476,8 @@ echo "Bundled Compose resource files in UkkeraPos.app/compose-resources: $res_co
 
 # Ad-hoc sign UkkeraPos.app with rcodesign (embedding simulator entitlements)
 command -v rcodesign >/dev/null 2>&1 || fail "rcodesign is required to ad-hoc sign UkkeraPos.app"
-echo "Ad-hoc signing $APP_BUNDLE with rcodesign ..."
-if ! rcodesign sign --entitlements-xml-path "$ENT_ABS" "$APP_BUNDLE"; then
-  echo "::warning::rcodesign --entitlements-xml-path failed; falling back to plain ad-hoc rcodesign sign"
-  rcodesign sign "$APP_BUNDLE"
-fi
+echo "Ad-hoc signing $APP_BUNDLE with rcodesign (entitlements=$ENT_ABS) ..."
+rcodesign sign --entitlements-xml-path "$ENT_ABS" "$APP_BUNDLE" || fail "rcodesign sign with simulator entitlements failed"
 
 # Verify final Mach-O header (arm64 + iOS Simulator platform 7)
 EXE_NAME="$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1],"rb"))["CFBundleExecutable"])' "$APP_BUNDLE/Info.plist")"

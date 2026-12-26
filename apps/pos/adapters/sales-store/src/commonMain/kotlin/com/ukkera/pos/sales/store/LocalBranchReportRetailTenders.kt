@@ -54,8 +54,11 @@ internal fun validRetailTenderBreakdownReportRow(row: LocalBranchReportRowV1, ob
         // Exchange offset (no cash, no policy): identified by its exchange; never correctable.
         else if (tender.kind == "EXCHANGE_OFFSET") tender.tenderId != null && tender == LocalTenderViewV1("EXCHANGE_OFFSET", tender.tenderId)
         else ExternalTenderKind.entries.any { it.name == tender.kind } && tender.tenderId != null && tender.policyRevision != null
+    val rowCurrency = row.amounts.firstOrNull()?.amount?.currency
+        ?: detail.payments.firstOrNull()?.amount?.currency
+        ?: Currency.EGP
     for (payment in detail.payments) {
-        if (payment.amount.currency != Currency.EGP || payment.amount.minor <= 0 ||
+        if (payment.amount.currency != rowCurrency || payment.amount.minor <= 0 ||
             !validTender(payment.originalClassification) || !validTender(payment.reconciledClassification) ||
             payment.correctionCount !in 0L..LocalPaymentCorrectionProfileV1.MAX_SCAN_ROWS.toLong()) return false
         if ((payment.originalClassification.kind == "EXCHANGE_OFFSET" || payment.reconciledClassification.kind == "EXCHANGE_OFFSET") &&
@@ -76,7 +79,7 @@ internal fun validRetailTenderBreakdownReportRow(row: LocalBranchReportRowV1, ob
     val expected = setOf(LocalBranchReportMetricV1.PAID_DOCUMENT_TOTAL, LocalBranchReportMetricV1.CLOSING_EXPECTED,
         LocalBranchReportMetricV1.ACTUAL_COUNT, LocalBranchReportMetricV1.VARIANCE, LocalBranchReportMetricV1.PHYSICAL_CASH_DELTA)
     val amounts = row.amounts.associate { it.metric to it.amount }
-    if (amounts.keys != expected || row.amounts.size != expected.size || amounts.values.any { it.currency != Currency.EGP }) return false
+    if (amounts.keys != expected || row.amounts.size != expected.size || amounts.values.any { it.currency != rowCurrency }) return false
     val total = amounts.getValue(LocalBranchReportMetricV1.PAID_DOCUMENT_TOTAL)
     // Reject overflow without accepting a wrapped/convenient partial total.
     var sum = 0L

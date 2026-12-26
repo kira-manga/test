@@ -572,8 +572,9 @@ internal class TransactionView private constructor(
 
     internal suspend fun handoffRecipients(orderId: DomainId, after: DomainId?, limit: Int): LocalHandoffRecipientPage =
         historicalSources.handoffRecipients(orderId, after, limit)
-    internal suspend fun handoffRecipient(orderId: DomainId, recipientId: DomainId): LocalHandoffRecipient? =
-        historicalSources.handoffRecipient(orderId, recipientId)
+    internal suspend fun handoffRecipient(orderId: DomainId, recipientId: DomainId,
+        action: com.ukkera.pos.security.SecurityAction = com.ukkera.pos.security.SecurityAction.ORDER_HANDOFF): LocalHandoffRecipient? =
+        historicalSources.handoffRecipient(orderId, recipientId, action)
     internal suspend fun handoffInboxTarget(): DomainId? =
         historicalSources.handoffInboxTarget()
     internal suspend fun issueHandoffCursor(phase: String, after: String?): String =

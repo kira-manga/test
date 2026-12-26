@@ -17,6 +17,8 @@ public object LinkedMovingAveragePlanner {
 
     internal fun transfer(source: OwnedValuationPool, destination: OwnedValuationPool, transferId: DomainId,
         sourceEventId: DomainId, destinationEventId: DomainId, quantity: Quantity): Pair<ValuationPlan, ValuationPlan> {
+        guard(source.value.currency == destination.value.currency, InventoryFailure.INVALID_STATE,
+            "Transfer pools must share the same currency")
         // The single-child identity is the permanently claimed transfer document ID. It is not
         // borrowed from the reservation-allocation namespace, nor regenerated on a retry.
         val link = OwnedTransferValueLink(transferId, transferId, source.key, destination.key,
@@ -180,6 +182,8 @@ private fun requireTransferPairs(pools: List<OwnedValuationPool>) {
             else -> continue
         }
         requireTransferLink(link)
+        guard(link.originalValue.currency == pool.value.currency, InventoryFailure.INVALID_STATE,
+            "Transfer link currency must match pool currency")
         requireSameUnit(pool.value.onHand, link.quantity)
         val key = link.transferId to link.allocationId
         if (fact is ValuationFact.TransferOut) {
@@ -195,6 +199,8 @@ private fun requireTransferPairs(pools: List<OwnedValuationPool>) {
 internal fun requireOwnedTransferCut(pools: List<OwnedValuationPool>) {
     for (group in pools.groupBy { it.key.scope to it.key.skuId }.values) {
         if (group.none { it.value.hasTransferLineage }) continue
+        guard(group.map { it.value.currency }.distinct().size == 1, InventoryFailure.INVALID_STATE,
+            "Linked transfer pools must share the same currency")
         guard(group.size <= LinkedMovingAveragePlanner.MAX_POOLS &&
             group.sumOf { it.value.eventIds.size } <= LinkedMovingAveragePlanner.MAX_GRAPH_EVENTS,
             InventoryFailure.BOUND_EXCEEDED, "Linked valuation closure exceeds capacity")

@@ -470,6 +470,166 @@ class LocalStockR2InterBranchExpireAndLandedCostTest {
         assertEquals(LocalStockFailure.ORIGINAL_RECEIPT_REQUIRED, rebindFailure.failure)
     }
 
+    @Test
+    fun adjustReceiptCostReconstructsInterBranchProductionAndSupplierReturnLineage() = runTest {
+        val normals = linkedMapOf<AggregateKey, StockRelationalRecordV2>()
+        val documents = linkedMapOf<AggregateKey, StoredAggregate>()
+        val claims = linkedMapOf<ClaimKey, DomainId>()
+        val poolValues = mutableListOf<StockRelationalRecordV2>()
+        val issueValues = linkedMapOf<DomainId, MutableList<StockRelationalRecordV2>>()
+
+        fun putNormal(r: StockRelationalRecordV2): StockRelationalRecordV2 {
+            normals[r.key] = r
+            return r
+        }
+
+        val actProd = producer("80000000-0000-4000-8000-000000000000", LocalStockRelationalProfileV2.COMMAND)
+        putNormal(
+            relationalRecord(
+                LocalStockRelationalProfileV2.activationKey(branchId),
+                Revision(1),
+                actProd,
+                null,
+                StockRelationalBody.Activation(
+                    migrationId = DomainId("80000000-0000-4000-8000-000000000001"),
+                    legacyAggregateCount = 0L,
+                    normalizedAggregateCount = 2L,
+                    legacyCommitment = digest("empty-legacy-lineage"),
+                    sourceProfile = STOCK_FRESH_PROFILE_V2,
+                    targetProfile = "local.stock.relational/v2",
+                ),
+            ),
+        )
+        claims[LocalStockStoreProfile.itemClaim(skuId)] = skuId
+        putNormal(
+            relationalRecord(
+                LocalStockRelationalProfileV2.itemKey(skuId),
+                Revision(2),
+                actProd,
+                StockPreviousWire(OperationId("80000000-0000-4000-8000-000000000090"), Revision(1), digest("item-v1-lineage").value),
+                StockRelationalBody.Item(skuId, unitId, scale = 0, serialized = false),
+            ),
+        )
+
+        var cur = InventoryPoolProjection(pool, Revision(1), qty(0), egp(0), 0)
+        var stepNum = 10
+
+        fun addIn(kind: StockValueEventKind, quantity: Long, valueMinor: Long): Pair<DomainId, AggregateKey> {
+            val sourceId = DomainId("80000000-0000-4000-8000-${(stepNum++).toString().padStart(12, '0')}")
+            val allocId = DomainId("80000000-0000-4000-8000-${(stepNum++).toString().padStart(12, '0')}")
+            val prod = producer("80000000-0000-4000-8000-${(stepNum++).toString().padStart(12, '0')}", LocalStockRelationalProfileV2.COMMAND)
+            val delta = InventoryValuationProjection.receive(cur, qty(quantity), egp(valueMinor))
+            val eventKey = stockValueEventKey(pool, sourceId)
+            val eventRow = putNormal(
+                relationalRecord(
+                    eventKey, Revision(1), prod, null,
+                    StockRelationalBody.ValueEvent(
+                        pool, sourceId, delta.after.lastEventOrdinal, kind,
+                        cur, delta.after, delta.quantity, egp(valueMinor), delta.value, 1L, null,
+                    ),
+                ),
+            )
+            val sliceRow = putNormal(
+                relationalRecord(
+                    stockValueSliceKey(eventKey.id, allocId), Revision(1), prod, null,
+                    StockRelationalBody.ValueSlice(pool, sourceId, eventKey.id, delta.after.lastEventOrdinal, null, allocId, qty(quantity), egp(valueMinor)),
+                ),
+            )
+            poolValues += eventRow
+            poolValues += sliceRow
+            cur = delta.after
+            return sourceId to eventKey
+        }
+
+        fun addOut(kind: StockValueEventKind, quantity: Long) {
+            val sourceId = DomainId("80000000-0000-4000-8000-${(stepNum++).toString().padStart(12, '0')}")
+            val allocId = DomainId("80000000-0000-4000-8000-${(stepNum++).toString().padStart(12, '0')}")
+            val prod = producer("80000000-0000-4000-8000-${(stepNum++).toString().padStart(12, '0')}", LocalStockRelationalProfileV2.COMMAND)
+            val delta = InventoryValuationProjection.issue(cur, qty(quantity))
+            val issuedCost = -delta.value
+            val eventKey = stockValueEventKey(pool, sourceId)
+            val eventRow = putNormal(
+                relationalRecord(
+                    eventKey, Revision(1), prod, null,
+                    StockRelationalBody.ValueEvent(
+                        pool, sourceId, delta.after.lastEventOrdinal, kind,
+                        cur, delta.after, delta.quantity, -issuedCost, delta.value, 1L, null,
+                    ),
+                ),
+            )
+            val sliceRow = putNormal(
+                relationalRecord(
+                    stockValueSliceKey(eventKey.id, allocId), Revision(1), prod, null,
+                    StockRelationalBody.ValueSlice(pool, sourceId, eventKey.id, delta.after.lastEventOrdinal, null, allocId, qty(quantity), issuedCost),
+                ),
+            )
+            poolValues += eventRow
+            poolValues += sliceRow
+            cur = delta.after
+        }
+
+        // Exercise ALL 7 previously unmapped StockValueEventKind lineages alongside RECEIVE:
+        val (receiptSourceId, receiveEventKey) = addIn(StockValueEventKind.RECEIVE, 10L, 1_000L)         // onHand=10, value=1000
+        addIn(StockValueEventKind.INTER_BRANCH_IN, 2L, 200L)                                             // onHand=12, value=1200
+        addOut(StockValueEventKind.INTER_BRANCH_OUT, 2L)                                                 // onHand=10, value=1000
+        addIn(StockValueEventKind.PRODUCTION_YIELD, 4L, 400L)                                            // onHand=14, value=1400
+        addOut(StockValueEventKind.PRODUCTION_ISSUE, 2L)                                                 // onHand=12, value=1200
+        addOut(StockValueEventKind.PRODUCTION_SALE, 2L)                                                  // onHand=10, value=1000
+        addOut(StockValueEventKind.SUPPLIER_RETURN_OUT, 2L)                                              // onHand=8,  value=800
+        addIn(StockValueEventKind.SUPPLIER_RETURN_REPLACEMENT, 2L, 200L)                                 // onHand=10, value=1000
+
+        val lastProd = producer("80000000-0000-4000-8000-000000000999", LocalStockRelationalProfileV2.COMMAND)
+        putNormal(
+            relationalRecord(
+                LocalStockRelationalProfileV2.poolKey(pool), cur.revision, lastProd, null,
+                StockRelationalBody.Pool(cur),
+            ),
+        )
+        val positionRow = putNormal(
+            relationalRecord(
+                LocalStockRelationalProfileV2.positionKey(positionKey), Revision(2), lastProd, null,
+                StockRelationalBody.Position(StockPosition(positionKey, qty(10))),
+            ),
+        )
+        val state = PoolCostState(
+            receiptSourceId = receiptSourceId,
+            receiveEventKey = receiveEventKey,
+            currentPool = cur,
+            normals = normals,
+            documents = documents,
+            claims = claims,
+            poolValues = poolValues,
+            issueValues = issueValues,
+            positionRow = positionRow,
+        )
+
+        val adjOp = OperationId("80000000-0000-4000-8000-000000000801")
+        val adjReq = LocalReceiptCostAdjustmentRequest(
+            adjustmentId = DomainId("80000000-0000-4000-8000-000000000802"),
+            skuId = skuId,
+            warehouseId = warehouseId,
+            expectedItemRevision = Revision(2),
+            expectedPoolRevision = cur.revision,
+            sourceId = DomainId("80000000-0000-4000-8000-000000000803"),
+            receiptId = receiptSourceId,
+            targetDelta = egp(240),
+            reasonCode = "stock.landed_cost.mixed_lineage",
+        )
+        val plan = adjustReceiptCostPlan(LocalStockRelationalCommand.AdjustReceiptCost(adjOp, adjReq), state.access(adjOp))
+        val corrDoc = stockBody(plan.documents.single().body, StockCostCorrectionWire.serializer())
+        // Value conservation: heldDelta + consumedDelta == netDelta (240 minor).
+        assertEquals(egp(240), corrDoc.netDelta)
+        assertEquals(240L, corrDoc.heldDelta.minor + corrDoc.consumedDelta.minor)
+        assertTrue(corrDoc.heldDelta.minor > 0L)
+        assertTrue(corrDoc.consumedDelta.minor > 0L)
+        val updatedPool = assertIs<StockRelationalBody.Pool>(plan.records.getValue(LocalStockRelationalProfileV2.poolKey(pool))).value
+        assertEquals(qty(10), updatedPool.onHand)
+        assertEquals(egp(1_000L + corrDoc.heldDelta.minor), updatedPool.carryingValue)
+
+        state.applyPlan(adjOp, plan)
+        requireReceiptPoolBefore(state.access(OperationId("80000000-0000-4000-8000-000000000804")), pool, state.currentPool, qty(0))
+    }
+
     private inner class PoolCostState(
         val receiptSourceId: DomainId,
         val receiveEventKey: AggregateKey,

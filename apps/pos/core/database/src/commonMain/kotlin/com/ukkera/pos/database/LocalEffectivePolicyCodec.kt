@@ -2,27 +2,43 @@ package com.ukkera.pos.database
 
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.Currency
+import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.MinorUnitsSerializer
+import com.ukkera.pos.types.Money
+import com.ukkera.pos.types.Revision
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 
 /**
  * Versioned extension router. Original v1 bytes/meaning stay exact. The v2 envelope contains a
  * canonical v1 BASE plus explicit, index-bound extensions; a missing ceiling never becomes
  * unlimited. The v3 envelope adds a complete delegated-creation configuration catalogue around
- * an unchanged v1/v2 base. Semantic definition wrappers retain the same complete catalogue.
+ * an unchanged v1/v2/v4 base. The v4 envelope is a self-contained multi-currency policy wire
+ * used exclusively when any grant carries a non-EGP finite [PermissionLimits.maximumAmount].
  */
 internal object LocalEffectivePolicyCodec {
+    private const val V4 = "ukkera.activated-local-policy/v4"
+    private val prefixV4 = ("{\"schema\":\"$V4\",").encodeToByteArray()
     private const val V3 = "ukkera.activated-local-policy/v3"
     private val prefixV3 = ("{\"schema\":\"$V3\",").encodeToByteArray()
     private const val V2 = "ukkera.activated-local-policy/v2"
     private val prefix = ("{\"schema\":\"$V2\",").encodeToByteArray()
     private val json = CanonicalDatabaseJson
 
-    fun requiresExtension(value: ActivatedLocalPolicy): Boolean = value.employeeCreationConfiguration != null || value.approvalPolicy != null || value.grants.any {
-        it.limits.noMonetaryCeiling != null || it.delegationCeiling?.noMonetaryCeiling != null
+    fun hasNonEgpMaximumAmount(value: ActivatedLocalPolicy): Boolean = value.grants.any { grant ->
+        grant.limits.maximumAmount?.let { it.currency != Currency.EGP } == true ||
+            grant.delegationCeiling?.maximumAmount?.let { it.currency != Currency.EGP } == true
     }
+
+    fun requiresExtension(value: ActivatedLocalPolicy): Boolean =
+        value.employeeCreationConfiguration != null ||
+            value.approvalPolicy != null ||
+            hasNonEgpMaximumAmount(value) ||
+            value.grants.any {
+                it.limits.noMonetaryCeiling != null || it.delegationCeiling?.noMonetaryCeiling != null
+            }
 
     fun encodePolicy(value: ActivatedLocalPolicy): ByteArray = guarded {
         value.employeeCreationConfiguration?.let { configuration ->
@@ -38,6 +54,12 @@ internal object LocalEffectivePolicyCodec {
                 }
                 return@guarded bytes
             } finally { baseBytes.fill(0); extension.fill(0) }
+        }
+        if (hasNonEgpMaximumAmount(value)) {
+            val wire = PolicyV4.capture(value)
+            wire.requireByteBudget()
+            wire.value()
+            return@guarded writeProtectedV4(PolicyV4.serializer(), wire)
         }
         if (!requiresExtension(value)) return@guarded ProtectedLocalSecurityCodec.encodePolicy(value)
         val grants = value.grants
@@ -124,6 +146,18 @@ internal object LocalEffectivePolicyCodec {
                 } finally { wire.employeeCreationConfiguration.fill(0) }
             } finally { snapshot.fill(0) }
         }
+        if (plaintext.size >= prefixV4.size && prefixV4.indices.all { plaintext[it] == prefixV4[it] }) {
+            val snapshot = plaintext.copyOf()
+            try {
+                val wire = json.decodeFromString(PolicyV4.serializer(), snapshot.decodeToString(throwOnInvalidSequence = true))
+                val value = wire.value()
+                require(binding.key.scope == value.scope && binding.key.recordId == value.actorId && binding.revision == value.revision)
+                require(hasNonEgpMaximumAmount(value))
+                val canonical = encodePolicy(value)
+                try { require(canonical.contentEquals(snapshot)) } finally { canonical.fill(0) }
+                return value
+            } finally { snapshot.fill(0) }
+        }
         if (plaintext.size < prefix.size || prefix.indices.any { plaintext[it] != prefix[it] }) {
             return ProtectedLocalSecurityCodec.decodePolicy(binding, plaintext)
         }
@@ -181,3 +215,202 @@ private class ApprovalPolicyWire(@Serializable(with = MinorUnitsSerializer::clas
 /** Additive envelope; legacy v1/v2 bytes remain byte-for-byte unchanged. */
 @Serializable
 private class PolicyV3(val schema: String, val basePolicy: String, val employeeCreationConfiguration: ByteArray)
+
+private const val MAX_POLICY_GRANTS_V4 = 1024
+private const val MAX_GRANT_TARGETS_V4 = 256
+private const val POLICY_V4_SCHEMA = "ukkera.activated-local-policy/v4"
+
+private fun <W> writeProtectedV4(serializer: KSerializer<W>, wire: W): ByteArray {
+    val bytes = CanonicalDatabaseJson.encodeToString(serializer, wire).encodeToByteArray(throwOnInvalidSequence = true)
+    if (bytes.size !in 1..ProtectedLocalTable.EFFECTIVE_POLICY.maximumPlaintextBytes) {
+        bytes.fill(0)
+        protectedLocalUnavailable()
+    }
+    return bytes
+}
+
+private fun <T> boundedSnapshotV4(values: Iterable<T>, maximum: Int): List<T> {
+    val result = ArrayList<T>()
+    for (value in values) {
+        require(result.size < maximum)
+        result += value
+    }
+    return result
+}
+
+private fun <T> checkedSetV4(values: List<T>, maximum: Int, minimum: Int = 0): Set<T> {
+    require(values.size in minimum..maximum)
+    val result = values.toSet()
+    require(result.size == values.size)
+    return result
+}
+
+/**
+ * Self-contained additive v4 policy wire supporting all 11 ISO-4217 currencies in finite monetary
+ * ceilings. Used exclusively when at least one grant carries a non-EGP [PermissionLimits.maximumAmount].
+ */
+@Serializable
+private class PolicyV4(
+    val schema: String,
+    val scope: BranchScope,
+    val actorId: DomainId,
+    val revision: Revision,
+    val grants: List<GrantWireV4>,
+    val sessionPolicy: SessionPolicyWireV4,
+    val throttlePolicy: ThrottlePolicyWireV4,
+    val approvalPolicy: ApprovalPolicyWire?,
+) {
+    fun value(): ActivatedLocalPolicy {
+        require(schema == POLICY_V4_SCHEMA && grants.size <= MAX_POLICY_GRANTS_V4)
+        val approval = approvalPolicy?.let {
+            require(it.namedSelfApprovalActions.size <= 256 &&
+                it.namedSelfApprovalActions.toSet().size == it.namedSelfApprovalActions.size)
+            LocalApprovalPolicy(it.validForMillis, it.namedSelfApprovalActions.toSet())
+        }
+        return ActivatedLocalPolicy(
+            scope,
+            actorId,
+            revision,
+            grants.map { it.value(scope) },
+            sessionPolicy.value(),
+            throttlePolicy.value(),
+            approval,
+        )
+    }
+
+    fun requireByteBudget() {
+        val empty = PolicyV4(schema, scope, actorId, revision, emptyList(), sessionPolicy, throttlePolicy, approvalPolicy)
+        val framing = writeProtectedV4(PolicyV4.serializer(), empty)
+        var size = framing.size.toLong()
+        framing.fill(0)
+        grants.forEachIndexed { index, grant ->
+            val bytes = writeProtectedV4(GrantWireV4.serializer(), grant)
+            size += bytes.size + (if (index == 0) 0 else 1)
+            bytes.fill(0)
+            require(size <= ProtectedLocalTable.EFFECTIVE_POLICY.maximumPlaintextBytes)
+        }
+    }
+
+    companion object {
+        fun capture(value: ActivatedLocalPolicy): PolicyV4 = PolicyV4(
+            POLICY_V4_SCHEMA,
+            value.scope,
+            value.actorId,
+            value.revision,
+            boundedSnapshotV4(value.grants, MAX_POLICY_GRANTS_V4).map { GrantWireV4.capture(it) },
+            SessionPolicyWireV4(value.sessionPolicy.maximumConcurrentSessions),
+            ThrottlePolicyWireV4.capture(value.throttlePolicy),
+            value.approvalPolicy?.let {
+                ApprovalPolicyWire(it.validForMillis, it.namedSelfApprovalActions.sortedBy(SecurityAction::name))
+            },
+        )
+    }
+}
+
+@Serializable
+private class GrantWireV4(
+    val permission: PermissionWireV4,
+    val scope: GrantScopeWireV4,
+    val effect: GrantEffect,
+    val limits: LimitsWireV4,
+    val ownerAccess: OwnerAccess,
+    val namedSubjectId: DomainId?,
+    val targetIds: List<DomainId>?,
+    val delegationCeiling: LimitsWireV4?,
+) {
+    fun value(policyScope: BranchScope): PermissionGrant {
+        val grantScope = scope.value()
+        require(when (grantScope) {
+            is BranchScope -> grantScope == policyScope
+            is CompanyScope -> grantScope == policyScope.company()
+        })
+        return PermissionGrant(
+            Permission(permission.action, permission.verb),
+            grantScope,
+            effect,
+            limits.value(),
+            ownerAccess,
+            namedSubjectId,
+            targetIds?.let { checkedSetV4(it, MAX_GRANT_TARGETS_V4, minimum = 1) },
+            delegationCeiling?.value(),
+        )
+    }
+
+    companion object {
+        fun capture(value: PermissionGrant): GrantWireV4 = GrantWireV4(
+            PermissionWireV4(value.permission.action, value.permission.verb),
+            GrantScopeWireV4.capture(value.scope),
+            value.effect,
+            LimitsWireV4.capture(value.limits),
+            value.ownerAccess,
+            value.namedSubjectId,
+            value.targetIds?.let { boundedSnapshotV4(it, MAX_GRANT_TARGETS_V4).sortedBy { id -> id.value } },
+            value.delegationCeiling?.let { LimitsWireV4.capture(it) },
+        )
+    }
+}
+
+@Serializable
+private class PermissionWireV4(val action: SecurityAction, val verb: PermissionVerb)
+
+@Serializable
+private class GrantScopeWireV4(val organizationId: DomainId, val companyId: DomainId, val branchId: DomainId?) {
+    fun value(): TenantScope = branchId?.let { BranchScope(organizationId, companyId, it) }
+        ?: CompanyScope(organizationId, companyId)
+
+    companion object {
+        fun capture(value: TenantScope): GrantScopeWireV4 = GrantScopeWireV4(
+            value.organizationId,
+            value.companyId,
+            when (value) {
+                is BranchScope -> value.branchId
+                is CompanyScope -> null
+            },
+        )
+    }
+}
+
+@Serializable
+private class LimitsWireV4(
+    val maximumAmount: Money?,
+    val maximumPercentageBasisPoints: Int?,
+    val noMonetaryCeiling: Currency?,
+) {
+    fun value(): PermissionLimits = PermissionLimits(
+        maximumAmount,
+        maximumPercentageBasisPoints,
+        noMonetaryCeiling?.let(::NoMonetaryCeiling),
+    )
+
+    companion object {
+        fun capture(value: PermissionLimits): LimitsWireV4 = LimitsWireV4(
+            value.maximumAmount,
+            value.maximumPercentageBasisPoints,
+            value.noMonetaryCeiling?.currency,
+        )
+    }
+}
+
+@Serializable
+private class SessionPolicyWireV4(val maximumConcurrentSessions: Int) {
+    fun value(): LocalSessionPolicy = LocalSessionPolicy(maximumConcurrentSessions)
+}
+
+@Serializable
+private class ThrottlePolicyWireV4(
+    val freeFailures: Int,
+    @Serializable(with = MinorUnitsSerializer::class) val initialDelayMillis: Long,
+    @Serializable(with = MinorUnitsSerializer::class) val maximumDelayMillis: Long,
+    @Serializable(with = MinorUnitsSerializer::class) val attemptTimeoutMillis: Long,
+) {
+    fun value(): ThrottlePolicy = ThrottlePolicy(freeFailures, initialDelayMillis, maximumDelayMillis, attemptTimeoutMillis)
+
+    companion object {
+        fun capture(value: ThrottlePolicy): ThrottlePolicyWireV4 = ThrottlePolicyWireV4(
+            value.freeFailures,
+            value.initialDelayMillis,
+            value.maximumDelayMillis,
+            value.attemptTimeoutMillis,
+        )
+    }
+}

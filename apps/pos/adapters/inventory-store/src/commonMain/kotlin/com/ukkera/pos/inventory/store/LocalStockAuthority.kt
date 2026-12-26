@@ -85,7 +85,7 @@ public data class LocalStockApprovedLine(
 ) {
     init {
         require(maximumBaseQuantity.scaled > 0)
-        require(maximumOwnedValue.currency == Currency.EGP && maximumOwnedValue.minor >= 0)
+        require(maximumOwnedValue.minor >= 0)
     }
 }
 
@@ -145,7 +145,7 @@ public class LocalCountSurplusBasis(
         require(position.supplierId == null && position.custody != com.ukkera.pos.inventory.StockCustody.REJECTED_HELD && position.serialId == null)
         require(capturedQuantity.unitId == countedQuantity.unitId && capturedQuantity.scale == countedQuantity.scale &&
             capturedQuantity.scaled >= 0 && countedQuantity > capturedQuantity)
-        require(surplusValue.currency == Currency.EGP && surplusValue.minor >= 0)
+        require(surplusValue.minor >= 0)
         require(validUntil == null || validUntil > validFrom)
         require(sources.isNotEmpty() && sources.size <= 16 && sources.map { it.key }.distinct().size == sources.size)
     }

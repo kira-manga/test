@@ -45,6 +45,7 @@ internal data class LocalAdministrationWorkspace(
     val targetInput: String = "",
     val invalidTarget: Boolean = false,
     val readProblem: LocalServiceProblem? = null,
+    val reconnectingFromOffline: Boolean = false,
     val restartRequired: Boolean = false,
     val busy: LocalAdministrationBusy = LocalAdministrationBusy.NONE,
     val pendingLoaded: Boolean = false,
@@ -173,7 +174,7 @@ internal class LocalAdministrationController(
         val before = state.value
         val retained = before.copy(query = before.query.copy(cursor = null), view = null,
             busy = LocalAdministrationBusy.NONE, pendingLoaded = false, pendingProblem = null,
-            readProblem = null, passwordEntryOpen = false,
+            readProblem = null, reconnectingFromOffline = false, passwordEntryOpen = false,
             // Even known metadata is reread before submission; cancellation/ACK uncertainty
             // retains its exact original request. No credential input crosses attachments.
             operationProblem = before.original?.let { LocalServiceProblem.STORAGE_UNCERTAIN },
@@ -555,6 +556,7 @@ internal class LocalAdministrationController(
                 query = query,
                 view = if (preserveView) it.view else null,
                 readProblem = null,
+                reconnectingFromOffline = it.readProblem in connectivityReadProblems,
                 restartRequired = false,
                 targetInput = query.targetId?.value.orEmpty(),
                 invalidTarget = false,
@@ -769,10 +771,11 @@ internal class LocalAdministrationController(
     private fun adoptRead(result: LocalAdministrationReadResult) {
         mutableState.update { current ->
             when (result) {
-                is LocalAdministrationReadResult.Available -> current.copy(view = result.view, readProblem = null, restartRequired = false)
-                LocalAdministrationReadResult.StaleSnapshot -> current.copy(view = null, readProblem = null, restartRequired = true)
+                is LocalAdministrationReadResult.Available -> current.copy(view = result.view, readProblem = null, reconnectingFromOffline = false, restartRequired = false)
+                LocalAdministrationReadResult.StaleSnapshot -> current.copy(view = null, readProblem = null, reconnectingFromOffline = false, restartRequired = true)
                 else -> current.copy(
                     view = null,
+                    reconnectingFromOffline = false,
                     restartRequired = false,
                     readProblem = when (result) {
                         LocalAdministrationReadResult.Denied -> LocalServiceProblem.DENIED
@@ -794,6 +797,7 @@ internal class LocalAdministrationController(
                 targetInput = "",
                 invalidTarget = false,
                 readProblem = problem,
+                reconnectingFromOffline = false,
                 restartRequired = false,
                 // A denied observation cannot erase or acknowledge an already selected original.
                 // Its exact metadata stays negative recovery custody; only an authorized original
@@ -852,7 +856,12 @@ internal class LocalAdministrationController(
                             )
                         }
                     } else {
-                        mutableState.update { it.copy(busy = LocalAdministrationBusy.NONE) }
+                        mutableState.update {
+                            it.copy(
+                                busy = LocalAdministrationBusy.NONE,
+                                reconnectingFromOffline = if (kind == LocalAdministrationBusy.READING || kind == LocalAdministrationBusy.RECOVERING) false else it.reconnectingFromOffline,
+                            )
+                        }
                     }
                     work = null
                     syncGuard()
@@ -867,8 +876,8 @@ internal class LocalAdministrationController(
     private fun unavailable(kind: LocalAdministrationBusy) {
         mutableState.update { current ->
             when (kind) {
-                LocalAdministrationBusy.READING -> current.copy(view = null, readProblem = LocalServiceProblem.UNAVAILABLE)
-                LocalAdministrationBusy.RECOVERING -> current.copy(view = null, pendingLoaded = false, pendingProblem = LocalServiceProblem.UNAVAILABLE)
+                LocalAdministrationBusy.READING -> current.copy(view = null, readProblem = LocalServiceProblem.UNAVAILABLE, reconnectingFromOffline = false)
+                LocalAdministrationBusy.RECOVERING -> current.copy(view = null, pendingLoaded = false, pendingProblem = LocalServiceProblem.UNAVAILABLE, reconnectingFromOffline = false)
                 else -> current.copy(view = null, passwordEntryOpen = false, operationProblem = LocalServiceProblem.UNAVAILABLE)
             }
         }

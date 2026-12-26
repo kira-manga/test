@@ -22,6 +22,7 @@ import com.ukkera.pos.security.LocalEmployeeCreationAuthenticationProfileV1
 import com.ukkera.pos.security.LocalSessionPolicy
 import com.ukkera.pos.security.PermissionGrant
 import com.ukkera.pos.security.ThrottlePolicy
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.app.resources.*
@@ -30,7 +31,7 @@ import com.ukkera.pos.app.ui.posText
 /** Unsaved complete replacement selections. No current directory or inherited grants are inferred. */
 @Composable
 internal fun LocalSetupEmployeePolicyInputs(review: LocalSetupEmployeePolicyView, enabled: Boolean,
-    prepare: (DomainId, ActivatedLocalPolicy) -> Unit) {
+    prepare: (DomainId, ActivatedLocalPolicy) -> Unit, currency: Currency = Currency.EGP) {
     var actorText by remember(review.reviewId) { mutableStateOf(review.suggestedTarget?.actorId?.value.orEmpty()) }
     var predecessorText by remember(review.reviewId) {
         mutableStateOf(review.suggestedTarget?.expectedPolicyRevision?.value?.toString().orEmpty())
@@ -47,13 +48,13 @@ internal fun LocalSetupEmployeePolicyInputs(review: LocalSetupEmployeePolicyView
     ReviewField(posText(Res.string.pos_setup_expected_predecessor_revision_en, Res.string.pos_setup_expected_predecessor_revision_ar), predecessor.toString())
     ReviewField(posText(Res.string.pos_setup_requested_replacement_revision_en, Res.string.pos_setup_requested_replacement_revision_ar), successor.value.toString())
     key(review.reviewId, actor, successor) {
-        EmployeePolicySelections(review.scope, actor, successor, enabled) { prepare(review.reviewId, it) }
+        EmployeePolicySelections(review.scope, actor, successor, enabled, currency) { prepare(review.reviewId, it) }
     }
 }
 
 @Composable
 private fun EmployeePolicySelections(scope: BranchScope, actor: DomainId, revision: Revision, enabled: Boolean,
-    prepare: (ActivatedLocalPolicy) -> Unit) {
+    currency: Currency = Currency.EGP, prepare: (ActivatedLocalPolicy) -> Unit) {
     var grants by remember { mutableStateOf<List<PermissionGrant>>(emptyList()) }
     var creationProfiles by remember { mutableStateOf<List<LocalEmployeeCreationAuthenticationProfileV1>>(emptyList()) }
     var sessions by remember { mutableStateOf("") }
@@ -69,10 +70,10 @@ private fun EmployeePolicySelections(scope: BranchScope, actor: DomainId, revisi
 
     SectionHeading(posText(Res.string.pos_setup_permissions_en, Res.string.pos_setup_permissions_ar),
         posText(Res.string.pos_setup_this_replaces_all_current_permission_en, Res.string.pos_setup_this_replaces_all_current_permission_ar))
-    LocalSetupPermissionSets(scope, actor, grants, enabled) { grants = grants + it; consent = false }
+    LocalSetupPermissionSets(scope, actor, grants, enabled, currency = currency) { grants = grants + it; consent = false }
     GrantSwitches(actor, grants, enabled) { grants = it; consent = false }
     SectionHeading(posText(Res.string.pos_setup_custom_permission_en, Res.string.pos_setup_custom_permission_ar))
-    LocalSetupGrantInput(scope, actor, enabled && grants.size < 1024) { grants = grants + it; consent = false }
+    LocalSetupGrantInput(scope, actor, enabled && grants.size < 1024, currency = currency) { grants = grants + it; consent = false }
     ReviewField(posText(Res.string.pos_admin_complete_grant_count_en, Res.string.pos_admin_complete_grant_count_ar), grants.size.toString())
     if (grants.isEmpty()) Notice(posText(Res.string.pos_setup_the_replacement_contains_no_grants_a_en, Res.string.pos_setup_the_replacement_contains_no_grants_a_ar), caution = true)
 

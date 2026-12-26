@@ -148,8 +148,9 @@ internal class RoomCurrentLocalAuthorizationBinding internal constructor(
 
     internal suspend fun handoffRecipients(orderId: DomainId, after: DomainId?, limit: Int): LocalHandoffRecipientPage =
         recipientRead { reader.handoffRecipients(principal, orderId, after, limit) }
-    internal suspend fun handoffRecipient(orderId: DomainId, recipientId: DomainId): LocalHandoffRecipient? =
-        recipientRead { reader.handoffRecipient(principal, orderId, recipientId) }
+    internal suspend fun handoffRecipient(orderId: DomainId, recipientId: DomainId,
+        action: com.ukkera.pos.security.SecurityAction = com.ukkera.pos.security.SecurityAction.ORDER_HANDOFF): LocalHandoffRecipient? =
+        recipientRead { reader.handoffRecipient(principal, orderId, recipientId, action) }
     internal suspend fun handoffInboxTarget(): DomainId? = recipientRead { reader.handoffInboxTarget(principal) }
     internal suspend fun issueHandoffCursor(phase: String, after: String?): String = recipientRead {
         if (handoffCursorIssued) unavailable()

@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.BilingualRtlFormatting
@@ -117,18 +119,45 @@ internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupCon
             }
             if (backups.entries.isEmpty()) Notice(posText(Res.string.pos_setup_no_retained_backups_en, Res.string.pos_setup_no_retained_backups_ar))
             backups.entries.sortedByDescending { it.sequence }.forEach { entry ->
+                val sequenceLabel = BilingualRtlFormatting.isolateCode("#${entry.sequence}")
+                val triggerLabel = if (entry.scheduled) {
+                    posText(Res.string.pos_setup_scheduled_en, Res.string.pos_setup_scheduled_ar)
+                } else {
+                    posText(Res.string.pos_setup_on_demand_en, Res.string.pos_setup_on_demand_ar)
+                }
+                val sizeLabel = BilingualRtlFormatting.isolateCode("${entry.snapshotBytes} B")
                 val formattedTimestamp = BilingualRtlFormatting.isolateCode(
                     runCatching { UtcInstant(Instant.fromEpochMilliseconds(entry.createdAtEpochMillis)).canonicalString() }
                         .getOrElse { entry.createdAtEpochMillis.toString() },
                 )
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "#${entry.sequence} · $formattedTimestamp · " +
-                            (if (entry.scheduled) posText(Res.string.pos_setup_scheduled_en, Res.string.pos_setup_scheduled_ar) else posText(Res.string.pos_setup_on_demand_en, Res.string.pos_setup_on_demand_ar)) +
-                            " · ${entry.snapshotBytes} B",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextPrimary,
-                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = sequenceLabel,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextPrimary,
+                            maxLines = 1,
+                        )
+                        StatusPill(text = triggerLabel, info = entry.scheduled)
+                        Text(
+                            text = sizeLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = formattedTimestamp,
+                            style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
+                            color = Muted,
+                            maxLines = 1,
+                        )
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             onClick = { controller.verifyMasterBackup(entry.backupId) },

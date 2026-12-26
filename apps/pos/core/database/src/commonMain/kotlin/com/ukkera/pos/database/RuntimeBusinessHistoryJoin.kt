@@ -686,12 +686,13 @@ internal class RuntimeBusinessHistoryJoin(
     }
 
     internal fun localHandoffRecipientBefore(capture: CommandCapture, orderId: DomainId,
-        recipientId: DomainId): RuntimeHistoricalLocalHandoffRecipient? {
+        recipientId: DomainId,
+        action: com.ukkera.pos.security.SecurityAction = com.ukkera.pos.security.SecurityAction.ORDER_HANDOFF): RuntimeHistoricalLocalHandoffRecipient? {
         historyShapeV2(enabled && lineageClosed && active?.capture === capture &&
             captures[capture.header.sequence] === capture && byOperation[capture.producer.operationId] === capture &&
             capture.scope == scope && capture.header.commandEpoch == epoch.value &&
             capture.header.assignmentId == coordinates.assignmentId)
-        return recipients.before(capture, orderId, recipientId)
+        return recipients.before(capture, orderId, recipientId, action)
     }
 
     override suspend fun requireCurrent(evidence: RetainedStreamedCommand) {

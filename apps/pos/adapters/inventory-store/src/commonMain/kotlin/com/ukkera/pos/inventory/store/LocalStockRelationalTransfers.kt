@@ -112,7 +112,7 @@ internal suspend fun transferPlan(command: LocalStockRelationalCommand.Transfer,
     requireReceiptPoolBefore(read, sourceKey.pool, sourcePool, input.quantity)
     requireReceiptPoolBefore(read, destinationKey.pool, oldDestinationPool, input.quantity)
     val destinationPool = oldDestinationPool ?: InventoryPoolProjection(destinationKey.pool, Revision(1),
-        stockZeroQuantity(input.quantity), Money(Currency.EGP, 0), 0)
+        stockZeroQuantity(input.quantity), Money(sourcePool.carryingValue.currency, 0), 0)
     val outgoing = InventoryValuationProjection.issue(sourcePool, input.quantity)
     val value = -outgoing.value
     val incoming = InventoryValuationProjection.receive(destinationPool, input.quantity, value)

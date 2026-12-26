@@ -73,7 +73,7 @@ public fun PosTopAppBar(
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compact && statusPill != null) 3.dp else 1.dp),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -87,11 +87,30 @@ public fun PosTopAppBar(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
                         )
-                        if (statusPill != null) {
+                        if (!compact && statusPill != null) {
                             statusPill()
                         }
                     }
-                    if (!subtitle.isNullOrBlank()) {
+                    val hasCompactPill = compact && statusPill != null
+                    val hasSubtitle = !subtitle.isNullOrBlank()
+                    if (hasCompactPill && hasSubtitle) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            statusPill()
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = tokens.text.secondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                        }
+                    } else if (hasCompactPill) {
+                        statusPill()
+                    } else if (hasSubtitle) {
                         Text(
                             text = subtitle,
                             style = MaterialTheme.typography.bodySmall,
@@ -193,9 +212,12 @@ public fun PosTopBarPillButton(
                         modifier = Modifier.size(15.dp),
                     )
                 }
+                val hasArabicScript = text.any { ch -> ch in '\u0600'..'\u06FF' }
+                val arabicFont = if (hasArabicScript) LocalPosArabicFontFamily.current else null
                 Text(
                     text = text,
                     style = MaterialTheme.typography.labelMedium,
+                    fontFamily = arabicFont,
                     fontWeight = FontWeight.SemiBold,
                     color = if (enabled) tokens.text.primary else tokens.text.secondary,
                     maxLines = 1,

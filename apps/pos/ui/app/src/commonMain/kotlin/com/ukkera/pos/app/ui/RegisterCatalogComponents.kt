@@ -114,6 +114,7 @@ internal fun CompactRegisterCheckoutBar(
     provisionalSubtotalMinor: Long?,
     busy: Boolean,
     onReview: () -> Unit,
+    currency: Currency = Currency.EGP,
 ) {
     val language = LocalAppLanguage.current
     val hasItems = itemCount > 0
@@ -152,7 +153,7 @@ internal fun CompactRegisterCheckoutBar(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        formatMoneyGrouped(Money(Currency.EGP, provisionalSubtotalMinor), language),
+                        formatMoneyGrouped(Money(currency, provisionalSubtotalMinor), language),
                         style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
@@ -288,7 +289,7 @@ internal fun extractSkuSellingPriceValue(sku: LocalRecord): LocalText? {
         en.contains("price") || en.contains("rate") || ar.contains("السعر") || ar.contains("سعر")
     }
     val matched = byLabel ?: sku.values.firstOrNull { entry ->
-        entry.value.english.contains("EGP", ignoreCase = true) || entry.value.arabic.contains("ج.م")
+        hasExplicitCurrencyToken(entry.value)
     }
     return matched?.value?.takeIf { value ->
         val raw = value.english.ifBlank { value.arabic }.trim()
@@ -298,8 +299,9 @@ internal fun extractSkuSellingPriceValue(sku: LocalRecord): LocalText? {
 
 private fun extractSkuSellingPrice(sku: LocalRecord, language: AppLanguage): String? {
     val value = extractSkuSellingPriceValue(sku) ?: return null
+    val currency = extractCurrencyFromLocalText(value)
     val minor = extractEgpMinorFromLocalText(value)
-    if (minor != null) return formatMoneyGrouped(Money(Currency.EGP, minor), language)
+    if (minor != null) return formatMoneyGrouped(Money(currency, minor), language)
     val raw = language.text(value).ifBlank { value.english }.trim()
     return formatAmountForLocale(raw, language)
 }

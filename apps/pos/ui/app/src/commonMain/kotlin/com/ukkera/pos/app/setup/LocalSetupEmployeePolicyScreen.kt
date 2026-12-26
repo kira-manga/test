@@ -44,12 +44,14 @@ import com.ukkera.pos.security.LocalEmployeePolicyActivationPhase
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posText
+import com.ukkera.pos.types.Currency
 
 /** Complete policy DATA and explicit separate decisions; authority remains on the native Master. */
 @Composable
 internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, view: LocalSetupView,
     language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, modifier: Modifier, onBack: (() -> Unit)?,
-    employeePolicyTarget: LocalSetupEmployeePolicyTarget? = null, onEmployeePolicyTargetCleared: (() -> Unit)? = null) {
+    employeePolicyTarget: LocalSetupEmployeePolicyTarget? = null, onEmployeePolicyTargetCleared: (() -> Unit)? = null,
+    currency: Currency = Currency.EGP) {
     val selected = view.employeePolicy
     val policy = selected?.requested?.nextPolicy ?: selected?.submittedPolicy
     val enabled = view.work == null && view.localClientConnected
@@ -106,7 +108,7 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                         }
                         selected.eventId?.let { ReviewField(posText(Res.string.pos_setup_recorded_original_activation_event_en, Res.string.pos_setup_recorded_original_activation_event_ar), it.value) }
                         if (selected.stage == LocalSetupEmployeePolicyStage.DEFINITION) {
-                            LocalSetupEmployeePolicyInputs(selected, enabled, controller::prepareEmployeePolicy)
+                            LocalSetupEmployeePolicyInputs(selected, enabled, controller::prepareEmployeePolicy, currency = currency)
                             OutlinedButton(onClick = { controller.finishEmployeePolicy(selected.reviewId) }, enabled = enabled,
                                 modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_setup_cancel_this_unsubmitted_editor_en, Res.string.pos_setup_cancel_this_unsubmitted_editor_ar)) }
                         }

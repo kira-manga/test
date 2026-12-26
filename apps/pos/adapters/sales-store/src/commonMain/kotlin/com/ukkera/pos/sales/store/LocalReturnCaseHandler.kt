@@ -122,7 +122,9 @@ public class LocalReturnCaseHandler(
             is FoodReadView -> view.handoffBorrowedView()
             else -> view
         }
-        val receiving = TransactionLocalHandoffRecipients.current(borrowed, request.caseId, request.recipientId)
+        val receiving = TransactionLocalHandoffRecipients.currentForAction(
+            borrowed, request.caseId, request.recipientId, SecurityAction.RETURN_CLAIM,
+        )
         val recipientEligible = receiving != null && receiving.actorId == request.recipientId
         requireNewCaseEvent(view, context)
         return ReturnCasePrepared(

@@ -3,6 +3,7 @@ package com.ukkera.pos.database
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.LocalAuthenticationEntropy
 import com.ukkera.pos.security.LocalEmployeePrincipal
+import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 
@@ -28,7 +29,11 @@ public object TransactionLocalHandoffRecipients {
     public suspend fun page(view: CommandReadView, orderId: DomainId, after: DomainId? = null,
         limit: Int = 20): LocalHandoffRecipientPage = writer(view).handoffRecipients(orderId, after, limit)
     public suspend fun current(view: CommandReadView, orderId: DomainId,
-        recipientId: DomainId): LocalHandoffRecipient? = writer(view).handoffRecipient(orderId, recipientId)
+        recipientId: DomainId): LocalHandoffRecipient? =
+        currentForAction(view, orderId, recipientId, SecurityAction.ORDER_HANDOFF)
+    public suspend fun currentForAction(view: CommandReadView, targetId: DomainId,
+        recipientId: DomainId, action: SecurityAction): LocalHandoffRecipient? =
+        writer(view).handoffRecipient(targetId, recipientId, action)
     /** Merely selects an existing exact permission target for an empty private inbox response. */
     public suspend fun ownInboxAuthorizationTarget(view: CommandReadView): DomainId? = writer(view).handoffInboxTarget()
     /** Random issued handle, not a grant, row-existence assertion or durable snapshot. */

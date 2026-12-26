@@ -179,7 +179,7 @@ internal fun requireNormalizedPaymentDemand(collection: CollectionLock, stock: L
         val a = record.allocation; val line = byLine[a.lineId] ?: error("sales.stock.unrequested_line")
         check(record.reservationId == stock.header.id && a.position.pool.skuId == line.skuId && a.position.pool.warehouseId == line.warehouseId &&
             a.position.pool.ownership == StockOwnership.CompanyOwned && a.position.custody == StockCustody.RELEASED &&
-            a.position.serialId == null && a.quantity.scaled > 0)
+            a.position.serialId == line.serialId && a.quantity.scaled > 0)
         totals[a.lineId] = totals.getValue(a.lineId) + a.quantity
     }
     check(stock.allocations.size.toLong() == stock.header.allocationCount && lines.all { totals.getValue(it.portionId) == it.quantity })

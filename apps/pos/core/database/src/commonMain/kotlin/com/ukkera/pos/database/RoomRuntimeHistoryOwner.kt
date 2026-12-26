@@ -105,6 +105,8 @@ internal class RoomRuntimeHistoryOwner private constructor(
     internal val originalRecord: OriginalNativeHistorySnapshot get() = original
     internal val originalCustody: SelfOwnedNativeHistoryCustody get() = custody
     override val operational: Boolean get() = mode == Mode.OPERATIONAL
+    internal fun isCleanlyRetiredReadOnlyFailure(failure: Throwable): Boolean =
+        isNativeRetiredFailure(failure) && mode != Mode.UNKNOWN
     /**
      * Consistent backup copy serialized with every writer loan: the native owner copies the bound
      * database between frames and reports the unchanged history anchor at that cut. DATA only.
@@ -867,16 +869,43 @@ internal class RoomRuntimeHistoryOwner private constructor(
                 result
             } catch (failure: Throwable) {
                 loanFailure = failure
-                if (returnedSettlement == null && isNativeRetiredFailure(failure) && native.isCleanUnmutated) {
-                    val settled = try { custody.settleRoomFrameAfterOuter(native) }
-                    catch (_: Throwable) { null }
-                    if (settled != null) {
-                        returnedSettlement = settled
-                        original = settled.original
-                        invalidateReceiptMembership()
-                        if (mode == Mode.OPERATIONAL) mode = Mode.POLICY_HELD
-                        custody.denyDataUse()
-                        throw failure
+                if (returnedSettlement == null && native.isCleanUnmutated) {
+                    if (readOnly) {
+                        if (isNativeRetiredFailure(failure) || failure is CancellationException || mode == Mode.POLICY_HELD) {
+                            val settled = try {
+                                withContext(NonCancellable) { custody.settleRoomFrameAfterOuter(native) }
+                            } catch (_: Throwable) { null }
+                            if (settled != null &&
+                                settled.disposition != SelfOwnedNativeSqlDisposition.UNKNOWN &&
+                                settled.original.record.pending == null &&
+                                settled.original.record.parent == original.record.parent
+                            ) {
+                                returnedSettlement = settled
+                                original = settled.original
+                                if (isNativeRetiredFailure(failure) || mode == Mode.POLICY_HELD) {
+                                    invalidateReceiptMembership()
+                                    if (mode == Mode.OPERATIONAL) mode = Mode.POLICY_HELD
+                                    custody.denyDataUse()
+                                }
+                                throw failure
+                            }
+                        }
+                    } else if (isNativeRetiredFailure(failure)) {
+                        val settled = try {
+                            withContext(NonCancellable) { custody.settleRoomFrameAfterOuter(native) }
+                        } catch (_: Throwable) { null }
+                        if (settled != null &&
+                            settled.disposition != SelfOwnedNativeSqlDisposition.UNKNOWN &&
+                            settled.original.record.pending == null &&
+                            settled.original.record.parent == original.record.parent
+                        ) {
+                            returnedSettlement = settled
+                            original = settled.original
+                            invalidateReceiptMembership()
+                            if (mode == Mode.OPERATIONAL) mode = Mode.POLICY_HELD
+                            custody.denyDataUse()
+                            throw failure
+                        }
                     }
                 }
                 // The mandatory unknown-frame exclusion below may terminate this process
@@ -1270,6 +1299,9 @@ internal suspend fun <T> MasterRoomDatabase.runtimeConcurrentReaderConnection(bl
     val owner = runtimeHistoryOwner
     return if (owner != null) owner.readOnlyWriterLoan(block) else useReaderConnection(block)
 }
+
+internal fun MasterRoomDatabase.isCleanlyRetiredReadOnlyFailure(failure: Throwable): Boolean =
+    runtimeHistoryOwner?.isCleanlyRetiredReadOnlyFailure(failure) == true
 
 internal suspend fun <T> MasterRoomDatabase.runtimeApprovedWriterConnection(operationId: com.ukkera.pos.types.OperationId?,
     block: suspend (Transactor)->T): T {

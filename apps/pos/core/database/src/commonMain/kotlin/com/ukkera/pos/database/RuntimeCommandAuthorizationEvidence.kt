@@ -100,9 +100,15 @@ internal data class RuntimeCommandRequirementV1(
     val baseAmount: Money?,
     val ownerId: DomainId?,
 ) {
-    fun value(): AuthorizationRequirement {
-        amount?.let { require(it.currency == Currency.EGP) }
-        baseAmount?.let { require(it.currency == Currency.EGP) }
+    fun hasNonEgpCurrency(): Boolean =
+        (amount != null && amount.currency != Currency.EGP) ||
+            (baseAmount != null && baseAmount.currency != Currency.EGP)
+
+    fun value(allowNonEgp: Boolean = false): AuthorizationRequirement {
+        if (!allowNonEgp) {
+            amount?.let { require(it.currency == Currency.EGP) }
+            baseAmount?.let { require(it.currency == Currency.EGP) }
+        }
         val use = when (limitKind) {
             "none" -> { require(amount == null && baseAmount == null); LimitUse.NotApplicable }
             "monetary" -> { require(baseAmount == null); LimitUse.Monetary(requireNotNull(amount)) }
@@ -134,7 +140,7 @@ internal data class RuntimeCommandRequirementV1(
             }
             return RuntimeCommandRequirementV1(value.permission.action, value.permission.verb, scope,
                 binding.documentId, binding.revision, binding.payloadDigest, operation, binding.reasonCode,
-                kind, amount, base, owner).also { require(it.value() == value) }
+                kind, amount, base, owner).also { require(it.value(allowNonEgp = true) == value) }
         }
     }
 }
@@ -157,11 +163,22 @@ internal data class RuntimeCommandAuthorizationEvidenceV1(
     val capturedChanges: Int,
 ) {
     fun validate() {
-        require(schema == PROFILE && purposeTag in setOf(RuntimeWritePurposeV2.COMMAND_APPLY.tag,
+        val allowNonEgp = when (schema) {
+            PROFILE -> {
+                require(!requirement.hasNonEgpCurrency())
+                false
+            }
+            PROFILE_V2 -> {
+                require(requirement.hasNonEgpCurrency())
+                true
+            }
+            else -> throw IllegalArgumentException("Unsupported runtime command authorization evidence schema")
+        }
+        require(purposeTag in setOf(RuntimeWritePurposeV2.COMMAND_APPLY.tag,
             RuntimeWritePurposeV2.COMMAND_REJECT.tag) && capturedChanges in 1..RuntimeHistoryProfileV2.MAX_CHANGES)
         CommandKey(commandName, commandVersion)
         authorization.validate()
-        val original = requirement.value()
+        val original = requirement.value(allowNonEgp = allowNonEgp)
         require(original.scope == authorization.scope && requirement.operationId == operationId &&
             requirement.payloadDigest == semanticDigest)
         if (actionApprovalId != null) require(original.permission.verb == PermissionVerb.PERFORM)
@@ -170,6 +187,7 @@ internal data class RuntimeCommandAuthorizationEvidenceV1(
 
     companion object {
         const val PROFILE: String = "ukkera.runtime-command-authorization-evidence/v1"
+        const val PROFILE_V2: String = "ukkera.runtime-command-authorization-evidence/v2"
     }
 }
 
@@ -184,11 +202,21 @@ internal class RuntimeCommandAuthorizationCapture private constructor(
     private val applied: Boolean,
 ) {
     fun evidence(nativeRecordDigest: PayloadDigest, capturedChanges: Int): RuntimeCommandAuthorizationEvidenceV1 =
-        RuntimeCommandAuthorizationEvidenceV1(purposeTag = if (applied) RuntimeWritePurposeV2.COMMAND_APPLY.tag
-            else RuntimeWritePurposeV2.COMMAND_REJECT.tag, operationId = operationId, commandName = command.name,
-            commandVersion = command.version, semanticDigest = digest, requirement = requirement,
-            authorization = authorization, actionApprovalId = actionApprovalId, nativeRecordDigest = nativeRecordDigest,
-            capturedChanges = capturedChanges).also { it.validate() }
+        RuntimeCommandAuthorizationEvidenceV1(
+            schema = if (requirement.hasNonEgpCurrency()) RuntimeCommandAuthorizationEvidenceV1.PROFILE_V2
+                else RuntimeCommandAuthorizationEvidenceV1.PROFILE,
+            purposeTag = if (applied) RuntimeWritePurposeV2.COMMAND_APPLY.tag
+                else RuntimeWritePurposeV2.COMMAND_REJECT.tag,
+            operationId = operationId,
+            commandName = command.name,
+            commandVersion = command.version,
+            semanticDigest = digest,
+            requirement = requirement,
+            authorization = authorization,
+            actionApprovalId = actionApprovalId,
+            nativeRecordDigest = nativeRecordDigest,
+            capturedChanges = capturedChanges,
+        ).also { it.validate() }
 
     override fun toString(): String = "RuntimeCommandAuthorizationCapture([REDACTED])"
 
@@ -215,9 +243,13 @@ internal object RuntimeCommandAuthorizationEvidenceCodec {
     private const val MAX_BYTES = 16 * 1024
     private val json = CanonicalDatabaseJson
     private val prefix = ("{\"schema\":\"" + RuntimeCommandAuthorizationEvidenceV1.PROFILE + "\",").encodeToByteArray()
+    private val prefixV2 = ("{\"schema\":\"" + RuntimeCommandAuthorizationEvidenceV1.PROFILE_V2 + "\",").encodeToByteArray()
 
     /** A discriminator only; a successful decode still supplies DATA, not admission. */
-    fun hasProfile(bytes: ByteArray): Boolean = bytes.size in prefix.size..MAX_BYTES && prefix.indices.all { bytes[it] == prefix[it] }
+    fun hasProfile(bytes: ByteArray): Boolean = bytes.size <= MAX_BYTES && (
+        (bytes.size >= prefix.size && prefix.indices.all { bytes[it] == prefix[it] }) ||
+            (bytes.size >= prefixV2.size && prefixV2.indices.all { bytes[it] == prefixV2[it] })
+    )
 
     fun encode(value: RuntimeCommandAuthorizationEvidenceV1): ByteArray = guarded {
         value.validate()

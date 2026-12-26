@@ -793,7 +793,8 @@ private fun FoodRecipeTemplate(
                                 }
                             },
                             enabled = enabled,
-                            label = { Text("${modId.value.take(8)} ×") },
+                            label = { Text("${BilingualRtlFormatting.isolateCode(modId.value.take(8))} ×") },
+                            modifier = Modifier.touchTarget(),
                         )
                     }
                     OutlinedButton(

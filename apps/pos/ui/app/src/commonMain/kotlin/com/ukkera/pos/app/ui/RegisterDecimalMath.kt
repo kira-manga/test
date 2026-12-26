@@ -1,13 +1,31 @@
 package com.ukkera.pos.app.ui
 
-import androidx.compose.foundation.layout.size
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
 import com.ukkera.pos.types.Currency
+import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.ExactDecimal
 import com.ukkera.pos.types.Money
 
-internal fun formatTenderInputForLocale(minor: Long, language: AppLanguage): String {
-    val canonical = formatEgpMinorCanonical(minor)
+private val ISO_CURRENCY_TOKEN_REGEX: Regex = Regex(
+    """(?<![A-Z])(${Currency.entries.joinToString("|") { it.name }})(?![A-Z])""",
+)
+
+private val ARABIC_CURRENCY_LABELS_DESC: List<Pair<Currency, String>> = Currency.entries
+    .map { it to AppLanguage.ARABIC.currencyLabel(it) }
+    .filter { it.second.isNotBlank() }
+    .sortedByDescending { it.second.length }
+
+private val TRAILING_PARENTHETICAL_REGEX: Regex = Regex("""\s*\([^)]*\)\s*$""")
+private val TRAILING_PER_UNIT_REGEX: Regex = Regex("""\s*/\s*[^\s]+$""")
+private val GROUPED_INTEGER_REGEX: Regex = Regex("""^\d{1,3}(,\d{3})+$""")
+
+internal fun formatTenderInputForLocale(
+    minor: Long,
+    language: AppLanguage,
+    currency: Currency = Currency.EGP,
+): String {
+    val canonical = formatMoneyCanonical(minor, currency)
     return if (language == AppLanguage.ARABIC) {
         language.digits(canonical.replace('.', '٫'))
     } else {
@@ -15,47 +33,95 @@ internal fun formatTenderInputForLocale(minor: Long, language: AppLanguage): Str
     }
 }
 
+internal fun hasExplicitCurrencyToken(value: LocalText?): Boolean {
+    if (value == null) return false
+    val enUpper = value.english.trim().uppercase()
+    val arRaw = value.arabic.trim()
+    val arUpper = arRaw.uppercase()
+    if (enUpper.isNotEmpty() && ISO_CURRENCY_TOKEN_REGEX.containsMatchIn(enUpper)) return true
+    if (arUpper.isNotEmpty() && ISO_CURRENCY_TOKEN_REGEX.containsMatchIn(arUpper)) return true
+    for ((_, arLabel) in ARABIC_CURRENCY_LABELS_DESC) {
+        if (arRaw.contains(arLabel) || value.english.contains(arLabel)) return true
+    }
+    return false
+}
+
 internal fun extractCurrencyFromLocalText(value: LocalText?): Currency {
     if (value == null) return Currency.EGP
-    val raw = value.english.ifBlank { value.arabic }.trim().uppercase()
-    if (raw.isEmpty()) return Currency.EGP
-    for (currency in Currency.entries) {
-        if (raw.startsWith("${currency.name} ") || raw.endsWith(" ${currency.name}") ||
-            raw.startsWith(currency.name) || raw.endsWith(currency.name)
-        ) {
-            return currency
-        }
+    val enRaw = value.english.trim()
+    val arRaw = value.arabic.trim()
+    if (enRaw.isEmpty() && arRaw.isEmpty()) return Currency.EGP
+    val enMatch = ISO_CURRENCY_TOKEN_REGEX.find(enRaw.uppercase())
+    if (enMatch != null) {
+        Currency.entries.firstOrNull { it.name == enMatch.groupValues[1] }?.let { return it }
     }
-    for (currency in Currency.entries) {
-        val arLabel = AppLanguage.ARABIC.currencyLabel(currency)
-        if (arLabel.isNotBlank() && (raw.contains(arLabel) || value.arabic.contains(arLabel))) {
+    val arIsoMatch = ISO_CURRENCY_TOKEN_REGEX.find(arRaw.uppercase())
+    if (arIsoMatch != null) {
+        Currency.entries.firstOrNull { it.name == arIsoMatch.groupValues[1] }?.let { return it }
+    }
+    for ((currency, arLabel) in ARABIC_CURRENCY_LABELS_DESC) {
+        if (arRaw.contains(arLabel) || enRaw.contains(arLabel)) {
             return currency
         }
     }
     return Currency.EGP
 }
 
-internal fun extractEgpMinorFromLocalText(value: LocalText?): Long? {
+internal fun deriveBasketCurrency(
+    cart: List<RegisterCartItem>,
+    fallback: Currency = Currency.EGP,
+): Currency =
+    cart.firstOrNull { hasExplicitCurrencyToken(it.unitPrice) }?.unitPrice?.let(::extractCurrencyFromLocalText)
+        ?: cart.firstOrNull { it.unitPrice != null }?.unitPrice?.let(::extractCurrencyFromLocalText)
+        ?: fallback
+
+internal fun extractEgpMinorFromLocalText(
+    value: LocalText?,
+    defaultCurrency: Currency = Currency.EGP,
+): Long? {
     val rawNumeric = extractNumericPriceString(value) ?: return null
-    val currency = extractCurrencyFromLocalText(value)
+    val currency = if (hasExplicitCurrencyToken(value)) extractCurrencyFromLocalText(value) else defaultCurrency
     return parseMoneyMinor(rawNumeric, currency)
 }
 
-private fun parseMoneyMinor(raw: String, currency: Currency): Long? {
+/**
+ * Strictly parses a non-negative monetary decimal string into integer minor units for [currency]
+ * (`10^currency.fractionDigits`), rejecting excess fractional precision and signed 64-bit overflow
+ * uniformly across 2-decimal and 3-decimal ISO currencies.
+ */
+internal fun parseMoneyMinor(raw: String, currency: Currency = Currency.EGP): Long? {
     val scale = currency.fractionDigits
-    if (scale == 2) return parseEgpMinor(raw)
-    val canonical = parseNonNegativeCanonicalDecimal(raw) ?: return null
-    val dot = canonical.indexOf('.')
-    val fracLen = if (dot < 0) 0 else canonical.length - dot - 1
-    if (fracLen > scale) return null
-    val wholeStr = if (dot < 0) canonical else canonical.substring(0, dot)
-    val fracStr = if (dot < 0) "" else canonical.substring(dot + 1)
-    val paddedFrac = fracStr.padEnd(scale, '0')
-    val whole = wholeStr.toLongOrNull() ?: return null
-    val factor = pow10(scale)
-    if (whole > (Long.MAX_VALUE - factor) / factor) return null
-    val frac = if (paddedFrac.isEmpty()) 0L else (paddedFrac.toLongOrNull() ?: return null)
-    return whole * factor + frac
+    val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
+        .replace("\u2066", "")
+        .replace("\u2069", "")
+        .replace('٫', '.')
+        .replace('٬', ',')
+        .trim()
+    if (normalized.isEmpty() || normalized == "." || normalized.startsWith("-") || normalized.startsWith("+")) {
+        return null
+    }
+    val parts = normalized.split('.')
+    if (parts.size > 2) return null
+    val wholeRaw = parts[0]
+    val fracRaw = if (parts.size == 2) parts[1] else ""
+    if (wholeRaw.isEmpty() && fracRaw.isEmpty()) return null
+    val wholeUngrouped = if (wholeRaw.contains(',')) {
+        if (!GROUPED_INTEGER_REGEX.matches(wholeRaw)) return null
+        wholeRaw.replace(",", "")
+    } else {
+        wholeRaw
+    }
+    if (wholeUngrouped.any { it !in '0'..'9' }) return null
+    if (fracRaw.any { it !in '0'..'9' }) return null
+    val wholeClean = wholeUngrouped.trimStart('0').ifEmpty { "0" }
+    val fracClean = fracRaw.trimEnd('0')
+    if (fracClean.length > scale) return null
+    val canonical = if (fracClean.isEmpty()) wholeClean else "$wholeClean.$fracClean"
+    return try {
+        ExactDecimal.parse(canonical, maxFractionDigits = scale).toScaledLongExact(scale)
+    } catch (_: Exception) {
+        null
+    }
 }
 
 private fun extractNumericPriceString(value: LocalText?): String? {
@@ -65,98 +131,72 @@ private fun extractNumericPriceString(value: LocalText?): String? {
     var cleaned = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
         .replace("\u2066", "")
         .replace("\u2069", "")
+        .replace('\u00A0', ' ')
         .replace('٫', '.')
         .replace('٬', ',')
-        .replace(",", "")
         .trim()
-        .uppercase()
+    cleaned = TRAILING_PARENTHETICAL_REGEX.replace(cleaned, "").trim()
+    cleaned = TRAILING_PER_UNIT_REGEX.replace(cleaned, "").trim()
+    cleaned = cleaned.uppercase()
     for (currency in Currency.entries) {
         cleaned = cleaned.removePrefix(currency.name).removeSuffix(currency.name).trim()
-        val arLabel = AppLanguage.ARABIC.currencyLabel(currency).uppercase()
-        if (arLabel.isNotBlank()) {
-            cleaned = cleaned.removePrefix(arLabel).removeSuffix(arLabel).trim()
-        }
     }
+    for ((_, arLabel) in ARABIC_CURRENCY_LABELS_DESC) {
+        val labelUpper = arLabel.uppercase()
+        cleaned = cleaned.removePrefix(labelUpper).removeSuffix(labelUpper).trim()
+    }
+    cleaned = TRAILING_PER_UNIT_REGEX.replace(cleaned, "").trim()
     return cleaned.takeIf { it.isNotEmpty() }
 }
 
 /**
  * Computes extended line minor units from exact decimal quantity and an arbitrary-precision
- * `UnitPrice` (supporting >2 decimal places, e.g., `12.345 EGP/kg`), rounding `HALF_UP` to
- * 2-decimal EGP minor units without floating-point arithmetic.
+ * `UnitPrice` (supporting up to 8 fractional digits, e.g., `12.345 KWD` or `12.345 EGP/kg`),
+ * using exact [ExactDecimal] / [com.ukkera.pos.types.ExactRational] multiplication and a single
+ * `HALF_UP` rounding to `currency.fractionDigits` with zero floating-point arithmetic.
  */
-internal fun computeExtendedLineMinorFromUnitPrice(quantityRaw: String, unitPrice: LocalText?): Long? {
+internal fun computeExtendedLineMinorFromUnitPrice(
+    quantityRaw: String,
+    unitPrice: LocalText?,
+    currency: Currency = extractCurrencyFromLocalText(unitPrice),
+): Long? {
     val priceStr = extractNumericPriceString(unitPrice) ?: return null
     val priceCanonical = parseNonNegativeCanonicalDecimal(priceStr) ?: return null
     val qtyCanonical = parseCanonicalPositiveDecimal(quantityRaw) ?: return null
     val priceDot = priceCanonical.indexOf('.')
     val priceScale = if (priceDot < 0) 0 else priceCanonical.length - priceDot - 1
-    if (priceScale > 6) return null
+    if (priceScale > 8) return null
     val qtyDot = qtyCanonical.indexOf('.')
     val qtyScale = if (qtyDot < 0) 0 else qtyCanonical.length - qtyDot - 1
     if (qtyScale > 6) return null
-    if (priceScale <= 2) {
-        val unitMinor = parseEgpMinor(priceCanonical) ?: return null
-        return computeExtendedLineMinor(qtyCanonical, unitMinor)
+    return try {
+        val priceDec = ExactDecimal.parse(priceCanonical, maxFractionDigits = 8)
+        val qtyDec = ExactDecimal.parse(qtyCanonical, maxFractionDigits = 6)
+        (qtyDec.toFraction() * priceDec.toFraction()).roundHalfUp(currency.fractionDigits)
+    } catch (_: Exception) {
+        null
     }
-    val priceScaled = parseScaled(priceCanonical, priceScale) ?: return null
-    val qtyScaled = parseScaled(qtyCanonical, qtyScale) ?: return null
-    // Product is scaled by 10^(priceScale + qtyScale); target is scale 2 (minor units).
-    // Compute exact (qtyScaled * priceScaled) / 10^(priceScale + qtyScale - 2) with HALF_UP.
-    val totalExtraScale = priceScale + qtyScale - 2
-    if (totalExtraScale <= 0) {
-        val mult = pow10(-totalExtraScale)
-        if (priceScaled > 0L && qtyScaled > (Long.MAX_VALUE / 2L) / priceScaled) return null
-        val prod = qtyScaled * priceScaled
-        if (mult > 1L && prod > (Long.MAX_VALUE / 2L) / mult) return null
-        return prod * mult
-    }
-    val priceFactor = pow10(priceScale)
-    val qtyFactor = pow10(qtyScale)
-    val wholeQty = qtyScaled / qtyFactor
-    val remQty = qtyScaled % qtyFactor
-    val wholePrice = priceScaled / priceFactor
-    val remPrice = priceScaled % priceFactor
-    // Decompose into whole*whole + whole*rem + rem*whole + rem*rem to avoid Long overflow.
-    if (wholePrice > 0L && wholeQty > (Long.MAX_VALUE / 4L) / wholePrice) return null
-    val termWW = wholeQty * wholePrice
-    if (termWW > (Long.MAX_VALUE / 4L) / 100L) return null
-    var minorTotal = termWW * 100L
-    // Use Big-integer-free exact fraction accumulation scaled to common denominator priceFactor * qtyFactor
-    // when small enough, otherwise split exact whole + remainder in 10^totalExtraScale.
-    val extraDiv = if (totalExtraScale <= 12) pow10(totalExtraScale) else return null
-    if (priceScaled > 0L && qtyScaled <= (Long.MAX_VALUE - extraDiv / 2L) / priceScaled) {
-        return (qtyScaled * priceScaled + extraDiv / 2L) / extraDiv
-    }
-    // High-magnitude fallback: wholeQty * (remPrice / priceFactor) + remQty * (priceScaled / priceFactor) / qtyFactor
-    val termWRemNum = if (remPrice == 0L) 0L else {
-        if (wholeQty > (Long.MAX_VALUE / 4L) / remPrice) return null
-        wholeQty * remPrice
-    }
-    val priceToMinorDiv = pow10(priceScale - 2)
-    val wholeQtyRemMinor = (termWRemNum + priceToMinorDiv / 2L) / priceToMinorDiv
-    val unitMinorApprox = (priceScaled + priceToMinorDiv / 2L) / priceToMinorDiv
-    val remQtyMinor = if (remQty == 0L) 0L else {
-        if (unitMinorApprox > (Long.MAX_VALUE / 4L) / qtyFactor) return null
-        (remQty * unitMinorApprox + qtyFactor / 2L) / qtyFactor
-    }
-    if (minorTotal > Long.MAX_VALUE - wholeQtyRemMinor) return null
-    minorTotal += wholeQtyRemMinor
-    if (minorTotal > Long.MAX_VALUE - remQtyMinor) return null
-    return minorTotal + remQtyMinor
 }
 
 private fun parseNonNegativeCanonicalDecimal(raw: String): String? {
     val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
         .replace('٫', '.')
+        .replace('٬', ',')
         .trim()
     if (trimmed.isEmpty() || trimmed == "." || trimmed.startsWith("-") || trimmed.startsWith("+")) return null
     val parts = trimmed.split('.')
     if (parts.size > 2) return null
-    if (parts[0].isEmpty() && (parts.size < 2 || parts[1].isEmpty())) return null
-    if (parts[0].any { it !in '0'..'9' }) return null
-    val wholeStr = parts[0].trimStart('0').ifEmpty { "0" }
+    val wholeRaw = parts[0]
     val fracStr = if (parts.size == 2) parts[1] else ""
+    if (wholeRaw.isEmpty() && fracStr.isEmpty()) return null
+    val wholeUngrouped = if (wholeRaw.contains(',')) {
+        if (!GROUPED_INTEGER_REGEX.matches(wholeRaw)) return null
+        wholeRaw.replace(",", "")
+    } else {
+        wholeRaw
+    }
+    if (wholeUngrouped.any { it !in '0'..'9' }) return null
+    val wholeStr = wholeUngrouped.trimStart('0').ifEmpty { "0" }
     if (fracStr.any { it !in '0'..'9' }) return null
     val trimmedFrac = fracStr.trimEnd('0')
     return if (trimmedFrac.isEmpty()) wholeStr else "$wholeStr.$trimmedFrac"
@@ -168,31 +208,78 @@ internal fun computeExtendedLineMinor(quantityRaw: String, unitMinor: Long): Lon
     val dot = canonical.indexOf('.')
     val scale = if (dot < 0) 0 else canonical.length - dot - 1
     if (scale > 6) return null
-    val factor = pow10(scale)
-    val qtyScaled = parseScaled(canonical, scale) ?: return null
-    val wholeQty = qtyScaled / factor
-    val remQty = qtyScaled % factor
-    if (unitMinor > 0L && wholeQty > (Long.MAX_VALUE / 2L) / unitMinor) return null
-    val wholeMinor = wholeQty * unitMinor
-    val fracMinor = if (remQty == 0L) {
-        0L
-    } else {
-        if (unitMinor > (Long.MAX_VALUE / 2L) / factor) return null
-        (remQty * unitMinor + factor / 2L) / factor
+    return try {
+        val qtyDec = ExactDecimal.parse(canonical, maxFractionDigits = 6)
+        val unitDec = ExactDecimal.parse(unitMinor.toString(), maxFractionDigits = 0)
+        (qtyDec.toFraction() * unitDec.toFraction()).roundHalfUp(0)
+    } catch (_: Exception) {
+        null
     }
-    if (wholeMinor > Long.MAX_VALUE - fracMinor) return null
-    return wholeMinor + fracMinor
 }
 
-internal fun computeProvisionalBasketMinor(cart: List<RegisterCartItem>): Long? {
+internal fun computeProvisionalBasketMinor(
+    cart: List<RegisterCartItem>,
+    currency: Currency = deriveBasketCurrency(cart),
+): Long? {
     if (cart.isEmpty()) return null
     var total = 0L
     for (item in cart) {
-        val lineMinor = computeExtendedLineMinorFromUnitPrice(item.quantity, item.unitPrice) ?: return null
+        val lineMinor = computeExtendedLineMinorFromUnitPrice(item.quantity, item.unitPrice, currency) ?: return null
         if (total > Long.MAX_VALUE - lineMinor) return null
         total += lineMinor
     }
     return total
+}
+
+internal fun aggregateCartQtyBySkuId(cart: List<RegisterCartItem>): Map<DomainId, String> {
+    if (cart.isEmpty()) return emptyMap()
+    val grouped = LinkedHashMap<DomainId, MutableList<RegisterCartItem>>()
+    for (item in cart) {
+        grouped.getOrPut(item.skuRef.id) { mutableListOf() }.add(item)
+    }
+    return grouped.mapValues { (_, items) ->
+        if (items.size == 1) {
+            items[0].quantity
+        } else if (items.all { it.serialTracked }) {
+            items.size.toString()
+        } else {
+            var acc: String? = null
+            var maxScale = 0
+            for (entry in items) {
+                maxScale = maxOf(maxScale, entry.quantityScale)
+                val parsed = parseCanonicalPositiveDecimal(entry.quantity)
+                if (parsed == null) {
+                    acc = null
+                    break
+                }
+                acc = if (acc == null) parsed else addCanonicalDecimals(acc, parsed, maxScale)
+            }
+            acc ?: items.size.toString()
+        }
+    }
+}
+
+internal fun formatDiscountSummaryForLocale(
+    mode: RegisterDiscountMode,
+    rawInput: String,
+    currency: Currency,
+    language: AppLanguage,
+): String {
+    val trimmed = rawInput.trim()
+    if (trimmed.isEmpty() || mode == RegisterDiscountMode.NONE) return ""
+    return when (mode) {
+        RegisterDiscountMode.PERCENT -> if (language == AppLanguage.ARABIC) {
+            BilingualRtlFormatting.isolateCode("${language.digits(trimmed.replace('.', '٫'))}%")
+        } else {
+            "$trimmed%"
+        }
+        RegisterDiscountMode.FIXED -> if (language == AppLanguage.ARABIC) {
+            "${BilingualRtlFormatting.isolateCode(language.digits(trimmed.replace('.', '٫')))} ${language.currencyLabel(currency)}"
+        } else {
+            "$trimmed ${language.currencyLabel(currency)}"
+        }
+        RegisterDiscountMode.NONE -> ""
+    }
 }
 
 internal fun formatUnitCalculationForLocale(
@@ -224,27 +311,15 @@ internal fun formatAmountForLocale(raw: String, language: AppLanguage): String {
     val suffixMatch = Regex("""^(.*?)(\s*\([^)]+\))$""").matchEntire(trimmed)
     val base = (suffixMatch?.groupValues?.get(1) ?: trimmed).trim()
     val suffix = suffixMatch?.groupValues?.get(2).orEmpty()
+    val normalizedBase = base.replace('\u00A0', ' ')
 
-    val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(base)
-        .replace("\u2066", "")
-        .replace("\u2069", "")
-        .replace('٫', '.')
-        .replace('٬', ',')
-        .replace(",", "")
-        .trim()
-    val isEgp = normalized.endsWith("EGP", ignoreCase = true) ||
-        normalized.startsWith("EGP", ignoreCase = true) ||
-        normalized.endsWith("ج.م") ||
-        normalized.startsWith("ج.م")
-    val numericPart = normalized.uppercase()
-        .removePrefix("EGP")
-        .removeSuffix("EGP")
-        .removePrefix("ج.م")
-        .removeSuffix("ج.م")
-        .trim()
-    val minor = parseEgpMinor(numericPart)
-    if (minor != null && isEgp) {
-        return formatMoneyGrouped(Money(Currency.EGP, minor), language) + suffix
+    val formatted = formatLocalizedMoneyText(normalizedBase, language)
+    if (isFormattedGroupedMoney(formatted)) {
+        return formatted + suffix
+    }
+    val upperFormatted = formatLocalizedMoneyText(normalizedBase.uppercase(), language)
+    if (isFormattedGroupedMoney(upperFormatted)) {
+        return upperFormatted + suffix
     }
     return if (language == AppLanguage.ARABIC) {
         BilingualRtlFormatting.isolateCode(language.digits(base)) + suffix
@@ -261,6 +336,18 @@ private fun extractAuthoritativeLineAmount(record: LocalRecord): String? {
     return prioritized?.value?.english?.trim()?.takeIf { it.isNotEmpty() && it != "—" && it != "-" }
 }
 
+private fun extractRecordLineId(record: LocalRecord): String? =
+    record.values.firstOrNull { value ->
+        val label = value.label.english.lowercase()
+        label.contains("line id") || label == "line_id" || label == "portion id" || label == "portion_id"
+    }?.value?.english?.trim()?.takeIf { it.isNotEmpty() }
+
+private fun extractRecordSkuId(record: LocalRecord): String? =
+    record.values.firstOrNull { value ->
+        val label = value.label.english.lowercase()
+        label == "sku" || label == "sku id" || label == "sku_id"
+    }?.value?.english?.trim()?.takeIf { it.isNotEmpty() }
+
 internal fun resolveAuthoritativeReceiptLineAmounts(
     cart: List<RegisterCartItem>,
     lineRecords: List<LocalRecord>,
@@ -273,8 +360,14 @@ internal fun resolveAuthoritativeReceiptLineAmounts(
     for ((cartIdx, item) in cart.withIndex()) {
         val matchedIdx = genuine.indices.firstOrNull { idx ->
             idx !in usedIndices && (
+                genuine[idx].reference.id == item.lineKey ||
+                    extractRecordLineId(genuine[idx]) == item.lineKey.value
+                )
+        } ?: genuine.indices.firstOrNull { idx ->
+            idx !in usedIndices && (
                 genuine[idx].reference.id == item.skuRef.id ||
-                    genuine[idx].reference.parentId == item.skuRef.id
+                    genuine[idx].reference.parentId == item.skuRef.id ||
+                    extractRecordSkuId(genuine[idx]) == item.skuRef.id.value
                 )
         } ?: genuine.indices.firstOrNull { idx ->
             idx !in usedIndices && (
@@ -290,67 +383,26 @@ internal fun resolveAuthoritativeReceiptLineAmounts(
     return resolved
 }
 
-internal fun parseEgpMinor(raw: String): Long? {
-    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
-        .replace('٫', '.')
-        .replace('٬', ',')
-        .replace(",", "")
-        .trim()
-    if (trimmed.isEmpty() || trimmed == "." || trimmed.startsWith("-") || trimmed.startsWith("+")) return null
-    val parts = trimmed.split('.')
-    if (parts.size > 2) return null
-    if (parts[0].isEmpty() && (parts.size < 2 || parts[1].isEmpty())) return null
-    if (parts[0].any { it !in '0'..'9' }) return null
-    val whole = parts[0].ifEmpty { "0" }.toLongOrNull() ?: return null
-    if (whole < 0L || whole > Long.MAX_VALUE / 100L - 2L) return null
-    val frac = if (parts.size == 2) parts[1] else ""
-    if (frac.any { it !in '0'..'9' }) return null
-    val baseMinor = when (frac.length) {
-        0 -> 0L
-        1 -> (frac[0] - '0') * 10L
-        else -> (frac[0] - '0') * 10L + (frac[1] - '0')
-    }
-    val roundUp = frac.length > 2 && frac[2] >= '5'
-    val minorTotal = whole * 100L + baseMinor + if (roundUp) 1L else 0L
-    return minorTotal
+internal fun parseEgpMinor(raw: String): Long? = parseMoneyMinor(raw, Currency.EGP)
+
+internal fun formatMoneyCanonical(minor: Long, currency: Currency = Currency.EGP): String {
+    val safe = minor.coerceAtLeast(0L)
+    val scale = currency.fractionDigits
+    if (scale <= 0) return safe.toString()
+    val factor = pow10(scale)
+    val whole = safe / factor
+    val frac = (safe % factor).toString().padStart(scale, '0')
+    return "$whole.$frac"
 }
 
-internal fun formatEgpMinorCanonical(minor: Long): String {
-    val safe = minor.coerceAtLeast(0L)
-    val whole = safe / 100L
-    val cents = (safe % 100L).toString().padStart(2, '0')
-    return "$whole.$cents"
-}
+internal fun formatEgpMinorCanonical(minor: Long): String = formatMoneyCanonical(minor, Currency.EGP)
 
 /**
  * Strictly parses a positive decimal with at most 2 fractional digits into hundredths
  * (EGP minor units or percentage basis points) without silent rounding.
  */
-internal fun parseStrictTwoDecimalPositiveScaled(raw: String): Long? {
-    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
-        .replace('٫', '.')
-        .replace('٬', ',')
-        .replace(",", "")
-        .trim()
-    if (trimmed.isEmpty() || trimmed == "." || trimmed.startsWith("-") || trimmed.startsWith("+")) return null
-    val parts = trimmed.split('.')
-    if (parts.size > 2) return null
-    if (parts[0].isEmpty() && (parts.size < 2 || parts[1].isEmpty())) return null
-    if (parts[0].any { it !in '0'..'9' }) return null
-    val whole = parts[0].ifEmpty { "0" }.toLongOrNull() ?: return null
-    if (whole < 0L || whole > Long.MAX_VALUE / 100L - 1L) return null
-    val frac = if (parts.size == 2) parts[1] else ""
-    if (frac.any { it !in '0'..'9' }) return null
-    val trimmedFrac = frac.trimEnd('0')
-    if (trimmedFrac.length > 2) return null
-    val fracScaled = when (trimmedFrac.length) {
-        0 -> 0L
-        1 -> (trimmedFrac[0] - '0') * 10L
-        else -> (trimmedFrac[0] - '0') * 10L + (trimmedFrac[1] - '0')
-    }
-    val total = whole * 100L + fracScaled
-    return total.takeIf { it > 0L }
-}
+internal fun parseStrictTwoDecimalPositiveScaled(raw: String): Long? =
+    parseMoneyMinor(raw, Currency.EGP)?.takeIf { it > 0L }
 
 internal fun parseCanonicalPositiveDecimal(raw: String): String? {
     val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
@@ -430,7 +482,7 @@ internal fun stepCanonicalDecimalFractional(
     return if (next <= 0L) null else formatScaled(next, s)
 }
 
-private fun pow10(exp: Int): Long {
+internal fun pow10(exp: Int): Long {
     var result = 1L
     repeat(exp) { result *= 10L }
     return result

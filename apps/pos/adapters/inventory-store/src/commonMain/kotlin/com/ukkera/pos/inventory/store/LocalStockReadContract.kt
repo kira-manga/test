@@ -251,7 +251,7 @@ public object LocalStockQueries {
             else if (owned) {
                 val carried = value.carriedValue ?: throw LocalStockRejected(LocalStockFailure.MALFORMED)
                 val delta = value.linkedCostDelta ?: throw LocalStockRejected(LocalStockFailure.MALFORMED)
-                localStockCheck(carried.currency == com.ukkera.pos.types.Currency.EGP && carried.minor >= 0 &&
+                localStockCheck(carried.minor >= 0 &&
                     delta.currency == carried.currency && (carried + delta).minor >= 0)
                 // v2 has no admitted linked correction writer; its complete pool fold
                 // rejects such history. A new corrected representation needs its own profile.

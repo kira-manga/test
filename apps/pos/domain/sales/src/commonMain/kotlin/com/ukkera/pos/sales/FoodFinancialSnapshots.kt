@@ -3,6 +3,7 @@ package com.ukkera.pos.sales
 import com.ukkera.pos.pricing.StoredPricingSnapshotCodec
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.PayloadDigest
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
@@ -15,30 +16,39 @@ import kotlinx.serialization.Serializable
 /** Separate persisted profile. Decoding never recreates a stock plan, payment authority or commit proof. */
 public object FoodFinancialSnapshots {
     public const val MAX_BYTES: Int = 65_536
+    public const val PROFILE_V1: String = "GENUINE_LOCAL_FOOD_FINANCIAL_V1"
+    public const val PROFILE_V1_MULTI_CURRENCY: String = "GENUINE_LOCAL_FOOD_FINANCIAL_SNAPSHOT_V2"
+
     public fun encodeCollection(value: FoodCollection): String = checkedSnapshot {
         validateFoodCollection(value)
-        encodeFoodSnapshot("COLLECTION", value.scope, value.id, value.revision, StoredFoodCollection.from(value), StoredFoodCollection.serializer())
+        encodeFoodSnapshot("COLLECTION", value.scope, value.id, value.revision, StoredFoodCollection.from(value), StoredFoodCollection.serializer(),
+            profileFor(value.quote.currency))
     }
     public fun decodeCollection(text: String, scope: BranchScope, id: DomainId, revision: Revision): FoodCollection = checkedSnapshot {
-        decodeFoodSnapshot(text, "COLLECTION", scope, id, revision, StoredFoodCollection.serializer()).restore(scope, id, revision)
+        val decoded = decodeFoodSnapshot(text, "COLLECTION", scope, id, revision, StoredFoodCollection.serializer())
+        decoded.state.restore(scope, id, revision, allowNonEgp = decoded.allowNonEgp)
     }
     public fun encodeSale(value: FoodPaidSale): String = checkedSnapshot {
         validateFoodSale(value)
-        encodeFoodSnapshot("PAID_FOOD", value.scope, value.id, Revision(0), StoredFoodSale.from(value), StoredFoodSale.serializer())
+        encodeFoodSnapshot("PAID_FOOD", value.scope, value.id, Revision(0), StoredFoodSale.from(value), StoredFoodSale.serializer(),
+            profileFor(value.quote.currency))
     }
     public fun decodeSale(text: String, scope: BranchScope, id: DomainId): FoodPaidSale = checkedSnapshot {
-        decodeFoodSnapshot(text, "PAID_FOOD", scope, id, Revision(0), StoredFoodSale.serializer()).restore(scope, id)
+        val decoded = decodeFoodSnapshot(text, "PAID_FOOD", scope, id, Revision(0), StoredFoodSale.serializer())
+        decoded.state.restore(scope, id, allowNonEgp = decoded.allowNonEgp)
     }
     public fun encodeEntitlement(value: FoodReceiptEntitlement): String = checkedSnapshot {
         validateFoodEntitlement(value)
         val stored = StoredFoodEntitlement(StoredFoodSale.from(value.sale), value.cursors.map {
             StoredConsumedQuantity(it.portionId, it.consumedQuantity)
         }, value.remainingTenders.map(StoredComponentTenderRow::from))
-        encodeFoodSnapshot("FOOD_ENTITLEMENT", value.sale.scope, value.sale.id, value.revision, stored, StoredFoodEntitlement.serializer())
+        encodeFoodSnapshot("FOOD_ENTITLEMENT", value.sale.scope, value.sale.id, value.revision, stored, StoredFoodEntitlement.serializer(),
+            profileFor(value.sale.quote.currency))
     }
     public fun decodeEntitlement(text: String, scope: BranchScope, id: DomainId, revision: Revision): FoodReceiptEntitlement = checkedSnapshot {
-        val stored = decodeFoodSnapshot(text, "FOOD_ENTITLEMENT", scope, id, revision, StoredFoodEntitlement.serializer())
-        val sale = stored.sale.restore(scope, id)
+        val decoded = decodeFoodSnapshot(text, "FOOD_ENTITLEMENT", scope, id, revision, StoredFoodEntitlement.serializer())
+        val stored = decoded.state
+        val sale = stored.sale.restore(scope, id, allowNonEgp = decoded.allowNonEgp)
         snapshotCheck(stored.cursors.size in 1..32 && stored.remainingTenders.size <= 64, SalesSnapshotFailure.TOO_LARGE)
         FoodReceiptEntitlement(sale, revision, stored.cursors.map { cursor ->
             restoreOriginalCursor(sale.quote.batchFor(cursor.portionId).quote, cursor.portionId, cursor.consumedQuantity)
@@ -46,12 +56,14 @@ public object FoodFinancialSnapshots {
     }
     public fun encodeRefund(value: FoodRefundObligation): String = checkedSnapshot {
         validateFoodRefund(value)
-        encodeFoodSnapshot("UNSENT_FOOD_REFUND", value.scope, value.id, value.revision, StoredFoodRefund.from(value), StoredFoodRefund.serializer())
+        encodeFoodSnapshot("UNSENT_FOOD_REFUND", value.scope, value.id, value.revision, StoredFoodRefund.from(value), StoredFoodRefund.serializer(),
+            profileFor(value.originalCollection.quote.currency))
     }
     public fun decodeRefund(text: String, scope: BranchScope, id: DomainId, revision: Revision): FoodRefundObligation = checkedSnapshot {
-        val stored = decodeFoodSnapshot(text, "UNSENT_FOOD_REFUND", scope, id, revision, StoredFoodRefund.serializer())
+        val decoded = decodeFoodSnapshot(text, "UNSENT_FOOD_REFUND", scope, id, revision, StoredFoodRefund.serializer())
+        val stored = decoded.state
         snapshotCheck(stored.attempts.size <= 64, SalesSnapshotFailure.TOO_LARGE)
-        FoodRefundObligation(id, stored.collection.restore(scope, stored.collectionId, stored.collectionRevision),
+        FoodRefundObligation(id, stored.collection.restore(scope, stored.collectionId, stored.collectionRevision, allowNonEgp = decoded.allowNonEgp),
             stored.cancellationOperationId, stored.reasonId, stored.actorId, stored.acceptedAt, revision,
             stored.attempts.map { it.restore() }).also(::validateFoodRefund)
     }
@@ -94,11 +106,12 @@ public object FoodFinancialSnapshots {
     val saleId: DomainId?, val cancellationRefundId: DomainId?,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val responsibility: List<FoodCollectionResponsibilityV1> = emptyList(),
 ) {
-    fun restore(scope: BranchScope, id: DomainId, revision: Revision): FoodCollection {
+    fun restore(scope: BranchScope, id: DomainId, revision: Revision, allowNonEgp: Boolean = false): FoodCollection {
         snapshotCheck(batches.size in 1..32 && portions.size in 1..32 && attempts.size <= 64, SalesSnapshotFailure.TOO_LARGE)
         val quote = FoodFinancialQuote(batches.map { FoodPriceBatch(it.id, it.digest, StoredPricingSnapshotCodec.decode(it.quote)) })
+        snapshotCheck(allowNonEgp == (quote.currency != Currency.EGP), SalesSnapshotFailure.BINDING_MISMATCH)
         return FoodCollection(id, scope, orderId, lockedCommercialRevision, originalCreatorId, collectorId, cashSessionId,
-            quote, portions, revision, attempts.map { it.restore() }, saleId, cancellationRefundId, responsibility).also(::validateFoodCollection)
+            quote, portions, revision, attempts.map { it.restore(allowNonEgp = allowNonEgp) }, saleId, cancellationRefundId, responsibility).also(::validateFoodCollection)
     }
     companion object {
         fun from(value: FoodCollection): StoredFoodCollection = StoredFoodCollection(value.orderId, value.lockedCommercialRevision,
@@ -111,9 +124,9 @@ public object FoodFinancialSnapshots {
     val collectionId: DomainId, val collectionRevision: Revision, val collection: StoredFoodCollection,
     val finalizationOperationId: OperationId, val finalizedAt: UtcInstant, val tenders: List<StoredComponentTenderRow>,
 ) {
-    fun restore(scope: BranchScope, id: DomainId): FoodPaidSale {
+    fun restore(scope: BranchScope, id: DomainId, allowNonEgp: Boolean = false): FoodPaidSale {
         snapshotCheck(tenders.size <= 64, SalesSnapshotFailure.TOO_LARGE)
-        return FoodPaidSale(id, collection.restore(scope, collectionId, collectionRevision), finalizationOperationId, finalizedAt,
+        return FoodPaidSale(id, collection.restore(scope, collectionId, collectionRevision, allowNonEgp = allowNonEgp), finalizationOperationId, finalizedAt,
             tenders.map { it.restore() }).also(::validateFoodSale)
     }
     companion object {
@@ -138,18 +151,29 @@ public object FoodFinancialSnapshots {
 @Serializable private data class FoodSnapshotEnvelope<T>(val profile: String, val kind: String, val scope: StoredSalesScope,
     val id: DomainId, val revision: Revision, val state: T)
 
-private fun <T> encodeFoodSnapshot(kind: String, scope: BranchScope, id: DomainId, revision: Revision, value: T, serializer: KSerializer<T>): String =
-    salesSnapshotJson.encodeToString(FoodSnapshotEnvelope.serializer(serializer),
-        FoodSnapshotEnvelope("GENUINE_LOCAL_FOOD_FINANCIAL_V1", kind, StoredSalesScope.from(scope), id, revision, value)).also { foodSnapshotBound(it) }
+private fun profileFor(currency: Currency): String =
+    if (currency == Currency.EGP) FoodFinancialSnapshots.PROFILE_V1 else FoodFinancialSnapshots.PROFILE_V1_MULTI_CURRENCY
 
-private fun <T> decodeFoodSnapshot(text: String, kind: String, scope: BranchScope, id: DomainId, revision: Revision, serializer: KSerializer<T>): T {
+private data class DecodedFoodSnapshot<T>(val allowNonEgp: Boolean, val state: T)
+
+private fun <T> encodeFoodSnapshot(kind: String, scope: BranchScope, id: DomainId, revision: Revision, value: T, serializer: KSerializer<T>,
+    profile: String = FoodFinancialSnapshots.PROFILE_V1): String =
+    salesSnapshotJson.encodeToString(FoodSnapshotEnvelope.serializer(serializer),
+        FoodSnapshotEnvelope(profile, kind, StoredSalesScope.from(scope), id, revision, value)).also { foodSnapshotBound(it) }
+
+private fun <T> decodeFoodSnapshot(text: String, kind: String, scope: BranchScope, id: DomainId, revision: Revision, serializer: KSerializer<T>): DecodedFoodSnapshot<T> {
     foodSnapshotBound(text)
     val codec = FoodSnapshotEnvelope.serializer(serializer)
     val value = salesSnapshotJson.decodeFromString(codec, text)
-    snapshotCheck(value.profile == "GENUINE_LOCAL_FOOD_FINANCIAL_V1" && value.kind == kind && value.scope.restore() == scope &&
+    val allowNonEgp = when (value.profile) {
+        FoodFinancialSnapshots.PROFILE_V1 -> false
+        FoodFinancialSnapshots.PROFILE_V1_MULTI_CURRENCY -> true
+        else -> throw SalesSnapshotRejectedException(SalesSnapshotFailure.BINDING_MISMATCH)
+    }
+    snapshotCheck(value.kind == kind && value.scope.restore() == scope &&
         value.id == id && value.revision == revision, SalesSnapshotFailure.BINDING_MISMATCH)
     snapshotCheck(salesSnapshotJson.encodeToString(codec, value) == text, SalesSnapshotFailure.NON_CANONICAL)
-    return value.state
+    return DecodedFoodSnapshot(allowNonEgp, value.state)
 }
 
 internal fun foodSnapshotBound(text: String, maximum: Int = FoodFinancialSnapshots.MAX_BYTES) {
