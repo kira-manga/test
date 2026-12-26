@@ -1444,26 +1444,43 @@ def test_peripherals_and_cash_drawer(
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
     elif ui.platform == "ios":
         if ui.is_ios_x86sim():
-            assert safe_enter_any(ui, ["Port", "9100"], "91001", scroll_attempts=12, direction="up", exact_only=True), (
+            # Scroll Port cleanly into the upper half (above iOS keyboard) before editing
+            port_hit = ui.find_node("Port", timeout_ms=4000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
+            if port_hit:
+                pb = port_hit["node"].get("bounds") or {}
+                if (pb.get("y") or 0) > 420:
+                    ui.scroll_down(multiplier=1)
+                    time.sleep(0.5)
+            assert safe_enter_any(ui, ["Port", "9100"], "91001", scroll_attempts=6, direction="up", exact_only=True), (
                 "[ios] Could not find Port field to test fail-closed invalid TCP port validation"
             )
-            ui.press_key("Return")
             time.sleep(0.4)
-            # If Port still holds 9100 (e.g. keyboard focus absorbed first edit), retry once cleanly
-            if ui.find_node("9100", timeout_ms=600, scroll_attempts=0, exact_only=True):
-                safe_enter_any(ui, ["Port", "9100"], "91001", scroll_attempts=4, direction="up", exact_only=True)
-                ui.press_key("Return")
-                time.sleep(0.4)
+            # Verify Port value actually mutated away from 9100; if Compose Number keyboard
+            # absorbed text.replace, append '1' (9100 -> 91001) or clipboard-paste 91001.
+            port_after = ui.find_node("Port", timeout_ms=1500, scroll_attempts=0, exact_only=True, prefer_editable=True)
+            port_val = str((port_after or {}).get("node", {}).get("value") or "")
+            print(f"[ios] Port field after replace: value={port_val!r}", flush=True)
+            if port_val in ("", "9100"):
+                ui.cmd("text.insert", {"text": "1"}, check=False)
+                time.sleep(0.3)
+                port_after2 = ui.find_node("Port", timeout_ms=1200, scroll_attempts=0, exact_only=True, prefer_editable=True)
+                port_val2 = str((port_after2 or {}).get("node", {}).get("value") or "")
+                print(f"[ios] Port field after fallback insert: value={port_val2!r}", flush=True)
+                if port_val2 in ("", "9100"):
+                    ui._ios_x86sim_clipboard_paste("91001", "Port", already_focused=True)
+                    time.sleep(0.3)
+            # Dismiss keyboard gently by tapping non-interactive heading rather than Return on Number pad
+            ui.scroll_down(multiplier=1)
+            time.sleep(0.4)
         else:
             ui._bring_onscreen_and_click("9100", timeout_ms=8000, scroll_attempts=12, direction="up", exact_only=True, prefer_editable=True)
             time.sleep(0.35)
             ui.cmd("text.insert", {"text": "1"}, check=False)
             time.sleep(0.3)
         ui.click_text("Save peripheral settings", timeout_ms=6000, scroll_attempts=10)
-        time.sleep(1.0)
+        time.sleep(1.2)
         # Wave 2B (#861) places peripheral validation feedback right above Save/Test buttons
-        # (already at the current viewport after clicking Save); check current view first,
-        # then scan gently down/up without overscrolling back to the very top.
+        # (already at the current viewport after clicking Save); check current view first.
         banner = (
             ui.find_node("must be between 1 and 65535", timeout_ms=2500, scroll_attempts=0)
             or ui.find_node("Invalid peripheral configuration", timeout_ms=1500, scroll_attempts=0)
@@ -1472,6 +1489,9 @@ def test_peripherals_and_cash_drawer(
             or ui.find_node("Invalid peripheral configuration", timeout_ms=1500, scroll_attempts=2, direction="down")
             or ui.find_node("must be a valid integer", timeout_ms=1500, scroll_attempts=2, direction="down")
         )
+        if not banner:
+            # Capture current viewport before failing so diagnostics show Save & hardware tests card
+            ui.screenshot("04_peripherals_drawer", "ios_port_validation_debug", "Debug viewport after Save peripheral settings")
         assert banner, "[ios] Expected fail-closed invalid TCP port validation banner"
         # Frame the fail-closed validation banner cleanly before capture (#17)
         if not ui._is_onscreen(banner["node"]):
