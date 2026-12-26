@@ -1637,11 +1637,20 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
                 if safe_click_any(ui, ["Save operation for review", "Submit", "Stage", "Initialize"], timeout_ms=4000, scroll_attempts=6):
                     time.sleep(2.2)
                     _wait_until_settled(ui, timeout_s=15.0)
-                    for _sub_try in range(4):
-                        if safe_click_any(ui, ["Submit saved operation", "Submit operation", "Submit"], timeout_ms=4000, scroll_attempts=6):
+                    for _sub_try in range(6):
+                        if safe_click_any(
+                            ui,
+                            ["Send exactly this saved operation", "Submit saved operation", "Submit operation", "Submit"],
+                            timeout_ms=4500,
+                            scroll_attempts=6,
+                        ):
                             time.sleep(2.2)
                             _wait_until_settled(ui, timeout_s=15.0)
-                            if not ui.find_node("Submit saved operation", timeout_ms=700, scroll_attempts=0) and not ui.find_node("Submit", timeout_ms=700, scroll_attempts=0, exact_only=True):
+                            if (
+                                not ui.find_node("Send exactly this saved operation", timeout_ms=700, scroll_attempts=0)
+                                and not ui.find_node("Submit saved operation", timeout_ms=700, scroll_attempts=0)
+                                and not ui.find_node("Review the saved operation", timeout_ms=500, scroll_attempts=0)
+                            ):
                                 break
                         else:
                             break
@@ -1659,9 +1668,20 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
         if safe_click_any(ui, ["Open cash session", "Open shift", "Open drawer session"], timeout_ms=3500, scroll_attempts=6):
             time.sleep(0.7)
             safe_enter_any(ui, ["Opening float", "Float", "Amount"], "500.00", scroll_attempts=5)
-            if safe_click_any(ui, ["Stage", "Submit", "Open session", "Confirm"], timeout_ms=4000, scroll_attempts=6):
+            if safe_click_any(ui, ["Save operation for review", "Stage", "Submit", "Open session", "Confirm"], timeout_ms=4000, scroll_attempts=6):
                 time.sleep(1.5)
                 _wait_until_settled(ui, timeout_s=12.0)
+                for _cs_try in range(4):
+                    if safe_click_any(
+                        ui,
+                        ["Send exactly this saved operation", "Submit saved operation", "Submit operation"],
+                        timeout_ms=2500,
+                        scroll_attempts=4,
+                    ):
+                        time.sleep(1.8)
+                        _wait_until_settled(ui, timeout_s=12.0)
+                    else:
+                        break
                 ui.screenshot("05_cashier", "cash_shift_ready_for_checkout", "Cash drawer shift opened for register checkout")
 
     nav_sell = _click_workspace_tab(ui, ["Sell", "Cashier"])
