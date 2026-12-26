@@ -1499,7 +1499,12 @@ def test_peripherals_and_cash_drawer(
                     ui._ios_x86sim_clipboard_paste("91001", "Port", already_focused=True)
                     time.sleep(0.35)
                     print(f"[ios] Port field after clipboard paste: value={_read_ios_port_val()!r}", flush=True)
-            # Scroll down cleanly past the iOS Number pad to reveal Save peripheral settings
+            # Dismiss the iOS Number pad before clicking Save so both the validation screenshot
+            # and the bottom navigation tab bar (Drawer) are unobstructed (#31).
+            ui.press_key("Return")
+            time.sleep(0.3)
+            ui.press_key("Escape")
+            time.sleep(0.3)
             ui.scroll_down(multiplier=2)
             time.sleep(0.45)
         else:
@@ -1524,6 +1529,11 @@ def test_peripherals_and_cash_drawer(
             ui.screenshot("04_peripherals_drawer", "ios_port_validation_debug", "Debug viewport after Save peripheral settings")
         assert banner, "[ios] Expected fail-closed invalid TCP port validation banner"
         # Frame the fail-closed validation banner cleanly before capture (#17)
+        if ui.is_ios_x86sim():
+            ui.press_key("Return")
+            time.sleep(0.25)
+            ui.press_key("Escape")
+            time.sleep(0.25)
         if not ui._is_onscreen(banner["node"]):
             ui.scroll_down(multiplier=1)
             time.sleep(0.35)
