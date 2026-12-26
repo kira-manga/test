@@ -514,6 +514,12 @@
     <string name="pos_dashboard_staff_caption_one_ar">جلسة نشطة واحدة · الإجمالي %2$s</string>
     <string name="pos_dashboard_staff_caption_en">%1$s active sessions · %2$s total</string>
     <string name="pos_dashboard_staff_caption_ar">%1$s جلسات نشطة · الإجمالي %2$s</string>
+    <string name="pos_dashboard_staff_sessions_one_en">%1$s active session</string>
+    <string name="pos_dashboard_staff_sessions_one_ar">جلسة نشطة واحدة</string>
+    <string name="pos_dashboard_staff_sessions_en">%1$s active sessions</string>
+    <string name="pos_dashboard_staff_sessions_ar">%1$s جلسات نشطة</string>
+    <string name="pos_dashboard_staff_total_en">%1$s total</string>
+    <string name="pos_dashboard_staff_total_ar">الإجمالي %1$s</string>
     <string name="pos_dashboard_paired_devices_en">Paired devices</string>
     <string name="pos_dashboard_paired_devices_ar">الأجهزة المقترنة</string>
     <string name="pos_dashboard_devices_caption_en">Branch terminals &amp; Master</string>
