@@ -397,8 +397,7 @@ public class LocalPaymentCorrectionReadHandler(private val stock: LocalStockRepo
     override fun normalize(input: StoredBytes): StoredBytes = LocalPaymentCorrectionCodec.request(
         localSalesDecode(input, LocalPaymentCorrectionQueryV1.serializer(), 2_048)).payload
     override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
-        (profile == LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS || profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) &&
-            normalize(normalized) == normalized
+        profile == LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS && normalize(normalized) == normalized
 
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         check(view.scope == context.scope && context.key == key)
