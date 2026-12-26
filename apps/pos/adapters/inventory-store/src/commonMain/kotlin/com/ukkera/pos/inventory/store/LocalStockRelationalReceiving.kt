@@ -713,8 +713,9 @@ private suspend fun requireSameBasisOpeningContinuation(
  * Same-branch transfers join both immutable edges and their original carrying value.
  * Linked corrections remain unsupported; they are NEVER dropped from this fold. */
 internal suspend fun requireReceiptPoolBefore(read: StockPoolHistoryAccess, pool: StockPoolKey,
-    before: InventoryPoolProjection?, unit: Quantity, observeIssue: (suspend (DomainId) -> Unit)? = null,
-    observeRow: ((StockRelationalRecordV2) -> Unit)? = null) {
+    before: InventoryPoolProjection?, unit: Quantity,
+    observeRow: ((StockRelationalRecordV2) -> Unit)? = null,
+    observeIssue: (suspend (DomainId) -> Unit)? = null) {
     localStockCheck(pool.ownership == StockOwnership.CompanyOwned)
     var positions = 0L; var quantity = stockZeroQuantity(unit)
     read.range(StockQueryV2.Positions(pool.skuId, pool.warehouseId)) { row ->

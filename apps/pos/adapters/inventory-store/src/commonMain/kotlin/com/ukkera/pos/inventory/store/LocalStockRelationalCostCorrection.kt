@@ -136,7 +136,7 @@ internal suspend fun adjustReceiptCostPlan(
         val proj = (poolRow.body as? StockRelationalBody.Pool)?.value ?: inconsistentStock()
         currentPools[poolKey] = proj
         val history = ReconstructedPoolHistory()
-        requireReceiptPoolBefore(read, poolKey, proj, unitZero) { row ->
+        requireReceiptPoolBefore(read, poolKey, proj, unitZero, observeRow = { row ->
             when (val body = row.body) {
                 is StockRelationalBody.ValueEvent -> history.events += row.key.id to body
                 is StockRelationalBody.ValueSlice -> history.slicesByEvent.getOrPut(body.eventId) { mutableListOf() } += body
@@ -144,7 +144,7 @@ internal suspend fun adjustReceiptCostPlan(
                 is StockRelationalBody.ValueTarget -> history.targetsBySource[body.sourceId] = body
                 else -> Unit
             }
-        }
+        })
         poolHistories[poolKey] = history
     }
     val targetPoolProj = currentPools.getValue(targetPoolKey)

@@ -79,4 +79,20 @@
     <string name="pos_r2_food_transfer_to_another_table_ar">نقل الفاتورة إلى طاولة أخرى</string>
     <string name="pos_r2_food_assignment_cas_revision_en">Binding revision: %1$s</string>
     <string name="pos_r2_food_assignment_cas_revision_ar">مراجعة الربط: %2$s</string>
+
+    <!-- Course & Hold draft form columns -->
+    <string name="pos_r2_food_draft_course_label_en">Course (1–8)</string>
+    <string name="pos_r2_food_draft_course_label_ar">المساق (١–٨)</string>
+    <string name="pos_r2_food_draft_course_5_en">Course 5</string>
+    <string name="pos_r2_food_draft_course_5_ar">المساق ٥</string>
+    <string name="pos_r2_food_draft_course_6_en">Course 6</string>
+    <string name="pos_r2_food_draft_course_6_ar">المساق ٦</string>
+    <string name="pos_r2_food_draft_course_7_en">Course 7</string>
+    <string name="pos_r2_food_draft_course_7_ar">المساق ٧</string>
+    <string name="pos_r2_food_draft_course_8_en">Course 8</string>
+    <string name="pos_r2_food_draft_course_8_ar">المساق ٨</string>
+    <string name="pos_r2_food_draft_pacing_label_en">Course pacing (Hold / Fire)</string>
+    <string name="pos_r2_food_draft_pacing_label_ar">تنظيم الإرسال (تعليق / إرسال)</string>
+    <string name="pos_r2_food_draft_hold_choice_en">Hold — do not fire immediately</string>
+    <string name="pos_r2_food_draft_hold_choice_ar">تعليق — عدم الإرسال فورًا</string>
 </resources>

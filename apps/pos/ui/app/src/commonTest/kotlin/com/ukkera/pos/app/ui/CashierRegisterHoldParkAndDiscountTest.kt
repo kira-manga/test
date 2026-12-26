@@ -4,6 +4,7 @@ import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.AppRoute
 import com.ukkera.pos.app.navigation.LeaveGuard
+import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
@@ -182,8 +183,10 @@ class CashierRegisterHoldParkAndDiscountTest {
         val runtime = UkkeraRuntime(AppDependencies(branchGateway = gateway, platform = PlatformCapabilities(PlatformFamily.DESKTOP)))
         runtime.openSignIn(false, runtime.navigator.token())
         runtime.signIn("cashier", "pass1234".toCharArray(), runtime.navigator.token())
+        runtime.navigate(NavigationAction.SelectArea(AppArea.CASHIER), runtime.navigator.token())
         val token = runtime.navigator.token()
         val workflowController = LocalWorkflowController(runtime, session, token, scope)
+        workflowController.activate(LocalWorkflow.CHECKOUT)
         val registerController = LocalCashierRegisterController(runtime, workflowController, scope, FakeClock())
         return Triple(runtime, workflowController, registerController)
     }
@@ -206,7 +209,7 @@ class CashierRegisterHoldParkAndDiscountTest {
         controller.setManualDiscountMode(RegisterDiscountMode.PERCENT)
         controller.setManualDiscountInput("10")
         controller.setPromoCode("WELCOME10")
-        controller.startQuoteAndPay(token, form, activities, channels, false, false, "CASH")
+        controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
         advanceUntilIdle()
 
         val customerADraftOrder = controller.state.value.activeDraftOrder
@@ -235,7 +238,7 @@ class CashierRegisterHoldParkAndDiscountTest {
 
         // Customer B starts a new cart -> must issue ORDER_CREATE (new order), NEVER ORDER_REPLACE on Customer A's order
         controller.addSkuToCart(skuRecord(2, "Bread", "25.00"))
-        controller.startQuoteAndPay(token, form, activities, channels, false, false, "CASH")
+        controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
         advanceUntilIdle()
         assertEquals(2, workflows.stagedIntents.size)
         assertEquals(LocalAction.ORDER_CREATE, workflows.stagedIntents[1].action)
@@ -331,7 +334,7 @@ class CashierRegisterHoldParkAndDiscountTest {
         // Invalid fixed discount is rejected before staging
         controller.setManualDiscountMode(RegisterDiscountMode.FIXED)
         controller.setManualDiscountInput("0")
-        controller.startQuoteAndPay(token, form, activities, channels, false, false, "CASH")
+        controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
         advanceUntilIdle()
         assertTrue(workflows.stagedIntents.isEmpty())
         assertNotNull(controller.state.value.errorBanner)
@@ -339,7 +342,7 @@ class CashierRegisterHoldParkAndDiscountTest {
         // Invalid percentage > 100 is rejected before staging
         controller.setManualDiscountMode(RegisterDiscountMode.PERCENT)
         controller.setManualDiscountInput("101")
-        controller.startQuoteAndPay(token, form, activities, channels, false, false, "CASH")
+        controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
         advanceUntilIdle()
         assertTrue(workflows.stagedIntents.isEmpty())
         assertNotNull(controller.state.value.errorBanner)
@@ -348,7 +351,7 @@ class CashierRegisterHoldParkAndDiscountTest {
         controller.setManualDiscountMode(RegisterDiscountMode.FIXED)
         controller.setManualDiscountInput("25.50")
         controller.setPromoCode("SUMMER25")
-        controller.startQuoteAndPay(token, form, activities, channels, false, false, "CASH")
+        controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
         advanceUntilIdle()
 
         assertEquals(1, workflows.stagedIntents.size)
@@ -385,7 +388,7 @@ class CashierRegisterHoldParkAndDiscountTest {
         controller.returnToBuilding()
         controller.setManualDiscountMode(RegisterDiscountMode.PERCENT)
         controller.setManualDiscountInput("12.5")
-        controller.startQuoteAndPay(token, form, activities, channels, false, false, "CASH")
+        controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
         advanceUntilIdle()
 
         assertEquals(2, workflows.stagedIntents.size)
