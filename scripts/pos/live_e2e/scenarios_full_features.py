@@ -284,6 +284,19 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
             time.sleep(0.4)
         ui.fill_password("Password", creds["admin_pass"], secret_index=0, secret_count=2, scroll_attempts=8)
         ui.fill_password("Confirm password", creds["admin_pass"], secret_index=1, secret_count=2, scroll_attempts=8)
+        if ui.platform == "ios":
+            # Self-heal transient 1-keystroke drop on x86sim secure_entry before tapping Create Store.
+            for _pw_retry in range(2):
+                time.sleep(0.35)
+                if not ui.find_node("Passwords must match", timeout_ms=700, scroll_attempts=0):
+                    break
+                print(f"[ios] Quick Store 'Passwords must match' detected; re-entering passwords (retry {_pw_retry + 1}/2)", flush=True)
+                ui.fill_password("Password", creds["admin_pass"], secret_index=0, secret_count=2, scroll_attempts=4, replace=True)
+                ui.fill_password("Confirm password", creds["admin_pass"], secret_index=1, secret_count=2, scroll_attempts=4, replace=True)
+            # Scroll gently to bring Create Store cleanly above the iOS keyboard.
+            if not ui.find_node("Create Store", timeout_ms=1200, scroll_attempts=0):
+                ui.scroll_down(multiplier=2)
+                time.sleep(0.35)
         ui.screenshot("01_onboarding", "create_store_filled", "Filled 1-step Create your store form")
         ui.click_text("Create Store", timeout_ms=8000, scroll_attempts=6)
     else:
