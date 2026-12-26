@@ -38,7 +38,7 @@ internal class AndroidOwnedRoomCoroutines(
     ownerJob: Job,
     private val platform: SelfOwnedProcessPlatform,
 ) {
-    internal enum class Kind { FOREGROUND, BACKGROUND, NATIVE }
+    internal enum class Kind { FOREGROUND, BACKGROUND, NATIVE, NATIVE_READ_ONLY_SETTLEMENT }
     internal class Actor internal constructor(val invocation: Any, val root: Job, val kind: Kind)
     internal class Entry internal constructor(val actor: Actor, val job: Job, val query: Boolean)
     internal class ThreadState internal constructor(val previous: Entry?, val entered: Entry?)
@@ -324,7 +324,7 @@ internal class AndroidOwnedRoomCoroutines(
         val current = requireQuietControl()
         val old = nativeThread.get()
         check(old == null)
-        nativeThread.set(Actor(current.actor.invocation, current.actor.root, Kind.NATIVE))
+        nativeThread.set(Actor(current.actor.invocation, current.actor.root, Kind.NATIVE_READ_ONLY_SETTLEMENT))
         try { return block() } finally { nativeThread.set(old) }
     }
 
@@ -402,7 +402,8 @@ internal class AndroidOwnedRoomCoroutines(
     }
 
     fun requireSameActor(actual: Actor, expected: Actor) {
-        check(actual === expected || (actual.kind == Kind.NATIVE && expected.kind == Kind.NATIVE &&
+        check(actual === expected || ((actual.kind == Kind.NATIVE && expected.kind == Kind.NATIVE ||
+            actual.kind == Kind.NATIVE_READ_ONLY_SETTLEMENT && expected.kind == Kind.NATIVE_READ_ONLY_SETTLEMENT) &&
             actual.invocation === expected.invocation && actual.root === expected.root))
     }
 

@@ -97,7 +97,7 @@ public object LocalSalesHandlers {
         tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1,
         depositTerms: TransactionDepositTermsSource = UnavailableDepositTermsSource,
         originalSources: LocalFinancialOriginalSourceServices? = null): List<MasterCommandHandler> = listOf(
-        LocalCashHandler(), CashNonSaleMovementHandlerV2(), LocalCashCloseNoteHandler(), LocalSafeFloatHandler(), LocalOrderHandler(quoteSource), LocalCollectionHandler(stock, tenderSource, recordingCapacity),
+        LocalCashHandler(), LocalCashCloseNoteHandler(), LocalSafeFloatHandler(), LocalOrderHandler(quoteSource), LocalCollectionHandler(stock, tenderSource, recordingCapacity),
         CommerceCommandHandler(LocalReturnHandler(returnPolicy, recordingCapacity), stock, tenderPolicies, originalSources),
         LocalHistoricalCollectionHandler(stock, tenderSource, physicalRecordingCapacity),
         CommerceCommandHandler(LocalHistoricalReturnHandler(returnPolicy, physicalRecordingCapacity), stock, tenderPolicies, originalSources),
@@ -147,7 +147,7 @@ public object LocalSalesHandlers {
  */
 public class LocalSalesService(private val endpoint: LocalMasterEndpoint) {
     public suspend fun execute(credentials: LocalGatewayCredentials, request: MutationRequest): MutationReply {
-        require(request.command in setOf(LocalSalesStoreProfile.CASH_COMMAND, CashNonSaleStoreProfile.COMMAND_V2, LocalSalesStoreProfile.ORDER_COMMAND,
+        require(request.command in setOf(LocalSalesStoreProfile.CASH_COMMAND, LocalSalesStoreProfile.ORDER_COMMAND,
             LocalSalesStoreProfile.COLLECTION_COMMAND, LocalSalesStoreProfile.RETURN_COMMAND,
             LocalSalesStoreProfile.COLLECTION_COMMAND_V2, LocalSalesStoreProfile.RETURN_COMMAND_V2,
             LocalReturnCaseProfileV1.COMMAND, LocalRetailCustomerReceiptCodec.COMMAND,

@@ -350,7 +350,7 @@ internal suspend fun stockAllowance(repository: LocalStockRepository, view: com.
 internal fun requireAllowance(value: StockAllowanceWire) {
     val quantities = listOf(value.committedQuantity, value.acceptedQuantity, value.pendingInspectionQuantity)
     localStockCheck(quantities.all { it.unitId == value.committedQuantity.unitId && it.scale == value.committedQuantity.scale && it.scaled >= 0 } &&
-        value.committedQuantity == value.acceptedQuantity + value.pendingInspectionQuantity && value.committedOwnedValue.currency == Currency.EGP &&
+        value.committedQuantity == value.acceptedQuantity + value.pendingInspectionQuantity &&
         value.committedOwnedValue.minor >= 0, LocalStockFailure.STORAGE_INCONSISTENT)
 }
 

@@ -244,7 +244,6 @@ internal fun normalizeLocalRequest(key: CommandKey, body: StoredBytes): StoredBy
     LocalBulkOpeningCodec.COMMAND -> LocalBulkOpeningCodec.normalize(body)
     LocalPaymentCorrectionCodec.COMMAND -> LocalPaymentCorrectionCodec.normalize(body)
     LocalPaymentCorrectionCodecV2.COMMAND -> LocalPaymentCorrectionCodecV2.normalize(body)
-    CashNonSaleStoreProfile.COMMAND_V2 -> CashNonSaleCommandCodecV2.normalize(body)
     LocalFoodPaymentProfile.COMMAND -> LocalFoodPaymentCodec.normalize(body)
     LocalFoodRefundProfile.COMMAND -> LocalFoodRefundCodec.normalize(body)
     LocalFoodRefundSupervisorCodec.COMMAND -> LocalFoodRefundSupervisorCodec.normalize(body)
@@ -341,8 +340,6 @@ internal fun actionMatches(action: LocalAction, request: MutationRequest): Boole
         action == LocalAction.PAYMENT_CLASSIFICATION_CORRECT && LocalPaymentCorrectionCodec.normalize(request.payload) == request.payload
     LocalPaymentCorrectionCodecV2.COMMAND -> request.actionApprovalId == null &&
         action == LocalAction.PAYMENT_CLASSIFICATION_CORRECT && LocalPaymentCorrectionCodecV2.normalize(request.payload) == request.payload
-    CashNonSaleStoreProfile.COMMAND_V2 -> request.actionApprovalId == null &&
-        action == LocalAction.CASH_NON_SALE && CashNonSaleCommandCodecV2.normalize(request.payload) == request.payload
     LocalProductionBatchCodec.COMMAND -> request.actionApprovalId == null &&
         action in productionBatchActions &&
         LocalProductionBatchCodec.normalize(request.payload) == request.payload &&
@@ -763,12 +760,8 @@ internal suspend fun continuationHint(access: GatewayAccess, entry: StoredClient
     }
     if (entry.localAction in cashActions) {
         val saved = entry.request()
-        val target = when (saved.command) {
-            LocalSalesStoreProfile.CASH_COMMAND -> cashRequestTarget(LocalCashCommandCodec.decode(saved.payload))
-            CashNonSaleStoreProfile.COMMAND_V2 -> CashNonSaleCommandCodecV2.decode(saved.payload).sessionId
-            else -> return false
-        }
-        return actionMatches(entry.localAction, saved) && access.allow(entry.localAction, target)
+        return saved.command == LocalSalesStoreProfile.CASH_COMMAND && actionMatches(entry.localAction, saved) &&
+            access.allow(entry.localAction, cashRequestTarget(LocalCashCommandCodec.decode(saved.payload)))
     }
     if (entry.localAction in returnCaseActions) return returnCaseContinuation(access, entry)
     if (entry.localAction == LocalAction.RETAIL_CUSTOMER_RECEIPT) {

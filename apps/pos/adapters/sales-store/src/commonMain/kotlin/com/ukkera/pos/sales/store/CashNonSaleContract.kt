@@ -125,6 +125,8 @@ public object CashNonSaleCommandCodecV2 {
     /** Canonical-only versioned DTO: reject duplicate/unknown fields rather than guessing intent. */
     public fun normalize(input: StoredBytes): StoredBytes = encode(decodeRequest(input))
 
+    public fun decode(input: StoredBytes): CashNonSaleRequestV2 = decodeRequest(input)
+
     internal fun decodeRequest(input: StoredBytes): CashNonSaleRequestV2 =
         decodeBounded(input, CashNonSaleRequestV2.serializer(), CashNonSaleStoreProfile.MAX_REQUEST_BYTES).also(::validateRequestV2)
 }

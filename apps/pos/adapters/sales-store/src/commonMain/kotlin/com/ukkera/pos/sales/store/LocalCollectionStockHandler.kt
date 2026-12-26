@@ -103,7 +103,7 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
         val additionalRequirements = when (request) {
             is LocalCollectionStockRequestV2.CreateOrder -> {
                 if (request.selection.manualDiscountKind != null) {
-                    val preparedQuote = quotes.currentNormalized(view, request.selection)
+                    val preparedQuote = try { quotes.currentNormalized(view, request.selection) } catch (_: LocalSalesQuoteUnavailable) { null }
                     val discountAdmission = manualDiscountAdmission(
                         request.selection, preparedQuote?.manualDiscountLimitUse(), context,
                         request.orderId, Revision(0), context.originalActorId, "order.create.discount",
@@ -114,7 +114,7 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
             }
             is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> {
                 if (request.selection.manualDiscountKind != null) {
-                    val preparedQuote = quotes.currentNormalized(view, request.selection)
+                    val preparedQuote = try { quotes.currentNormalized(view, request.selection) } catch (_: LocalSalesQuoteUnavailable) { null }
                     val discountAdmission = manualDiscountAdmission(
                         request.selection, preparedQuote?.manualDiscountLimitUse(), context,
                         request.orderId, request.expectedOrderRevision, admission.owner, "order.replace.discount",

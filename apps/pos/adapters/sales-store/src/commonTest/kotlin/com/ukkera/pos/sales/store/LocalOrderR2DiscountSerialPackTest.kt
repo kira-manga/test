@@ -1,6 +1,7 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.CommandContext
+import com.ukkera.pos.database.PreparedMutationAdmissionRestriction
 import com.ukkera.pos.inventory.CollectionBinding
 import com.ukkera.pos.inventory.CollectionExposure
 import com.ukkera.pos.inventory.InventoryAllocationRecord
@@ -381,27 +382,28 @@ class LocalOrderR2DiscountSerialPackTest {
         val plainSelection = LocalOrderSelectionV1(
             LocalSalesActivity.SUPERMARKET, LocalSalesChannel.COUNTER, Currency.EGP, Revision(1), listOf(line),
         )
-        assertTrue(
-            manualDiscountRequirements(plainSelection, null, context, orderId, Revision(0), actorId, "order.create.discount").isEmpty(),
-        )
+        val plainAdmission = manualDiscountAdmission(plainSelection, null, context, orderId, Revision(0), actorId, "order.create.discount")
+        assertTrue(plainAdmission.requirements.isEmpty())
+        assertEquals(null, plainAdmission.admissionRestriction)
 
         val discountedSelection = plainSelection.copy(
             manualDiscountKind = LocalOrderManualDiscountKindV1.PERCENT_BPS,
             manualDiscountValue = 1_500L,
         )
         val limit = LimitUse.Proportional(Money(Currency.EGP, 1_500L), Money(Currency.EGP, 10_000L))
-        val reqs = manualDiscountRequirements(discountedSelection, limit, context, orderId, Revision(0), actorId, "order.create.discount")
-        val discountReq = reqs.single()
+        val discountedAdmission = manualDiscountAdmission(discountedSelection, limit, context, orderId, Revision(0), actorId, "order.create.discount")
+        assertEquals(null, discountedAdmission.admissionRestriction)
+        val discountReq = discountedAdmission.requirements.single()
         assertEquals(SecurityAction.DISCOUNT, discountReq.permission.action)
         assertEquals(PermissionVerb.PERFORM, discountReq.permission.verb)
         assertEquals(limit, discountReq.limitUse)
         assertEquals(OwnerConstraint.OwnerPrivate(actorId), discountReq.owner)
 
-        // Missing quote limit MUST fail closed (never fabricate Long.MAX_VALUE / Long.MAX_VALUE).
-        val unavailable = assertFailsWith<LocalSalesQuoteUnavailable> {
-            manualDiscountRequirements(discountedSelection, null, context, orderId, Revision(0), actorId, "order.create.discount")
-        }
-        assertEquals(LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR, unavailable.reason)
+        // Missing quote limit MUST fail closed via PreparedMutationAdmissionRestriction.SOURCE_UNAVAILABLE
+        // (never fabricate Long.MAX_VALUE / Long.MAX_VALUE and never throw out of prepare()).
+        val unavailable = manualDiscountAdmission(discountedSelection, null, context, orderId, Revision(0), actorId, "order.create.discount")
+        assertTrue(unavailable.requirements.isEmpty())
+        assertEquals(PreparedMutationAdmissionRestriction.SOURCE_UNAVAILABLE, unavailable.admissionRestriction)
     }
 
     @Test

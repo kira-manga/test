@@ -725,10 +725,11 @@ internal suspend fun requireReceiptPoolBefore(read: StockPoolHistoryAccess, pool
             positions = stockCheckedAdd(positions, 1); quantity += position.onHand
         }
     }
-    val seed = InventoryPoolProjection(pool, Revision(1), stockZeroQuantity(unit), Money(Currency.EGP, 0), 0)
+    val poolCurrency = before?.carryingValue?.currency ?: Currency.EGP
+    val seed = InventoryPoolProjection(pool, Revision(1), stockZeroQuantity(unit), Money(poolCurrency, 0), 0)
     var previous = seed; var current: StockRelationalBody.ValueEvent? = null; var eventId: DomainId? = null
     var eventProducer: StreamedProducerIdentityV2? = null
-    var slices = 0L; var sliceQuantity = stockZeroQuantity(unit); var sliceValue = Money(Currency.EGP, 0); var rows = 0L
+    var slices = 0L; var sliceQuantity = stockZeroQuantity(unit); var sliceValue = Money(poolCurrency, 0); var rows = 0L
     // Call-local bounded deduplication on this single immutable read snapshot. Overflow falls
     // back to full re-verification; exact (generation, digest) stamps prevent stale reuse.
     val verifiedRetailIssues = mutableSetOf<DomainId>()
@@ -835,7 +836,7 @@ internal suspend fun requireReceiptPoolBefore(read: StockPoolHistoryAccess, pool
                 }
                 localStockCheck(body.after == delta.after && body.quantityDelta == delta.quantity && body.carryingValueDelta == delta.value)
                 previous = body.after; current = body; eventId = row.key.id; eventProducer = row.producer
-                slices = 0; sliceQuantity = stockZeroQuantity(unit); sliceValue = Money(Currency.EGP, 0)
+                slices = 0; sliceQuantity = stockZeroQuantity(unit); sliceValue = Money(poolCurrency, 0)
             }
             is StockRelationalBody.ValueSlice -> {
                 val event = current ?: inconsistentStock()

@@ -891,8 +891,9 @@ internal class RoomRuntimeHistoryOwner private constructor(
                             }
                         }
                     } else if (isNativeRetiredFailure(failure)) {
-                        val settled = try { custody.settleRoomFrameAfterOuter(native) }
-                        catch (_: Throwable) { null }
+                        val settled = try {
+                            withContext(NonCancellable) { custody.settleRoomFrameAfterOuter(native) }
+                        } catch (_: Throwable) { null }
                         if (settled != null &&
                             settled.disposition != SelfOwnedNativeSqlDisposition.UNKNOWN &&
                             settled.original.record.pending == null &&

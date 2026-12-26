@@ -9,6 +9,7 @@ import com.ukkera.pos.database.CommandContext
 import com.ukkera.pos.database.CommandReadView
 import com.ukkera.pos.database.ProposedOutcome
 import com.ukkera.pos.database.ReadContext
+import com.ukkera.pos.database.RetainedCommandEvidence
 import com.ukkera.pos.database.RetainedOriginalV2
 import com.ukkera.pos.database.StoredAggregate
 import com.ukkera.pos.database.queryDigest

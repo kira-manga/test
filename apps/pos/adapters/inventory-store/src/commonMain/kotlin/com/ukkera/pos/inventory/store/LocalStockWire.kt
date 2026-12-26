@@ -140,7 +140,7 @@ private fun requireSerialCommandVersion(key: CommandKey, serial: Boolean) {
         localStockCheck(quantity.scaled > 0, LocalStockFailure.INVALID_QUANTITY)
         localStockCheck((it.disposition == LocalReceiptDisposition.RELEASED || it.disposition == LocalReceiptDisposition.QUARANTINE) ==
             (originalValue != null))
-        localStockCheck(originalValue == null || (originalValue.currency == Currency.EGP && originalValue.minor >= 0))
+        localStockCheck(originalValue == null || originalValue.minor >= 0)
         localStockCheck(lotId != null || expiresAt == null, LocalStockFailure.INVALID_LOT)
     }
     companion object {

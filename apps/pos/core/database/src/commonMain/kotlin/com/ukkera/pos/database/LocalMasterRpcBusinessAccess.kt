@@ -144,7 +144,6 @@ public object LocalMasterLanBusinessRpcKeysV1 {
         CommandKey("local.configuration.write", 1),
         CommandKey("local.configuration.write", 2),
         CommandKey("sales.cash.control", 1),
-        CommandKey("sales.cash.move", 2),
         CommandKey("sales.cash.close-note.write", 1),
         CommandKey("sales.cash.safe-float.write", 1),
         CommandKey("sales.order.write", 1),
