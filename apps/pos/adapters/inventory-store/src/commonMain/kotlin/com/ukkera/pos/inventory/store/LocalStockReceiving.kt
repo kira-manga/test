@@ -228,17 +228,19 @@ internal class StockReceiptHandler(
                 val unit = allocation.maximumBaseQuantity
                 val zero = Quantity(unit.unitId, 0, unit.scale)
                 val before = previous?.value ?: StockAllowanceWire(allocationId, approved.basisId, approved.supplierId,
-                    allocation.skuId, allocation.warehouseId, zero, Money(Currency.EGP, 0), zero, zero)
+                    allocation.skuId, allocation.warehouseId, zero, Money(allocation.maximumOwnedValue.currency, 0), zero, zero)
                 requireAllowanceBasis(before, approved, allocation)
                 val added = slices.fold(zero) { total, slice -> total + slice.baseQuantity }
-                val value = slices.fold(Money(Currency.EGP, 0)) { total, slice -> total + requireNotNull(slice.request.originalValue) }
+                val value = slices.fold(Money(allocation.maximumOwnedValue.currency, 0)) { total, slice -> total + requireNotNull(slice.request.originalValue) }
                 val accepted = slices.filter { it.request.disposition == LocalReceiptDisposition.RELEASED.name }
                     .fold(zero) { total, slice -> total + slice.baseQuantity }
                 val pending = added - accepted
                 val next = before.copy(committedQuantity = before.committedQuantity + added,
                     committedOwnedValue = before.committedOwnedValue + value,
                     acceptedQuantity = before.acceptedQuantity + accepted, pendingInspectionQuantity = before.pendingInspectionQuantity + pending)
-                localStockCheck(next.committedQuantity <= allocation.maximumBaseQuantity && next.committedOwnedValue.minor <= allocation.maximumOwnedValue.minor,
+                localStockCheck(next.committedQuantity <= allocation.maximumBaseQuantity &&
+                    next.committedOwnedValue.currency == allocation.maximumOwnedValue.currency &&
+                    next.committedOwnedValue.minor <= allocation.maximumOwnedValue.minor,
                     LocalStockFailure.ALLOWANCE_EXCEEDED)
                 changes += stockChange(context, AggregateKey(LocalStockStoreProfile.ALLOWANCE, allocationId), previous, next, StockAllowanceWire.serializer())
                 if (previous == null) claims += ClaimChange.Acquire(LocalStockStoreProfile.allowanceClaim(allocationId), allocationId)
@@ -358,7 +360,8 @@ private fun requireAllowanceBasis(value: StockAllowanceWire, basis: LocalStockRe
     requireAllowance(value)
     localStockCheck(value.allocationId == line.allocationId && value.basisId == basis.basisId && value.supplierId == basis.supplierId &&
         value.skuId == line.skuId && value.warehouseId == line.warehouseId, LocalStockFailure.BASIS_UNAVAILABLE)
-    localStockCheck(value.committedQuantity.unitId == line.maximumBaseQuantity.unitId && value.committedQuantity.scale == line.maximumBaseQuantity.scale,
+    localStockCheck(value.committedQuantity.unitId == line.maximumBaseQuantity.unitId && value.committedQuantity.scale == line.maximumBaseQuantity.scale &&
+        value.committedOwnedValue.currency == line.maximumOwnedValue.currency,
         LocalStockFailure.INVALID_UNIT)
 }
 
