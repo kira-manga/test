@@ -195,7 +195,7 @@ class CashierRegisterHoldParkAndDiscountTest {
     fun holdParkPreservesOrderIsolationAndAutoParksActiveCartOnResume() = runTest {
         val workflows = RecordingWorkflowGateway()
         val (runtime, _, controller) = signedInHarness(workflows, backgroundScope)
-        val token = runtime.navigator.token()
+        advanceUntilIdle()
         val form = createOrderForm()
         val activities = listOf(LocalChoice("SUPERMARKET", LocalText("Supermarket", "سوبرماركت")))
         val channels = listOf(
@@ -213,7 +213,10 @@ class CashierRegisterHoldParkAndDiscountTest {
         advanceUntilIdle()
 
         val customerADraftOrder = controller.state.value.activeDraftOrder
-        assertNotNull(customerADraftOrder, "Customer A should have an activeDraftOrder after quoting")
+        assertNotNull(
+            customerADraftOrder,
+            "Customer A should have an activeDraftOrder after quoting (phase=${controller.state.value.phase}, err=${controller.state.value.errorBanner}, staged=${workflows.stagedIntents.size})",
+        )
         controller.returnToBuilding()
 
         // Park Customer A -> live activeDraftOrder MUST reset to null so Customer B cannot overwrite #A!
@@ -314,7 +317,7 @@ class CashierRegisterHoldParkAndDiscountTest {
     fun manualDiscountPromoSerialAndConversionForwardToOrderCreateAndReplace() = runTest {
         val workflows = RecordingWorkflowGateway()
         val (runtime, _, controller) = signedInHarness(workflows, backgroundScope)
-        val token = runtime.navigator.token()
+        advanceUntilIdle()
         val form = createOrderForm()
         val activities = listOf(LocalChoice("SUPERMARKET", LocalText("Supermarket", "سوبرماركت")))
         val channels = listOf(LocalChoice("COUNTER", LocalText("Counter", "كاونتر")))
@@ -354,7 +357,11 @@ class CashierRegisterHoldParkAndDiscountTest {
         controller.startQuoteAndPay(runtime.navigator.token(), form, activities, channels, false, false, "CASH")
         advanceUntilIdle()
 
-        assertEquals(1, workflows.stagedIntents.size)
+        assertEquals(
+            1,
+            workflows.stagedIntents.size,
+            "Expected ORDER_CREATE staged (phase=${controller.state.value.phase}, err=${controller.state.value.errorBanner})",
+        )
         val createIntent = workflows.stagedIntents[0]
         assertEquals(LocalAction.ORDER_CREATE, createIntent.action)
         assertEquals(

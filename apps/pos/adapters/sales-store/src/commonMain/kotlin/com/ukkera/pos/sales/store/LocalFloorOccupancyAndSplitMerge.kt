@@ -1399,8 +1399,12 @@ private class ProofFloorTableOpsAccess(private val proof: CommerceProof) : Floor
     }
     override suspend fun findActiveTableHoldingCheck(orderId: DomainId): DomainId? = null
     override suspend fun readAuthoritativeTableBinding(orderId: DomainId): DomainId? {
-        val row = rawView.aggregate(foodTableAssignmentBindingKey(orderId)) ?: return null
-        return foodTableAssignmentRecord(scope, row).binding.tableId
+        val key = foodTableAssignmentBindingKey(orderId)
+        val row = proof.sources.aggregate(key) ?: return null
+        requireLocalSalesSource(row.schema == LocalFoodTableAssignmentProfileV1.schema(LocalFoodTableAssignmentProfileV1.BINDING))
+        val rec = decodeLocalSalesSource(row.payload, FoodTableAssignmentRecordV1.serializer(), LocalFoodTableAssignmentProfileV1.MAX_RECORD_BYTES)
+        requireLocalSalesSource(rec.scope == scope && rec.request.orderId == orderId)
+        return rec.binding.tableId
     }
     override suspend fun readLegacyPr524CheckAssignment(orderId: DomainId): FloorCheckAssignmentBefore? {
         val key = LocalFloorTableOpsCodec.legacyPr524CheckAssignmentKey(orderId)

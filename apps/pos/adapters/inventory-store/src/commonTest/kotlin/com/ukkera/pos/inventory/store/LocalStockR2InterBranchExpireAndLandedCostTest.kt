@@ -565,10 +565,10 @@ class LocalStockR2InterBranchExpireAndLandedCostTest {
                 StockRelationalBody.Activation(
                     migrationId = DomainId("20000000-0000-4000-8000-000000000001"),
                     legacyAggregateCount = 0L,
-                    normalizedAggregateCount = 0L,
+                    normalizedAggregateCount = 2L,
                     legacyCommitment = digest("empty-legacy"),
-                    sourceProfile = "local.stock.v1",
-                    targetProfile = "local.stock.v2",
+                    sourceProfile = STOCK_FRESH_PROFILE_V2,
+                    targetProfile = "local.stock.relational/v2",
                 ),
             ),
         )
