@@ -1145,6 +1145,9 @@ class PosLiveUiSession:
                                 if abs(sec_y2[0][0] - picked_y) <= 120.0:
                                     ref = sec_y2[0][1]
                 if ref:
+                    if replace:
+                        self.cmd("text.clear", ref, check=False)
+                        time.sleep(0.15)
                     r = self.cmd(
                         "text.insert",
                         {**ref, "text": value, "replace": replace},
@@ -1166,6 +1169,12 @@ class PosLiveUiSession:
                     # dismisses the iOS keyboard!); instead try unscoped focused text.insert while
                     # the keyboard is still open, and re-tap the field center if needed.
                     if "element_not_actionable" in err_str:
+                        if replace:
+                            self.cmd("text.clear", ref, check=False)
+                            self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
+                            time.sleep(0.1)
+                            self.cmd("key.press", {"key": "BackSpace"}, check=False)
+                            time.sleep(0.1)
                         r_plain = self.cmd("text.insert", {"text": value, "replace": replace}, check=False)
                         if not (isinstance(r_plain, dict) and r_plain.get("ok") is False) or "text_mismatch" in str(r_plain):
                             time.sleep(0.35)
@@ -1179,6 +1188,11 @@ class PosLiveUiSession:
                             if 124 <= tap_y <= 480:
                                 self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(tap_y)}, check=False)
                                 time.sleep(0.5)
+                                if replace:
+                                    self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
+                                    time.sleep(0.1)
+                                    self.cmd("key.press", {"key": "BackSpace"}, check=False)
+                                    time.sleep(0.1)
                                 r_plain2 = self.cmd("text.insert", {"text": value}, check=False)
                                 if not (isinstance(r_plain2, dict) and r_plain2.get("ok") is False) or "text_mismatch" in str(r_plain2):
                                     time.sleep(0.35)
