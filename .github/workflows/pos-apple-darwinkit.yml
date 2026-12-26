@@ -1090,12 +1090,14 @@ jobs:
               "-Pkotlin.native.jvmArgs=-Xmx8g"
           )
 
-          # Aggregate Compose Multiplatform resources for iOS Simulator (produces composeResources/com.ukkera.pos.app.resources/*.cvr)
+          # Aggregate Compose Multiplatform resources for iOS Simulator (produces composeResources/com.ukkera.pos.app.resources/*.cvr
+          # and composeResources/com.ukkera.pos.designsystem.resources/font/noto_sans_arabic_*.ttf)
           (
             cd apps/pos
             bash "$GITHUB_WORKSPACE/.darwinkit/integrations/kotlin-linux-apple/scripts/native-tool" \
               gradle "$PWD/gradlew" \
               ":apps:ios:iosSimulatorArm64AggregateResources" \
+              ":ui:design-system:prepareComposeResourcesTaskForCommonMain" \
               --build-cache \
               --max-workers=2 \
               --no-daemon \

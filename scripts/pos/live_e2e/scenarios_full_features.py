@@ -931,7 +931,16 @@ def test_bilingual_rtl_switch(ui: PosLiveUiSession) -> None:
         direction="up",
     )
     assert switched, f"[{ui.platform}] Could not toggle language to Arabic (RTL)"
-    time.sleep(1.0)
+    time.sleep(1.5)
+    _wait_until_settled(ui, timeout_s=8.0)
+    # Hard-assert app stayed alive and actually switched to Arabic RTL (catches SIGABRT / missing font crashes, #26/#27)
+    en_toggle_visible = bool(
+        ui.find_node("English", timeout_ms=8000, scroll_attempts=2, direction="up")
+        or ui.find_node("تغيير اللغة", timeout_ms=2000, scroll_attempts=0)
+    )
+    assert en_toggle_visible, (
+        f"[{ui.platform}] App did not switch to Arabic RTL (no 'English' toggle visible — possible crash on Arabic font load!)"
+    )
     ui.screenshot("13_bilingual_rtl", "arabic_rtl_active", "Arabic RTL active workspace")
 
     ar_tour = (
@@ -945,11 +954,14 @@ def test_bilingual_rtl_switch(ui: PosLiveUiSession) -> None:
         (["الأجهزة"], "devices_peripherals_ar_rtl"),
         (["التقارير"], "reports_ar_rtl"),
     )
+    ar_tabs_visited = 0
     for ar_labels, slug in ar_tour:
         if _click_workspace_tab(ui, ar_labels, rtl=True):
+            ar_tabs_visited += 1
             time.sleep(0.8)
             _wait_until_settled(ui, timeout_s=8.0)
             ui.screenshot("13_bilingual_rtl", slug, f"Arabic RTL: {ar_labels[0]}")
+    assert ar_tabs_visited >= 1, f"[{ui.platform}] Could not navigate to any Arabic RTL workspace tab after switching to Arabic"
 
     # On Android, also capture genuine compact phone viewport (411dp @ 420dpi) in BOTH AR RTL & EN LTR
     if ui.platform == "android" and ui.device:
@@ -983,13 +995,14 @@ def test_bilingual_rtl_switch(ui: PosLiveUiSession) -> None:
                 else:
                     ui.press_key("Escape")
             time.sleep(0.6)
-        safe_click_any(
+        restored_en = safe_click_any(
             ui,
             ["English", "تغيير اللغة", "Change language", "Switch language"],
             timeout_ms=5000,
             scroll_attempts=4,
             direction="up",
         )
+        assert restored_en, f"[{ui.platform}] Could not click 'English' toggle to restore LTR (#27)"
         time.sleep(1.0)
         _wait_until_settled(ui, timeout_s=8.0)
         # Ensure any leftover modal sheet is closed and LTR workspace is visible
@@ -999,6 +1012,9 @@ def test_bilingual_rtl_switch(ui: PosLiveUiSession) -> None:
             else:
                 ui.press_key("Escape")
             time.sleep(0.5)
+        assert ui.find_node("العربية", timeout_ms=8000, scroll_attempts=2, direction="up"), (
+            f"[{ui.platform}] App did not restore English LTR ('العربية' toggle not visible, #27)"
+        )
         ui.screenshot("13_bilingual_rtl", "english_ltr_restored", "English LTR restored after Arabic RTL tour")
 
 
@@ -1601,10 +1617,9 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
     """Shard 3: Full Cashier Register flows (initialize stock, open cash shift, add SKU, qty +/-, clear, Pay Cash + TCP-9100 + Reprint, Pay Card), Orders, and Returns."""
     configure_tcp9100_peripherals(ui, feature="05_cashier")
 
-    # Initialize proved-empty normalized stock storage on fresh branch so checkout succeeds cleanly
-    # (Skip on iOS shard-3 because Stock Setup is already exercised in shard-4 and staging on
-    # narrow iPhone can leave a pending op that blocks the Catalog/Register guard.)
-    if ui.platform != "ios" and _click_workspace_tab(ui, ["Stock"]):
+    # Initialize proved-empty normalized stock storage on fresh branch across ALL platforms
+    # (including iOS!) so Pay Cash / Pay Card checkout succeeds end-to-end with TCP-9100 receipts (#27).
+    if _click_workspace_tab(ui, ["Stock"]):
         time.sleep(0.8)
         _wait_until_settled(ui, timeout_s=12.0)
         if safe_click_any(ui, ["Setup"], timeout_ms=3500, scroll_attempts=4):
@@ -1617,23 +1632,23 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
                     ui.press_key("Return")
                     time.sleep(0.35)
                     ui.cmd("pointer.click", {"x": 200, "y": 145}, check=False)
-                    time.sleep(0.4)
+                    time.sleep(0.45)
                 safe_click_any(ui, ["I understand this is empty-stock initialization"], timeout_ms=4000, scroll_attempts=6)
                 if safe_click_any(ui, ["Save operation for review", "Submit", "Stage", "Initialize"], timeout_ms=4000, scroll_attempts=6):
                     time.sleep(2.2)
                     _wait_until_settled(ui, timeout_s=15.0)
-                    for _sub_try in range(3):
-                        if safe_click_any(ui, ["Submit saved operation", "Submit operation", "Submit"], timeout_ms=3500, scroll_attempts=4):
-                            time.sleep(2.0)
+                    for _sub_try in range(4):
+                        if safe_click_any(ui, ["Submit saved operation", "Submit operation", "Submit"], timeout_ms=4000, scroll_attempts=6):
+                            time.sleep(2.2)
                             _wait_until_settled(ui, timeout_s=15.0)
-                            if not ui.find_node("Submit saved operation", timeout_ms=600, scroll_attempts=0) and not ui.find_node("Submit", timeout_ms=600, scroll_attempts=0, exact_only=True):
+                            if not ui.find_node("Submit saved operation", timeout_ms=700, scroll_attempts=0) and not ui.find_node("Submit", timeout_ms=700, scroll_attempts=0, exact_only=True):
                                 break
                         else:
                             break
                         time.sleep(1.0)
                     ui.screenshot("05_cashier", "stock_initialized_fresh", "Fresh branch normalized stock initialized")
                 if ui.platform == "ios":
-                    # Ensure keyboard is dismissed and any unsubmitted draft is discarded so CompactBottomBar is visible
+                    # Ensure keyboard is dismissed so CompactBottomBar is unobstructed
                     ui.cmd("pointer.click", {"x": 200, "y": 145}, check=False)
                     time.sleep(0.4)
 
@@ -1673,37 +1688,55 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
         _wait_until_settled(ui, timeout_s=15.0)
         ui.screenshot("05_cashier", "cashier_register_after_sku", "Cashier Register after publishing Counter Coffee")
 
-    # Wave 2 #849 P0 live proof: search Register by product name AND Arabic text without crashing with UNAVAILABLE
+    # Wave 2 #849 P0 live proof: search Register by English & Arabic/secondary name without UNAVAILABLE or false No matching items (#27)
     reg_search_fields = ["Scan barcode", "Search SKU", "Search items", "Search"]
     if safe_enter_any(ui, reg_search_fields, "Counter Coffee", scroll_attempts=2, direction="up", replace=True):
+        # Do NOT press Return on name search (Return triggers barcode auto-add while Syncing... is active).
+        # Wait for debounced auto-search (300ms) + Master read refresh to settle cleanly.
         if ui.platform == "ios":
-            ui.press_key("Return")
-        time.sleep(0.9)
-        _wait_until_settled(ui, timeout_s=8.0)
+            ui.cmd("pointer.click", {"x": 200, "y": 145}, check=False)
+        time.sleep(1.2)
+        _wait_until_settled(ui, timeout_s=10.0)
+        for _sw in range(8):
+            if not ui.find_node("Syncing", timeout_ms=400, scroll_attempts=0) and ui.find_node("Counter Coffee", timeout_ms=600, scroll_attempts=0):
+                break
+            time.sleep(0.6)
         assert not ui.find_node("UNAVAILABLE", timeout_ms=700, scroll_attempts=0), (
             f"[{ui.platform}] Register search by English product name ('Counter Coffee') failed with UNAVAILABLE (#849!)"
         )
+        assert ui.find_node("Counter Coffee", timeout_ms=4000, scroll_attempts=2), (
+            f"[{ui.platform}] Register search for 'Counter Coffee' did not return Counter Coffee tile (#27!)"
+        )
         ui.screenshot("05_cashier", "cashier_search_en_name", "Register search by English product name (#849)")
-        # Arabic text search (#849)
+        # Secondary / Arabic name search (#849) — matches the Arabic name actually saved on COF-001
         try:
-            ar_query = "قهوة"
+            ar_query = "Counter AR" if ui.is_ios_x86sim() else "قهوة"
             if safe_enter_any(ui, reg_search_fields, ar_query, scroll_attempts=2, direction="up", replace=True):
                 if ui.platform == "ios":
-                    ui.press_key("Return")
-                time.sleep(0.9)
-                _wait_until_settled(ui, timeout_s=8.0)
+                    ui.cmd("pointer.click", {"x": 200, "y": 145}, check=False)
+                time.sleep(1.2)
+                _wait_until_settled(ui, timeout_s=10.0)
+                for _sw in range(8):
+                    if not ui.find_node("Syncing", timeout_ms=400, scroll_attempts=0) and ui.find_node("Counter Coffee", timeout_ms=600, scroll_attempts=0):
+                        break
+                    time.sleep(0.6)
                 assert not ui.find_node("UNAVAILABLE", timeout_ms=700, scroll_attempts=0), (
-                    f"[{ui.platform}] Register search by Arabic text ('{ar_query}') failed with UNAVAILABLE (#849!)"
+                    f"[{ui.platform}] Register search by Arabic/secondary text ('{ar_query}') failed with UNAVAILABLE (#849!)"
                 )
-                ui.screenshot("05_cashier", "cashier_search_ar_name", "Register search by Arabic text without UNAVAILABLE (#849)")
+                assert ui.find_node("Counter Coffee", timeout_ms=4000, scroll_attempts=2), (
+                    f"[{ui.platform}] Register search for '{ar_query}' did not return Counter Coffee tile (#27!)"
+                )
+                ui.screenshot("05_cashier", "cashier_search_ar_name", f"Register search by '{ar_query}' returning Counter Coffee (#849)")
+        except AssertionError:
+            raise
         except Exception as exc:
             print(f"[{ui.platform}] Arabic register search input skipped cleanly: {exc}", flush=True)
         # Clear search so product grid + price tiles are fully visible for checkout
         if not safe_click_any(ui, ["Clear search"], timeout_ms=1500, scroll_attempts=1, bidirectional=False):
             safe_enter_any(ui, reg_search_fields, "", scroll_attempts=1, direction="up", replace=True)
         if ui.platform == "ios":
-            ui.press_key("Return")
-        time.sleep(0.7)
+            ui.cmd("pointer.click", {"x": 200, "y": 145}, check=False)
+        time.sleep(0.9)
         _wait_until_settled(ui, timeout_s=8.0)
 
     # Verify product tile price is visible when catalog has sellable SKU
@@ -1800,19 +1833,25 @@ def test_cashier_checkout_orders_returns(ui: PosLiveUiSession, tcp9100: Tcp9100C
                         f"inits={cap_sale['total_receipt_inits']} kicks={cap_sale['total_drawer_kicks']} bytes={cap_sale['total_bytes']}",
                         flush=True,
                     )
-                    if ui.find_node("Sale completed", timeout_ms=3000, scroll_attempts=0):
-                        assert cap_sale["total_bytes"] > 0, f"[{ui.platform}] Expected TCP-9100 receipt bytes on completed cash sale"
-                        ev_before = cap_sale["event_count"]
-                        if safe_click_any(ui, ["Reprint receipt"], timeout_ms=4000, scroll_attempts=3):
-                            time.sleep(1.8)
-                            ui.screenshot("05_cashier", "cashier_receipt_reprinted", "Receipt reprinted cleanly")
-                            cap_reprint = tcp9100.status()
-                            assert cap_reprint["event_count"] > ev_before, (
-                                f"[{ui.platform}] Expected Reprint receipt to send another TCP-9100 payload"
-                            )
-                        safe_click_any(ui, ["New sale"], timeout_ms=4000, scroll_attempts=3)
-                        time.sleep(0.8)
-                        ui.screenshot("05_cashier", "cashier_ready_for_new_sale", "Register ready for next customer after New sale")
+                    assert ui.find_node("Sale completed", timeout_ms=5000, scroll_attempts=2), (
+                        f"[{ui.platform}] Expected 'Sale completed' after tapping Complete sale (#27)"
+                    )
+                    assert cap_sale["total_bytes"] > 0, f"[{ui.platform}] Expected TCP-9100 receipt bytes on completed cash sale"
+                    ev_before = cap_sale["event_count"]
+                    if safe_click_any(ui, ["Reprint receipt"], timeout_ms=4000, scroll_attempts=3):
+                        time.sleep(1.8)
+                        ui.screenshot("05_cashier", "cashier_receipt_reprinted", "Receipt reprinted cleanly")
+                        cap_reprint = tcp9100.status()
+                        assert cap_reprint["event_count"] > ev_before, (
+                            f"[{ui.platform}] Expected Reprint receipt to send another TCP-9100 payload"
+                        )
+                    safe_click_any(ui, ["New sale"], timeout_ms=4000, scroll_attempts=3)
+                    time.sleep(0.8)
+                    ui.screenshot("05_cashier", "cashier_ready_for_new_sale", "Register ready for next customer after New sale")
+            else:
+                raise AssertionError(
+                    f"[{ui.platform}] Expected 'Confirm payment' dialog after tapping Pay Cash (possible Insufficient stock or uninitialized stock, #27)"
+                )
 
         # Pay Card / External & Split-Tender pivot (#850) — ensure an item is in the ticket first!
         if ui.find_node("Back to items", timeout_ms=800, scroll_attempts=0):
