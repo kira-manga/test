@@ -88,27 +88,38 @@ internal fun foodActionDraft(source: LocalActionForm): LocalFormDraft {
 }
 
 internal fun newFoodSelectionDraft(source: LocalActionForm, recipe: LocalFoodUiRecipe,
-    choice: LocalFoodUiChoice, query: LocalFoodUiQuery.Menu? = null): LocalFormDraft {
+    choice: LocalFoodUiChoice, query: LocalFoodUiQuery.Menu? = null,
+    servingCount: Int = 1, itemNote: String = "", seatNote: String = "",
+    course: Int? = null, held: Boolean = false): LocalFormDraft {
     require(source.action in foodSelectionActions && source.fields.none { it is LocalFormField.Lines })
+    require(servingCount in 1..8 && (course == null || course in 1..8))
     val fields = source.fields.map { field ->
         if (source.action == LocalAction.FOOD_CREATE && field is LocalFormField.Scalar && field.field == LocalField.ORDER_ID)
             field.copy(initialValue = LocalScalarValue.Identifier(DomainId.random()), readOnly = true) else field
-    } + foodSelectionGroup(listOf(foodSelectionLine(DomainId.random(), recipe, choice)))
+    } + foodSelectionGroup(listOf(foodSelectionLine(DomainId.random(), recipe, choice, servingCount, itemNote, seatNote, course, held)))
     val draft = localFormDraft(source.copy(fields = fields))
     val values = draft.values.mapValues { (field, input) ->
         if (source.action == LocalAction.FOOD_CREATE && field == LocalField.ORDER_ID)
             input.copy(inputIdentityOrigin = LocalInputIdentityOrigin.CREATED) else input
     }
-    return draft.copy(values = values, lines = draft.lines.map { it.foodSelectionInput(recipe, choice).copy(foodMenuSource = query) }, dirty = true)
+    return draft.copy(values = values, lines = draft.lines.map {
+        val base = it.foodSelectionInput(recipe, choice).copy(foodMenuSource = query)
+        if (servingCount > 1) base.withFoodServingCount(LocalDraftValue(servingCount.toString())) else base
+    }, dirty = true)
 }
 
 internal fun appendFoodSelectionDraft(draft: LocalFormDraft, recipe: LocalFoodUiRecipe,
-    choice: LocalFoodUiChoice, query: LocalFoodUiQuery.Menu? = null): LocalFormDraft {
+    choice: LocalFoodUiChoice, query: LocalFoodUiQuery.Menu? = null,
+    servingCount: Int = 1, itemNote: String = "", seatNote: String = "",
+    course: Int? = null, held: Boolean = false): LocalFormDraft {
     require(draft.descriptor.action in foodSelectionActions)
+    require(servingCount in 1..8 && (course == null || course in 1..8))
     val group = draft.descriptor.fields.filterIsInstance<LocalFormField.Lines>().single()
     require(draft.lines.size < group.maximumLines)
-    return draft.copy(lines = draft.lines + localDraftLine(group.columns, foodSelectionLine(DomainId.random(), recipe, choice))
-        .foodSelectionInput(recipe, choice).copy(foodMenuSource = query),
+    val added = localDraftLine(group.columns, foodSelectionLine(DomainId.random(), recipe, choice, servingCount, itemNote, seatNote, course, held))
+        .foodSelectionInput(recipe, choice).copy(foodMenuSource = query)
+        .let { if (servingCount > 1) it.withFoodServingCount(LocalDraftValue(servingCount.toString())) else it }
+    return draft.copy(lines = draft.lines + added,
         confirmed = false, dirty = true)
 }
 
@@ -204,23 +215,34 @@ private fun LocalDraftLine.foodSelectionInput(recipe: LocalFoodUiRecipe, choice:
         input.copy(inputIdentityOrigin = LocalInputIdentityOrigin.SELECTED) else input
 }, foodMenuSelection = LocalFoodMenuSelection(recipe.outputSkuId, choice.modifierIds.toList(), recipe.portionQuantity))
 
-private fun foodSelectionLine(lineId: DomainId, recipe: LocalFoodUiRecipe, choice: LocalFoodUiChoice): LocalInputLine {
+private fun foodSelectionLine(
+    lineId: DomainId,
+    recipe: LocalFoodUiRecipe,
+    choice: LocalFoodUiChoice,
+    servingCount: Int = 1,
+    itemNote: String = "",
+    seatNote: String = "",
+    course: Int? = null,
+    held: Boolean = false,
+): LocalInputLine {
     require(recipe.active && choice in recipe.choices)
-    return LocalInputLine(lineId, listOf(
-        LocalScalarInput(LocalField.RECIPE_ID, LocalScalarValue.Identifier(recipe.recipeId)),
-        LocalScalarInput(LocalField.EXPECTED_FOOD_RECIPE_REVISION, LocalScalarValue.Integer(recipe.recipeRevision.value)),
-        LocalScalarInput(LocalField.SKU_ID, LocalScalarValue.Identifier(recipe.outputSkuId)),
-        LocalScalarInput(LocalField.CHOICE_ID, LocalScalarValue.Identifier(choice.choiceId)),
-        LocalScalarInput(LocalField.MODIFIER_IDS, LocalScalarValue.Text(choice.modifierIds.joinToString(",") { it.value })),
-        LocalScalarInput(LocalField.UNIT, LocalScalarValue.Identifier(recipe.portionQuantity.unitId)),
-        LocalScalarInput(LocalField.QUANTITY_SCALE, LocalScalarValue.Integer(recipe.portionQuantity.scale.toLong())),
-        LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal(foodFixedDecimal(recipe.portionQuantity.scaled, recipe.portionQuantity.scale))),
-        LocalScalarInput(LocalField.FOOD_SERVING_COUNT, LocalScalarValue.Integer(1)),
-        LocalScalarInput(LocalField.NAME_ENGLISH, LocalScalarValue.Text(choice.names.english)),
-        LocalScalarInput(LocalField.NAME_ARABIC, LocalScalarValue.Text(choice.names.arabic)),
-        LocalScalarInput(LocalField.ITEM_NOTE, LocalScalarValue.Text("")),
-        LocalScalarInput(LocalField.LINE_SEAT_NOTE, LocalScalarValue.Text("")),
-    ))
+    return LocalInputLine(lineId, buildList {
+        add(LocalScalarInput(LocalField.RECIPE_ID, LocalScalarValue.Identifier(recipe.recipeId)))
+        add(LocalScalarInput(LocalField.EXPECTED_FOOD_RECIPE_REVISION, LocalScalarValue.Integer(recipe.recipeRevision.value)))
+        add(LocalScalarInput(LocalField.SKU_ID, LocalScalarValue.Identifier(recipe.outputSkuId)))
+        add(LocalScalarInput(LocalField.CHOICE_ID, LocalScalarValue.Identifier(choice.choiceId)))
+        add(LocalScalarInput(LocalField.MODIFIER_IDS, LocalScalarValue.Text(choice.modifierIds.joinToString(",") { it.value })))
+        add(LocalScalarInput(LocalField.UNIT, LocalScalarValue.Identifier(recipe.portionQuantity.unitId)))
+        add(LocalScalarInput(LocalField.QUANTITY_SCALE, LocalScalarValue.Integer(recipe.portionQuantity.scale.toLong())))
+        add(LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal(foodFixedDecimal(recipe.portionQuantity.scaled, recipe.portionQuantity.scale))))
+        add(LocalScalarInput(LocalField.FOOD_SERVING_COUNT, LocalScalarValue.Integer(servingCount.toLong())))
+        add(LocalScalarInput(LocalField.NAME_ENGLISH, LocalScalarValue.Text(choice.names.english)))
+        add(LocalScalarInput(LocalField.NAME_ARABIC, LocalScalarValue.Text(choice.names.arabic)))
+        add(LocalScalarInput(LocalField.ITEM_NOTE, LocalScalarValue.Text(itemNote)))
+        add(LocalScalarInput(LocalField.LINE_SEAT_NOTE, LocalScalarValue.Text(seatNote)))
+        if (course != null) add(LocalScalarInput(LocalField.FOOD_COURSE, LocalScalarValue.Choice(course.toString())))
+        if (held) add(LocalScalarInput(LocalField.FOOD_HELD, LocalScalarValue.Choice("HOLD")))
+    })
 }
 
 private fun foodSelectionGroup(initialLines: List<LocalInputLine>): LocalFormField.Lines =
@@ -246,6 +268,35 @@ private fun foodSelectionColumns(): List<LocalFormField.Scalar> {
         column(LocalField.NAME_ARABIC, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_captured_arabic_choice_name_en, Res.string.pos_food_captured_arabic_choice_name_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_captured_arabic_choice_name_en, Res.string.pos_food_captured_arabic_choice_name_ar), LocalInputKind.TEXT, 160, required = false),
         column(LocalField.ITEM_NOTE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_serving_note_not_a_recipe_change_en, Res.string.pos_food_serving_note_not_a_recipe_change_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_serving_note_not_a_recipe_change_en, Res.string.pos_food_serving_note_not_a_recipe_change_ar), LocalInputKind.TEXT, 240, required = false, readOnly = false),
         column(LocalField.LINE_SEAT_NOTE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_food_line_seat_note_separate_from_check_n_en, Res.string.pos_food_line_seat_note_separate_from_check_n_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_food_line_seat_note_separate_from_check_n_en, Res.string.pos_food_line_seat_note_separate_from_check_n_ar), LocalInputKind.TEXT, 160, required = false, readOnly = false),
+        LocalFormField.Scalar(
+            LocalField.FOOD_COURSE,
+            LocalText("Course (1–8)", "المساق (١–٨)"),
+            LocalInputKind.CHOICE,
+            required = false,
+            maximumCharacters = 2,
+            readOnly = false,
+            choices = listOf(
+                LocalChoice("1", LocalText("Course 1 · Starters", "المساق ١ · مقبلات")),
+                LocalChoice("2", LocalText("Course 2 · Mains", "المساق ٢ · أطباق رئيسية")),
+                LocalChoice("3", LocalText("Course 3 · Desserts", "المساق ٣ · حلويات")),
+                LocalChoice("4", LocalText("Course 4 · Beverages", "المساق ٤ · مشروبات")),
+                LocalChoice("5", LocalText("Course 5", "المساق ٥")),
+                LocalChoice("6", LocalText("Course 6", "المساق ٦")),
+                LocalChoice("7", LocalText("Course 7", "المساق ٧")),
+                LocalChoice("8", LocalText("Course 8", "المساق ٨")),
+            ),
+        ),
+        LocalFormField.Scalar(
+            LocalField.FOOD_HELD,
+            LocalText("Course pacing (Hold / Fire)", "تنظيم الإرسال (تعليق / إرسال)"),
+            LocalInputKind.CHOICE,
+            required = false,
+            maximumCharacters = 8,
+            readOnly = false,
+            choices = listOf(
+                LocalChoice("HOLD", LocalText("Hold — do not fire immediately", "تعليق — عدم الإرسال فورًا")),
+            ),
+        ),
     )
 }
 

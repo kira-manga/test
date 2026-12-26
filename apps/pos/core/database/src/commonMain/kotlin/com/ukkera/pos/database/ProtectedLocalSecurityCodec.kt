@@ -35,6 +35,7 @@ import com.ukkera.pos.security.ThrottleAttempt
 import com.ukkera.pos.security.ThrottleDimension
 import com.ukkera.pos.security.ThrottleKey
 import com.ukkera.pos.security.ThrottlePolicy
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.MinorUnitsSerializer
 import com.ukkera.pos.types.Money
@@ -419,7 +420,10 @@ private class GrantScopeWire(val organizationId: DomainId, val companyId: Domain
 
 @Serializable
 private class LimitsWire(val maximumAmount: Money?, val maximumPercentageBasisPoints: Int?) {
-    fun value(): PermissionLimits = PermissionLimits(maximumAmount, maximumPercentageBasisPoints)
+    fun value(): PermissionLimits {
+        maximumAmount?.let { require(it.currency == Currency.EGP) }
+        return PermissionLimits(maximumAmount, maximumPercentageBasisPoints)
+    }
     companion object {
         fun capture(value: PermissionLimits): LimitsWire = LimitsWire(value.maximumAmount, value.maximumPercentageBasisPoints)
     }

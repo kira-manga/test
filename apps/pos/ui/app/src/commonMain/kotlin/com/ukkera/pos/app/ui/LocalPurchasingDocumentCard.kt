@@ -36,7 +36,12 @@ import com.ukkera.pos.app.resources.*
 /** Uses the existing entry/controller owner; lazy-list disposal never retains a second form. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun LocalPurchasingDocumentCard(controller: LocalWorkflowController, state: LocalWorkspaceState, token: NavigationToken) {
+internal fun LocalPurchasingDocumentCard(
+    controller: LocalWorkflowController,
+    state: LocalWorkspaceState,
+    token: NavigationToken,
+    remoteMasterClient: Boolean = false,
+) {
     if (state.workflow != LocalWorkflow.PURCHASING || state.purchasingQuery.section != LocalPurchasingSection.DOCUMENTS) return
     if (!controller.purchasingDocumentDisplayCurrent(token)) {
         Notice(posText(Res.string.pos_workflow_document_input_needs_a_monitored_cur_en, Res.string.pos_workflow_document_input_needs_a_monitored_cur_ar))
@@ -88,7 +93,7 @@ internal fun LocalPurchasingDocumentCard(controller: LocalWorkflowController, st
             val sources = documents.sources
             when (sources) {
                 null -> Text(posText(Res.string.pos_workflow_saved_private_sources_have_not_been_en, Res.string.pos_workflow_saved_private_sources_have_not_been_ar), style = MaterialTheme.typography.bodySmall)
-                is LocalPurchasingDocumentSourcesResult.Unavailable -> Notice(localProblem(sources.problem), caution = true)
+                is LocalPurchasingDocumentSourcesResult.Unavailable -> Notice(localReadProblem(sources.problem, remoteMasterClient), caution = true)
                 is LocalPurchasingDocumentSourcesResult.Available -> {
                     if (sources.sources.isEmpty()) Text(posText(Res.string.pos_workflow_no_private_sources_are_available_und_en, Res.string.pos_workflow_no_private_sources_are_available_und_ar), style = MaterialTheme.typography.bodySmall)
                     sources.sources.forEach { source -> key(source.documentId.value) {

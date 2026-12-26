@@ -339,7 +339,7 @@ internal fun foodDeliveryJobs(order: FoodBodyV1.Order, portion: FoodBodyV1.Porti
     portion.preparation.tasks.map { task -> JobIntent(LocalFoodProfileV1.DELIVERY_JOB, localSalesEncode(FoodDeliveryV1(
         portion.orderId, portion.selection.portionId, task.taskId, task.stationId, portion.preparation.revision, task.deliveryMode,
         instruction, portion.recipe.description, portion.selection.quantity, portion.selection.itemNote, order.service.reference,
-        portion.selection.seatNote), FoodDeliveryV1.serializer(), 4_096)) }
+        portion.selection.seatNote, portion.selection.course, false), FoodDeliveryV1.serializer(), 4_096)) }
 internal fun requireCurrentFoodIssue(portion: FoodBodyV1.Portion, issue: StockIssue) {
     check(issue.issueId == portion.preparation.issueId && issue.revision == portion.preparation.issueRevision)
     val original = InventoryRecordCodec.decodeIssue(checkNotNull(portion.originalIssue),

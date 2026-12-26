@@ -84,6 +84,21 @@ public class LocalReturnCaseHistoryProducer(
                 CaseProduction(returnCaseRecordProduction(identity, request, work, dependencies.snapshot(), sources.recordDuplicate(request.caseId)))
             }
             is LocalReturnCaseRequestV1.AppendReceiptEvidence -> CaseProduction(returnCaseAppendProduction(identity, request, sources.readCase(request.caseId)))
+            is LocalReturnCaseRequestV1.Reassign -> {
+                val cut = sources.readCase(request.caseId)
+                val recipientDependencies = LocalReturnCaseDependencies()
+                val recipientWork = sources.findWork(request.recipientId, recipientDependencies)
+                CaseProduction(
+                    returnCaseReassignProduction(
+                        identity = identity,
+                        request = request,
+                        cut = cut,
+                        recipientWork = recipientWork,
+                        recipientDependencies = recipientDependencies.snapshot(),
+                        recipientEligible = original.committed,
+                    ),
+                )
+            }
             is LocalReturnCaseRequestV1.Qualify -> {
                 val cut = sources.readCase(request.caseId)
                 val binding = cut.binding?.value?.binding

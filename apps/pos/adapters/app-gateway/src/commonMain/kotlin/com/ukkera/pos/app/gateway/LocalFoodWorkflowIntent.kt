@@ -14,7 +14,8 @@ import kotlinx.coroutines.CancellationException
 internal val foodActions: Set<LocalAction> = setOf(LocalAction.FOOD_CREATE, LocalAction.FOOD_CREATE_DRAFT, LocalAction.FOOD_ADD, LocalAction.FOOD_SEND,
     LocalAction.FOOD_STATION_START, LocalAction.FOOD_STATION_READY, LocalAction.FOOD_CONFIRM_UNSTARTED, LocalAction.FOOD_SERVE,
     LocalAction.FOOD_CANCEL_PORTION, LocalAction.FOOD_DISCARD_STARTED, LocalAction.FOOD_OFFER_HANDOFF,
-    LocalAction.FOOD_ACCEPT_HANDOFF, LocalAction.FOOD_CANCEL_HANDOFF, LocalAction.FOOD_EDIT_SERVICE_DETAILS)
+    LocalAction.FOOD_ACCEPT_HANDOFF, LocalAction.FOOD_CANCEL_HANDOFF, LocalAction.FOOD_EDIT_SERVICE_DETAILS,
+    LocalAction.FOOD_SPLIT_COMMERCIAL_LINE)
 
 internal fun foodSecurityAction(action: LocalAction): SecurityAction = when (action) {
     LocalAction.FOOD_CREATE, LocalAction.FOOD_CREATE_DRAFT -> SecurityAction.ORDER_CREATE
@@ -22,7 +23,7 @@ internal fun foodSecurityAction(action: LocalAction): SecurityAction = when (act
     LocalAction.FOOD_DISCARD_STARTED -> SecurityAction.KITCHEN_TASK
     LocalAction.FOOD_OFFER_HANDOFF, LocalAction.FOOD_ACCEPT_HANDOFF, LocalAction.FOOD_CANCEL_HANDOFF -> SecurityAction.ORDER_HANDOFF
     LocalAction.FOOD_ADD, LocalAction.FOOD_SEND, LocalAction.FOOD_SERVE, LocalAction.FOOD_CANCEL_PORTION,
-    LocalAction.FOOD_EDIT_SERVICE_DETAILS -> SecurityAction.ORDER_EDIT
+    LocalAction.FOOD_EDIT_SERVICE_DETAILS, LocalAction.FOOD_SPLIT_COMMERCIAL_LINE -> SecurityAction.ORDER_EDIT
     else -> invalid()
 }
 
@@ -90,6 +91,30 @@ internal fun foodCheckForms(access: GatewayAccess, body: LocalFoodUiBody.Check):
         if (order.service.channel != "DELIVERY" && order.collectionId == null && body.financial == null &&
             !body.kitchenUnavailableForUnsentWork) portionForm(LocalAction.FOOD_SEND,
             body.portions.filter { it.preparation == LocalFoodPreparation.NOT_SENT }, multiple = true)
+        if (order.collectionId == null && body.financial == null &&
+            access.installed.has(LocalFoodStockCodecV2.COMMAND) &&
+            access.allow(LocalAction.FOOD_SPLIT_COMMERCIAL_LINE, order.orderId)) {
+            val splittableGroups = body.portions.groupBy { it.commercialLineId }
+                .filterValues { members -> members.size >= 2 && members.all { it.preparation == LocalFoodPreparation.NOT_SENT } }
+            if (splittableGroups.isNotEmpty()) {
+                val lineChoices = splittableGroups.map { (lineId, members) ->
+                    val first = members.first()
+                    LocalChoice(lineId.value, text("${first.description} (${members.size} servings)", "${first.description} (${members.size} حصص)"))
+                }
+                val splittablePortions = splittableGroups.values.flatten()
+                result += form(
+                    LocalAction.FOOD_SPLIT_COMMERCIAL_LINE,
+                    base + listOf(
+                        choiceField(LocalField.FOOD_SOURCE_LINE_ID, lineChoices, initial = lineChoices.first().code),
+                        scalar(LocalField.PORTION_ID, LocalInputKind.MULTI_REFERENCE).copy(references = references(splittablePortions)),
+                    ),
+                    text(
+                        "Split selected unsent servings off a grouped multi-serving line into a new commercial line without changing original quoted totals.",
+                        "فصل الحصص غير المرسلة المحددة من سطر متعدد الحصص إلى سطر تجاري جديد دون تغيير الإجمالي المسعّر الأصلي.",
+                    ),
+                )
+            }
+        }
         if (order.service.channel == "DINE_IN") portionForm(LocalAction.FOOD_SERVE, body.portions.filter {
             it.preparation == LocalFoodPreparation.READY && it.fulfillment == LocalFoodFulfillment.NOT_HANDED_OVER })
         portionForm(LocalAction.FOOD_CANCEL_PORTION, body.portions.filter {
@@ -155,6 +180,30 @@ internal fun foodHandoffNotice(): LocalText = text(
 /** First-stage source checks only; continuation never re-prices, rebuilds or changes saved bytes. */
 internal suspend fun prepareFood(access: GatewayAccess, intent: LocalCommandIntent): MutationRequest {
     if (intent.action == LocalAction.FOOD_CREATE_DRAFT) return prepareFoodDraft(access, intent)
+    if (intent.action == LocalAction.FOOD_SPLIT_COMMERCIAL_LINE) {
+        if (intent.formVersion != 1 || intent.reference != null || intent.lineField != null || intent.lines.isNotEmpty()) invalid()
+        if (!access.installed.has(LocalFoodStockCodecV2.COMMAND)) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
+        val values = InputValues(intent.values)
+        val orderId = values.id(LocalField.ORDER_ID)
+        access.requireAction(intent.action, orderId)
+        val expected = values.revision(LocalField.EXPECTED_FOOD_ORDER_STORAGE_REVISION)
+        val sourceLineId = values.idOrChoice(LocalField.FOOD_SOURCE_LINE_ID)
+        val selected = values.references(LocalField.PORTION_ID, LocalRecordKind.FOOD_PORTION)
+        if (selected.size !in 1 until LocalFoodProfileV1.MAX_PORTIONS_PER_COMMAND ||
+            selected.map { it.id }.distinct().size != selected.size ||
+            selected.any { it.parentId != orderId }) invalid(LocalField.PORTION_ID)
+        val current = foodOwnerAt(access, orderId, expected)
+        if (current.summary.handoffId != null || current.summary.financialCollectionId != null || current.summary.workClosed)
+            invalid(LocalField.ORDER_ID)
+        val portions = foodSelectedPortions(access, orderId, expected, selected)
+        if (portions.any { it.commercialLineId != sourceLineId || it.preparation.status != FoodPreparationStatus.NOT_SENT })
+            invalid(LocalField.PORTION_ID)
+        values.finish()
+        return LocalFoodStockCodecV2.command(
+            intent.operationId,
+            LocalFoodStockRequestV2.SplitCommercialLine(orderId, expected, sourceLineId, selected.map { it.id }),
+        )
+    }
     if (intent.action !in foodActions || (intent.formVersion != 1 &&
             !(intent.action == LocalAction.FOOD_ADD && intent.formVersion in 2..3)) || intent.reference != null) invalid()
     val command = if (intent.action == LocalAction.FOOD_ADD && intent.formVersion in 2..3)
@@ -403,7 +452,14 @@ internal fun foodIntentSummary(intent: LocalCommandIntent, draft: LocalFoodDraft
             "DELIVERY" -> text("Delivery (DELIVERY)", "توصيل (DELIVERY)")
             "RELEASED" -> text("Return to available stock (RELEASED)", "إعادة إلى المخزون المتاح (RELEASED)")
             "QUARANTINE" -> text("Keep in quarantine (QUARANTINE)", "إبقاء في الحجر (QUARANTINE)")
-            else -> invalid()
+            "HOLD" -> text("Hold (HOLD)", "تعليق (HOLD)")
+            "FIRE" -> text("Fire (FIRE)", "إرسال (FIRE)")
+            "1" -> text("Course 1 · Starters", "المساق ١ · مقبلات")
+            "2" -> text("Course 2 · Mains", "المساق ٢ · أطباق رئيسية")
+            "3" -> text("Course 3 · Desserts", "المساق ٣ · حلويات")
+            "4" -> text("Course 4 · Beverages", "المساق ٤ · مشروبات")
+            "5", "6", "7", "8" -> text("Course ${value.code}", "المساق ${value.code}")
+            else -> literal(value.code)
         }
         is LocalScalarValue.Reference -> text("\u2066${value.value.id.value}\u2069 · preparation domain ${value.value.revision?.value}" +
             " · order \u2066${value.value.parentId?.value}\u2069",
@@ -448,6 +504,7 @@ internal fun foodActionLabel(action: LocalAction): LocalText = when (action) {
     LocalAction.FOOD_CREATE -> text("Create food check", "إنشاء طلب طعام")
     LocalAction.FOOD_ADD -> text("Add configured servings", "إضافة حصص مُعدّة")
     LocalAction.FOOD_EDIT_SERVICE_DETAILS -> text("Edit table/pickup reference and seat note", "تعديل مرجع الطاولة أو الاستلام وملاحظة المقعد")
+    LocalAction.FOOD_SPLIT_COMMERCIAL_LINE -> text("Split multi-serving commercial line", "فصل حصص السطر التجاري")
     LocalAction.FOOD_SEND -> text("Send selected servings to kitchen", "إرسال الحصص المحددة إلى المطبخ")
     LocalAction.FOOD_STATION_START -> text("Record preparation started here", "تسجيل بدء التحضير هنا")
     LocalAction.FOOD_STATION_READY -> text("Record ready at this station", "تسجيل الجاهزية في هذه المحطة")
@@ -477,6 +534,9 @@ internal fun foodFieldLabel(field: LocalField): LocalText = when (field) {
     LocalField.LINE_SEAT_NOTE -> text("Commercial line seat note", "ملاحظة مقعد السطر التجاري")
     LocalField.FOOD_SERVING_COUNT -> text("Number of configured servings", "عدد الحصص المُعدّة")
     LocalField.FOOD_PORTION_IDS -> text("Original preparation member IDs", "معرفات حصص التحضير الأصلية")
+    LocalField.FOOD_COURSE -> text("Course (1–8)", "المساق (١–٨)")
+    LocalField.FOOD_HELD -> text("Course pacing (Hold / Fire)", "تنظيم الإرسال (تعليق / إرسال)")
+    LocalField.FOOD_SOURCE_LINE_ID -> text("Source commercial line ID", "معرف السطر التجاري المصدر")
     LocalField.ITEM_NOTE -> text("Serving note (not a recipe change)", "ملاحظة الحصة (ليست تغييرًا للوصفة)")
     LocalField.REASON_ID -> text("Cancellation reason/evidence ID", "معرف سبب الإلغاء أو إثباته")
     else -> invalid()

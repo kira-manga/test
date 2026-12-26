@@ -54,6 +54,8 @@ public data class LocalConfigurationListItemV1(
     @EncodeDefault(EncodeDefault.Mode.NEVER) public val defaultSellingPriceMinor: Long? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) public val defaultSellingPrice: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) public val barcodes: List<String> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val tracking: LocalTrackingV1? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val conversions: List<LocalUnitConversionV1> = emptyList(),
 )
 @Serializable
 public data class LocalConfigurationPageV1(
@@ -817,6 +819,8 @@ private class ConfigurationReadHandler(private val signatureCache: VerifiedCompa
                 defaultSellingPriceMinor = defaultPriceMinor,
                 defaultSellingPrice = defaultUnitPrice?.amount?.canonicalString(),
                 barcodes = skuDef?.barcodes.orEmpty(),
+                tracking = skuDef?.tracking?.takeIf { it == LocalTrackingV1.SERIAL },
+                conversions = skuDef?.conversions.orEmpty(),
             )
         }
         val detail = if (isSingleLookup) records.singleOrNull()?.second?.let { record ->

@@ -14,6 +14,7 @@ kotlin {
         namespace = "com.ukkera.pos.designsystem"
         compileSdk = 37
         minSdk = 24
+        androidResources.enable = true
         compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
         withHostTest {}
     }
@@ -26,6 +27,7 @@ kotlin {
             api(compose.runtime)
             api(compose.foundation)
             api(compose.material3)
+            api(compose.components.resources)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -34,6 +36,12 @@ kotlin {
             implementation(kotlin("test-junit"))
         }
     }
+}
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.ukkera.pos.designsystem.resources"
+    generateResClass = always
 }
 
 tasks.withType<Test>().configureEach { maxHeapSize = "256m" }

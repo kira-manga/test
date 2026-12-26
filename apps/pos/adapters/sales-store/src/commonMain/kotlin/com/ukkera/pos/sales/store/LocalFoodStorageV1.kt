@@ -75,7 +75,11 @@ import kotlinx.serialization.Serializable
 @Serializable internal data class FoodDeliveryV1(val orderId: DomainId, val portionId: DomainId, val taskId: DomainId,
     val stationId: DomainId, val portionRevision: Revision, val mode: FoodStationDeliveryMode,
     val instruction: String, val description: String, val quantity: Quantity, val itemNote: String, val serviceReference: String,
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val seatNote: String = "")
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val seatNote: String = "",
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val course: Int? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val held: Boolean = false) {
+    init { require(course == null || course in 1..8) }
+}
 
 /** Minimal current row observation for routing a permission/refusal, NOT a provenance proof. */
 internal data class FoodRowObservation(val row: StoredAggregate, val envelope: FoodEnvelopeV1)

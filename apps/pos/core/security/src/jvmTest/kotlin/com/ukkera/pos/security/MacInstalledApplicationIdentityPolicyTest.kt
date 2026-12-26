@@ -2,7 +2,9 @@ package com.ukkera.pos.security
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MacInstalledApplicationIdentityPolicyTest {
@@ -113,5 +115,101 @@ class MacInstalledApplicationIdentityPolicyTest {
                 sameLauncherFile = false,
             ),
         )
+    }
+
+    @Test
+    fun developerIdRequirementSupportsCustomSigningAndTeamIdentifiersAndRejectsInjection() {
+        val customSigningId = "com.ukkera.pos.commercial.desktop"
+        val customTeamId = "9X4K2M8P1Q"
+        val expected = MacInstalledApplicationIdentity.buildDeveloperIdRequirement(customSigningId, customTeamId)
+        assertEquals(
+            "identifier \"com.ukkera.pos.commercial.desktop\" and anchor apple generic and " +
+                "certificate leaf[subject.OU] = \"9X4K2M8P1Q\"",
+            expected,
+        )
+
+        // SecRequirementCopyString commonly normalizes parentheses and unquoted OU tokens.
+        val compiledNormalized =
+            "(identifier \"com.ukkera.pos.commercial.desktop\" and anchor apple generic) and " +
+                "certificate leaf[subject.OU] = 9X4K2M8P1Q"
+        assertTrue(MacInstalledApplicationIdentity.matchesCompiledRequirement(expected, compiledNormalized))
+        assertTrue(MacInstalledApplicationIdentity.matchesCompiledRequirement(expected, expected))
+
+        // Tampered Team ID, signing ID, anchor, or trailing syntax must fail closed.
+        assertFalse(
+            MacInstalledApplicationIdentity.matchesCompiledRequirement(
+                expected,
+                "identifier \"com.ukkera.pos.commercial.desktop\" and anchor apple generic and " +
+                    "certificate leaf[subject.OU] = \"OTHER12345\"",
+            ),
+        )
+        assertFalse(
+            MacInstalledApplicationIdentity.matchesCompiledRequirement(
+                expected,
+                "identifier \"com.ukkera.pos.other\" and anchor apple generic and " +
+                    "certificate leaf[subject.OU] = \"9X4K2M8P1Q\"",
+            ),
+        )
+        assertFalse(
+            MacInstalledApplicationIdentity.matchesCompiledRequirement(
+                expected,
+                "identifier \"com.ukkera.pos.commercial.desktop\" and certificate leaf[subject.OU] = \"9X4K2M8P1Q\"",
+            ),
+        )
+        assertFalse(
+            MacInstalledApplicationIdentity.matchesCompiledRequirement(
+                expected,
+                "$expected; extra",
+            ),
+        )
+
+        // Malformed or injected signing/team identifiers fail closed before SecRequirementCreateWithString.
+        assertFailsWith<IllegalArgumentException> {
+            MacInstalledApplicationIdentity.buildDeveloperIdRequirement("bad\"id", customTeamId)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            MacInstalledApplicationIdentity.buildDeveloperIdRequirement("bad\\id", customTeamId)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            MacInstalledApplicationIdentity.buildDeveloperIdRequirement("", customTeamId)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            MacInstalledApplicationIdentity.buildDeveloperIdRequirement(customSigningId, "lowercase1")
+        }
+        assertFailsWith<IllegalArgumentException> {
+            MacInstalledApplicationIdentity.buildDeveloperIdRequirement(customSigningId, "SHORT")
+        }
+    }
+
+    @Test
+    fun developerIdP12IdentityParsingAndV2ContractsValidateTeamAndSigningTuple() {
+        assertEquals(
+            "9X4K2M8P1Q",
+            MacInstalledApplicationIdentity.parseDeveloperIdTeamIdentifier(
+                "Developer ID Application: Ukkera Commercial Ltd (9X4K2M8P1Q)",
+            ),
+        )
+        assertEquals(
+            "ABCDE12345",
+            MacInstalledApplicationIdentity.parseDeveloperIdTeamIdentifier(
+                "Developer ID Application: Ukkera (Egypt) LLC (ABCDE12345)",
+            ),
+        )
+        // Non-Developer-ID, ad-hoc, malformed, lowercase, or control-char identities are refused.
+        assertNull(MacInstalledApplicationIdentity.parseDeveloperIdTeamIdentifier("Apple Development: Ukkera (9X4K2M8P1Q)"))
+        assertNull(MacInstalledApplicationIdentity.parseDeveloperIdTeamIdentifier("Mac Developer: Ukkera (9X4K2M8P1Q)"))
+        assertNull(MacInstalledApplicationIdentity.parseDeveloperIdTeamIdentifier("-"))
+        assertNull(MacInstalledApplicationIdentity.parseDeveloperIdTeamIdentifier("Developer ID Application: (9X4K2M8P1Q)"))
+        assertNull(MacInstalledApplicationIdentity.parseDeveloperIdTeamIdentifier("Developer ID Application: Ukkera (badteam)"))
+        assertNull(MacInstalledApplicationIdentity.parseDeveloperIdTeamIdentifier("Developer ID Application: Ukkera (9x4k2m8p1q)"))
+        assertNull(MacInstalledApplicationIdentity.parseDeveloperIdTeamIdentifier("Developer ID Application: Ukkera\n(9X4K2M8P1Q)"))
+
+        val digest = "a".repeat(64)
+        val ui = SelfOwnedMacUiIdentityV2("com.ukkera.pos.commercial.desktop", "9X4K2M8P1Q", digest)
+        val service = SelfOwnedMacServiceIdentityV2("com.ukkera.pos.commercial.desktop", "9X4K2M8P1Q", digest)
+        assertEquals("com.ukkera.pos.commercial.desktop", ui.signingIdentifier)
+        assertEquals("9X4K2M8P1Q", ui.teamIdentifier)
+        assertEquals("com.ukkera.pos.commercial.desktop", service.signingIdentifier)
+        assertEquals("9X4K2M8P1Q", service.teamIdentifier)
     }
 }

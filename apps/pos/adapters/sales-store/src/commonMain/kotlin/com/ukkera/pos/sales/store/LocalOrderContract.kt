@@ -17,6 +17,7 @@ import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.sales.RetailStockRequirements
 import com.ukkera.pos.sales.Tender
 import com.ukkera.pos.security.BranchScope
+import com.ukkera.pos.types.Code
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.PercentageRate
@@ -34,16 +35,24 @@ public enum class LocalSalesActivity { RESTAURANT, CAFE, CLOTHING, SUPERMARKET }
 @Serializable
 public enum class LocalSalesChannel { COUNTER, DINE_IN, TAKEAWAY, DELIVERY }
 
+@Serializable
+public enum class LocalOrderManualDiscountKindV1 { FIXED_MINOR, PERCENT_BPS }
+
 /**
- * Selectors only. The transaction source owns item validity, tax and price. This
- * bounded retail path admits quantities already in the exact stock base unit/scale;
- * it must not silently turn a selected pack quantity into a different sold quantity.
+ * Selectors only. The transaction source owns item validity, tax and price.
+ * Base-unit retail lines carry exact base-unit quantities; explicit pack-unit lines
+ * must reference a signed SKU conversion (`conversionId` + `conversionRevision`) and
+ * `SERIAL` lines must have exact whole quantity `1` (scale `0`).
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 public data class LocalOrderLineV1(
     public val lineId: DomainId, public val portionId: DomainId, public val itemId: DomainId,
     public val quantity: Quantity, public val variantId: DomainId? = null,
     public val modifierIds: List<DomainId> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val serialId: DomainId? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val conversionId: DomainId? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val conversionRevision: Revision? = null,
 )
 
 /** Explicit charge rule carried into operational quoting and immutable paid-sale snapshots (#155). */
@@ -93,6 +102,9 @@ public data class LocalOrderSelectionV1(
     public val currency: Currency, public val expectedCatalogRevision: Revision,
     public val lines: List<LocalOrderLineV1>, public val serviceContextId: DomainId? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) public val charges: List<LocalOrderChargeSelectionV1> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val manualDiscountKind: LocalOrderManualDiscountKindV1? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val manualDiscountValue: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val enteredPromoCodes: List<Code> = emptyList(),
 )
 
 @Serializable
@@ -147,12 +159,39 @@ internal fun validateSelectionCharges(selection: LocalOrderSelectionV1) {
     }
 }
 
+internal fun validateSelectionExtensions(selection: LocalOrderSelectionV1) {
+    val kind = selection.manualDiscountKind
+    val value = selection.manualDiscountValue
+    require((kind == null) == (value == null)) { "sales.manual_discount.invalid" }
+    if (kind != null && value != null) {
+        when (kind) {
+            LocalOrderManualDiscountKindV1.FIXED_MINOR -> require(value > 0L) { "sales.manual_discount.invalid" }
+            LocalOrderManualDiscountKindV1.PERCENT_BPS -> require(value in 1L..10_000L) { "sales.manual_discount.invalid" }
+        }
+    }
+    require(selection.enteredPromoCodes.size <= 8 &&
+        selection.enteredPromoCodes.map { it.normalizedKey }.distinct().size == selection.enteredPromoCodes.size) {
+        "sales.promo_codes.invalid"
+    }
+    val seenSerials = mutableSetOf<DomainId>()
+    for (line in selection.lines) {
+        require((line.conversionId == null) == (line.conversionRevision == null)) { "sales.conversion.invalid" }
+        if (line.serialId != null) {
+            require(line.conversionId == null && line.quantity.scale == 0 && line.quantity.scaled == 1L) {
+                "sales.serial.invalid"
+            }
+            require(seenSerials.add(line.serialId)) { "sales.serial.duplicate" }
+        }
+    }
+}
+
 internal fun validateSelection(selection: LocalOrderSelectionV1) {
     require(selection.lines.size in 1..128 && selection.lines.map { it.portionId }.distinct().size == selection.lines.size) { "sales.lines.invalid" }
     for (line in selection.lines) {
         require(line.quantity.scaled > 0 && line.modifierIds.size <= 32 && line.modifierIds.distinct().size == line.modifierIds.size) { "sales.lines.invalid" }
     }
     validateSelectionCharges(selection)
+    validateSelectionExtensions(selection)
 }
 
 /** Explicit new profile only. The v1 selector/normalizer remains capped at128 with identical bytes. */
@@ -161,6 +200,7 @@ internal fun validateNormalizedSelection(selection: LocalOrderSelectionV1) {
     for (line in selection.lines) require(line.quantity.scaled > 0 && line.modifierIds.size <= 32 &&
         line.modifierIds.distinct().size == line.modifierIds.size) { "sales.stock.lines.invalid" }
     validateSelectionCharges(selection)
+    validateSelectionExtensions(selection)
 }
 
 /**

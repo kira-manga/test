@@ -448,7 +448,18 @@ internal class LocalWorkflowController(
     fun openFoodMenu(token: NavigationToken) = food.openFoodMenu(token)
     fun chooseKitchenTask(selected: LocalFoodUiTask, action: LocalAction, token: NavigationToken) = food.chooseKitchenTask(selected, action, token)
     fun returnKitchenBoard(token: NavigationToken) = food.returnKitchenBoard(token)
-    fun chooseFood(recipeId: DomainId, choiceId: DomainId, token: NavigationToken) = food.chooseFood(recipeId, choiceId, token)
+    fun chooseFood(
+        recipeId: DomainId,
+        choiceId: DomainId,
+        token: NavigationToken,
+        servingCount: Int = 1,
+        itemNote: String = "",
+        seatNote: String = "",
+        course: Int? = null,
+        held: Boolean = false,
+    ) = food.chooseFood(recipeId, choiceId, token, servingCount, itemNote, seatNote, course, held)
+    fun openFoodFireCourseForm(course: Int?, token: NavigationToken) = food.openFoodFireCourseForm(course, token)
+    fun openFoodSplitLineForm(sourceLineId: DomainId, token: NavigationToken) = food.openFoodSplitLineForm(sourceLineId, token)
     fun chooseFoodRecipient(recipientId: DomainId, token: NavigationToken) = food.chooseFoodRecipient(recipientId, token)
     fun foodPreviewDisplayCurrent(token: NavigationToken): Boolean = food.previewDisplayCurrent(token)
     fun previewFood(token: NavigationToken) = food.previewFood(token)

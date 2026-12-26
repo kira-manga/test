@@ -83,4 +83,36 @@ class DesktopServicePackagingTest {
         assertTrue(currentJdk.isAbsolute && currentJdk.isDirectory)
         assertTrue(currentJdk.resolve("release").isFile)
     }
+
+    @Test
+    fun desktopBuildConfiguresLinuxDebFontsWindowsMsixAndMacDeveloperIdSigning() {
+        val activeCode = File(packaging.parentFile, "build.gradle.kts").readLines()
+            .filterNot { it.trimStart().startsWith("//") }
+            .joinToString("\n")
+        // Linux .deb packaging & fonts-noto-core dependency
+        assertTrue("TargetFormat.Deb" in activeCode)
+        assertTrue("debPackageVersion =" in activeCode)
+        assertTrue("appCategory = \"Office\"" in activeCode)
+        assertTrue("\"--linux-package-deps\", \"fonts-noto-core\"" in activeCode)
+        // Windows MSIX identity forwarding & packageMsix task
+        assertTrue("\"packageName\", \"publisher\", \"applicationId\", \"serviceName\", \"accountSid\"" in activeCode)
+        assertTrue("tasks.register<Exec>(\"packageMsix\")" in activeCode)
+        assertTrue("scripts/pos/desktop/package-msix.ps1" in activeCode)
+        // macOS Developer ID signing properties & ephemeral P12 helper script
+        assertTrue("compose.desktop.mac.sign" in activeCode)
+        assertTrue("ukkera.mac.signing.enabled" in activeCode)
+        assertTrue("compose.desktop.mac.signing.identity" in activeCode)
+        assertTrue("compose.desktop.mac.signing.keychain" in activeCode)
+        assertTrue("exclude(\"*.sh\")" in activeCode)
+
+        val p12Script = File(packaging, "macos/sign-with-p12.sh")
+        assertTrue(p12Script.isFile)
+        val scriptText = p12Script.readText()
+        assertTrue("umask 077" in scriptText)
+        assertTrue("trap cleanup EXIT" in scriptText)
+        assertTrue("POS_MAC_CERT_P12_PATH" in scriptText)
+        assertTrue("POS_MAC_CERT_P12_BASE64" in scriptText)
+        assertTrue("POS_MAC_CERT_P12_PASSWORD" in scriptText)
+        assertTrue("set-key-partition-list" in scriptText)
+    }
 }

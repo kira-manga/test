@@ -145,6 +145,8 @@ internal class LocalStockRelationalRepository(
                 is LocalStockRelationalCommand.RecordInterBranchReceipt,
                 is LocalStockRelationalCommand.SettleInterBranchShortage ->
                     requireInterBranchStockProducer(original, inspection, facade.receivingAuthority(), facade.interBranchAuthority(), request)
+                is LocalStockRelationalCommand.AdjustReceiptCost ->
+                    requireAdjustReceiptCostStockProducer(original, inspection, request)
                 is LocalStockRelationalCommand.Recall, is LocalStockRelationalCommand.Expire -> {
                     requireStockRelationalTransitions(original, inspection)
                     requireLocalStockRelationalProducer(original, inspection)

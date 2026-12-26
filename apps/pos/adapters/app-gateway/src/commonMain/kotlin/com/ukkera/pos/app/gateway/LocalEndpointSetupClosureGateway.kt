@@ -189,10 +189,12 @@ internal class LocalEndpointSetupClosureGateway(
 
     override suspend fun configure(operationId: OperationId, input: LocalSetupConfigurationInput): LocalSetupMutationResult =
         mutate(operationId, com.ukkera.pos.app.LocalAction.SETUP_CONFIGURATION_RECORD) { access ->
+            val resolvedCurrency = Currency.entries.firstOrNull { it.name == input.currencyCode }
+                ?: throw IllegalArgumentException("Unsupported currency code")
             val request = LocalSetupConfigurationRequestV1(
                 target = target(binding()),
                 expectedRevision = input.expectedRevision,
-                currency = Currency.EGP,
+                currency = resolvedCurrency,
                 timeZone = input.timeZone,
                 businessDayCutoffMinute = input.businessDayCutoffMinute,
                 fiscalIdentity = LocalSetupFiscalIdentityV1(

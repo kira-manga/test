@@ -39,9 +39,11 @@ public data class LocalFoodOrderSummaryV1(public val orderId: DomainId, public v
 public data class LocalFoodPortionViewV1(public val portionId: DomainId, public val description: String, public val quantity: Quantity,
     public val modifierIds: List<DomainId>, public val itemNote: String, public val preparation: FoodPreparationState,
     @EncodeDefault(EncodeDefault.Mode.NEVER) public val lineId: DomainId? = null,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) public val seatNote: String = "") {
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val seatNote: String = "",
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val course: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val held: Boolean = false) {
     public val commercialLineId: DomainId get() = lineId ?: portionId
-    init { foodText(seatNote, 160) }
+    init { foodText(seatNote, 160); require(course == null || course in 1..8) }
 }
 @Serializable
 public data class LocalFoodOrderDetailV1(public val summary: LocalFoodOrderSummaryV1, public val portions: List<LocalFoodPortionViewV1>,
@@ -57,8 +59,9 @@ public data class LocalFoodStationTaskViewV1(public val orderId: DomainId, publi
     public val taskStatus: FoodStationStatus, public val preparationStatus: FoodPreparationStatus, public val deliveryMode: FoodStationDeliveryMode,
     /** An intent is not an acknowledgment from a printer or permission to repeat preparation. */
     public val deliveryEvidence: String = "DURABLE_INTENT_NOT_PHYSICAL_ACK",
-    @EncodeDefault(EncodeDefault.Mode.NEVER) public val seatNote: String = "") {
-    init { foodText(seatNote, 160) }
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val seatNote: String = "",
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val course: Int? = null) {
+    init { foodText(seatNote, 160); require(course == null || course in 1..8) }
 }
 @Serializable
 public enum class LocalFoodReadUnavailableV2 { TARGET_UNAVAILABLE, CAPACITY_REQUIRED }
@@ -268,7 +271,8 @@ public class LocalFoodReadHandler(private val recipes: TransactionFoodRecipeSour
                         else -> error("food.portion.body_required")
                     }
                     LocalFoodPortionViewV1(selection.portionId, description, selection.quantity,
-                        selection.modifierIds, selection.itemNote, foodStoredPortionPreparation(row.envelope), selection.lineId, selection.seatNote)
+                        selection.modifierIds, selection.itemNote, foodStoredPortionPreparation(row.envelope),
+                        selection.lineId, selection.seatNote, selection.course, selection.held)
                 }, total, preparations.any { it.cancellationReasonId != null } && collection?.cancellationRefundId == null && currentUnpaidPayable == null,
                     collection?.status?.name ?: "UNPAID_NO_COLLECTION", financial?.projection())
                 val food = LocalFoodReadResultV1(detail = detail, nextAfter = if (remaining.size > selectedIds.size) selectedIds.last() else null)
@@ -327,7 +331,7 @@ public class LocalFoodReadHandler(private val recipes: TransactionFoodRecipeSour
                         entry.portion.preparation.revision, entry.locator.taskId, stationId, entry.portion.recipe.description,
                         entry.portion.selection.quantity, entry.portion.selection.itemNote, entry.order.value.service.reference,
                         entry.task.status, entry.portion.preparation.status, entry.task.deliveryMode,
-                        seatNote = entry.portion.selection.seatNote)
+                        seatNote = entry.portion.selection.seatNote, course = entry.portion.selection.course)
                 }
                 LocalFoodReadResultV1(tasks = tasks, nextAfter = if (all.size > selected.size) selected.last().taskId else null)
             }

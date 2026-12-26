@@ -24,6 +24,7 @@ import com.ukkera.pos.security.SelfOwnedAllocationCoordinatesV1
 import com.ukkera.pos.security.SelfOwnedBranchFactsV1
 import com.ukkera.pos.security.SelfOwnedCompanyFactsV1
 import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlin.time.TimeSource
@@ -355,11 +356,13 @@ internal class SetupQuickStoreCoordinator(
                                 ?: run { fail(LocalSetupProblem.STATE_UNCERTAIN); return@setupOperation }
                             val master = target.master
                             val coords = target.coordinates
+                            val branchCurrency = Currency.entries.firstOrNull { it.name == input.currencyCode } ?: Currency.EGP
                             val superAccount = buildSuperUserAccountProvisioning(
                                 scope = coords.scope,
                                 actorId = coords.firstActorId,
                                 admittedDeviceIds = setOf(coords.deviceId),
                                 ownerLogin = ownerLogin,
+                                currency = branchCurrency,
                             )
                             val snapshot = master.prepareOriginalDefinition(superAccount, Revision(0))
                             target.setDefinition(snapshot)

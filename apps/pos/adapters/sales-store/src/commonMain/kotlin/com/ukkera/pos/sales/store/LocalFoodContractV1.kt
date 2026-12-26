@@ -68,11 +68,16 @@ public data class LocalFoodPortionSelectionV1(
     @EncodeDefault(EncodeDefault.Mode.NEVER) public val lineId: DomainId? = null,
     /** Line-specific service note, separate from the check's service.seatNote. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) public val seatNote: String = "",
+    /** Optional course number (1..8; null = default/unassigned course). Omitted from legacy wire when null. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val course: Int? = null,
+    /** Advisory hold flag for course pacing; firing still requires explicit Send. Omitted from wire when false. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val held: Boolean = false,
 ) {
     /** Legacy selections retain their original one-portion commercial identity. */
     public val commercialLineId: DomainId get() = lineId ?: portionId
     init {
         require(quantity.scaled > 0 && modifierIds.size <= 16 && modifierIds.distinct().size == modifierIds.size)
+        require(course == null || course in 1..8)
         foodText(itemNote, 240); foodText(seatNote, 160)
     }
 }

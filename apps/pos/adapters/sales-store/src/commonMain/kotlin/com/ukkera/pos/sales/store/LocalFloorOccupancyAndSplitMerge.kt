@@ -306,6 +306,8 @@ internal interface FloorTableOpsAccess {
     val scope: BranchScope
     suspend fun readTable(tableId: DomainId): FloorTableBefore?
     suspend fun findActiveTableHoldingCheck(orderId: DomainId): DomainId?
+    /** Authoritative `sales.food.table.binding` table ID, if any; prevents split-brain seating. */
+    suspend fun readAuthoritativeTableBinding(orderId: DomainId): DomainId? = null
     suspend fun readLegacyPr524CheckAssignment(orderId: DomainId): FloorCheckAssignmentBefore? = null
     suspend fun readFood(kind: String, id: DomainId): FloorFoodBefore?
     suspend fun readFoodCollectionStatus(collectionId: DomainId): FoodCollectionStatus? = null
@@ -628,8 +630,12 @@ internal suspend fun planFloorTableOps(
                     }
                 }
             } else if (!replay.legacyPartialTableProjection) {
-                // Enforce one active table per check directly against authoritative floor table rows
-                // (covers both newly seated checks and checks seated on pre-upgrade revisions).
+                // Enforce one active table per check against BOTH authoritative floor table rows
+                // AND `sales.food.table.binding` so seating can never create split-brain dual state.
+                val boundTable = access.readAuthoritativeTableBinding(request.orderId)
+                if (boundTable != null && boundTable != request.tableId) {
+                    return refuse(LocalFloorTableOpsRefusalV1.CHECK_ALREADY_SEATED)
+                }
                 if (access.findActiveTableHoldingCheck(request.orderId) != null) {
                     return refuse(LocalFloorTableOpsRefusalV1.CHECK_ALREADY_SEATED)
                 }
@@ -1352,6 +1358,10 @@ private class LiveFloorTableOpsAccess(
             after = page.nextAfter ?: return null
         }
     }
+    override suspend fun readAuthoritativeTableBinding(orderId: DomainId): DomainId? {
+        val row = rawView.aggregate(foodTableAssignmentBindingKey(orderId)) ?: return null
+        return foodTableAssignmentRecord(scope, row).binding.tableId
+    }
     override suspend fun readLegacyPr524CheckAssignment(orderId: DomainId): FloorCheckAssignmentBefore? {
         val row = loan.aggregate(LocalFloorTableOpsCodec.legacyPr524CheckAssignmentKey(orderId))
         val claim = loan.claim(LocalFloorTableOpsCodec.legacyPr524CheckAssignmentClaim(orderId))
@@ -1388,6 +1398,10 @@ private class ProofFloorTableOpsAccess(private val proof: CommerceProof) : Floor
         return FloorTableBefore(row.generation, rec.state, originalRow = row)
     }
     override suspend fun findActiveTableHoldingCheck(orderId: DomainId): DomainId? = null
+    override suspend fun readAuthoritativeTableBinding(orderId: DomainId): DomainId? {
+        val row = rawView.aggregate(foodTableAssignmentBindingKey(orderId)) ?: return null
+        return foodTableAssignmentRecord(scope, row).binding.tableId
+    }
     override suspend fun readLegacyPr524CheckAssignment(orderId: DomainId): FloorCheckAssignmentBefore? {
         val key = LocalFloorTableOpsCodec.legacyPr524CheckAssignmentKey(orderId)
         val row = proof.sources.aggregate(key)
@@ -1801,11 +1815,14 @@ public class LocalFloorTableOpsReadHandler : MasterReadHandler {
             query.anyOwnerRead -> found
             else -> null
         }
-        // Hydrate active checks with the live authoritative Food order portionIds so portions added
-        // after seating are immediately visible on the floor UI and eligible for Split.
+        // Hydrate active checks with live Food order portionIds and filter out checks whose
+        // authoritative `sales.food.table.binding` has transferred to another table (no split-brain).
         val hydrated = visible?.let { tbl ->
             if (tbl.checks.isEmpty()) tbl else tbl.copy(
-                checks = tbl.checks.map { chk ->
+                checks = tbl.checks.mapNotNull { chk ->
+                    val bindingRow = view.aggregate(foodTableAssignmentBindingKey(chk.orderId))
+                    val boundTableId = bindingRow?.let { foodTableAssignmentRecord(view.scope, it).binding.tableId }
+                    if (boundTableId != null && boundTableId != query.tableId) return@mapNotNull null
                     val liveOrder = foodObserveRow(view, LocalFoodProfileV1.ORDER, chk.orderId)?.envelope?.body as? FoodBodyV1.Order
                     if (liveOrder != null && liveOrder.closedByOperationId == null) chk.copy(portionIds = liveOrder.portionIds) else chk
                 },

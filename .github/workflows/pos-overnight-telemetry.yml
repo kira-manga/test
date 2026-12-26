@@ -120,7 +120,7 @@ jobs:
 
   ios-on-linux-probe:
     if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/'))
-    name: Bounded iOS-on-Linux probe (DarwinKit v1.2.2 x86sim + ui-test-actions v5.9.0)
+    name: Bounded iOS-on-Linux probe (DarwinKit v1.2.3 x86sim + ui-test-actions v5.9.0)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -131,15 +131,15 @@ jobs:
           persist-credentials: false
           path: ui-client
 
-      - name: Install DarwinKit v1.2.2 x86sim
-        uses: ios-linux/darwinkit/actions/setup-toolchain@634034c08763f3de3c4d60ad5fc700d63289be6c # v1.2.2
+      - name: Install DarwinKit v1.2.3 x86sim
+        uses: ios-linux/darwinkit/actions/setup-toolchain@8eff66f98f3f122127773d86699d004a95bf9f54 # v1.2.3
         with:
           install_xtool: 'false'
           install_x86sim: 'true'
           install_rcodesign: 'true'
           install_packaging_tools: 'false'
 
-      - name: Probe Linux KVM, DarwinKit v1.2.2 x86sim, and ui-test-actions v5.9.0 ios_x86sim driver
+      - name: Probe Linux KVM, DarwinKit v1.2.3 x86sim, and ui-test-actions v5.9.0 ios_x86sim driver
         shell: bash
         run: |
           set -euo pipefail
@@ -148,7 +148,7 @@ jobs:
             echo "=== Host & KVM ==="
             uname -a
             ls -la /dev/kvm 2>&1 || true
-            echo "=== DarwinKit v1.2.2 x86sim ==="
+            echo "=== DarwinKit v1.2.3 x86sim ==="
             command -v x86sim
             x86sim --version || true
             echo "=== ui-test-actions v5.9.0 x86sim backend ==="

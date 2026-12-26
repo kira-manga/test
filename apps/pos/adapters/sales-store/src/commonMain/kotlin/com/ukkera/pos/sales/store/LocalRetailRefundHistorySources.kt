@@ -411,7 +411,8 @@ private class RefundCaseHistory(private val command: BusinessOriginalProgram) {
         }
         val first = if (state.originalOperationId == state.lastOperationId) last else event(state.originalOperationId)
         check(first.value.action == LocalReturnCaseActionV1.RECORDED && first.value.after.caseId == caseId &&
-            first.value.after.ownerId == state.ownerId && first.value.after.facts == state.facts && first.value.after.recordedAt == state.recordedAt)
+            first.value.after.ownerId == command.claim(LocalReturnCaseProfileV1.source("case", caseId)) &&
+            first.value.after.facts == state.facts && first.value.after.recordedAt == state.recordedAt)
         val work = refundHistoryRoot(command, LocalReturnCaseProfileV1.WORK, state.ownerId, LocalReturnCaseWorkV1.serializer()) { value, revision ->
             validateReturnCaseWork(value)
             check(value.scope == state.scope && value.ownerId == state.ownerId && value.revision == revision &&
@@ -419,7 +420,9 @@ private class RefundCaseHistory(private val command: BusinessOriginalProgram) {
         }
         check(command.claim(LocalReturnCaseProfileV1.source("work", state.ownerId)) == state.ownerId)
         val workEvent = event(work.value.lastOperationId, indexOnly = true)
-        check(workEvent.value.after.ownerId == state.ownerId &&
+        check((workEvent.value.after.ownerId == state.ownerId ||
+            (workEvent.value.action == LocalReturnCaseActionV1.REASSIGNED &&
+                workEvent.value.reassignment?.previousOwnerId == state.ownerId)) &&
             refundHistoryRequired(command, work.stored.key).original === producer(work.value.lastOperationId))
         val binding = event(checkNotNull(state.bindingOperationId))
         val decision = event(checkNotNull(state.decisionOperationId))

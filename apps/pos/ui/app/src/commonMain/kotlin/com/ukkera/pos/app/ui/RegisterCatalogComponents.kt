@@ -58,13 +58,14 @@ internal fun RegisterCatalogEmptyOrUnavailableState(
     onClearSearch: () -> Unit,
     onOpenCatalog: () -> Unit,
     modifier: Modifier = Modifier,
+    remoteMasterClient: Boolean = false,
 ) {
     val language = LocalAppLanguage.current
     when {
         readProblem != null -> PosEmptyState(
             glyph = Glyph.WARNING,
             title = posResolvedText(language, Res.string.pos_register_catalog_unavailable_en, Res.string.pos_register_catalog_unavailable_ar),
-            subtitle = localProblem(readProblem),
+            subtitle = localReadProblem(readProblem, remoteMasterClient),
             actionLabel = posResolvedText(language, Res.string.pos_register_retry_connection_en, Res.string.pos_register_retry_connection_ar),
             onAction = onRefresh,
             modifier = modifier,

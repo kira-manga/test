@@ -45,6 +45,8 @@ internal suspend fun stockWorkflow(access: GatewayAccess, query: LocalWorkflowQu
         query.search.startsWith("count:") -> LocalRecordReference(LocalRecordKind.COUNT, searchedId(query.search.removePrefix("count:")))
         query.search.startsWith("surplus:") -> LocalRecordReference(LocalRecordKind.COUNT_SURPLUS_BASIS, searchedId(query.search.removePrefix("surplus:")))
         query.search.startsWith("transfer:") -> LocalRecordReference(LocalRecordKind.TRANSFER, searchedId(query.search.removePrefix("transfer:")))
+        query.search.startsWith("ib-route:") -> LocalRecordReference(LocalRecordKind.INTER_BRANCH_ROUTE, searchedId(query.search.removePrefix("ib-route:")))
+        query.search.startsWith("ib-transfer:") -> LocalRecordReference(LocalRecordKind.INTER_BRANCH_TRANSFER, searchedId(query.search.removePrefix("ib-transfer:")))
         query.search.startsWith("batch:") -> LocalRecordReference(LocalRecordKind.PRODUCTION_BATCH, searchedId(query.search.removePrefix("batch:")))
         query.search.startsWith("sku:") -> LocalRecordReference(LocalRecordKind.SKU, searchedId(query.search.removePrefix("sku:")))
         else -> null
@@ -57,6 +59,8 @@ internal suspend fun stockWorkflow(access: GatewayAccess, query: LocalWorkflowQu
         LocalRecordKind.COUNT -> countWorkflow(access, query, selected.id)
         LocalRecordKind.COUNT_SURPLUS_BASIS -> countSurplusWorkflow(access, query, selected.id)
         LocalRecordKind.TRANSFER -> stockTransferWorkflow(access, query, selected.id)
+        LocalRecordKind.INTER_BRANCH_ROUTE -> interBranchRouteWorkflow(access, query, selected.id)
+        LocalRecordKind.INTER_BRANCH_TRANSFER -> interBranchTransferWorkflow(access, query, selected.id)
         LocalRecordKind.PRODUCTION_BATCH -> productionBatchWorkflow(access, query, selected.id)
         LocalRecordKind.SKU -> if (query.inventory == LocalInventorySection.COSTS) stockCostWorkflow(access, query, selected.id)
             else stockSkuWorkflow(access, query, selected.id)
@@ -64,7 +68,12 @@ internal suspend fun stockWorkflow(access: GatewayAccess, query: LocalWorkflowQu
         null -> {
             val read = access.read(LocalStockCommands.items(parseCursor(query.cursor, "stock-items"), 25))
             val page = LocalStockQueries.decodeItems(read.payload)
-            val forms = if (access.installed.isStockTransfersOnly) emptyList() else listOfNotNull(productionBatchSendForm(access))
+            val forms = if (access.installed.isStockTransfersOnly) emptyList() else listOfNotNull(
+                productionBatchSendForm(access),
+                stockExpireSweepForm(access),
+                interBranchRouteActivateForm(access),
+                interBranchReceiveForm(access),
+            )
             LocalWorkflowPage(query.workflow, page.items.filter { query.search.isBlank() || it.skuId.value.contains(query.search) }.map { item ->
                 LocalRecord(LocalRecordReference(LocalRecordKind.SKU, item.skuId), text("Stock item", "صنف مخزون"), values = listOf(
                     recordValue(fieldLabel(LocalField.SKU_ID), literal(item.skuId.value)),
@@ -168,6 +177,24 @@ private suspend fun stockPositionWorkflow(access: GatewayAccess, query: LocalWor
                 exactQuantityField(LocalField.QUANTITY)) + stockReasonField(),
             text("One atomic same-branch warehouse move with original lot, ownership, custody and value lineage. Reserved or held stock cannot be moved. Browse active destination pages or look up an exact ID; the source warehouse cannot be selected.",
                 "نقل ذري واحد بين مخازن الفرع مع الحفاظ على التشغيلة والملكية والعهدة وتسلسل القيمة. لا يمكن نقل المخزون المحجوز أو المقيد. تصفح صفحات الوجهات النشطة أو ابحث بالمعرف الدقيق؛ لا يمكن اختيار مخزن المصدر."))
+    }
+    if (!access.installed.isStockTransfersOnly && normalized && ownedReleased && row.safety == StockSafety.CLEAR && !row.expiredAtRead &&
+        row.available.scaled > 0 && (!serialized || row.serialRegistrationStatus == StockSerialRegistrationStatus.REGISTERED) &&
+        access.installed.has(LocalStockRelationalProfileV2.COMMAND) &&
+        access.installed.has(LocalStockRelationalQueriesV2.INTER_BRANCH_TRANSFER) &&
+        access.allow(LocalAction.TRANSFER_SEND, skuId)
+    ) {
+        forms += form(
+            LocalAction.TRANSFER_SEND,
+            listOf(newIdField(LocalField.TRANSFER_ID), idField(LocalField.ROUTE_AUTHORIZATION_ID, readOnly = false), newIdField(LocalField.SOURCE_EVENT_ID)) +
+                base +
+                listOf(idField(LocalField.DESTINATION_ID, readOnly = false), exactQuantityField(LocalField.QUANTITY)) +
+                stockReasonField(),
+            text(
+                "Dispatch unreserved, safe, released company stock to another branch along an activated inter-branch route.",
+                "إرسال مخزون شركة آمن ومفرج عنه وغير محجوز إلى فرع آخر عبر مسار نقل مفعّل بين الفروع.",
+            ),
+        )
     }
     val notice = if (normalized) text(
         "Transfers are available only for unreserved, safe, released company stock within this branch. Supplier-held/quarantined transfers, cross-branch moves and linked cost corrections are not available in this profile. Enter history for this SKU/warehouse's verified value history (cost permission required). ${readCut(cut.reply).english}",
@@ -344,6 +371,15 @@ internal suspend fun prepareStock(access: GatewayAccess, intent: LocalCommandInt
         requireNormalizedTransferStorage(access)
     }
     if (intent.action == LocalAction.STOCK_INITIALIZE) return prepareStockInitialization(access, intent)
+    if (intent.action in setOf(
+            LocalAction.STOCK_EXPIRE_SWEEP,
+            LocalAction.STOCK_LANDED_COST_CORRECT,
+            LocalAction.INTER_BRANCH_ROUTE_ACTIVATE,
+            LocalAction.TRANSFER_RECEIVE,
+            LocalAction.INTER_BRANCH_RECEIPT_RECORD,
+            LocalAction.INTER_BRANCH_SHORTAGE_SETTLE,
+        )
+    ) return prepareStockR2AdminCommand(access, intent)
     if (intent.action in setOf(LocalAction.RECEIPT_POST, LocalAction.STOCK_OPENING, LocalAction.INSPECTION_RELEASE))
         return prepareReceiving(access, intent)
     if (intent.lines.isNotEmpty() || intent.lineField != null) invalid(LocalField.LINES)
@@ -372,6 +408,31 @@ internal suspend fun prepareStock(access: GatewayAccess, intent: LocalCommandInt
             } else if (basisId != null || basisRevision != null) invalid(LocalField.COUNT_SURPLUS_BASIS_ID)
             LocalStockCommands.postCount(intent.operationId, LocalCountPostRequest(id, expected, counted, input.text(LocalField.REASON),
                 basisId, basisRevision, serialId))
+        }
+        LocalAction.TRANSFER_SEND -> {
+            val (row, revision) = positionInput(access, input)
+            access.requireAction(intent.action, row.position.skuId)
+            val transferId = input.id(LocalField.TRANSFER_ID)
+            val routeAuthId = input.id(LocalField.ROUTE_AUTHORIZATION_ID)
+            val sourceEventId = input.id(LocalField.SOURCE_EVENT_ID)
+            val destinationWarehouseId = input.id(LocalField.DESTINATION_ID)
+            val quantity = input.exactQuantity(LocalField.QUANTITY, row.onHand)
+            if (quantity.scaled <= 0 || quantity > row.available) invalid(LocalField.QUANTITY)
+            val reason = input.text(LocalField.REASON)
+            input.finish()
+            return LocalStockRelationalCommandsV2.dispatchInterBranch(
+                intent.operationId,
+                LocalInterBranchDispatchRequest(
+                    transferId = transferId,
+                    routeAuthorizationId = routeAuthId,
+                    sourceEventId = sourceEventId,
+                    source = row.position,
+                    destinationWarehouseId = destinationWarehouseId,
+                    expectedItemRevision = revision,
+                    quantity = quantity,
+                    reasonCode = reason,
+                ),
+            )
         }
         LocalAction.COUNT_CAPTURE, LocalAction.STOCK_RECALL, LocalAction.WAREHOUSE_TRANSFER -> {
             val (row, revision) = positionInput(access, input)

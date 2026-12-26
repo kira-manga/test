@@ -34,6 +34,7 @@ internal fun IncompatibleWorkspaceGuardScreen(
 @Composable
 internal fun ReportsOnlyWorkflowScreen(
     runtime: UkkeraRuntime,
+    runtimePresentation: RuntimePresentation,
     controller: LocalWorkflowController,
     state: LocalWorkspaceState,
     active: Boolean,
@@ -71,6 +72,8 @@ internal fun ReportsOnlyWorkflowScreen(
         exportHistory = { controller.branchReportExportHistory(token, it) },
         recoverExport = { controller.recoverBranchReportExport(it, token) },
         cancelExport = { controller.cancelBranchReportExport(token) },
+        remoteMasterClient = runtimePresentation.remoteMasterClient,
+        sessionProblem = runtimePresentation.sessionProblem,
     )
 }
 
@@ -118,5 +121,7 @@ internal fun ReportsAreaWorkflowScreen(
         recoverExport = { controller.recoverBranchReportExport(it, token) },
         cancelExport = { controller.cancelBranchReportExport(token) },
         dashboardContext = dashboardContext,
+        remoteMasterClient = runtimePresentation.remoteMasterClient,
+        sessionProblem = runtimePresentation.sessionProblem,
     )
 }

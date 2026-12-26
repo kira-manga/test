@@ -5,11 +5,14 @@ import com.ukkera.pos.catalog.store.LocalConfigurationDetailV1
 import com.ukkera.pos.catalog.store.LocalConfigurationProfile
 import com.ukkera.pos.catalog.store.LocalConfigurationQueryV1
 import com.ukkera.pos.catalog.store.LocalFulfillmentV1
+import com.ukkera.pos.catalog.store.LocalTrackingV1
 import com.ukkera.pos.database.MutationRequest
 import com.ukkera.pos.database.ReadReply
 import com.ukkera.pos.sales.store.*
+import com.ukkera.pos.types.Code
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.ExactDecimal
 import com.ukkera.pos.types.Quantity
 
 internal data class OrderWorkflowCut(val reply: ReadReply.Data, val orders: List<LocalOrderViewV1>,
@@ -116,6 +119,8 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
                 price?.let { add(recordValue(text("Recorded payable", "المستحق المسجل"), moneyText(it.payable))) }
                 line.variantId?.let { add(recordValue(fieldLabel(LocalField.VARIANT_ID), literal(it.value))) }
                 if (line.modifierIds.isNotEmpty()) add(recordValue(fieldLabel(LocalField.MODIFIER_IDS), literal(line.modifierIds.joinToString(", ") { it.value })))
+                line.serialId?.let { add(recordValue(fieldLabel(LocalField.SERIAL_ID), literal(it.value))) }
+                line.conversionId?.let { add(recordValue(fieldLabel(LocalField.CONVERSION_ID), literal(it.value))) }
             }, selectable = false)
         }
         order.collectionId?.let { records += LocalRecord(LocalRecordReference(LocalRecordKind.COLLECTION, it), text("Prepared collection", "التحصيل المُعد")) }
@@ -172,6 +177,14 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
                     add(recordValue(fieldLabel(LocalField.UNIT), literal(detail.baseUnitId.value)))
                     add(recordValue(text("Quantity precision", "دقة الكمية"), literal(detail.quantityScale.toString())))
                     add(recordValue(text("Fulfillment", "التنفيذ"), literal(detail.fulfillment.name)))
+                    if (detail.tracking == LocalTrackingV1.SERIAL) {
+                        add(recordValue(fieldLabel(LocalField.TRACKING), literal(detail.tracking.name)))
+                    }
+                    if (detail.conversions.isNotEmpty()) {
+                        add(recordValue(fieldLabel(LocalField.CONVERSION_ID), literal(
+                            detail.conversions.joinToString(",") { "${it.id.value}@${it.revision.value}:${it.rate.canonicalString()}" },
+                        )))
+                    }
                 } else {
                     row.defaultSellingPrice?.let { raw ->
                         val trimmed = raw.trim()
@@ -180,6 +193,14 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
                     }
                     row.quantityScale?.let { add(recordValue(text("Quantity precision", "دقة الكمية"), literal(it.toString()))) }
                     row.fulfillment?.let { add(recordValue(text("Fulfillment", "التنفيذ"), literal(it.name))) }
+                    if (row.tracking == LocalTrackingV1.SERIAL) {
+                        add(recordValue(fieldLabel(LocalField.TRACKING), literal(row.tracking.name)))
+                    }
+                    if (row.conversions.isNotEmpty()) {
+                        add(recordValue(fieldLabel(LocalField.CONVERSION_ID), literal(
+                            row.conversions.joinToString(",") { "${it.id.value}@${it.revision.value}:${it.rate.canonicalString()}" },
+                        )))
+                    }
                 }
             })
     }
@@ -211,15 +232,32 @@ private suspend fun orderSelectionForm(access: GatewayAccess, version: Int, exis
     val initial = mutableListOf<LocalInputLine>()
     if (existing != null) for (line in existing.selection.lines) {
         val detail = skuDetail(access, line.itemId).first
-        if (!detail.active || !detail.canSell || detail.fulfillment != LocalFulfillmentV1.RETAIL || detail.baseUnitId != line.quantity.unitId || detail.quantityScale != line.quantity.scale) return null
+        val validUnit = if (line.conversionId != null) {
+            detail.conversions.any {
+                it.id == line.conversionId && it.revision == line.conversionRevision && it.sourceUnitId == line.quantity.unitId
+            }
+        } else {
+            detail.baseUnitId == line.quantity.unitId && detail.quantityScale == line.quantity.scale
+        }
+        if (!detail.active || !detail.canSell || detail.fulfillment != LocalFulfillmentV1.RETAIL || !validUnit) return null
         val ref = LocalRecordReference(LocalRecordKind.SKU, detail.skuId, detail.skuRevision)
         choices.removeAll { it.reference.id == detail.skuId }
         choices += LocalReferenceChoice(ref, names(detail.names, detail.skuId))
-        initial += LocalInputLine(line.lineId, listOf(LocalScalarInput(LocalField.SKU_ID, LocalScalarValue.Reference(ref)),
-            LocalScalarInput(LocalField.PORTION_ID, LocalScalarValue.Identifier(line.portionId)),
-            LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal(fixedDecimal(line.quantity.scaled, line.quantity.scale)))))
+        val lineScalars = buildList {
+            add(LocalScalarInput(LocalField.SKU_ID, LocalScalarValue.Reference(ref)))
+            add(LocalScalarInput(LocalField.PORTION_ID, LocalScalarValue.Identifier(line.portionId)))
+            add(LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal(fixedDecimal(line.quantity.scaled, line.quantity.scale))))
+            line.serialId?.let { add(LocalScalarInput(LocalField.SERIAL_ID, LocalScalarValue.Identifier(it))) }
+            line.conversionId?.let { add(LocalScalarInput(LocalField.CONVERSION_ID, LocalScalarValue.Identifier(it))) }
+        }
+        initial += LocalInputLine(line.lineId, lineScalars)
     }
     val selected = selectedSku?.let { id -> choices.singleOrNull { it.reference.id == id } }
+    val discountModeChoices = listOf(
+        LocalChoice("NONE", text("No discount", "بدون خصم")),
+        LocalChoice(LocalOrderManualDiscountKindV1.FIXED_MINOR.name, text("Fixed EGP", "مبلغ ثابت")),
+        LocalChoice(LocalOrderManualDiscountKindV1.PERCENT_BPS.name, text("Percentage %", "نسبة مئوية %")),
+    )
     val fields = buildList<LocalFormField> {
         add(idField(LocalField.ORDER_ID, existing?.orderId ?: DomainId.random()))
         existing?.let { add(revisionField(LocalField.EXPECTED_REVISION, it.revision)) }
@@ -227,12 +265,22 @@ private suspend fun orderSelectionForm(access: GatewayAccess, version: Int, exis
         add(choiceField(LocalField.ACTIVITY, activityChoices(), existing?.selection?.activity?.name))
         add(choiceField(LocalField.CHANNEL, channelChoices(), existing?.selection?.channel?.name))
         add(idField(LocalField.SERVICE_CONTEXT_ID, existing?.selection?.serviceContextId, required = false, readOnly = false))
+        add(choiceField(LocalField.MANUAL_DISCOUNT_MODE, discountModeChoices, existing?.selection?.manualDiscountKind?.name ?: "NONE")
+            .copy(required = false))
+        add(scalar(LocalField.MANUAL_DISCOUNT_VALUE, LocalInputKind.DECIMAL,
+            existing?.selection?.manualDiscountValue?.let { LocalScalarValue.Decimal(fixedDecimal(it, 2)) },
+            required = false, maximum = 16))
+        add(scalar(LocalField.PROMO_CODE, LocalInputKind.TEXT,
+            existing?.selection?.enteredPromoCodes?.firstOrNull()?.let { LocalScalarValue.Text(it.original) },
+            required = false, maximum = 64))
         add(LocalFormField.Lines(LocalField.LINES, fieldLabel(LocalField.LINES), listOf(
             pagedReferenceField(LocalField.SKU_ID, LocalRecordKind.SKU, initial = selected).copy(references = choices.distinctBy { it.reference.id }),
             idField(LocalField.PORTION_ID, required = false, readOnly = true),
             scalar(LocalField.QUANTITY, LocalInputKind.DECIMAL, LocalScalarValue.Decimal("1"), maximum = 32,
-                help = text("Exact current SKU base-unit quantity; unit and precision are checked against its actual definition.",
-                    "كمية دقيقة بالوحدة الأساسية للصنف؛ تُراجع الوحدة والدقة وفق تعريفه الفعلي."))), maximumLines = 64, initialLines = initial))
+                help = text("Exact current SKU base-unit or pinned pack-unit quantity; unit and precision are checked against its actual definition.",
+                    "كمية دقيقة بالوحدة الأساسية أو العبوة المثبتة للصنف؛ تُراجع الوحدة والدقة وفق تعريفه الفعلي.")),
+            idField(LocalField.SERIAL_ID, required = false, readOnly = false),
+            idField(LocalField.CONVERSION_ID, required = false, readOnly = false)), maximumLines = 64, initialLines = initial))
     }
     return form(if (existing == null) LocalAction.ORDER_CREATE else LocalAction.ORDER_REPLACE, fields,
         text("Browse SKU pages or look up an exact ID. No client price or tax is trusted. The master validates the pinned catalog revision and computes the quote; changing pages does not update that revision. Saving this form does not collect money.",
@@ -278,8 +326,14 @@ internal suspend fun prepareOrder(access: GatewayAccess, intent: LocalCommandInt
                 if (!editableSelection(existing)) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED, LocalField.LINES)
                 for (line in existing.selection.lines) {
                     val detail = skuDetail(access, line.itemId).first
-                    if (!detail.active || !detail.canSell || detail.fulfillment != LocalFulfillmentV1.RETAIL ||
-                        detail.baseUnitId != line.quantity.unitId || detail.quantityScale != line.quantity.scale)
+                    val validUnit = if (line.conversionId != null) {
+                        detail.conversions.any {
+                            it.id == line.conversionId && it.revision == line.conversionRevision && it.sourceUnitId == line.quantity.unitId
+                        }
+                    } else {
+                        detail.baseUnitId == line.quantity.unitId && detail.quantityScale == line.quantity.scale
+                    }
+                    if (!detail.active || !detail.canSell || detail.fulfillment != LocalFulfillmentV1.RETAIL || !validUnit)
                         throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED, LocalField.QUANTITY)
                 }
             }
@@ -287,15 +341,73 @@ internal suspend fun prepareOrder(access: GatewayAccess, intent: LocalCommandInt
             val activity = enumChoice<LocalSalesActivity>(input.choice(LocalField.ACTIVITY), LocalField.ACTIVITY)
             val channel = enumChoice<LocalSalesChannel>(input.choice(LocalField.CHANNEL), LocalField.CHANNEL)
             val context = input.optionalId(LocalField.SERVICE_CONTEXT_ID)
+            val discountModeRaw = input.optionalChoice(LocalField.MANUAL_DISCOUNT_MODE)
+            val discountValueRaw = input.optionalDecimal(LocalField.MANUAL_DISCOUNT_VALUE)
+            val promoCodeRaw = input.optionalText(LocalField.PROMO_CODE)?.trim()?.takeIf { it.isNotEmpty() }
+            val (manualDiscountKind, manualDiscountValue) = parseOrderManualDiscount(discountModeRaw, discountValueRaw)
+            val enteredPromoCodes = if (promoCodeRaw == null) {
+                emptyList()
+            } else {
+                val tokens = promoCodeRaw.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                if (tokens.isEmpty() || tokens.size > 8 || tokens.distinct().size != tokens.size) invalid(LocalField.PROMO_CODE)
+                tokens.map { token ->
+                    try { Code.exact(token) } catch (_: IllegalArgumentException) { invalid(LocalField.PROMO_CODE) }
+                }
+            }
             val lines = intent.lines.map { row ->
                 val line = InputValues(row.values)
                 val sku = line.reference(LocalField.SKU_ID, LocalRecordKind.SKU)
                 val detail = skuDetail(access, sku.id).first
                 if (detail.skuRevision != sku.revision || !detail.active || !detail.canSell || detail.fulfillment != LocalFulfillmentV1.RETAIL) invalid(LocalField.SKU_ID)
-                LocalOrderLineV1(row.lineId, line.optionalId(LocalField.PORTION_ID) ?: row.lineId, sku.id,
-                    Quantity.parse(detail.baseUnitId, line.decimal(LocalField.QUANTITY), detail.quantityScale)).also { line.finish() }
+                val portionId = line.optionalId(LocalField.PORTION_ID) ?: row.lineId
+                val serialId = line.optionalId(LocalField.SERIAL_ID)
+                val conversionId = line.optionalId(LocalField.CONVERSION_ID)
+                val conversionRevisionInput = line.optionalRevision(LocalField.PURCHASE_CONVERSION_REVISION)
+                val qtyStr = line.decimal(LocalField.QUANTITY)
+                val orderLine = if (conversionId != null) {
+                    if (serialId != null || detail.tracking == LocalTrackingV1.SERIAL) invalid(LocalField.SERIAL_ID)
+                    val conversion = detail.conversions.singleOrNull { it.id == conversionId } ?: invalid(LocalField.CONVERSION_ID)
+                    if (conversionRevisionInput != null && conversion.revision != conversionRevisionInput) invalid(LocalField.CONVERSION_ID)
+                    val fracDigits = qtyStr.substringAfter('.', "").trimEnd('0').length
+                    if (fracDigits > 6) invalid(LocalField.QUANTITY)
+                    val packQty = try {
+                        Quantity.parse(conversion.sourceUnitId, qtyStr, fracDigits)
+                    } catch (_: IllegalArgumentException) {
+                        invalid(LocalField.QUANTITY)
+                    } catch (_: ArithmeticException) {
+                        invalid(LocalField.QUANTITY)
+                    }
+                    LocalOrderLineV1(row.lineId, portionId, sku.id, packQty,
+                        serialId = null, conversionId = conversion.id, conversionRevision = conversion.revision)
+                } else {
+                    if (conversionRevisionInput != null) invalid(LocalField.CONVERSION_ID)
+                    if (serialId != null && detail.tracking != LocalTrackingV1.SERIAL) invalid(LocalField.SERIAL_ID)
+                    val baseQty = try {
+                        Quantity.parse(detail.baseUnitId, qtyStr, detail.quantityScale)
+                    } catch (_: IllegalArgumentException) {
+                        invalid(LocalField.QUANTITY)
+                    } catch (_: ArithmeticException) {
+                        invalid(LocalField.QUANTITY)
+                    }
+                    if (detail.tracking == LocalTrackingV1.SERIAL && (baseQty.scale != 0 || baseQty.scaled != 1L)) {
+                        invalid(LocalField.QUANTITY)
+                    }
+                    LocalOrderLineV1(row.lineId, portionId, sku.id, baseQty, serialId = serialId)
+                }
+                line.finish()
+                orderLine
             }
-            val selection = LocalOrderSelectionV1(activity, channel, Currency.EGP, revision, lines, context)
+            val selection = LocalOrderSelectionV1(
+                activity = activity,
+                channel = channel,
+                currency = Currency.EGP,
+                expectedCatalogRevision = revision,
+                lines = lines,
+                serviceContextId = context,
+                manualDiscountKind = manualDiscountKind,
+                manualDiscountValue = manualDiscountValue,
+                enteredPromoCodes = enteredPromoCodes,
+            )
             if (expected == null) LocalOrderRequestV1.Create(id, selection) else LocalOrderRequestV1.ReplaceUnlocked(id, expected, selection)
         }
         LocalAction.ORDER_OFFER_HANDOFF -> LocalOrderRequestV1.OfferHandoff(id, input.revision(LocalField.EXPECTED_REVISION),
@@ -330,12 +442,44 @@ internal fun orderRecord(order: LocalOrderViewV1): LocalRecord = LocalRecord(Loc
         add(recordValue(text("Exact payable", "المستحق الدقيق"), moneyText(order.payable)))
         add(recordValue(text("Portions", "الأجزاء"), literal(order.selection.lines.size.toString())))
         add(recordValue(text("Quote revision", "مراجعة عرض السعر"), literal(order.quoteRevision.value.toString())))
+        if (order.selection.enteredPromoCodes.isNotEmpty()) {
+            add(recordValue(fieldLabel(LocalField.PROMO_CODE), literal(order.selection.enteredPromoCodes.joinToString(", ") { it.original })))
+        }
         order.collectionId?.let { add(recordValue(fieldLabel(LocalField.COLLECTION_ID), literal(it.value))) }
         order.saleId?.let { add(recordValue(fieldLabel(LocalField.SALE_ID), literal(it.value))) }
         order.handoffId?.let { add(recordValue(fieldLabel(LocalField.HANDOFF_ID), literal(it.value))) }
     })
 
 internal fun searchedId(value: String): DomainId = try { DomainId(value) } catch (_: IllegalArgumentException) { invalid() }
+
+private fun parseOrderManualDiscount(
+    modeRaw: String?,
+    valueRaw: String?,
+): Pair<LocalOrderManualDiscountKindV1?, Long?> {
+    val trimmedValue = valueRaw?.trim()?.takeIf { it.isNotEmpty() }
+    if (modeRaw == null || modeRaw == "NONE") {
+        if (trimmedValue != null) invalid(LocalField.MANUAL_DISCOUNT_VALUE)
+        return null to null
+    }
+    val kind = when (modeRaw) {
+        LocalOrderManualDiscountKindV1.FIXED_MINOR.name, "FIXED" -> LocalOrderManualDiscountKindV1.FIXED_MINOR
+        LocalOrderManualDiscountKindV1.PERCENT_BPS.name, "PERCENT" -> LocalOrderManualDiscountKindV1.PERCENT_BPS
+        else -> invalid(LocalField.MANUAL_DISCOUNT_MODE)
+    }
+    if (trimmedValue == null) invalid(LocalField.MANUAL_DISCOUNT_VALUE)
+    val scaled = try {
+        ExactDecimal.parse(trimmedValue, 2).toScaledLongExact(2)
+    } catch (_: IllegalArgumentException) {
+        invalid(LocalField.MANUAL_DISCOUNT_VALUE)
+    } catch (_: ArithmeticException) {
+        invalid(LocalField.MANUAL_DISCOUNT_VALUE)
+    }
+    when (kind) {
+        LocalOrderManualDiscountKindV1.FIXED_MINOR -> if (scaled <= 0L) invalid(LocalField.MANUAL_DISCOUNT_VALUE)
+        LocalOrderManualDiscountKindV1.PERCENT_BPS -> if (scaled !in 1L..10_000L) invalid(LocalField.MANUAL_DISCOUNT_VALUE)
+    }
+    return kind to scaled
+}
 internal fun offsetCursor(value: String?, family: String, maximum: Int): Int {
     if (value == null) return 0
     if (!value.startsWith("$family:")) invalid()

@@ -398,7 +398,7 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
         val value = order.order.value
         val demand = LocalStockReservationDemand(request.reservationId, CollectionBinding(value.id, value.quote.revision,
             request.collectionId, context.originalActorId, CollectionExposure.UNKNOWN), value.id, value.quote.revision.next(),
-            checkNotNull(value.stockRequirements.normalizedLines).map { LocalStockAllocationRequest(it.portionId, it.skuId, it.warehouseId, it.quantity) },
+            checkNotNull(value.stockRequirements.normalizedLines).map { LocalStockAllocationRequest(it.portionId, it.skuId, it.warehouseId, it.quantity, it.serialId) },
             request.reservationExpiresAt)
         val authorityResources = quotes.observeReservationAuthority(view, demand.lines)
         // Stock reservation records its exact SKU/publication/warehouse stamps on read.sink directly;
@@ -567,7 +567,7 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
         )
         val demand = LocalStockReservationDemand(request.reservationId, CollectionBinding(value.id, value.quote.revision,
             request.collectionId, context.originalActorId, CollectionExposure.UNKNOWN), value.id, value.quote.revision.next(),
-            checkNotNull(value.stockRequirements.normalizedLines).map { LocalStockAllocationRequest(it.portionId, it.skuId, it.warehouseId, it.quantity) },
+            checkNotNull(value.stockRequirements.normalizedLines).map { LocalStockAllocationRequest(it.portionId, it.skuId, it.warehouseId, it.quantity, it.serialId) },
             request.reservationExpiresAt)
         val authorityResources = quotes.observeReservationAuthority(view, demand.lines)
         withoutCommerceSourceCapture(view) {

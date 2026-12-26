@@ -90,6 +90,9 @@ private suspend fun joinStockAdminRejection(
                 ?: throw LocalStockRejected(LocalStockFailure.WAREHOUSE_UNAVAILABLE)
             transferPlan(request, access, source, destination)
         }
+        is LocalStockRelationalCommand.AdjustReceiptCost -> replayStockRejection {
+            adjustReceiptCostPlan(request, access)
+        }
         is LocalStockRelationalCommand.Recall -> replayStockRejection {
             val item = access.normal(LocalStockRelationalProfileV2.itemKey(request.skuId)) ?: missingStock()
             localStockCheck(item.generation == request.expectedItemRevision, LocalStockFailure.STALE_REVISION)
@@ -109,6 +112,7 @@ private suspend fun joinStockAdminRejection(
         is LocalStockRelationalCommand.CaptureCount -> true
         is LocalStockRelationalCommand.PostCount -> request.request.surplusBasisId == null
         is LocalStockRelationalCommand.Transfer -> true
+        is LocalStockRelationalCommand.AdjustReceiptCost -> true
         is LocalStockRelationalCommand.Recall -> true
         else -> false
     }

@@ -1019,7 +1019,7 @@ private suspend fun requireBegunCollection(proof: CommerceProof, stock: LocalSto
         stock.demandLines(value.reservationId) { line ->
             val demand = lines.getOrNull(line.ordinal) ?: error("sales.stock.demand_ordinal")
             check(seenOrdinals.add(line.ordinal) && line.reservationId == value.reservationId &&
-                line.request == LocalStockAllocationRequest(demand.portionId, demand.skuId, demand.warehouseId, demand.quantity))
+                line.request == LocalStockAllocationRequest(demand.portionId, demand.skuId, demand.warehouseId, demand.quantity, demand.serialId))
             authorityResources += quotes.requireOriginalReservationAuthority(proof.sources, line)
         }
         check(seenOrdinals.size == lines.size)
@@ -1200,7 +1200,7 @@ private suspend fun requireAtomicCounterCheckout(
         stock.demandLines(value.reservationId) { line ->
             val demand = lines.getOrNull(line.ordinal) ?: error("sales.stock.demand_ordinal")
             check(seenOrdinals.add(line.ordinal) && line.reservationId == value.reservationId &&
-                line.request == LocalStockAllocationRequest(demand.portionId, demand.skuId, demand.warehouseId, demand.quantity))
+                line.request == LocalStockAllocationRequest(demand.portionId, demand.skuId, demand.warehouseId, demand.quantity, demand.serialId))
             authorityResources += quotes.requireOriginalReservationAuthority(proof.sources, line)
         }
         check(seenOrdinals.size == lines.size)

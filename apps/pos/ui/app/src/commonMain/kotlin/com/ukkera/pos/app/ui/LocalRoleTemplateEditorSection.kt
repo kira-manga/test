@@ -91,6 +91,7 @@ internal fun LocalRoleTemplatesSection(
     var selectedVerb by remember { mutableStateOf(PermissionVerb.PERFORM) }
     var selectedEffect by remember { mutableStateOf(GrantEffect.ALLOW) }
     var selectedOwnerAccess by remember { mutableStateOf(OwnerAccess.OWN_ONLY) }
+    var selectedCurrency by remember { mutableStateOf(Currency.EGP) }
     var useNoCeiling by remember { mutableStateOf(false) }
     var maxAmountMinorText by remember { mutableStateOf("500000") }
     var maxPercentBpsText by remember { mutableStateOf("2500") }
@@ -103,6 +104,9 @@ internal fun LocalRoleTemplatesSection(
         draftSessions = (template?.maximumConcurrentSessions ?: 1).toString()
         draftApprovalMs = (template?.approvalValidityMillis ?: 60_000L).toString()
         draftGrants = template?.grants.orEmpty()
+        selectedCurrency = template?.grants
+            ?.firstNotNullOfOrNull { it.maximumAmountCurrency ?: it.noMonetaryCeilingCurrency }
+            ?: selectedCurrency
         targetIdsText = ""
         draftValidationError = null
         editorOpen = true
@@ -121,13 +125,13 @@ internal fun LocalRoleTemplatesSection(
                 enabled = enabled,
             )
             OutlinedButton(
-                onClick = { openEditorFrom(BranchRoleTemplateDefaultsV1.cashierTemplate(DomainId.random()), existing = false) },
+                onClick = { openEditorFrom(BranchRoleTemplateDefaultsV1.cashierTemplate(DomainId.random(), currency = selectedCurrency), existing = false) },
                 enabled = enabled,
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.touchTarget(),
             ) { Text(posText(Res.string.pos_admin_start_from_cashier_en, Res.string.pos_admin_start_from_cashier_ar)) }
             OutlinedButton(
-                onClick = { openEditorFrom(BranchRoleTemplateDefaultsV1.branchManagerTemplate(DomainId.random()), existing = false) },
+                onClick = { openEditorFrom(BranchRoleTemplateDefaultsV1.branchManagerTemplate(DomainId.random(), currency = selectedCurrency), existing = false) },
                 enabled = enabled,
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.touchTarget(),
@@ -325,8 +329,33 @@ internal fun LocalRoleTemplatesSection(
                     val limits = selectedAction.requiredLimits
                     if (selectedEffect == GrantEffect.ALLOW && limits != RequiredLimits.NONE) {
                         HorizontalDivider(color = Outline)
+                        Text(
+                            posText(Res.string.pos_r2_currency_store_currency_en, Res.string.pos_r2_currency_store_currency_ar),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Muted,
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Currency.entries.forEach { option ->
+                                PosChip(
+                                    selected = selectedCurrency == option,
+                                    enabled = enabled,
+                                    onClick = { selectedCurrency = option },
+                                    label = option.name,
+                                )
+                            }
+                        }
+                        val roleNoCeilingLabel = if (selectedCurrency == Currency.EGP) {
+                            posText(Res.string.pos_admin_explicit_no_monetary_ceiling_egp_en, Res.string.pos_admin_explicit_no_monetary_ceiling_egp_ar)
+                        } else {
+                            posText(Res.string.pos_r2_currency_role_no_ceiling_en, Res.string.pos_r2_currency_role_no_ceiling_ar, language.currencyLabel(selectedCurrency))
+                        }
+                        val roleMaxMinorLabel = if (selectedCurrency == Currency.EGP) {
+                            posText(Res.string.pos_admin_max_amount_minor_egp_en, Res.string.pos_admin_max_amount_minor_egp_ar)
+                        } else {
+                            posText(Res.string.pos_r2_currency_role_max_minor_en, Res.string.pos_r2_currency_role_max_minor_ar, language.currencyLabel(selectedCurrency))
+                        }
                         RoleCheckRow(
-                            label = posText(Res.string.pos_admin_explicit_no_monetary_ceiling_egp_en, Res.string.pos_admin_explicit_no_monetary_ceiling_egp_ar),
+                            label = roleNoCeilingLabel,
                             checked = useNoCeiling,
                             enabled = enabled,
                         ) { useNoCeiling = it }
@@ -337,7 +366,7 @@ internal fun LocalRoleTemplatesSection(
                                     onValueChange = { if (it.length <= 12) maxAmountMinorText = it.filter(Char::isDigit) },
                                     singleLine = true,
                                     enabled = enabled,
-                                    label = { Text(posText(Res.string.pos_admin_max_amount_minor_egp_en, Res.string.pos_admin_max_amount_minor_egp_ar)) },
+                                    label = { Text(roleMaxMinorLabel) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier.weight(1f),
                                 )
@@ -407,9 +436,9 @@ internal fun LocalRoleTemplatesSection(
                                     verb = selectedVerb,
                                     effect = selectedEffect,
                                     ownerAccess = selectedOwnerAccess,
-                                    maximumAmountCurrency = if (amountMinor != null) Currency.EGP else null,
+                                    maximumAmountCurrency = if (amountMinor != null) selectedCurrency else null,
                                     maximumAmountMinor = amountMinor,
-                                    noMonetaryCeilingCurrency = if (needsAmount && useNoCeiling) Currency.EGP else null,
+                                    noMonetaryCeilingCurrency = if (needsAmount && useNoCeiling) selectedCurrency else null,
                                     maximumPercentageBasisPoints = pctBps,
                                     targetIds = parsedTargetIds,
                                 )

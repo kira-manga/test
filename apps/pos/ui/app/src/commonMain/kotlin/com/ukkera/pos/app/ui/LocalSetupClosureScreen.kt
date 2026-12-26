@@ -297,6 +297,7 @@ private fun CheckpointHeader(state: LocalSetupClosureState, controller: LocalSet
         style = MaterialTheme.typography.bodySmall)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ConfigurationSection(checkpoints: LocalSetupCheckpointView,
     state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
@@ -325,7 +326,7 @@ private fun ConfigurationSection(checkpoints: LocalSetupCheckpointView,
         Notice(posText(Res.string.pos_setup_a_configuration_original_is_unresolv_en, Res.string.pos_setup_a_configuration_original_is_unresolv_ar, state.configurationOperation.value), caution = true)
         return
     }
-    var currencyChosen by remember { mutableStateOf(false) }
+    var selectedCurrency by remember { mutableStateOf<Currency?>(null) }
     var timeZone by remember { mutableStateOf("") }
     var cutoff by remember { mutableStateOf("") }
     var legalName by remember { mutableStateOf("") }
@@ -338,10 +339,19 @@ private fun ConfigurationSection(checkpoints: LocalSetupCheckpointView,
             StatusPill(posText(Res.string.pos_setup_no_configuration_checkpoint_retained_en, Res.string.pos_setup_no_configuration_checkpoint_retained_ar), caution = true)
             Text(posText(Res.string.pos_setup_enter_the_actual_currency_time_zone_en, Res.string.pos_setup_enter_the_actual_currency_time_zone_ar),
                 style = MaterialTheme.typography.bodyMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(posText(Res.string.pos_setup_currency_en, Res.string.pos_setup_currency_ar), style = MaterialTheme.typography.labelLarge)
-                FilterChip(selected = currencyChosen, onClick = { currencyChosen = true },
-                    label = { Text("EGP") }, modifier = Modifier.touchTarget())
+            Text(posText(Res.string.pos_setup_currency_en, Res.string.pos_setup_currency_ar), style = MaterialTheme.typography.labelLarge)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Currency.entries.forEach { option ->
+                    FilterChip(
+                        selected = selectedCurrency == option,
+                        onClick = { selectedCurrency = option },
+                        label = { Text(option.name) },
+                        modifier = Modifier.touchTarget(),
+                    )
+                }
             }
             SetupTextField(posText(Res.string.pos_setup_time_zone_e_g_africa_cairo_en, Res.string.pos_setup_time_zone_e_g_africa_cairo_ar), timeZone, { timeZone = it })
             SetupTextField(posText(Res.string.pos_setup_business_day_cutoff_minute_0_1439_en, Res.string.pos_setup_business_day_cutoff_minute_0_1439_ar), cutoff, { cutoff = it })
@@ -360,12 +370,12 @@ private fun ConfigurationSection(checkpoints: LocalSetupCheckpointView,
                     val expected = checkpoints.configuration?.revision ?: Revision(0)
                     val minutes = cutoff.trim().toIntOrNull()
                     val input = try {
-                        if (!currencyChosen) throw IllegalArgumentException()
+                        val chosen = selectedCurrency ?: throw IllegalArgumentException()
                         require(minutes != null)
                         require(taxAbsent.xor(taxId.isNotBlank()))
                         LocalSetupConfigurationInput(
                             expectedRevision = expected,
-                            currencyCode = "EGP",
+                            currencyCode = chosen.name,
                             timeZone = timeZone.trim(),
                             businessDayCutoffMinute = minutes,
                             legalName = legalName.trim(),
@@ -373,7 +383,7 @@ private fun ConfigurationSection(checkpoints: LocalSetupCheckpointView,
                             taxRegistrationAbsent = taxAbsent,
                         )
                     } catch (_: IllegalArgumentException) {
-                        localProblem = posLocalText(Res.string.pos_setup_enter_an_explicit_egp_choice_time_zo_en, Res.string.pos_setup_enter_an_explicit_egp_choice_time_zo_ar)
+                        localProblem = posLocalText(Res.string.pos_r2_currency_closure_invalid_en, Res.string.pos_r2_currency_closure_invalid_ar)
                         return@Button
                     }
                     localProblem = null

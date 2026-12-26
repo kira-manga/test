@@ -108,4 +108,5 @@ internal suspend fun previewFoodCheckSelection(access: GatewayAccess, input: Loc
 private fun foodCheckPortion(value: LocalFoodPortionViewV1): LocalFoodUiPortion = LocalFoodUiPortion(value.portionId,
     value.description, value.quantity, value.itemNote, value.preparation.revision,
     LocalFoodPreparation.valueOf(value.preparation.status.name), LocalFoodFulfillment.valueOf(value.preparation.fulfillment.name),
-    value.preparation.started, value.preparation.cancellationReasonId != null, value.lineId, value.seatNote)
+    value.preparation.started, value.preparation.cancellationReasonId != null, value.lineId, value.seatNote,
+    value.course, value.held)

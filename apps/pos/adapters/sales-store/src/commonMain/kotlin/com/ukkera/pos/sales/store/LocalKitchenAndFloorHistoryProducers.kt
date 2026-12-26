@@ -25,6 +25,37 @@ public class LocalKitchenRoutingHistoryProducer : RuntimeHistoryBusinessProducer
             command.aggregateSource(LocalFoodProfileV1.key(LocalFoodProfileV1.PORTION, request.originalWastePortionId))?.row
                 ?.let { row -> foodStoredEnvelope(row.schema, row.payload).body }
         } else null
+        val referential = when (request) {
+            is LocalKitchenRoutingRequestV1.EnqueueRoute -> {
+                val orderRow = command.aggregateSource(LocalFoodProfileV1.key(LocalFoodProfileV1.ORDER, request.orderId))?.row
+                val order = orderRow?.takeIf { it.schema != LocalFoodMergedProfileV1.ORDER_SCHEMA }
+                    ?.let { row -> foodStoredEnvelope(row.schema, row.payload).body as? FoodBodyV1.Order }
+                val portion = command.aggregateSource(LocalFoodProfileV1.key(LocalFoodProfileV1.PORTION, request.portionId))?.row
+                    ?.let { row -> foodStoredEnvelope(row.schema, row.payload).body }
+                val stationConfigured = command.aggregateSource(AggregateKey(KITCHEN_STATION_CONFIG_KIND, request.stationId))?.row != null
+                val stationIndexed = command.aggregateSource(LocalFoodProfileV1.key(LocalFoodProfileV1.STATION_INDEX, request.stationId))?.row != null
+                KitchenRoutingReferentialContext(
+                    order = order,
+                    portion = portion,
+                    stationConfiguredOrIndexed = stationConfigured || stationIndexed,
+                )
+            }
+            is LocalKitchenRoutingRequestV1.RecordWasteRemake -> {
+                val orderRow = command.aggregateSource(LocalFoodProfileV1.key(LocalFoodProfileV1.ORDER, request.orderId))?.row
+                val order = orderRow?.takeIf { it.schema != LocalFoodMergedProfileV1.ORDER_SCHEMA }
+                    ?.let { row -> foodStoredEnvelope(row.schema, row.payload).body as? FoodBodyV1.Order }
+                val replacementPortion = command.aggregateSource(LocalFoodProfileV1.key(LocalFoodProfileV1.PORTION, request.replacementPortionId))?.row
+                    ?.let { row -> foodStoredEnvelope(row.schema, row.payload).body }
+                val existingReplacementOwner = command.claim(LocalKitchenRoutingCodec.replacementRemakeClaim(request.replacementPortionId))
+                KitchenRoutingReferentialContext(
+                    order = order,
+                    portion = originalWastePortion,
+                    replacementPortion = replacementPortion,
+                    existingReplacementClaimOwner = existingReplacementOwner,
+                )
+            }
+            else -> null
+        }
         var observedOrder: FoodBodyV1.Order? = null
         val requiredOwner = kitchenRoutingRequiredOwnerId(
             request = request,
@@ -54,6 +85,11 @@ public class LocalKitchenRoutingHistoryProducer : RuntimeHistoryBusinessProducer
                 ),
             )
         }
+        val legacyOmitReplacementClaim = request is LocalKitchenRoutingRequestV1.RecordWasteRemake &&
+            retained.committed &&
+            retained.claimChanges.none { it.key == LocalKitchenRoutingCodec.replacementRemakeClaim(request.replacementPortionId) }
+        val legacyUnchecked = (request is LocalKitchenRoutingRequestV1.RecordWasteRemake && originalWastePortion == null && retained.committed) ||
+            (request is LocalKitchenRoutingRequestV1.EnqueueRoute && referential?.order == null && retained.committed)
         val outcome = proposeKitchenRouting(
             scope = command.scope,
             actorId = command.actorId,
@@ -62,7 +98,9 @@ public class LocalKitchenRoutingHistoryProducer : RuntimeHistoryBusinessProducer
             existingRemakeOwner = existingRemakeOwner,
             recordedAt = command.recordedAt,
             originalWastePortion = originalWastePortion,
-            legacyUncheckedPortionReplay = request is LocalKitchenRoutingRequestV1.RecordWasteRemake && originalWastePortion == null,
+            legacyUncheckedPortionReplay = legacyUnchecked,
+            referential = referential,
+            legacyOmitReplacementClaim = legacyOmitReplacementClaim,
         )
         val resources = kitchenRoutingResources(request.recordId, command.actorId)
         return when (outcome) {

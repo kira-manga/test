@@ -32,6 +32,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -85,9 +87,21 @@ internal fun RegisterTicketPanel(
     onPayCard: () -> Unit,
     modifier: Modifier = Modifier,
     compactScrollable: Boolean = false,
+    onHoldTicket: (() -> Unit)? = null,
+    manualDiscountMode: RegisterDiscountMode = RegisterDiscountMode.NONE,
+    manualDiscountInput: String = "",
+    promoCode: String = "",
+    onManualDiscountModeChange: ((RegisterDiscountMode) -> Unit)? = null,
+    onManualDiscountInputChange: ((String) -> Unit)? = null,
+    onPromoCodeChange: ((String) -> Unit)? = null,
+    onSerialIdChange: ((DomainId, String) -> Unit)? = null,
+    onConversionSelect: ((DomainId, DomainId?) -> Unit)? = null,
 ) {
     val language = LocalAppLanguage.current
     var confirmClearOpen by remember { mutableStateOf(false) }
+    var discountSectionExpanded by remember {
+        mutableStateOf(manualDiscountMode != RegisterDiscountMode.NONE || promoCode.isNotBlank())
+    }
 
     if (confirmClearOpen) {
         AlertDialog(
@@ -319,7 +333,7 @@ internal fun RegisterTicketPanel(
                             Box(Modifier.width(1.dp).height(24.dp).background(Outline))
                             TextButton(
                                 onClick = { onStepQty(item.skuRef.id, +1) },
-                                enabled = !busy,
+                                enabled = !busy && !item.serialTracked,
                                 shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp),
                                 colors = ButtonDefaults.textButtonColors(contentColor = PrimaryEmerald),
                                 contentPadding = PaddingValues(0.dp),
@@ -339,6 +353,176 @@ internal fun RegisterTicketPanel(
                         modifier = Modifier.touchTarget(),
                     ) { Text(posText(Res.string.pos_register_remove_en, Res.string.pos_register_remove_ar), style = MaterialTheme.typography.labelMedium) }
                 }
+                if (item.serialTracked && onSerialIdChange != null) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        StatusPill(
+                            text = posText(Res.string.pos_register_r2_serial_badge_en, Res.string.pos_register_r2_serial_badge_ar),
+                            info = true,
+                        )
+                        OutlinedTextField(
+                            value = item.serialId,
+                            onValueChange = { onSerialIdChange(item.skuRef.id, it) },
+                            enabled = !busy,
+                            singleLine = true,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = SurfaceWhite,
+                                unfocusedContainerColor = SurfaceWhite,
+                                focusedBorderColor = PrimaryEmerald,
+                                unfocusedBorderColor = Outline,
+                            ),
+                            label = {
+                                Text(
+                                    posText(Res.string.pos_register_r2_serial_id_label_en, Res.string.pos_register_r2_serial_id_label_ar),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            textStyle = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                if (item.availableConversions.isNotEmpty() && onConversionSelect != null) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        PosChip(
+                            selected = item.selectedConversionId == null,
+                            enabled = !busy,
+                            onClick = { onConversionSelect(item.skuRef.id, null) },
+                            label = posText(Res.string.pos_register_r2_unit_base_en, Res.string.pos_register_r2_unit_base_ar),
+                        )
+                        item.availableConversions.forEach { conv ->
+                            PosChip(
+                                selected = item.selectedConversionId == conv.conversionId,
+                                enabled = !busy,
+                                onClick = { onConversionSelect(item.skuRef.id, conv.conversionId) },
+                                label = posText(
+                                    Res.string.pos_register_r2_unit_pack_en,
+                                    Res.string.pos_register_r2_unit_pack_ar,
+                                    conv.rateDisplay,
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val ticketDiscountSection: @Composable () -> Unit = {
+        if (onManualDiscountModeChange != null && onManualDiscountInputChange != null && onPromoCodeChange != null) {
+            val hasDiscountOrPromo = manualDiscountMode != RegisterDiscountMode.NONE || promoCode.isNotBlank()
+            val expanded = discountSectionExpanded || hasDiscountOrPromo
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                    onClick = { discountSectionExpanded = !expanded },
+                    enabled = !busy,
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+                    modifier = Modifier.fillMaxWidth().testTag(PosTestTags.REGISTER_DISCOUNT_TOGGLE),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            posText(Res.string.pos_register_r2_discount_promo_section_en, Res.string.pos_register_r2_discount_promo_section_ar),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = PrimaryEmerald,
+                        )
+                        Text(
+                            if (expanded) "−" else "+",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = PrimaryEmerald,
+                        )
+                    }
+                }
+                if (expanded) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        PosChip(
+                            selected = manualDiscountMode == RegisterDiscountMode.NONE,
+                            enabled = !busy,
+                            onClick = { onManualDiscountModeChange(RegisterDiscountMode.NONE) },
+                            label = posText(Res.string.pos_register_r2_discount_none_en, Res.string.pos_register_r2_discount_none_ar),
+                            modifier = Modifier.testTag(PosTestTags.REGISTER_DISCOUNT_MODE_NONE),
+                        )
+                        PosChip(
+                            selected = manualDiscountMode == RegisterDiscountMode.FIXED,
+                            enabled = !busy,
+                            onClick = { onManualDiscountModeChange(RegisterDiscountMode.FIXED) },
+                            label = posText(Res.string.pos_register_r2_discount_fixed_en, Res.string.pos_register_r2_discount_fixed_ar),
+                            modifier = Modifier.testTag(PosTestTags.REGISTER_DISCOUNT_MODE_FIXED),
+                        )
+                        PosChip(
+                            selected = manualDiscountMode == RegisterDiscountMode.PERCENT,
+                            enabled = !busy,
+                            onClick = { onManualDiscountModeChange(RegisterDiscountMode.PERCENT) },
+                            label = posText(Res.string.pos_register_r2_discount_percent_en, Res.string.pos_register_r2_discount_percent_ar),
+                            modifier = Modifier.testTag(PosTestTags.REGISTER_DISCOUNT_MODE_PERCENT),
+                        )
+                    }
+                    if (manualDiscountMode != RegisterDiscountMode.NONE) {
+                        OutlinedTextField(
+                            value = manualDiscountInput,
+                            onValueChange = onManualDiscountInputChange,
+                            enabled = !busy,
+                            singleLine = true,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = SurfaceWhite,
+                                unfocusedContainerColor = SurfaceWhite,
+                                focusedBorderColor = PrimaryEmerald,
+                                unfocusedBorderColor = Outline,
+                            ),
+                            label = {
+                                Text(
+                                    if (manualDiscountMode == RegisterDiscountMode.FIXED) {
+                                        posText(Res.string.pos_register_r2_discount_value_fixed_label_en, Res.string.pos_register_r2_discount_value_fixed_label_ar)
+                                    } else {
+                                        posText(Res.string.pos_register_r2_discount_value_percent_label_en, Res.string.pos_register_r2_discount_value_percent_label_ar)
+                                    },
+                                )
+                            },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                textDirection = TextDirection.Ltr,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth().testTag(PosTestTags.REGISTER_DISCOUNT_VALUE_INPUT),
+                        )
+                    }
+                    OutlinedTextField(
+                        value = promoCode,
+                        onValueChange = onPromoCodeChange,
+                        enabled = !busy,
+                        singleLine = true,
+                        shape = RoundedCornerShape(10.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = SurfaceWhite,
+                            unfocusedContainerColor = SurfaceWhite,
+                            focusedBorderColor = PrimaryEmerald,
+                            unfocusedBorderColor = Outline,
+                        ),
+                        label = {
+                            Text(posText(Res.string.pos_register_r2_promo_code_label_en, Res.string.pos_register_r2_promo_code_label_ar))
+                        },
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr),
+                        modifier = Modifier.fillMaxWidth().testTag(PosTestTags.REGISTER_PROMO_CODE_INPUT),
+                    )
+                }
             }
         }
     }
@@ -347,6 +531,7 @@ internal fun RegisterTicketPanel(
         val provisionalSubtotalMinor = remember(cart) { computeProvisionalBasketMinor(cart) }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             HorizontalDivider(color = Outline)
+            ticketDiscountSection()
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (provisionalSubtotalMinor != null) {
                     Row(
@@ -425,6 +610,28 @@ internal fun RegisterTicketPanel(
                     posText(Res.string.pos_register_pay_card_external_en, Res.string.pos_register_pay_card_external_ar),
                     style = MaterialTheme.typography.labelLarge,
                 )
+            }
+            if (onHoldTicket != null) {
+                val holdEnabled = cart.isNotEmpty() && !busy
+                OutlinedButton(
+                    onClick = onHoldTicket,
+                    enabled = holdEnabled,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, Outline),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = SurfaceSubtle,
+                        contentColor = TextPrimary,
+                        disabledContainerColor = DisabledSurface,
+                        disabledContentColor = DisabledText,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_HOLD_TICKET_BUTTON),
+                ) {
+                    Text(
+                        posText(Res.string.pos_register_r2_hold_park_en, Res.string.pos_register_r2_hold_park_ar),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
             }
         }
     }
@@ -556,7 +763,12 @@ internal fun CashierRegisterHeader(
     onOpenAdvanced: () -> Unit = {},
     saleCompleted: Boolean = false,
     hasPendingRecovery: Boolean = false,
+    readProblem: LocalServiceProblem? = null,
+    sessionProblem: LocalServiceProblem? = null,
+    parkedCount: Int = 0,
+    onOpenParked: (() -> Unit)? = null,
 ) {
+    val language = LocalAppLanguage.current
     val title = posText(Res.string.pos_register_cashier_register_en, Res.string.pos_register_cashier_register_ar)
     val subtitle = if (saleCompleted) {
         posText(Res.string.pos_register_sale_recorded_ready_for_next_custome_en, Res.string.pos_register_sale_recorded_ready_for_next_custome_ar)
@@ -568,6 +780,7 @@ internal fun CashierRegisterHeader(
     } else {
         posText(Res.string.pos_register_live_sync_en, Res.string.pos_register_live_sync_ar)
     }
+    val parkedCountArg = language.digits(parkedCount.toString())
     if (wideHeader) {
         Row(
             Modifier.fillMaxWidth(),
@@ -591,7 +804,21 @@ internal fun CashierRegisterHeader(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            StatusPill(text = syncLabel, info = busy)
+            if (onOpenParked != null && parkedCount > 0) {
+                PosTopBarPillButton(
+                    text = posText(Res.string.pos_register_r2_parked_count_en, Res.string.pos_register_r2_parked_count_ar, parkedCountArg),
+                    onClick = onOpenParked,
+                    enabled = !busy,
+                    modifier = Modifier.testTag(PosTestTags.REGISTER_PARKED_TICKETS_BUTTON),
+                )
+            }
+            LiveSyncStatusPill(
+                readProblem = readProblem,
+                sessionProblem = sessionProblem,
+                working = busy,
+                onlineText = syncLabel,
+                onlineInfo = busy,
+            )
             PosTopBarIconButton(
                 glyph = Glyph.REFRESH,
                 contentDescription = posText(Res.string.pos_register_refresh_catalog_en, Res.string.pos_register_refresh_catalog_ar),
@@ -640,7 +867,21 @@ internal fun CashierRegisterHeader(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                StatusPill(text = syncLabel, info = busy)
+                if (onOpenParked != null && parkedCount > 0) {
+                    PosTopBarPillButton(
+                        text = posText(Res.string.pos_register_r2_parked_count_en, Res.string.pos_register_r2_parked_count_ar, parkedCountArg),
+                        onClick = onOpenParked,
+                        enabled = !busy,
+                        modifier = Modifier.testTag(PosTestTags.REGISTER_PARKED_TICKETS_BUTTON),
+                    )
+                }
+                LiveSyncStatusPill(
+                    readProblem = readProblem,
+                    sessionProblem = sessionProblem,
+                    working = busy,
+                    onlineText = syncLabel,
+                    onlineInfo = busy,
+                )
                 PosTopBarIconButton(
                     glyph = Glyph.REFRESH,
                     contentDescription = posText(Res.string.pos_register_refresh_catalog_en, Res.string.pos_register_refresh_catalog_ar),

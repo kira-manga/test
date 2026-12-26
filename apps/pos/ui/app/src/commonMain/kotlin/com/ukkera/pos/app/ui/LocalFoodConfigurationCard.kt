@@ -149,7 +149,10 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
         routeEditor == null && review == null && picker == null && !activationHeld && status != null
     fun selectionAllowed(selection: FoodSetupSelection): Boolean = when (selection) {
         FoodSetupSelection.Output -> recipeEditor?.frozen == false
-        is FoodSetupSelection.Ingredient -> recipeEditor?.let { !it.frozen && it.ingredients.any { component -> component.id == selection.componentId } } == true
+        is FoodSetupSelection.ChoicePricingSku -> recipeEditor?.let { !it.frozen && it.output != null && it.choices.any { choice -> choice.choiceId == selection.choiceId } } == true
+        is FoodSetupSelection.Ingredient -> recipeEditor?.let { !it.frozen && it.choices.any { choice ->
+            choice.choiceId == selection.choiceId && choice.ingredients.any { component -> component.id == selection.componentId }
+        } } == true
         FoodSetupSelection.RouteRecipe -> routeEditor?.let { !it.frozen && it.expectedStorageRevision == null } == true
         FoodSetupSelection.Warehouse -> routeEditor?.frozen == false
         is FoodSetupSelection.RouteStation -> routeEditor?.let { !it.frozen && selection.routeKey in it.recipe?.routeKeys.orEmpty() } == true
@@ -267,12 +270,27 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                     if (!source.foodOutput()) throw FoodSetupReadFailure(LocalServiceProblem.INVALID_INPUT)
                     if (owns()) recipeEditor = recipeEditor?.copy(output = source)
                 }
+                is FoodSetupSelection.ChoicePricingSku -> {
+                    val source = (detail as? LocalFoodConfigurationDetail.Sku)?.source ?: throw FoodSetupReadFailure(LocalServiceProblem.INVALID_INPUT)
+                    val out = recipeEditor?.output ?: throw FoodSetupReadFailure(LocalServiceProblem.INVALID_INPUT)
+                    if (!source.foodPricingFor(out)) throw FoodSetupReadFailure(LocalServiceProblem.INVALID_INPUT)
+                    if (owns()) recipeEditor = recipeEditor?.let { editor ->
+                        editor.copy(choices = editor.choices.map { choice ->
+                            if (choice.choiceId == selection.choiceId) choice.copy(pricingSku = source) else choice
+                        })
+                    }
+                }
                 is FoodSetupSelection.Ingredient -> {
                     val source = (detail as? LocalFoodConfigurationDetail.Sku)?.source ?: throw FoodSetupReadFailure(LocalServiceProblem.INVALID_INPUT)
                     if (!source.rawIngredient()) throw FoodSetupReadFailure(LocalServiceProblem.INVALID_INPUT)
-                    if (owns()) recipeEditor = recipeEditor?.let { editor -> editor.copy(ingredients = editor.ingredients.map {
-                        if (it.id == selection.componentId) it.copy(sku = source) else it
-                    }) }
+                    if (owns()) recipeEditor = recipeEditor?.let { editor ->
+                        editor.copy(choices = editor.choices.map { choice ->
+                            if (choice.choiceId != selection.choiceId) choice
+                            else choice.copy(ingredients = choice.ingredients.map {
+                                if (it.id == selection.componentId) it.copy(sku = source) else it
+                            })
+                        })
+                    }
                 }
                 FoodSetupSelection.RouteRecipe -> {
                     val source = (detail as? LocalFoodConfigurationDetail.Recipe)?.source ?: throw FoodSetupReadFailure(LocalServiceProblem.INVALID_INPUT)
@@ -408,7 +426,9 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
 
             recipeEditor?.let { editor ->
                 FoodRecipeTemplate(editor, ready && !editor.frozen, edit = { if (editorReady() && recipeEditor?.publicationId == editor.publicationId && recipeEditor?.frozen == false) recipeEditor = it },
-                    output = { readPicker(FoodSetupSelection.Output) }, ingredient = { readPicker(FoodSetupSelection.Ingredient(it)) })
+                    output = { readPicker(FoodSetupSelection.Output) },
+                    pricingSku = { choiceId -> readPicker(FoodSetupSelection.ChoicePricingSku(choiceId)) },
+                    ingredient = { choiceId, componentId -> readPicker(FoodSetupSelection.Ingredient(choiceId, componentId)) })
                 IdentifierText(posResolvedText(language, Res.string.pos_food_stable_native_publication_draft_en, Res.string.pos_food_stable_native_publication_draft_ar), editor.publicationId.value)
                 Button(onClick = {
                     if (!editorReady()) return@Button
@@ -564,28 +584,95 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
 }
 
 internal data class FoodIngredientEditor(val id: DomainId = DomainId.random(), val sku: LocalFoodSkuSource? = null, val quantity: String = "")
-internal data class FoodRecipeEditor(val publicationId: DomainId = DomainId.random(), val recipeId: DomainId = DomainId.random(),
-    val choiceId: DomainId = DomainId.random(), val routeKey: DomainId = DomainId.random(), val output: LocalFoodSkuSource? = null,
-    val english: String = "", val arabic: String = "", val yield: String = "", val portion: String = "",
-    val ingredients: List<FoodIngredientEditor> = listOf(FoodIngredientEditor()), val frozen: Boolean = false) {
-    val complete: Boolean get() = output?.foodOutput() == true && (english.isNotBlank() || arabic.isNotBlank()) && yield.isNotBlank() &&
-        portion.isNotBlank() && ingredients.size in 1..16 && ingredients.all { it.sku?.rawIngredient() == true && it.quantity.isNotBlank() }
+internal data class FoodRecipeChoiceEditor(
+    val choiceId: DomainId = DomainId.random(),
+    val english: String = "",
+    val arabic: String = "",
+    val modifierIdsText: String = "",
+    val pricingSku: LocalFoodSkuSource? = null,
+    val ingredients: List<FoodIngredientEditor> = listOf(FoodIngredientEditor()),
+    val routeKeys: List<DomainId> = listOf(DomainId.random()),
+) {
+    fun parsedModifierIds(): List<DomainId>? {
+        val trimmed = modifierIdsText.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        val tokens = trimmed.split(',', ' ', '\n', '\t').map { it.trim() }.filter { it.isNotEmpty() }
+        if (tokens.size > 16) return null
+        val ids = try { tokens.map(::DomainId) } catch (_: IllegalArgumentException) { return null }
+        return if (ids.distinct().size == ids.size) ids else null
+    }
+}
+internal data class FoodRecipeEditor(
+    val publicationId: DomainId = DomainId.random(),
+    val recipeId: DomainId = DomainId.random(),
+    val choiceId: DomainId = DomainId.random(),
+    val routeKey: DomainId = DomainId.random(),
+    val output: LocalFoodSkuSource? = null,
+    val english: String = "",
+    val arabic: String = "",
+    val yield: String = "",
+    val portion: String = "",
+    val ingredients: List<FoodIngredientEditor> = listOf(FoodIngredientEditor()),
+    val frozen: Boolean = false,
+    val choices: List<FoodRecipeChoiceEditor> = listOf(
+        FoodRecipeChoiceEditor(
+            choiceId = choiceId,
+            english = english,
+            arabic = arabic,
+            ingredients = ingredients,
+            routeKeys = listOf(routeKey),
+        ),
+    ),
+) {
+    val modifierSetsValid: Boolean get() {
+        val parsed = choices.map { it.parsedModifierIds() ?: return false }
+        return parsed.map { it.toSet() }.distinct().size == parsed.size
+    }
+    val complete: Boolean get() {
+        val out = output ?: return false
+        if (!out.foodOutput() || yield.isBlank() || portion.isBlank()) return false
+        if (choices.size !in 1..8 || choices.map { it.choiceId }.distinct().size != choices.size) return false
+        if (!modifierSetsValid) return false
+        val allRouteKeys = choices.flatMap { it.routeKeys }.distinct()
+        if (allRouteKeys.size !in 1..8) return false
+        return choices.all { choice ->
+            val effectivePricing = choice.pricingSku ?: out
+            (choice.english.isNotBlank() || choice.arabic.isNotBlank()) &&
+                choice.english.length <= 160 && choice.arabic.length <= 160 &&
+                effectivePricing.foodPricingFor(out) &&
+                choice.routeKeys.size in 1..4 && choice.routeKeys.distinct().size == choice.routeKeys.size &&
+                choice.ingredients.size in 1..16 &&
+                choice.ingredients.map { it.id }.distinct().size == choice.ingredients.size &&
+                choice.ingredients.all { it.sku?.rawIngredient() == true && it.quantity.isNotBlank() }
+        }
+    }
     fun toDraft(): LocalFoodRecipeDraft {
-        require(complete && english.length <= 160 && arabic.length <= 160)
+        require(complete)
         val source = requireNotNull(output)
         val cleanYield = normalizeLocalNumber(yield).trim()
         val cleanPortion = normalizeLocalNumber(portion).trim()
         val y = Quantity.parse(source.baseUnitId, cleanYield, source.quantityScale).requirePositive()
         val p = Quantity.parse(source.baseUnitId, cleanPortion, source.quantityScale).requirePositive()
-        val components = ingredients.map { component ->
-            val sku = requireNotNull(component.sku)
-            val cleanQty = normalizeLocalNumber(component.quantity).trim()
-            val q = Quantity.parse(sku.baseUnitId, cleanQty, sku.quantityScale).requirePositive()
-            require((q.toFraction() * p.toFraction() / y.toFraction()).toScaledLongExact(q.scale) > 0)
-            LocalFoodRecipeIngredientDraft(component.id, sku, cleanQty)
+        val choiceDrafts = choices.map { choice ->
+            val modifiers = requireNotNull(choice.parsedModifierIds())
+            val effectivePricing = choice.pricingSku ?: source
+            val components = choice.ingredients.map { component ->
+                val sku = requireNotNull(component.sku)
+                val cleanQty = normalizeLocalNumber(component.quantity).trim()
+                val q = Quantity.parse(sku.baseUnitId, cleanQty, sku.quantityScale).requirePositive()
+                require((q.toFraction() * p.toFraction() / y.toFraction()).toScaledLongExact(q.scale) > 0)
+                LocalFoodRecipeIngredientDraft(component.id, sku, cleanQty)
+            }
+            LocalFoodRecipeChoiceDraft(
+                choice.choiceId,
+                LocalText(choice.english, choice.arabic),
+                modifiers,
+                components,
+                choice.routeKeys.toList(),
+                effectivePricing,
+            )
         }
-        return LocalFoodRecipeDraft(publicationId, recipeId, source, null, cleanYield, cleanPortion,
-            listOf(LocalFoodRecipeChoiceDraft(choiceId, LocalText(english, arabic), emptyList(), components, listOf(routeKey), source)))
+        return LocalFoodRecipeDraft(publicationId, recipeId, source, null, cleanYield, cleanPortion, choiceDrafts)
     }
 }
 internal data class FoodStationEditor(val operationId: OperationId = OperationId.random(), val stationId: DomainId = DomainId.random(),
@@ -616,7 +703,8 @@ internal data class FoodRouteEditor(val operationId: OperationId = OperationId.r
 private sealed interface FoodSetupSelection {
     val kind: LocalFoodConfigurationSourceKind
     data object Output : FoodSetupSelection { override val kind = LocalFoodConfigurationSourceKind.SKU }
-    data class Ingredient(val componentId: DomainId) : FoodSetupSelection { override val kind = LocalFoodConfigurationSourceKind.SKU }
+    data class ChoicePricingSku(val choiceId: DomainId) : FoodSetupSelection { override val kind = LocalFoodConfigurationSourceKind.SKU }
+    data class Ingredient(val choiceId: DomainId, val componentId: DomainId) : FoodSetupSelection { override val kind = LocalFoodConfigurationSourceKind.SKU }
     data object RouteRecipe : FoodSetupSelection { override val kind = LocalFoodConfigurationSourceKind.RECIPE }
     data object Warehouse : FoodSetupSelection { override val kind = LocalFoodConfigurationSourceKind.WAREHOUSE }
     data class RouteStation(val routeKey: DomainId) : FoodSetupSelection { override val kind = LocalFoodConfigurationSourceKind.STATION }
@@ -626,6 +714,8 @@ private sealed interface FoodSetupSelection {
 private data class FoodSetupPicker(val selection: FoodSetupSelection, val page: LocalFoodConfigurationSourcePage)
 private class FoodSetupReadFailure(val problem: LocalServiceProblem) : Exception()
 private fun LocalFoodSkuSource.foodOutput(): Boolean = active && canSell && fulfillment == LocalCompanySkuFulfillment.MADE_TO_ORDER && skuRevision.value > 0
+private fun LocalFoodSkuSource.foodPricingFor(output: LocalFoodSkuSource): Boolean =
+    foodOutput() && productId == output.productId && baseUnitId == output.baseUnitId && quantityScale == output.quantityScale
 private fun LocalFoodSkuSource.rawIngredient(): Boolean = active && canPurchase && fulfillment == LocalCompanySkuFulfillment.RETAIL &&
     tracking in setOf(LocalCompanyStockTracking.QUANTITY, LocalCompanyStockTracking.LOT)
 private fun LocalFoodConfigurationDetail.storageRevision(): Revision = when (this) {
@@ -638,32 +728,163 @@ private fun LocalFoodConfigurationDetail.storageRevision(): Revision = when (thi
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FoodRecipeTemplate(value: FoodRecipeEditor, enabled: Boolean, edit: (FoodRecipeEditor) -> Unit,
-    output: () -> Unit, ingredient: (DomainId) -> Unit) {
+private fun FoodRecipeTemplate(
+    value: FoodRecipeEditor,
+    enabled: Boolean,
+    edit: (FoodRecipeEditor) -> Unit,
+    output: () -> Unit,
+    pricingSku: (DomainId) -> Unit,
+    ingredient: (DomainId, DomainId) -> Unit,
+) {
     val language = LocalAppLanguage.current
-    SectionHeading(posText(Res.string.pos_food_one_complete_recipe_choice_no_modifi_en, Res.string.pos_food_one_complete_recipe_choice_no_modifi_ar))
+    fun updateChoice(choiceId: DomainId, transform: (FoodRecipeChoiceEditor) -> FoodRecipeChoiceEditor) {
+        val nextChoices = value.choices.map { if (it.choiceId == choiceId) transform(it) else it }
+        val first = nextChoices.first()
+        edit(value.copy(english = first.english, arabic = first.arabic, ingredients = first.ingredients, choices = nextChoices))
+    }
+    SectionHeading(posText(Res.string.pos_r2_food_recipe_choices_heading_en, Res.string.pos_r2_food_recipe_choices_heading_ar))
     OutlinedButton(onClick = output, enabled = enabled, modifier = Modifier.touchTarget()) {
         Text(posText(Res.string.pos_food_choose_actually_activated_made_to_or_en, Res.string.pos_food_choose_actually_activated_made_to_or_ar)) }
     value.output?.let { FoodSetupSku(it) }
-    FoodSetupField(posText(Res.string.pos_food_choice_name_in_english_en, Res.string.pos_food_choice_name_in_english_ar), value.english, 160, enabled) { edit(value.copy(english = it)) }
-    FoodSetupField(posText(Res.string.pos_food_choice_name_in_arabic_en, Res.string.pos_food_choice_name_in_arabic_ar), value.arabic, 160, enabled) { edit(value.copy(arabic = it)) }
     FoodSetupField(posText(Res.string.pos_food_recipe_yield_in_output_base_unit_exa_en, Res.string.pos_food_recipe_yield_in_output_base_unit_exa_ar), value.yield, 64, enabled, true) { edit(value.copy(yield = it)) }
     FoodSetupField(posText(Res.string.pos_food_one_portion_in_same_output_base_unit_en, Res.string.pos_food_one_portion_in_same_output_base_unit_ar), value.portion, 64, enabled, true) { edit(value.copy(portion = it)) }
-    IdentifierText(posText(Res.string.pos_food_company_proposed_complete_choice_rou_en, Res.string.pos_food_company_proposed_complete_choice_rou_ar), "${value.choiceId.value} / ${value.routeKey.value}")
-    Text(posText(Res.string.pos_food_pricing_uses_the_selected_output_s_a_en, Res.string.pos_food_pricing_uses_the_selected_output_s_a_ar))
-    value.ingredients.forEach { component ->
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(onClick = { ingredient(component.id) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-                Text(posResolvedText(language, Res.string.pos_food_choose_actual_purchasable_raw_quanti_en, Res.string.pos_food_choose_actual_purchasable_raw_quanti_ar)) }
-            component.sku?.let { FoodSetupSku(it) }
-            FoodSetupField(posResolvedText(language, Res.string.pos_food_ingredient_quantity_per_complete_rec_en, Res.string.pos_food_ingredient_quantity_per_complete_rec_ar),
-                component.quantity, 64, enabled, true) { quantity -> edit(value.copy(ingredients = value.ingredients.map { if (it.id == component.id) it.copy(quantity = quantity) else it })) }
-            OutlinedButton(onClick = { edit(value.copy(ingredients = value.ingredients.filterNot { it.id == component.id })) },
-                enabled = enabled && value.ingredients.size > 1, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_remove_this_unsigned_ingredient_line_en, Res.string.pos_food_remove_this_unsigned_ingredient_line_ar)) }
+    if (!value.modifierSetsValid) {
+        Notice(posText(Res.string.pos_r2_food_duplicate_modifier_set_warning_en, Res.string.pos_r2_food_duplicate_modifier_set_warning_ar), caution = true)
+    }
+    value.choices.forEachIndexed { index, choice ->
+        val num = (index + 1).toString()
+        Surface(shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Outline), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        posResolvedText(language, Res.string.pos_r2_food_choice_number_en, Res.string.pos_r2_food_choice_number_ar, num, language.digits(num)),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    if (value.choices.size > 1) {
+                        OutlinedButton(
+                            onClick = {
+                                val nextChoices = value.choices.filterNot { it.choiceId == choice.choiceId }
+                                val first = nextChoices.first()
+                                edit(value.copy(english = first.english, arabic = first.arabic, ingredients = first.ingredients, choices = nextChoices))
+                            },
+                            enabled = enabled,
+                            modifier = Modifier.touchTarget(),
+                        ) { Text(posResolvedText(language, Res.string.pos_r2_food_remove_choice_en, Res.string.pos_r2_food_remove_choice_ar)) }
+                    }
+                }
+                FoodSetupField(posText(Res.string.pos_food_choice_name_in_english_en, Res.string.pos_food_choice_name_in_english_ar), choice.english, 160, enabled) {
+                    updateChoice(choice.choiceId) { cur -> cur.copy(english = it) }
+                }
+                FoodSetupField(posText(Res.string.pos_food_choice_name_in_arabic_en, Res.string.pos_food_choice_name_in_arabic_ar), choice.arabic, 160, enabled) {
+                    updateChoice(choice.choiceId) { cur -> cur.copy(arabic = it) }
+                }
+                FoodSetupField(posText(Res.string.pos_r2_food_choice_modifiers_label_en, Res.string.pos_r2_food_choice_modifiers_label_ar), choice.modifierIdsText, 640, enabled) {
+                    updateChoice(choice.choiceId) { cur -> cur.copy(modifierIdsText = it) }
+                }
+                val parsedMods = choice.parsedModifierIds().orEmpty()
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    parsedMods.forEach { modId ->
+                        FilterChip(
+                            selected = true,
+                            onClick = {
+                                if (enabled) updateChoice(choice.choiceId) { cur ->
+                                    val next = cur.parsedModifierIds().orEmpty().filterNot { it == modId }
+                                    cur.copy(modifierIdsText = next.joinToString(",") { it.value })
+                                }
+                            },
+                            enabled = enabled,
+                            label = { Text("${modId.value.take(8)} ×") },
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            updateChoice(choice.choiceId) { cur ->
+                                val current = cur.parsedModifierIds() ?: return@updateChoice cur
+                                if (current.size >= 16) cur
+                                else cur.copy(modifierIdsText = (current + DomainId.random()).joinToString(",") { it.value })
+                            }
+                        },
+                        enabled = enabled && parsedMods.size < 16,
+                        modifier = Modifier.touchTarget(),
+                    ) { Text(posResolvedText(language, Res.string.pos_r2_food_add_modifier_chip_en, Res.string.pos_r2_food_add_modifier_chip_ar)) }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(
+                        onClick = { pricingSku(choice.choiceId) },
+                        enabled = enabled && value.output != null,
+                        modifier = Modifier.touchTarget(),
+                    ) { Text(posResolvedText(language, Res.string.pos_r2_food_choice_pricing_sku_en, Res.string.pos_r2_food_choice_pricing_sku_ar)) }
+                    if (choice.pricingSku != null) {
+                        OutlinedButton(
+                            onClick = { updateChoice(choice.choiceId) { cur -> cur.copy(pricingSku = null) } },
+                            enabled = enabled,
+                            modifier = Modifier.touchTarget(),
+                        ) { Text(posResolvedText(language, Res.string.pos_r2_food_reset_pricing_sku_en, Res.string.pos_r2_food_reset_pricing_sku_ar)) }
+                    }
+                }
+                (choice.pricingSku ?: value.output)?.let { FoodSetupSku(it) }
+                Text(posResolvedText(language, Res.string.pos_r2_food_choice_route_keys_en, Res.string.pos_r2_food_choice_route_keys_ar), style = MaterialTheme.typography.labelLarge)
+                choice.routeKeys.forEach { rk ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(rk.value, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        if (choice.routeKeys.size > 1) {
+                            OutlinedButton(
+                                onClick = { updateChoice(choice.choiceId) { cur -> cur.copy(routeKeys = cur.routeKeys.filterNot { it == rk }) } },
+                                enabled = enabled,
+                                modifier = Modifier.touchTarget(),
+                            ) { Text(posResolvedText(language, Res.string.pos_r2_food_remove_route_key_en, Res.string.pos_r2_food_remove_route_key_ar)) }
+                        }
+                    }
+                }
+                OutlinedButton(
+                    onClick = {
+                        updateChoice(choice.choiceId) { cur ->
+                            if (cur.routeKeys.size >= 4) cur else cur.copy(routeKeys = cur.routeKeys + DomainId.random())
+                        }
+                    },
+                    enabled = enabled && choice.routeKeys.size < 4 && value.choices.flatMap { it.routeKeys }.distinct().size < 8,
+                    modifier = Modifier.touchTarget(),
+                ) { Text(posResolvedText(language, Res.string.pos_r2_food_add_route_key_en, Res.string.pos_r2_food_add_route_key_ar)) }
+                choice.ingredients.forEach { component ->
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick = { ingredient(choice.choiceId, component.id) }, enabled = enabled, modifier = Modifier.touchTarget()) {
+                            Text(posResolvedText(language, Res.string.pos_food_choose_actual_purchasable_raw_quanti_en, Res.string.pos_food_choose_actual_purchasable_raw_quanti_ar)) }
+                        component.sku?.let { FoodSetupSku(it) }
+                        FoodSetupField(posResolvedText(language, Res.string.pos_food_ingredient_quantity_per_complete_rec_en, Res.string.pos_food_ingredient_quantity_per_complete_rec_ar),
+                            component.quantity, 64, enabled, true) { quantity ->
+                            updateChoice(choice.choiceId) { cur ->
+                                cur.copy(ingredients = cur.ingredients.map { if (it.id == component.id) it.copy(quantity = quantity) else it })
+                            }
+                        }
+                        OutlinedButton(onClick = {
+                            updateChoice(choice.choiceId) { cur -> cur.copy(ingredients = cur.ingredients.filterNot { it.id == component.id }) }
+                        }, enabled = enabled && choice.ingredients.size > 1, modifier = Modifier.touchTarget()) {
+                            Text(posResolvedText(language, Res.string.pos_food_remove_this_unsigned_ingredient_line_en, Res.string.pos_food_remove_this_unsigned_ingredient_line_ar))
+                        }
+                    }
+                }
+                OutlinedButton(onClick = {
+                    updateChoice(choice.choiceId) { cur -> cur.copy(ingredients = cur.ingredients + FoodIngredientEditor()) }
+                }, enabled = enabled && choice.ingredients.size < 16, modifier = Modifier.touchTarget()) {
+                    Text(posText(Res.string.pos_food_add_ingredient_up_to_16_en, Res.string.pos_food_add_ingredient_up_to_16_ar))
+                }
+            }
         }
     }
-    OutlinedButton(onClick = { edit(value.copy(ingredients = value.ingredients + FoodIngredientEditor())) },
-        enabled = enabled && value.ingredients.size < 16, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_food_add_ingredient_up_to_16_en, Res.string.pos_food_add_ingredient_up_to_16_ar)) }
+    OutlinedButton(
+        onClick = {
+            if (value.choices.size < 8) {
+                val baseRouteKey = value.choices.firstOrNull()?.routeKeys?.firstOrNull() ?: DomainId.random()
+                val nextChoice = FoodRecipeChoiceEditor(
+                    modifierIdsText = DomainId.random().value,
+                    routeKeys = listOf(baseRouteKey),
+                )
+                edit(value.copy(choices = value.choices + nextChoice))
+            }
+        },
+        enabled = enabled && value.choices.size < 8,
+        modifier = Modifier.touchTarget(),
+    ) { Text(posText(Res.string.pos_r2_food_add_choice_en, Res.string.pos_r2_food_add_choice_ar)) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

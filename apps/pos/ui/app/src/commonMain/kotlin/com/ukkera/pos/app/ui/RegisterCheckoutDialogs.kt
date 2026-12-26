@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -44,10 +45,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.peripherals.LocalReceiptDispatchStatus
 import com.ukkera.pos.types.Currency
+import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.app.resources.*
 
@@ -119,13 +122,44 @@ internal fun RegisterPaymentConfirmationDialog(
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                     )
                 }
+                val beforeDiscountVal = remember(confirm.orderRecord) {
+                    confirm.orderRecord?.values?.firstOrNull {
+                        it.label.english.contains("before discount", ignoreCase = true)
+                    }?.value
+                }
+                val advertisedDiscountVal = remember(confirm.orderRecord) {
+                    confirm.orderRecord?.values?.firstOrNull {
+                        val en = it.label.english.lowercase()
+                        en.contains("advertised discount") || en == "discount"
+                    }?.value
+                }
+                val discountMinor = remember(advertisedDiscountVal) {
+                    extractEgpMinorFromLocalText(advertisedDiscountVal) ?: 0L
+                }
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = Color(0xFFECFDF5),
                     border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(posText(Res.string.pos_register_total_due_en, Res.string.pos_register_total_due_ar), style = MaterialTheme.typography.labelMedium, color = OnMint)
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (discountMinor > 0L && beforeDiscountVal != null && advertisedDiscountVal != null) {
+                            TotalRow(
+                                posResolvedText(language, Res.string.pos_register_r2_before_discount_en, Res.string.pos_register_r2_before_discount_ar),
+                                formatAmountForLocale(language.text(beforeDiscountVal).ifBlank { beforeDiscountVal.english }, language),
+                            )
+                            TotalRow(
+                                posResolvedText(language, Res.string.pos_register_r2_discount_applied_en, Res.string.pos_register_r2_discount_applied_ar),
+                                "−${formatAmountForLocale(language.text(advertisedDiscountVal).ifBlank { advertisedDiscountVal.english }, language)}",
+                            )
+                            HorizontalDivider(color = Color(0xFFA7F3D0))
+                            Text(
+                                posText(Res.string.pos_register_r2_exact_payable_en, Res.string.pos_register_r2_exact_payable_ar),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = OnMint,
+                            )
+                        } else {
+                            Text(posText(Res.string.pos_register_total_due_en, Res.string.pos_register_total_due_ar), style = MaterialTheme.typography.labelMedium, color = OnMint)
+                        }
                         Text(
                             formatMoneyGrouped(Money(Currency.EGP, confirm.payableMinor), language),
                             style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
@@ -504,6 +538,136 @@ internal fun RegisterCompletedReceiptCard(
             }
         }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ParkedTicketsDialog(
+    parkedTickets: List<ParkedRegisterTicket>,
+    busy: Boolean,
+    onResume: (DomainId) -> Unit,
+    onDiscard: (DomainId) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val language = LocalAppLanguage.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.testTag(PosTestTags.REGISTER_PARKED_DIALOG),
+        title = {
+            Text(
+                posText(Res.string.pos_register_r2_parked_tickets_title_en, Res.string.pos_register_r2_parked_tickets_title_ar),
+                style = MaterialTheme.typography.headlineSmall,
+                color = TextPrimary,
+            )
+        },
+        text = {
+            if (parkedTickets.isEmpty()) {
+                Text(
+                    posText(Res.string.pos_register_r2_parked_tickets_empty_en, Res.string.pos_register_r2_parked_tickets_empty_ar),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Muted,
+                )
+            } else {
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    parkedTickets.forEach { ticket ->
+                        val subtotalMinor = remember(ticket.cart) { computeProvisionalBasketMinor(ticket.cart) }
+                        val lineCountText = if (ticket.cart.size == 1) {
+                            posResolvedText(language, Res.string.pos_register_r2_parked_single_line_en, Res.string.pos_register_r2_parked_single_line_ar)
+                        } else {
+                            posResolvedText(
+                                language,
+                                Res.string.pos_register_r2_parked_lines_count_en,
+                                Res.string.pos_register_r2_parked_lines_count_ar,
+                                language.digits(ticket.cart.size.toString()),
+                            )
+                        }
+                        Surface(
+                            color = SurfaceSubtle,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, Outline),
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        ticket.label,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = TextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    StatusPill(text = ticket.channel, info = true)
+                                }
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        lineCountText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Muted,
+                                    )
+                                    if (subtotalMinor != null) {
+                                        Text(
+                                            formatMoneyGrouped(Money(Currency.EGP, subtotalMinor), language),
+                                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                            fontWeight = FontWeight.Bold,
+                                            color = PrimaryEmerald,
+                                        )
+                                    }
+                                }
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Button(
+                                        onClick = { onResume(ticket.id) },
+                                        enabled = !busy,
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = PrimaryEmerald,
+                                            contentColor = UkkeraLightTokens.brand.actionOn,
+                                        ),
+                                        modifier = Modifier.weight(1f).touchTarget(),
+                                    ) {
+                                        Text(posText(Res.string.pos_register_r2_resume_en, Res.string.pos_register_r2_resume_ar))
+                                    }
+                                    TextButton(
+                                        onClick = { onDiscard(ticket.id) },
+                                        enabled = !busy,
+                                        colors = ButtonDefaults.textButtonColors(contentColor = ErrorText),
+                                        modifier = Modifier.touchTarget(),
+                                    ) {
+                                        Text(posText(Res.string.pos_register_r2_discard_en, Res.string.pos_register_r2_discard_ar))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.touchTarget()) {
+                Text(copy(Copy.CLOSE), color = Muted)
+            }
+        },
+    )
 }
 
 // --- Pure exact-decimal & receipt formatting helpers (ZERO floating-point math) ---

@@ -106,6 +106,21 @@ internal fun foodPriceBatchProducerProfile(priceBatch: FoodEnvelopeV1,
         return if (priced.floorSplitQuotedOrigin) FoodPriceBatchProducerProfile.QUOTED_ADD
         else FoodPriceBatchProducerProfile.ROUTED_CREATE_OR_ADD
     }
+    if (normalizedProducer != null && normalizedProducer.identity.producer.command == StockStreamingCommandsV2.FOOD) {
+        val decoded = LocalFoodStockCodecV2.decode(normalizedProducer.normalized)
+        if (decoded is LocalFoodStockRequestV2.SplitCommercialLine) {
+            check(normalizedProducer.identity.scope == priceBatch.scope &&
+                normalizedProducer.identity.producer.operationId == priceBatch.operationId &&
+                LocalFoodStockCodecV2.normalize(normalizedProducer.normalized) == normalizedProducer.normalized &&
+                semanticDigest(normalizedProducer.identity.scope, normalizedProducer.identity.producer.originalActorId,
+                    normalizedProducer.identity.producer.command, normalizedProducer.normalized) == normalizedProducer.identity.producer.semanticDigest &&
+                priced.orderId == decoded.orderId && priced.floorSplitQuotedOrigin != null) {
+                "food.quotation.split_line_batch_origin_invalid"
+            }
+            return if (priced.floorSplitQuotedOrigin) FoodPriceBatchProducerProfile.QUOTED_ADD
+            else FoodPriceBatchProducerProfile.ROUTED_CREATE_OR_ADD
+        }
+    }
     check(priceBatch.id.value == priceBatch.operationId.value && priced.floorSplitQuotedOrigin == null)
     val (profile, request) = if (legacyProducer != null) {
         check(legacyProducer.committed && legacyProducer.scope == priceBatch.scope &&
@@ -204,6 +219,7 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
                 is LocalFoodFinancialRequestV1.RecordQualityClaim -> claim(request)
                 else -> error("food.stock.physical_profile_not_installed")
             }
+            is LocalFoodStockRequestV2.SplitCommercialLine -> splitCommercialLine(wrapper)
         }
         // Global closure, including every financial/nonstation path. Merely checking the
         // restoration path would let an otherwise valid FOOD command conceal extra stock.
@@ -1159,6 +1175,99 @@ private class FoodStockOriginalProof(private val original: RetainedStreamedComma
         request.facts.assertedOrderId?.let { append(orderIndex, FoodClaimIndexTargetV1.ORDER, it) }
         resources += foodClaimResources(request, actor)
         financialResult("food.quality_claim.recorded", request.claimId)
+    }
+    private suspend fun splitCommercialLine(request: LocalFoodStockRequestV2.SplitCommercialLine) {
+        requireNoStockActions(stock)
+        val order = order(request.orderId); owner(order, request.expectedOrderRevision)
+        check(order.row.row.schema != LocalFoodDraftProfileV1.ORDER_SCHEMA && order.value.financialCollectionId == null)
+        check(request.splitPortionIds.all { it in order.value.portionIds })
+        val firstRow = requiredFood(LocalFoodProfileV1.PORTION, request.splitPortionIds.first())
+        val batchId = when (val body = firstRow.value.body) {
+            is FoodBodyV1.Portion -> body.priceBatchId
+            is FoodBodyV1.QuotedPortion -> body.priceBatchId
+            else -> error("food.portion.body_required")
+        }
+        val batchRow = requiredFood(LocalFoodProfileV1.PRICE_BATCH, batchId)
+        val batchBody = batchRow.value.body as FoodBodyV1.PriceBatch
+        val quote = StoredPricingSnapshotCodec.decode(batchBody.quote)
+        val memberIds = quote.lines.map { it.portionId }
+        check(request.splitPortionIds.all { it in memberIds })
+        val memberRows = memberIds.map { id ->
+            if (id == firstRow.value.id) firstRow else requiredFood(LocalFoodProfileV1.PORTION, id)
+        }
+        val hasQuotations = priceBatchProfile(batchRow) == FoodPriceBatchProducerProfile.QUOTED_ADD
+        val selections = memberRows.map { foodStoredPortionSelection(it.value) }
+        val lineMembers = memberRows.filter { foodStoredPortionSelection(it.value).commercialLineId == request.sourceLineId }
+        check(lineMembers.size >= 2 && lineMembers.all { row ->
+            when (val body = row.value.body) {
+                is FoodBodyV1.Portion -> body.preparation.status == FoodPreparationStatus.NOT_SENT &&
+                    body.originalIssue == null && body.financialCollectionId == null
+                is FoodBodyV1.QuotedPortion -> body.preparation.status == FoodPreparationStatus.NOT_SENT
+                else -> false
+            }
+        })
+        val updatedSelections = LocalFoodSelectionGroups.splitLine(selections, request.sourceLineId, request.splitPortionIds)
+        val updatedByPortion = updatedSelections.associateBy { it.portionId }
+        val lineIdByPortion = updatedSelections.associate { it.portionId to it.commercialLineId }
+        val updatedQuote = StoredPricingSnapshotCodec.reanchorCommercialLines(quote, lineIdByPortion)
+        check(updatedQuote.payable == quote.payable && updatedQuote.exactPayable == quote.exactPayable)
+        val updatedSources = batchBody.sources.map { it.copy(lineId = lineIdByPortion.getValue(it.portionId)) }
+        val quotationRows = if (hasQuotations) {
+            memberRows.map { row ->
+                val qid = when (val body = row.value.body) {
+                    is FoodBodyV1.QuotedPortion -> body.quotationId
+                    is FoodBodyV1.Portion -> LocalFoodQuotationProfileV1.quotationId(row.value.id, body.recipe.publicationId)
+                    else -> error("food.portion.body_required")
+                }
+                requiredFood(FoodQuotationStorageV1.RECIPE_QUOTATION, qid)
+            }
+        } else emptyList()
+        afterFood(
+            LocalFoodProfileV1.PRICE_BATCH,
+            batchId,
+            batchBody.copy(
+                quote = StoredPricingSnapshotCodec.encode(updatedQuote),
+                sources = updatedSources,
+                floorSplitQuotedOrigin = hasQuotations,
+                floorReassignmentCount = (batchBody.floorReassignmentCount ?: 0) + 1,
+            ),
+            batchRow,
+        )
+        val lineMemberIds = lineMembers.map { it.value.id }.toSet()
+        val writtenById = linkedMapOf<DomainId, FoodEnvelopeV1>()
+        for ((index, row) in memberRows.withIndex()) {
+            val nextSelection = updatedByPortion.getValue(row.value.id)
+            if (hasQuotations) {
+                val qRow = quotationRows[index]
+                val qBody = qRow.value.body as FoodBodyV1.RecipeQuotation
+                afterFood(
+                    FoodQuotationStorageV1.RECIPE_QUOTATION,
+                    qRow.value.id,
+                    qBody.copy(floorReassignmentCount = (qBody.floorReassignmentCount ?: 0) + 1),
+                    qRow,
+                    FoodQuotationStorageV1.RECIPE_QUOTATION_SCHEMA,
+                )
+            }
+            val mustRewrite = row.value.id in lineMemberIds || (hasQuotations && row.value.body is FoodBodyV1.QuotedPortion)
+            if (mustRewrite) {
+                val nextBody = when (val body = row.value.body) {
+                    is FoodBodyV1.Portion -> body.copy(
+                        selection = nextSelection,
+                        floorReassignmentCount = (body.floorReassignmentCount ?: 0) + 1,
+                    )
+                    is FoodBodyV1.QuotedPortion -> body.copy(
+                        selection = nextSelection,
+                        floorReassignmentCount = (body.floorReassignmentCount ?: 0) + 1,
+                    )
+                    else -> error("food.portion.body_required")
+                }
+                writtenById[row.value.id] = afterFood(LocalFoodProfileV1.PORTION, row.value.id, nextBody, row, row.row.schema)
+            }
+        }
+        val afterOrder = afterFood(LocalFoodProfileV1.ORDER, request.orderId, order.value, order.row)
+        val resultPortions = request.splitPortionIds.map { writtenById.getValue(it) }
+        resources += orderResources(order, memberRows) + orderResource(batchId) + quotationRows.map { orderResource(it.value.id) }
+        preparationResult("food.commercial_line.split", afterOrder, resultPortions)
     }
 }
 private val foodStockFramedKinds: Set<String> = setOf(LocalFoodFinancialProfileV1.COLLECTION,

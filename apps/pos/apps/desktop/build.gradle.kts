@@ -1,5 +1,8 @@
 import java.io.File
+import org.gradle.api.GradleException
+import org.gradle.api.tasks.Exec
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -32,7 +35,13 @@ dependencies {
 }
 
 // The macOS LaunchAgent template is bundled so the running app can render it (DesktopMacServiceAgent).
-sourceSets.main { resources.srcDir("packaging/macos") }
+// Build-time signing helper scripts under packaging/macos/ are excluded from the runtime JAR.
+sourceSets.main {
+    resources {
+        srcDir("packaging/macos")
+        exclude("*.sh")
+    }
+}
 
 tasks.withType<Test>().configureEach {
     systemProperty("ukkera.desktop.packaging.dir", layout.projectDirectory.dir("packaging").asFile.absolutePath)
@@ -84,6 +93,14 @@ compose.desktop {
                 jvmArgs += "-Dukkera.mac.signing.$name=$it"
             }
         }
+        // Optional Windows MSIX package/service identity overrides for commercial builds
+        // (DesktopWindowsPackageIdentity / DesktopWindowsServiceIdentity). Supplied only by
+        // the packaging build; never defaulted.
+        listOf("packageName", "publisher", "applicationId", "serviceName", "accountSid").forEach { name ->
+            providers.gradleProperty("ukkera.windows.$name").orNull?.takeIf { it.isNotBlank() }?.let {
+                jvmArgs += "-Dukkera.windows.$name=$it"
+            }
+        }
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             // Required by DesktopSetupUnixIpc (jdk.net.ExtendedSocketOptions.SO_PEERCRED) on macOS/Linux,
@@ -100,6 +117,34 @@ compose.desktop {
                 // jpackage requires a positive leading macOS application version.
                 packageVersion = "1.0.0"
                 dmgPackageVersion = "1.0.0"
+                signing {
+                    val signingEnabled = providers.gradleProperty("compose.desktop.mac.sign").orNull
+                        ?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: providers.gradleProperty("ukkera.mac.signing.enabled").orNull
+                            ?.trim()?.takeIf { it.isNotEmpty() }
+                    sign.set(signingEnabled.equals("true", ignoreCase = true))
+                    val signingIdentity = providers.gradleProperty("compose.desktop.mac.signing.identity").orNull
+                        ?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: providers.gradleProperty("ukkera.mac.signing.identity").orNull
+                            ?.trim()?.takeIf { it.isNotEmpty() }
+                    if (signingIdentity != null) {
+                        identity.set(signingIdentity)
+                    }
+                    val signingKeychain = providers.gradleProperty("compose.desktop.mac.signing.keychain").orNull
+                        ?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: providers.gradleProperty("ukkera.mac.signing.keychain").orNull
+                            ?.trim()?.takeIf { it.isNotEmpty() }
+                    if (signingKeychain != null) {
+                        keychain.set(signingKeychain)
+                    }
+                    val signingPrefix = providers.gradleProperty("compose.desktop.mac.signing.prefix").orNull
+                        ?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: providers.gradleProperty("ukkera.mac.signing.prefix").orNull
+                            ?.trim()?.takeIf { it.isNotEmpty() }
+                    if (signingPrefix != null) {
+                        prefix.set(signingPrefix)
+                    }
+                }
             }
             windows {
                 // Stable identity so a later MSI can replace this local test install
@@ -111,6 +156,94 @@ compose.desktop {
                 menu = true
                 menuGroup = "Ukkera POS"
             }
+            linux {
+                debPackageVersion = "0.1.0"
+                menuGroup = "Ukkera POS"
+                appCategory = "Office"
+            }
         }
+    }
+}
+
+// Declare fonts-noto-core on Linux .deb packages so minimal desktop installations also have
+// system Noto fallback fonts alongside the bundled Compose Noto Sans Arabic weights.
+tasks.withType<AbstractJPackageTask>().configureEach {
+    if (targetFormat == TargetFormat.Deb) {
+        freeArgs.addAll("--linux-package-deps", "fonts-noto-core")
+    }
+}
+
+tasks.register<Exec>("packageMsix") {
+    group = "compose desktop"
+    description = "Packages and signs the Windows MSIX bundle from the jpackage distributable."
+    dependsOn("createDistributable")
+
+    val appImageDir = layout.buildDirectory.dir("compose/binaries/main/app/UkkeraPOS")
+    val defaultOutputDir = layout.buildDirectory.dir("compose/binaries/main/msix")
+    val defaultManifest = layout.projectDirectory.file("packaging/windows/AppxManifest.xml.template")
+    val defaultCertificate = layout.projectDirectory.file("packaging/windows/UkkeraPOS-Test-Signing.cer")
+    val msixScript = rootProject.projectDir.parentFile.parentFile.resolve("scripts/pos/desktop/package-msix.ps1")
+
+    val versionProp = providers.gradleProperty("ukkera.windows.msixVersion").orElse("0.1.0.0")
+    val manifestProp = providers.gradleProperty("ukkera.windows.msixManifestTemplate")
+        .orElse(defaultManifest.asFile.absolutePath)
+    val certProp = providers.gradleProperty("ukkera.windows.msixCertificate")
+        .orElse(defaultCertificate.asFile.absolutePath)
+    val outputDirProp = providers.gradleProperty("ukkera.windows.msixOutputDir")
+        .orElse(defaultOutputDir.map { it.asFile.absolutePath })
+    val expectedFamilyNameProp = providers.gradleProperty("ukkera.windows.expectedFamilyName")
+
+    doFirst {
+        val osName = System.getProperty("os.name").orEmpty()
+        if (!osName.startsWith("Windows", ignoreCase = true)) {
+            throw GradleException(
+                "Task :apps:desktop:packageMsix requires Windows with the Windows SDK (makeappx.exe and signtool.exe); " +
+                    "current OS is '${osName.ifBlank { "unknown" }}'.",
+            )
+        }
+        val version = versionProp.get().trim()
+        if (!Regex("""^\d+\.\d+\.\d+\.0$""").matches(version)) {
+            throw GradleException(
+                "ukkera.windows.msixVersion must be four-part with a zero revision (e.g. 0.1.0.0): '$version'",
+            )
+        }
+        if (!msixScript.isFile) {
+            throw GradleException("Windows MSIX packaging script not found: ${msixScript.absolutePath}")
+        }
+        val appImageFile = appImageDir.get().asFile
+        if (!appImageFile.resolve("UkkeraPOS.exe").isFile) {
+            throw GradleException("Packaged UkkeraPOS.exe not found in app image: ${appImageFile.absolutePath}")
+        }
+        val manifestFile = File(manifestProp.get().trim())
+        if (!manifestFile.isFile) {
+            throw GradleException("Windows MSIX manifest template not found: ${manifestFile.absolutePath}")
+        }
+        val certFile = File(certProp.get().trim())
+        if (!certFile.isFile) {
+            throw GradleException("Windows MSIX certificate not found: ${certFile.absolutePath}")
+        }
+        val outputDirFile = File(outputDirProp.get().trim())
+        val cmd = mutableListOf(
+            "powershell.exe",
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            msixScript.absolutePath,
+            "-AppImage",
+            appImageFile.absolutePath,
+            "-Version",
+            version,
+            "-ManifestTemplate",
+            manifestFile.absolutePath,
+            "-Certificate",
+            certFile.absolutePath,
+            "-OutputDir",
+            outputDirFile.absolutePath,
+        )
+        expectedFamilyNameProp.orNull?.trim()?.takeIf { it.isNotEmpty() }?.let { familyName ->
+            cmd += listOf("-ExpectedFamilyName", familyName)
+        }
+        commandLine(cmd)
     }
 }

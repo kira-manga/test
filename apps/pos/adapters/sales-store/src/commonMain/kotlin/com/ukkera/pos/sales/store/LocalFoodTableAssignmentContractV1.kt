@@ -88,6 +88,56 @@ public object LocalFoodTableAssignmentCodecV1 {
         localSalesDecode(bytes, LocalFoodTableAssignmentResultV1.serializer(), 4_096)
 }
 
+/**
+ * Unified table-transfer builder: every dine-in check transfer between tables executes exclusively
+ * through [LocalFoodTableAssignmentProfileV1] (`sales.food.table.binding`) CAS assignment,
+ * eliminating split-brain dual table state while preserving all 13 canonical rejection codes.
+ */
+public object LocalFoodTableTransferV1 {
+    public fun buildTransferRequest(
+        orderId: DomainId,
+        expectedOrderRevision: Revision,
+        fromBinding: LocalFoodTableBindingV1,
+        targetFloorId: DomainId,
+        expectedTargetFloorRevision: Revision,
+        targetTableId: DomainId,
+        expectedTargetTableRevision: Revision,
+    ): LocalFoodTableAssignmentRequestV1 {
+        require(fromBinding.tableId != targetTableId) { "food.table.transfer.same_table" }
+        return LocalFoodTableAssignmentRequestV1(
+            orderId = orderId,
+            expectedOrderRevision = expectedOrderRevision,
+            floorId = targetFloorId,
+            expectedFloorRevision = expectedTargetFloorRevision,
+            tableId = targetTableId,
+            expectedTableRevision = expectedTargetTableRevision,
+            expectedAssignmentRevision = fromBinding.revision,
+        )
+    }
+
+    public fun transferCommand(
+        operationId: OperationId,
+        orderId: DomainId,
+        expectedOrderRevision: Revision,
+        fromBinding: LocalFoodTableBindingV1,
+        targetFloorId: DomainId,
+        expectedTargetFloorRevision: Revision,
+        targetTableId: DomainId,
+        expectedTargetTableRevision: Revision,
+    ): MutationRequest = LocalFoodTableAssignmentCodecV1.command(
+        operationId,
+        buildTransferRequest(
+            orderId = orderId,
+            expectedOrderRevision = expectedOrderRevision,
+            fromBinding = fromBinding,
+            targetFloorId = targetFloorId,
+            expectedTargetFloorRevision = expectedTargetFloorRevision,
+            targetTableId = targetTableId,
+            expectedTargetTableRevision = expectedTargetTableRevision,
+        ),
+    )
+}
+
 @Serializable
 public data class LocalFoodTableAssignmentQueryV1(public val orderId: DomainId)
 

@@ -1075,6 +1075,30 @@ internal class HistoricalInterBranchReceiptAccess(
                     if (pos.key.pool.skuId == query.skuId) consume(record)
                 }
             }
+            is StockQueryV2.PoolValues -> {
+                val rows = mutableListOf<Pair<StockIndexRecordV2.Value, StockRelationalRecordV2>>()
+                for (kind in listOf(
+                    StockRelationalKindsV2.ISSUE_SLICE,
+                    StockRelationalKindsV2.VALUE_EVENT,
+                    StockRelationalKindsV2.VALUE_SLICE,
+                    StockRelationalKindsV2.VALUE_TARGET,
+                    StockRelationalKindsV2.TRANSFER_EDGE,
+                )) {
+                    command.forEachSourcedAggregate(kind) { row ->
+                        val record = LocalStockRelationalCodecV2.decode(command.scope, row)
+                        val idx = stockIndexOf(command.scope, record) as? StockIndexRecordV2.Value ?: inconsistentStock()
+                        if (idx.poolId == query.poolId) rows += idx to record
+                    }
+                }
+                rows.sortWith(
+                    compareBy<Pair<StockIndexRecordV2.Value, StockRelationalRecordV2>>(
+                        { it.first.eventOrdinal },
+                        { it.first.identity.key.kind },
+                        { it.first.identity.key.id.value },
+                    ),
+                )
+                for ((_, record) in rows) consume(record)
+            }
             else -> unavailableProducer()
         }
     }
@@ -1213,6 +1237,10 @@ internal class StockInterBranchRouteRead(private val repository: LocalStockRepos
     override val key: ReadKey = LocalStockRelationalQueriesV2.INTER_BRANCH_ROUTE
     override fun normalize(input: StoredBytes): StoredBytes =
         stockEncode(stockDecode(input, StockInterBranchDocumentQueryV2.serializer(), 256), StockInterBranchDocumentQueryV2.serializer(), 256)
+    override fun supportsRpcWorkflow(
+        profile: LocalMasterRpcWorkflowProfile,
+        normalized: StoredBytes,
+    ): Boolean = profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized
 
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         localStockCheck(context.key == key && view.scope == context.scope &&
@@ -1245,6 +1273,10 @@ internal class StockInterBranchTransferRead(private val repository: LocalStockRe
     override val key: ReadKey = LocalStockRelationalQueriesV2.INTER_BRANCH_TRANSFER
     override fun normalize(input: StoredBytes): StoredBytes =
         stockEncode(stockDecode(input, StockInterBranchDocumentQueryV2.serializer(), 256), StockInterBranchDocumentQueryV2.serializer(), 256)
+    override fun supportsRpcWorkflow(
+        profile: LocalMasterRpcWorkflowProfile,
+        normalized: StoredBytes,
+    ): Boolean = profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized
 
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         localStockCheck(context.key == key && view.scope == context.scope &&

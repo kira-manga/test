@@ -3,6 +3,7 @@
 package com.ukkera.pos.sales
 
 import com.ukkera.pos.security.PayloadDigest
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.OperationId
@@ -62,7 +63,10 @@ internal sealed interface StoredCollectionOutcome {
     fun restore(): CollectionOutcome = when (this) {
         is Unknown -> CollectionOutcome.Unknown(evidence.restore())
         is NotPaid -> CollectionOutcome.NotPaid(evidence.restore(), reason)
-        is CashReceived -> CollectionOutcome.CashReceived(received, change, evidence.restore())
+        is CashReceived -> {
+            snapshotCheck(received.currency == Currency.EGP && change.currency == Currency.EGP, SalesSnapshotFailure.MALFORMED)
+            CollectionOutcome.CashReceived(received, change, evidence.restore())
+        }
         is ExternalAttested -> CollectionOutcome.ExternalAttested(evidence.restore())
     }
 
@@ -115,9 +119,14 @@ internal data class StoredPaymentRecord(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val resolutionObservation: StoredRetailResolutionLinkV1? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val foodResolutionObservation: StoredFoodResolutionLinkV1? = null,
 ) {
-    fun restore(): PaymentRecord = PaymentRecord(attemptId, originalOperationId, recordingOperationId, collectionId,
-        collectorId, cashSessionId, payerReference, tender.restore(), amount, cashReceived, changeGiven,
-        attestation.restore(), externalEvidence?.restore(), resolutionObservation?.restore(), foodResolutionObservation?.restore()).also(::validateStoredPayment)
+    fun restore(): PaymentRecord {
+        snapshotCheck(amount.currency == Currency.EGP, SalesSnapshotFailure.MALFORMED)
+        cashReceived?.let { snapshotCheck(it.currency == Currency.EGP, SalesSnapshotFailure.MALFORMED) }
+        changeGiven?.let { snapshotCheck(it.currency == Currency.EGP, SalesSnapshotFailure.MALFORMED) }
+        return PaymentRecord(attemptId, originalOperationId, recordingOperationId, collectionId,
+            collectorId, cashSessionId, payerReference, tender.restore(), amount, cashReceived, changeGiven,
+            attestation.restore(), externalEvidence?.restore(), resolutionObservation?.restore(), foodResolutionObservation?.restore()).also(::validateStoredPayment)
+    }
 
     companion object {
         fun from(value: PaymentRecord): StoredPaymentRecord = StoredPaymentRecord(value.attemptId, value.originalOperationId,
@@ -137,9 +146,12 @@ internal data class StoredPaymentAttempt(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val resolutionObservation: StoredRetailResolutionLinkV1? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val foodResolutionObservation: StoredFoodResolutionLinkV1? = null,
 ) {
-    fun restore(): PaymentAttempt = PaymentAttempt(id, originalOperationId, originalActorId, originalCashSessionId,
-        payerReference, tender.restore(), amount, enumValueOf<AttemptStatus>(status), latestObservation?.restore(), payment?.restore(), resolutionObservation?.restore(), foodResolutionObservation?.restore())
-        .also(::validateStoredPaymentAttempt)
+    fun restore(): PaymentAttempt {
+        snapshotCheck(amount.currency == Currency.EGP, SalesSnapshotFailure.MALFORMED)
+        return PaymentAttempt(id, originalOperationId, originalActorId, originalCashSessionId,
+            payerReference, tender.restore(), amount, enumValueOf<AttemptStatus>(status), latestObservation?.restore(), payment?.restore(), resolutionObservation?.restore(), foodResolutionObservation?.restore())
+            .also(::validateStoredPaymentAttempt)
+    }
 
     companion object {
         fun from(value: PaymentAttempt): StoredPaymentAttempt = StoredPaymentAttempt(value.id, value.originalOperationId,

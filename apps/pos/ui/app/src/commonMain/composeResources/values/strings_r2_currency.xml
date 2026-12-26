@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pos_r2_currency_store_currency_en">Store currency</string>
+    <string name="pos_r2_currency_store_currency_ar">عملة المتجر</string>
+    <string name="pos_r2_currency_max_amount_major_en">Maximum amount in %1$s (e.g. 5000 or 250.50)</string>
+    <string name="pos_r2_currency_max_amount_major_ar">أقصى مبلغ بعملة %1$s (مثلاً 5000 أو 250.50)</string>
+    <string name="pos_r2_currency_max_amount_minor_en">Maximum %1$s amount in minor units (integer)</string>
+    <string name="pos_r2_currency_max_amount_minor_ar">أقصى مبلغ بعملة %1$s بالوحدة الصغرى (عدد صحيح)</string>
+    <string name="pos_r2_currency_no_ceiling_only_en">Explicitly no monetary ceiling, in %1$s only (amount must be empty)</string>
+    <string name="pos_r2_currency_no_ceiling_only_ar">عدم وجود حد نقدي صراحة بعملة %1$s فقط (يجب ترك المبلغ فارغًا)</string>
+    <string name="pos_r2_currency_preset_ceiling_en">Ceiling for each added monetary action in %1$s</string>
+    <string name="pos_r2_currency_preset_ceiling_ar">الحد الأقصى لكل إجراء نقدي مضاف بعملة %1$s</string>
+    <string name="pos_r2_currency_no_ceiling_preset_en">Explicitly no monetary ceiling for these %1$s actions (amount must be empty)</string>
+    <string name="pos_r2_currency_no_ceiling_preset_ar">عدم وجود حد نقدي صراحة لهذه الإجراءات بعملة %1$s (يجب ترك المبلغ فارغًا)</string>
+    <string name="pos_r2_currency_role_no_ceiling_en">Explicit no monetary ceiling (%1$s)</string>
+    <string name="pos_r2_currency_role_no_ceiling_ar">بدون حد نقدي صراحة (%1$s)</string>
+    <string name="pos_r2_currency_role_max_minor_en">Max amount minor (%1$s)</string>
+    <string name="pos_r2_currency_role_max_minor_ar">أقصى مبلغ بالوحدة الصغرى (%1$s)</string>
+    <string name="pos_r2_currency_closure_invalid_en">Select a currency and enter a valid time zone, cutoff minute, legal name, and tax registration choice.</string>
+    <string name="pos_r2_currency_closure_invalid_ar">اختر العملة وأدخل المنطقة الزمنية ودقيقة إغلاق اليوم والاسم القانوني وخيار التسجيل الضريبي بشكل صحيح.</string>
+</resources>

@@ -42,7 +42,12 @@ internal fun returnCaseEventRecord(value: LocalReturnCaseEventViewV1): LocalReco
     text("Case event ${value.ordinal + 1}", "حدث المطالبة ${value.ordinal + 1}"), literal(value.action.name), listOf(
         recordValue(text("Original event operation", "عملية الحدث الأصلية"), literal(value.operationId.value)),
         recordValue(text("Recorded at master", "وقت التسجيل بالجهاز الرئيسي"), literal(value.recordedAt.canonicalString()))) +
-        listOfNotNull(value.binding?.let(::returnBindingValue)) + value.decision?.let(::returnDecisionValues).orEmpty(), selectable = false)
+        listOfNotNull(
+            value.binding?.let(::returnBindingValue),
+            value.previousOwnerId?.let { recordValue(fieldLabel(LocalField.PREVIOUS_OWNER_ID), literal(it.value)) },
+            value.recipientId?.let { recordValue(fieldLabel(LocalField.RECIPIENT_ID), literal(it.value)) },
+            value.reassignmentReason?.let { recordValue(fieldLabel(LocalField.REASON), literal(it)) },
+        ) + value.decision?.let(::returnDecisionValues).orEmpty(), selectable = false)
 
 private fun returnDecisionValues(value: LocalReturnCaseDecisionViewV1): List<LocalRecordValue> = buildList {
     add(recordValue(fieldLabel(LocalField.DECISION_OPERATION_ID), literal(value.operationId.value)))
@@ -160,6 +165,14 @@ internal fun returnCaseIntentSummary(request: MutationRequest): List<LocalRecord
             add(recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.inspectionEvidence.evidenceId.value)))
             add(recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.inspectionEvidence.occurredAt.canonicalString())))
         }
+        is LocalReturnCaseRequestV1.Reassign -> {
+            add(returnRevisionValue(LocalField.EXPECTED_CASE_REVISION, value.expectedCaseRevision))
+            add(recordValue(fieldLabel(LocalField.PREVIOUS_OWNER_ID), literal(value.previousOwnerId.value)))
+            add(recordValue(fieldLabel(LocalField.RECIPIENT_ID), literal(value.recipientId.value)))
+            add(recordValue(fieldLabel(LocalField.REASON), literal(value.reasonCode)))
+            add(recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.evidence.evidenceId.value)))
+            add(recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.evidence.occurredAt.canonicalString())))
+        }
     }
 }
 
@@ -180,6 +193,7 @@ internal fun validateReturnCaseRecorded(entry: StoredClientIntentV1, reply: Muta
         is LocalReturnCaseRequestV1.AppendReceiptEvidence -> nextReturnRevision(original.expectedCaseRevision)
         is LocalReturnCaseRequestV1.Qualify -> nextReturnRevision(original.expectedCaseRevision)
         is LocalReturnCaseRequestV1.Accept -> nextReturnRevision(original.expectedCaseRevision)
+        is LocalReturnCaseRequestV1.Reassign -> nextReturnRevision(original.expectedCaseRevision)
     }
     if (applied.caseRevision != expectedCaseRevision) unavailable()
 }
@@ -202,6 +216,8 @@ internal fun returnCaseRecorded(entry: StoredClientIntentV1, reply: MutationRepl
             "تأهلت مطالبة الرد الأصلية وربطت. لم يحدث قبول أو تصرف بالمخزون أو صرف.")
         LocalReturnCaseActionV1.ACCEPTED -> text("Return accepted against original entitlement. The refund obligation is recorded, not paid; stock disposition is still separate.",
             "قُبل المرتجع مقابل الاستحقاق الأصلي. سُجل التزام الرد ولم يُدفع؛ ويظل التصرف بالمخزون منفصلًا.")
+        LocalReturnCaseActionV1.REASSIGNED -> text("Pending return case reassigned to the eligible recipient. Original claim facts and intake timestamp remain unchanged.",
+            "أُعيد تعيين مطالبة المرتجع المعلقة للموظف المؤهل. تظل حقائق المطالبة الأصلية ووقت تسجيلها دون تغيير.")
     }
     return message to LocalRecord(LocalRecordReference(LocalRecordKind.RETURN_CASE, applied.caseId), entry.label.ui(),
         returnCaseStage(applied.stage), buildList {
@@ -210,7 +226,7 @@ internal fun returnCaseRecorded(entry: StoredClientIntentV1, reply: MutationRepl
             applied.entitlementRevision?.let { add(returnRevisionValue(LocalField.EXPECTED_ENTITLEMENT_REVISION, it)) }
             applied.returnId?.let { add(recordValue(fieldLabel(LocalField.RETURN_ID), literal(it.value))) }
             applied.originalPayable?.let { add(recordValue(text("Original accepted allocation — not paid", "التخصيص الأصلي المقبول — غير مدفوع"), moneyText(it))) }
-        })
+        }, selectable = applied.action != LocalReturnCaseActionV1.REASSIGNED)
 }
 
 private fun decodeReturnCaseRecorded(entry: StoredClientIntentV1, reply: MutationReply.Recorded):
@@ -230,16 +246,18 @@ private fun decodeReturnCaseRecorded(entry: StoredClientIntentV1, reply: Mutatio
             is LocalReturnCaseRequestV1.AppendReceiptEvidence -> setOf(LocalReturnCaseActionV1.EVIDENCE_APPENDED)
             is LocalReturnCaseRequestV1.Qualify -> setOf(LocalReturnCaseActionV1.ASSESSMENT_PENDING, LocalReturnCaseActionV1.BOUND)
             is LocalReturnCaseRequestV1.Accept -> setOf(LocalReturnCaseActionV1.ACCEPTED)
+            is LocalReturnCaseRequestV1.Reassign -> setOf(LocalReturnCaseActionV1.REASSIGNED)
         } || original is LocalReturnCaseRequestV1.Accept && applied.returnId != original.returnId) unavailable()
     if (applied.caseRevision.value >= LocalReturnCaseProfileV1.MAX_EVENTS ||
         applied.stage != when (applied.action) {
             LocalReturnCaseActionV1.RECORDED, LocalReturnCaseActionV1.EVIDENCE_APPENDED,
-            LocalReturnCaseActionV1.ASSESSMENT_PENDING -> LocalReturnCaseStageV1.PENDING
+            LocalReturnCaseActionV1.ASSESSMENT_PENDING, LocalReturnCaseActionV1.REASSIGNED -> LocalReturnCaseStageV1.PENDING
             LocalReturnCaseActionV1.BOUND -> LocalReturnCaseStageV1.BOUND_UNACCEPTED
             LocalReturnCaseActionV1.ACCEPTED -> LocalReturnCaseStageV1.ACCEPTED_DISPOSITION_PENDING
         }) unavailable()
     when (original) {
-        is LocalReturnCaseRequestV1.Record, is LocalReturnCaseRequestV1.AppendReceiptEvidence ->
+        is LocalReturnCaseRequestV1.Record, is LocalReturnCaseRequestV1.AppendReceiptEvidence,
+        is LocalReturnCaseRequestV1.Reassign ->
             if (applied.claimRevision != null || applied.entitlementRevision != null ||
                 applied.returnId != null || applied.originalPayable != null) unavailable()
         is LocalReturnCaseRequestV1.Qualify -> {

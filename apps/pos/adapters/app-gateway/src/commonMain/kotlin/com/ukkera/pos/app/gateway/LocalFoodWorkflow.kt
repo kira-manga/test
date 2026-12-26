@@ -310,8 +310,10 @@ internal fun foodFinancialHandoff(value: LocalFoodHandoffFinancialV1): LocalFood
 private fun foodPortion(value: LocalFoodPortionViewV1): LocalFoodUiPortion = LocalFoodUiPortion(value.portionId,
     value.description, value.quantity, value.itemNote, value.preparation.revision,
     LocalFoodPreparation.valueOf(value.preparation.status.name), LocalFoodFulfillment.valueOf(value.preparation.fulfillment.name),
-    value.preparation.started, value.preparation.cancellationReasonId != null, value.lineId, value.seatNote)
+    value.preparation.started, value.preparation.cancellationReasonId != null, value.lineId, value.seatNote,
+    value.course, value.held)
 internal fun foodTask(value: LocalFoodStationTaskViewV1): LocalFoodUiTask = LocalFoodUiTask(value.orderId, value.orderRevision,
     value.portionId, value.portionRevision, value.taskId, value.stationId, value.description, value.quantity,
     value.itemNote, value.serviceReference, LocalFoodTaskState.valueOf(value.taskStatus.name),
-    LocalFoodPreparation.valueOf(value.preparationStatus.name), LocalFoodDeliveryMode.valueOf(value.deliveryMode.name), value.seatNote)
+    LocalFoodPreparation.valueOf(value.preparationStatus.name), LocalFoodDeliveryMode.valueOf(value.deliveryMode.name),
+    value.seatNote, value.course)

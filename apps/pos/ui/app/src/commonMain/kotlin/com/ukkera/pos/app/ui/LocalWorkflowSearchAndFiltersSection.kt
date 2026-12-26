@@ -757,8 +757,11 @@ private fun WorkflowSearchAndFiltersSection(
                     Text(copy(Copy.REFRESH))
                 }
             } else if (!compact) {
-                StatusPill(
-                    text = posText(
+                LiveSyncStatusPill(
+                    readProblem = state.readProblem,
+                    sessionProblem = runtimePresentation.sessionProblem,
+                    working = state.working,
+                    onlineText = posText(
                         Res.string.pos_workflow_live_auto_sync_en,
                         Res.string.pos_workflow_live_auto_sync_ar,
                     ),

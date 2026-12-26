@@ -23,13 +23,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,10 +53,15 @@ import com.ukkera.pos.app.resources.*
 
 /** Content in the existing recovery/form LazyColumn; no gateway, mutation or second lifecycle. */
 @OptIn(ExperimentalLayoutApi::class)
-internal fun LazyListScope.localFoodContent(state: LocalWorkspaceState, controller: LocalWorkflowController, token: NavigationToken) {
+internal fun LazyListScope.localFoodContent(
+    state: LocalWorkspaceState,
+    controller: LocalWorkflowController,
+    token: NavigationToken,
+    sessionProblem: LocalServiceProblem? = null,
+) {
     item("food-navigation") {
         Box(Modifier.fillMaxWidth().testTag(PosTestTags.FOOD_SCREEN)) {
-            FoodNavigation(state, controller, token)
+            FoodNavigation(state, controller, token, sessionProblem = sessionProblem)
         }
     }
     if (controller.foodTableAssignmentsOnly && state.foodQuery is LocalFoodUiQuery.Check &&
@@ -72,6 +82,13 @@ internal fun LazyListScope.localFoodContent(state: LocalWorkspaceState, controll
                 else {
                     FoodIdentifier(posResolvedText(language, Res.string.pos_food_assigned_floor_id_en, Res.string.pos_food_assigned_floor_id_ar), checkNotNull(body.floorId).value)
                     FoodIdentifier(posResolvedText(language, Res.string.pos_food_assigned_table_id_en, Res.string.pos_food_assigned_table_id_ar), body.tableId.value)
+                    body.target.expectedAssignmentStorageRevision?.let { rev ->
+                        Text(
+                            posResolvedText(language, Res.string.pos_r2_food_assignment_cas_revision_en, Res.string.pos_r2_food_assignment_cas_revision_ar, rev.value.toString(), language.digits(rev.value.toString())),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted,
+                        )
+                    }
                 }
                 Notice(posResolvedText(language, Res.string.pos_food_assignment_changes_only_the_typed_ta_en, Res.string.pos_food_assignment_changes_only_the_typed_ta_ar), caution = true)
                 if (!body.eligible) Notice(posResolvedText(language, Res.string.pos_food_closed_work_or_a_pending_ownership_h_en, Res.string.pos_food_closed_work_or_a_pending_ownership_h_ar), caution = true)
@@ -79,7 +96,10 @@ internal fun LazyListScope.localFoodContent(state: LocalWorkspaceState, controll
                 else if (body.assignmentAllowed) OutlinedButton(onClick = {
                     controller.selectFood(LocalFoodUiQuery.FloorDirectory(assignment = body.target), token)
                 }, enabled = browse, modifier = Modifier.touchTarget()) {
-                    Text(posResolvedText(language, Res.string.pos_food_choose_destination_table_en, Res.string.pos_food_choose_destination_table_ar))
+                    Text(
+                        if (body.tableId != null) posResolvedText(language, Res.string.pos_r2_food_transfer_to_another_table_en, Res.string.pos_r2_food_transfer_to_another_table_ar)
+                        else posResolvedText(language, Res.string.pos_food_choose_destination_table_en, Res.string.pos_food_choose_destination_table_ar),
+                    )
                 }
                 OutlinedButton(onClick = { controller.selectFood(LocalFoodUiQuery.Check(body.target.orderId), token) },
                     enabled = browse, modifier = Modifier.touchTarget()) {
@@ -221,8 +241,53 @@ internal fun LazyListScope.localFoodContent(state: LocalWorkspaceState, controll
                     }
                 }
             }
+            val unsentByCourse = if (forms.any { it.action == LocalAction.FOOD_SEND }) {
+                body.portions
+                    .filter { it.preparation == LocalFoodPreparation.NOT_SENT }
+                    .groupBy { it.course }
+                    .entries
+                    .sortedWith(compareBy<Map.Entry<Int?, List<LocalFoodUiPortion>>> { it.key == null }.thenBy { it.key ?: Int.MAX_VALUE })
+            } else emptyList()
+            if (unsentByCourse.isNotEmpty() && !controller.foodTableAssignmentsOnly && !controller.foodCashFinancialOnly && !controller.foodChecksOnly) {
+                item("food-course-pacing") {
+                    val language = LocalAppLanguage.current
+                    FoodPanel {
+                        CardHeading(posResolvedText(language, Res.string.pos_r2_food_course_pacing_heading_en, Res.string.pos_r2_food_course_pacing_heading_ar))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            unsentByCourse.forEach { (courseNum, coursePortions) ->
+                                val courseLabel = foodCourseText(courseNum)
+                                val heldCount = coursePortions.count { it.held }
+                                val countStr = coursePortions.size.toString()
+                                val buttonText = posResolvedText(
+                                    language,
+                                    Res.string.pos_r2_food_fire_course_button_en,
+                                    Res.string.pos_r2_food_fire_course_button_ar,
+                                    courseLabel,
+                                    countStr,
+                                    language.digits(countStr),
+                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    PosPrimaryButton(
+                                        text = buttonText,
+                                        onClick = { controller.openFoodFireCourseForm(courseNum, token) },
+                                        enabled = state.canStart,
+                                    )
+                                    if (heldCount > 0) {
+                                        Text(
+                                            posResolvedText(language, Res.string.pos_r2_food_course_held_summary_en, Res.string.pos_r2_food_course_held_summary_ar, heldCount.toString(), language.digits(heldCount.toString())),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = AmberText,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             val completeLines = if ((page.query as? LocalFoodUiQuery.Check)?.afterPortionId == null && page.next == null)
                 body.completeCommercialLines() else null
+            val canSplitCommercialLine = forms.any { it.action == LocalAction.FOOD_SPLIT_COMMERCIAL_LINE }
             if (completeLines != null) items(completeLines, key = { "food-commercial-${it.lineId.value}" }) { line ->
                 FoodPanel {
                     val language = LocalAppLanguage.current
@@ -233,6 +298,17 @@ internal fun LazyListScope.localFoodContent(state: LocalWorkspaceState, controll
                     FoodQuantity(line.quantity)
                     if (line.itemNote.isNotEmpty()) Text("${foodCopy(FoodCopy.ITEM_NOTE)}: ${line.itemNote}", style = MaterialTheme.typography.bodySmall, color = Muted)
                     if (line.seatNote.isNotEmpty()) Text("${posResolvedText(language, Res.string.pos_food_line_seat_note_en, Res.string.pos_food_line_seat_note_ar)}: ${isolateIdentifiersInRtl(line.seatNote, language)}", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    val lineUnsentMembers = body.portions.filter { it.commercialLineId == line.lineId && it.preparation == LocalFoodPreparation.NOT_SENT }
+                    if (canSplitCommercialLine && line.portionCount >= 2 && lineUnsentMembers.size == line.portionCount) {
+                        OutlinedButton(
+                            onClick = { controller.openFoodSplitLineForm(line.lineId, token) },
+                            enabled = state.canStart,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.touchTarget(),
+                        ) {
+                            Text(posResolvedText(language, Res.string.pos_r2_food_split_servings_en, Res.string.pos_r2_food_split_servings_ar))
+                        }
+                    }
                     FoodDisclosure { FoodIdentifier(posResolvedText(language, Res.string.pos_food_original_line_id_en, Res.string.pos_food_original_line_id_ar), line.lineId.value) }
                 }
             } else if (body.check.portionCount > 0) item("food-incomplete-commercial-quantity") {
@@ -261,40 +337,19 @@ internal fun LazyListScope.localFoodContent(state: LocalWorkspaceState, controll
                 PosEmptyState(glyph = Glyph.GRID, title = foodCopy(FoodCopy.EMPTY_PAGE))
             }
             items(body.recipes, key = { "food-recipe-${it.recipeId.value}" }) { recipe ->
-                val language = LocalAppLanguage.current
-                FoodPanel {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        StatusPill(foodCopy(if (recipe.active) FoodCopy.ACTIVE else FoodCopy.INACTIVE), caution = !recipe.active)
-                        Text(language.foodQuantity(recipe.portionQuantity), style = MaterialTheme.typography.labelLarge, color = Muted)
-                    }
-                    recipe.choices.forEach { choice -> key(choice.choiceId) {
-                        val name = language.text(choice.names).ifBlank { if (language == AppLanguage.ARABIC) choice.names.english else choice.names.arabic }
-                        val canSelect = !state.working && !state.recoveryRequired && !state.formFrozen && recipe.active &&
-                            forms.any { it.action in foodSelectionActions } &&
-                            (state.form == null || state.form.descriptor.action in foodSelectionActions &&
-                                state.form.lines.size < 8 && state.form.foodServingCount()?.let { it < 8 } == true)
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(name, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                            FoodDisclosure {
-                                FoodIdentifier(foodCopy(FoodCopy.CHOICE_ID), choice.choiceId.value)
-                                if (choice.modifierIds.isEmpty()) Text(foodCopy(FoodCopy.NO_MODIFIERS), style = MaterialTheme.typography.bodySmall, color = Muted)
-                                choice.modifierIds.forEach { FoodIdentifier(foodCopy(FoodCopy.MODIFIERS), it.value) }
-                            }
-                            val selectLabel = foodCopy(FoodCopy.SELECT_SERVING)
-                            Button(onClick = { controller.chooseFood(recipe.recipeId, choice.choiceId, token) }, enabled = canSelect,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.touchTarget().semantics { contentDescription = "$selectLabel · $name" }) {
-                                Text(selectLabel)
-                            }
-                        }
-                    } }
-                    FoodDisclosure {
-                        FoodIdentifier(foodCopy(FoodCopy.RECIPE_ID), recipe.recipeId.value)
-                        Text("${foodCopy(FoodCopy.RECIPE_REVISION)}: ${language.digits(recipe.recipeRevision.value.toString())}", style = MaterialTheme.typography.bodySmall, color = Muted)
-                        FoodIdentifier("SKU", recipe.outputSkuId.value)
-                        FoodIdentifier(foodCopy(FoodCopy.UNIT_ID), recipe.portionQuantity.unitId.value)
-                    }
-                }
+                val remainingCapacity = (8 - (state.form?.takeIf { it.descriptor.action in foodSelectionActions }?.foodServingCount() ?: 0)).coerceAtLeast(0)
+                val canSelect = !state.working && !state.recoveryRequired && !state.formFrozen && recipe.active &&
+                    forms.any { it.action in foodSelectionActions } &&
+                    (state.form == null || state.form.descriptor.action in foodSelectionActions &&
+                        state.form.lines.size < 8 && remainingCapacity > 0)
+                FoodMenuRecipeSelectorCard(
+                    recipe = recipe,
+                    canSelect = canSelect,
+                    maxServings = remainingCapacity.coerceIn(1, 8),
+                    onAdd = { choiceId, count, itemNote, seatNote, course, held ->
+                        controller.chooseFood(recipe.recipeId, choiceId, token, count, itemNote, seatNote, course, held)
+                    },
+                )
             }
         }
         is LocalFoodUiBody.Stations -> {
@@ -499,6 +554,9 @@ internal fun LazyListScope.localFoodContent(state: LocalWorkspaceState, controll
                                                             info = isPreparing,
                                                             error = isCancelled,
                                                         )
+                                                        task.course?.let { courseNum ->
+                                                            StatusPill(text = foodCourseText(courseNum), info = true)
+                                                        }
                                                     }
                                                     Row(
                                                         Modifier.fillMaxWidth(),
@@ -632,6 +690,7 @@ internal fun LazyListScope.localFoodContent(state: LocalWorkspaceState, controll
                                 error = task.taskState == LocalFoodTaskState.CANCELLED || task.taskState == LocalFoodTaskState.CANCEL_CONFIRMED,
                             )
                             StatusPill(foodCopy(if (task.deliveryMode == LocalFoodDeliveryMode.PAPER) FoodCopy.PAPER else FoodCopy.DISPLAY), info = true)
+                            task.course?.let { courseNum -> StatusPill(foodCourseText(courseNum), info = true) }
                         }
                         Text(task.description, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                         FoodQuantity(task.quantity)
@@ -769,6 +828,151 @@ internal fun LazyListScope.localFoodContent(state: LocalWorkspaceState, controll
                     }
                 }
             }
+        }
+    }
+}
+
+/** Interactive order-time choice, modifier badge, course/hold, and note selector card for Menu items. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FoodMenuRecipeSelectorCard(
+    recipe: LocalFoodUiRecipe,
+    canSelect: Boolean,
+    maxServings: Int,
+    onAdd: (choiceId: com.ukkera.pos.types.DomainId, count: Int, itemNote: String, seatNote: String, course: Int?, held: Boolean) -> Unit,
+) {
+    val language = LocalAppLanguage.current
+    var selectedChoiceId by remember(recipe.recipeId, recipe.choices) { mutableStateOf(recipe.choices.first().choiceId) }
+    val selectedChoice = recipe.choices.firstOrNull { it.choiceId == selectedChoiceId } ?: recipe.choices.first()
+    var servingCount by remember(recipe.recipeId) { mutableStateOf(1) }
+    val clampedCount = servingCount.coerceIn(1, maxServings.coerceAtLeast(1))
+    var selectedCourse by remember(recipe.recipeId) { mutableStateOf<Int?>(null) }
+    var holdSelected by remember(recipe.recipeId) { mutableStateOf(false) }
+    var itemNote by remember(recipe.recipeId) { mutableStateOf("") }
+    var seatNote by remember(recipe.recipeId) { mutableStateOf("") }
+
+    val selectedName = language.text(selectedChoice.names).ifBlank {
+        if (language == AppLanguage.ARABIC) selectedChoice.names.english else selectedChoice.names.arabic
+    }
+
+    FoodPanel {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            StatusPill(foodCopy(if (recipe.active) FoodCopy.ACTIVE else FoodCopy.INACTIVE), caution = !recipe.active)
+            Text(language.foodQuantity(recipe.portionQuantity), style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.weight(1f))
+            if (selectedChoice.modifierIds.isNotEmpty()) {
+                val modCount = selectedChoice.modifierIds.size.toString()
+                StatusPill(
+                    posResolvedText(language, Res.string.pos_r2_food_modifier_count_en, Res.string.pos_r2_food_modifier_count_ar, modCount, language.digits(modCount)),
+                    info = true,
+                )
+            }
+        }
+        Text(posResolvedText(language, Res.string.pos_r2_food_choose_variant_en, Res.string.pos_r2_food_choose_variant_ar), style = MaterialTheme.typography.labelLarge, color = Muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            recipe.choices.forEach { choice ->
+                key(choice.choiceId) {
+                    val choiceLabel = language.text(choice.names).ifBlank {
+                        if (language == AppLanguage.ARABIC) choice.names.english else choice.names.arabic
+                    }
+                    FilterChip(
+                        selected = choice.choiceId == selectedChoice.choiceId,
+                        onClick = { selectedChoiceId = choice.choiceId },
+                        enabled = recipe.active,
+                        label = { Text(choiceLabel) },
+                        modifier = Modifier.touchTarget(),
+                    )
+                }
+            }
+        }
+        if (selectedChoice.modifierIds.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                selectedChoice.modifierIds.forEach { modId ->
+                    StatusPill(
+                        posResolvedText(language, Res.string.pos_r2_food_modifier_badge_en, Res.string.pos_r2_food_modifier_badge_ar, modId.value.take(6)),
+                        info = true,
+                    )
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(posResolvedText(language, Res.string.pos_r2_food_servings_stepper_en, Res.string.pos_r2_food_servings_stepper_ar), style = MaterialTheme.typography.labelLarge, color = Muted)
+            OutlinedButton(
+                onClick = { if (clampedCount > 1) servingCount = clampedCount - 1 },
+                enabled = canSelect && clampedCount > 1,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.touchTarget(),
+            ) { Text("−") }
+            Text(language.digits(clampedCount.toString()), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+            OutlinedButton(
+                onClick = { if (clampedCount < maxServings) servingCount = clampedCount + 1 },
+                enabled = canSelect && clampedCount < maxServings,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.touchTarget(),
+            ) { Text("+") }
+        }
+        Text(posResolvedText(language, Res.string.pos_r2_food_course_selector_en, Res.string.pos_r2_food_course_selector_ar), style = MaterialTheme.typography.labelLarge, color = Muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(null, 1, 2, 3, 4).forEach { courseOption ->
+                FilterChip(
+                    selected = selectedCourse == courseOption,
+                    onClick = { selectedCourse = courseOption },
+                    enabled = canSelect,
+                    label = { Text(foodCourseText(courseOption)) },
+                    modifier = Modifier.touchTarget(),
+                )
+            }
+            FilterChip(
+                selected = holdSelected,
+                onClick = { holdSelected = !holdSelected },
+                enabled = canSelect,
+                label = { Text(posResolvedText(language, Res.string.pos_r2_food_hold_toggle_en, Res.string.pos_r2_food_hold_toggle_ar)) },
+                modifier = Modifier.touchTarget(),
+            )
+        }
+        OutlinedTextField(
+            value = itemNote,
+            onValueChange = { if (it.length <= 240) itemNote = it },
+            enabled = canSelect,
+            singleLine = true,
+            label = { Text(posResolvedText(language, Res.string.pos_r2_food_optional_item_note_en, Res.string.pos_r2_food_optional_item_note_ar)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = seatNote,
+            onValueChange = { if (it.length <= 160) seatNote = it },
+            enabled = canSelect,
+            singleLine = true,
+            label = { Text(posResolvedText(language, Res.string.pos_r2_food_optional_seat_note_en, Res.string.pos_r2_food_optional_seat_note_ar)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        val addLabel = posResolvedText(
+            language,
+            Res.string.pos_r2_food_add_to_check_en,
+            Res.string.pos_r2_food_add_to_check_ar,
+            clampedCount.toString(),
+            language.digits(clampedCount.toString()),
+        )
+        Button(
+            onClick = {
+                onAdd(selectedChoice.choiceId, clampedCount, itemNote, seatNote, selectedCourse, holdSelected)
+                servingCount = 1
+                itemNote = ""
+                seatNote = ""
+            },
+            enabled = canSelect,
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.touchTarget().semantics { contentDescription = "$addLabel · $selectedName" },
+        ) {
+            Text(addLabel)
+        }
+        FoodDisclosure {
+            FoodIdentifier(foodCopy(FoodCopy.RECIPE_ID), recipe.recipeId.value)
+            Text("${foodCopy(FoodCopy.RECIPE_REVISION)}: ${language.digits(recipe.recipeRevision.value.toString())}", style = MaterialTheme.typography.bodySmall, color = Muted)
+            FoodIdentifier("SKU", recipe.outputSkuId.value)
+            FoodIdentifier(foodCopy(FoodCopy.UNIT_ID), recipe.portionQuantity.unitId.value)
+            FoodIdentifier(foodCopy(FoodCopy.CHOICE_ID), selectedChoice.choiceId.value)
+            if (selectedChoice.modifierIds.isEmpty()) Text(foodCopy(FoodCopy.NO_MODIFIERS), style = MaterialTheme.typography.bodySmall, color = Muted)
+            selectedChoice.modifierIds.forEach { FoodIdentifier(foodCopy(FoodCopy.MODIFIERS), it.value) }
         }
     }
 }

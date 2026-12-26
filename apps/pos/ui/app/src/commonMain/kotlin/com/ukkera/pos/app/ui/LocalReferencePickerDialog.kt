@@ -35,7 +35,7 @@ import com.ukkera.pos.app.resources.*
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalReferencePickerDialog(picker: LocalReferencePickerState, working: Boolean,
-    controller: LocalWorkflowController, token: NavigationToken) {
+    controller: LocalWorkflowController, token: NavigationToken, remoteMasterClient: Boolean = false) {
     val language = LocalAppLanguage.current
     var filter by remember(picker.field, picker.lineId, picker.requested) { mutableStateOf("") }
     val choices = picker.page?.choices.orEmpty().filter { choice -> filter.isBlank() ||
@@ -67,7 +67,7 @@ internal fun LocalReferencePickerDialog(picker: LocalReferencePickerState, worki
                         modifier = Modifier.fillMaxWidth())
                 }
                 if (working) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                picker.problem?.let { problem -> item { Notice(localProblem(problem), caution = true) } }
+                picker.problem?.let { problem -> item { Notice(localReadProblem(problem, remoteMasterClient), caution = true) } }
                 if (!working && picker.page != null && choices.isEmpty()) item {
                     Text(posText(Res.string.pos_workflow_no_active_matching_records_on_this_p_en, Res.string.pos_workflow_no_active_matching_records_on_this_p_ar),
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -81,7 +81,9 @@ internal fun LocalReferencePickerDialog(picker: LocalReferencePickerState, worki
                         }
                     }
                 }
-                picker.page?.notice?.let { notice -> item { Text(language.text(notice), style = MaterialTheme.typography.bodySmall) } }
+                picker.page?.notice?.let { notice ->
+                    item { SyncMetadataNoticeContent(rawText = language.text(notice), language = language) }
+                }
             }
         },
         confirmButton = { TextButton(onClick = { controller.closeReferencePicker(token) }, modifier = Modifier.touchTarget()) {

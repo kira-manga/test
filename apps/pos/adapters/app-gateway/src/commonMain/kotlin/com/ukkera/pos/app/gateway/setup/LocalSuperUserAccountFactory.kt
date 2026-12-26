@@ -200,6 +200,7 @@ public fun buildSuperUserAccountProvisioning(
     admittedDeviceIds: Set<DomainId>,
     ownerLogin: String,
     includeEmployeeCreationConfiguration: Boolean = false,
+    currency: Currency = Currency.EGP,
 ): LocalAccountProvisioning = buildEmployeeAccountProvisioning(
     scope = scope,
     actorId = actorId,
@@ -215,6 +216,7 @@ public fun buildSuperUserAccountProvisioning(
     } else {
         null
     },
+    currency = currency,
 )
 
 /** Builds a clean, valid [LocalAccountProvisioning] for any requested/approved branch action set. */
@@ -229,15 +231,16 @@ public fun buildEmployeeAccountProvisioning(
     enableSelfApproval: Boolean = false,
     enableDelegation: Boolean = enableSelfApproval,
     employeeCreationConfiguration: LocalEmployeeCreationConfigurationV1? = null,
+    currency: Currency = Currency.EGP,
 ): LocalAccountProvisioning {
     val safeActions = actions.filterNot { it in NON_LOCAL_HUMAN_ACTIONS }
     val grants = safeActions.flatMap { action ->
         val limits = when (action.requiredLimits) {
             RequiredLimits.NONE -> PermissionLimits()
-            RequiredLimits.AMOUNT -> PermissionLimits(noMonetaryCeiling = NoMonetaryCeiling(Currency.EGP))
+            RequiredLimits.AMOUNT -> PermissionLimits(noMonetaryCeiling = NoMonetaryCeiling(currency))
             RequiredLimits.AMOUNT_AND_PERCENTAGE -> PermissionLimits(
                 maximumPercentageBasisPoints = 10_000,
-                noMonetaryCeiling = NoMonetaryCeiling(Currency.EGP),
+                noMonetaryCeiling = NoMonetaryCeiling(currency),
             )
         }
         val ceiling = if (enableDelegation) limits else null

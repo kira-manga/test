@@ -21,6 +21,15 @@ public object PosTestTags {
     public const val REGISTER_PAY_CARD_BUTTON: String = "register-pay-card-button"
     public const val REGISTER_CONFIRM_PAYMENT_BUTTON: String = "register-confirm-payment-button"
     public const val REGISTER_REVIEW_PAY_BUTTON: String = "register-review-pay-button"
+    public const val REGISTER_HOLD_TICKET_BUTTON: String = "register-hold-ticket"
+    public const val REGISTER_PARKED_TICKETS_BUTTON: String = "register-parked-tickets"
+    public const val REGISTER_PARKED_DIALOG: String = "register-parked-dialog"
+    public const val REGISTER_DISCOUNT_TOGGLE: String = "register-discount-toggle"
+    public const val REGISTER_DISCOUNT_MODE_NONE: String = "register-discount-mode-none"
+    public const val REGISTER_DISCOUNT_MODE_FIXED: String = "register-discount-mode-fixed"
+    public const val REGISTER_DISCOUNT_MODE_PERCENT: String = "register-discount-mode-percent"
+    public const val REGISTER_DISCOUNT_VALUE_INPUT: String = "register-discount-value-input"
+    public const val REGISTER_PROMO_CODE_INPUT: String = "register-promo-code-input"
 
     // Workflow Screens
     public const val WORKFLOW_SEARCH_INPUT: String = "workflow-search-input"

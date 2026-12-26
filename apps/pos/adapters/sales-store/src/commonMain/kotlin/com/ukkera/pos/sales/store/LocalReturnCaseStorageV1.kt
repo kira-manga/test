@@ -41,6 +41,17 @@ internal data class LocalReturnCaseWorkV1(
     val lastOperationId: OperationId, val entries: List<LocalReturnCaseWorkEntryV1>,
 )
 
+@Serializable
+internal data class LocalReturnCaseReassignmentAuditV1(
+    val managerActorId: DomainId,
+    val previousOwnerId: DomainId,
+    val recipientId: DomainId,
+    val reasonCode: String,
+    val evidence: LocalCashEvidenceV1,
+    val beforePreviousOwnerIndexOperationId: OperationId,
+    val beforePreviousOwnerIndexDigest: PayloadDigest,
+)
+
 /** One immutable append per committed case command; the current row is only its projection. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -59,6 +70,8 @@ internal data class LocalReturnCaseEventV1(
     val result: LocalReturnCaseResultV1.Applied,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val ordinaryInspection: LocalReturnOrdinaryInspectionV1? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val reassignment: LocalReturnCaseReassignmentAuditV1? = null,
 )
 
 internal data class LocalReturnCaseCut(
@@ -146,11 +159,11 @@ internal fun validateReturnCaseState(value: LocalReturnCaseStateV1) {
 }
 
 internal fun validateReturnCaseWork(value: LocalReturnCaseWorkV1) {
-    requireLocalSalesSource(value.entries.size in 1..LocalReturnCaseProfileV1.MAX_OPEN_CASES &&
+    requireLocalSalesSource(value.entries.size in 0..LocalReturnCaseProfileV1.MAX_OPEN_CASES &&
         value.entries.map { it.caseId }.distinct().size == value.entries.size &&
         value.entries == value.entries.sortedBy { it.caseId.value } &&
         value.entries.all { it.caseRevision.value in 0 until LocalReturnCaseProfileV1.MAX_EVENTS.toLong() } &&
-        value.revision.value == value.entries.sumOf { it.caseRevision.value + 1 } - 1)
+        value.revision.value >= 0L)
 }
 
 internal suspend fun returnCaseEventRow(view: CommandReadView, operationId: OperationId): LocalSalesRow<LocalReturnCaseEventV1> {
@@ -194,7 +207,9 @@ internal suspend fun findReturnCaseWork(view: CommandReadView, ownerId: DomainId
     // Each case selected for presentation/mutation is loaded through the complete reader below.
     val event = returnCaseEventRow(view, value.lastOperationId)
     requireReturnCaseWorkProducer(view, event.stored, event.value, dependencies)
-    requireLocalSalesSource(event.value.after.ownerId == ownerId)
+    requireLocalSalesSource(event.value.after.ownerId == ownerId ||
+        (event.value.action == LocalReturnCaseActionV1.REASSIGNED &&
+            event.value.reassignment?.previousOwnerId == ownerId))
     val evidence = returnCaseEvidence(view, value.lastOperationId, dependencies)
     requireLocalSalesSource(evidence.aggregateWrites.singleOrNull { it.key == key }?.let {
         it.storageGeneration == row.revision && it.schema == row.schema && it.payload == row.payload && it.payloadDigest == row.digest
@@ -211,9 +226,9 @@ internal suspend fun findReturnCase(view: CommandReadView, caseId: DomainId,
         requireLocalSalesSource(owner == null && view.claim(LocalReturnCaseProfileV1.source("claim", caseId)) == null)
         return null
     }
-    requireLocalSalesSource(row.schema == LocalSalesStoreProfile.schema(key.kind))
+    requireLocalSalesSource(owner != null && row.schema == LocalSalesStoreProfile.schema(key.kind))
     val value = decodeLocalSalesSource(row.payload, LocalReturnCaseStateV1.serializer())
-    requireLocalSalesSource(value.scope.value() == view.scope && value.caseId == caseId && value.ownerId == owner &&
+    requireLocalSalesSource(value.scope.value() == view.scope && value.caseId == caseId &&
         value.revision == row.domainRevision())
     validateReturnCaseState(value)
     requireLocalSalesSource(view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.RETURN_INTAKE_KIND, caseId)) == null &&
@@ -222,8 +237,25 @@ internal suspend fun findReturnCase(view: CommandReadView, caseId: DomainId,
     requireLocalSalesSource(event.value.after == value)
     val first = if (value.originalOperationId == value.lastOperationId) event else readReturnCaseEvent(view, value.originalOperationId, dependencies)
     requireLocalSalesSource(first.value.action == LocalReturnCaseActionV1.RECORDED && first.value.after.caseId == caseId &&
-        first.value.after.ownerId == value.ownerId && first.value.after.scope == value.scope &&
+        first.value.after.ownerId == owner && first.value.after.scope == value.scope &&
         first.value.after.facts == value.facts && first.value.after.recordedAt == value.recordedAt)
+    if (first.value.after.ownerId != value.ownerId) {
+        var trackedOwner = first.value.after.ownerId
+        for (idx in 1 until value.events.size) {
+            val stepOp = value.events[idx]
+            val step = if (stepOp == value.lastOperationId) event else readReturnCaseEvent(view, stepOp, dependencies)
+            requireLocalSalesSource(step.value.after.caseId == caseId && step.value.after.facts == value.facts &&
+                step.value.after.recordedAt == value.recordedAt && step.value.after.revision.value == idx.toLong())
+            if (step.value.action == LocalReturnCaseActionV1.REASSIGNED) {
+                val audit = returnCaseRequired(step.value.reassignment)
+                requireLocalSalesSource(audit.previousOwnerId == trackedOwner && audit.recipientId == step.value.after.ownerId)
+                trackedOwner = audit.recipientId
+            } else {
+                requireLocalSalesSource(step.value.after.ownerId == trackedOwner)
+            }
+        }
+        requireLocalSalesSource(trackedOwner == value.ownerId)
+    }
     val evidence = returnCaseEvidence(view, value.lastOperationId, dependencies)
     requireLocalSalesSource(evidence.aggregateWrites.singleOrNull { it.key == key }?.let {
         it.storageGeneration == row.revision && it.schema == row.schema && it.payload == row.payload && it.payloadDigest == row.digest

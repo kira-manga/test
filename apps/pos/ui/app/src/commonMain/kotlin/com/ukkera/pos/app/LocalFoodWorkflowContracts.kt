@@ -151,19 +151,19 @@ data class LocalFoodUiCheck(val orderId: DomainId, val ownerId: DomainId, val or
 data class LocalFoodUiPortion(val portionId: DomainId, val description: String, val quantity: Quantity,
     val itemNote: String, val preparationDomainRevision: Revision, val preparation: LocalFoodPreparation,
     val fulfillment: LocalFoodFulfillment, val started: Boolean, val cancellationRequested: Boolean,
-    val lineId: DomainId? = null, val seatNote: String = "") {
+    val lineId: DomainId? = null, val seatNote: String = "", val course: Int? = null, val held: Boolean = false) {
     val commercialLineId: DomainId get() = lineId ?: portionId
     init { require(description.isNotBlank() && description.length <= 323 && itemNote.length <= 240 && quantity.scaled > 0 &&
-        seatNote.length <= 160 && seatNote.none { it.code < 0x20 || it.code == 0x7f }) }
+        seatNote.length <= 160 && seatNote.none { it.code < 0x20 || it.code == 0x7f } && (course == null || course in 1..8)) }
 }
 data class LocalFoodUiTask(val orderId: DomainId, val orderStorageRevision: Revision, val portionId: DomainId,
     val preparationDomainRevision: Revision, val taskId: DomainId, val stationId: DomainId,
     val description: String, val quantity: Quantity, val itemNote: String, val serviceReference: String,
     val taskState: LocalFoodTaskState, val preparation: LocalFoodPreparation, val deliveryMode: LocalFoodDeliveryMode,
-    val seatNote: String = "") {
+    val seatNote: String = "", val course: Int? = null) {
     init { require(description.isNotBlank() && description.length <= 323 && itemNote.length <= 240 &&
         serviceReference.isNotBlank() && serviceReference.length <= 80 && quantity.scaled > 0 && seatNote.length <= 160 &&
-        seatNote.none { it.code < 0x20 || it.code == 0x7f }) }
+        seatNote.none { it.code < 0x20 || it.code == 0x7f } && (course == null || course in 1..8)) }
 }
 
 /** A display-only sum of all original preparation members, never an independently repriced row. */
@@ -221,6 +221,7 @@ data class LocalFoodUiTableCheck(
     val portionIds: List<DomainId>,
     val seats: List<LocalFoodUiTableSeat>,
     val paymentLocked: Boolean,
+    val orderStorageRevision: Revision? = null,
 ) {
     init { require(currencyCode.length in 1..12 && portionIds.size <= 64 && seats.size <= 64) }
 }

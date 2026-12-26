@@ -112,6 +112,7 @@ internal fun LocalCashierRegisterScreen(
     registerSearchShortcut: ((() -> Unit)?) -> Unit = {},
 ) {
     val language = LocalAppLanguage.current
+    val runtimePresentation by runtime.presentation.collectAsState()
     val registerState by registerController.state.collectAsState()
     val peripheralConfig by runtime.dependencies.peripherals.config.collectAsState()
     val uiScope = rememberCoroutineScope()
@@ -384,6 +385,10 @@ internal fun LocalCashierRegisterScreen(
                 onOpenAdvanced = { registerController.openAdvancedWithRecovery(token, null, onOpenAdvanced) },
                 saleCompleted = phase is RegisterPhase.Completed,
                 hasPendingRecovery = hasPendingRecovery,
+                readProblem = state.readProblem,
+                sessionProblem = runtimePresentation.sessionProblem,
+                parkedCount = registerState.parkedTickets.size,
+                onOpenParked = { registerController.setParkedDrawerOpen(true) },
             )
 
             if (busy) {
@@ -437,7 +442,7 @@ internal fun LocalCashierRegisterScreen(
             // Only show top readProblem notice if products are still displayed or another phase is active;
             // when the catalog grid itself is empty on Building, the service-status PosEmptyState renders it cleanly without contradiction.
             if (state.readProblem != null && (skus.isNotEmpty() || phase !is RegisterPhase.Building)) {
-                Notice(localProblem(state.readProblem), caution = true)
+                Notice(localReadProblem(state.readProblem, runtimePresentation.remoteMasterClient), caution = true)
             }
             registerState.errorBanner?.let { err ->
                 Notice(
@@ -565,6 +570,7 @@ internal fun LocalCashierRegisterScreen(
                                             },
                                             onOpenCatalog = { runtime.navigate(NavigationAction.SelectArea(AppArea.CATALOG), token) },
                                             modifier = Modifier.widthIn(max = 460.dp),
+                                            remoteMasterClient = runtimePresentation.remoteMasterClient,
                                         )
                                     }
                                 } else {
@@ -616,6 +622,15 @@ internal fun LocalCashierRegisterScreen(
                                         },
                                     )
                                     .fillMaxHeight(),
+                                onHoldTicket = { registerController.holdCurrentTicket() },
+                                manualDiscountMode = registerState.manualDiscountMode,
+                                manualDiscountInput = registerState.manualDiscountInput,
+                                promoCode = registerState.promoCode,
+                                onManualDiscountModeChange = registerController::setManualDiscountMode,
+                                onManualDiscountInputChange = registerController::setManualDiscountInput,
+                                onPromoCodeChange = registerController::setPromoCode,
+                                onSerialIdChange = registerController::setItemSerialId,
+                                onConversionSelect = registerController::selectItemConversion,
                             )
                         }
                     } else {
@@ -648,6 +663,15 @@ internal fun LocalCashierRegisterScreen(
                                     onPayCard = payCard,
                                     modifier = Modifier.weight(1f).fillMaxWidth(),
                                     compactScrollable = true,
+                                    onHoldTicket = { registerController.holdCurrentTicket() },
+                                    manualDiscountMode = registerState.manualDiscountMode,
+                                    manualDiscountInput = registerState.manualDiscountInput,
+                                    promoCode = registerState.promoCode,
+                                    onManualDiscountModeChange = registerController::setManualDiscountMode,
+                                    onManualDiscountInputChange = registerController::setManualDiscountInput,
+                                    onPromoCodeChange = registerController::setPromoCode,
+                                    onSerialIdChange = registerController::setItemSerialId,
+                                    onConversionSelect = registerController::selectItemConversion,
                                 )
                             }
                         } else {
@@ -681,6 +705,7 @@ internal fun LocalCashierRegisterScreen(
                                                 controller.refresh(token)
                                             },
                                             onOpenCatalog = { runtime.navigate(NavigationAction.SelectArea(AppArea.CATALOG), token) },
+                                            remoteMasterClient = runtimePresentation.remoteMasterClient,
                                         )
                                     }
                                 }
@@ -711,6 +736,17 @@ internal fun LocalCashierRegisterScreen(
                 }
             }
         }
+    }
+
+    // Parked Tickets Drawer Modal
+    if (registerState.parkedDrawerOpen) {
+        ParkedTicketsDialog(
+            parkedTickets = registerState.parkedTickets,
+            busy = state.working || phase is RegisterPhase.Quoting || phase is RegisterPhase.Committing,
+            onResume = registerController::resumeParkedTicket,
+            onDiscard = registerController::discardParkedTicket,
+            onDismiss = { registerController.setParkedDrawerOpen(false) },
+        )
     }
 
     // Payment Confirmation Modal

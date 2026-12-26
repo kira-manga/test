@@ -201,7 +201,7 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
             if (command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.COLLECTION_KIND, request.collectionId)) != null ||
                 command.claim(LocalSalesStoreProfile.unique("collection", request.collectionId)) != null) return false
             val lines = checkNotNull(order.stockRequirements.normalizedLines).map {
-                LocalStockAllocationRequest(it.portionId, it.skuId, it.warehouseId, it.quantity)
+                LocalStockAllocationRequest(it.portionId, it.skuId, it.warehouseId, it.quantity, it.serialId)
             }
             val definitions = quotes.reservationBefore(command, lines)
             val demand = LocalStockReservationDemand(request.reservationId, CollectionBinding(order.id, order.quote.revision,
@@ -329,7 +329,7 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
                     LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(preRule)))
             } else {
                 val lines = checkNotNull(order.stockRequirements.normalizedLines).map {
-                    LocalStockAllocationRequest(it.portionId, it.skuId, it.warehouseId, it.quantity)
+                    LocalStockAllocationRequest(it.portionId, it.skuId, it.warehouseId, it.quantity, it.serialId)
                 }
                 val definitions = quotes.reservationBefore(command, lines)
                 val demand = LocalStockReservationDemand(request.reservationId, CollectionBinding(order.id, order.quote.revision,

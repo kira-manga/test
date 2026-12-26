@@ -7,6 +7,25 @@ import com.ukkera.pos.sales.store.*
 /** Called inside the common definite-result renderer's guarded details parser. */
 internal fun foodRecorded(entry: StoredClientIntentV1, reply: MutationReply.Recorded): LocalFoodOperationDetails {
     if (entry.localAction == LocalAction.FOOD_CREATE_DRAFT) return foodDraftRecorded(entry, reply)
+    if (entry.localAction == LocalAction.FOOD_SPLIT_COMMERCIAL_LINE) {
+        if (entry.request().command != LocalFoodStockCodecV2.COMMAND) unavailable()
+        val split = LocalFoodStockCodecV2.decode(entry.request().payload) as? LocalFoodStockRequestV2.SplitCommercialLine
+            ?: unavailable()
+        val result = LocalFoodCodecV1.result(reply.result)
+        if (reply.committed) {
+            if (reply.code != "committed" || result.code != "food.commercial_line.split" ||
+                result.orderId != split.orderId || result.orderRevision != split.expectedOrderRevision.next() ||
+                result.portions.map { it.portionId } != split.splitPortionIds) unavailable()
+        } else if (result.code != reply.code) unavailable()
+        val followUp = if (reply.committed) LocalFoodUiQuery.Check(split.orderId) else null
+        return LocalFoodOperationDetails(
+            result.code,
+            result.orderId,
+            result.orderRevision,
+            result.portions.map { LocalFoodRecordedPortion(it.portionId, it.revision, LocalFoodPreparation.valueOf(it.status.name), it.issueId) },
+            followUp,
+        )
+    }
     val request = savedFoodPreparation(entry.request())
     if (entry.localAction != foodRequestAction(request)) unavailable()
     val result = LocalFoodCodecV1.result(reply.result)

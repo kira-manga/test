@@ -85,7 +85,7 @@ internal fun LocalWorkflowScreen(
     if (controller == null) { LiveUnavailableScreen(area); return }
     val state by controller.state.collectAsState()
     if (workspaceMode == LocalSessionWorkspaceMode.REPORTS_ONLY) {
-        ReportsOnlyWorkflowScreen(runtime, controller, state, active, token)
+        ReportsOnlyWorkflowScreen(runtime, runtimePresentation, controller, state, active, token)
         return
     }
     val retail by controller.retailPhysical.state.collectAsState()
@@ -223,7 +223,7 @@ internal fun LocalWorkflowScreen(
                         LocalWorkBusy.STAGING -> Copy.STAGING_OPERATION
                         LocalWorkBusy.SUBMITTING -> Copy.SUBMITTING_OPERATION
                         LocalWorkBusy.ACKNOWLEDGING -> Copy.ACKNOWLEDGING_RESULT
-                        else -> Copy.LOADING_LOCAL
+                        else -> workflowLoadingCopy(runtimePresentation.remoteMasterClient)
                     }), style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -231,7 +231,13 @@ internal fun LocalWorkflowScreen(
                 runtime, runtimePresentation, controller, state, token, modePolicy,
                 compact, localBusy, searchFocus, searchUiState,
             )
-            workflowStatusBannerItems(controller, state, token, localBusy)
+            workflowStatusBannerItems(
+                controller,
+                state,
+                token,
+                localBusy,
+                remoteMasterClient = runtimePresentation.remoteMasterClient,
+            )
             if (showRetailPhysical && retailHasActiveWork) item(key = "retail-physical-active") {
                 LocalRetailPhysicalScreen(controller.retailPhysical, state, token) { controller.openRetailCollection(token) }
             }
@@ -241,7 +247,12 @@ internal fun LocalWorkflowScreen(
             if (!modePolicy.isInvoiceOnly && workspaceMode != LocalSessionWorkspaceMode.SUPPLIER_ONLY &&
                 state.workflow == LocalWorkflow.PURCHASING && state.purchasingQuery.section == LocalPurchasingSection.DOCUMENTS
             ) item(key = "purchasing-document-intake") {
-                LocalPurchasingDocumentCard(controller, state, token)
+                LocalPurchasingDocumentCard(
+                    controller,
+                    state,
+                    token,
+                    remoteMasterClient = runtimePresentation.remoteMasterClient,
+                )
             }
             if (state.form == null && !state.formFrozen) state.priceDraft?.takeIf { it.controls == state.page?.priceControls }?.let { draft -> item {
                 PricePreviewControls(draft, enabled = !localBusy,
@@ -252,10 +263,23 @@ internal fun LocalWorkflowScreen(
                 runtime, runtimePresentation, controller, state, token, modePolicy.isInvoiceOnly,
                 localBusy, hasActiveSavedOperations, onReviewOperation = { review = it },
             )
-            if (state.workflow.usesFoodQueries) localFoodContent(state, controller, token)
+            if (state.workflow.usesFoodQueries) localFoodContent(
+                state,
+                controller,
+                token,
+                sessionProblem = runtimePresentation.sessionProblem,
+            )
             val form = state.form
             if (form != null) {
-                workflowFormEditorItems(form, state, controller, token, localBusy, onRequestDiscardForm = { discardForm = true })
+                workflowFormEditorItems(
+                    form,
+                    state,
+                    controller,
+                    token,
+                    localBusy,
+                    onRequestDiscardForm = { discardForm = true },
+                    remoteMasterClient = runtimePresentation.remoteMasterClient,
+                )
             } else {
                 workflowPageRecordsItems(runtime, runtimePresentation, controller, state, token, area, modePolicy, localBusy)
             }
@@ -266,7 +290,15 @@ internal fun LocalWorkflowScreen(
         }
     }
     state.actionApproval?.let { presentation -> LocalActionApprovalDialog(presentation, state.working, controller, token) }
-    state.referencePicker?.let { picker -> LocalReferencePickerDialog(picker, state.working, controller, token) }
+    state.referencePicker?.let { picker ->
+        LocalReferencePickerDialog(
+            picker,
+            state.working,
+            controller,
+            token,
+            remoteMasterClient = runtimePresentation.remoteMasterClient,
+        )
+    }
     if (discardForm) DiscardFormDialog(
         onConfirm = { discardForm = false; controller.discardForm(token) },
         onDismiss = { discardForm = false },

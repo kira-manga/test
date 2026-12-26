@@ -115,10 +115,26 @@ public sealed interface LocalReturnCaseRequestV1 {
         public val decisionOperationId: OperationId, public val expectedEntitlementRevision: Revision,
         public val expectedClaimRevision: Revision, public val returnId: DomainId,
         public val disposition: LocalReturnDispositionV1, public val inspectionEvidence: LocalCashEvidenceV1) : LocalReturnCaseRequestV1
+    @Serializable @SerialName("REASSIGN")
+    public data class Reassign(
+        public val caseId: DomainId,
+        public val expectedCaseRevision: Revision,
+        public val previousOwnerId: DomainId,
+        public val recipientId: DomainId,
+        public val reasonCode: String,
+        public val evidence: LocalCashEvidenceV1,
+    ) : LocalReturnCaseRequestV1 {
+        init {
+            require(previousOwnerId != recipientId) { "sales.return.case_reassign_same_owner" }
+            require(reasonCode.length in 1..128 && reasonCode.all { it.isLetterOrDigit() || it in "._-" }) {
+                "sales.return.case_reassign_reason"
+            }
+        }
+    }
 }
 
 @Serializable
-public enum class LocalReturnCaseActionV1 { RECORDED, EVIDENCE_APPENDED, ASSESSMENT_PENDING, BOUND, ACCEPTED }
+public enum class LocalReturnCaseActionV1 { RECORDED, EVIDENCE_APPENDED, ASSESSMENT_PENDING, BOUND, ACCEPTED, REASSIGNED }
 
 @Serializable
 public sealed interface LocalReturnCaseResultV1 {
@@ -153,6 +169,7 @@ internal fun LocalReturnCaseRequestV1.caseId(): DomainId = when (this) {
     is LocalReturnCaseRequestV1.AppendReceiptEvidence -> caseId
     is LocalReturnCaseRequestV1.Qualify -> caseId
     is LocalReturnCaseRequestV1.Accept -> caseId
+    is LocalReturnCaseRequestV1.Reassign -> caseId
 }
 
 internal fun LocalReturnCaseRequestV1.expectedRevision(): Revision? = when (this) {
@@ -160,4 +177,5 @@ internal fun LocalReturnCaseRequestV1.expectedRevision(): Revision? = when (this
     is LocalReturnCaseRequestV1.AppendReceiptEvidence -> expectedCaseRevision
     is LocalReturnCaseRequestV1.Qualify -> expectedCaseRevision
     is LocalReturnCaseRequestV1.Accept -> expectedCaseRevision
+    is LocalReturnCaseRequestV1.Reassign -> expectedCaseRevision
 }

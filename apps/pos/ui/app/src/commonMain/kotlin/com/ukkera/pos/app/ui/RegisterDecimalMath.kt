@@ -277,6 +277,36 @@ internal fun formatEgpMinorCanonical(minor: Long): String {
     return "$whole.$cents"
 }
 
+/**
+ * Strictly parses a positive decimal with at most 2 fractional digits into hundredths
+ * (EGP minor units or percentage basis points) without silent rounding.
+ */
+internal fun parseStrictTwoDecimalPositiveScaled(raw: String): Long? {
+    val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
+        .replace('٫', '.')
+        .replace('٬', ',')
+        .replace(",", "")
+        .trim()
+    if (trimmed.isEmpty() || trimmed == "." || trimmed.startsWith("-") || trimmed.startsWith("+")) return null
+    val parts = trimmed.split('.')
+    if (parts.size > 2) return null
+    if (parts[0].isEmpty() && (parts.size < 2 || parts[1].isEmpty())) return null
+    if (parts[0].any { it !in '0'..'9' }) return null
+    val whole = parts[0].ifEmpty { "0" }.toLongOrNull() ?: return null
+    if (whole < 0L || whole > Long.MAX_VALUE / 100L - 1L) return null
+    val frac = if (parts.size == 2) parts[1] else ""
+    if (frac.any { it !in '0'..'9' }) return null
+    val trimmedFrac = frac.trimEnd('0')
+    if (trimmedFrac.length > 2) return null
+    val fracScaled = when (trimmedFrac.length) {
+        0 -> 0L
+        1 -> (trimmedFrac[0] - '0') * 10L
+        else -> (trimmedFrac[0] - '0') * 10L + (trimmedFrac[1] - '0')
+    }
+    val total = whole * 100L + fracScaled
+    return total.takeIf { it > 0L }
+}
+
 internal fun parseCanonicalPositiveDecimal(raw: String): String? {
     val trimmed = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
         .replace('٫', '.')

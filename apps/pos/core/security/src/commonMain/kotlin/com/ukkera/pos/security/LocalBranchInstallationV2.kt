@@ -843,18 +843,28 @@ public object LocalBranchInstallationWireV2 {
 
     private fun SelfOwnedWireWriterV1.limitsV2(value: PermissionLimits) {
         bool(value.maximumAmount != null); value.maximumAmount?.let {
-            require(it.currency == Currency.EGP && it.minor >= 0); string("EGP"); long(it.minor)
+            require(it.minor >= 0); string(it.currency.name); long(it.minor)
         }
         bool(value.maximumPercentageBasisPoints != null); value.maximumPercentageBasisPoints?.let { int(it) }
         bool(value.noMonetaryCeiling != null); value.noMonetaryCeiling?.let {
-            require(it.currency == Currency.EGP); string("EGP")
+            string(it.currency.name)
         }
     }
 
     private fun SelfOwnedWireReaderV1.limitsV2(): PermissionLimits {
-        val amount = if (bool()) { require(string(3) == "EGP"); Money(Currency.EGP, long()) } else null
+        val amount = if (bool()) {
+            val code = string(3)
+            val currency = Currency.entries.firstOrNull { it.name == code }
+                ?: throw IllegalArgumentException("Unsupported installation currency")
+            Money(currency, long())
+        } else null
         val percentage = if (bool()) int() else null
-        val unlimited = if (bool()) { require(string(3) == "EGP"); NoMonetaryCeiling(Currency.EGP) } else null
+        val unlimited = if (bool()) {
+            val code = string(3)
+            val currency = Currency.entries.firstOrNull { it.name == code }
+                ?: throw IllegalArgumentException("Unsupported installation currency")
+            NoMonetaryCeiling(currency)
+        } else null
         return PermissionLimits(amount, percentage, unlimited)
     }
 

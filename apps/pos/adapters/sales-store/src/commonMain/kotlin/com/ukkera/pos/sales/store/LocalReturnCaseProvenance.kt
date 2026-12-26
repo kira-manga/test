@@ -43,7 +43,18 @@ private suspend fun requireReturnCaseProducerCut(view: CommandReadView, row: Sto
     val evidence = returnCaseEvidence(view, event.operationId, dependencies)
     val request = LocalReturnCaseCommandCodecV1.decode(evidence.normalized)
     val after = event.after
-    requireLocalSalesSource(request.caseId() == after.caseId && evidence.originalActorId == after.ownerId &&
+    requireLocalSalesSource(request.caseId() == after.caseId &&
+        (if (request is LocalReturnCaseRequestV1.Reassign) {
+            val audit = event.reassignment
+            audit != null && audit.managerActorId == evidence.originalActorId &&
+                audit.previousOwnerId == request.previousOwnerId &&
+                audit.recipientId == request.recipientId &&
+                audit.reasonCode == request.reasonCode &&
+                audit.evidence == request.evidence &&
+                after.ownerId == request.recipientId
+        } else {
+            event.reassignment == null && evidence.originalActorId == after.ownerId
+        }) &&
         evidence.recordedAt == event.recordedAt && row.key.id.value == event.operationId.value &&
         evidence.result == LocalReturnCaseCommandCodecV1.result(event.result) &&
         event.result.caseId == after.caseId && event.result.caseRevision == after.revision &&
@@ -62,7 +73,8 @@ private suspend fun requireReturnCaseProducerCut(view: CommandReadView, row: Sto
     else requireLocalSalesSource(event.ordinaryInspection == request.ordinaryInspection)
     if (request !is LocalReturnCaseRequestV1.Accept) requireLocalSalesSource(event.beforeClaimDigest == null &&
         event.beforeCashWorkDigest == null && event.result.originalPayable == null)
-    if (request is LocalReturnCaseRequestV1.Record || request is LocalReturnCaseRequestV1.AppendReceiptEvidence) {
+    if (request is LocalReturnCaseRequestV1.Record || request is LocalReturnCaseRequestV1.AppendReceiptEvidence ||
+        request is LocalReturnCaseRequestV1.Reassign) {
         requireLocalSalesSource(event.expectedEntitlementRevision == null && event.entitlementRevision == null &&
             event.beforeEntitlementDigest == null && event.result.claimRevision == null)
     }
@@ -83,7 +95,12 @@ private suspend fun requireReturnCaseProducerCut(view: CommandReadView, row: Sto
     }
     requireLocalSalesSource((before == null) == (event.beforeCaseDigest == null) && (before == null) == (request is LocalReturnCaseRequestV1.Record))
     if (before != null) requireLocalSalesSource(before.scope == after.scope && before.caseId == after.caseId &&
-        before.ownerId == after.ownerId && before.facts == after.facts && before.recordedAt == after.recordedAt &&
+        (if (request is LocalReturnCaseRequestV1.Reassign) {
+            before.ownerId == request.previousOwnerId && after.ownerId == request.recipientId
+        } else {
+            before.ownerId == after.ownerId
+        }) &&
+        before.facts == after.facts && before.recordedAt == after.recordedAt &&
         before.originalOperationId == after.originalOperationId && before.revision.next() == after.revision &&
         request.expectedRevision() == before.revision && after.events == before.events + event.operationId)
     val indexWrite = evidence.write(LocalReturnCaseProfileV1.key(LocalReturnCaseProfileV1.WORK, after.ownerId))
@@ -103,7 +120,32 @@ private suspend fun requireReturnCaseProducerCut(view: CommandReadView, row: Sto
         index.revision == (priorIndex?.revision?.next() ?: Revision(0)) &&
         index.entries == (priorIndex?.entries.orEmpty().filterNot { it.caseId == after.caseId } +
             LocalReturnCaseWorkEntryV1(after.caseId, after.revision, after.stage)).sortedBy { it.caseId.value })
-    if (before != null) requireLocalSalesSource(priorIndex?.entries?.singleOrNull { it.caseId == before.caseId } ==
+    if (request is LocalReturnCaseRequestV1.Reassign) {
+        val previous = returnCaseRequired(before)
+        val audit = returnCaseRequired(event.reassignment)
+        requireLocalSalesSource(priorIndex?.entries.orEmpty().none { it.caseId == after.caseId })
+        val prevWorkKey = LocalReturnCaseProfileV1.key(LocalReturnCaseProfileV1.WORK, request.previousOwnerId)
+        keys += prevWorkKey
+        val prevIndexWrite = evidence.write(prevWorkKey)
+        val prevIndex = decodeLocalSalesSource(prevIndexWrite.payload, LocalReturnCaseWorkV1.serializer())
+        validateReturnCaseWork(prevIndex)
+        requireLocalSalesSource(prevIndex.scope == after.scope && prevIndex.ownerId == request.previousOwnerId &&
+            prevIndex.lastOperationId == event.operationId && prevIndexWrite.schema == LocalSalesStoreProfile.schema(prevWorkKey.kind) &&
+            prevIndexWrite.storageGeneration == prevIndex.revision.next())
+        val priorPrevWrite = returnCaseEvidence(view, audit.beforePreviousOwnerIndexOperationId, dependencies).write(prevWorkKey)
+        requireLocalSalesSource(priorPrevWrite.payloadDigest == audit.beforePreviousOwnerIndexDigest &&
+            priorPrevWrite.schema == prevIndexWrite.schema)
+        val priorPrevIndex = decodeLocalSalesSource(priorPrevWrite.payload, LocalReturnCaseWorkV1.serializer()).also {
+            validateReturnCaseWork(it)
+            requireLocalSalesSource(it.lastOperationId == audit.beforePreviousOwnerIndexOperationId &&
+                it.scope == after.scope && it.ownerId == request.previousOwnerId &&
+                priorPrevWrite.storageGeneration == it.revision.next())
+        }
+        requireLocalSalesSource(prevIndex.revision == priorPrevIndex.revision.next() &&
+            priorPrevIndex.entries.singleOrNull { it.caseId == previous.caseId } ==
+                LocalReturnCaseWorkEntryV1(previous.caseId, previous.revision, previous.stage) &&
+            prevIndex.entries == priorPrevIndex.entries.filterNot { it.caseId == previous.caseId })
+    } else if (before != null) requireLocalSalesSource(priorIndex?.entries?.singleOrNull { it.caseId == before.caseId } ==
         LocalReturnCaseWorkEntryV1(before.caseId, before.revision, before.stage))
     else requireLocalSalesSource(priorIndex?.entries.orEmpty().none { it.caseId == after.caseId })
     val claims = mutableListOf<ClaimChange>(ClaimChange.Acquire(LocalReturnCaseProfileV1.source("event", DomainId(event.operationId.value)), after.caseId))
@@ -117,6 +159,8 @@ private suspend fun requireReturnCaseProducerCut(view: CommandReadView, row: Sto
             event.action == LocalReturnCaseActionV1.ASSESSMENT_PENDING && after.stage == LocalReturnCaseStageV1.PENDING
         is LocalReturnCaseRequestV1.Accept -> event.action == LocalReturnCaseActionV1.ACCEPTED &&
             after.stage == LocalReturnCaseStageV1.ACCEPTED_DISPOSITION_PENDING && after.acceptedReturnId == request.returnId
+        is LocalReturnCaseRequestV1.Reassign -> event.action == LocalReturnCaseActionV1.REASSIGNED &&
+            after.stage == LocalReturnCaseStageV1.PENDING && after.ownerId == request.recipientId
     })
     if (indexOnly) return
     when (request) {
@@ -235,6 +279,16 @@ private suspend fun requireReturnCaseProducerCut(view: CommandReadView, row: Sto
             requireReturnCaseAcceptance(view, evidence, event, request, previous,
                 readReturnCaseBindingLiteral(view, returnCaseRequired(previous.bindingOperationId), previous, dependencies), keys, claims, dependencies)
         }
+        is LocalReturnCaseRequestV1.Reassign -> {
+            val previous = returnCaseRequired(before)
+            requireLocalSalesSource(previous.stage == LocalReturnCaseStageV1.PENDING &&
+                after.stage == LocalReturnCaseStageV1.PENDING && event.action == LocalReturnCaseActionV1.REASSIGNED &&
+                event.binding == null && event.assessment == null &&
+                after.bindingOperationId == previous.bindingOperationId &&
+                after.decisionOperationId == previous.decisionOperationId &&
+                after.acceptedReturnId == null && previous.ownerId == request.previousOwnerId &&
+                after.ownerId == request.recipientId)
+        }
     }
     requireLocalSalesSource(evidence.aggregateWrites.size == keys.size && evidence.aggregateWrites.map { it.key }.toSet() == keys &&
         evidence.claimChanges.size == claims.size && claims.all { expected -> evidence.claimChanges.any {
@@ -336,10 +390,10 @@ internal suspend fun readReturnCaseBindingLiteral(view: CommandReadView, operati
     val event = decodeLocalSalesSource(write.payload, LocalReturnCaseEventV1.serializer())
     val request = LocalReturnCaseCommandCodecV1.decode(evidence.normalized)
     validateReturnCaseState(event.after)
-    requireLocalSalesSource(operationId in state.events && evidence.originalActorId == state.ownerId && request.caseId() == state.caseId &&
+    requireLocalSalesSource(operationId in state.events && event.after.ownerId == evidence.originalActorId && request.caseId() == state.caseId &&
         write.storageGeneration == Revision(1) && write.schema == LocalSalesStoreProfile.schema(write.key.kind) &&
         event.operationId == operationId && event.after.lastOperationId == operationId && event.after.bindingOperationId == operationId &&
-        event.after.scope == state.scope && event.after.caseId == state.caseId && event.after.ownerId == state.ownerId &&
+        event.after.scope == state.scope && event.after.caseId == state.caseId &&
         event.after.facts == state.facts && event.after.recordedAt == state.recordedAt &&
         event.after.originalOperationId == state.originalOperationId && event.after.events == state.events.take(event.after.events.size))
     val binding = when (request) {

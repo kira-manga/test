@@ -206,15 +206,27 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                                         color = TextPrimary,
                                     )
                                 }
-                                OutlinedButton(
-                                    onClick = { onSelectFood(LocalFoodUiQuery.Check(check.orderId)) },
-                                    enabled = browse,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.touchTarget(),
-                                ) {
-                                    Text(
-                                        posResolvedText(language, Res.string.pos_food_open_check_en, Res.string.pos_food_open_check_ar, shortId, BilingualRtlFormatting.isolateCode(shortId)),
-                                    )
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = { onSelectFood(LocalFoodUiQuery.Check(check.orderId)) },
+                                        enabled = browse,
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.touchTarget(),
+                                    ) {
+                                        Text(
+                                            posResolvedText(language, Res.string.pos_food_open_check_en, Res.string.pos_food_open_check_ar, shortId, BilingualRtlFormatting.isolateCode(shortId)),
+                                        )
+                                    }
+                                    check.orderStorageRevision?.let { rev ->
+                                        OutlinedButton(
+                                            onClick = { onSelectFood(LocalFoodUiQuery.TableAssignment(check.orderId, rev)) },
+                                            enabled = browse && !check.paymentLocked,
+                                            shape = RoundedCornerShape(10.dp),
+                                            modifier = Modifier.touchTarget(),
+                                        ) {
+                                            Text(posResolvedText(language, Res.string.pos_r2_food_transfer_table_en, Res.string.pos_r2_food_transfer_table_ar))
+                                        }
+                                    }
                                 }
                             }
                         }

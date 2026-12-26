@@ -65,6 +65,8 @@ data class RuntimePresentation(
     val refreshingSession: Boolean = false,
     /** Last accepted presentation attachment; it never authorizes a service call. */
     val localAttachment: LocalSessionAttachmentKey? = null,
+    /** Presentation hint only: true when the active branch session talks over LAN to a remote Master. */
+    val remoteMasterClient: Boolean = false,
     val enrollment: LocalEnrollmentPresentation = LocalEnrollmentPresentation(),
 )
 
@@ -262,7 +264,12 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                         }
                         branchSession = result.session
                         activeMediaTicket = mediaCache.bind(ScopedMediaScope(display.companyId, display.branchId, display.actorId))
-                        mutablePresentation.update { it.copy(localAttachment = attachment) }
+                        mutablePresentation.update {
+                            it.copy(
+                                localAttachment = attachment,
+                                remoteMasterClient = result.session.isRemoteMasterClient,
+                            )
+                        }
                         unclaimedBranch = null
                     }
                 }
@@ -651,7 +658,13 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         }
         if (closed || branchSession !== session || !stillCurrent || next != session.attachmentKey) return
         rootScope.session.display = result.display
-        mutablePresentation.update { it.copy(display = result.display, localAttachment = next) }
+        mutablePresentation.update {
+            it.copy(
+                display = result.display,
+                localAttachment = next,
+                remoteMasterClient = session.isRemoteMasterClient,
+            )
+        }
     }
 
     internal suspend fun loadCleanupStatus(token: NavigationToken, retry: Boolean = false) {

@@ -25,6 +25,18 @@ import kotlinx.serialization.Serializable
     @Serializable @SerialName("CREATE_DRAFT") public data class CreateDraft(public val request: LocalFoodDraftCreateV1) : LocalFoodStockRequestV2
     @Serializable @SerialName("PREPARATION") public data class Preparation(public val request: LocalFoodRequestV1) : LocalFoodStockRequestV2
     @Serializable @SerialName("FINANCIAL") public data class Financial(public val request: LocalFoodFinancialRequestV1) : LocalFoodStockRequestV2
+    /** Splits selected unsent servings off a grouped multi-serving commercial line without repricing. */
+    @Serializable @SerialName("SPLIT_COMMERCIAL_LINE") public data class SplitCommercialLine(
+        public val orderId: DomainId,
+        public val expectedOrderRevision: Revision,
+        public val sourceLineId: DomainId,
+        public val splitPortionIds: List<DomainId>,
+    ) : LocalFoodStockRequestV2 {
+        init {
+            require(splitPortionIds.size in 1 until LocalFoodProfileV1.MAX_PORTIONS_PER_COMMAND &&
+                splitPortionIds.distinct().size == splitPortionIds.size)
+        }
+    }
 }
 public object LocalFoodStockCodecV2 {
     public val COMMAND: CommandKey = StockStreamingCommandsV2.FOOD
@@ -42,6 +54,11 @@ public object LocalFoodStockCodecV2 {
             is LocalFoodStockRequestV2.Financial -> {
                 LocalFoodFinancialCodecV1.encode(value.request)
                 require(foodNonphysicalRequest(value.request)) { "food.stock.physical_admission_not_installed" }
+            }
+            is LocalFoodStockRequestV2.SplitCommercialLine -> {
+                require(value.expectedOrderRevision.value > 0 &&
+                    value.splitPortionIds.size in 1 until LocalFoodProfileV1.MAX_PORTIONS_PER_COMMAND &&
+                    value.splitPortionIds.distinct().size == value.splitPortionIds.size)
             }
         }
         return localSalesEncode(value, LocalFoodStockRequestV2.serializer(), 32_768)

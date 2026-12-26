@@ -25,7 +25,8 @@ internal val stockReceivingDocumentKinds: Set<String> get() = setOf(LocalStockSt
     LocalStockStoreProfile.ALLOWANCE, LocalStockStoreProfile.SERIAL_ORIGIN)
 internal val stockDocumentKinds: Set<String> get() = stockReceivingDocumentKinds + setOf(
     LocalStockStoreProfile.COUNT_DOCUMENT, LocalStockStoreProfile.INSPECTION, LocalStockStoreProfile.TRANSFER_DOCUMENT,
-    LocalStockStoreProfile.INTER_BRANCH_ROUTE_DOCUMENT, LocalStockStoreProfile.INTER_BRANCH_TRANSFER_DOCUMENT)
+    LocalStockStoreProfile.INTER_BRANCH_ROUTE_DOCUMENT, LocalStockStoreProfile.INTER_BRANCH_TRANSFER_DOCUMENT,
+    LocalStockStoreProfile.COST_CORRECTION_DOCUMENT)
 internal val stockReceivingClaimNamespaces: Set<String> get() = setOf(LocalStockStoreProfile.ITEM_CLAIM,
     LocalStockStoreProfile.SOURCE_CLAIM, LocalStockStoreProfile.DOCUMENT_CLAIM, LocalStockStoreProfile.RECEIPT_LINE_CLAIM,
     LocalStockStoreProfile.ALLOWANCE_CLAIM, LocalStockStoreProfile.SERIAL_ID_CLAIM, LocalStockStoreProfile.SERIAL_CODE_CLAIM)
@@ -133,6 +134,7 @@ internal class CurrentReceiptAccess(private val repository: LocalStockRepository
             LocalStockStoreProfile.TRANSFER_DOCUMENT -> stockDocument(repository, read.view, key.kind, key.id, StockTransferWire.serializer())
             LocalStockStoreProfile.INTER_BRANCH_ROUTE_DOCUMENT -> stockDocument(repository, read.view, key.kind, key.id, StockInterBranchRouteDocumentWire.serializer())
             LocalStockStoreProfile.INTER_BRANCH_TRANSFER_DOCUMENT -> stockDocument(repository, read.view, key.kind, key.id, StockInterBranchTransferDocumentV2Wire.serializer())
+            LocalStockStoreProfile.COST_CORRECTION_DOCUMENT -> stockDocument(repository, read.view, key.kind, key.id, StockCostCorrectionWire.serializer())
             else -> inconsistentStock()
         }
         if (record == null) { absent(key); return null }
@@ -711,7 +713,8 @@ private suspend fun requireSameBasisOpeningContinuation(
  * Same-branch transfers join both immutable edges and their original carrying value.
  * Linked corrections remain unsupported; they are NEVER dropped from this fold. */
 internal suspend fun requireReceiptPoolBefore(read: StockPoolHistoryAccess, pool: StockPoolKey,
-    before: InventoryPoolProjection?, unit: Quantity, observeIssue: (suspend (DomainId) -> Unit)? = null) {
+    before: InventoryPoolProjection?, unit: Quantity, observeIssue: (suspend (DomainId) -> Unit)? = null,
+    observeRow: ((StockRelationalRecordV2) -> Unit)? = null) {
     localStockCheck(pool.ownership == StockOwnership.CompanyOwned)
     var positions = 0L; var quantity = stockZeroQuantity(unit)
     read.range(StockQueryV2.Positions(pool.skuId, pool.warehouseId)) { row ->
@@ -733,13 +736,18 @@ internal suspend fun requireReceiptPoolBefore(read: StockPoolHistoryAccess, pool
     val verifiedOriginalSlices = mutableMapOf<AggregateKey, Pair<Revision, PayloadDigest>>()
     fun closeEvent() {
         val event = current ?: return
+        if (event.event == StockValueEventKind.CORRECTION) {
+            localStockCheck(slices == 0L && event.sliceCount == 0L && sliceQuantity.scaled == 0L && sliceValue.minor == 0L)
+            return
+        }
         localStockCheck(slices == event.sliceCount && slices > 0 && sliceQuantity ==
             (if (event.quantityDelta.scaled < 0) -event.quantityDelta else event.quantityDelta) &&
             sliceValue == (if (event.quantityDelta.scaled < 0) -event.originalValueDelta else event.originalValueDelta))
     }
     read.range(StockQueryV2.PoolValues(LocalStockRelationalProfileV2.poolKey(pool).id)) { row ->
+        observeRow?.invoke(row)
         rows = stockCheckedAdd(rows, 1)
-        if (row.body !is StockRelationalBody.IssueSlice)
+        if (row.body !is StockRelationalBody.IssueSlice && row.body !is StockRelationalBody.ValueTarget)
             localStockCheck(row.generation == Revision(1) && row.previous == null, LocalStockFailure.UNSUPPORTED_VALUE_LINEAGE)
         when (val body = row.body) {
             is StockRelationalBody.IssueSlice -> {
@@ -810,6 +818,18 @@ internal suspend fun requireReceiptPoolBefore(read: StockPoolHistoryAccess, pool
                         }
                         InventoryValuationProjection.receive(previous, body.quantityDelta, body.originalValueDelta)
                     }
+                    StockValueEventKind.CORRECTION -> {
+                        localStockCheck(body.issueId == null && body.sliceCount == 0L && body.quantityDelta.scaled == 0L)
+                        localStockCheck(body.carryingValueDelta.currency == previous.carryingValue.currency &&
+                            previous.carryingValue.minor + body.carryingValueDelta.minor >= 0L &&
+                            (previous.onHand.scaled != 0L || previous.carryingValue.minor + body.carryingValueDelta.minor == 0L))
+                        val after = previous.copy(
+                            revision = previous.revision.next(),
+                            carryingValue = previous.carryingValue + body.carryingValueDelta,
+                            lastEventOrdinal = stockCheckedAdd(previous.lastEventOrdinal, 1L),
+                        )
+                        InventoryPoolDelta(previous, after, body.quantityDelta, body.carryingValueDelta)
+                    }
                     else -> throw LocalStockRejected(LocalStockFailure.UNSUPPORTED_VALUE_LINEAGE)
                 }
                 localStockCheck(body.after == delta.after && body.quantityDelta == delta.quantity && body.carryingValueDelta == delta.value)
@@ -859,6 +879,18 @@ internal suspend fun requireReceiptPoolBefore(read: StockPoolHistoryAccess, pool
                 // Validate the exact pair directly, without advancing the local pool frontier.
                 val event = read.normal(AggregateKey(StockRelationalKindsV2.VALUE_EVENT, body.eventId)) ?: inconsistentStock()
                 localStockCheck(body.pool == pool && requireStockTransferValuePair(read, event) == body)
+            }
+            is StockRelationalBody.ValueTarget -> {
+                localStockCheck(body.pool == pool && body.eventOrdinal >= 1L && body.originalValue.minor >= 0L && body.targetValue.minor >= 0L)
+                val origEvent = read.normal(AggregateKey(StockRelationalKindsV2.VALUE_EVENT, body.originalEventId))?.body
+                    as? StockRelationalBody.ValueEvent ?: inconsistentStock()
+                localStockCheck(
+                    origEvent.pool == pool &&
+                        origEvent.event == StockValueEventKind.RECEIVE &&
+                        origEvent.ordinal == body.eventOrdinal &&
+                        origEvent.originalValueDelta == body.originalValue,
+                    LocalStockFailure.STORAGE_INCONSISTENT,
+                )
             }
             else -> throw LocalStockRejected(LocalStockFailure.UNSUPPORTED_VALUE_LINEAGE)
         }

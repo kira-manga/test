@@ -171,24 +171,43 @@ public fun formatMoneyGrouped(value: Money, language: AppLanguage): String {
 /** True when [text] was produced by [formatMoneyGrouped] (LRI-isolated amount + NBSP + currency). */
 public fun isFormattedGroupedMoney(text: String): Boolean =
     text.startsWith("\u2066") &&
-        (text.endsWith("\u2069\u00A0EGP") || text.endsWith("\u2069\u00A0ج.م"))
+        Currency.entries.any { currency ->
+            text.endsWith("\u2069\u00A0${AppLanguage.ENGLISH.currencyLabel(currency)}") ||
+                text.endsWith("\u2069\u00A0${AppLanguage.ARABIC.currencyLabel(currency)}")
+        }
+
+private val CURRENCY_BY_TOKEN: Map<String, Currency> = buildMap {
+    for (currency in Currency.entries) {
+        put(AppLanguage.ENGLISH.currencyLabel(currency), currency)
+        put(AppLanguage.ARABIC.currencyLabel(currency), currency)
+    }
+}
+
+private val CURRENCY_TOKEN_PATTERN: String = CURRENCY_BY_TOKEN.keys
+    .sortedByDescending { it.length }
+    .joinToString("|") { Regex.escape(it) }
 
 private val RAW_MONEY_REGEX = Regex(
-    "^\\s*(?:(EGP|ج\\.م)\\s+)?([+-]?(?:[0-9٠-٩]{1,3}(?:[,٬][0-9٠-٩]{3})+|[0-9٠-٩]+)(?:[\\.٫][0-9٠-٩]{1,2})?)(?:\\s+(EGP|ج\\.م))?\\s*$"
+    "^\\s*(?:($CURRENCY_TOKEN_PATTERN)\\s+)?([+-]?(?:[0-9٠-٩]{1,3}(?:[,٬][0-9٠-٩]{3})+|[0-9٠-٩]+)(?:[\\.٫][0-9٠-٩]{1,3})?)(?:\\s+($CURRENCY_TOKEN_PATTERN))?\\s*$"
 )
 
 /**
- * Normalizes raw monetary text strings (e.g., `"-25.00 EGP"`, `"1,500.00 ج.م"`, `"165.00 ج.م"`)
+ * Normalizes raw monetary text strings (e.g., `"-25.00 EGP"`, `"1,500.00 ج.م"`, `"12.345 KWD"`)
  * into the shared grouped locale currency format so Arabic and English screens never mix numeral
  * systems or reverse minus signs. Non-monetary values are returned unchanged (with RTL identifier isolation).
  */
 public fun formatLocalizedMoneyText(raw: String, language: AppLanguage): String {
     val cleaned = raw.replace("\u2066", "").replace("\u2069", "").trim()
     val match = RAW_MONEY_REGEX.matchEntire(cleaned) ?: return isolateIdentifiersInRtl(raw, language)
-    val prefixCurrency = match.groupValues[1].isNotEmpty()
-    val suffixCurrency = match.groupValues[3].isNotEmpty()
+    val prefixToken = match.groupValues[1]
+    val suffixToken = match.groupValues[3]
+    val prefixCurrency = prefixToken.isNotEmpty()
+    val suffixCurrency = suffixToken.isNotEmpty()
     // Require exactly one currency designator (prefix XOR suffix), never both or neither.
     if (prefixCurrency == suffixCurrency) return isolateIdentifiersInRtl(raw, language)
+    val currency = CURRENCY_BY_TOKEN[if (prefixCurrency) prefixToken else suffixToken]
+        ?: return isolateIdentifiersInRtl(raw, language)
+    val decimals = currency.fractionDigits
     val numText = match.groupValues[2]
     val sb = StringBuilder(numText.length)
     for (ch in numText) {
@@ -205,10 +224,15 @@ public fun formatLocalizedMoneyText(raw: String, language: AppLanguage): String 
     val unsigned = asciiNum.removePrefix("-").removePrefix("+")
     val parts = unsigned.split('.')
     if (parts.size > 2) return isolateIdentifiersInRtl(raw, language)
+    if (parts.size == 2 && parts[1].length > decimals) return isolateIdentifiersInRtl(raw, language)
     val whole = parts[0].toLongOrNull() ?: return isolateIdentifiersInRtl(raw, language)
-    if (whole > (Long.MAX_VALUE / 100L) - 1L) return isolateIdentifiersInRtl(raw, language)
-    val frac = if (parts.size == 2) parts[1].padEnd(2, '0').take(2).toLongOrNull() ?: return isolateIdentifiersInRtl(raw, language) else 0L
-    val minor = (whole * 100L + frac).let { if (neg) -it else it }
-    val formatted = formatMoneyGrouped(Money(Currency.EGP, minor), language)
+    var scale = 1L
+    repeat(decimals) { scale *= 10L }
+    if (whole > (Long.MAX_VALUE / scale) - 1L) return isolateIdentifiersInRtl(raw, language)
+    val frac = if (parts.size == 2 && decimals > 0) {
+        parts[1].padEnd(decimals, '0').take(decimals).toLongOrNull() ?: return isolateIdentifiersInRtl(raw, language)
+    } else 0L
+    val minor = (whole * scale + frac).let { if (neg) -it else it }
+    val formatted = formatMoneyGrouped(Money(currency, minor), language)
     return if (pos && !neg && minor > 0L) formatted.replaceFirst("\u2066", "\u2066+") else formatted
 }

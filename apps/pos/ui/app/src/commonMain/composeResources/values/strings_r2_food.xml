@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Multi-choice recipe authoring (LocalFoodConfigurationCard) -->
+    <string name="pos_r2_food_recipe_choices_heading_en">Recipe choices (1–8 choices, distinct modifier sets)</string>
+    <string name="pos_r2_food_recipe_choices_heading_ar">اختيارات الوصفة (١–٨ اختيارات، مجموعات إضافات مميزة)</string>
+    <string name="pos_r2_food_choice_number_en">Choice %1$s</string>
+    <string name="pos_r2_food_choice_number_ar">الاختيار %2$s</string>
+    <string name="pos_r2_food_add_choice_en">Add recipe choice (up to 8)</string>
+    <string name="pos_r2_food_add_choice_ar">إضافة اختيار وصفة (حتى ٨)</string>
+    <string name="pos_r2_food_remove_choice_en">Remove choice</string>
+    <string name="pos_r2_food_remove_choice_ar">حذف الاختيار</string>
+    <string name="pos_r2_food_choice_modifiers_label_en">Modifier IDs (comma-separated UUIDs, distinct per choice)</string>
+    <string name="pos_r2_food_choice_modifiers_label_ar">معرفات الإضافات (UUID مفصولة بفاصلة ومميزة لكل اختيار)</string>
+    <string name="pos_r2_food_add_modifier_chip_en">Add new modifier ID</string>
+    <string name="pos_r2_food_add_modifier_chip_ar">إضافة معرف إضافة جديد</string>
+    <string name="pos_r2_food_choice_pricing_sku_en">Choose per-choice pricing SKU (default: output SKU)</string>
+    <string name="pos_r2_food_choice_pricing_sku_ar">اختيار صنف تسعير مخصص للاختيار (الافتراضي: صنف الإخراج)</string>
+    <string name="pos_r2_food_reset_pricing_sku_en">Use output SKU for pricing</string>
+    <string name="pos_r2_food_reset_pricing_sku_ar">استخدام صنف الإخراج للتسعير</string>
+    <string name="pos_r2_food_choice_route_keys_en">Kitchen route keys (1–4 per choice)</string>
+    <string name="pos_r2_food_choice_route_keys_ar">مفاتيح مسارات المطبخ (١–٤ لكل اختيار)</string>
+    <string name="pos_r2_food_add_route_key_en">Add route key</string>
+    <string name="pos_r2_food_add_route_key_ar">إضافة مفتاح مسار</string>
+    <string name="pos_r2_food_remove_route_key_en">Remove route key</string>
+    <string name="pos_r2_food_remove_route_key_ar">حذف مفتاح المسار</string>
+    <string name="pos_r2_food_duplicate_modifier_set_warning_en">Each recipe choice must have a distinct modifier set and valid UUIDs.</string>
+    <string name="pos_r2_food_duplicate_modifier_set_warning_ar">يجب أن يمتلك كل اختيار وصفة مجموعة إضافات مميزة ومعرفات UUID صالحة.</string>
+
+    <!-- Interactive order-time choice & modifier selector (LocalFoodWorkflowScreen) -->
+    <string name="pos_r2_food_choose_variant_en">Choice &amp; modifiers</string>
+    <string name="pos_r2_food_choose_variant_ar">الاختيار والإضافات</string>
+    <string name="pos_r2_food_modifier_count_en">%1$s modifier(s)</string>
+    <string name="pos_r2_food_modifier_count_ar">%2$s إضافات</string>
+    <string name="pos_r2_food_modifier_badge_en">Mod %1$s</string>
+    <string name="pos_r2_food_modifier_badge_ar">إضافة %1$s</string>
+    <string name="pos_r2_food_servings_stepper_en">Servings</string>
+    <string name="pos_r2_food_servings_stepper_ar">عدد الحصص</string>
+    <string name="pos_r2_food_course_selector_en">Course</string>
+    <string name="pos_r2_food_course_selector_ar">المساق</string>
+    <string name="pos_r2_food_course_default_en">Default</string>
+    <string name="pos_r2_food_course_default_ar">افتراضي</string>
+    <string name="pos_r2_food_course_1_en">Course 1 · Starters</string>
+    <string name="pos_r2_food_course_1_ar">المساق ١ · مقبلات</string>
+    <string name="pos_r2_food_course_2_en">Course 2 · Mains</string>
+    <string name="pos_r2_food_course_2_ar">المساق ٢ · أطباق رئيسية</string>
+    <string name="pos_r2_food_course_3_en">Course 3 · Desserts</string>
+    <string name="pos_r2_food_course_3_ar">المساق ٣ · حلويات</string>
+    <string name="pos_r2_food_course_4_en">Course 4 · Beverages</string>
+    <string name="pos_r2_food_course_4_ar">المساق ٤ · مشروبات</string>
+    <string name="pos_r2_food_course_other_en">Course %1$s</string>
+    <string name="pos_r2_food_course_other_ar">المساق %2$s</string>
+    <string name="pos_r2_food_hold_toggle_en">Hold (do not fire immediately)</string>
+    <string name="pos_r2_food_hold_toggle_ar">تعليق (عدم الإرسال فورًا)</string>
+    <string name="pos_r2_food_held_badge_en">Held</string>
+    <string name="pos_r2_food_held_badge_ar">معلّق</string>
+    <string name="pos_r2_food_optional_item_note_en">Item note (optional)</string>
+    <string name="pos_r2_food_optional_item_note_ar">ملاحظة الصنف (اختياري)</string>
+    <string name="pos_r2_food_optional_seat_note_en">Seat note (optional)</string>
+    <string name="pos_r2_food_optional_seat_note_ar">ملاحظة المقعد (اختياري)</string>
+    <string name="pos_r2_food_add_to_check_en">Add to check (%1$s)</string>
+    <string name="pos_r2_food_add_to_check_ar">إضافة للطلب (%2$s)</string>
+
+    <!-- Course Hold/Fire bar -->
+    <string name="pos_r2_food_course_pacing_heading_en">Course pacing — Fire by course</string>
+    <string name="pos_r2_food_course_pacing_heading_ar">تنظيم المساقات — إرسال حسب المساق</string>
+    <string name="pos_r2_food_fire_course_button_en">Fire %1$s (%2$s)</string>
+    <string name="pos_r2_food_fire_course_button_ar">إرسال %1$s (%3$s)</string>
+    <string name="pos_r2_food_course_held_summary_en">%1$s held</string>
+    <string name="pos_r2_food_course_held_summary_ar">%2$s معلّقة</string>
+
+    <!-- Multi-serving commercial line split -->
+    <string name="pos_r2_food_split_servings_en">Split servings</string>
+    <string name="pos_r2_food_split_servings_ar">فصل الحصص</string>
+
+    <!-- Unified table transfer -->
+    <string name="pos_r2_food_transfer_table_en">Transfer table</string>
+    <string name="pos_r2_food_transfer_table_ar">نقل الطاولة</string>
+    <string name="pos_r2_food_transfer_to_another_table_en">Transfer check to another table</string>
+    <string name="pos_r2_food_transfer_to_another_table_ar">نقل الفاتورة إلى طاولة أخرى</string>
+    <string name="pos_r2_food_assignment_cas_revision_en">Binding revision: %1$s</string>
+    <string name="pos_r2_food_assignment_cas_revision_ar">مراجعة الربط: %2$s</string>
+</resources>

@@ -81,9 +81,9 @@ internal suspend fun readReturnStockAcceptance(view: CommandReadView, saleId: Do
     requireLocalSalesSource(event.value.action == LocalReturnCaseActionV1.ACCEPTED && event.value.after == state)
     val first = readReturnCaseEvent(view, state.originalOperationId, dependencies)
     requireLocalSalesSource(first.value.action == LocalReturnCaseActionV1.RECORDED && first.value.after.caseId == caseId &&
-        first.value.after.ownerId == state.ownerId && first.value.after.facts == state.facts && first.value.after.recordedAt == state.recordedAt)
+        first.value.after.facts == state.facts && first.value.after.recordedAt == state.recordedAt)
     val binding = readReturnCaseEvent(view, returnCaseRequired(state.bindingOperationId), dependencies)
-    requireLocalSalesSource(binding.value.after.caseId == caseId && binding.value.after.ownerId == state.ownerId &&
+    requireLocalSalesSource(binding.value.after.caseId == caseId &&
         binding.value.after.facts == state.facts && binding.value.binding != null)
     val actualSaleId = returnCaseRequired(binding.value.binding).saleId
     requireLocalSalesSource(saleId == null || saleId == actualSaleId)
@@ -92,7 +92,7 @@ internal suspend fun readReturnStockAcceptance(view: CommandReadView, saleId: Do
         ?: throw LocalSalesSourceUnavailable(LocalSalesSourceFailure.MISSING)
     requireLocalSalesSource(caseWrite.storageGeneration == caseStored.revision && caseWrite.schema == caseStored.schema &&
         caseWrite.payload == caseStored.payload && caseWrite.payloadDigest == caseStored.digest &&
-        view.claim(LocalReturnCaseProfileV1.source("case", caseId)) == state.ownerId &&
+        view.claim(LocalReturnCaseProfileV1.source("case", caseId)) == first.value.after.ownerId &&
         view.claim(LocalReturnCaseProfileV1.source("claim", caseId)) == caseId &&
         view.claim(LocalSalesStoreProfile.unique("return_claim", caseId)) == actualSaleId &&
         view.claim(LocalSalesStoreProfile.unique("accepted_return", returnId)) == actualSaleId &&
