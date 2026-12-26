@@ -178,6 +178,8 @@ interface CentralUiGateway {
  */
 interface BranchUiSession {
     val display: SessionDisplayContext
+    /** Presentation hint only: true when attached over LAN to a remote branch Master; never authority. */
+    val isRemoteMasterClient: Boolean get() = false
     val workflows: LocalWorkflowGateway get() = UnavailableLocalWorkflows
     val administration: LocalAdministrationUiGateway get() = UnavailableLocalAdministration
     /** Explicit head-authorized company publication, separate from this employee's activation permission. */

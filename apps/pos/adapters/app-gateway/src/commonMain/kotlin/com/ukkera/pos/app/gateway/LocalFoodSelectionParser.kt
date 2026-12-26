@@ -54,6 +54,13 @@ internal suspend fun parseFoodSelection(access: GatewayAccess, action: LocalActi
             fields.optionalText(LocalField.NAME_ARABIC).orEmpty() != choice.names.arabic) invalid(LocalField.CHOICE_ID)
         val note = fields.optionalText(LocalField.ITEM_NOTE).orEmpty()
         val seatNote = fields.optionalText(LocalField.LINE_SEAT_NOTE).orEmpty()
+        val course = fields.optionalChoice(LocalField.FOOD_COURSE)?.toIntOrNull()
+        if (course != null && course !in 1..8) invalid(LocalField.FOOD_COURSE)
+        val held = when (fields.optionalChoice(LocalField.FOOD_HELD)) {
+            null, "FIRE" -> false
+            "HOLD" -> true
+            else -> invalid(LocalField.FOOD_HELD)
+        }
         val count = fields.optionalInteger(LocalField.FOOD_SERVING_COUNT) ?: 1L
         if (count !in 1L..8L) invalid(LocalField.FOOD_SERVING_COUNT)
         val idsText = fields.optionalText(LocalField.FOOD_PORTION_IDS)
@@ -67,7 +74,7 @@ internal suspend fun parseFoodSelection(access: GatewayAccess, action: LocalActi
         fields.finish()
         ids.map { portionId -> LocalFoodPortionSelectionV1(portionId, recipe.outputSkuId, recipeId, recipe.recipeRevision,
             choice.choiceId, choice.modifierIds.toList(), recipe.portionQuantity, note,
-            if (count > 1L) line.lineId else null, seatNote) }
+            if (count > 1L) line.lineId else null, seatNote, course, held) }
     }.let { if (preserveInputOrder) it else it.sortedBy { portion -> portion.portionId.value } }
     if (portions.size !in 1..8 || currentPortionCount + portions.size > 32 ||
         portions.map { it.portionId }.distinct().size != portions.size) invalid(LocalField.LINES)

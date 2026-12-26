@@ -4,6 +4,7 @@ import com.ukkera.pos.database.CommandKey
 import com.ukkera.pos.database.ReadKey
 import com.ukkera.pos.database.ReadRequest
 import com.ukkera.pos.database.StoredBytes
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.OperationId
@@ -28,7 +29,7 @@ public data class LocalPaymentCorrectionRequestV1(
     public val reference: String? = null,
 ) {
     init {
-        require(expectedAmount.minor > 0) { "sales.amount.invalid" }
+        require(expectedAmount.currency == Currency.EGP && expectedAmount.minor > 0) { "sales.amount.invalid" }
         localReason(reason)
         validateExternalText(terminal, reference)
         require(correctedTender != LocalTenderSelectionV1.Cash || terminal == null && reference == null) {

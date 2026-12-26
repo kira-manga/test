@@ -33,6 +33,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 
 public object LocalConfigurationProfile {
@@ -270,10 +274,25 @@ public data class LocalPublishedSkuV1(
  * the deposit is never revenue, a discount, stored value or a spendable customer balance. */
 @Serializable
 public data class LocalContainerDepositV1(
+    @Serializable(with = EgpOnlyContainerDepositMoneySerializer::class)
     public val amountPerContainer: Money,
     public val liabilityMappingId: DomainId,
     public val taxCategoryId: DomainId,
 ) { init { require(amountPerContainer.currency == Currency.EGP && amountPerContainer.minor > 0L) } }
+
+internal object EgpOnlyContainerDepositMoneySerializer : KSerializer<Money> {
+    private val delegate = Money.serializer()
+    override val descriptor: SerialDescriptor = delegate.descriptor
+    override fun serialize(encoder: Encoder, value: Money) {
+        if (value.currency != Currency.EGP) throw SerializationException("Container deposit V1 admits EGP only")
+        delegate.serialize(encoder, value)
+    }
+    override fun deserialize(decoder: Decoder): Money {
+        val value = delegate.deserialize(decoder)
+        if (value.currency != Currency.EGP) throw SerializationException("Container deposit V1 admits EGP only")
+        return value
+    }
+}
 
 @Serializable
 public data class LocalSignedSkuV1(

@@ -56,6 +56,7 @@ import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.StatusPill
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.security.LocalSetupCompositionMode
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posText
 
@@ -98,6 +99,7 @@ public fun LocalSetupScreen(
         view.problem in setOf(LocalSetupProblem.CLIENT_JOURNAL_UNAVAILABLE, LocalSetupProblem.STATE_UNCERTAIN,
             LocalSetupProblem.CLOSE_UNCONFIRMED, LocalSetupProblem.AUTOMATIC_REOPEN_UNAVAILABLE))
     var manual by remember(controller, view.locked) { mutableStateOf(false) }
+    var selectedBranchCurrency by remember(controller) { mutableStateOf(Currency.EGP) }
     var advanced by remember(controller, view.locked, interrupted) { mutableStateOf(interrupted) }
     val pairing = remember(controller, view.locked) { PairingJourney() }
     val editable = !view.locked && view.work == null && view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED
@@ -265,7 +267,8 @@ public fun LocalSetupScreen(
                                 }
                             }
                             LocalSetupPhase.NEW_COMPANY_DETAILS -> PosCard {
-                                CreateYourStoreCard(editable) { input, password ->
+                                CreateYourStoreCard(editable, initialCurrency = selectedBranchCurrency) { input, password ->
+                                    selectedBranchCurrency = Currency.entries.firstOrNull { it.name == input.currencyCode } ?: Currency.EGP
                                     if (!manual) guide.next = StoreStep.ENROLL
                                     controller.createStoreWithSingleOwner(input, password)
                                 }
@@ -288,8 +291,13 @@ public fun LocalSetupScreen(
                                 }
                             }
                             LocalSetupPhase.FIRST_ACCOUNT_DETAILS -> view.native?.let {
-                                LocalSetupFirstAccountInputs(it, view.firstAccountHeadLogin.orEmpty(), editable,
-                                    controller::prepareFirstAccount)
+                                LocalSetupFirstAccountInputs(
+                                    native = it,
+                                    headLogin = view.firstAccountHeadLogin.orEmpty(),
+                                    enabled = editable,
+                                    prepare = controller::prepareFirstAccount,
+                                    currency = selectedBranchCurrency,
+                                )
                             }
                             LocalSetupPhase.FIRST_ACCOUNT_REVIEW -> view.definitionReview?.let { review ->
                                 val account = review.snapshot.definition.firstAccount

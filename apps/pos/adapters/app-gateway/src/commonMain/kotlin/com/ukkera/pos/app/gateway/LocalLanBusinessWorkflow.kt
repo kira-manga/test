@@ -24,17 +24,19 @@ import com.ukkera.pos.sales.store.LocalSalesStoreProfile
 internal val lanBusinessActions: Set<LocalAction> = cashActions + safeFloatActions + retailOrderActions + lanCollectionActions + foodCheckActions +
     foodCashFinancialActions + kitchenStationActions + productionBatchActions + documentReprintActions + floorTableOpsActions +
     floorConfigurationActions + purchaseRequisitionActions + supplierReturnActions + bulkOpeningActions +
-    returnCaseActions + depositActions + setOf(
+    returnCaseActions + depositActions + interBranchActions + setOf(
         LocalAction.WAREHOUSE_CONFIGURE, LocalAction.TENDER_CONFIGURE, LocalAction.SALES_ROUTE_CONFIGURE,
         LocalAction.SUPPLIER_CREATE, LocalAction.SUPPLIER_UPDATE, LocalAction.RECEIVING_APPROVE,
         LocalAction.CATALOG_ACTIVATE, LocalAction.WAREHOUSE_TRANSFER, LocalAction.FOOD_ASSIGN_TABLE,
         LocalAction.COUNT_CAPTURE, LocalAction.COUNT_POST,
+        LocalAction.STOCK_EXPIRE_SWEEP, LocalAction.STOCK_LANDED_COST_CORRECT,
         LocalAction.CASH_ADD_CLOSE_NOTE,
         LocalAction.PAYMENT_CLASSIFICATION_CORRECT, LocalAction.RETAIL_CUSTOMER_RECEIPT,
         LocalAction.RETURN_STOCK_POST, LocalAction.RETURN_EXCHANGE_APPLY,
         LocalAction.FOOD_SEND, LocalAction.FOOD_SEND_RESERVED, LocalAction.FOOD_SERVE,
         LocalAction.FOOD_PAID_PICKUP, LocalAction.FOOD_CANCEL_PORTION, LocalAction.FOOD_CANCEL_WHOLE_UNSENT,
         LocalAction.FOOD_CLOSE_RESOLVED, LocalAction.FOOD_RECORD_QUALITY_CLAIM, LocalAction.FOOD_EDIT_SERVICE_DETAILS,
+        LocalAction.FOOD_SPLIT_COMMERCIAL_LINE,
         LocalAction.ORDER_REASSIGN,
         LocalAction.SUPPLIER_INVOICE_CAPTURE, LocalAction.SUPPLIER_INVOICE_MATCH_RECOGNIZE,
         LocalAction.SUPPLIER_ADVANCE_ALLOCATE, LocalAction.SUPPLIER_NON_CASH_RECORD, LocalAction.SUPPLIER_NON_CASH_RESOLVE,
@@ -78,7 +80,9 @@ internal fun requireLanBusinessMutation(action: LocalAction, request: MutationRe
         in foodCheckActions -> foodCheckRequest(action, request)
         in foodCashFinancialActions -> foodCashFinancialRequest(action, request)
         LocalAction.FOOD_ASSIGN_TABLE -> foodTableAssignmentRequest(action, request)
-        LocalAction.COUNT_CAPTURE, LocalAction.COUNT_POST -> if (request.command != LocalStockRelationalProfileV2.COMMAND)
+        LocalAction.COUNT_CAPTURE, LocalAction.COUNT_POST,
+        LocalAction.STOCK_EXPIRE_SWEEP, LocalAction.STOCK_LANDED_COST_CORRECT,
+        in interBranchActions -> if (request.command != LocalStockRelationalProfileV2.COMMAND)
             throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
         LocalAction.WAREHOUSE_TRANSFER -> normalizedStockTransferRequest(action, request)
         LocalAction.PAYMENT_CLASSIFICATION_CORRECT -> requirePaymentCorrectionMutation(action, request)
@@ -109,6 +113,8 @@ internal fun requireLanBusinessMutation(action: LocalAction, request: MutationRe
             throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
         LocalAction.FOOD_SEND, LocalAction.FOOD_SERVE, LocalAction.FOOD_CANCEL_PORTION,
         LocalAction.FOOD_EDIT_SERVICE_DETAILS -> if (request.command !in setOf(LocalFoodProfileV1.COMMAND, LocalFoodStockCodecV2.COMMAND))
+            throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
+        LocalAction.FOOD_SPLIT_COMMERCIAL_LINE -> if (request.command != LocalFoodStockCodecV2.COMMAND)
             throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
         LocalAction.FOOD_SEND_RESERVED, LocalAction.FOOD_PAID_PICKUP, LocalAction.FOOD_CANCEL_WHOLE_UNSENT,
         LocalAction.FOOD_CLOSE_RESOLVED, LocalAction.FOOD_RECORD_QUALITY_CLAIM ->

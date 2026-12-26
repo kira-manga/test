@@ -784,6 +784,8 @@ public class LocalEndpointBranchGateway private constructor(
         override val lifecycle: StateFlow<LocalSessionLifecycle> = state.asStateFlow()
         override val attachmentUpdates: StateFlow<LocalSessionAttachmentKey?> = attachmentState.asStateFlow()
         override val display: SessionDisplayContext get() = publishedAttachment.value.display
+        override val isRemoteMasterClient: Boolean
+            get() = connection.credentialBinding is LocalClientAuthenticationBinding.RemoteOriginalAttachment
         override val workflows: LocalWorkflowGateway get() = publishedAttachment.value.workflows
         override val administration: LocalAdministrationUiGateway get() = publishedAttachment.value.administration
         override val companyCatalog: LocalCompanyCatalogGateway get() = publishedAttachment.value.companyCatalog

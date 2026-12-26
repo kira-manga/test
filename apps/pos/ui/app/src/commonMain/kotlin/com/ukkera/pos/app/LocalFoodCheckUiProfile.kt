@@ -33,7 +33,7 @@ private val foodCheckAddFields = setOf(LocalField.ORDER_ID, LocalField.EXPECTED_
 private val foodCheckSelectionFields = setOf(LocalField.RECIPE_ID, LocalField.EXPECTED_FOOD_RECIPE_REVISION,
     LocalField.SKU_ID, LocalField.CHOICE_ID, LocalField.MODIFIER_IDS, LocalField.UNIT, LocalField.QUANTITY_SCALE,
     LocalField.QUANTITY, LocalField.FOOD_SERVING_COUNT, LocalField.NAME_ENGLISH, LocalField.NAME_ARABIC,
-    LocalField.ITEM_NOTE, LocalField.LINE_SEAT_NOTE)
+    LocalField.ITEM_NOTE, LocalField.LINE_SEAT_NOTE, LocalField.FOOD_COURSE, LocalField.FOOD_HELD)
 
 /** Refusal checks on existing forms; this profile never constructs a broader FOOD editor. */
 internal fun LocalActionForm.isFoodCheckUiForm(query: LocalFoodUiQuery): Boolean {
@@ -61,7 +61,7 @@ internal fun LocalActionForm.isFoodCheckUiForm(query: LocalFoodUiQuery): Boolean
                     !group.allowBlankLines && group.columns.map { it.field }.toSet() == foodCheckSelectionFields &&
                     group.columns.all { it.referenceSource == null && it.references.isEmpty() &&
                         it.kind !in setOf(LocalInputKind.REFERENCE, LocalInputKind.MULTI_REFERENCE) &&
-                        (it.readOnly || it.field in setOf(LocalField.FOOD_SERVING_COUNT, LocalField.ITEM_NOTE, LocalField.LINE_SEAT_NOTE)) })
+                        (it.readOnly || it.field in setOf(LocalField.FOOD_SERVING_COUNT, LocalField.ITEM_NOTE, LocalField.LINE_SEAT_NOTE, LocalField.FOOD_COURSE, LocalField.FOOD_HELD)) })
         }
         else -> false
     }

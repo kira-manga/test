@@ -34,6 +34,10 @@ public sealed interface LocalReturnCaseQueryV1 {
     public data class Case(public val caseId: DomainId) : LocalReturnCaseQueryV1
     @Serializable @SerialName("EVENTS")
     public data class Events(public val caseId: DomainId, public val afterOrdinal: Int = -1, public val limit: Int = 8) : LocalReturnCaseQueryV1
+    @Serializable @SerialName("MANAGER_CASE")
+    public data class ManagerCase(public val caseId: DomainId) : LocalReturnCaseQueryV1
+    @Serializable @SerialName("MANAGER_EVENTS")
+    public data class ManagerEvents(public val caseId: DomainId, public val afterOrdinal: Int = -1, public val limit: Int = 8) : LocalReturnCaseQueryV1
 }
 
 /** Legal-case projection only: no source producer employees, stock costs or hidden cash balances. */
@@ -66,19 +70,29 @@ public data class LocalReturnCaseSummaryV1(
     public val route: String?, public val remedyDueAt: UtcInstant?, public val acceptedReturnId: DomainId?,
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 public data class LocalReturnCaseViewV1(
     public val summary: LocalReturnCaseSummaryV1, public val originalOperationId: OperationId,
     public val facts: LocalReturnCaseFactsV1, public val binding: LocalReturnCaseReceiptBindingV1?,
     public val qualifiedClaimRevision: Revision?, public val decision: LocalReturnCaseDecisionViewV1?,
     public val eventCount: Int,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    public val ownerId: DomainId? = null,
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 public data class LocalReturnCaseEventViewV1(
     public val ordinal: Int, public val operationId: OperationId, public val recordedAt: UtcInstant,
     public val action: LocalReturnCaseActionV1, public val binding: LocalReturnCaseReceiptBindingV1?,
     public val decision: LocalReturnCaseDecisionViewV1?,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    public val previousOwnerId: DomainId? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    public val recipientId: DomainId? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    public val reassignmentReason: String? = null,
 )
 
 @Serializable
@@ -108,6 +122,8 @@ public object LocalReturnCaseReadCodecV1 {
             is LocalReturnCaseQueryV1.OwnWork -> query.limit in 1..10
             is LocalReturnCaseQueryV1.Events -> query.limit in 1..8 && query.afterOrdinal in -1 until LocalReturnCaseProfileV1.MAX_EVENTS
             is LocalReturnCaseQueryV1.Case -> true
+            is LocalReturnCaseQueryV1.ManagerCase -> true
+            is LocalReturnCaseQueryV1.ManagerEvents -> query.limit in 1..8 && query.afterOrdinal in -1 until LocalReturnCaseProfileV1.MAX_EVENTS
         }) { "sales.return.case_page" }
         return localSalesEncode(query, LocalReturnCaseQueryV1.serializer(), 2_048)
     }
@@ -180,11 +196,44 @@ public class LocalReturnCaseReadHandler : MasterReadHandler {
                     val available = cut.row.value.events.withIndex().filter { it.index > query.afterOrdinal }
                     val selected = available.take(query.limit).map { item ->
                         val event = readReturnCaseEvent(view, item.value).value
-                        requireLocalSalesSource(event.after.caseId == query.caseId && event.after.ownerId == context.actorId &&
+                        requireLocalSalesSource(event.after.caseId == query.caseId &&
                             event.after.revision.value == item.index.toLong() && event.after.events == cut.row.value.events.take(item.index + 1))
-                        LocalReturnCaseEventViewV1(item.index, event.operationId, event.recordedAt, event.action, event.binding, event.decisionView())
+                        LocalReturnCaseEventViewV1(item.index, event.operationId, event.recordedAt, event.action, event.binding, event.decisionView(),
+                            event.reassignment?.previousOwnerId, event.reassignment?.recipientId, event.reassignment?.reasonCode)
                     }
                     protectedCaseRead(context, SecurityAction.RETURN_CLAIM, query.caseId, cut.row.value.revision, "return.case.read.events") {
+                        boundedCasePage(selected.size) { size -> LocalReturnCaseReadResultV1.Events(query.caseId, cut.row.value.revision,
+                            selected.take(size), if (size < available.size && size > 0) selected[size - 1].ordinal else null) }
+                    }
+                }
+            }
+            is LocalReturnCaseQueryV1.ManagerCase -> {
+                val cut = findReturnCase(view, query.caseId)
+                if (cut == null) unavailableCaseRead(context, query.caseId, SecurityAction.ORDER_REASSIGN)
+                else {
+                    val state = cut.row.value
+                    val claim = if (state.stage == LocalReturnCaseStageV1.PENDING) null else readReturnCaseClaim(view,
+                        readEntitlement(view, checkNotNull(cut.binding?.value?.binding).saleId), query.caseId)
+                    val value = LocalReturnCaseViewV1(caseSummary(cut), state.originalOperationId, state.facts, cut.binding?.value?.binding,
+                        claim?.claim?.value?.revision, cut.decision?.value?.decisionView(), state.events.size, ownerId = state.ownerId)
+                    protectedCaseRead(context, SecurityAction.ORDER_REASSIGN, query.caseId, state.revision, "return.case.read.manager_case") {
+                        boundedCaseValue(LocalReturnCaseReadResultV1.Case(value))
+                    }
+                }
+            }
+            is LocalReturnCaseQueryV1.ManagerEvents -> {
+                val cut = findReturnCase(view, query.caseId)
+                if (cut == null) unavailableCaseRead(context, query.caseId, SecurityAction.ORDER_REASSIGN)
+                else {
+                    val available = cut.row.value.events.withIndex().filter { it.index > query.afterOrdinal }
+                    val selected = available.take(query.limit).map { item ->
+                        val event = readReturnCaseEvent(view, item.value).value
+                        requireLocalSalesSource(event.after.caseId == query.caseId &&
+                            event.after.revision.value == item.index.toLong() && event.after.events == cut.row.value.events.take(item.index + 1))
+                        LocalReturnCaseEventViewV1(item.index, event.operationId, event.recordedAt, event.action, event.binding, event.decisionView(),
+                            event.reassignment?.previousOwnerId, event.reassignment?.recipientId, event.reassignment?.reasonCode)
+                    }
+                    protectedCaseRead(context, SecurityAction.ORDER_REASSIGN, query.caseId, cut.row.value.revision, "return.case.read.manager_events") {
                         boundedCasePage(selected.size) { size -> LocalReturnCaseReadResultV1.Events(query.caseId, cut.row.value.revision,
                             selected.take(size), if (size < available.size && size > 0) selected[size - 1].ordinal else null) }
                     }

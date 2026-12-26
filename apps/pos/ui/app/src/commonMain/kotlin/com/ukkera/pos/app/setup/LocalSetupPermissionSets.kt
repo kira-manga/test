@@ -19,9 +19,17 @@ import androidx.compose.ui.Modifier
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.GrantEffect
+import com.ukkera.pos.security.NoMonetaryCeiling
+import com.ukkera.pos.security.OwnerAccess
+import com.ukkera.pos.security.Permission
 import com.ukkera.pos.security.PermissionGrant
+import com.ukkera.pos.security.PermissionLimits
+import com.ukkera.pos.security.PermissionVerb
+import com.ukkera.pos.security.RequiredLimits
 import com.ukkera.pos.security.SecurityAction
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Money
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posText
 
@@ -32,8 +40,102 @@ internal fun LocalSetupPermissionSets(
     actor: DomainId,
     grants: List<PermissionGrant>,
     enabled: Boolean,
+    currency: Currency = Currency.EGP,
     add: (List<PermissionGrant>) -> Unit,
-) = FirstAccountPermissionPresets(scope, actor, grants, enabled, add)
+) = FirstAccountPermissionPresets(scope, actor, grants, enabled, currency, add)
+
+/** Starter permission sets available during first-account setup and employee policy authoring. */
+internal enum class StarterPermissionSet(val permissions: List<Permission>) {
+    CASHIER(
+        listOf(
+            SecurityAction.CATALOG_READ, SecurityAction.ORDER_CREATE, SecurityAction.ORDER_READ, SecurityAction.ORDER_EDIT,
+            SecurityAction.CASH_READ, SecurityAction.CASH_OPEN, SecurityAction.CASH_MOVE, SecurityAction.CASH_TRANSFER,
+            SecurityAction.CASH_RECEIVE, SecurityAction.CASH_CLOSE, SecurityAction.COLLECTION_BEGIN,
+            SecurityAction.COLLECTION_ATTEST, SecurityAction.COLLECTION_FINALIZE, SecurityAction.COLLECTION_FINALIZE_ZERO,
+            SecurityAction.OPERATION_RESULT_RECOVERY,
+        ).map { Permission(it, PermissionVerb.PERFORM) },
+    ),
+    INVENTORY(
+        listOf(
+            Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM),
+            Permission(SecurityAction.INVENTORY_QUANTITY_READ, PermissionVerb.PERFORM),
+            Permission(SecurityAction.PURCHASING_READ, PermissionVerb.PERFORM),
+            Permission(SecurityAction.INVENTORY_COST_READ, PermissionVerb.PERFORM),
+            Permission(SecurityAction.INVENTORY_ADJUST, PermissionVerb.PERFORM),
+            Permission(SecurityAction.CATALOG_ACTIVATE, PermissionVerb.ADMINISTER),
+            Permission(SecurityAction.WAREHOUSE_CONFIGURE, PermissionVerb.ADMINISTER),
+            Permission(SecurityAction.CASH_CONFIGURE, PermissionVerb.PERFORM),
+            Permission(SecurityAction.TENDER_CONFIGURE, PermissionVerb.ADMINISTER),
+            Permission(SecurityAction.OPENING_INVENTORY_APPROVE, PermissionVerb.ADMINISTER),
+        ),
+    ),
+    RETURNS_REFUNDS(
+        listOf(
+            Permission(SecurityAction.RETURN_CLAIM, PermissionVerb.PERFORM),
+            Permission(SecurityAction.RETURN_RECEIPT_LOOKUP, PermissionVerb.PERFORM),
+            Permission(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM),
+            Permission(SecurityAction.REFUND_RECORD, PermissionVerb.PERFORM),
+        ),
+    ),
+    MANAGER(
+        listOf(
+            Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
+            Permission(SecurityAction.DEVICE_ADMINISTRATION, PermissionVerb.ADMINISTER),
+            Permission(SecurityAction.MASTER_LIFECYCLE, PermissionVerb.ADMINISTER),
+        ),
+    ),
+}
+
+/** Builds starter permission grants for [permissions] using [currency] (defaulting to [Currency.EGP]). */
+internal fun buildStarterPermissionGrants(
+    scope: BranchScope,
+    actor: DomainId,
+    permissions: List<Permission>,
+    maximumMinor: Long? = null,
+    noCeiling: Boolean = false,
+    currency: Currency = Currency.EGP,
+): List<PermissionGrant> {
+    val monetary = permissions.any { it.action.requiredLimits != RequiredLimits.NONE }
+    val monetaryLimits = when {
+        !monetary -> PermissionLimits()
+        noCeiling -> {
+            require(maximumMinor == null) { "No-ceiling limit cannot specify a maximum amount" }
+            PermissionLimits(noMonetaryCeiling = NoMonetaryCeiling(currency))
+        }
+        else -> {
+            val minor = requireNotNull(maximumMinor) { "Monetary permission requires a limit or explicit no-ceiling" }
+            PermissionLimits(maximumAmount = Money(currency, minor))
+        }
+    }
+    return permissions.map { permission ->
+        check(permission.action.requiredLimits != RequiredLimits.AMOUNT_AND_PERCENTAGE)
+        PermissionGrant(
+            permission,
+            scope,
+            GrantEffect.ALLOW,
+            if (permission.action.requiredLimits == RequiredLimits.NONE) PermissionLimits() else monetaryLimits,
+            OwnerAccess.OWN_ONLY,
+            namedSubjectId = actor,
+        )
+    }
+}
+
+/** Convenience builder for one [StarterPermissionSet] parameterized by [currency]. */
+internal fun buildStarterPermissionSetGrants(
+    preset: StarterPermissionSet,
+    scope: BranchScope,
+    actor: DomainId,
+    maximumMinor: Long? = null,
+    noCeiling: Boolean = false,
+    currency: Currency = Currency.EGP,
+): List<PermissionGrant> = buildStarterPermissionGrants(
+    scope = scope,
+    actor = actor,
+    permissions = preset.permissions,
+    maximumMinor = maximumMinor,
+    noCeiling = noCeiling,
+    currency = currency,
+)
 
 @Composable
 internal fun GrantSwitches(actor: DomainId, grants: List<PermissionGrant>, enabled: Boolean, update: (List<PermissionGrant>) -> Unit) {

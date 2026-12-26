@@ -1,6 +1,7 @@
 package com.ukkera.pos.database
 
 import com.ukkera.pos.security.*
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.MinorUnitsSerializer
 import com.ukkera.pos.types.Money
@@ -100,6 +101,8 @@ internal data class RuntimeCommandRequirementV1(
     val ownerId: DomainId?,
 ) {
     fun value(): AuthorizationRequirement {
+        amount?.let { require(it.currency == Currency.EGP) }
+        baseAmount?.let { require(it.currency == Currency.EGP) }
         val use = when (limitKind) {
             "none" -> { require(amount == null && baseAmount == null); LimitUse.NotApplicable }
             "monetary" -> { require(baseAmount == null); LimitUse.Monetary(requireNotNull(amount)) }

@@ -42,6 +42,16 @@ public enum class AppLanguage(public val code: String, public val direction: Lay
         if (this == ARABIC) {
             when (currency) {
                 Currency.EGP -> "ج.م"
+                Currency.USD -> "دولار"
+                Currency.EUR -> "يورو"
+                Currency.GBP -> "جنيه إسترليني"
+                Currency.SAR -> "ر.س"
+                Currency.AED -> "د.إ"
+                Currency.QAR -> "ر.ق"
+                Currency.KWD -> "د.ك"
+                Currency.BHD -> "د.ب"
+                Currency.OMR -> "ر.ع"
+                Currency.JOD -> "د.أ"
             }
         } else {
             currency.name

@@ -26,9 +26,13 @@ import com.ukkera.pos.sales.SalesRule
 import com.ukkera.pos.sales.SalesUniqueCheck
 import com.ukkera.pos.sales.SalesUniqueKind
 import com.ukkera.pos.sales.SalesVersionCheck
+import com.ukkera.pos.sales.salesDiscountAuthorizationRequirement
 import com.ukkera.pos.security.AuthorizationRequirement
+import com.ukkera.pos.security.LimitUse
 import com.ukkera.pos.security.SecurityAction
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Revision
 
 /** Activated catalog/pricing is constructor-trusted; a request cannot inject a quote or approval. */
@@ -69,8 +73,11 @@ public class LocalOrderHandler(private val quoteSource: TransactionSalesQuoteSou
 
     private suspend fun create(request: LocalOrderRequestV1.Create, view: CommandReadView, context: CommandContext): PreparedMutation {
         val program = createProgram(request, view, context.scope, context.operationId, context.originalActorId)
+        val discountRequirements = manualDiscountRequirements(
+            request.selection, program.discountLimitUse, context, request.orderId, Revision(0), context.originalActorId, "order.create.discount",
+        )
         return LocalSalesPrepared(context, SecurityAction.ORDER_CREATE, request.orderId, Revision(0), context.originalActorId,
-            "order.create", resources = program.resources) { command, now ->
+            "order.create", resources = program.resources, additionalRequirements = discountRequirements) { command, now ->
             program.evaluate(now) { quote, stock, reference ->
                 val transition = Orders.create(command, context.scope, request.orderId, quote, stock, reference)
                 val after = transition.value
@@ -184,7 +191,7 @@ public class LocalOrderHandler(private val quoteSource: TransactionSalesQuoteSou
         check(source == null || source.scope == scope) { "sales.catalog.scope" }
         val resources = setOf(orderResource(request.orderId), orderResource(work.value.id), orderResource(DomainId(operationId.value))) +
             (source?.recoveryResources ?: emptySet())
-        return LegacyOrderCreateProgram(resources) { now, create ->
+        return LegacyOrderCreateProgram(resources, source?.manualDiscountLimitUse()) { now, create ->
             if (exists) return@LegacyOrderCreateProgram salesRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
             if (!acceptingNewWork) return@LegacyOrderCreateProgram salesRejected(SalesRule.CLOSING_BLOCKED)
             if (work.value.orderIds.size >= LocalSalesStoreProfile.MAX_OPEN_WORK) return@LegacyOrderCreateProgram salesUnavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)
@@ -210,9 +217,13 @@ public class LocalOrderHandler(private val quoteSource: TransactionSalesQuoteSou
         val acceptingNewWork = acceptsNewWork(view, cut.order.value.ownerId)
         val source = quoteSource.current(view, request.selection)
         check(source == null || source.scope == context.scope) { "sales.catalog.scope" }
+        val discountRequirements = manualDiscountRequirements(
+            request.selection, source?.manualDiscountLimitUse(), context, request.orderId, request.expectedRevision,
+            cut.order.value.ownerId, "order.replace.discount",
+        )
         return LocalSalesPrepared(context, SecurityAction.ORDER_EDIT, request.orderId, request.expectedRevision, cut.order.value.ownerId,
             "order.replace", resources = orderResources(cut) + orderResource(DomainId(context.operationId.value)) +
-                (source?.recoveryResources ?: emptySet())) { command, now ->
+                (source?.recoveryResources ?: emptySet()), additionalRequirements = discountRequirements) { command, now ->
             if (!acceptingNewWork) return@LocalSalesPrepared salesRejected(SalesRule.CLOSING_BLOCKED)
             if (source == null) return@LocalSalesPrepared salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
             val quoteRevision = cut.order.value.quote.revision.next()
@@ -318,11 +329,39 @@ private fun legacyOrderAcceptanceOutcome(cut: LocalOrderCut, after: OwnedOrder,
  * caller's order construction (an actual authorized transition or the fact-only replay). */
 internal class LegacyOrderCreateProgram(
     val resources: Set<com.ukkera.pos.recovery.RecoveryResourceKey>,
+    val discountLimitUse: LimitUse.Proportional? = null,
     private val body: (com.ukkera.pos.types.UtcInstant, (com.ukkera.pos.pricing.PricingSnapshot, com.ukkera.pos.sales.RetailStockRequirements,
         com.ukkera.pos.sales.SalesPriceSourceReference?) -> com.ukkera.pos.sales.OwnedOrder) -> ProposedOutcome,
 ) {
     fun evaluate(now: com.ukkera.pos.types.UtcInstant, create: (com.ukkera.pos.pricing.PricingSnapshot, com.ukkera.pos.sales.RetailStockRequirements,
         com.ukkera.pos.sales.SalesPriceSourceReference?) -> com.ukkera.pos.sales.OwnedOrder): ProposedOutcome = body(now, create)
+}
+
+/** Master-enforced discount authorization whenever a selection carries a manual order discount. */
+internal fun manualDiscountRequirements(
+    selection: LocalOrderSelectionV1,
+    limitUse: LimitUse.Proportional?,
+    context: CommandContext,
+    targetId: DomainId,
+    revision: Revision,
+    ownerId: DomainId,
+    reason: String,
+): List<AuthorizationRequirement> {
+    if (selection.manualDiscountKind == null) return emptyList()
+    val effectiveLimit = limitUse
+        ?: LimitUse.Proportional(Money(Currency.EGP, Long.MAX_VALUE), Money(Currency.EGP, Long.MAX_VALUE))
+    return listOf(
+        salesDiscountAuthorizationRequirement(
+            scope = context.scope,
+            targetId = targetId,
+            revision = revision,
+            operationId = context.operationId,
+            payloadDigest = context.semanticDigest,
+            reasonCode = reason,
+            actorId = ownerId,
+            limitUse = effectiveLimit,
+        ),
+    )
 }
 
 /** Closing is a cut: a new owned obligation must not slip in while its owner is counting. */

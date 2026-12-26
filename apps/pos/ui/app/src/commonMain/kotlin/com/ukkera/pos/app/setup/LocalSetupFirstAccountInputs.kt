@@ -39,6 +39,7 @@ import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.BrandContainerBorder
 import com.ukkera.pos.app.ui.CardHeading
 import com.ukkera.pos.app.ui.ExpandableDetailsSection
+import com.ukkera.pos.app.ui.formatMoneyGrouped
 import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Mint
@@ -89,6 +90,7 @@ internal fun LocalSetupFirstAccountInputs(
     headLogin: String,
     enabled: Boolean,
     prepare: (LocalSetupFirstAccountInput) -> Unit,
+    currency: Currency = Currency.EGP,
 ) {
     val scope = remember(native.installationId) { BranchScope(native.organizationId, native.companyId, native.branchId) }
     var epoch by remember(native.installationId) { mutableStateOf("0") }
@@ -112,6 +114,7 @@ internal fun LocalSetupFirstAccountInputs(
                 admittedDeviceIds = setOf(native.deviceId),
                 enabled = enabled,
                 showStepHeader = true,
+                currency = currency,
                 technicalDetails = {
                     ExpandableDetailsSection(
                         title = posText(Res.string.pos_setup_installation_options_en, Res.string.pos_setup_installation_options_ar),
@@ -149,6 +152,7 @@ internal fun LocalSetupAccountDefinitionInputs(
     admittedDeviceIds: Set<DomainId>,
     enabled: Boolean,
     showStepHeader: Boolean = false,
+    currency: Currency = Currency.EGP,
     technicalDetails: (@Composable () -> Unit)? = null,
     prepare: (LocalAccountProvisioning) -> Unit,
 ) {
@@ -189,7 +193,7 @@ internal fun LocalSetupAccountDefinitionInputs(
             subtitle = posText(Res.string.pos_setup_select_starter_permission_sets_or_ad_en, Res.string.pos_setup_select_starter_permission_sets_or_ad_ar),
             completed = grants.isNotEmpty(),
         )
-        FirstAccountPermissionPresets(scope, actorId, grants, enabled) { additions ->
+        FirstAccountPermissionPresets(scope, actorId, grants, enabled, currency) { additions ->
             grants = grants + additions.filter { addition -> grants.none { old -> old.permission == addition.permission } }
             consent = false
         }
@@ -205,7 +209,7 @@ internal fun LocalSetupAccountDefinitionInputs(
             subtitle = posText(Res.string.pos_setup_configure_a_single_action_ownership_en, Res.string.pos_setup_configure_a_single_action_ownership_ar),
             initiallyExpanded = false,
         ) {
-            LocalSetupGrantInput(scope, actorId, enabled && grants.size < 1024, humanFriendlyUnits = true) {
+            LocalSetupGrantInput(scope, actorId, enabled && grants.size < 1024, humanFriendlyUnits = true, currency = currency) {
                 grants = grants + it
                 consent = false
             }
@@ -323,54 +327,28 @@ private val firstAccountPresets = listOf(
         titleAr = "الكاشير",
         summaryEn = "Own sales, payments, and cash drawer.",
         summaryAr = "المبيعات والمدفوعات وصندوق النقد.",
-        permissions = listOf(
-            SecurityAction.CATALOG_READ, SecurityAction.ORDER_CREATE, SecurityAction.ORDER_READ, SecurityAction.ORDER_EDIT,
-            SecurityAction.CASH_READ, SecurityAction.CASH_OPEN, SecurityAction.CASH_MOVE, SecurityAction.CASH_TRANSFER,
-            SecurityAction.CASH_RECEIVE, SecurityAction.CASH_CLOSE, SecurityAction.COLLECTION_BEGIN,
-            SecurityAction.COLLECTION_ATTEST, SecurityAction.COLLECTION_FINALIZE, SecurityAction.COLLECTION_FINALIZE_ZERO,
-            SecurityAction.OPERATION_RESULT_RECOVERY,
-        ).map { Permission(it, PermissionVerb.PERFORM) },
+        permissions = StarterPermissionSet.CASHIER.permissions,
     ),
     FirstAccountPreset(
         titleEn = "Inventory",
         titleAr = "المخزون",
         summaryEn = "Catalog, opening stock, locations, drawers, tenders.",
         summaryAr = "الكتالوج والمخزون الافتتاحي والمواقع والأدراج والدفع.",
-        permissions = listOf(
-            Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM),
-            Permission(SecurityAction.INVENTORY_QUANTITY_READ, PermissionVerb.PERFORM),
-            Permission(SecurityAction.PURCHASING_READ, PermissionVerb.PERFORM),
-            Permission(SecurityAction.INVENTORY_COST_READ, PermissionVerb.PERFORM),
-            Permission(SecurityAction.INVENTORY_ADJUST, PermissionVerb.PERFORM),
-            Permission(SecurityAction.CATALOG_ACTIVATE, PermissionVerb.ADMINISTER),
-            Permission(SecurityAction.WAREHOUSE_CONFIGURE, PermissionVerb.ADMINISTER),
-            Permission(SecurityAction.CASH_CONFIGURE, PermissionVerb.PERFORM),
-            Permission(SecurityAction.TENDER_CONFIGURE, PermissionVerb.ADMINISTER),
-            Permission(SecurityAction.OPENING_INVENTORY_APPROVE, PermissionVerb.ADMINISTER),
-        ),
+        permissions = StarterPermissionSet.INVENTORY.permissions,
     ),
     FirstAccountPreset(
         titleEn = "Returns & refunds",
         titleAr = "المرتجعات والاستردادات",
         summaryEn = "Return claims, receipt lookup, and refunds.",
         summaryAr = "المرتجعات والبحث عن الإيصالات والاستردادات.",
-        permissions = listOf(
-            Permission(SecurityAction.RETURN_CLAIM, PermissionVerb.PERFORM),
-            Permission(SecurityAction.RETURN_RECEIPT_LOOKUP, PermissionVerb.PERFORM),
-            Permission(SecurityAction.RETURN_ACCEPT, PermissionVerb.PERFORM),
-            Permission(SecurityAction.REFUND_RECORD, PermissionVerb.PERFORM),
-        ),
+        permissions = StarterPermissionSet.RETURNS_REFUNDS.permissions,
     ),
     FirstAccountPreset(
         titleEn = "Manager",
         titleAr = "المدير",
         summaryEn = "Employees, role templates, and device admission.",
         summaryAr = "الموظفون وقوالب الصلاحيات وقبول الأجهزة.",
-        permissions = listOf(
-            Permission(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION, PermissionVerb.ADMINISTER),
-            Permission(SecurityAction.DEVICE_ADMINISTRATION, PermissionVerb.ADMINISTER),
-            Permission(SecurityAction.MASTER_LIFECYCLE, PermissionVerb.ADMINISTER),
-        ),
+        permissions = StarterPermissionSet.MANAGER.permissions,
     ),
 )
 
@@ -381,6 +359,7 @@ internal fun FirstAccountPermissionPresets(
     actor: DomainId,
     grants: List<PermissionGrant>,
     enabled: Boolean,
+    currency: Currency = Currency.EGP,
     add: (List<PermissionGrant>) -> Unit,
 ) {
     var selected by remember(scope, actor) { mutableStateOf<FirstAccountPreset?>(null) }
@@ -404,8 +383,10 @@ internal fun FirstAccountPermissionPresets(
     val choice = selected ?: return
     val missing = choice.permissions.filter { permission -> grants.none { it.permission == permission } }
     val monetary = missing.any { it.action.requiredLimits != RequiredLimits.NONE }
-    val maximum = amount.trim().takeIf { it.isNotEmpty() }?.let { runCatching { parseEgpMajorToMinor(it) }.getOrNull() }
+    val maximum = amount.trim().takeIf { it.isNotEmpty() }?.let { runCatching { parseMajorAmountToMinor(it, currency) }.getOrNull() }
     val limitReady = !monetary || (noCeiling && amount.isEmpty()) || (!noCeiling && maximum != null)
+    val language = LocalAppLanguage.current
+    val currencyLabel = language.currencyLabel(currency)
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -418,27 +399,35 @@ internal fun FirstAccountPermissionPresets(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                LocalAppLanguage.current.text(LocalText(choice.titleEn, choice.titleAr)),
+                language.text(LocalText(choice.titleEn, choice.titleAr)),
                 style = MaterialTheme.typography.titleSmall,
                 color = TextPrimary,
             )
-            Text(LocalAppLanguage.current.text(LocalText(choice.summaryEn, choice.summaryAr)))
+            Text(language.text(LocalText(choice.summaryEn, choice.summaryAr)))
             ExpandableDetailsSection(posText(Res.string.pos_setup_included_permissions_en, Res.string.pos_setup_included_permissions_ar)) {
                 choice.permissions.forEach { permission ->
                     Text(permissionLabel(permission.action))
                 }
             }
             if (monetary) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val quickChips = if (currency == Currency.EGP) {
                     listOf(
                         "1000" to posText(Res.string.pos_setup_s_1_000_egp_en, Res.string.pos_setup_s_1_000_egp_ar),
                         "5000" to posText(Res.string.pos_setup_s_5_000_egp_en, Res.string.pos_setup_s_5_000_egp_ar),
                         "25000" to posText(Res.string.pos_setup_s_25_000_egp_en, Res.string.pos_setup_s_25_000_egp_ar),
-                    ).forEach { (egp, label) ->
+                    )
+                } else {
+                    listOf("1000", "5000", "25000").map { majorText ->
+                        val minor = parseMajorAmountToMinor(majorText, currency)
+                        majorText to formatMoneyGrouped(Money(currency, minor), language)
+                    }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    quickChips.forEach { (majorText, label) ->
                         FilterChip(
-                            selected = !noCeiling && amount == egp,
+                            selected = !noCeiling && amount == majorText,
                             enabled = enabled,
-                            onClick = { amount = egp; noCeiling = false },
+                            onClick = { amount = majorText; noCeiling = false },
                             colors = posFilterChipColors(),
                             label = { Text(label) },
                             modifier = Modifier.touchTarget(),
@@ -453,15 +442,25 @@ internal fun FirstAccountPermissionPresets(
                         modifier = Modifier.touchTarget(),
                     )
                 }
+                val ceilingLabel = if (currency == Currency.EGP) {
+                    posText(Res.string.pos_setup_ceiling_for_each_added_monetary_acti_en, Res.string.pos_setup_ceiling_for_each_added_monetary_acti_ar)
+                } else {
+                    posText(Res.string.pos_r2_currency_preset_ceiling_en, Res.string.pos_r2_currency_preset_ceiling_ar, currencyLabel)
+                }
+                val noCeilingConsentLabel = if (currency == Currency.EGP) {
+                    posText(Res.string.pos_setup_explicitly_no_monetary_ceiling_for_t_en, Res.string.pos_setup_explicitly_no_monetary_ceiling_for_t_ar)
+                } else {
+                    posText(Res.string.pos_r2_currency_no_ceiling_preset_en, Res.string.pos_r2_currency_no_ceiling_preset_ar, currencyLabel)
+                }
                 SetupInput(
                     amount,
                     { amount = it; noCeiling = false },
-                    posText(Res.string.pos_setup_ceiling_for_each_added_monetary_acti_en, Res.string.pos_setup_ceiling_for_each_added_monetary_acti_ar),
+                    ceilingLabel,
                     enabled && !noCeiling,
                     19,
                 )
                 Consent(
-                    posText(Res.string.pos_setup_explicitly_no_monetary_ceiling_for_t_en, Res.string.pos_setup_explicitly_no_monetary_ceiling_for_t_ar),
+                    noCeilingConsentLabel,
                     noCeiling,
                     enabled,
                 ) {
@@ -477,24 +476,16 @@ internal fun FirstAccountPermissionPresets(
                 OutlinedButton(
                     onClick = {
                         if (!enabled || selected !== choice || !limitReady || missing.isEmpty() || grants.size + missing.size > 1024) return@OutlinedButton
-                        val currentMaximum = amount.trim().takeIf { it.isNotEmpty() }?.let { runCatching { parseEgpMajorToMinor(it) }.getOrNull() }
+                        val currentMaximum = amount.trim().takeIf { it.isNotEmpty() }?.let { runCatching { parseMajorAmountToMinor(it, currency) }.getOrNull() }
                         if (monetary && (if (noCeiling) amount.isNotEmpty() else currentMaximum == null)) return@OutlinedButton
-                        val monetaryLimits = when {
-                            !monetary -> PermissionLimits()
-                            noCeiling -> PermissionLimits(noMonetaryCeiling = NoMonetaryCeiling(Currency.EGP))
-                            else -> PermissionLimits(maximumAmount = Money(Currency.EGP, checkNotNull(currentMaximum)))
-                        }
-                        val additions = missing.map { permission ->
-                            check(permission.action.requiredLimits != RequiredLimits.AMOUNT_AND_PERCENTAGE)
-                            PermissionGrant(
-                                permission,
-                                scope,
-                                GrantEffect.ALLOW,
-                                if (permission.action.requiredLimits == RequiredLimits.NONE) PermissionLimits() else monetaryLimits,
-                                OwnerAccess.OWN_ONLY,
-                                namedSubjectId = actor,
-                            )
-                        }
+                        val additions = buildStarterPermissionGrants(
+                            scope = scope,
+                            actor = actor,
+                            permissions = missing,
+                            maximumMinor = if (noCeiling) null else currentMaximum,
+                            noCeiling = noCeiling,
+                            currency = currency,
+                        )
                         add(additions)
                         selected = null
                         amount = ""
@@ -504,7 +495,6 @@ internal fun FirstAccountPermissionPresets(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.touchTarget(),
                 ) {
-                    val language = LocalAppLanguage.current
                     val countText = grantCountLabel(missing.size, language)
                     Text(posText(Res.string.pos_setup_add_to_the_review_en, Res.string.pos_setup_add_to_the_review_ar, countText))
                 }
@@ -585,6 +575,7 @@ internal fun LocalSetupGrantInput(
     actor: DomainId,
     enabled: Boolean,
     humanFriendlyUnits: Boolean = false,
+    currency: Currency = Currency.EGP,
     add: (PermissionGrant) -> Unit,
 ) {
     var action by remember { mutableStateOf(SecurityAction.ORDER_CREATE) }
@@ -607,14 +598,14 @@ internal fun LocalSetupGrantInput(
         Consent(posText(Res.string.pos_setup_company_scope_instead_of_only_this_b_en, Res.string.pos_setup_company_scope_instead_of_only_this_b_ar), companyScope, enabled) { companyScope = it }
         Consent(posText(Res.string.pos_setup_explicitly_name_only_this_employee_en, Res.string.pos_setup_explicitly_name_only_this_employee_ar), named, enabled) { named = it }
         SetupLines(targets, { targets = it }, posText(Res.string.pos_setup_exact_target_uuids_one_per_line_empt_en, Res.string.pos_setup_exact_target_uuids_one_per_line_empt_ar), enabled, 9472)
-        LimitsInputs(limits, enabled, humanFriendlyUnits) { limits = it }
+        LimitsInputs(limits, enabled, humanFriendlyUnits, currency) { limits = it }
         Consent(posText(Res.string.pos_setup_also_impose_a_delegation_ceiling_en, Res.string.pos_setup_also_impose_a_delegation_ceiling_ar), hasCeiling, enabled) { hasCeiling = it }
-        if (hasCeiling) LimitsInputs(ceiling, enabled, humanFriendlyUnits) { ceiling = it }
+        if (hasCeiling) LimitsInputs(ceiling, enabled, humanFriendlyUnits, currency) { ceiling = it }
         if (invalid) Notice(posText(Res.string.pos_setup_check_the_grant_an_allowed_monetary_en, Res.string.pos_setup_check_the_grant_an_allowed_monetary_ar), caution = true)
         OutlinedButton(onClick = {
             val grant = try {
-                val completeLimits = limits.value(humanFriendlyUnits)
-                val completeCeiling = if (hasCeiling) ceiling.value(humanFriendlyUnits) else null
+                val completeLimits = limits.value(humanFriendlyUnits, currency)
+                val completeCeiling = if (hasCeiling) ceiling.value(humanFriendlyUnits, currency) else null
                 if (effect == GrantEffect.ALLOW) {
                     requireUsefulLimits(action, completeLimits)
                     completeCeiling?.let { requireUsefulLimits(action, it) }
@@ -629,27 +620,30 @@ internal fun LocalSetupGrantInput(
     }
 }
 
-private data class SetupLimitsDraft(val amount: String = "", val percentage: String = "", val unlimited: Boolean = false) {
-    fun value(humanFriendlyUnits: Boolean): PermissionLimits {
+internal data class SetupLimitsDraft(val amount: String = "", val percentage: String = "", val unlimited: Boolean = false) {
+    fun value(humanFriendlyUnits: Boolean = false, currency: Currency = Currency.EGP): PermissionLimits {
         require(!unlimited || amount.isEmpty())
         val money = amount.trim().takeIf { it.isNotEmpty() }?.let { raw ->
-            val minor = if (humanFriendlyUnits) parseEgpMajorToMinor(raw) else raw.toLong()
-            Money(Currency.EGP, minor)
+            val minor = if (humanFriendlyUnits) parseMajorAmountToMinor(raw, currency) else raw.toLong()
+            Money(currency, minor)
         }
         val bps = percentage.trim().takeIf { it.isNotEmpty() }?.let { raw ->
             if (humanFriendlyUnits) parsePercentToBasisPoints(raw) else raw.toInt()
         }
-        return PermissionLimits(money, bps, if (unlimited) NoMonetaryCeiling(Currency.EGP) else null)
+        return PermissionLimits(money, bps, if (unlimited) NoMonetaryCeiling(currency) else null)
     }
 }
 
-internal fun parseEgpMajorToMinor(text: String): Long {
+internal fun parseMajorAmountToMinor(text: String, currency: Currency = Currency.EGP): Long {
     val trimmed = text.trim()
     require(trimmed.isNotEmpty() && !trimmed.startsWith("-"))
-    val minor = ExactDecimal.parse(trimmed, 2).toScaledLongExact(2)
+    val scale = currency.fractionDigits
+    val minor = ExactDecimal.parse(trimmed, scale).toScaledLongExact(scale)
     require(minor >= 0L)
     return minor
 }
+
+internal fun parseEgpMajorToMinor(text: String): Long = parseMajorAmountToMinor(text, Currency.EGP)
 
 private fun parsePercentToBasisPoints(text: String): Int {
     val trimmed = text.trim()
@@ -665,19 +659,35 @@ private fun LimitsInputs(
     value: SetupLimitsDraft,
     enabled: Boolean,
     humanFriendlyUnits: Boolean,
+    currency: Currency = Currency.EGP,
     change: (SetupLimitsDraft) -> Unit,
 ) {
+    val language = LocalAppLanguage.current
+    val currencyLabel = language.currencyLabel(currency)
+    val noCeilingLabel = if (currency == Currency.EGP) {
+        posText(Res.string.pos_setup_explicitly_no_monetary_ceiling_in_eg_en, Res.string.pos_setup_explicitly_no_monetary_ceiling_in_eg_ar)
+    } else {
+        posText(Res.string.pos_r2_currency_no_ceiling_only_en, Res.string.pos_r2_currency_no_ceiling_only_ar, currencyLabel)
+    }
     if (humanFriendlyUnits) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val quickChips = if (currency == Currency.EGP) {
             listOf(
                 "1000" to posText(Res.string.pos_setup_s_1_000_egp_en, Res.string.pos_setup_s_1_000_egp_ar),
                 "5000" to posText(Res.string.pos_setup_s_5_000_egp_en, Res.string.pos_setup_s_5_000_egp_ar),
                 "25000" to posText(Res.string.pos_setup_s_25_000_egp_en, Res.string.pos_setup_s_25_000_egp_ar),
-            ).forEach { (egp, label) ->
+            )
+        } else {
+            listOf("1000", "5000", "25000").map { majorText ->
+                val minor = parseMajorAmountToMinor(majorText, currency)
+                majorText to formatMoneyGrouped(Money(currency, minor), language)
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            quickChips.forEach { (majorText, label) ->
                 FilterChip(
-                    selected = !value.unlimited && value.amount == egp,
+                    selected = !value.unlimited && value.amount == majorText,
                     enabled = enabled,
-                    onClick = { change(value.copy(amount = egp, unlimited = false)) },
+                    onClick = { change(value.copy(amount = majorText, unlimited = false)) },
                     label = { Text(label) },
                     modifier = Modifier.touchTarget(),
                 )
@@ -690,15 +700,25 @@ private fun LimitsInputs(
                 modifier = Modifier.touchTarget(),
             )
         }
-        SetupInput(value.amount, { change(value.copy(amount = it, unlimited = false)) }, posText(Res.string.pos_setup_maximum_amount_in_egp_e_g_5000_or_25_en, Res.string.pos_setup_maximum_amount_in_egp_e_g_5000_or_25_ar), enabled && !value.unlimited, 19)
+        val maxAmountLabel = if (currency == Currency.EGP) {
+            posText(Res.string.pos_setup_maximum_amount_in_egp_e_g_5000_or_25_en, Res.string.pos_setup_maximum_amount_in_egp_e_g_5000_or_25_ar)
+        } else {
+            posText(Res.string.pos_r2_currency_max_amount_major_en, Res.string.pos_r2_currency_max_amount_major_ar, currencyLabel)
+        }
+        SetupInput(value.amount, { change(value.copy(amount = it, unlimited = false)) }, maxAmountLabel, enabled && !value.unlimited, 19)
         SetupInput(value.percentage, { change(value.copy(percentage = it)) }, posText(Res.string.pos_setup_maximum_percentage_0_100_e_g_15_en, Res.string.pos_setup_maximum_percentage_0_100_e_g_15_ar), enabled, 6)
-        Consent(posText(Res.string.pos_setup_explicitly_no_monetary_ceiling_in_eg_en, Res.string.pos_setup_explicitly_no_monetary_ceiling_in_eg_ar), value.unlimited, enabled) {
+        Consent(noCeilingLabel, value.unlimited, enabled) {
             change(value.copy(unlimited = it, amount = if (it) "" else value.amount))
         }
     } else {
-        SetupInput(value.amount, { change(value.copy(amount = it)) }, posText(Res.string.pos_setup_maximum_egp_amount_in_piastres_integ_en, Res.string.pos_setup_maximum_egp_amount_in_piastres_integ_ar), enabled, 19)
+        val maxMinorLabel = if (currency == Currency.EGP) {
+            posText(Res.string.pos_setup_maximum_egp_amount_in_piastres_integ_en, Res.string.pos_setup_maximum_egp_amount_in_piastres_integ_ar)
+        } else {
+            posText(Res.string.pos_r2_currency_max_amount_minor_en, Res.string.pos_r2_currency_max_amount_minor_ar, currencyLabel)
+        }
+        SetupInput(value.amount, { change(value.copy(amount = it)) }, maxMinorLabel, enabled, 19)
         SetupInput(value.percentage, { change(value.copy(percentage = it)) }, posText(Res.string.pos_setup_maximum_percentage_in_basis_points_0_en, Res.string.pos_setup_maximum_percentage_in_basis_points_0_ar), enabled, 5)
-        Consent(posText(Res.string.pos_setup_explicitly_no_monetary_ceiling_in_eg_en, Res.string.pos_setup_explicitly_no_monetary_ceiling_in_eg_ar), value.unlimited, enabled) {
+        Consent(noCeilingLabel, value.unlimited, enabled) {
             change(value.copy(unlimited = it))
         }
     }

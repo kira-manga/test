@@ -77,6 +77,7 @@ public object LocalStockStoreProfile {
     public const val TRANSFER_DOCUMENT: String = "local.stock.transfer"
     public const val INTER_BRANCH_ROUTE_DOCUMENT: String = "local.stock.inter-branch-route"
     public const val INTER_BRANCH_TRANSFER_DOCUMENT: String = "local.stock.inter-branch-transfer"
+    public const val COST_CORRECTION_DOCUMENT: String = "local.stock.cost-correction"
     public const val SOURCE_CLAIM: String = "local.stock.source"
     public const val ITEM_CLAIM: String = "local.stock.item-id"
     public const val RESERVATION_CLAIM: String = "local.stock.reservation-id"
@@ -153,6 +154,7 @@ public data class LocalStockAllocationRequest(
     public val skuId: DomainId,
     public val warehouseId: DomainId,
     public val baseQuantity: Quantity,
+    public val serialId: DomainId? = null,
 )
 
 public data class LocalStockPositionRef(
@@ -260,7 +262,30 @@ public data class LocalWarehouseTransferRequest(
     public val reasonCode: String,
 )
 
-public enum class LocalStockResultKind { RECEIVED, OPENED, INSPECTED, COUNT_CAPTURED, COUNT_POSTED, RECALLED, TRANSFERRED, REJECTED }
+/** Landed-cost correction for an existing company-owned purchase receipt in normalized storage. */
+public data class LocalReceiptCostAdjustmentRequest(
+    public val adjustmentId: DomainId,
+    public val skuId: DomainId,
+    public val warehouseId: DomainId,
+    public val expectedItemRevision: Revision,
+    public val expectedPoolRevision: Revision,
+    public val sourceId: DomainId,
+    public val receiptId: DomainId,
+    public val targetDelta: Money,
+    public val reasonCode: String,
+) {
+    init {
+        localStockCheck(
+            adjustmentId != sourceId &&
+                adjustmentId != receiptId &&
+                expectedItemRevision.value >= 1L &&
+                expectedPoolRevision.value >= 1L,
+        )
+        localStockReason(reasonCode)
+    }
+}
+
+public enum class LocalStockResultKind { RECEIVED, OPENED, INSPECTED, COUNT_CAPTURED, COUNT_POSTED, RECALLED, TRANSFERRED, REJECTED, EXPIRED, COST_ADJUSTED }
 
 public class LocalStockResult(
     public val kind: LocalStockResultKind,

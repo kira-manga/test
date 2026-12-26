@@ -811,7 +811,7 @@ public class LocalStockRelationalInspection internal constructor(
     public suspend fun demandLines(reservationId: DomainId, consume: suspend (LocalStockDemandLine) -> Unit) {
         intents { intent -> if (intent is StockIntentV2Wire.Line && intent.reservationId == reservationId)
             consume(LocalStockDemandLine(reservationId, intent.ordinal, LocalStockAllocationRequest(intent.lineId,
-                intent.skuId, intent.warehouseId, intent.quantity), intent.authority.catalogRevision, intent.authority.skuRevision)) }
+                intent.skuId, intent.warehouseId, intent.quantity, intent.serialId), intent.authority.catalogRevision, intent.authority.skuRevision)) }
     }
     public suspend fun issueIntents(consume: suspend (LocalStockReservedIssue) -> Unit) {
         intents { intent -> if (intent is StockIntentV2Wire.Issue) consume(LocalStockReservedIssue(intent.reservationId,

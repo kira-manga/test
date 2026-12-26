@@ -538,4 +538,14 @@
     <string name="session_cleanup_clear_ar">الجلسة جاهزة</string>
     <string name="enrollment_identifier_only_en">This endpoint provisions the exact account identifier and approved local policy. It does not store a separate employee display name.</string>
     <string name="enrollment_identifier_only_ar">تهيئ هذه الخدمة معرّف الحساب الدقيق والسياسة المحلية المعتمدة. ولا تحفظ اسم عرض منفصلًا للموظف.</string>
+    <string name="remote_read_disconnected_en">Unable to reach the branch Master over the local network. No change was saved — check the connection and retry.</string>
+    <string name="remote_read_disconnected_ar">تعذر الاتصال بالجهاز الرئيسي للفرع عبر الشبكة المحلية. لم يتم حفظ أي تغيير — تحقق من الاتصال وأعد المحاولة.</string>
+    <string name="loading_remote_master_en">Checking the branch Master…</string>
+    <string name="loading_remote_master_ar">جارٍ التحقق من الجهاز الرئيسي للفرع…</string>
+    <string name="syncing_remote_master_en">Syncing with branch Master…</string>
+    <string name="syncing_remote_master_ar">جارٍ المزامنة مع الجهاز الرئيسي للفرع…</string>
+    <string name="sync_status_reconnecting_en">Reconnecting</string>
+    <string name="sync_status_reconnecting_ar">جارٍ إعادة الاتصال</string>
+    <string name="sync_status_offline_en">Offline</string>
+    <string name="sync_status_offline_ar">غير متصل</string>
 </resources>

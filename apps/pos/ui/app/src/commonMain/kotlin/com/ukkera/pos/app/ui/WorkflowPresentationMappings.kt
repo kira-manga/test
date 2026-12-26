@@ -1,6 +1,16 @@
 package com.ukkera.pos.app.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.foodUnavailableReason
 import com.ukkera.pos.app.LocalRecordedDecision
 import com.ukkera.pos.app.LocalServiceProblem
@@ -73,6 +83,148 @@ internal fun localProblem(problem: LocalServiceProblem): String = when (problem)
     LocalServiceProblem.CASH_RESTART_REQUIRED -> posText(Res.string.pos_workflow_the_cash_session_revision_changed_re_en, Res.string.pos_workflow_the_cash_session_revision_changed_re_ar)
     LocalServiceProblem.READ_RESTART_REQUIRED -> posText(Res.string.pos_workflow_the_shared_data_changed_the_view_is_en, Res.string.pos_workflow_the_shared_data_changed_the_view_is_ar)
     LocalServiceProblem.READ_CAPACITY_REQUIRED -> posText(Res.string.pos_workflow_the_complete_view_exceeds_the_suppor_en, Res.string.pos_workflow_the_complete_view_exceeds_the_suppor_ar)
+}
+
+internal fun isRemoteReadDisconnectCopy(problem: LocalServiceProblem, remoteMasterClient: Boolean): Boolean =
+    remoteMasterClient && (problem == LocalServiceProblem.STORAGE_UNCERTAIN || problem == LocalServiceProblem.UNAVAILABLE)
+
+internal fun localReadProblemCopy(problem: LocalServiceProblem, remoteMasterClient: Boolean): Copy? = when {
+    isRemoteReadDisconnectCopy(problem, remoteMasterClient) -> Copy.REMOTE_READ_DISCONNECTED
+    problem == LocalServiceProblem.NOT_CONFIGURED -> Copy.LOCAL_NOT_CONFIGURED
+    problem == LocalServiceProblem.NOT_IMPLEMENTED -> Copy.LOCAL_NOT_IMPLEMENTED
+    problem == LocalServiceProblem.DENIED -> Copy.LOCAL_DENIED
+    problem == LocalServiceProblem.SESSION_ENDED -> Copy.LOCAL_SESSION_ENDED
+    problem == LocalServiceProblem.UNAVAILABLE -> Copy.LOCAL_UNAVAILABLE
+    problem == LocalServiceProblem.STORAGE_UNCERTAIN -> Copy.LOCAL_STORAGE_UNCERTAIN
+    problem == LocalServiceProblem.INVALID_INPUT -> Copy.LOCAL_INVALID_INPUT
+    problem == LocalServiceProblem.RETRY_LATER -> Copy.LOCAL_RETRY_LATER
+    else -> null
+}
+
+/**
+ * Read-only query failure copy. For a remote LAN client, [LocalServiceProblem.STORAGE_UNCERTAIN]
+ * on a read-only query renders LAN-disconnect guidance rather than local-storage recovery wording.
+ * Write, pending, unresolved, acknowledgement, authentication, and physical-custody paths MUST
+ * continue calling [localProblem] directly.
+ */
+@Composable
+internal fun localReadProblem(problem: LocalServiceProblem, remoteMasterClient: Boolean): String =
+    if (isRemoteReadDisconnectCopy(problem, remoteMasterClient)) copy(Copy.REMOTE_READ_DISCONNECTED)
+    else localProblem(problem)
+
+internal fun workflowLoadingCopy(remoteMasterClient: Boolean): Copy =
+    if (remoteMasterClient) Copy.LOADING_REMOTE_MASTER else Copy.LOADING_LOCAL
+
+internal enum class SyncBadgeStatus {
+    AUTO_SYNCING,
+    RECONNECTING,
+    OFFLINE,
+}
+
+private val connectivityReadProblems: Set<LocalServiceProblem> = setOf(
+    LocalServiceProblem.UNAVAILABLE,
+    LocalServiceProblem.STORAGE_UNCERTAIN,
+    LocalServiceProblem.RETRY_LATER,
+    LocalServiceProblem.SESSION_ENDED,
+)
+
+internal fun syncBadgeStatus(
+    readProblem: LocalServiceProblem?,
+    sessionProblem: LocalServiceProblem?,
+    working: Boolean,
+): SyncBadgeStatus {
+    val disconnected = readProblem in connectivityReadProblems || sessionProblem != null
+    return when {
+        !disconnected -> SyncBadgeStatus.AUTO_SYNCING
+        working -> SyncBadgeStatus.RECONNECTING
+        else -> SyncBadgeStatus.OFFLINE
+    }
+}
+
+@Composable
+internal fun LiveSyncStatusPill(
+    readProblem: LocalServiceProblem?,
+    sessionProblem: LocalServiceProblem?,
+    working: Boolean,
+    onlineText: String,
+    onlineInfo: Boolean = false,
+) {
+    when (syncBadgeStatus(readProblem, sessionProblem, working)) {
+        SyncBadgeStatus.AUTO_SYNCING -> StatusPill(text = onlineText, info = onlineInfo)
+        SyncBadgeStatus.RECONNECTING -> StatusPill(text = copy(Copy.SYNC_STATUS_RECONNECTING), caution = true)
+        SyncBadgeStatus.OFFLINE -> StatusPill(text = copy(Copy.SYNC_STATUS_OFFLINE), error = true)
+    }
+}
+
+internal data class SyncMetadataNoticeParts(
+    val leadingBody: String?,
+    val syncSummary: String,
+    val timestamp: String,
+)
+
+private val SYNC_METADATA_SUFFIX_REGEX = Regex(
+    "((?:Synced\\s*·\\s*rev\\s+[0-9\u0660-\u0669\u06F0-\u06F9]+|(?:محدّث|محدث|متزامن)\\s*·\\s*(?:المراجعة|مراجعة)\\s*\u2066?[0-9\u0660-\u0669\u06F0-\u06F9]+\u2069?))\\s*·\\s*(\u2066?\\d{4}-\\d{2}-\\d{2}(?:[ T]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?: UTC|Z)?)?\u2069?)\\s*$",
+)
+
+internal fun splitSyncMetadataNotice(rawText: String, language: AppLanguage): SyncMetadataNoticeParts? {
+    val match = SYNC_METADATA_SUFFIX_REGEX.find(rawText) ?: return null
+    val summary = match.groupValues[1].trim().trimEnd('·').trim()
+    val rawTime = match.groupValues[2].trim()
+    if (summary.isEmpty() || rawTime.isEmpty()) return null
+    val cleanTime = rawTime.removePrefix("\u2066").removeSuffix("\u2069")
+    val formattedTime = if (language == AppLanguage.ARABIC) "\u2066$cleanTime\u2069" else cleanTime
+    val leading = rawText.substring(0, match.range.first).trim().ifEmpty { null }
+    return SyncMetadataNoticeParts(
+        leadingBody = leading,
+        syncSummary = summary,
+        timestamp = formattedTime,
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SyncMetadataNoticeContent(
+    rawText: String,
+    language: AppLanguage,
+    color: Color = Muted,
+    modifier: Modifier = Modifier,
+) {
+    val parts = splitSyncMetadataNotice(rawText, language)
+    if (parts == null) {
+        Text(
+            isolateIdentifiersInRtl(rawText, language),
+            style = MaterialTheme.typography.bodySmall,
+            color = color,
+            modifier = modifier,
+        )
+    } else {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            parts.leadingBody?.let { body ->
+                Text(
+                    isolateIdentifiersInRtl(body, language),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = color,
+                )
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    parts.syncSummary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = color,
+                    maxLines = 1,
+                )
+                Text(
+                    parts.timestamp,
+                    style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
+                    color = color,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
 }
 
 internal fun localizedProblemText(problem: LocalServiceProblem): LocalText = when (problem) {

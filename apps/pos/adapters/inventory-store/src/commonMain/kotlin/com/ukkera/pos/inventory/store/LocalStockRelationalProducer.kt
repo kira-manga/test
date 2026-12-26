@@ -622,7 +622,8 @@ private suspend fun verifyLine(stock: LocalStockRelationalInspection, line: Stoc
         stock.allocations(line.reservationId) { if (it.allocation.lineId == line.lineId && it.allocation.position == position.key) {
             localStockCheck(actual == null); actual = it.allocation; matchedAllocations = stockCheckedAdd(matchedAllocations, 1)
         } }
-        if (legacyMalformedReplacement || remaining.scaled == 0L || !position.isSellableAt(stock.recordedAt.value.toEpochMilliseconds())) {
+        val serialMismatch = line.serialId != null && position.key.serialId != line.serialId
+        if (legacyMalformedReplacement || serialMismatch || remaining.scaled == 0L || !position.isSellableAt(stock.recordedAt.value.toEpochMilliseconds())) {
             localStockCheck(actual == null); return@range
         }
         var held = stockZeroQuantity(line.quantity)

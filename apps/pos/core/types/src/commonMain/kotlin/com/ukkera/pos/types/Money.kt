@@ -9,10 +9,20 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
-/** Release one deliberately admits EGP only; a new currency is a contract change. */
+/** Supported ISO-4217 currencies; [EGP] remains first and default across R1/R2 contracts. */
 @Serializable
 public enum class Currency(public val fractionDigits: Int) {
     EGP(2),
+    USD(2),
+    EUR(2),
+    GBP(2),
+    SAR(2),
+    AED(2),
+    QAR(2),
+    KWD(3),
+    BHD(3),
+    OMR(3),
+    JOD(3),
 }
 
 /** Posted money. Exact intermediate arithmetic must precede this bounded boundary. */

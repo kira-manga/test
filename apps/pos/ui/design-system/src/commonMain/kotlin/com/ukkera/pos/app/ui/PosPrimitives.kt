@@ -107,6 +107,7 @@ public fun StatusPill(
     caution: Boolean = false,
     error: Boolean = false,
     info: Boolean = false,
+    maxLines: Int = 1,
 ) {
     val tokens = LocalUkkeraTokens.current
     val (bg, fg) = when {
@@ -115,13 +116,20 @@ public fun StatusPill(
         info -> tokens.status.info.surface to tokens.status.info.text
         else -> tokens.brand.container to tokens.brand.onContainer
     }
-    Surface(color = bg, shape = RoundedCornerShape(tokens.radius.pill)) {
+    val multiLine = maxLines > 1
+    Surface(
+        color = bg,
+        shape = RoundedCornerShape(if (multiLine) tokens.radius.lg else tokens.radius.pill),
+    ) {
         Text(
             text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = tokens.spacing.space1),
+            modifier = Modifier.padding(
+                horizontal = 10.dp,
+                vertical = if (multiLine) 6.dp else tokens.spacing.space1,
+            ),
             style = MaterialTheme.typography.labelMedium,
             color = fg,
-            maxLines = 1,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
         )
     }

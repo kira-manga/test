@@ -49,6 +49,7 @@ public class LocalFoodOperationHistoryProducer(private val stock: LocalStockRepo
             is LocalFoodStockRequestV2.CreateDraft -> requireDraftRequirement(command, request.request)
             is LocalFoodStockRequestV2.Preparation -> requirePreparationRequirement(command, request.request)
             is LocalFoodStockRequestV2.Financial -> requireNonphysicalFoodFinancialHistoryRequirement(command, request.request)
+            is LocalFoodStockRequestV2.SplitCommercialLine -> requireSplitCommercialLineRequirement(command, request)
         }
         if (!supported) return false
 
@@ -105,6 +106,26 @@ public class LocalFoodOperationHistoryProducer(private val stock: LocalStockRepo
         command.requireRequirement(salesAuthorizationRequirement(foodAction(request), command.scope, foodTarget(request),
             request.foodOrderRevision(), command.operationId, command.semanticDigest, "food.operation", owner))
 
+        return true
+    }
+
+    private suspend fun requireSplitCommercialLineRequirement(
+        command: RuntimeHistoricalCommand,
+        request: LocalFoodStockRequestV2.SplitCommercialLine,
+    ): Boolean {
+        val key = AggregateKey(LocalFoodProfileV1.ORDER, request.orderId)
+        val source = command.aggregateSource(key) ?: unavailable()
+        val row = source.row
+        check(foodStreamedSchema(key.kind, row.schema) && command.claim(foodSourceClaim(key)) == request.orderId)
+        if (row.schema == LocalFoodDraftProfileV1.ORDER_SCHEMA) return false
+        val value = foodStoredEnvelope(row.schema, row.payload)
+        check(value.scope == command.scope && value.kind == key.kind && value.id == request.orderId && value.revision == row.revision)
+        check(producer(source.original).operationId == value.operationId &&
+            producer(source.original).command in StockStreamingCommandsV2.foodWriters)
+        val order = value.body as? FoodBodyV1.Order ?: unavailable()
+        check(order.closedByOperationId == null)
+        command.requireRequirement(salesAuthorizationRequirement(SecurityAction.ORDER_EDIT, command.scope, request.orderId,
+            request.expectedOrderRevision, command.operationId, command.semanticDigest, "food.operation", order.ownerId))
         return true
     }
 

@@ -77,6 +77,7 @@ internal fun LazyListScope.workflowStatusBannerItems(
     state: LocalWorkspaceState,
     token: NavigationToken,
     localBusy: Boolean,
+    remoteMasterClient: Boolean = false,
 ) {
     if (state.liveUpdatesDeferred) item {
         Notice(posText(Res.string.pos_workflow_shared_updates_are_ready_your_curren_en, Res.string.pos_workflow_shared_updates_are_ready_your_curren_ar), caution = true)
@@ -88,7 +89,7 @@ internal fun LazyListScope.workflowStatusBannerItems(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Notice(
                     if (state.workflow.usesFoodQueries && foodReason != null) language.text(foodUnavailableText(foodReason))
-                    else localProblem(problem),
+                    else localReadProblem(problem, remoteMasterClient),
                     caution = true,
                 )
                 OutlinedButton(
@@ -107,10 +108,15 @@ internal fun LazyListScope.workflowStatusBannerItems(
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    PosIcon(Glyph.INFO, tint = Muted, modifier = Modifier.size(16.dp))
-                    Text(isolateIdentifiersInRtl(language.text(notice), language), style = MaterialTheme.typography.bodySmall, color = Muted)
+                    PosIcon(Glyph.INFO, tint = Muted, modifier = Modifier.padding(top = 1.dp).size(16.dp))
+                    SyncMetadataNoticeContent(
+                        rawText = language.text(notice),
+                        language = language,
+                        color = Muted,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }

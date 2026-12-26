@@ -343,8 +343,27 @@ class PosLiveUiSession:
 
     def screenshot(self, feature: str, slug: str, caption: str = "", *, crop_windows_app: bool = True) -> Path:
         assert self.session is not None
+        _, ClientError, _ = _import_uita(self.library_dir)
         t0 = time.monotonic()
-        raw = self.session.fetch("/v1/screenshot")
+        raw: bytes | None = None
+        last_exc: Exception | None = None
+        for attempt in range(3):
+            try:
+                raw = self.session.fetch("/v1/screenshot")
+                break
+            except ClientError as exc:
+                last_exc = exc
+                status = getattr(exc, "status", None) or getattr(exc, "http_status", None) or 0
+                is_transient = status in (500, 502, 503, 504) or any(
+                    f"HTTP {code}" in str(exc) for code in (500, 502, 503, 504)
+                )
+                if attempt < 2 and is_transient:
+                    time.sleep(0.5 * (attempt + 1))
+                    continue
+                raise
+        if raw is None:
+            assert last_exc is not None
+            raise last_exc
         if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
             raise AssertionError(f"[{self.platform}] screenshot did not return PNG")
         if self.platform == "windows" and crop_windows_app:
@@ -1039,11 +1058,17 @@ class PosLiveUiSession:
                 ref = candidate_refs[attempt] if attempt < len(candidate_refs) else None
                 fresh_node = None
                 if ref is None:
-                    # On Compose iOS, tapping a password field immediately renames its AX node to
-                    # "Secure field" while unfocused sibling password fields keep their labels.
-                    # Check visible Secure field refs FIRST before any scrolling so we never lose
-                    # focus or reject len(sec_y)==1 when secret_index==1 (e.g. Confirm password).
-                    sec_y_now = self._x86sim_find_secure_refs_with_y()
+                    # Only grab a lone already-focused "Secure field" when EITHER we already clicked
+                    # our target (clicked_cy is not None) OR this is the first password field
+                    # (secret_index == 0) AND the unfocused label is gone. When secret_index > 0
+                    # (e.g. Confirm password) and clicked_cy is still None, a lone "Secure field" in
+                    # the AX tree is the PREVIOUSLY focused Password field — never steal it!
+                    unfocused_label_present = bool(
+                        label_contains
+                        and self.find_node(label_contains, timeout_ms=400, scroll_attempts=0, prefer_editable=True)
+                    )
+                    allow_lone_secure = (clicked_cy is not None) or (secret_index == 0 and not unfocused_label_present)
+                    sec_y_now = self._x86sim_find_secure_refs_with_y() if allow_lone_secure else []
                     if len(sec_y_now) == 1 and (clicked_cy is None or abs(sec_y_now[0][0] - clicked_cy) <= 160.0):
                         picked_y, ref = sec_y_now[0]
                         if attempt >= 1 and 124 <= picked_y <= 460:
@@ -1141,7 +1166,12 @@ class PosLiveUiSession:
                     # dismisses the iOS keyboard!); instead try unscoped focused text.insert while
                     # the keyboard is still open, and re-tap the field center if needed.
                     if "element_not_actionable" in err_str:
-                        r_plain = self.cmd("text.insert", {"text": value, "replace": replace}, check=False)
+                        if replace:
+                            self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
+                            time.sleep(0.1)
+                            self.cmd("key.press", {"key": "BackSpace"}, check=False)
+                            time.sleep(0.1)
+                        r_plain = self.cmd("text.insert", {"text": value, "replace": False}, check=False)
                         if not (isinstance(r_plain, dict) and r_plain.get("ok") is False) or "text_mismatch" in str(r_plain):
                             time.sleep(0.35)
                             return
@@ -1154,6 +1184,11 @@ class PosLiveUiSession:
                             if 124 <= tap_y <= 480:
                                 self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(tap_y)}, check=False)
                                 time.sleep(0.5)
+                                if replace:
+                                    self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
+                                    time.sleep(0.1)
+                                    self.cmd("key.press", {"key": "BackSpace"}, check=False)
+                                    time.sleep(0.1)
                                 r_plain2 = self.cmd("text.insert", {"text": value}, check=False)
                                 if not (isinstance(r_plain2, dict) and r_plain2.get("ok") is False) or "text_mismatch" in str(r_plain2):
                                     time.sleep(0.35)
@@ -1180,9 +1215,12 @@ class PosLiveUiSession:
                 time.sleep(0.6)
                 refound = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
                 if not refound:
-                    self.scroll_up(multiplier=1)
-                    time.sleep(0.6)
-                    refound = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
+                    for _ in range(2):
+                        self.scroll_up(multiplier=1)
+                        time.sleep(0.5)
+                        refound = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
+                        if refound:
+                            break
                 if refound:
                     rb = refound["node"].get("bounds") or {}
                     ry = (rb["y"] + rb["height"] / 2.0) if rb.get("height", 0) > 0 else 0
@@ -1592,7 +1630,7 @@ class PosLiveUiSession:
                 is_pw = (
                     bool(props.get("password"))
                     or bool(n.get("password"))
-                    or role in ("password_field", "secure_text_field", "password", "password text", "password-text")
+                    or role in ("password_field", "secure_text_field", "password", "password text", "password-text", "password_text")
                     or "secure field" in lbl_l
                 )
                 is_edit = bool(props.get("editable", True))

@@ -23,6 +23,7 @@ import com.ukkera.pos.security.OwnerAccess
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.security.SelfOwnedAllocationCoordinatesV1
 import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -1034,6 +1035,9 @@ internal class SetupSelfRegistrationCoordinator(
                     val managerElevated = finalActions.contains(SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION) ||
                         finalActions.contains(SecurityAction.DEVICE_ADMINISTRATION) ||
                         finalActions.contains(SecurityAction.MASTER_LIFECYCLE)
+                    val branchCurrency = withSetupLock(gate) {
+                        quickStore.readQuickProfileCachedLocked()?.currencyCode
+                    }?.let { code -> Currency.entries.firstOrNull { it.name == code } } ?: Currency.EGP
                     val account = buildEmployeeAccountProvisioning(
                         scope = material.scope,
                         actorId = identity.actorId,
@@ -1048,6 +1052,7 @@ internal class SetupSelfRegistrationCoordinator(
                         } else {
                             null
                         },
+                        currency = branchCurrency,
                     )
                     // Pre-check duplicate username BEFORE prepareEmployeeEnrollment so a duplicate
                     // (including a race between two clients or an admin-created login) shows a clear

@@ -111,6 +111,8 @@ public object LocalMasterLanBusinessRpcKeysV1 {
         ReadKey("stock.transfer.costs", 1),
         ReadKey("stock.normalized.profile", 2),
         ReadKey("stock.normalized.history", 2),
+        ReadKey("stock.inter-branch.route", 1),
+        ReadKey("stock.inter-branch.transfer", 1),
         ReadKey("local.food.station-directory", 1),
         ReadKey("stock.normalized.station-profile", 2),
         ReadKey("sales.food.read", 1),

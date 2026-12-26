@@ -692,7 +692,11 @@ def run_master(
                 relay.wait_phase(_phase("client_ready_for_fault_test", client_count, s), timeout=180.0)
             relay.set_fault(offline=True)
             relay.publish_phase("network_offline_active", {"offline": True})
-            time.sleep(5.0)
+            # Hold simulated outage until every Client has waited out the remote read timeout,
+            # verified the #865 remote-disconnect copy + Offline/Reconnecting badge, and captured
+            # its outage screenshot deterministically (no arbitrary 5s sleep race).
+            for s in range(1, client_count + 1):
+                relay.wait_phase(_phase("client_outage_captured", client_count, s), timeout=75.0)
             relay.set_fault(offline=False)
             relay.publish_phase("network_restored", {"offline": False})
 
@@ -944,13 +948,81 @@ def run_client(
                 _wait_until_settled(ui, timeout_s=20.0)
                 ui.screenshot("cross_os_client", slug, f"Remote Client {nav_label} live over LAN")
 
-        # Network drop & recovery check
+        # Network drop & recovery check (also verifies #865 P1-2, P2-2, P2-3 live!)
         relay.publish_phase(ph("client_ready_for_fault_test"), {"ready": True})
         relay.wait_phase("network_offline_active", timeout=120.0)
-        time.sleep(2.0)
-        ui.screenshot("cross_os_client", "client_during_network_outage", "Client during simulated network outage")
+        time.sleep(1.0)
+        # Trigger a read-only refresh/tab read while LAN is offline so #865 remote disconnect copy & status pill surface cleanly
+        safe_click_any(ui, ["Refresh", "Orders"], timeout_ms=2500, scroll_attempts=2)
+        outage_blob = ""
+        remote_disconnect_copy = False
+        reconnecting_or_offline_pill = False
+        fail_closed_lock = False
+        stale_local_loading = False
+        outage_deadline = time.monotonic() + 45.0
+        while time.monotonic() < outage_deadline:
+            outage_blob = "\n".join(ui.dump_tree_text(max_nodes=800))
+            remote_disconnect_copy = "Unable to reach the branch Master" in outage_blob
+            stale_local_loading = "Checking the local service" in outage_blob
+            reconnecting_or_offline_pill = ("Reconnecting" in outage_blob) or ("Offline" in outage_blob)
+            fail_closed_lock = "Local access is locked" in outage_blob
+            if remote_disconnect_copy and (reconnecting_or_offline_pill or fail_closed_lock):
+                break
+            time.sleep(1.5)
+        print(
+            f"[client:{ui.platform}] #865 outage check: remote_disconnect_copy={remote_disconnect_copy} "
+            f"reconnecting_or_offline_pill={reconnecting_or_offline_pill} fail_closed_lock={fail_closed_lock} "
+            f"stale_local_loading={stale_local_loading}",
+            flush=True,
+        )
+        assert not stale_local_loading, (
+            f"[client:{ui.platform}] #865 P2-2 regression: remote Client displayed 'Checking the local service'!"
+        )
+        assert "local storage" not in outage_blob.lower(), (
+            f"[client:{ui.platform}] #865 P1-2 regression: remote Client displayed local storage failure copy during LAN outage!"
+        )
+        assert "local service" not in outage_blob.lower(), (
+            f"[client:{ui.platform}] #865 P1-2 regression: remote Client displayed 'local service' failure copy during LAN outage!"
+        )
+        assert remote_disconnect_copy and (reconnecting_or_offline_pill or fail_closed_lock), (
+            f"[client:{ui.platform}] #865 outage state did not surface within 45s: "
+            f"remote_disconnect_copy={remote_disconnect_copy}, reconnecting_or_offline_pill={reconnecting_or_offline_pill}, "
+            f"fail_closed_lock={fail_closed_lock}"
+        )
+        ui.screenshot("cross_os_client", "client_during_network_outage", "Client during simulated network outage (#865)")
+        relay.publish_phase(ph("client_outage_captured"), {"captured": True})
         relay.wait_phase("network_restored", timeout=120.0)
         time.sleep(4.0)
+        # If the client fail-closed locked during the sustained LAN outage, sign back in to prove full live recovery.
+        if ui.find_node("Sign in", timeout_ms=2000, scroll_attempts=2) and not ui.find_node("Orders", timeout_ms=800, scroll_attempts=0):
+            ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=4)
+            time.sleep(1.0)
+            if ui.find_node("Check and retry saved session revocations", timeout_ms=1500, scroll_attempts=3):
+                ui.click_text("Check and retry saved session revocations", timeout_ms=6000, scroll_attempts=3)
+                time.sleep(2.5)
+            ui.fill_field("Account", shared_info["employee_login"], scroll_attempts=4, replace=True)
+            ui.fill_password("Password", shared_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
+            if ui.find_node("Replace this account", timeout_ms=1500, scroll_attempts=3):
+                ui.click_text("Replace this account", timeout_ms=6000, scroll_attempts=3)
+                time.sleep(0.5)
+            ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=6)
+            reauth_deadline = time.monotonic() + 35.0
+            while time.monotonic() < reauth_deadline:
+                rblob = "\n".join(ui.dump_tree_text(max_nodes=800))
+                if any(m in rblob for m in ("Sell", "Orders", "Cash drawer", "Sign out")):
+                    break
+                if any(m in rblob for m in ("Another session exists", "is unresolved", "session limit was reached")):
+                    for _ in range(3):
+                        ui.scroll_up(multiplier=2)
+                        time.sleep(0.15)
+                    ui.fill_password("Password", shared_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
+                    ui.click_text("Replace this account", timeout_ms=10000, scroll_attempts=8)
+                    time.sleep(0.6)
+                    ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=8)
+                    time.sleep(2.5)
+                    continue
+                time.sleep(1.2)
+            safe_click_any(ui, ["Orders"], timeout_ms=4000, scroll_attempts=3)
         # If the client surfaced a transient disconnect banner + Retry button during the outage,
         # click Retry / Refresh to verify live reconnection and clean reload after LAN recovery.
         for _attempt in range(3):

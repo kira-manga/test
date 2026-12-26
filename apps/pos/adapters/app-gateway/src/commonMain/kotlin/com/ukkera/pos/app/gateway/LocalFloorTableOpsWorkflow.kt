@@ -62,7 +62,10 @@ internal suspend fun readFloorTableStateForUi(
     }
 }
 
-internal fun floorTableStateUi(state: LocalFloorTableStateV1): LocalFoodUiTableState =
+internal fun floorTableStateUi(
+    state: LocalFloorTableStateV1,
+    orderRevisions: Map<DomainId, Revision> = emptyMap(),
+): LocalFoodUiTableState =
     LocalFoodUiTableState(
         revision = state.revision,
         occupancy = state.occupancy.name,
@@ -76,9 +79,32 @@ internal fun floorTableStateUi(state: LocalFloorTableStateV1): LocalFoodUiTableS
                     LocalFoodUiTableSeat(seat.seatNumber, seat.guestLabel, seat.portionIds)
                 },
                 paymentLocked = check.paymentLocked,
+                orderStorageRevision = orderRevisions[check.orderId],
             )
         },
     )
+
+internal suspend fun readFloorTableCheckRevisionsForTransfer(
+    access: GatewayAccess,
+    state: LocalFloorTableStateV1?,
+): Map<DomainId, Revision> {
+    if (state == null || state.checks.isEmpty()) return emptyMap()
+    if (!access.installed.has(LocalFoodTableAssignmentProfileV1.COMMAND) ||
+        !access.installed.has(LocalFoodTableAssignmentReadCodecV1.QUERY)
+    ) return emptyMap()
+    return buildMap {
+        for (check in state.checks) {
+            if (!access.allow(LocalAction.FOOD_ASSIGN_TABLE, check.orderId)) continue
+            val rev = try {
+                foodRead(access, LocalFoodQueryV1.Order(check.orderId)).result.detail?.summary?.revision
+            } catch (failure: GatewayFailure) {
+                if (failure.problem in setOf(LocalServiceProblem.DENIED, LocalServiceProblem.FOOD_TARGET_UNAVAILABLE, LocalServiceProblem.NOT_IMPLEMENTED)) null
+                else throw failure
+            }
+            if (rev != null) put(check.orderId, rev)
+        }
+    }
+}
 
 internal suspend fun floorTableOpsForms(
     access: GatewayAccess,

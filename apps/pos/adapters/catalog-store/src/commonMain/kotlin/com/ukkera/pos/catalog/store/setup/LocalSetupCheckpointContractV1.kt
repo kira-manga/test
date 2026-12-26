@@ -162,7 +162,6 @@ public data class LocalSetupConfigurationRequestV1(
     public val fiscalIdentity: LocalSetupFiscalIdentityV1,
 ) {
     init {
-        require(currency == Currency.EGP) { "Release one admits EGP only" }
         require(timeZone.length in 1..64 && timeZone.all {
             it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it in "._+-/"
         })
@@ -308,7 +307,6 @@ public data class LocalSetupConfigurationRecordV1(
         require(environment == LocalSetupEnvironmentV1.LIVE)
         require(activities.isNotEmpty() && activities.distinct().size == activities.size &&
             activities == activities.sortedBy { it.ordinal })
-        require(currency == Currency.EGP)
         TimeZone.of(timeZone)
         require(businessDayCutoffMinute in 0..1439)
     }
@@ -477,7 +475,7 @@ public data class LocalSetupOpeningCheckpointV1(
         require(environment == LocalSetupEnvironmentV1.LIVE)
         require(stockRowCount in 0..LocalSetupCheckpointProfileV1.MAX_MANIFEST_ROWS)
         require(floatRowCount in 0..LocalSetupCheckpointProfileV1.MAX_MANIFEST_ROWS)
-        require(stockValueTotal.currency == Currency.EGP && floatTotal.currency == Currency.EGP)
+        require(stockValueTotal.currency == floatTotal.currency)
         when (stockChoice) {
             LocalSetupOpeningChoiceV1.DECLARED ->
                 require(stockRowCount > 0 && stockManifestDigest != null && stockInputManifestDigest != null)

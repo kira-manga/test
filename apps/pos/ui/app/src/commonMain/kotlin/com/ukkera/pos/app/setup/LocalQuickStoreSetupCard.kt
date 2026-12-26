@@ -17,6 +17,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Muted
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.SectionHeading
@@ -24,6 +26,7 @@ import com.ukkera.pos.app.ui.posFilterChipColors
 import com.ukkera.pos.app.ui.posText
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
+import com.ukkera.pos.types.Currency
 
 private val OWNER_LOGIN_REGEX: Regex = Regex("[a-z][a-z0-9._-]{2,63}")
 
@@ -38,10 +41,13 @@ private val OWNER_LOGIN_REGEX: Regex = Regex("[a-z][a-z0-9._-]{2,63}")
 @Composable
 internal fun CreateYourStoreCard(
     enabled: Boolean,
+    initialCurrency: Currency = Currency.EGP,
     onCreateStore: (LocalSetupQuickBranchInput, CharArray) -> Unit,
 ) {
+    val language = LocalAppLanguage.current
     var branchName by remember { mutableStateOf("") }
     var businessType by remember { mutableStateOf(LocalBusinessType.RETAIL) }
+    var currency by remember(initialCurrency) { mutableStateOf(initialCurrency) }
     var taxRate by remember { mutableStateOf("0") }
     var ownerName by remember { mutableStateOf("") }
     var ownerLogin by remember { mutableStateOf("") }
@@ -94,7 +100,7 @@ internal fun CreateYourStoreCard(
         val input = LocalSetupQuickBranchInput(
             branchName = cleanBranch,
             businessType = businessType,
-            currencyCode = "EGP",
+            currencyCode = currency.name,
             taxRatePercent = taxRate.trim().ifBlank { "0" },
             ownerDisplayName = cleanOwnerName,
             ownerLogin = cleanLogin,
@@ -136,6 +142,31 @@ internal fun CreateYourStoreCard(
                     onClick = { businessType = type },
                     colors = posFilterChipColors(),
                     label = { Text(businessTypeLabel(type)) },
+                    modifier = Modifier.touchTarget(),
+                )
+            }
+        }
+        Text(
+            text = posText(Res.string.pos_r2_currency_store_currency_en, Res.string.pos_r2_currency_store_currency_ar),
+            style = MaterialTheme.typography.labelLarge,
+            color = Muted,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Currency.entries.forEach { option ->
+                val chipLabel = if (language == AppLanguage.ARABIC) {
+                    "${option.name} · ${language.currencyLabel(option)}"
+                } else {
+                    option.name
+                }
+                FilterChip(
+                    selected = currency == option,
+                    enabled = enabled,
+                    onClick = { currency = option },
+                    colors = posFilterChipColors(),
+                    label = { Text(chipLabel) },
                     modifier = Modifier.touchTarget(),
                 )
             }

@@ -9,11 +9,19 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ukkera.pos.designsystem.resources.Res
+import com.ukkera.pos.designsystem.resources.noto_sans_arabic_bold
+import com.ukkera.pos.designsystem.resources.noto_sans_arabic_medium
+import com.ukkera.pos.designsystem.resources.noto_sans_arabic_regular
+import com.ukkera.pos.designsystem.resources.noto_sans_arabic_semibold
+import org.jetbrains.compose.resources.Font
 
 // Every Material 3 role is explicitly bound to Ukkera UXM tokens — zero inherited purple/lavender.
 private val PosColorScheme = lightColorScheme(
@@ -111,21 +119,54 @@ private val PosEnglishTypography = Typography(
 )
 
 // Generous line heights prevent Arabic diacritic/descender clipping across Linux, Windows, macOS, Android, and iOS.
-private val PosArabicTypography = Typography(
-    displaySmall = TextStyle(fontSize = 32.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-    headlineLarge = TextStyle(fontSize = 28.sp, lineHeight = 42.sp, fontWeight = FontWeight.SemiBold),
-    headlineMedium = TextStyle(fontSize = 24.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold),
-    headlineSmall = TextStyle(fontSize = 20.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
-    titleLarge = TextStyle(fontSize = 19.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
-    titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 28.sp, fontWeight = FontWeight.Normal),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 25.sp, fontWeight = FontWeight.Normal),
-    bodySmall = TextStyle(fontSize = 13.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal),
-    labelLarge = TextStyle(fontSize = 15.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
-    labelMedium = TextStyle(fontSize = 13.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
-    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
-)
+internal fun posArabicTypography(fontFamily: FontFamily?): Typography {
+    val base = Typography(
+        displaySmall = TextStyle(fontSize = 32.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+        headlineLarge = TextStyle(fontSize = 28.sp, lineHeight = 42.sp, fontWeight = FontWeight.SemiBold),
+        headlineMedium = TextStyle(fontSize = 24.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold),
+        headlineSmall = TextStyle(fontSize = 20.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
+        titleLarge = TextStyle(fontSize = 19.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
+        titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
+        titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
+        bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 28.sp, fontWeight = FontWeight.Normal),
+        bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 25.sp, fontWeight = FontWeight.Normal),
+        bodySmall = TextStyle(fontSize = 13.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal),
+        labelLarge = TextStyle(fontSize = 15.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
+        labelMedium = TextStyle(fontSize = 13.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
+        labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
+    )
+    if (fontFamily == null) return base
+    return base.copy(
+        displayLarge = base.displayLarge.copy(fontFamily = fontFamily),
+        displayMedium = base.displayMedium.copy(fontFamily = fontFamily),
+        displaySmall = base.displaySmall.copy(fontFamily = fontFamily),
+        headlineLarge = base.headlineLarge.copy(fontFamily = fontFamily),
+        headlineMedium = base.headlineMedium.copy(fontFamily = fontFamily),
+        headlineSmall = base.headlineSmall.copy(fontFamily = fontFamily),
+        titleLarge = base.titleLarge.copy(fontFamily = fontFamily),
+        titleMedium = base.titleMedium.copy(fontFamily = fontFamily),
+        titleSmall = base.titleSmall.copy(fontFamily = fontFamily),
+        bodyLarge = base.bodyLarge.copy(fontFamily = fontFamily),
+        bodyMedium = base.bodyMedium.copy(fontFamily = fontFamily),
+        bodySmall = base.bodySmall.copy(fontFamily = fontFamily),
+        labelLarge = base.labelLarge.copy(fontFamily = fontFamily),
+        labelMedium = base.labelMedium.copy(fontFamily = fontFamily),
+        labelSmall = base.labelSmall.copy(fontFamily = fontFamily),
+    )
+}
+
+internal val PosArabicTypography: Typography = posArabicTypography(fontFamily = null)
+
+@Composable
+public fun rememberPosArabicFontFamily(): FontFamily {
+    val regular = Font(Res.font.noto_sans_arabic_regular, weight = FontWeight.Normal)
+    val medium = Font(Res.font.noto_sans_arabic_medium, weight = FontWeight.Medium)
+    val semiBold = Font(Res.font.noto_sans_arabic_semibold, weight = FontWeight.SemiBold)
+    val bold = Font(Res.font.noto_sans_arabic_bold, weight = FontWeight.Bold)
+    return remember(regular, medium, semiBold, bold) {
+        FontFamily(regular, medium, semiBold, bold)
+    }
+}
 
 private val PosShapes = Shapes(
     extraSmall = RoundedCornerShape(UkkeraLightTokens.radius.sm),
@@ -140,7 +181,12 @@ public fun PosTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val typography = if (LocalAppLanguage.current == AppLanguage.ARABIC) PosArabicTypography else PosEnglishTypography
+    val typography = if (LocalAppLanguage.current == AppLanguage.ARABIC) {
+        val arabicFontFamily = rememberPosArabicFontFamily()
+        remember(arabicFontFamily) { posArabicTypography(arabicFontFamily) }
+    } else {
+        PosEnglishTypography
+    }
     val tokens = if (darkTheme) UkkeraDarkTokens else UkkeraLightTokens
     val colorScheme = if (darkTheme) PosDarkColorScheme else PosColorScheme
     CompositionLocalProvider(LocalUkkeraTokens provides tokens) {

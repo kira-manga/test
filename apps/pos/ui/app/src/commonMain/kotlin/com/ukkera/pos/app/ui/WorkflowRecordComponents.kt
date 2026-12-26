@@ -208,6 +208,7 @@ internal fun RecordContents(record: LocalRecord, selected: Boolean = false, acti
                 caution = humanized.caution,
                 error = humanized.error,
                 info = humanized.info,
+                maxLines = Int.MAX_VALUE,
             )
         } else {
             Row(

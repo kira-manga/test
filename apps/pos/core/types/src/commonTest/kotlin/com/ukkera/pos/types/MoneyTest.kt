@@ -42,8 +42,34 @@ class MoneyTest {
     @Test
     fun unrecognizedCurrencyIsRejectedRatherThanConverted() {
         assertFailsWith<SerializationException> {
-            Json.decodeFromString<Money>("""{"currency":"USD","minor":"1"}""")
+            Json.decodeFromString<Money>("""{"currency":"ZZZ","minor":"1"}""")
         }
+    }
+
+    @Test
+    fun multiCurrencyTwoAndThreeDecimalRoundTripsAndExactDecimalPostingAreExact() {
+        val twoDecimal = listOf(Currency.EGP, Currency.USD, Currency.EUR, Currency.GBP, Currency.SAR, Currency.AED, Currency.QAR)
+        for (currency in twoDecimal) {
+            assertEquals(2, currency.fractionDigits, currency.name)
+            val money = Money(currency, 12_345L)
+            val wire = """{"currency":"${currency.name}","minor":"12345"}"""
+            assertEquals(wire, Json.encodeToString(money), currency.name)
+            assertEquals(money, Json.decodeFromString<Money>(wire), currency.name)
+            assertEquals(money, ExactDecimal.parse("123.45").toFraction().toMoney(currency), currency.name)
+            assertEquals(Money(currency, 12_346L), ExactDecimal.parse("123.455").toFraction().toMoney(currency), currency.name)
+        }
+        val threeDecimal = listOf(Currency.KWD, Currency.BHD, Currency.OMR, Currency.JOD)
+        for (currency in threeDecimal) {
+            assertEquals(3, currency.fractionDigits, currency.name)
+            val money = Money(currency, 12_345L)
+            val wire = """{"currency":"${currency.name}","minor":"12345"}"""
+            assertEquals(wire, Json.encodeToString(money), currency.name)
+            assertEquals(money, Json.decodeFromString<Money>(wire), currency.name)
+            assertEquals(money, ExactDecimal.parse("12.345").toFraction().toMoney(currency), currency.name)
+            assertEquals(Money(currency, 12_346L), ExactDecimal.parse("12.3455").toFraction().toMoney(currency), currency.name)
+        }
+        assertFailsWith<IllegalArgumentException> { Money(Currency.EGP, 100) + Money(Currency.USD, 100) }
+        assertFailsWith<IllegalArgumentException> { Money(Currency.KWD, 1000) - Money(Currency.SAR, 1000) }
     }
 
     @Test

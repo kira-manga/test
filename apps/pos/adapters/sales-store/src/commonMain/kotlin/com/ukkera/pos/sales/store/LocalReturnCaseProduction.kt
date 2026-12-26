@@ -92,6 +92,97 @@ internal fun returnCaseAppendProduction(identity: LocalReturnCaseProductionIdent
         returnCaseApplied(identity.operationId, cut.row, cut.work, after, LocalReturnCaseActionV1.EVIDENCE_APPENDED, now, binding = request.binding)
     }
 
+internal fun returnCaseReassignProduction(
+    identity: LocalReturnCaseProductionIdentity,
+    request: LocalReturnCaseRequestV1.Reassign,
+    cut: LocalReturnCaseCut,
+    recipientWork: LocalSalesRow<LocalReturnCaseWorkV1>?,
+    recipientDependencies: Set<RecoveryResourceKey>,
+    recipientEligible: Boolean,
+): LocalReturnCaseIntakeProduction {
+    val resources = returnCaseResources(cut) + returnCaseResources(request.recipientId, request.caseId) +
+        recipientDependencies + setOf(RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, identity.actorId))
+    return LocalReturnCaseIntakeProduction(
+        returnCaseAuthorizationRequirement(
+            identity,
+            SecurityAction.ORDER_REASSIGN,
+            request.caseId,
+            request.expectedCaseRevision,
+            request.reasonCode,
+        ),
+        request.reasonCode,
+        returnCaseAffectedResources(resources, identity),
+    ) { now ->
+        val previous = cut.row.value
+        if (previous.ownerId != request.previousOwnerId) return@LocalReturnCaseIntakeProduction caseRefused("OWNER_REQUIRED")
+        if (previous.revision != request.expectedCaseRevision) return@LocalReturnCaseIntakeProduction caseRefused("REVISION_CONFLICT")
+        if (previous.stage != LocalReturnCaseStageV1.PENDING) return@LocalReturnCaseIntakeProduction caseRefused("IMMUTABLE_CASE_STAGE")
+        if (request.recipientId == previous.ownerId) return@LocalReturnCaseIntakeProduction caseRefused("HANDOFF_CONFLICT")
+        if (!recipientEligible) return@LocalReturnCaseIntakeProduction caseRefused("PERMISSION_DENIED")
+        val after = advanceCase(previous, identity.operationId).copy(ownerId = request.recipientId)
+        if (after.events.size > LocalReturnCaseProfileV1.MAX_EVENTS - 2) {
+            return@LocalReturnCaseIntakeProduction caseRefused("CAPACITY_REQUIRED")
+        }
+        val recipientEntries = recipientWork?.value?.entries.orEmpty()
+        if (recipientEntries.any { it.caseId == after.caseId }) {
+            return@LocalReturnCaseIntakeProduction caseRefused("DUPLICATE_SOURCE")
+        }
+        if (recipientEntries.size >= LocalReturnCaseProfileV1.MAX_OPEN_CASES) {
+            return@LocalReturnCaseIntakeProduction caseRefused("CAPACITY_REQUIRED")
+        }
+        val oldWorkEntries = cut.work.value.entries.filterNot { it.caseId == after.caseId }
+        val afterOldWork = LocalReturnCaseWorkV1(
+            scope = previous.scope,
+            ownerId = request.previousOwnerId,
+            revision = cut.work.value.revision.next(),
+            lastOperationId = identity.operationId,
+            entries = oldWorkEntries.sortedBy { it.caseId.value },
+        ).also(::validateReturnCaseWork)
+        val afterNewWork = returnCaseWorkAfter(recipientWork, after)
+        val result = LocalReturnCaseResultV1.Applied(
+            action = LocalReturnCaseActionV1.REASSIGNED,
+            caseId = after.caseId,
+            caseRevision = after.revision,
+            stage = after.stage,
+            eventOperationId = identity.operationId,
+        )
+        val audit = LocalReturnCaseReassignmentAuditV1(
+            managerActorId = identity.actorId,
+            previousOwnerId = request.previousOwnerId,
+            recipientId = request.recipientId,
+            reasonCode = request.reasonCode,
+            evidence = request.evidence,
+            beforePreviousOwnerIndexOperationId = cut.work.value.lastOperationId,
+            beforePreviousOwnerIndexDigest = cut.work.stored.digest,
+        )
+        val event = LocalReturnCaseEventV1(
+            after = after,
+            action = LocalReturnCaseActionV1.REASSIGNED,
+            operationId = identity.operationId,
+            recordedAt = now,
+            beforeCaseOperationId = previous.lastOperationId,
+            beforeCaseDigest = cut.row.stored.digest,
+            beforeIndexOperationId = recipientWork?.value?.lastOperationId,
+            beforeIndexDigest = recipientWork?.stored?.digest,
+            result = result,
+            reassignment = audit,
+        )
+        val changes = listOf(
+            returnCaseWrite(after, cut.row.stored),
+            returnCaseEventWrite(event),
+            returnCaseWorkWrite(afterOldWork, cut.work.stored),
+            returnCaseWorkWrite(afterNewWork, recipientWork?.stored),
+        )
+        val claims = listOf(ClaimChange.Acquire(LocalReturnCaseProfileV1.source("event", DomainId(identity.operationId.value)), after.caseId)) +
+            (if (recipientWork == null) listOf(ClaimChange.Acquire(LocalReturnCaseProfileV1.source("work", after.ownerId), after.ownerId)) else emptyList())
+        val encoded = LocalReturnCaseCommandCodecV1.result(result)
+        if (changes.size > 128 || claims.size > 128 || changes.sumOf { it.payload.size.toLong() } + encoded.size > 1_048_576L) {
+            return@LocalReturnCaseIntakeProduction caseRefused("CAPACITY_REQUIRED")
+        }
+        ProposedOutcome.Apply(encoded, changes, claims)
+    }
+}
+
 /** The existing live NO-SOURCE branch; native history compares its exact no-source-equivalent
  * PENDING output, not historical prepare provenance. Readers supply the original/current cut
  * or proved absence; this neither supplies legal/delivery evidence nor creates refund rights. */

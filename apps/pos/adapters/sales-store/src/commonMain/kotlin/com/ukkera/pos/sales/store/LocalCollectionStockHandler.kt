@@ -99,38 +99,59 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
         val additionalResources = if (request is LocalCollectionStockRequestV2.ReassignOrder) setOf(
             orderResource(request.recipientId), orderResource(DomainId(context.operationId.value)),
             RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, request.recipientId)) else emptySet()
-        val additionalRequirements = if (request is LocalCollectionStockRequestV2.AtomicCounterCheckout) {
-            buildList {
-                add(
-                    salesAuthorizationRequirement(
-                        SecurityAction.COLLECTION_BEGIN,
-                        context.scope,
-                        admission.target,
-                        admission.revision,
-                        context.operationId,
-                        context.semanticDigest,
-                        "collection.atomic_checkout.begin",
-                        admission.owner,
-                        admission.amount,
-                    ),
-                )
-                if (admission.amount != null && admission.amount.minor > 0L) {
+        val additionalRequirements = when (request) {
+            is LocalCollectionStockRequestV2.CreateOrder -> {
+                if (request.selection.manualDiscountKind != null) {
+                    val preparedQuote = quotes.currentNormalized(view, request.selection)
+                    manualDiscountRequirements(
+                        request.selection, preparedQuote?.manualDiscountLimitUse(), context,
+                        request.orderId, Revision(0), context.originalActorId, "order.create.discount",
+                    )
+                } else emptyList()
+            }
+            is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> {
+                if (request.selection.manualDiscountKind != null) {
+                    val preparedQuote = quotes.currentNormalized(view, request.selection)
+                    manualDiscountRequirements(
+                        request.selection, preparedQuote?.manualDiscountLimitUse(), context,
+                        request.orderId, request.expectedOrderRevision, admission.owner, "order.replace.discount",
+                    )
+                } else emptyList()
+            }
+            is LocalCollectionStockRequestV2.AtomicCounterCheckout -> {
+                buildList {
                     add(
                         salesAuthorizationRequirement(
-                            SecurityAction.COLLECTION_ATTEST,
+                            SecurityAction.COLLECTION_BEGIN,
                             context.scope,
                             admission.target,
                             admission.revision,
                             context.operationId,
                             context.semanticDigest,
-                            "collection.atomic_checkout.attest",
+                            "collection.atomic_checkout.begin",
                             admission.owner,
                             admission.amount,
                         ),
                     )
+                    if (admission.amount != null && admission.amount.minor > 0L) {
+                        add(
+                            salesAuthorizationRequirement(
+                                SecurityAction.COLLECTION_ATTEST,
+                                context.scope,
+                                admission.target,
+                                admission.revision,
+                                context.operationId,
+                                context.semanticDigest,
+                                "collection.atomic_checkout.attest",
+                                admission.owner,
+                                admission.amount,
+                            ),
+                        )
+                    }
                 }
             }
-        } else emptyList()
+            else -> emptyList()
+        }
         return CommercePrepared(context, admission, additionalResources,
             technicalFailuresAreUncertain = request is LocalCollectionStockRequestV2.ReassignOrder,
             additionalRequirements = additionalRequirements) { command, at, sink ->
@@ -398,7 +419,7 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
         val value = order.order.value
         val demand = LocalStockReservationDemand(request.reservationId, CollectionBinding(value.id, value.quote.revision,
             request.collectionId, context.originalActorId, CollectionExposure.UNKNOWN), value.id, value.quote.revision.next(),
-            checkNotNull(value.stockRequirements.normalizedLines).map { LocalStockAllocationRequest(it.portionId, it.skuId, it.warehouseId, it.quantity) },
+            checkNotNull(value.stockRequirements.normalizedLines).map { LocalStockAllocationRequest(it.portionId, it.skuId, it.warehouseId, it.quantity, it.serialId) },
             request.reservationExpiresAt)
         val authorityResources = quotes.observeReservationAuthority(view, demand.lines)
         // Stock reservation records its exact SKU/publication/warehouse stamps on read.sink directly;
@@ -567,7 +588,7 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
         )
         val demand = LocalStockReservationDemand(request.reservationId, CollectionBinding(value.id, value.quote.revision,
             request.collectionId, context.originalActorId, CollectionExposure.UNKNOWN), value.id, value.quote.revision.next(),
-            checkNotNull(value.stockRequirements.normalizedLines).map { LocalStockAllocationRequest(it.portionId, it.skuId, it.warehouseId, it.quantity) },
+            checkNotNull(value.stockRequirements.normalizedLines).map { LocalStockAllocationRequest(it.portionId, it.skuId, it.warehouseId, it.quantity, it.serialId) },
             request.reservationExpiresAt)
         val authorityResources = quotes.observeReservationAuthority(view, demand.lines)
         withoutCommerceSourceCapture(view) {

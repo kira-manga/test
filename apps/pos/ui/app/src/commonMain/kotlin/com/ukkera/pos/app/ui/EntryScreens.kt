@@ -216,7 +216,7 @@ private fun WorkspaceChoices(
 
         if (presentation.locallyLocked) Notice(copy(Copy.LOCK_NOTICE))
         if (presentation.revocationPending) Notice(copy(Copy.REVOCATION_PENDING), caution = true)
-        presentation.sessionProblem?.let { Notice(localProblem(it), caution = true) }
+        presentation.sessionProblem?.let { Notice(localReadProblem(it, presentation.remoteMasterClient), caution = true) }
         LockedClientCleanup(runtime, token)
 
         ExpandableDetailsSection(

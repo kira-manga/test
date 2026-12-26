@@ -39,7 +39,8 @@ internal suspend fun foodCashFinancialWorkflow(access: GatewayAccess, query: Loc
                 LocalFoodUiPortion(portion.portionId, portion.description, portion.quantity, portion.itemNote,
                     portion.preparation.revision, LocalFoodPreparation.valueOf(portion.preparation.status.name),
                     LocalFoodFulfillment.valueOf(portion.preparation.fulfillment.name), portion.preparation.started,
-                    portion.preparation.cancellationReasonId != null, portion.lineId, portion.seatNote)
+                    portion.preparation.cancellationReasonId != null, portion.lineId, portion.seatNote,
+                    portion.course, portion.held)
             }, detail.originalQuotedTotal, detail.chargeResolutionRequired, detail.financialHandoff?.let(::foodFinancialHandoff),
                 LocalFoodUiKitchenObservation(kitchen.orderId, kitchen.orderStorageRevision, kitchen.unsentPortionCount,
                     LocalFoodUiKitchenStatus.valueOf(kitchen.status.name)),

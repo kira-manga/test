@@ -35,6 +35,22 @@ internal suspend fun prepareReturnCase(access: GatewayAccess, intent: LocalComma
             else -> invalid(LocalField.CASE_ID)
         }
         LocalReturnCaseRequestV1.Record(id, facts)
+    } else if (intent.action == LocalAction.RETURN_CASE_REASSIGN) {
+        val ref = intent.reference
+        if (ref != null && (ref.kind != LocalRecordKind.RETURN_CASE || ref.id != id || ref.parentId != null || ref.revision != null)) invalid(LocalField.CASE_ID)
+        access.requireAction(intent.action, id)
+        val value = managerReturnCaseRead(access, id) ?: invalid(LocalField.CASE_ID)
+        val expected = input.revision(LocalField.EXPECTED_CASE_REVISION)
+        if (value.summary.revision != expected) invalid(LocalField.EXPECTED_CASE_REVISION)
+        if (value.summary.stage != LocalReturnCaseStageV1.PENDING) invalid(LocalField.CASE_ID)
+        val previousOwner = input.id(LocalField.PREVIOUS_OWNER_ID)
+        val recipient = input.id(LocalField.RECIPIENT_ID)
+        if (value.ownerId != previousOwner) invalid(LocalField.PREVIOUS_OWNER_ID)
+        if (recipient == previousOwner) invalid(LocalField.RECIPIENT_ID)
+        val reason = input.text(LocalField.REASON)
+        if (reason.length !in 1..128 || reason.any { !it.isLetterOrDigit() && it !in "._-" }) invalid(LocalField.REASON)
+        val evidence = returnEvidence(input)
+        LocalReturnCaseRequestV1.Reassign(id, expected, previousOwner, recipient, reason, evidence)
     } else {
         val ref = intent.reference
         if (ref != null && (ref.kind != LocalRecordKind.RETURN_CASE || ref.id != id || ref.parentId != null || ref.revision != null)) invalid(LocalField.CASE_ID)
@@ -143,6 +159,7 @@ internal fun returnCaseAction(request: LocalReturnCaseRequestV1): LocalAction = 
     is LocalReturnCaseRequestV1.AppendReceiptEvidence -> LocalAction.RETURN_CASE_RECEIPT
     is LocalReturnCaseRequestV1.Qualify -> LocalAction.RETURN_CASE_QUALIFY
     is LocalReturnCaseRequestV1.Accept -> LocalAction.RETURN_CASE_ACCEPT
+    is LocalReturnCaseRequestV1.Reassign -> LocalAction.RETURN_CASE_REASSIGN
 }
 
 internal fun returnCaseId(request: LocalReturnCaseRequestV1): DomainId = when (request) {
@@ -150,6 +167,7 @@ internal fun returnCaseId(request: LocalReturnCaseRequestV1): DomainId = when (r
     is LocalReturnCaseRequestV1.AppendReceiptEvidence -> request.caseId
     is LocalReturnCaseRequestV1.Qualify -> request.caseId
     is LocalReturnCaseRequestV1.Accept -> request.caseId
+    is LocalReturnCaseRequestV1.Reassign -> request.caseId
 }
 
 internal suspend fun returnCaseContinuation(access: GatewayAccess, entry: StoredClientIntentV1): Boolean {

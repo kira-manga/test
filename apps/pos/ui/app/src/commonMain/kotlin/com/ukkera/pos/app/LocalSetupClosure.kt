@@ -1,5 +1,6 @@
 package com.ukkera.pos.app
 
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
@@ -127,7 +128,7 @@ data class LocalSetupConfigurationInput(
     val taxRegistrationAbsent: Boolean,
 ) {
     init {
-        require(currencyCode == "EGP") { "Release one admits EGP only" }
+        require(Currency.entries.any { it.name == currencyCode }) { "Unsupported currency code" }
         require(timeZone.isNotBlank() && timeZone.length <= 64)
         require(businessDayCutoffMinute in 0..1439)
         require(legalName.isNotBlank() && legalName.length <= 200)

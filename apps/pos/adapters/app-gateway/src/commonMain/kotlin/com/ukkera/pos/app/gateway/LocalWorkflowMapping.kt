@@ -29,7 +29,8 @@ internal data class PreparedLocalIntent(val request: MutationRequest, val label:
 internal suspend fun readLocalWorkflow(access: GatewayAccess, query: LocalWorkflowQuery): LocalWorkflowPage {
     access.installed.requireWorkflow(query)
     return if (query.reference?.kind in returnRightsRecordKinds) returnRightsWorkflow(access, query)
-    else if ((query.search.startsWith("manager:") || query.search.startsWith("reassign:")) && query.workflow != LocalWorkflow.ORDERS) invalid()
+    else if ((query.search.startsWith("manager:") || query.search.startsWith("reassign:")) &&
+        query.workflow !in setOf(LocalWorkflow.ORDERS, LocalWorkflow.RETURNS)) invalid()
     else when (query.workflow) {
     LocalWorkflow.CASH -> cashWorkflow(access, query)
     LocalWorkflow.CHECKOUT, LocalWorkflow.ORDERS -> orderWorkflow(access, query)
@@ -158,8 +159,16 @@ internal val branchPriceActions: Set<LocalAction> = setOf(LocalAction.PRICE_SET,
 internal val pricingAdministrationActions: Set<LocalAction> = setOf(LocalAction.PRICE_POLICY_RECEIVE,
     LocalAction.PRICE_POLICY_ACTIVATE, LocalAction.PRICE_HISTORY_INDEX)
 internal val pricingActions: Set<LocalAction> = branchPriceActions + pricingAdministrationActions
+internal val interBranchActions: Set<LocalAction> = setOf(
+    LocalAction.INTER_BRANCH_ROUTE_ACTIVATE,
+    LocalAction.TRANSFER_SEND,
+    LocalAction.TRANSFER_RECEIVE,
+    LocalAction.INTER_BRANCH_RECEIPT_RECORD,
+    LocalAction.INTER_BRANCH_SHORTAGE_SETTLE,
+)
 internal val stockActions: Set<LocalAction> = setOf(LocalAction.RECEIPT_POST, LocalAction.STOCK_OPENING, LocalAction.STOCK_INITIALIZE,
-    LocalAction.INSPECTION_RELEASE, LocalAction.COUNT_CAPTURE, LocalAction.COUNT_POST, LocalAction.STOCK_RECALL, LocalAction.WAREHOUSE_TRANSFER)
+    LocalAction.INSPECTION_RELEASE, LocalAction.COUNT_CAPTURE, LocalAction.COUNT_POST, LocalAction.STOCK_RECALL,
+    LocalAction.STOCK_EXPIRE_SWEEP, LocalAction.STOCK_LANDED_COST_CORRECT, LocalAction.WAREHOUSE_TRANSFER) + interBranchActions
 internal val configurationActions: Set<LocalAction> = setOf(LocalAction.WAREHOUSE_CONFIGURE, LocalAction.TENDER_CONFIGURE,
     LocalAction.SUPPLIER_CREATE, LocalAction.SUPPLIER_UPDATE, LocalAction.RECEIVING_APPROVE, LocalAction.SALES_ROUTE_CONFIGURE,
     LocalAction.CATALOG_ACTIVATE, LocalAction.CATALOG_RELEASE_ACTIVATE, LocalAction.SERIAL_REGISTRATION_ACTIVATE, LocalAction.RETURN_RIGHTS_ACTIVATE)
@@ -176,7 +185,7 @@ internal val purchasingKeys: Set<CommandKey> = setOf(LocalPurchasingProfile.APPR
     LocalSupplierSettlementProfile.RECORD_NON_CASH, LocalSupplierSettlementProfile.RESOLVE_NON_CASH,
     LocalOpeningSupplierObligationProfile.COMMAND)
 internal val returnCaseActions: Set<LocalAction> = setOf(LocalAction.RETURN_CASE_RECORD, LocalAction.RETURN_CASE_RECEIPT,
-    LocalAction.RETURN_CASE_QUALIFY, LocalAction.RETURN_CASE_ACCEPT)
+    LocalAction.RETURN_CASE_QUALIFY, LocalAction.RETURN_CASE_ACCEPT, LocalAction.RETURN_CASE_REASSIGN)
 internal val depositActions: Set<LocalAction> = setOf(LocalAction.DEPOSIT_COLLECT, LocalAction.DEPOSIT_RETURN)
 
 internal fun purchasingTarget(request: MutationRequest): DomainId = when (request.command) {
@@ -401,12 +410,13 @@ internal fun actionMatches(action: LocalAction, request: MutationRequest): Boole
         is LocalStockRelationalCommand.Transfer -> value.operationId == request.operationId && action == LocalAction.WAREHOUSE_TRANSFER
         is LocalStockRelationalCommand.Recall -> action == LocalAction.STOCK_RECALL
         is LocalStockRelationalCommand.InitializeFresh -> value.operationId == request.operationId && action == LocalAction.STOCK_INITIALIZE
-        is LocalStockRelationalCommand.Expire,
-        is LocalStockRelationalCommand.ActivateInterBranchRoute,
-        is LocalStockRelationalCommand.DispatchInterBranch,
-        is LocalStockRelationalCommand.ReceiveInterBranch,
-        is LocalStockRelationalCommand.RecordInterBranchReceipt,
-        is LocalStockRelationalCommand.SettleInterBranchShortage -> false
+        is LocalStockRelationalCommand.Expire -> action == LocalAction.STOCK_EXPIRE_SWEEP
+        is LocalStockRelationalCommand.ActivateInterBranchRoute -> value.operationId == request.operationId && action == LocalAction.INTER_BRANCH_ROUTE_ACTIVATE
+        is LocalStockRelationalCommand.DispatchInterBranch -> value.operationId == request.operationId && action == LocalAction.TRANSFER_SEND
+        is LocalStockRelationalCommand.ReceiveInterBranch -> value.operationId == request.operationId && action == LocalAction.TRANSFER_RECEIVE
+        is LocalStockRelationalCommand.RecordInterBranchReceipt -> value.operationId == request.operationId && action == LocalAction.INTER_BRANCH_RECEIPT_RECORD
+        is LocalStockRelationalCommand.SettleInterBranchShortage -> value.operationId == request.operationId && action == LocalAction.INTER_BRANCH_SHORTAGE_SETTLE
+        is LocalStockRelationalCommand.AdjustReceiptCost -> value.operationId == request.operationId && action == LocalAction.STOCK_LANDED_COST_CORRECT
     }
     LocalFinancialJournalProfileV3.COLLECTION_COMMAND, LocalFinancialJournalProfileV3.RETURN_COMMAND,
     LocalRetailSupervisorCodecV1.COMMAND -> action in retailActions && retailRequestAction(request) == action
@@ -418,6 +428,7 @@ internal fun actionMatches(action: LocalAction, request: MutationRequest): Boole
         is LocalFoodStockRequestV2.CreateDraft -> action == LocalAction.FOOD_CREATE_DRAFT
         is LocalFoodStockRequestV2.Preparation -> action == foodRequestAction(value.request)
         is LocalFoodStockRequestV2.Financial -> action == foodFinancialAction(value.request)
+        is LocalFoodStockRequestV2.SplitCommercialLine -> action == LocalAction.FOOD_SPLIT_COMMERCIAL_LINE
     }
     LocalFoodProfileV1.COMMAND -> request.actionApprovalId == null && action == foodRequestAction(LocalFoodCodecV1.decode(request.payload))
     LocalSalesStoreProfile.CASH_COMMAND -> action == when (LocalCashCommandCodec.decode(request.payload)) {
@@ -482,6 +493,12 @@ internal fun actionMatches(action: LocalAction, request: MutationRequest): Boole
 }
 
 internal fun actionPermission(action: LocalAction): Permission? {
+    if (action == LocalAction.INTER_BRANCH_ROUTE_ACTIVATE) {
+        return Permission(SecurityAction.WAREHOUSE_CONFIGURE, PermissionVerb.ADMINISTER)
+    }
+    if (action == LocalAction.INTER_BRANCH_SHORTAGE_SETTLE) {
+        return Permission(SecurityAction.INVENTORY_ADJUST, PermissionVerb.ADMINISTER)
+    }
     if (action == LocalAction.PURCHASE_REQUISITION_SUBMIT || action == LocalAction.PURCHASE_REQUISITION_GENERATE_REORDER) {
         return Permission(SecurityAction.PURCHASING_APPROVE, PermissionVerb.REQUEST)
     }
@@ -542,6 +559,7 @@ internal fun actionPermission(action: LocalAction): Permission? {
         in purchasingActions -> SecurityAction.PURCHASING_APPROVE
         LocalAction.RETURN_CASE_RECORD, LocalAction.RETURN_CASE_RECEIPT, LocalAction.RETURN_CASE_QUALIFY -> SecurityAction.RETURN_CLAIM
         LocalAction.RETURN_CASE_ACCEPT -> SecurityAction.RETURN_ACCEPT
+        LocalAction.RETURN_CASE_REASSIGN -> SecurityAction.ORDER_REASSIGN
         in documentReprintActions -> SecurityAction.RETURN_RECEIPT_LOOKUP
         in floorTableOpsActions -> SecurityAction.ORDER_EDIT
         else -> return null
@@ -657,6 +675,22 @@ internal suspend fun continuationHint(access: GatewayAccess, entry: StoredClient
         val saved = entry.request()
         return actionMatches(entry.localAction, saved) && access.allow(entry.localAction,
             (LocalStockRelationalCommandsV2.decode(saved.payload) as LocalStockRelationalCommand.InitializeFresh).initializationId)
+    }
+    if (entry.localAction in interBranchActions || entry.localAction == LocalAction.STOCK_EXPIRE_SWEEP ||
+        entry.localAction == LocalAction.STOCK_LANDED_COST_CORRECT) {
+        val saved = entry.request()
+        if (saved.command != LocalStockRelationalProfileV2.COMMAND || !actionMatches(entry.localAction, saved)) return false
+        val target = when (val req = LocalStockRelationalCommandsV2.decode(saved.payload)) {
+            is LocalStockRelationalCommand.ActivateInterBranchRoute -> req.request.signedRoute.authorization.routeAuthorizationId
+            is LocalStockRelationalCommand.DispatchInterBranch -> req.request.transferId
+            is LocalStockRelationalCommand.ReceiveInterBranch -> req.request.dispatchEvidence.commit.fact.dispatch.transferId
+            is LocalStockRelationalCommand.RecordInterBranchReceipt -> req.request.receiptEvidence.commit.fact.dispatch.transferId
+            is LocalStockRelationalCommand.SettleInterBranchShortage -> req.request.transferId
+            is LocalStockRelationalCommand.Expire -> req.sweepId
+            is LocalStockRelationalCommand.AdjustReceiptCost -> req.request.adjustmentId
+            else -> return false
+        }
+        return access.allow(entry.localAction, target)
     }
     if (entry.localAction == LocalAction.PAYMENT_CLASSIFICATION_CORRECT) {
         val saved = entry.request()
@@ -783,6 +817,11 @@ internal suspend fun continuationHint(access: GatewayAccess, entry: StoredClient
         if (entry.localAction == LocalAction.FOOD_CREATE_DRAFT) {
             val draft = savedFoodDraft(saved) ?: return false
             return access.installed.has(LocalFoodStockCodecV2.COMMAND) && access.allow(entry.localAction, draft.orderId)
+        }
+        if (entry.localAction == LocalAction.FOOD_SPLIT_COMMERCIAL_LINE) {
+            if (saved.command != LocalFoodStockCodecV2.COMMAND) return false
+            val split = LocalFoodStockCodecV2.decode(saved.payload) as? LocalFoodStockRequestV2.SplitCommercialLine ?: return false
+            return access.installed.has(LocalFoodStockCodecV2.COMMAND) && access.allow(entry.localAction, split.orderId)
         }
         val request = savedFoodPreparation(saved)
         if (foodRequestAction(request) != entry.localAction || entry.localAction == LocalAction.FOOD_ACCEPT_HANDOFF &&
@@ -1017,32 +1056,67 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
                         recordValue(fieldLabel(LocalField.EXPECTED_SURPLUS_AUTHORITY_REVISION), literal(authorityRevision.value.toString()))))
             }
             else -> {
-                val value = if (CommandKey(entry.commandName, entry.commandVersion) == LocalStockRelationalProfileV2.COMMAND)
-                    LocalStockRelationalCommandsV2.decodeResult(entry.request().payload, reply.result)
-                    else LocalStockCommands.decodeResult(reply.result)
-                val failure = value.failure
-                message = if (failure != null) text("Recorded stock rejection: ${failure.name}", "رفض مخزون مسجل: ${failure.name}")
-                    else text("Stock result recorded: ${value.kind.name}", "سُجلت نتيجة المخزون: ${value.kind.name}")
-                val documentField = when (entry.localAction) {
-                    LocalAction.RECEIPT_POST, LocalAction.STOCK_OPENING, LocalAction.OPENING_BULK_COMMIT_NEXT_CHUNK -> LocalField.RECEIPT_ID
-                    LocalAction.INSPECTION_RELEASE -> LocalField.INSPECTION_ID
-                    LocalAction.COUNT_CAPTURE, LocalAction.COUNT_POST -> LocalField.COUNT_ID
-                    LocalAction.WAREHOUSE_TRANSFER -> LocalField.TRANSFER_ID
-                    LocalAction.STOCK_RECALL -> LocalField.LOT_ID
-                    else -> LocalField.DOCUMENT_ID
+                if (CommandKey(entry.commandName, entry.commandVersion) == LocalStockRelationalProfileV2.COMMAND &&
+                    entry.localAction in interBranchActions) {
+                    if (reply.committed) {
+                        val ib = LocalStockRelationalCommandsV2.decodeInterBranchResult(entry.request().payload, reply.result)
+                        message = text("Inter-branch transfer result recorded: ${ib.kind.name}", "سُجلت نتيجة النقل بين الفروع: ${ib.kind.name}")
+                        val kind = if (entry.localAction == LocalAction.INTER_BRANCH_ROUTE_ACTIVATE)
+                            LocalRecordKind.INTER_BRANCH_ROUTE else LocalRecordKind.INTER_BRANCH_TRANSFER
+                        val docField = if (entry.localAction == LocalAction.INTER_BRANCH_ROUTE_ACTIVATE)
+                            LocalField.ROUTE_AUTHORIZATION_ID else LocalField.TRANSFER_ID
+                        result = LocalRecord(
+                            LocalRecordReference(kind, ib.documentId, ib.revision),
+                            entry.label.ui(),
+                            literal(ib.kind.name),
+                            listOf(
+                                recordValue(fieldLabel(docField), literal(ib.documentId.value)),
+                                recordValue(fieldLabel(LocalField.EXPECTED_REVISION), literal(ib.revision.value.toString())),
+                            ),
+                        )
+                    } else {
+                        val rejected = LocalStockCommands.decodeResult(reply.result)
+                        message = text(
+                            "Recorded inter-branch rejection: ${rejected.failure?.name ?: "REJECTED"}",
+                            "رفض نقل بين الفروع مسجل: ${rejected.failure?.name ?: "REJECTED"}",
+                        )
+                        result = null
+                    }
+                } else {
+                    val value = if (CommandKey(entry.commandName, entry.commandVersion) == LocalStockRelationalProfileV2.COMMAND) {
+                        if (!reply.committed && entry.localAction in setOf(LocalAction.STOCK_RECALL, LocalAction.STOCK_EXPIRE_SWEEP))
+                            LocalStockCommands.decodeResult(reply.result)
+                        else LocalStockRelationalCommandsV2.decodeResult(entry.request().payload, reply.result)
+                    } else LocalStockCommands.decodeResult(reply.result)
+                    val failure = value.failure
+                    message = if (failure != null) text("Recorded stock rejection: ${failure.name}", "رفض مخزون مسجل: ${failure.name}")
+                        else text("Stock result recorded: ${value.kind.name}", "سُجلت نتيجة المخزون: ${value.kind.name}")
+                    val documentField = when (entry.localAction) {
+                        LocalAction.RECEIPT_POST, LocalAction.STOCK_OPENING, LocalAction.OPENING_BULK_COMMIT_NEXT_CHUNK -> LocalField.RECEIPT_ID
+                        LocalAction.INSPECTION_RELEASE -> LocalField.INSPECTION_ID
+                        LocalAction.COUNT_CAPTURE, LocalAction.COUNT_POST -> LocalField.COUNT_ID
+                        LocalAction.WAREHOUSE_TRANSFER -> LocalField.TRANSFER_ID
+                        LocalAction.STOCK_RECALL -> LocalField.LOT_ID
+                        LocalAction.STOCK_EXPIRE_SWEEP -> LocalField.SWEEP_ID
+                        LocalAction.STOCK_LANDED_COST_CORRECT -> LocalField.ADJUSTMENT_ID
+                        else -> LocalField.DOCUMENT_ID
+                    }
+                    result = LocalRecord(LocalRecordReference(when (entry.localAction) {
+                        LocalAction.RECEIPT_POST, LocalAction.STOCK_OPENING, LocalAction.OPENING_BULK_COMMIT_NEXT_CHUNK -> LocalRecordKind.RECEIPT
+                        LocalAction.INSPECTION_RELEASE -> LocalRecordKind.INSPECTION
+                        LocalAction.COUNT_CAPTURE, LocalAction.COUNT_POST -> LocalRecordKind.COUNT
+                        LocalAction.WAREHOUSE_TRANSFER -> LocalRecordKind.TRANSFER
+                        LocalAction.STOCK_RECALL -> LocalRecordKind.LOT
+                        else -> LocalRecordKind.SKU
+                    }, value.documentId), entry.label.ui(), literal(value.kind.name),
+                        listOf(recordValue(fieldLabel(documentField), literal(value.documentId.value))) + value.items.take(16).map {
+                        recordValue(literal(it.skuId.value), text("Item storage revision: ${it.storageRevision?.value ?: "NEW"}",
+                            "مراجعة تخزين الصنف: ${it.storageRevision?.value ?: "جديد"}"))
+                    }, selectable = entry.localAction !in setOf(
+                        LocalAction.STOCK_RECALL, LocalAction.INSPECTION_RELEASE,
+                        LocalAction.STOCK_EXPIRE_SWEEP, LocalAction.STOCK_LANDED_COST_CORRECT,
+                    ))
                 }
-                result = LocalRecord(LocalRecordReference(when (entry.localAction) {
-                    LocalAction.RECEIPT_POST, LocalAction.STOCK_OPENING, LocalAction.OPENING_BULK_COMMIT_NEXT_CHUNK -> LocalRecordKind.RECEIPT
-                    LocalAction.INSPECTION_RELEASE -> LocalRecordKind.INSPECTION
-                    LocalAction.COUNT_CAPTURE, LocalAction.COUNT_POST -> LocalRecordKind.COUNT
-                    LocalAction.WAREHOUSE_TRANSFER -> LocalRecordKind.TRANSFER
-                    LocalAction.STOCK_RECALL -> LocalRecordKind.LOT
-                    else -> LocalRecordKind.SKU
-                }, value.documentId), entry.label.ui(), literal(value.kind.name),
-                    listOf(recordValue(fieldLabel(documentField), literal(value.documentId.value))) + value.items.take(16).map {
-                    recordValue(literal(it.skuId.value), text("Item storage revision: ${it.storageRevision?.value ?: "NEW"}",
-                        "مراجعة تخزين الصنف: ${it.storageRevision?.value ?: "جديد"}"))
-                }, selectable = entry.localAction !in setOf(LocalAction.STOCK_RECALL, LocalAction.INSPECTION_RELEASE))
             }
         }
     } catch (_: Exception) {
@@ -1162,6 +1236,8 @@ internal class InputValues(values: List<LocalScalarInput>) {
         Money(Currency.EGP, ExactDecimal.parse(decimal, 2).toScaledLongExact(2))
     } catch (_: ArithmeticException) {
         // Typed input conversion only; the stage boundary still decides whether a write may exist.
+        invalid(field)
+    } catch (_: IllegalArgumentException) {
         invalid(field)
     }
     fun flag(field: LocalField): Boolean = (take(field) as? LocalScalarValue.Flag)?.value ?: invalid(field)

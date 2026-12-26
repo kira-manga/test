@@ -25,6 +25,21 @@ internal class PreparedLocalSkuPricing(
             context(company.ruleId, at))
     }
 
+    /** Channel- and quantity-eligible unit prices for conservative pre-evaluation discount authorization bounds. */
+    fun candidateUnitPrices(channel: String, quantity: Quantity): List<UnitPrice> = buildList {
+        for (price in sku.prices) {
+            if ((price.channel == null || price.channel == channel) &&
+                price.minimumQuantity.unitId == quantity.unitId &&
+                price.minimumQuantity.scale == quantity.scale &&
+                quantity >= price.minimumQuantity &&
+                (price.maximumQuantityExclusive == null || quantity < price.maximumQuantityExclusive)
+            ) {
+                add(price.unitPrice)
+                overrides[price.ruleId]?.change?.unitPrice?.let(::add)
+            }
+        }
+    }
+
     fun context(ruleId: DomainId, at: UtcInstant): LocalPriceContextViewV1 {
         val company = sku.prices.singleOrNull { it.ruleId == ruleId }
         val policy = policies[ruleId]

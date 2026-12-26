@@ -385,7 +385,25 @@ if [[ -z "$(find "$RES_DEST" -path '*/com.ukkera.pos.app.resources/*' -name '*.c
   done
 fi
 
-# 3) Copy any other aggregated module packages (e.g. design-system) if present in apps/ios/build
+# 3) Copy :ui:design-system Compose resources (bundled Noto Sans Arabic TTF fonts, etc.)
+# explicitly under composeResources/com.ukkera.pos.designsystem.resources/ so PosTheme never
+# throws MissingResourceException on iOS when switching to Arabic (kira-manga/test#26).
+DS_RES_PKG_DIR="$RES_DEST/composeResources/com.ukkera.pos.designsystem.resources"
+if [[ -z "$(find "$RES_DEST" -path '*/com.ukkera.pos.designsystem.resources/*' -name '*.ttf' -print -quit 2>/dev/null)" ]]; then
+  for ds_dir in \
+    "$POS_ROOT/ui/design-system/build/generated/compose/resourceGenerator/preparedResources/commonMain/composeResources" \
+    "$POS_ROOT/ui/design-system/build/compose/ios/compose-resources/composeResources/com.ukkera.pos.designsystem.resources"; do
+    if [[ -d "$ds_dir" && -n "$(find "$ds_dir" -type f -print -quit 2>/dev/null)" ]]; then
+      echo "Copying :ui:design-system Compose resources from $ds_dir -> $DS_RES_PKG_DIR"
+      mkdir -p "$DS_RES_PKG_DIR"
+      cp -a "$ds_dir/." "$DS_RES_PKG_DIR/"
+      copied_res=1
+      break
+    fi
+  done
+fi
+
+# 4) Copy any other aggregated module packages if present in apps/ios/build
 while IFS= read -r -d '' agg_dir; do
   if [[ -d "$agg_dir/composeResources" ]]; then
     cp -an "$agg_dir/composeResources/." "$RES_DEST/composeResources/" 2>/dev/null || true
@@ -394,11 +412,13 @@ while IFS= read -r -d '' agg_dir; do
 done < <(find "$POS_ROOT/apps/ios/build" -type d -name '*Resources*' -maxdepth 6 -print0 2>/dev/null || true)
 
 echo "Bundled Compose resource layout under UkkeraPos.app/compose-resources:"
-find "$RES_DEST" -maxdepth 4 -type f | sort | head -n 40
+find "$RES_DEST" -maxdepth 4 -type f | sort | head -n 60
 cvr_count="$(find "$RES_DEST/composeResources/com.ukkera.pos.app.resources" -name '*.cvr' 2>/dev/null | wc -l | tr -d ' ')"
+font_count="$(find "$RES_DEST/composeResources/com.ukkera.pos.designsystem.resources" -name 'noto_sans_arabic_*.ttf' 2>/dev/null | wc -l | tr -d ' ')"
 res_count="$(find "$RES_DEST" -type f | wc -l | tr -d ' ')"
-echo "Bundled Compose resource files in UkkeraPos.app/compose-resources: $res_count (cvr_in_pkg=$cvr_count copied_res=$copied_res)"
+echo "Bundled Compose resource files in UkkeraPos.app/compose-resources: $res_count (cvr_in_pkg=$cvr_count arabic_fonts=$font_count copied_res=$copied_res)"
 [[ "$cvr_count" -gt 0 ]] || fail "Expected compiled *.cvr files under $RES_DEST/composeResources/com.ukkera.pos.app.resources"
+[[ "$font_count" -ge 4 ]] || fail "Expected 4 bundled noto_sans_arabic_*.ttf fonts under $RES_DEST/composeResources/com.ukkera.pos.designsystem.resources (found $font_count)"
 
 # Ad-hoc sign UkkeraPos.app with rcodesign (embedding simulator entitlements)
 command -v rcodesign >/dev/null 2>&1 || fail "rcodesign is required to ad-hoc sign UkkeraPos.app"

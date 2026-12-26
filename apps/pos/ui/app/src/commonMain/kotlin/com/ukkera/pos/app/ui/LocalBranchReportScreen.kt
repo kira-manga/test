@@ -64,6 +64,8 @@ internal fun LocalBranchReportScreen(
     cancelExport: () -> Unit,
     selectReportPeriod: (UtcInstant?, UtcInstant?) -> Unit = { _, _ -> },
     dashboardContext: ManagerDashboardContext? = null,
+    remoteMasterClient: Boolean = false,
+    sessionProblem: LocalServiceProblem? = null,
 ) {
     val language = LocalAppLanguage.current
     val selectedReport = state.branchReportQuery.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS
@@ -155,7 +157,12 @@ internal fun LocalBranchReportScreen(
                         },
                         subtitle = posText(Res.string.pos_reports_live_branch_sales_cash_custody_retur_en, Res.string.pos_reports_live_branch_sales_cash_custody_retur_ar),
                     )
-                    StatusPill(posText(Res.string.pos_reports_local_live_data_en, Res.string.pos_reports_local_live_data_ar))
+                    LiveSyncStatusPill(
+                        readProblem = problem,
+                        sessionProblem = sessionProblem,
+                        working = state.working,
+                        onlineText = posText(Res.string.pos_reports_local_live_data_en, Res.string.pos_reports_local_live_data_ar),
+                    )
                 }
             }
 
@@ -283,6 +290,7 @@ internal fun LocalBranchReportScreen(
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                         Text(
                             if (exporting) reportExportProgress(state.branchReportExport.progress)
+                            else if (remoteMasterClient) copy(Copy.SYNCING_REMOTE_MASTER)
                             else posText(Res.string.pos_reports_reading_the_authorized_local_page_en, Res.string.pos_reports_reading_the_authorized_local_page_ar),
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -303,7 +311,7 @@ internal fun LocalBranchReportScreen(
                 item {
                     PosCard {
                         Notice(
-                            localProblem(value),
+                            localReadProblem(value, remoteMasterClient),
                             caution = true,
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                         )

@@ -57,7 +57,7 @@ concurrency:
 
 env:
   AUTHORIZED_REPOSITORY: kira-manga/test
-  DARWINKIT_REF: 634034c08763f3de3c4d60ad5fc700d63289be6c # v1.2.2
+  DARWINKIT_REF: 7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
   POS_KOTLIN_VERSION: "2.4.21"
   KOTLIN_VERSION: "2.4.21"
   POS_IOS_MIN: "15.0"
@@ -240,7 +240,7 @@ jobs:
           gradle-home-cache-cleanup: true
 
       - name: Install DarwinKit rcodesign + macOS UDIF packaging tools
-        uses: ios-linux/darwinkit/actions/setup-toolchain@634034c08763f3de3c4d60ad5fc700d63289be6c # v1.2.2
+        uses: ios-linux/darwinkit/actions/setup-toolchain@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
         with:
           install_xtool: 'false'
           install_x86sim: 'false'
@@ -295,12 +295,17 @@ jobs:
             trap 'rm -f "$tmp_p12"' EXIT
             printf '%s' "$P12_B64" | base64 --decode > "$tmp_p12"
             subj="$(openssl pkcs12 -in "$tmp_p12" -clcerts -nokeys -passin env:P12_PW 2>/dev/null | openssl x509 -noout -subject 2>/dev/null || true)"
-            team="$(printf '%s' "$subj" | sed -nE 's/.*OU *= *([A-Z0-9]{10}).*/\1/p' | head -n 1 || true)"
-            if [[ -n "$team" ]]; then
-              echo "::add-mask::$team"
-              echo "UKKERA_EXPECTED_TEAM_ID=$team" >> "$GITHUB_ENV"
-              echo "Extracted macOS signing Team ID from certificate."
+            if [[ -z "$subj" ]]; then
+              subj="$(openssl pkcs12 -legacy -in "$tmp_p12" -clcerts -nokeys -passin env:P12_PW 2>/dev/null | openssl x509 -noout -subject 2>/dev/null || true)"
             fi
+            team="$(printf '%s' "$subj" | sed -nE 's/.*OU *= *([A-Z0-9]{10}).*/\1/p' | head -n 1 || true)"
+            if [[ -z "$team" ]]; then
+              echo "::error::Failed to extract 10-char Apple Team ID (OU) from MACOS_CERTIFICATE_P12"
+              exit 1
+            fi
+            echo "::add-mask::$team"
+            echo "UKKERA_EXPECTED_TEAM_ID=$team" >> "$GITHUB_ENV"
+            echo "Extracted macOS signing Team ID from certificate."
           fi
 
       - name: Cross-build and assemble UkkeraPOS.app (${{ matrix.arch }}) on Ubuntu 24.04
@@ -316,7 +321,7 @@ jobs:
 
       - name: Sign UkkeraPOS.app & package genuine UDIF .dmg via DarwinKit
         id: pkg
-        uses: ios-linux/darwinkit/actions/package-macos@634034c08763f3de3c4d60ad5fc700d63289be6c # v1.2.2
+        uses: ios-linux/darwinkit/actions/package-macos@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
         with:
           app_name: UkkeraPOS
           bundle_id: com.ukkera.pos.local.desktop
@@ -458,7 +463,7 @@ jobs:
           version: 1.4.0
 
       - name: Install DarwinKit public toolchain (xtool + rcodesign)
-        uses: ios-linux/darwinkit/actions/setup-toolchain@634034c08763f3de3c4d60ad5fc700d63289be6c # v1.2.2
+        uses: ios-linux/darwinkit/actions/setup-toolchain@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
         with:
           install_xtool: 'true'
           install_x86sim: 'false'
@@ -530,7 +535,7 @@ jobs:
           bash scripts/pos/darwinkit/pull-private-sdk.sh "$SDK_REF" "/mnt/darwinkit"
 
       - name: Provision Apple SDK & Linux Apple toolchain view
-        uses: ios-linux/darwinkit/actions/setup-apple-sdk@634034c08763f3de3c4d60ad5fc700d63289be6c # v1.2.2
+        uses: ios-linux/darwinkit/actions/setup-apple-sdk@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
         with:
           platform: ${{ matrix.target == 'ios_arm64' && 'ios' || 'ios-simulator' }}
           sdk_mode: xcode-archive
@@ -818,7 +823,7 @@ jobs:
           version: 1.4.0
 
       - name: Install DarwinKit public toolchain (xtool + rcodesign)
-        uses: ios-linux/darwinkit/actions/setup-toolchain@634034c08763f3de3c4d60ad5fc700d63289be6c # v1.2.2
+        uses: ios-linux/darwinkit/actions/setup-toolchain@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
         with:
           install_xtool: 'true'
           install_x86sim: 'false'
@@ -915,7 +920,7 @@ jobs:
           fi
 
       - name: Provision Apple iOS Simulator SDK & Darwin Swift SDK via DarwinKit
-        uses: ios-linux/darwinkit/actions/setup-apple-sdk@634034c08763f3de3c4d60ad5fc700d63289be6c # v1.2.2
+        uses: ios-linux/darwinkit/actions/setup-apple-sdk@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
         with:
           platform: ios-simulator
           sdk_mode: xcode-archive
@@ -1085,12 +1090,14 @@ jobs:
               "-Pkotlin.native.jvmArgs=-Xmx8g"
           )
 
-          # Aggregate Compose Multiplatform resources for iOS Simulator (produces composeResources/com.ukkera.pos.app.resources/*.cvr)
+          # Aggregate Compose Multiplatform resources for iOS Simulator (produces composeResources/com.ukkera.pos.app.resources/*.cvr
+          # and composeResources/com.ukkera.pos.designsystem.resources/font/noto_sans_arabic_*.ttf)
           (
             cd apps/pos
             bash "$GITHUB_WORKSPACE/.darwinkit/integrations/kotlin-linux-apple/scripts/native-tool" \
               gradle "$PWD/gradlew" \
               ":apps:ios:iosSimulatorArm64AggregateResources" \
+              ":ui:design-system:prepareComposeResourcesTaskForCommonMain" \
               --build-cache \
               --max-workers=2 \
               --no-daemon \
@@ -1218,7 +1225,7 @@ jobs:
           version: 1.4.0
 
       - name: Install DarwinKit x86sim engine
-        uses: ios-linux/darwinkit/actions/setup-toolchain@634034c08763f3de3c4d60ad5fc700d63289be6c # v1.2.2
+        uses: ios-linux/darwinkit/actions/setup-toolchain@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
         with:
           install_xtool: 'false'
           install_x86sim: 'true'

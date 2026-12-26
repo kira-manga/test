@@ -37,13 +37,18 @@ internal fun languageEmptyKitchenTitle(isKitchen: Boolean): String = if (isKitch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FoodNavigation(state: LocalWorkspaceState, controller: LocalWorkflowController, token: NavigationToken) {
+internal fun FoodNavigation(
+    state: LocalWorkspaceState,
+    controller: LocalWorkflowController,
+    token: NavigationToken,
+    sessionProblem: LocalServiceProblem? = null,
+) {
     if (controller.foodCashFinancialOnly) {
-        FoodCashFinancialNavigation(state, controller, token)
+        FoodCashFinancialNavigation(state, controller, token, sessionProblem = sessionProblem)
         return
     }
     if (state.workflow == LocalWorkflow.KITCHEN) {
-        KitchenNavigation(state, controller, token)
+        KitchenNavigation(state, controller, token, sessionProblem = sessionProblem)
         return
     }
     val browse = !state.working && state.form == null && !state.formFrozen
@@ -98,8 +103,11 @@ internal fun FoodNavigation(state: LocalWorkspaceState, controller: LocalWorkflo
                     )
                 }
             }
-            StatusPill(
-                text = posText(Res.string.pos_workflow_live_auto_sync_en, Res.string.pos_workflow_live_auto_sync_ar),
+            LiveSyncStatusPill(
+                readProblem = state.readProblem,
+                sessionProblem = sessionProblem,
+                working = state.working,
+                onlineText = posText(Res.string.pos_workflow_live_auto_sync_en, Res.string.pos_workflow_live_auto_sync_ar),
             )
         }
     }
@@ -161,7 +169,12 @@ internal fun FoodExactLookupFields(state: LocalWorkspaceState, controller: Local
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FoodCashFinancialNavigation(state: LocalWorkspaceState, controller: LocalWorkflowController, token: NavigationToken) {
+private fun FoodCashFinancialNavigation(
+    state: LocalWorkspaceState,
+    controller: LocalWorkflowController,
+    token: NavigationToken,
+    sessionProblem: LocalServiceProblem? = null,
+) {
     val browse = !state.working && state.form == null && state.formInput == null && !state.formFrozen
     val q = state.foodQuery
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -177,8 +190,11 @@ private fun FoodCashFinancialNavigation(state: LocalWorkspaceState, controller: 
             onClick = { controller.selectFood(LocalFoodUiQuery.OwnPendingPayments(), token) },
             label = posText(Res.string.pos_food_own_pending_payment_originals_en, Res.string.pos_food_own_pending_payment_originals_ar),
         )
-        StatusPill(
-            text = posText(Res.string.pos_workflow_live_auto_sync_en, Res.string.pos_workflow_live_auto_sync_ar),
+        LiveSyncStatusPill(
+            readProblem = state.readProblem,
+            sessionProblem = sessionProblem,
+            working = state.working,
+            onlineText = posText(Res.string.pos_workflow_live_auto_sync_en, Res.string.pos_workflow_live_auto_sync_ar),
         )
     }
 }
@@ -252,7 +268,12 @@ private fun FoodFinancialIdentifierInput(value: String, enabled: Boolean, label:
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun KitchenNavigation(state: LocalWorkspaceState, controller: LocalWorkflowController, token: NavigationToken) {
+private fun KitchenNavigation(
+    state: LocalWorkspaceState,
+    controller: LocalWorkflowController,
+    token: NavigationToken,
+    sessionProblem: LocalServiceProblem? = null,
+) {
     val language = LocalAppLanguage.current
     val browse = !state.working && state.form == null && state.formInput == null && !state.formFrozen
     val q = state.foodQuery
@@ -273,8 +294,11 @@ private fun KitchenNavigation(state: LocalWorkspaceState, controller: LocalWorkf
                 leadingGlyph = Glyph.BACK,
             )
         }
-        StatusPill(
-            text = posText(Res.string.pos_workflow_live_auto_sync_en, Res.string.pos_workflow_live_auto_sync_ar),
+        LiveSyncStatusPill(
+            readProblem = state.readProblem,
+            sessionProblem = sessionProblem,
+            working = state.working,
+            onlineText = posText(Res.string.pos_workflow_live_auto_sync_en, Res.string.pos_workflow_live_auto_sync_ar),
         )
     }
 }

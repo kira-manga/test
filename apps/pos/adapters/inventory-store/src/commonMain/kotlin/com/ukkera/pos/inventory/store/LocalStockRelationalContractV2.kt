@@ -25,6 +25,8 @@ import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 
 /** Explicit new storage/producer version. Historical command/body identities are never rewritten. */
 public object LocalStockRelationalProfileV2 {
@@ -327,6 +329,8 @@ public sealed interface LocalStockRelationalCommand {
     public data class Recall(public val skuId: DomainId, public val lotId: DomainId,
         public val expectedItemRevision: Revision, public val reasonCode: String) : LocalStockRelationalCommand
     public data class Expire(public val sweepId: DomainId, public val reasonCode: String) : LocalStockRelationalCommand
+    public data class AdjustReceiptCost(public val operationId: com.ukkera.pos.types.OperationId,
+        public val request: LocalReceiptCostAdjustmentRequest) : LocalStockRelationalCommand
 }
 
 /** Explicit fresh/physical receiving/safety profile; authority is still current kernel authorization. */
@@ -356,7 +360,12 @@ public object LocalStockRelationalCommandsV2 {
             localStockCheck(value.format == 2 && value.action == 1 && value.id == input.lotId)
             LocalStockResult(LocalStockResultKind.RECALLED, value.id, emptyList())
         }
-        is LocalStockRelationalCommand.InitializeFresh, is LocalStockRelationalCommand.Expire,
+        is LocalStockRelationalCommand.Expire -> {
+            val value = stockDecode(result, StockAdminResultV2Wire.serializer())
+            localStockCheck(value.format == 2 && value.action == 2 && value.id == input.sweepId)
+            LocalStockResult(LocalStockResultKind.EXPIRED, value.id, emptyList())
+        }
+        is LocalStockRelationalCommand.InitializeFresh,
         is LocalStockRelationalCommand.ActivateInterBranchRoute, is LocalStockRelationalCommand.DispatchInterBranch,
         is LocalStockRelationalCommand.ReceiveInterBranch, is LocalStockRelationalCommand.RecordInterBranchReceipt,
         is LocalStockRelationalCommand.SettleInterBranchShortage ->
@@ -406,7 +415,13 @@ public object LocalStockRelationalCommandsV2 {
         com.ukkera.pos.database.MutationRequest(operationId, LocalStockRelationalProfileV2.COMMAND, encode(LocalStockRelationalCommand.RecordInterBranchReceipt(operationId, request)))
     public fun settleInterBranchShortage(operationId: com.ukkera.pos.types.OperationId, request: LocalInterBranchShortageSettlementRequest): com.ukkera.pos.database.MutationRequest =
         com.ukkera.pos.database.MutationRequest(operationId, LocalStockRelationalProfileV2.COMMAND, encode(LocalStockRelationalCommand.SettleInterBranchShortage(operationId, request)))
+    public fun expire(operationId: com.ukkera.pos.types.OperationId, sweepId: DomainId, reasonCode: String): com.ukkera.pos.database.MutationRequest =
+        com.ukkera.pos.database.MutationRequest(operationId, LocalStockRelationalProfileV2.COMMAND, encode(LocalStockRelationalCommand.Expire(sweepId, reasonCode)))
+    public fun adjustReceiptCost(operationId: com.ukkera.pos.types.OperationId, request: LocalReceiptCostAdjustmentRequest): com.ukkera.pos.database.MutationRequest =
+        com.ukkera.pos.database.MutationRequest(operationId, LocalStockRelationalProfileV2.COMMAND, encode(LocalStockRelationalCommand.AdjustReceiptCost(operationId, request)))
     public fun encode(value: LocalStockRelationalCommand): StoredBytes = when (value) {
+        is LocalStockRelationalCommand.AdjustReceiptCost -> stockEncode(StockAdjustReceiptCostRequestV2Wire(16, value.operationId,
+            StockReceiptCostAdjustmentRequestWire.from(value.request)).also { it.restore() }, StockAdjustReceiptCostRequestV2Wire.serializer())
         is LocalStockRelationalCommand.ActivateInterBranchRoute -> stockEncode(StockInterBranchRequestV2Wire(11, value.operationId,
             routeActivation = value.request).also { it.restore() }, StockInterBranchRequestV2Wire.serializer())
         is LocalStockRelationalCommand.DispatchInterBranch -> stockEncode(StockInterBranchRequestV2Wire(12, value.operationId,
@@ -439,7 +454,7 @@ public object LocalStockRelationalCommandsV2 {
         // Canonical first scalar selects the bounded FULL decoder below. No permissive JSON
         // parse before its depth/size guard; old action1/2 literal encodings remain unchanged.
         localStockCheck(text.startsWith("{\"action\":") && text.length > 12)
-        // Actions 10..15 are additive wire cases, not reinterpretations of saved action1.
+        // Actions 10..16 are additive wire cases, not reinterpretations of saved action1.
         // Only the explicitly supported 1-digit and 2-digit discriminator widths are admitted.
         val action = if (text[11] == ',') {
             text[10].digitToIntOrNull() ?: inconsistentStock()
@@ -458,6 +473,7 @@ public object LocalStockRelationalCommandsV2 {
             9 -> stockDecode(bytes, StockInspectionRequestV2Wire.serializer()).restore()
             10 -> stockDecode(bytes, StockTransferRequestV2Wire.serializer()).restore()
             11, 12, 13, 14, 15 -> stockDecode(bytes, StockInterBranchRequestV2Wire.serializer()).restore()
+            16 -> stockDecode(bytes, StockAdjustReceiptCostRequestV2Wire.serializer()).restore()
             else -> inconsistentStock()
         }
     }
@@ -488,9 +504,11 @@ public object LocalStockRelationalCommandsV2 {
     @kotlinx.serialization.Serializable @kotlinx.serialization.SerialName("reserve") data class Reserve(
         val id: DomainId, val binding: BindingV2Wire, val setId: DomainId, val setRevision: Revision,
         val expiresAt: UtcInstant?, val lineCount: Int, val ordinal: Int) : StockIntentV2Wire
+    @OptIn(ExperimentalSerializationApi::class)
     @kotlinx.serialization.Serializable @kotlinx.serialization.SerialName("line") data class Line(
         val reservationId: DomainId, val ordinal: Int, val lineId: DomainId, val skuId: DomainId,
-        val warehouseId: DomainId, val quantity: Quantity, val authority: StockAllocationAuthorityV2Wire) : StockIntentV2Wire
+        val warehouseId: DomainId, val quantity: Quantity, val authority: StockAllocationAuthorityV2Wire,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val serialId: DomainId? = null) : StockIntentV2Wire
     @kotlinx.serialization.Serializable @kotlinx.serialization.SerialName("issue") data class Issue(
         val reservationId: DomainId, val revision: Revision, val issueId: DomainId, val purpose: Int,
         val recipeId: DomainId?, val stationIds: List<DomainId>) : StockIntentV2Wire

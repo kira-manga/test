@@ -10,6 +10,7 @@ import com.ukkera.pos.database.MasterCommandHandler
 import com.ukkera.pos.database.PreparedMutation
 import com.ukkera.pos.database.ProposedOutcome
 import com.ukkera.pos.database.StoredBytes
+import com.ukkera.pos.database.TransactionLocalHandoffRecipients
 import com.ukkera.pos.database.semanticDigest
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
@@ -57,7 +58,11 @@ public class LocalReturnCaseHandler(
         check(supportsRpcWorkflow(profile, normalized) && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalReturnCaseCommandCodecV1.decode(normalized)
-        val action = if (request is LocalReturnCaseRequestV1.Accept) SecurityAction.RETURN_ACCEPT else SecurityAction.RETURN_CLAIM
+        val action = when (request) {
+            is LocalReturnCaseRequestV1.Accept -> SecurityAction.RETURN_ACCEPT
+            is LocalReturnCaseRequestV1.Reassign -> SecurityAction.ORDER_REASSIGN
+            else -> SecurityAction.RETURN_CLAIM
+        }
         return listOf(
             salesAuthorizationRequirement(
                 action,
@@ -80,6 +85,7 @@ public class LocalReturnCaseHandler(
             is LocalReturnCaseRequestV1.AppendReceiptEvidence -> append(request, view, context)
             is LocalReturnCaseRequestV1.Qualify -> withSharedReturnProofs(view) { qualify(request, view, context) }
             is LocalReturnCaseRequestV1.Accept -> withSharedReturnProofs(view) { accept(request, view, context) }
+            is LocalReturnCaseRequestV1.Reassign -> reassign(request, view, context)
         }
     }
 
@@ -105,6 +111,31 @@ public class LocalReturnCaseHandler(
         val cut = readReturnCase(view, request.caseId)
         requireNewCaseEvent(view, context)
         return ReturnCasePrepared(context, returnCaseAppendProduction(returnCaseIdentity(context), request, cut))
+    }
+
+    private suspend fun reassign(request: LocalReturnCaseRequestV1.Reassign, view: CommandReadView, context: CommandContext): PreparedMutation {
+        val cut = readReturnCase(view, request.caseId)
+        val recipientDependencies = LocalReturnCaseDependencies()
+        val recipientWork = findReturnCaseWork(view, request.recipientId, recipientDependencies)
+        val borrowed = when (view) {
+            is CommerceLoan -> view.handoffBorrowedView()
+            is FoodReadView -> view.handoffBorrowedView()
+            else -> view
+        }
+        val receiving = TransactionLocalHandoffRecipients.current(borrowed, request.caseId, request.recipientId)
+        val recipientEligible = receiving != null && receiving.actorId == request.recipientId
+        requireNewCaseEvent(view, context)
+        return ReturnCasePrepared(
+            context,
+            returnCaseReassignProduction(
+                identity = returnCaseIdentity(context),
+                request = request,
+                cut = cut,
+                recipientWork = recipientWork,
+                recipientDependencies = recipientDependencies.snapshot(),
+                recipientEligible = recipientEligible,
+            ),
+        )
     }
 
     private suspend fun qualify(request: LocalReturnCaseRequestV1.Qualify, view: CommandReadView, context: CommandContext): PreparedMutation {

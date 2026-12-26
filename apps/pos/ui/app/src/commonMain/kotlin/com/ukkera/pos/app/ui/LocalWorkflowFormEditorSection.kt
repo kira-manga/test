@@ -44,6 +44,7 @@ internal fun LazyListScope.workflowFormEditorItems(
     token: NavigationToken,
     localBusy: Boolean,
     onRequestDiscardForm: () -> Unit,
+    remoteMasterClient: Boolean = false,
 ) {
     val foodForm = form.descriptor.action.workflow == LocalWorkflow.FOOD
     val scalars = form.foodDraftFields()
@@ -207,6 +208,7 @@ internal fun LazyListScope.workflowFormEditorItems(
             state.foodPricePreview.takeIf { displayCurrent },
             state.foodPricePreviewProblem.takeIf { displayCurrent },
             enabled = displayCurrent && !localBusy && !state.recoveryRequired,
+            remoteMasterClient = remoteMasterClient,
         ) { controller.previewFood(token) }
     }
     form.descriptor.confirmation?.let { confirmation ->

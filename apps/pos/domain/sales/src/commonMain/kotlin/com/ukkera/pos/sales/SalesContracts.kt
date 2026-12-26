@@ -195,6 +195,24 @@ public fun salesAuthorizationRequirement(
     owner = if (action.ownerPrivate) OwnerConstraint.OwnerPrivate(actorId) else OwnerConstraint.Unrestricted,
 )
 
+/** Master-enforced proportional authorization for manual order discounts (amount + percentage ceilings). */
+public fun salesDiscountAuthorizationRequirement(
+    scope: BranchScope,
+    targetId: DomainId,
+    revision: Revision,
+    operationId: OperationId,
+    payloadDigest: PayloadDigest,
+    reasonCode: String,
+    actorId: DomainId,
+    limitUse: LimitUse.Proportional,
+): AuthorizationRequirement = AuthorizationRequirement(
+    permission = Permission(SecurityAction.DISCOUNT, PermissionVerb.PERFORM),
+    scope = scope,
+    binding = ActionBinding(targetId, revision, payloadDigest, operationId, reasonCode),
+    limitUse = limitUse,
+    owner = OwnerConstraint.OwnerPrivate(actorId),
+)
+
 internal fun authorize(
     command: SalesCommand,
     action: String,

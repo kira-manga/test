@@ -622,7 +622,11 @@ public class LocalStockRepository(
                 localStockCheck(baseQuantity.unitId == item.value.unitId && baseQuantity.scale == item.value.quantityScale, LocalStockFailure.INVALID_UNIT)
                 localStockCheck(baseQuantity.scaled % stockSerialUnit(baseQuantity).scaled == 0L, LocalStockFailure.INVALID_SERIAL)
             }
+            if (request.serialId != null) {
+                localStockCheck(baseQuantity.scale == 0 && baseQuantity.scaled == 1L, LocalStockFailure.INVALID_SERIAL)
+            }
             val candidates = cut.snapshot.positions.filter { it.key.pool.skuId == request.skuId && it.key.pool.warehouseId == request.warehouseId &&
+                (request.serialId == null || it.key.serialId == request.serialId) &&
                 it.isSellableAt(now.value.toEpochMilliseconds()) }.sortedWith(compareBy<StockPosition> { it.expiresAtEpochMillis ?: Long.MAX_VALUE }
                 .thenBy { it.key.lotId?.value.orEmpty() }.thenBy { it.key.serialId?.value.orEmpty() })
             var remaining = baseQuantity

@@ -21,8 +21,8 @@ jobs:
         with:
           version: 1.4.0
 
-      - name: Verify public zero-auth DarwinKit v1.2.2 toolchain on Ubuntu 24.04
-        uses: ios-linux/darwinkit/actions/setup-toolchain@634034c08763f3de3c4d60ad5fc700d63289be6c # v1.2.2
+      - name: Verify public zero-auth DarwinKit v1.2.4 toolchain on Ubuntu 24.04
+        uses: ios-linux/darwinkit/actions/setup-toolchain@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
         with:
           install_xtool: 'true'
           install_x86sim: 'true'

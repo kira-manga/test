@@ -10,6 +10,8 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
 import kotlin.time.Instant
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 
 /**
  * Bounded path: stock-tracked retail portions in their exact stock base unit.
@@ -20,9 +22,15 @@ import kotlin.time.Instant
  * Inventory's lineId is the concrete priced portionId (not a parent logical line).
  */
 /** One immutable priced portion requirement. It is demand, never a lot allocation or permission. */
+@OptIn(ExperimentalSerializationApi::class)
 @kotlinx.serialization.Serializable
-public data class RetailStockDemandV2(public val portionId: DomainId, public val skuId: DomainId,
-    public val warehouseId: DomainId, public val quantity: Quantity) {
+public data class RetailStockDemandV2(
+    public val portionId: DomainId,
+    public val skuId: DomainId,
+    public val warehouseId: DomainId,
+    public val quantity: Quantity,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val serialId: DomainId? = null,
+) {
     init { requireSales(quantity.scaled > 0, SalesRule.STOCK_PROOF_MISMATCH) }
 }
 

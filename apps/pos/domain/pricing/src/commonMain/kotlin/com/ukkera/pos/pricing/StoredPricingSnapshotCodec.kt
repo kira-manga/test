@@ -112,6 +112,43 @@ public object StoredPricingSnapshotCodec {
         return kept to moved
     }
 
+    /**
+     * Re-anchors commercial [lineId] values on existing priced portions without repricing,
+     * altering any component money, or touching any catalog. Preserves exact commercial totals.
+     */
+    public fun reanchorCommercialLines(
+        snapshot: PricingSnapshot,
+        lineIdByPortion: Map<DomainId, DomainId>,
+    ): PricingSnapshot {
+        val portionIds = snapshot.lines.map { it.portionId }.toSet()
+        require(lineIdByPortion.keys == portionIds) { "Re-anchoring must cover every portion in the batch" }
+        val nextLines = snapshot.lines.map { line ->
+            line.copy(lineId = lineIdByPortion.getValue(line.portionId))
+        }
+        val nextComponents = snapshot.components.map { component ->
+            component.portionId?.let { pid ->
+                component.copy(lineId = lineIdByPortion.getValue(pid))
+            } ?: component
+        }
+        return PricingSnapshot(
+            snapshotId = snapshot.snapshotId,
+            revision = snapshot.revision,
+            currency = snapshot.currency,
+            profile = snapshot.profile,
+            taxPostingPolicy = snapshot.taxPostingPolicy,
+            promotionResolution = snapshot.promotionResolution,
+            discountLimits = snapshot.discountLimits,
+            beforeDiscountPayable = snapshot.beforeDiscountPayable,
+            payable = snapshot.payable,
+            exactBeforeDiscountPayable = snapshot.exactBeforeDiscountPayable,
+            exactPayable = snapshot.exactPayable,
+            lines = nextLines,
+            charges = snapshot.charges,
+            components = nextComponents,
+            discounts = snapshot.discounts,
+        ).also(::validateStoredPricingSnapshot)
+    }
+
     private fun checkJsonEnvelope(encoded: String) {
         require(encoded.length <= MAX_JSON_CHARACTERS) { "Stored pricing snapshot exceeds envelope bound" }
         require(encoded.encodeToByteArray().size <= MAX_ENCODED_BYTES) { "Stored pricing UTF-8 envelope exceeds bound" }

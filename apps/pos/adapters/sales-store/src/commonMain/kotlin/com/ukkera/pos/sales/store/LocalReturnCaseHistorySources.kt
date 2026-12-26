@@ -75,9 +75,15 @@ internal class LocalReturnCaseHistorySources(private val command: BusinessOrigin
         check(value.scope.value() == command.scope && value.ownerId == ownerId && value.revision == row.domainRevision() &&
             value.lastOperationId == origin.operationId)
         val event = loadEvent(value.lastOperationId)
-        check(event.original === origin && event.row.value.after.ownerId == ownerId &&
-            value.entries.singleOrNull { it.caseId == event.row.value.after.caseId } ==
+        val isPreviousOwnerReassign = event.row.value.action == LocalReturnCaseActionV1.REASSIGNED &&
+            event.row.value.reassignment?.previousOwnerId == ownerId
+        check(event.original === origin && (event.row.value.after.ownerId == ownerId || isPreviousOwnerReassign))
+        if (isPreviousOwnerReassign) {
+            check(value.entries.none { it.caseId == event.row.value.after.caseId })
+        } else {
+            check(value.entries.singleOrNull { it.caseId == event.row.value.after.caseId } ==
                 LocalReturnCaseWorkEntryV1(event.row.value.after.caseId, event.row.value.after.revision, event.row.value.after.stage))
+        }
         addEventDependencies(event, dependencies, indexOnly = true)
         return LocalSalesRow(row, value)
     }
@@ -91,8 +97,9 @@ internal class LocalReturnCaseHistorySources(private val command: BusinessOrigin
         check(row.key == key && row.schema == LocalSalesStoreProfile.schema(key.kind))
         val value = decodeLocalSalesSource(row.payload, LocalReturnCaseStateV1.serializer())
         validateReturnCaseState(value)
+        val caseClaimOwner = command.claim(LocalReturnCaseProfileV1.source("case", caseId))
         check(value.scope.value() == command.scope && value.caseId == caseId &&
-            command.claim(LocalReturnCaseProfileV1.source("case", caseId)) == value.ownerId &&
+            caseClaimOwner != null &&
             value.revision == row.domainRevision() && value.lastOperationId == origin.operationId &&
             command.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.RETURN_INTAKE_KIND, caseId)) == null &&
             command.claim(LocalSalesStoreProfile.unique("return_intake", caseId)) == null)
@@ -100,8 +107,25 @@ internal class LocalReturnCaseHistorySources(private val command: BusinessOrigin
         check(current.value.after == value && loadEvent(value.lastOperationId).original === origin)
         val first = if (value.originalOperationId == value.lastOperationId) current else readEvent(value.originalOperationId, dependencies)
         check(first.value.action == LocalReturnCaseActionV1.RECORDED && first.value.after.caseId == caseId &&
-            first.value.after.ownerId == value.ownerId && first.value.after.scope == value.scope &&
+            first.value.after.ownerId == caseClaimOwner && first.value.after.scope == value.scope &&
             first.value.after.facts == value.facts && first.value.after.recordedAt == value.recordedAt)
+        if (first.value.after.ownerId != value.ownerId) {
+            var trackedOwner = first.value.after.ownerId
+            for (idx in 1 until value.events.size) {
+                val stepOp = value.events[idx]
+                val step = if (stepOp == value.lastOperationId) current else readEvent(stepOp, dependencies)
+                check(step.value.after.caseId == caseId && step.value.after.facts == value.facts &&
+                    step.value.after.recordedAt == value.recordedAt && step.value.after.revision.value == idx.toLong())
+                if (step.value.action == LocalReturnCaseActionV1.REASSIGNED) {
+                    val audit = returnCaseRequired(step.value.reassignment)
+                    check(audit.previousOwnerId == trackedOwner && audit.recipientId == step.value.after.ownerId)
+                    trackedOwner = audit.recipientId
+                } else {
+                    check(step.value.after.ownerId == trackedOwner)
+                }
+            }
+            check(trackedOwner == value.ownerId)
+        }
         val work = dependencies.live { findWork(value.ownerId, dependencies) } ?: error("sales.return.case_history.work_missing")
         check(work.value.entries.singleOrNull { it.caseId == caseId } == LocalReturnCaseWorkEntryV1(caseId, value.revision, value.stage))
         val binding = value.bindingOperationId?.let { operationId ->
@@ -182,7 +206,16 @@ internal class LocalReturnCaseHistorySources(private val command: BusinessOrigin
         check(row.key == key && row.revision == Revision(1) && row.schema == LocalSalesStoreProfile.schema(key.kind) &&
             row.digest == sha256(row.payload.copyBytes()) && original.operationId == operationId &&
             value.operationId == operationId && value.after.lastOperationId == operationId && value.after.scope.value() == command.scope &&
-            value.after.ownerId == original.originalActorId && value.after.caseId == request.caseId() &&
+            (if (request is LocalReturnCaseRequestV1.Reassign) {
+                val audit = value.reassignment
+                audit != null && audit.managerActorId == original.originalActorId &&
+                    audit.previousOwnerId == request.previousOwnerId && audit.recipientId == request.recipientId &&
+                    audit.reasonCode == request.reasonCode && audit.evidence == request.evidence &&
+                    value.after.ownerId == request.recipientId
+            } else {
+                value.reassignment == null && value.after.ownerId == original.originalActorId
+            }) &&
+            value.after.caseId == request.caseId() &&
             value.recordedAt == original.recordedAt && command.claim(LocalReturnCaseProfileV1.source("event", DomainId(operationId.value))) == value.after.caseId &&
             original.result == LocalReturnCaseCommandCodecV1.result(value.result) &&
             value.result.caseId == value.after.caseId && value.result.caseRevision == value.after.revision &&
@@ -197,9 +230,11 @@ internal class LocalReturnCaseHistorySources(private val command: BusinessOrigin
         else check(value.ordinaryInspection == request.ordinaryInspection)
         if (request !is LocalReturnCaseRequestV1.Accept) check(value.beforeClaimDigest == null &&
             value.beforeCashWorkDigest == null && value.result.originalPayable == null)
-        if (request is LocalReturnCaseRequestV1.Record || request is LocalReturnCaseRequestV1.AppendReceiptEvidence) check(
+        if (request is LocalReturnCaseRequestV1.Record || request is LocalReturnCaseRequestV1.AppendReceiptEvidence ||
+            request is LocalReturnCaseRequestV1.Reassign) check(
             value.after.stage == LocalReturnCaseStageV1.PENDING && value.after.acceptedReturnId == null &&
-            value.after.decisionOperationId == null && value.expectedEntitlementRevision == null &&
+            (request is LocalReturnCaseRequestV1.Reassign || value.after.decisionOperationId == null) &&
+            value.expectedEntitlementRevision == null &&
             value.entitlementRevision == null && value.beforeEntitlementDigest == null && value.result.claimRevision == null)
         check(when (request) {
             is LocalReturnCaseRequestV1.Record -> value.action == LocalReturnCaseActionV1.RECORDED && value.after.facts == request.facts &&
@@ -215,6 +250,9 @@ internal class LocalReturnCaseHistorySources(private val command: BusinessOrigin
                 value.entitlementRevision == request.expectedEntitlementRevision.next() && value.beforeEntitlementDigest != null &&
                 value.beforeClaimDigest != null && value.result.claimRevision == request.expectedClaimRevision.next() &&
                 value.result.originalPayable != null
+            is LocalReturnCaseRequestV1.Reassign -> value.action == LocalReturnCaseActionV1.REASSIGNED &&
+                value.after.stage == LocalReturnCaseStageV1.PENDING && value.after.ownerId == request.recipientId &&
+                value.after.revision == request.expectedCaseRevision.next() && value.binding == null
         })
         return EventSource(LocalSalesRow(row, value), original, request).also { events[operationId] = it }
     }
@@ -235,7 +273,12 @@ internal class LocalReturnCaseHistorySources(private val command: BusinessOrigin
             decodeLocalSalesSource(write.payload, LocalReturnCaseStateV1.serializer()).also {
                 validateReturnCaseState(it)
                 check(it.lastOperationId == operationId && write.storageGeneration == it.revision.next() &&
-                    it.scope == after.scope && it.caseId == after.caseId && it.ownerId == after.ownerId &&
+                    it.scope == after.scope && it.caseId == after.caseId &&
+                    (if (source.request is LocalReturnCaseRequestV1.Reassign) {
+                        it.ownerId == source.request.previousOwnerId && after.ownerId == source.request.recipientId
+                    } else {
+                        it.ownerId == after.ownerId
+                    }) &&
                     it.facts == after.facts && it.recordedAt == after.recordedAt && it.originalOperationId == after.originalOperationId &&
                     it.revision.next() == after.revision && source.request.expectedRevision() == it.revision && after.events == it.events + event.operationId)
             }
@@ -260,7 +303,33 @@ internal class LocalReturnCaseHistorySources(private val command: BusinessOrigin
         check((priorIndex == null) == (event.beforeIndexDigest == null) && index.revision == (priorIndex?.revision?.next() ?: Revision(0)) &&
             index.entries == (priorIndex?.entries.orEmpty().filterNot { it.caseId == after.caseId } +
                 LocalReturnCaseWorkEntryV1(after.caseId, after.revision, after.stage)).sortedBy { it.caseId.value })
-        if (before != null) check(priorIndex?.entries?.singleOrNull { it.caseId == before.caseId } ==
+        if (source.request is LocalReturnCaseRequestV1.Reassign) {
+            val previous = returnCaseRequired(before)
+            val audit = returnCaseRequired(event.reassignment)
+            check(priorIndex?.entries.orEmpty().none { it.caseId == after.caseId })
+            val prevWorkKey = LocalReturnCaseProfileV1.key(LocalReturnCaseProfileV1.WORK, source.request.previousOwnerId)
+            val prevIndexWrite = source.original.write(prevWorkKey)
+            val prevIndex = decodeLocalSalesSource(prevIndexWrite.payload, LocalReturnCaseWorkV1.serializer())
+            validateReturnCaseWork(prevIndex)
+            check(prevIndexWrite.schema == LocalSalesStoreProfile.schema(prevWorkKey.kind) &&
+                prevIndexWrite.storageGeneration == prevIndex.revision.next() &&
+                prevIndex.scope == after.scope && prevIndex.ownerId == source.request.previousOwnerId &&
+                prevIndex.lastOperationId == event.operationId)
+            val priorPrevOrigin = original(audit.beforePreviousOwnerIndexOperationId)
+            producerDependency(priorPrevOrigin, dependencies)
+            val priorPrevWrite = priorPrevOrigin.write(prevWorkKey)
+            check(priorPrevWrite.schema == prevIndexWrite.schema && priorPrevWrite.payloadDigest == audit.beforePreviousOwnerIndexDigest)
+            val priorPrevIndex = decodeLocalSalesSource(priorPrevWrite.payload, LocalReturnCaseWorkV1.serializer()).also {
+                validateReturnCaseWork(it)
+                check(it.scope == after.scope && it.ownerId == source.request.previousOwnerId &&
+                    it.lastOperationId == audit.beforePreviousOwnerIndexOperationId &&
+                    priorPrevWrite.storageGeneration == it.revision.next())
+            }
+            check(prevIndex.revision == priorPrevIndex.revision.next() &&
+                priorPrevIndex.entries.singleOrNull { it.caseId == previous.caseId } ==
+                    LocalReturnCaseWorkEntryV1(previous.caseId, previous.revision, previous.stage) &&
+                prevIndex.entries == priorPrevIndex.entries.filterNot { it.caseId == previous.caseId })
+        } else if (before != null) check(priorIndex?.entries?.singleOrNull { it.caseId == before.caseId } ==
             LocalReturnCaseWorkEntryV1(before.caseId, before.revision, before.stage))
         else check(priorIndex?.entries.orEmpty().none { it.caseId == after.caseId })
         if (!indexOnly && source.request is LocalReturnCaseRequestV1.AppendReceiptEvidence) {
@@ -352,7 +421,8 @@ internal class LocalReturnCaseHistorySources(private val command: BusinessOrigin
         val event = source.row.value
         val operationId = event.operationId
         check(operationId in state.events && event.after.bindingOperationId == operationId &&
-            event.after.scope == state.scope && event.after.caseId == state.caseId && event.after.ownerId == state.ownerId &&
+            event.after.scope == state.scope && event.after.caseId == state.caseId &&
+            event.after.ownerId == source.original.originalActorId &&
             event.after.facts == state.facts && event.after.recordedAt == state.recordedAt &&
             event.after.originalOperationId == state.originalOperationId && event.after.events == state.events.take(event.after.events.size))
         val binding = when (val request = source.request) {
@@ -384,7 +454,7 @@ internal class LocalReturnCaseHistorySources(private val command: BusinessOrigin
         check(when (val request = LocalReturnCaseCommandCodecV1.decode(evidence.normalized)) {
             is LocalReturnCaseRequestV1.Record, is LocalReturnCaseRequestV1.AppendReceiptEvidence -> true
             is LocalReturnCaseRequestV1.Qualify -> returnCaseHistorySupportedQualification(evidence, request)
-            is LocalReturnCaseRequestV1.Accept -> true
+            is LocalReturnCaseRequestV1.Accept, is LocalReturnCaseRequestV1.Reassign -> true
         })
         return evidence.also { originals[operationId] = it }
     }

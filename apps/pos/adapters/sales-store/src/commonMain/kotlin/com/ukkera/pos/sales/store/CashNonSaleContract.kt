@@ -6,6 +6,7 @@ import com.ukkera.pos.database.CommandKey
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.sales.CashMovementKind
 import com.ukkera.pos.sales.SalesRule
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Revision
@@ -205,13 +206,13 @@ internal fun <T> decodeBounded(input: StoredBytes, serializer: KSerializer<T>, m
 }
 
 private fun validateRequest(request: CashNonSaleRequestV1) {
-    require(request.amount.minor > 0L) { "Cash movement must be positive" }
+    require(request.amount.currency == Currency.EGP && request.amount.minor > 0L) { "Cash movement must be positive" }
     require(request.reason.isNotBlank() && request.reason.length <= 256) { "Bounded actual reason required" }
 }
 
 private fun validateResult(result: CashNonSaleResultV1) {
     if (result is CashNonSaleResultV1.Applied) {
         require(result.domainRevision.value > 0L && result.domainRevision.value < Long.MAX_VALUE && result.cashLedgerRevision.value > 0L &&
-            result.cashLedgerRevision <= result.domainRevision && result.expectedCash.minor >= 0L)
+            result.cashLedgerRevision <= result.domainRevision && result.expectedCash.currency == Currency.EGP && result.expectedCash.minor >= 0L)
     }
 }

@@ -89,9 +89,17 @@ internal fun orderResources(cut: LocalOrderCut): Set<com.ukkera.pos.recovery.Rec
 
 internal fun requireSelectedQuote(selection: LocalOrderSelectionV1, quote: PricingSnapshot, quoteId: DomainId, revision: Revision, normalized: Boolean = false) {
     if (normalized) validateNormalizedSelection(selection) else validateSelection(selection)
+    val sortedQuoteLines = quote.lines.sortedBy { it.portionId.value }
+    val sortedSelectionLines = selection.lines.sortedBy { it.portionId.value }
+    val linesMatch = sortedQuoteLines.size == sortedSelectionLines.size &&
+        sortedQuoteLines.zip(sortedSelectionLines).all { (qLine, sLine) ->
+            qLine.lineId == sLine.lineId &&
+                qLine.portionId == sLine.portionId &&
+                qLine.quantity.scaled > 0L &&
+                (sLine.conversionId != null || qLine.quantity == sLine.quantity)
+        }
     requireLocalSalesSource(quote.snapshotId == quoteId && quote.revision == revision && quote.currency == selection.currency &&
-        quote.lines.map { Triple(it.lineId, it.portionId, it.quantity) }.sortedBy { it.second.value } ==
-        selection.lines.map { Triple(it.lineId, it.portionId, it.quantity) }.sortedBy { it.second.value } &&
+        linesMatch &&
         quote.charges.map { it.chargeId }.sortedBy { it.value } ==
         selection.charges.map { it.chargeId }.sortedBy { it.value }) {
         "sales.quote.source_mismatch"

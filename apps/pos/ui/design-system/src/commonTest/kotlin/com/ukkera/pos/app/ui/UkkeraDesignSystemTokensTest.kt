@@ -1,8 +1,11 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import kotlin.math.pow
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class UkkeraDesignSystemTokensTest {
@@ -63,5 +66,36 @@ class UkkeraDesignSystemTokensTest {
         assertTrue(contrastRatio(t.surface.card, highlightedActionSurface) >= 3.0)
         assertTrue(contrastRatio(t.surface.card, t.status.danger.action) >= 3.0)
         assertTrue(contrastRatio(t.border.input, t.surface.card) >= 3.0)
+    }
+
+    @Test
+    fun arabicTypographyAppliesBundledFontFamilyToAllMaterialRolesWhilePreservingLineHeights() {
+        val defaultArabic = PosArabicTypography
+        assertNull(defaultArabic.bodyLarge.fontFamily)
+
+        val customArabic = posArabicTypography(FontFamily.SansSerif)
+        val styles = listOf(
+            customArabic.displayLarge,
+            customArabic.displayMedium,
+            customArabic.displaySmall,
+            customArabic.headlineLarge,
+            customArabic.headlineMedium,
+            customArabic.headlineSmall,
+            customArabic.titleLarge,
+            customArabic.titleMedium,
+            customArabic.titleSmall,
+            customArabic.bodyLarge,
+            customArabic.bodyMedium,
+            customArabic.bodySmall,
+            customArabic.labelLarge,
+            customArabic.labelMedium,
+            customArabic.labelSmall,
+        )
+        styles.forEach { style ->
+            assertEquals(FontFamily.SansSerif, style.fontFamily)
+        }
+        assertEquals(defaultArabic.displaySmall.lineHeight, customArabic.displaySmall.lineHeight)
+        assertEquals(defaultArabic.bodyLarge.lineHeight, customArabic.bodyLarge.lineHeight)
+        assertEquals(defaultArabic.labelSmall.lineHeight, customArabic.labelSmall.lineHeight)
     }
 }

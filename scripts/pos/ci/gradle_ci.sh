@@ -85,6 +85,7 @@ if { [[ "$test_forks" =~ ^[0-9]+$ ]] && (( test_forks > 1 )); } || [[ -n "$test_
         echo "            systemProperty '${k}', '${v}'"
       done
     fi
+    echo "            testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; showExceptions = true; showCauses = true }"
     if [[ "$test_show_streams" == "true" ]]; then
       echo "            testLogging { showStandardStreams = true }"
     fi

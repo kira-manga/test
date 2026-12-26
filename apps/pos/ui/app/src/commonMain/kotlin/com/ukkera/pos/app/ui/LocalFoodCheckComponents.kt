@@ -171,9 +171,31 @@ internal fun FoodFinancialResponsibility(value: LocalFoodUiFinancial) {
 }
 
 @Composable
+internal fun foodCourseText(course: Int?): String {
+    val language = LocalAppLanguage.current
+    return when (course) {
+        null -> posResolvedText(language, Res.string.pos_r2_food_course_default_en, Res.string.pos_r2_food_course_default_ar)
+        1 -> posResolvedText(language, Res.string.pos_r2_food_course_1_en, Res.string.pos_r2_food_course_1_ar)
+        2 -> posResolvedText(language, Res.string.pos_r2_food_course_2_en, Res.string.pos_r2_food_course_2_ar)
+        3 -> posResolvedText(language, Res.string.pos_r2_food_course_3_en, Res.string.pos_r2_food_course_3_ar)
+        4 -> posResolvedText(language, Res.string.pos_r2_food_course_4_en, Res.string.pos_r2_food_course_4_ar)
+        else -> posResolvedText(language, Res.string.pos_r2_food_course_other_en, Res.string.pos_r2_food_course_other_ar, course.toString(), language.digits(course.toString()))
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 internal fun FoodPortion(portion: LocalFoodUiPortion) {
     val language = LocalAppLanguage.current
     Text(portion.description, style = MaterialTheme.typography.titleMedium)
+    if (portion.course != null || portion.held) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            portion.course?.let { StatusPill(foodCourseText(it), info = true) }
+            if (portion.held && portion.preparation == LocalFoodPreparation.NOT_SENT) {
+                StatusPill(posResolvedText(language, Res.string.pos_r2_food_held_badge_en, Res.string.pos_r2_food_held_badge_ar), caution = true)
+            }
+        }
+    }
     FoodQuantity(portion.quantity)
     Text("${foodCopy(FoodCopy.PREPARATION)}: ${language.text(foodPreparationText(portion.preparation))}")
     Text("${foodCopy(FoodCopy.FULFILLMENT)}: ${language.text(foodFulfillmentText(portion.fulfillment))}")

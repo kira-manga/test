@@ -245,6 +245,52 @@ public object MacInstalledApplicationIdentity {
         } catch (_: Exception) { null }
     }
 
+    internal const val DEVELOPER_ID_APPLICATION_PREFIX: String = "Developer ID Application: "
+
+    /**
+     * Builds the Apple-anchored designated requirement expression binding both the bundle's
+     * [signingIdentifier] and the Developer ID leaf certificate's organizational unit
+     * ([teamIdentifier]). Fails closed on malformed or quote/backslash-injected inputs.
+     */
+    internal fun buildDeveloperIdRequirement(signingIdentifier: String, teamIdentifier: String): String {
+        require(SelfOwnedInstalledIdentityGrammarV2.signingIdentifier(signingIdentifier)) {
+            "Invalid macOS signing identifier"
+        }
+        require(SelfOwnedInstalledIdentityGrammarV2.teamIdentifier(teamIdentifier)) {
+            "Invalid macOS Team ID"
+        }
+        return "identifier \"$signingIdentifier\" and anchor apple generic and " +
+            "certificate leaf[subject.OU] = \"$teamIdentifier\""
+    }
+
+    /**
+     * Compares an expected Apple-anchor signing requirement against the string returned by
+     * `SecRequirementCopyString`, normalizing grouping parentheses and quote delimiters while
+     * rejecting unexpected tokens or malformed syntax.
+     */
+    internal fun matchesCompiledRequirement(expectedRequirement: String, compiledRequirement: String): Boolean =
+        try {
+            tokens(compiledRequirement) == tokens(expectedRequirement)
+        } catch (_: IllegalStateException) {
+            false
+        }
+
+    /**
+     * Extracts and validates the 10-character Apple Team ID from a Developer ID Application P12
+     * certificate common name (e.g. `Developer ID Application: Organization Name (ABCDE12345)`).
+     * Returns `null` for non-Developer-ID, ad-hoc, malformed, or control-character inputs.
+     */
+    internal fun parseDeveloperIdTeamIdentifier(certificateCommonName: String): String? {
+        if (!certificateCommonName.startsWith(DEVELOPER_ID_APPLICATION_PREFIX)) return null
+        if (certificateCommonName.any { it.isISOControl() }) return null
+        val openParen = certificateCommonName.lastIndexOf('(')
+        if (openParen <= DEVELOPER_ID_APPLICATION_PREFIX.length || !certificateCommonName.endsWith(")")) return null
+        val orgName = certificateCommonName.substring(DEVELOPER_ID_APPLICATION_PREFIX.length, openParen).trim()
+        if (orgName.isEmpty()) return null
+        val teamId = certificateCommonName.substring(openParen + 1, certificateCommonName.length - 1)
+        return teamId.takeIf { SelfOwnedInstalledIdentityGrammarV2.teamIdentifier(it) }
+    }
+
     internal const val K_SEC_CS_DO_NOT_VALIDATE_RESOURCES: Int = 1 shl 2
     internal const val CS_OPS_STATUS: Int = 0
     internal const val CS_OPS_CDHASH: Int = 5
@@ -306,8 +352,7 @@ public object MacInstalledApplicationIdentity {
                     SelfOwnedInstalledIdentityRefusalV2.REFUSE_IDENTITY_MISMATCH)
                 // Grammar excludes quote/backslash injection. Still read the compiled requirement
                 // back and verify its complete tokens before relying on it as an Apple-anchor check.
-                val requirementText = "identifier \"$signingId\" and anchor apple generic and " +
-                    "certificate leaf[subject.OU] = \"$team\""
+                val requirementText = buildDeveloperIdRequirement(signingId, team)
                 val text = refs.string(requirementText)
                 val requirement = refs.copy {
                     MacSecurityNative.security.SecRequirementCreateWithString(text, 0, it)
@@ -315,7 +360,7 @@ public object MacInstalledApplicationIdentity {
                 val compiled = refs.copy {
                     MacSecurityNative.security.SecRequirementCopyString(requirement, 0, it)
                 }
-                check(tokens(string(compiled)) == tokens(requirementText)) {
+                check(matchesCompiledRequirement(requirementText, string(compiled))) {
                     "Compiled signing requirement differs"
                 }
                 if (validateResources) {

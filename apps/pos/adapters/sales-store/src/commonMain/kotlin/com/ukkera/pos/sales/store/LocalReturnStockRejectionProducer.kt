@@ -36,16 +36,16 @@ internal suspend fun joinReturnStockDispositionRejectionHistory(command: Runtime
     check(event.after == state && event.action == LocalReturnCaseActionV1.ACCEPTED)
     val first = sources.event(state.originalOperationId)
     check(first.action == LocalReturnCaseActionV1.RECORDED && first.after.caseId == state.caseId &&
-        first.after.ownerId == state.ownerId && first.after.facts == state.facts && first.after.recordedAt == state.recordedAt)
+        first.after.facts == state.facts && first.after.recordedAt == state.recordedAt)
     val binding = sources.event(returnCaseRequired(state.bindingOperationId))
-    check(binding.after.caseId == state.caseId && binding.after.ownerId == state.ownerId && binding.after.facts == state.facts)
+    check(binding.after.caseId == state.caseId && binding.after.facts == state.facts)
     if (returnCaseRequired(binding.binding).saleId != request.saleId) return false
 
     val sale = sources.sale(request.saleId)
     val accepted = returnStockAcceptedOriginal(command.scope, sale, request.caseId, request.returnId, acceptance).accepted
     check(accepted.acceptingOperatorId == state.ownerId)
     if (sale.stockIssueId != request.issueId) return false
-    sources.claim(LocalReturnCaseProfileV1.source("case", request.caseId), state.ownerId)
+    sources.claim(LocalReturnCaseProfileV1.source("case", request.caseId), first.after.ownerId)
     sources.claim(LocalReturnCaseProfileV1.source("claim", request.caseId), request.caseId)
     sources.claim(LocalSalesStoreProfile.unique("return_claim", request.caseId), request.saleId)
     sources.claim(LocalSalesStoreProfile.unique("accepted_return", request.returnId), request.saleId)

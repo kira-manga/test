@@ -33,6 +33,7 @@ internal class LocalSalesPrepared(
     resources: Set<RecoveryResourceKey>,
     override val recoveryHoldBarrierKinds: Set<RecoveryResourceKind> = emptySet(),
     override val admissionRestriction: PreparedMutationAdmissionRestriction? = null,
+    override val additionalRequirements: List<AuthorizationRequirement> = emptyList(),
     private val proposal: (SalesCommand, UtcInstant) -> ProposedOutcome,
 ) : PreparedMutation() {
     override val requirement: AuthorizationRequirement = salesAuthorizationRequirement(action, context.scope,

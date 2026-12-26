@@ -570,7 +570,8 @@ private fun validateCheckoutOutcome(outcome: CheckoutOutcome) {
 }
 
 private fun validateCheckoutMoney(value: Money, positive: Boolean) {
-    checkoutCheck(value.currency == Currency.EGP && if (positive) value.minor > 0L else value.minor >= 0L)
+    checkoutCheck(value.currency == Currency.EGP, CheckoutContractFailure.MALFORMED)
+    checkoutCheck(if (positive) value.minor > 0L else value.minor >= 0L)
 }
 
 private fun validateCheckoutOptionalText(value: String?, maximum: Int) {

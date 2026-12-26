@@ -80,6 +80,7 @@ internal fun stockNewDocumentId(request: LocalStockRelationalCommand): DomainId?
     is LocalStockRelationalCommand.DispatchInterBranch -> request.request.transferId
     is LocalStockRelationalCommand.ReceiveInterBranch -> request.request.dispatchEvidence.commit.fact.dispatch.transferId
     is LocalStockRelationalCommand.RecordInterBranchReceipt -> request.request.receiptEvidence.commit.fact.dispatch.transferId
+    is LocalStockRelationalCommand.AdjustReceiptCost -> request.request.adjustmentId
     else -> null
 }
 
@@ -134,6 +135,9 @@ private fun stockRequestSliceIdentities(request: LocalStockRelationalCommand): S
             StockRequestSliceIdentities()
         }
     }
+    is LocalStockRelationalCommand.AdjustReceiptCost -> StockRequestSliceIdentities(
+        sourceIds = setOf(request.request.adjustmentId),
+    )
     else -> StockRequestSliceIdentities()
 }
 

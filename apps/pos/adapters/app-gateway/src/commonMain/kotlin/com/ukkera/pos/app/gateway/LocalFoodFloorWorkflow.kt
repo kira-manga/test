@@ -49,7 +49,9 @@ internal suspend fun foodFloorWorkflow(access: GatewayAccess, selected: LocalFoo
             if (table.definition.id != selected.tableId || table.definition.floorId != floor.definition.id) unavailable()
             val tableState = if (assignment == null && !access.installed.isFoodTableAssignmentsOnly)
                 readFloorTableStateForUi(access, table.definition.id) else null
-            body = LocalFoodUiBody.Table(floorUi(floor), tableUi(table), tableState?.let(::floorTableStateUi))
+            val transferRevisions = if (assignment == null && !access.installed.isFoodTableAssignmentsOnly)
+                readFloorTableCheckRevisionsForTransfer(access, tableState) else emptyMap()
+            body = LocalFoodUiBody.Table(floorUi(floor), tableUi(table), tableState?.let { floorTableStateUi(it, transferRevisions) })
             next = null
             forms = if (assignment == null) listOfNotNull(tableForm(access, floor, table)) +
                 if (!access.installed.isFoodTableAssignmentsOnly)

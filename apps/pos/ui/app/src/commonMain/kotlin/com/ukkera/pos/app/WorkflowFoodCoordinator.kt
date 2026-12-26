@@ -253,10 +253,20 @@ internal class WorkflowFoodCoordinator(
         selectFood(board, token)
     }
 
-    fun chooseFood(recipeId: DomainId, choiceId: DomainId, token: NavigationToken) {
+    fun chooseFood(
+        recipeId: DomainId,
+        choiceId: DomainId,
+        token: NavigationToken,
+        servingCount: Int = 1,
+        itemNote: String = "",
+        seatNote: String = "",
+        course: Int? = null,
+        held: Boolean = false,
+    ) {
         val state = context.state
         if (state.workflow != LocalWorkflow.FOOD || !context.accepts(token) || state.working ||
             state.recoveryRequired || state.formFrozen) return
+        if (servingCount !in 1..8 || (course != null && course !in 1..8)) return
         val page = state.page?.food ?: return
         if (page.query != state.foodQuery) return
         val menuQuery = page.query as? LocalFoodUiQuery.Menu ?: return
@@ -266,11 +276,11 @@ internal class WorkflowFoodCoordinator(
         val source = state.page?.forms?.singleOrNull { it.action in foodSelectionActions } ?: return
         if (context.foodChecksOnly && !source.isFoodCheckUiForm(menuQuery)) return
         val existing = state.form
-        val draft = if (existing == null) newFoodSelectionDraft(source, recipe, choice, menuQuery) else {
+        val draft = if (existing == null) newFoodSelectionDraft(source, recipe, choice, menuQuery, servingCount, itemNote, seatNote, course, held) else {
             if (existing.descriptor.action != source.action || existing.lines.size >= 8 ||
-                existing.foodServingCount()?.let { it < 8 } != true ||
+                existing.foodServingCount()?.let { it + servingCount <= 8 } != true ||
                 !existing.matchesFoodMenu(menuQuery, menu.catalogRevision)) return
-            appendFoodSelectionDraft(existing, recipe, choice, menuQuery)
+            appendFoodSelectionDraft(existing, recipe, choice, menuQuery, servingCount, itemNote, seatNote, course, held)
         }
         if (!draft.matchesFoodMenu(menuQuery, menu.catalogRevision)) return
         if (existing == null) {
@@ -278,6 +288,62 @@ internal class WorkflowFoodCoordinator(
             context.mutableState.update { it.copy(operationId = null, operation = null, stageUncertain = false) }
         }
         applyDraft(draft)
+    }
+
+    /** Opens the existing FOOD_SEND review form pre-selected to all NOT_SENT portions of [course]. */
+    fun openFoodFireCourseForm(course: Int?, token: NavigationToken) {
+        val state = context.state
+        if (state.workflow != LocalWorkflow.FOOD || !context.accepts(token) || !state.canStart) return
+        val page = state.page ?: return
+        val checkBody = page.food?.body as? LocalFoodUiBody.Check ?: return
+        val sendForm = page.forms.singleOrNull { it.action == LocalAction.FOOD_SEND } ?: return
+        val targetPortionIds = checkBody.portions
+            .filter { it.preparation == LocalFoodPreparation.NOT_SENT && it.course == course }
+            .take(8)
+            .map { it.portionId }
+            .toSet()
+        if (targetPortionIds.isEmpty()) return
+        val portionField = sendForm.fields.filterIsInstance<LocalFormField.Scalar>()
+            .singleOrNull { it.field == LocalField.PORTION_ID } ?: return
+        val matchingRefs = portionField.references.filter { it.reference.id in targetPortionIds }.map { it.reference }
+        if (matchingRefs.isEmpty()) return
+        val prefilled = sendForm.copy(fields = sendForm.fields.map { field ->
+            if (field is LocalFormField.Scalar && field.field == LocalField.PORTION_ID)
+                field.copy(initialValue = LocalScalarValue.References(matchingRefs))
+            else field
+        })
+        beginForm(prefilled)
+    }
+
+    /** Opens the multi-serving commercial line split form pre-targeted to [sourceLineId]. */
+    fun openFoodSplitLineForm(sourceLineId: DomainId, token: NavigationToken) {
+        val state = context.state
+        if (state.workflow != LocalWorkflow.FOOD || !context.accepts(token) || !state.canStart) return
+        val page = state.page ?: return
+        val checkBody = page.food?.body as? LocalFoodUiBody.Check ?: return
+        val splitForm = page.forms.singleOrNull { it.action == LocalAction.FOOD_SPLIT_COMMERCIAL_LINE } ?: return
+        val lineMembers = checkBody.portions.filter {
+            it.commercialLineId == sourceLineId && it.preparation == LocalFoodPreparation.NOT_SENT
+        }
+        if (lineMembers.size < 2) return
+        val lineMemberIds = lineMembers.map { it.portionId }.toSet()
+        val defaultSplitIds = setOf(lineMembers.last().portionId)
+        val prefilled = splitForm.copy(fields = splitForm.fields.map { field ->
+            when {
+                field is LocalFormField.Scalar && field.field == LocalField.FOOD_SOURCE_LINE_ID ->
+                    field.copy(initialValue = LocalScalarValue.Choice(sourceLineId.value))
+                field is LocalFormField.Scalar && field.field == LocalField.PORTION_ID -> {
+                    val scoped = field.references.filter { it.reference.id in lineMemberIds }
+                    val defaultRefs = scoped.filter { it.reference.id in defaultSplitIds }.map { it.reference }
+                    field.copy(
+                        references = scoped,
+                        initialValue = defaultRefs.takeIf { it.isNotEmpty() }?.let(LocalScalarValue::References),
+                    )
+                }
+                else -> field
+            }
+        })
+        beginForm(prefilled)
     }
 
     /** An explicit current-page selection, not a manually entered employee ID or copied grant. */

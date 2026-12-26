@@ -129,8 +129,11 @@ internal fun LocalAdministrationScreen(
                             posText(Res.string.pos_admin_configure_station_peripherals_and_ma_en, Res.string.pos_admin_configure_station_peripherals_and_ma_ar)
                         },
                     )
-                    StatusPill(
-                        text = posText(Res.string.pos_admin_auto_syncing_en, Res.string.pos_admin_auto_syncing_ar),
+                    LiveSyncStatusPill(
+                        readProblem = state.readProblem,
+                        sessionProblem = runtimePresentation.sessionProblem,
+                        working = state.working,
+                        onlineText = posText(Res.string.pos_admin_auto_syncing_en, Res.string.pos_admin_auto_syncing_ar),
                     )
                 }
             }
@@ -149,7 +152,8 @@ internal fun LocalAdministrationScreen(
                                 LocalAdministrationBusy.CANCELLING -> posText(Res.string.pos_admin_resolving_or_fencing_the_original_re_en, Res.string.pos_admin_resolving_or_fencing_the_original_re_ar)
                                 LocalAdministrationBusy.ACKNOWLEDGING -> posText(Res.string.pos_admin_acknowledging_only_the_terminal_clie_en, Res.string.pos_admin_acknowledging_only_the_terminal_clie_ar)
                                 LocalAdministrationBusy.RECOVERING -> posText(Res.string.pos_admin_recovering_the_original_protected_re_en, Res.string.pos_admin_recovering_the_original_protected_re_ar)
-                                else -> posText(Res.string.pos_admin_reading_the_current_local_master_en, Res.string.pos_admin_reading_the_current_local_master_ar)
+                                else -> if (runtimePresentation.remoteMasterClient) copy(Copy.SYNCING_REMOTE_MASTER)
+                                else posText(Res.string.pos_admin_reading_the_current_local_master_en, Res.string.pos_admin_reading_the_current_local_master_ar)
                             },
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -160,7 +164,7 @@ internal fun LocalAdministrationScreen(
             state.readProblem?.let { problem ->
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Notice(localProblem(problem), caution = true)
+                        Notice(localReadProblem(problem, runtimePresentation.remoteMasterClient), caution = true)
                         OutlinedButton(
                             onClick = { controller.refresh(token) },
                             enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,

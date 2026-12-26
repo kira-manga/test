@@ -20,7 +20,7 @@ import com.ukkera.pos.app.resources.*
 /** This panel cannot confirm, stage or dispatch a sale. It displays one exact protected read. */
 @Composable
 internal fun LocalFoodPricePreviewPanel(preview: LocalFoodPricePreview?, problem: LocalServiceProblem?,
-    enabled: Boolean, read: () -> Unit) {
+    enabled: Boolean, remoteMasterClient: Boolean = false, read: () -> Unit) {
     val language = LocalAppLanguage.current
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = read, enabled = enabled, modifier = Modifier.touchTarget()) {
@@ -28,7 +28,7 @@ internal fun LocalFoodPricePreviewPanel(preview: LocalFoodPricePreview?, problem
         }
         Text(posText(Res.string.pos_food_read_only_current_prices_for_the_new_en, Res.string.pos_food_read_only_current_prices_for_the_new_ar),
             style = MaterialTheme.typography.bodySmall)
-        problem?.let { Notice(localProblem(it), caution = true) }
+        problem?.let { Notice(localReadProblem(it, remoteMasterClient), caution = true) }
         preview?.let { result ->
             Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 result.lines.forEach { line ->
