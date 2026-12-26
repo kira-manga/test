@@ -62,6 +62,7 @@ import com.ukkera.pos.security.OpaqueCredential
 import com.ukkera.pos.security.Permission
 import com.ukkera.pos.security.PermissionVerb
 import com.ukkera.pos.security.SecurityAction
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlinx.coroutines.CancellationException
@@ -87,7 +88,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Real configured display metadata, or explicitly labeled IDs supplied by the root; not grants. */
-public class LocalBranchDisplayLabels(public val scope: BranchScope, public val companyName: String, public val branchName: String) {
+public class LocalBranchDisplayLabels(
+    public val scope: BranchScope,
+    public val companyName: String,
+    public val branchName: String,
+    public val branchCurrency: Currency = Currency.EGP,
+) {
+    public constructor(scope: BranchScope, companyName: String, branchName: String) :
+        this(scope, companyName, branchName, Currency.EGP)
     init { require(companyName.length in 1..160 && branchName.length in 1..160) }
 }
 
@@ -801,7 +809,8 @@ public class LocalEndpointBranchGateway private constructor(
             }
             val workflows: LocalWorkflowGateway = business?.let { actual ->
                 LocalEndpointWorkflowGateway(actual.endpoint, actual.journal, source, actual.installed,
-                    remotePhysicalInstallation = if (actual.remotePhysical != null) actual.remotePhysicalInstallation else null)
+                    remotePhysicalInstallation = if (actual.remotePhysical != null) actual.remotePhysicalInstallation else null,
+                    branchCurrency = connection.labels.branchCurrency)
             } ?: UnavailableLocalWorkflows
             val administration: LocalAdministrationUiGateway = business?.fullConnection?.let { full ->
                 if (full.administrationClient == null) UnavailableLocalAdministration
@@ -1188,5 +1197,5 @@ private fun display(policy: ActivatedLocalPolicy, login: LocalLoginIdentifier, l
     }
     return SessionDisplayContext(policy.actorId, policy.scope.companyId, policy.scope.branchId,
         login.value, labels.companyName, labels.branchName, areas,
-        workspaceMode = workspaceMode)
+        workspaceMode = workspaceMode, branchCurrency = labels.branchCurrency)
 }

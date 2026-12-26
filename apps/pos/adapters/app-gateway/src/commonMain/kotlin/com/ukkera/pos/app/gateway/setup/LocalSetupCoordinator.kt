@@ -53,6 +53,7 @@ import com.ukkera.pos.security.LocalTrainingSdkProfileV1
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.security.SelfOwnedAllocationCoordinatesV1
 import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -782,16 +783,20 @@ public class LocalSetupCoordinator(
 
     private fun publishLocked() {
         val quickProfile = quickStoreCoordinator.readQuickProfileCachedLocked()
+        val remoteBranchInfo = selfRegistrationCoordinator.clientRemoteBranchInfoLocked()
+        val resolvedBranchCurrency = (quickProfile?.currencyCode ?: remoteBranchInfo?.currencyCode)
+            ?.let { code -> Currency.entries.firstOrNull { it.name == code } }
         val branchInfo = quickProfile?.let {
             LocalBranchRegistrationInfoV1(it.branchName, host.view.company?.companyName ?: it.branchName, it.businessType, it.currencyCode)
         } ?: host.view.native?.let {
             LocalBranchRegistrationInfoV1(it.branchName, host.view.company?.companyName ?: it.branchName)
-        } ?: selfRegistrationCoordinator.clientRemoteBranchInfoLocked()
+        } ?: remoteBranchInfo
         host.view = host.view.copy(
             lan = host.lanAttachmentCoordinator.lanViewLocked(),
             freshDevicePairing = host.view.freshDevicePairing?.copy(lanCourier = lanCourierViewLocked()),
             quickOwnerCustodyAvailable = quickStoreCoordinator.hasHeadCustodyCachedLocked(),
             branchBusinessType = quickProfile?.businessType,
+            branchCurrency = resolvedBranchCurrency,
             lanPairingDiscoveryActive = lanPairingCoordinator.isDiscoveryActiveLocked(),
             discoveredLanMasters = lanPairingCoordinator.discoveredBeaconsLocked(),
             manualProbeStatus = lanPairingCoordinator.manualProbeStatusLocked(),

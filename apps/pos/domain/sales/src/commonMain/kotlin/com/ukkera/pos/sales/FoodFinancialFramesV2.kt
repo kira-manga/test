@@ -3,6 +3,7 @@ package com.ukkera.pos.sales
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.sha256
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
@@ -185,8 +186,10 @@ private class FrameReaderV2(text: String, kind: String, private val scope: Branc
         val prices = basis.batches.map { ref -> originals.singleOrNull { it.id == ref.id && it.sourceDigest == ref.sourceDigest }
             ?: throw SalesSnapshotRejectedException(SalesSnapshotFailure.BINDING_MISMATCH) }
         used += value.basis
+        val quote = FoodFinancialQuote(prices)
         return FoodCollection(id, scope, basis.orderId, basis.lockedCommercialRevision, basis.originalCreatorId, basis.collectorId,
-            basis.cashSessionId, FoodFinancialQuote(prices), basis.portions, revision, basis.attempts.map { it.restore() },
+            basis.cashSessionId, quote, basis.portions, revision,
+            basis.attempts.map { it.restore(allowNonEgp = quote.currency != Currency.EGP) },
             value.saleId, value.cancellationRefundId, basis.responsibility).also(::validateFoodCollection)
     }
     fun tenders(reference: FoodFinancialFrameReferenceV2): List<OriginalComponentTenderAllocation> {

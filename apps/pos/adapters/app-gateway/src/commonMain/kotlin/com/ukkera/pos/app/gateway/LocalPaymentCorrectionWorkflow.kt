@@ -7,7 +7,9 @@ import com.ukkera.pos.database.ReadRequest
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.sales.store.*
 import com.ukkera.pos.sales.ExternalTenderKind
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
 
@@ -59,15 +61,46 @@ internal fun requirePaymentCorrectionRead(request: ReadRequest) {
 }
 
 internal fun requirePaymentCorrectionMutation(action: LocalAction, request: MutationRequest) {
-    if (action != LocalAction.PAYMENT_CLASSIFICATION_CORRECT || request.command != LocalPaymentCorrectionCodec.COMMAND ||
-        request.actionApprovalId != null) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
-    if (LocalPaymentCorrectionCodec.normalize(request.payload) != request.payload) invalid()
+    if (action != LocalAction.PAYMENT_CLASSIFICATION_CORRECT || request.actionApprovalId != null)
+        throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
+    when (request.command) {
+        LocalPaymentCorrectionCodec.COMMAND -> if (LocalPaymentCorrectionCodec.normalize(request.payload) != request.payload) invalid()
+        LocalPaymentCorrectionCodecV2.COMMAND -> if (LocalPaymentCorrectionCodecV2.normalize(request.payload) != request.payload) invalid()
+        else -> throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
+    }
+}
+
+internal data class PaymentCorrectionNormalizedData(
+    val saleId: DomainId,
+    val paymentAttemptId: DomainId,
+    val expectedSessionRevision: Revision,
+    val expectedLatestCorrectionId: DomainId?,
+    val expectedAmount: Money,
+    val correctedTender: LocalTenderSelectionV1,
+    val evidence: LocalCashEvidenceV1,
+    val reason: String,
+    val terminal: String?,
+    val reference: String?,
+)
+
+private fun LocalPaymentCorrectionRequestV1.toNormalizedData(): PaymentCorrectionNormalizedData =
+    PaymentCorrectionNormalizedData(saleId, paymentAttemptId, expectedSessionRevision, expectedLatestCorrectionId,
+        expectedAmount, correctedTender, evidence, reason, terminal, reference)
+
+private fun LocalPaymentCorrectionRequestV2.toNormalizedData(): PaymentCorrectionNormalizedData =
+    PaymentCorrectionNormalizedData(saleId, paymentAttemptId, expectedSessionRevision, expectedLatestCorrectionId,
+        expectedAmount, correctedTender, evidence, reason, terminal, reference)
+
+private fun decodePaymentCorrectionRequestData(request: MutationRequest): PaymentCorrectionNormalizedData = when (request.command) {
+    LocalPaymentCorrectionCodec.COMMAND -> LocalPaymentCorrectionCodec.decode(request.payload).toNormalizedData()
+    LocalPaymentCorrectionCodecV2.COMMAND -> LocalPaymentCorrectionCodecV2.decode(request.payload).toNormalizedData()
+    else -> unavailable()
 }
 
 internal suspend fun preparePaymentCorrection(access: GatewayAccess, intent: LocalCommandIntent): MutationRequest {
     if (intent.action != LocalAction.PAYMENT_CLASSIFICATION_CORRECT || intent.formVersion != 1 ||
         intent.lines.isNotEmpty() || intent.lineField != null) invalid()
-    val input = InputValues(intent.values)
+    val input = InputValues(intent.values, access.branchCurrency)
     val saleId = input.id(LocalField.SALE_ID)
     val paymentId = input.id(LocalField.PAYMENT_ID)
     val sessionRevision = input.revision(LocalField.EXPECTED_SESSION_REVISION)
@@ -86,21 +119,32 @@ internal suspend fun preparePaymentCorrection(access: GatewayAccess, intent: Loc
             policyRevision ?: invalid(LocalField.EXPECTED_REVISION))
         else -> invalid(LocalField.PAYMENT_METHOD)
     }
-    val request = LocalPaymentCorrectionRequestV1(saleId = saleId, paymentAttemptId = paymentId,
-        expectedSessionRevision = sessionRevision, expectedLatestCorrectionId = latest,
-        expectedAmount = amount, correctedTender = correctedTender, evidence = input.cashEvidence(),
-        reason = input.text(LocalField.REASON), terminal = terminal, reference = reference)
+    val evidence = input.cashEvidence()
+    val reason = input.text(LocalField.REASON)
     input.finish()
     intent.reference?.let {
         if (it != LocalRecordReference(LocalRecordKind.PAYMENT_CORRECTION_HISTORY, paymentId, parentId = saleId)) invalid()
     }
-    access.requireAction(intent.action, request.saleId)
-    return MutationRequest(intent.operationId, LocalPaymentCorrectionCodec.COMMAND, LocalPaymentCorrectionCodec.encode(request))
+    access.requireAction(intent.action, saleId)
+    return if (amount.currency == Currency.EGP) {
+        val request = LocalPaymentCorrectionRequestV1(saleId = saleId, paymentAttemptId = paymentId,
+            expectedSessionRevision = sessionRevision, expectedLatestCorrectionId = latest,
+            expectedAmount = amount, correctedTender = correctedTender, evidence = evidence,
+            reason = reason, terminal = terminal, reference = reference)
+        MutationRequest(intent.operationId, LocalPaymentCorrectionCodec.COMMAND, LocalPaymentCorrectionCodec.encode(request))
+    } else {
+        if (!access.installed.has(LocalPaymentCorrectionCodecV2.COMMAND)) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
+        val requestV2 = LocalPaymentCorrectionRequestV2(saleId = saleId, paymentAttemptId = paymentId,
+            expectedSessionRevision = sessionRevision, expectedLatestCorrectionId = latest,
+            expectedAmount = amount, correctedTender = correctedTender, evidence = evidence,
+            reason = reason, terminal = terminal, reference = reference)
+        MutationRequest(intent.operationId, LocalPaymentCorrectionCodecV2.COMMAND, LocalPaymentCorrectionCodecV2.encode(requestV2))
+    }
 }
 
 internal fun paymentCorrectionSummary(request: MutationRequest): List<LocalRecordValue> {
-    if (request.command != LocalPaymentCorrectionCodec.COMMAND || request.actionApprovalId != null) unavailable()
-    val value = LocalPaymentCorrectionCodec.decode(request.payload)
+    if (request.actionApprovalId != null) unavailable()
+    val value = decodePaymentCorrectionRequestData(request)
     return listOf(
         recordValue(fieldLabel(LocalField.SALE_ID), literal(value.saleId.value)),
         recordValue(fieldLabel(LocalField.PAYMENT_ID), literal(value.paymentAttemptId.value)),
@@ -128,8 +172,25 @@ internal fun savedPaymentCorrectionRequest(entry: StoredClientIntentV1): LocalPa
         if (entry.localAction != LocalAction.PAYMENT_CLASSIFICATION_CORRECT || entry.formVersion != 1 ||
             entry.actionApproval != null) throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
         val request = entry.request()
-        if (!actionMatches(entry.localAction, request)) throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
+        if (!actionMatches(entry.localAction, request) || request.command != LocalPaymentCorrectionCodec.COMMAND)
+            throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
         val value = LocalPaymentCorrectionCodec.decode(request.payload)
+        entry.recorded?.let { retained ->
+            val body = decodeHex(retained.payloadHex, 65_536).useWiped { StoredBytes(it) }
+            paymentCorrectionOutcome(entry, value.toNormalizedData(), retained.committed, retained.code, retained.recordedAt, body)
+        }
+        return value
+    } catch (_: Exception) { throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN) }
+}
+
+internal fun savedPaymentCorrectionRequestAny(entry: StoredClientIntentV1): PaymentCorrectionNormalizedData {
+    try {
+        entry.validate(entry.owner)
+        if (entry.localAction != LocalAction.PAYMENT_CLASSIFICATION_CORRECT || entry.formVersion != 1 ||
+            entry.actionApproval != null) throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
+        val request = entry.request()
+        if (!actionMatches(entry.localAction, request)) throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
+        val value = decodePaymentCorrectionRequestData(request)
         entry.recorded?.let { retained ->
             val body = decodeHex(retained.payloadHex, 65_536).useWiped { StoredBytes(it) }
             paymentCorrectionOutcome(entry, value, retained.committed, retained.code, retained.recordedAt, body)
@@ -216,7 +277,12 @@ internal suspend fun paymentCorrectionWorkflow(access: GatewayAccess, query: Loc
             } else if (page.nextBefore != null || last?.let {
                 it.previousClassification != page.payment.originalTender
             } == true) unavailable()
-            val forms = if (before == null && access.installed.has(LocalPaymentCorrectionCodec.COMMAND) &&
+            val canWriteCorrection = if (page.payment.amount.currency == Currency.EGP) {
+                access.installed.has(LocalPaymentCorrectionCodec.COMMAND)
+            } else {
+                access.installed.has(LocalPaymentCorrectionCodecV2.COMMAND)
+            }
+            val forms = if (before == null && canWriteCorrection &&
                 access.allow(LocalAction.PAYMENT_CLASSIFICATION_CORRECT, saleId)) listOf(paymentCorrectionForm(page)) else emptyList()
             LocalWorkflowPage(query.workflow,
                 listOf(originalCloseRecord(page.originalClose), originalPaymentRecord(saleId, page.payment)) + corrections.map(::correctionRecord),
@@ -370,13 +436,13 @@ private fun correctionUnavailable(workflow: LocalWorkflow): LocalWorkflowPage = 
 /** Matching receipt identity is not enough: verify the exact typed documentary outcome. */
 internal fun validatePaymentCorrectionRecorded(entry: StoredClientIntentV1,
     reply: MutationReply.Recorded): LocalPaymentCorrectionResultV1 {
-    val original = savedPaymentCorrectionRequest(entry)
+    val original = savedPaymentCorrectionRequestAny(entry)
     if (reply.operationId != entry.operationId || reply.originalActorId != entry.owner.actorId || reply.physicalStart != null)
         throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
     return paymentCorrectionOutcome(entry, original, reply.committed, reply.code, reply.recordedAt, reply.result)
 }
 
-private fun paymentCorrectionOutcome(entry: StoredClientIntentV1, original: LocalPaymentCorrectionRequestV1,
+private fun paymentCorrectionOutcome(entry: StoredClientIntentV1, original: PaymentCorrectionNormalizedData,
     committed: Boolean, code: String, recordedAt: UtcInstant, payload: StoredBytes): LocalPaymentCorrectionResultV1 {
     val result = try { LocalPaymentCorrectionCodec.result(payload) }
     catch (_: Exception) { throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN) }

@@ -792,4 +792,6 @@
     <string name="pos_food_occupancy_seated_ar">مشغولة</string>
     <string name="pos_food_occupancy_dirty_cleaning_en">Dirty / Cleaning</string>
     <string name="pos_food_occupancy_dirty_cleaning_ar">تحتاج تنظيف</string>
+    <string name="pos_food_sku_label_en">SKU</string>
+    <string name="pos_food_sku_label_ar">رمز الصنف</string>
 </resources>

@@ -233,7 +233,7 @@ internal suspend fun prepareCollection(access: GatewayAccess, intent: LocalComma
     if (normalized) {
         if (intent.lineField != null || intent.lines.isNotEmpty()) invalid(LocalField.LINES)
     } else if (intent.lineField != LocalField.LINES || intent.lines.size !in 1..16) invalid(LocalField.LINES)
-    val input = InputValues(intent.values)
+    val input = InputValues(intent.values, access.branchCurrency)
     val items = intent.lines.map { row -> val line = InputValues(row.values)
         LocalSalesStockRevisionV1(line.id(LocalField.SKU_ID), line.revision(LocalField.EXPECTED_ITEM_STORAGE_REVISION)).also { line.finish() }
     }
@@ -249,7 +249,7 @@ internal suspend fun prepareCollection(access: GatewayAccess, intent: LocalComma
             requireStockProfile(cut.stockProfiles[id], intent.formVersion)
             if (order.orderId != id || order.ownerId != access.view.actorId || order.revision != expected ||
                 order.collectionId != null || order.saleId != null || order.handoffId != null) invalid(LocalField.ORDER_ID)
-            val amount = input.money(LocalField.AMOUNT)
+            val amount = input.money(LocalField.AMOUNT, order.payable.currency)
             if (amount != order.payable || amount.minor != 0L) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED, LocalField.AMOUNT)
             val session = input.id(LocalField.SESSION_ID)
             val sessionRevision = input.revision(LocalField.EXPECTED_SESSION_REVISION)
@@ -270,7 +270,7 @@ internal suspend fun prepareCollection(access: GatewayAccess, intent: LocalComma
                 if (!hasAtomicCounterCheckoutHints(access, order)) throw GatewayFailure(LocalServiceProblem.DENIED)
                 if (order.orderId != orderId || order.ownerId != access.view.actorId || order.revision != expectedOrder ||
                     order.collectionId != null || order.saleId != null || order.handoffId != null) invalid(LocalField.ORDER_ID)
-                val amount = input.money(LocalField.AMOUNT)
+                val amount = input.money(LocalField.AMOUNT, order.payable.currency)
                 if (amount != order.payable) invalid(LocalField.AMOUNT)
                 val sessionId = input.id(LocalField.SESSION_ID)
                 val expectedSession = input.revision(LocalField.EXPECTED_SESSION_REVISION)
@@ -286,7 +286,7 @@ internal suspend fun prepareCollection(access: GatewayAccess, intent: LocalComma
                     val evidence = LocalCashEvidenceV1(input.id(LocalField.EVIDENCE_ID), input.instant(LocalField.OCCURRED_AT))
                     when (method) {
                         "CASH" -> {
-                            val tendered = input.money(LocalField.TENDERED_AMOUNT)
+                            val tendered = input.money(LocalField.TENDERED_AMOUNT, order.payable.currency)
                             if (tendered.currency != order.payable.currency || tendered.minor < order.payable.minor) invalid(LocalField.TENDERED_AMOUNT)
                             val change = tendered - order.payable
                             input.optionalChoice(LocalField.TENDER_ID)
@@ -295,7 +295,7 @@ internal suspend fun prepareCollection(access: GatewayAccess, intent: LocalComma
                             LocalAtomicCounterPaymentV2.Cash(attemptId, tendered, change, evidence)
                         }
                         "EXTERNAL" -> {
-                            input.optionalMoney(LocalField.TENDERED_AMOUNT)
+                            input.optionalMoney(LocalField.TENDERED_AMOUNT, order.payable.currency)
                             val tenderIdText = input.optionalChoice(LocalField.TENDER_ID) ?: invalid(LocalField.TENDER_ID)
                             val tenderId = runCatching { DomainId(tenderIdText) }.getOrNull() ?: invalid(LocalField.TENDER_ID)
                             val tenderPage = configurationRead(access, LocalConfigurationQueryV1(LocalConfigurationProfile.TENDER, id = tenderId)).page
@@ -324,7 +324,7 @@ internal suspend fun prepareCollection(access: GatewayAccess, intent: LocalComma
                 val collection = (LocalCollectionReadCodec.decode(access.read(LocalCollectionReadCodec.request(LocalCollectionQueryV1.Collection(id))).payload)
                     as? LocalCollectionReadResultV1.Collection)?.value ?: invalid(LocalField.COLLECTION_ID)
                 if (collection.collectionId != id || !canFinalize(access, collection)) throw GatewayFailure(LocalServiceProblem.DENIED)
-                if (input.money(LocalField.AMOUNT) != collection.payable || !covered(collection)) invalid(LocalField.AMOUNT)
+                if (input.money(LocalField.AMOUNT, collection.payable.currency) != collection.payable || !covered(collection)) invalid(LocalField.AMOUNT)
                 val expectedCollection = input.revision(LocalField.EXPECTED_COLLECTION_REVISION)
                 val expectedOrder = input.revision(LocalField.EXPECTED_ORDER_REVISION)
                 val expectedReservation = input.revision(LocalField.EXPECTED_RESERVATION_REVISION)

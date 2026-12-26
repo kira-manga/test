@@ -126,7 +126,7 @@ jobs:
           RUN_ID="$REQ_RUN_ID"
           ART_NAME=""
           if [[ -z "$RUN_ID" || "$RUN_ID" == "latest" ]]; then
-            for cand in $(gh run list --repo kira-manga/test --workflow pos-desktop-native.yml --status success --limit 15 --json databaseId --jq '.[].databaseId'); do
+            for cand in $(gh run list --repo kira-manga/test --workflow pos-desktop-native.yml --branch "${{ github.ref_name }}" --status success --limit 15 --json databaseId --jq '.[].databaseId'); do
               art="$(gh api "repos/kira-manga/test/actions/runs/${cand}/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | startswith("pos-linux-deb-x64-"))) | .name' | head -n 1 || true)"
               if [[ -n "$art" ]]; then
                 RUN_ID="$cand"
@@ -176,7 +176,7 @@ jobs:
           RUN_ID="$REQ_RUN_ID"
           ART_NAME=""
           if [[ -z "$RUN_ID" || "$RUN_ID" == "latest" ]]; then
-            for cand in $(gh run list --repo kira-manga/test --workflow pos-hosted-ui.yml --status success --limit 15 --json databaseId --jq '.[].databaseId'); do
+            for cand in $(gh run list --repo kira-manga/test --workflow pos-hosted-ui.yml --branch "${{ github.ref_name }}" --status success --limit 15 --json databaseId --jq '.[].databaseId'); do
               art="$(gh api "repos/kira-manga/test/actions/runs/${cand}/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | startswith("pos-android-fresh-apk-"))) | .name' | head -n 1 || true)"
               if [[ -n "$art" ]]; then
                 RUN_ID="$cand"
@@ -214,9 +214,9 @@ jobs:
         if: matrix.platform == 'ios'
         run: sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
 
-      - name: Install DarwinKit v1.2.4 x86sim (iOS on Ubuntu 24.04)
+      - name: Install DarwinKit v1.2.5 x86sim (iOS on Ubuntu 24.04)
         if: matrix.platform == 'ios'
-        uses: ios-linux/darwinkit/actions/setup-toolchain@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+        uses: ios-linux/darwinkit/actions/setup-toolchain@d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
         with:
           install_xtool: 'false'
           install_x86sim: 'true'
@@ -254,7 +254,7 @@ jobs:
           RUN_ID="$REQ_RUN_ID"
           ART_NAME=""
           if [[ -z "$RUN_ID" || "$RUN_ID" == "latest" ]]; then
-            for cand in $(gh run list --repo kira-manga/test --workflow pos-apple-darwinkit.yml --status success --limit 15 --json databaseId --jq '.[].databaseId'); do
+            for cand in $(gh run list --repo kira-manga/test --workflow pos-apple-darwinkit.yml --branch "${{ github.ref_name }}" --status success --limit 15 --json databaseId --jq '.[].databaseId'); do
               art="$(gh api "repos/kira-manga/test/actions/runs/${cand}/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | startswith("pos-ios-simulator-app-"))) | .name' | head -n 1 || true)"
               if [[ -n "$art" ]]; then
                 RUN_ID="$cand"
@@ -388,6 +388,7 @@ jobs:
 
           set -o pipefail
           if [[ "$POS_PLATFORM" == "linux" ]]; then
+            set +e
             sudo ip netns exec pos-client sudo -E --preserve-env=PATH -u "$LINUX_RUN_USER" \
               "$PYTHON_BIN" -u scripts/pos/live_e2e/scenarios_full_features.py \
                 --platform "$POS_PLATFORM" \
@@ -398,6 +399,69 @@ jobs:
                 --launch-cmd "$LAUNCH_CMD" \
                 --ready-cmd "$READY_CMD" \
                 ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} 2>&1 | tee "$logs/driver-transcript.log"
+            E2E_RC="${PIPESTATUS[0]}"
+            set -e
+
+            # #872 Linux teardown verification: wait briefly for ui-test-actions shutdown, send graceful
+            # SIGTERM to pos-app / pos-service inside pos-client & pos-master netns, await clean exit,
+            # and verify zero SIGSEGV / NATIVE_CLOSURE_UNKNOWN / JVM hs_err_pid crashes!
+            : > "$logs/linux-teardown.log"
+            sleep 1
+            for ns in pos-client pos-master; do
+              for p in $(sudo ip netns pids "$ns" 2>/dev/null || true); do
+                cmd="$(ps -p "$p" -o args= 2>/dev/null || true)"
+                if [[ "$cmd" == *UkkeraPOS* || "$cmd" == *ukkerapos* ]]; then
+                  echo "Sending SIGTERM to $ns pid=$p ($cmd)" | tee -a "$logs/linux-teardown.log"
+                  sudo kill -TERM "$p" 2>/dev/null || true
+                fi
+              done
+            done
+            still=""
+            for _w in $(seq 1 16); do
+              still=""
+              for ns in pos-client pos-master; do
+                for p in $(sudo ip netns pids "$ns" 2>/dev/null || true); do
+                  cmd="$(ps -p "$p" -o args= 2>/dev/null || true)"
+                  if [[ "$cmd" == *UkkeraPOS* || "$cmd" == *ukkerapos* ]]; then
+                    still="$still $ns:$p"
+                  fi
+                done
+              done
+              [[ -z "$still" ]] && break
+              sleep 0.5
+            done
+            if [[ -n "$still" ]]; then
+              echo "WARNING: UkkeraPOS processes still alive after 8s SIGTERM grace:$still" | tee -a "$logs/linux-teardown.log"
+            else
+              echo "All Linux UkkeraPOS app & service processes exited cleanly after SIGTERM." | tee -a "$logs/linux-teardown.log"
+            fi
+            if [[ -n "$MASTER_SVC_PID" ]]; then
+              kill "$MASTER_SVC_PID" 2>/dev/null || sudo kill "$MASTER_SVC_PID" 2>/dev/null || true
+              wait "$MASTER_SVC_PID" 2>/dev/null || true
+              MASTER_SVC_PID=""
+            fi
+
+            find "$PWD" "$HOME" /tmp "$RUNNER_TEMP" -maxdepth 3 -type f -name 'hs_err_pid*.log' -exec cp -f {} "$logs/" \; 2>/dev/null || true
+            teardown_hits="$logs/linux-teardown-crash-scan.log"
+            : > "$teardown_hits"
+            for lf in "$logs/pos-app.log" "$logs/pos-service.log" "$HOME/.local/share/ukkera-pos/master-service.log" "$logs"/hs_err_pid*.log; do
+              [[ -f "$lf" ]] || continue
+              if grep -nE 'SIGSEGV|NATIVE_CLOSURE_UNKNOWN|A fatal error has been detected by the Java Runtime Environment' "$lf" >> "$teardown_hits" 2>/dev/null; then
+                echo "CRASH_MATCH_FILE=$lf" >> "$teardown_hits"
+              fi
+            done
+            echo "=== #872 Linux Teardown Verification ==="
+            cat "$logs/linux-teardown.log" || true
+            TEARDOWN_FAILED=0
+            if [[ -s "$teardown_hits" ]] || ls "$logs"/hs_err_pid*.log >/dev/null 2>&1; then
+              echo "::error::Linux #872 teardown check detected SIGSEGV / NATIVE_CLOSURE_UNKNOWN / hs_err_pid crash:"
+              cat "$teardown_hits" || true
+              TEARDOWN_FAILED=1
+            else
+              echo "Linux #872 teardown check PASSED: clean SIGTERM exit, 0 SIGSEGV, 0 NATIVE_CLOSURE_UNKNOWN, 0 hs_err_pid logs."
+            fi
+            [[ "$E2E_RC" -eq 0 ]] || exit "$E2E_RC"
+            [[ "$TEARDOWN_FAILED" -eq 0 ]] || exit 1
           else
             python -u scripts/pos/live_e2e/scenarios_full_features.py \
               --platform "$POS_PLATFORM" \
@@ -431,6 +495,7 @@ jobs:
               if [[ -f "$HOME/.local/share/ukkera-pos/master-service.log" ]]; then
                 cat "$HOME/.local/share/ukkera-pos/master-service.log" >> "$logs/pos-service.log"
               fi
+              find "$PWD" "$HOME" /tmp "$RUNNER_TEMP" -maxdepth 3 -type f -name 'hs_err_pid*.log' -exec cp -f {} "$logs/" \; 2>/dev/null || true
               journalctl --user -u ukkera-pos-master.service --no-pager > "$logs/systemd-journal.log" 2>&1 || true
               {
                 echo "=== ps snapshot ==="
@@ -547,7 +612,7 @@ jobs:
           $runId = $env:REQ_RUN_ID
           $artName = ''
           if ([string]::IsNullOrWhiteSpace($runId) -or $runId -eq 'latest') {
-            $runs = gh run list --repo kira-manga/test --workflow pos-desktop-native.yml --status success --limit 15 --json databaseId | ConvertFrom-Json
+            $runs = gh run list --repo kira-manga/test --workflow pos-desktop-native.yml --branch "${{ github.ref_name }}" --status success --limit 15 --json databaseId | ConvertFrom-Json
             foreach ($r in $runs) {
               $cand = "$($r.databaseId)"
               $arts = (gh api "repos/kira-manga/test/actions/runs/$cand/artifacts" | ConvertFrom-Json).artifacts
@@ -742,7 +807,7 @@ jobs:
           ART_NAME=""
           if [[ -z "$RUN_ID" || "$RUN_ID" == "latest" ]]; then
             for wf in pos-desktop-native.yml pos-apple-darwinkit.yml; do
-              for cand in $(gh run list --repo kira-manga/test --workflow "$wf" --status success --limit 15 --json databaseId --jq '.[].databaseId'); do
+              for cand in $(gh run list --repo kira-manga/test --workflow "$wf" --branch "${{ github.ref_name }}" --status success --limit 15 --json databaseId --jq '.[].databaseId'); do
                 art="$(gh api "repos/kira-manga/test/actions/runs/${cand}/artifacts" --jq '.artifacts[] | select(.expired == false and ((.name | startswith("pos-mac-dmg-arm64-")) or (.name | startswith("pos-darwinkit-macos-dmg-arm64-")) or (.name | startswith("pos-macos-dmg-arm64-")))) | .name' | head -n 1 || true)"
                 if [[ -n "$art" ]]; then
                   RUN_ID="$cand"

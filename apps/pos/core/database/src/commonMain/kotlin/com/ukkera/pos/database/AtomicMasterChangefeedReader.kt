@@ -545,8 +545,12 @@ internal class AtomicMasterChangefeedReader(
         } catch (_: NativeRoomWorkBusyBeforeSubmission) {
             refused(LocalMasterChangesFailureV1.SERVICE_BUSY)
         } catch (failure: Exception) {
-            reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
-            refused(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN)
+            if (database.isCleanlyRetiredReadOnlyFailure(failure)) {
+                refused(LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED)
+            } else {
+                reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
+                refused(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN)
+            }
         }
     }
 
@@ -685,9 +689,13 @@ internal class AtomicMasterChangefeedReader(
             throw cancelled
         } catch (_: RoomCurrentLocalAuthorizationDenied) {
             LocalMasterChangesRpcAuthorizationV1(LocalMasterChangesRpcAccessResultV1.DENIED, null)
-        } catch (_: Exception) {
-            physicalService.deny()
-            LocalMasterChangesRpcAuthorizationV1(LocalMasterChangesRpcAccessResultV1.UNAVAILABLE, null)
+        } catch (failure: Exception) {
+            if (database.isCleanlyRetiredReadOnlyFailure(failure)) {
+                LocalMasterChangesRpcAuthorizationV1(LocalMasterChangesRpcAccessResultV1.DENIED, null)
+            } else {
+                physicalService.deny()
+                LocalMasterChangesRpcAuthorizationV1(LocalMasterChangesRpcAccessResultV1.UNAVAILABLE, null)
+            }
         }
     }
 }

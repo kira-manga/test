@@ -540,11 +540,64 @@ internal class SetupSelfRegistrationCoordinator(
                     }
                 }
                 var currentStatus: LocalSelfRegistrationStatus = submitted
+                val pollStartedAtMillis = elapsedOrNull()
+                var pollElapsedFallbackMillis = 0L
+                var consecutiveNullPolls = 0
                 while (currentStatus == LocalSelfRegistrationStatus.PENDING) {
-                    delay(2_000L)
+                    delay(SELF_REGISTRATION_POLL_INTERVAL_MILLIS)
+                    pollElapsedFallbackMillis += SELF_REGISTRATION_POLL_INTERVAL_MILLIS
+                    val nowMillis = elapsedOrNull()
+                    val timedOut = if (pollStartedAtMillis != null && nowMillis != null) {
+                        nowMillis - pollStartedAtMillis >= SELF_REGISTRATION_TTL_MILLIS
+                    } else {
+                        pollElapsedFallbackMillis >= SELF_REGISTRATION_TTL_MILLIS
+                    }
+                    if (timedOut) {
+                        PosDiag.warn(
+                            component = "setup.self_reg",
+                            event = "poll_remote_expired_ttl",
+                            fields = mapOf("requestId" to requestId.value),
+                        )
+                        currentStatus = LocalSelfRegistrationStatus.EXPIRED
+                        withSetupLock(gate) {
+                            if (!isRetiringLocked() && clientSelfRegPollJob === remoteJobRef) {
+                                clientSelfRegStatus = LocalSelfRegistrationStatus.EXPIRED
+                                clientSelfRegError = null
+                                publishLocked()
+                            }
+                        }
+                        break
+                    }
                     val polled = runCatching {
                         connectedLanClient.client.queryRemoteEmployeeRegistrationStatus(requestId)
-                    }.onFailure { if (it is CancellationException) throw it }.getOrNull() ?: continue
+                    }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+                    if (polled == null) {
+                        consecutiveNullPolls++
+                        if (consecutiveNullPolls >= MAX_CONSECUTIVE_NULL_POLLS) {
+                            PosDiag.warn(
+                                component = "setup.self_reg",
+                                event = "poll_remote_expired_consecutive_nulls",
+                                fields = mapOf(
+                                    "requestId" to requestId.value,
+                                    "consecutiveNulls" to consecutiveNullPolls.toString(),
+                                ),
+                            )
+                            currentStatus = LocalSelfRegistrationStatus.EXPIRED
+                            withSetupLock(gate) {
+                                if (!isRetiringLocked() && clientSelfRegPollJob === remoteJobRef) {
+                                    clientSelfRegStatus = LocalSelfRegistrationStatus.EXPIRED
+                                    clientSelfRegError = LocalText(
+                                        "Registration request is no longer active on the Master (the Master may have restarted). Submit a new request to retry.",
+                                        "لم يعد طلب التسجيل نشطًا على الجهاز الرئيسي (ربما أُعيد تشغيل الجهاز الرئيسي). أرسل طلبًا جديدًا للمحاولة مرة أخرى.",
+                                    )
+                                    publishLocked()
+                                }
+                            }
+                            break
+                        }
+                        continue
+                    }
+                    consecutiveNullPolls = 0
                     if (polled != currentStatus) {
                         currentStatus = polled
                         withSetupLock(gate) {
@@ -688,6 +741,10 @@ internal class SetupSelfRegistrationCoordinator(
         }
         val now = elapsedOrNull()
         withSetupLock(gate) {
+            if (isRetiringLocked()) {
+                ownedPassword.fill('\u0000')
+                return@withSetupLock
+            }
             pruneExpiredSelfRegistrationsLocked(now)
             val duplicatePending = pendingSelfRegistrations.values.any {
                 it.view.status == LocalSelfRegistrationStatus.PENDING &&
@@ -1152,6 +1209,8 @@ internal class SetupSelfRegistrationCoordinator(
         const val MAX_TOTAL_SELF_REGISTRATIONS: Int = 32
         const val SELF_REGISTRATION_TTL_MILLIS: Long = 30L * 60_000L
         const val SELF_REGISTRATION_SWEEP_INTERVAL_MILLIS: Long = 60_000L
+        const val SELF_REGISTRATION_POLL_INTERVAL_MILLIS: Long = 2_000L
+        const val MAX_CONSECUTIVE_NULL_POLLS: Int = 5
         val DUPLICATE_USERNAME_TEXT: LocalText = LocalText(
             "This username is already taken. Choose a different username and try again.",
             "اسم المستخدم هذا مستخدم بالفعل. اختر اسم مستخدم آخر وأعد المحاولة.",

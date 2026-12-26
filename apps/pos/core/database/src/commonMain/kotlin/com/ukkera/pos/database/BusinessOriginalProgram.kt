@@ -45,6 +45,12 @@ public interface BusinessOriginalProgram : BusinessFactRead {
         } while (cursor != null)
     }
     public suspend fun completedNativeBusinessPublicationsBefore(): List<CompanyBusinessPublicationOutput>
+    /** Receiving eligibility for [targetId] and [action] strictly BEFORE this original command. */
+    public suspend fun localRecipientBefore(
+        targetId: DomainId,
+        recipientId: DomainId,
+        action: SecurityAction,
+    ): RuntimeHistoricalLocalHandoffRecipient? = null
     /** Groups exact native BEFORE floor lookups into a bounded cut; every subsequent
      * read still validates the exact row/absence and never skips any security check. */
     public suspend fun <T> withBeforePrefetch(
@@ -87,6 +93,11 @@ public class NativeBusinessOriginalProgram(private val value: RuntimeHistoricalC
         value.forEachClaimKey(namespace, prefix, consume)
     override suspend fun completedNativeBusinessPublicationsBefore(): List<CompanyBusinessPublicationOutput> =
         value.completedNativeBusinessPublicationsBefore()
+    override suspend fun localRecipientBefore(
+        targetId: DomainId,
+        recipientId: DomainId,
+        action: SecurityAction,
+    ): RuntimeHistoricalLocalHandoffRecipient? = value.localRecipientBefore(targetId, recipientId, action)
     override suspend fun <T> withBeforePrefetch(
         aggregates: List<AggregateKey>,
         claims: List<ClaimKey>,

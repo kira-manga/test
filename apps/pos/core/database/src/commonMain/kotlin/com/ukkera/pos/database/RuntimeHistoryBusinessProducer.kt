@@ -5,6 +5,7 @@ import com.ukkera.pos.security.AuthorizationRequirement
 import com.ukkera.pos.security.CompanyBusinessPublicationOutput
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.PayloadDigest
+import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.security.SessionGeneration
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
@@ -313,9 +314,15 @@ public class RuntimeHistoricalCommand internal constructor(
      * created. Null is known absent/ineligible; unavailable history throws the existing
      * unresolved-protocol signal, never an accepting default or fabricated absence. */
     public suspend fun localHandoffRecipientBefore(orderId: DomainId,
-        recipientId: DomainId): RuntimeHistoricalLocalHandoffRecipient? {
+        recipientId: DomainId): RuntimeHistoricalLocalHandoffRecipient? =
+        localRecipientBefore(orderId, recipientId, SecurityAction.ORDER_HANDOFF)
+
+    /** Receiving eligibility for this exact target and [action] from genuine native origins
+     * strictly BEFORE this registered command. */
+    public suspend fun localRecipientBefore(targetId: DomainId,
+        recipientId: DomainId, action: SecurityAction): RuntimeHistoricalLocalHandoffRecipient? {
         owner.requireActive(this)
-        val recipient = owner.localHandoffRecipientBefore(capture, orderId, recipientId)
+        val recipient = owner.localHandoffRecipientBefore(capture, targetId, recipientId, action)
         owner.requireActive(this)
         return recipient
     }

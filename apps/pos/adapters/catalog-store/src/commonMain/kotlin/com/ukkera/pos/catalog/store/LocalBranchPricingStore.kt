@@ -105,9 +105,9 @@ internal fun resolveBranchPrice(scope: BranchScope, skuId: DomainId, ruleId: Dom
     check(event.first.digest == value.eventDigest && event.second.kind == PriceHistoryEventKind.BRANCH_CHANGE)
     val branch = checkNotNull(event.second.branchChange)
     check(branch.ruleId == ruleId && branch.overrideRevision == row.revision)
-    check(branch.authorizationReferenceQuantity.scaled > 0 && branch.authorizationBase.currency == Currency.EGP &&
-        branch.authorizationBase.minor > 0 && branch.authorizationDeviation.currency == Currency.EGP && branch.authorizationDeviation.minor >= 0)
-    check(branch.unitPrice == null || branch.unitPrice.currency == Currency.EGP && branch.unitPrice.amount >= ExactDecimal.parse("0"))
+    check(branch.authorizationReferenceQuantity.scaled > 0 && branch.authorizationBase.minor > 0 &&
+        branch.authorizationDeviation.currency == branch.authorizationBase.currency && branch.authorizationDeviation.minor >= 0)
+    check(branch.unitPrice == null || (branch.unitPrice.currency == branch.authorizationBase.currency && branch.unitPrice.amount >= ExactDecimal.parse("0")))
     check(branch.effectiveUntil == null || branch.effectiveUntil > branch.effectiveFrom)
     // This first branch-authority producer has a direct-actor proof, not delegated approver metadata.
     check(event.second.actionApprovalId == null)

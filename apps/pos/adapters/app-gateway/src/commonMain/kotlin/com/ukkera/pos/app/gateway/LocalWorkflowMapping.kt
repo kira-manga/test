@@ -243,6 +243,8 @@ internal fun normalizeLocalRequest(key: CommandKey, body: StoredBytes): StoredBy
     LocalSupplierReturnCodec.COMMAND -> LocalSupplierReturnCodec.normalize(body)
     LocalBulkOpeningCodec.COMMAND -> LocalBulkOpeningCodec.normalize(body)
     LocalPaymentCorrectionCodec.COMMAND -> LocalPaymentCorrectionCodec.normalize(body)
+    LocalPaymentCorrectionCodecV2.COMMAND -> LocalPaymentCorrectionCodecV2.normalize(body)
+    CashNonSaleStoreProfile.COMMAND_V2 -> CashNonSaleCommandCodecV2.normalize(body)
     LocalFoodPaymentProfile.COMMAND -> LocalFoodPaymentCodec.normalize(body)
     LocalFoodRefundProfile.COMMAND -> LocalFoodRefundCodec.normalize(body)
     LocalFoodRefundSupervisorCodec.COMMAND -> LocalFoodRefundSupervisorCodec.normalize(body)
@@ -337,6 +339,10 @@ internal fun actionMatches(action: LocalAction, request: MutationRequest): Boole
         action == foodConfigurationAction(LocalFoodConfigurationCodecV1.decode(request.payload))
     LocalPaymentCorrectionCodec.COMMAND -> request.actionApprovalId == null &&
         action == LocalAction.PAYMENT_CLASSIFICATION_CORRECT && LocalPaymentCorrectionCodec.normalize(request.payload) == request.payload
+    LocalPaymentCorrectionCodecV2.COMMAND -> request.actionApprovalId == null &&
+        action == LocalAction.PAYMENT_CLASSIFICATION_CORRECT && LocalPaymentCorrectionCodecV2.normalize(request.payload) == request.payload
+    CashNonSaleStoreProfile.COMMAND_V2 -> request.actionApprovalId == null &&
+        action == LocalAction.CASH_NON_SALE && CashNonSaleCommandCodecV2.normalize(request.payload) == request.payload
     LocalProductionBatchCodec.COMMAND -> request.actionApprovalId == null &&
         action in productionBatchActions &&
         LocalProductionBatchCodec.normalize(request.payload) == request.payload &&
@@ -696,8 +702,12 @@ internal suspend fun continuationHint(access: GatewayAccess, entry: StoredClient
         val saved = entry.request()
         // Decode only the retained request. Recovery never reparses the editor, rereads
         // current tender policy or creates a new classification operation.
-        return actionMatches(entry.localAction, saved) && access.allow(entry.localAction,
-            LocalPaymentCorrectionCodec.decode(saved.payload).saleId)
+        val saleId = when (saved.command) {
+            LocalPaymentCorrectionCodec.COMMAND -> LocalPaymentCorrectionCodec.decode(saved.payload).saleId
+            LocalPaymentCorrectionCodecV2.COMMAND -> LocalPaymentCorrectionCodecV2.decode(saved.payload).saleId
+            else -> return false
+        }
+        return actionMatches(entry.localAction, saved) && access.allow(entry.localAction, saleId)
     }
     if (entry.localAction == LocalAction.RETURN_EXCHANGE_APPLY) {
         val saved = entry.request()
@@ -1162,7 +1172,10 @@ internal fun readCut(reply: ReadReply.Data): LocalText {
 }
 
 /** Every supplied field must be consumed by this action's closed typed mapping. */
-internal class InputValues(values: List<LocalScalarInput>) {
+internal class InputValues(
+    values: List<LocalScalarInput>,
+    private val defaultCurrency: Currency = Currency.EGP,
+) {
     private val entries = values.associate { it.field to it.value }
     private val consumed = mutableSetOf<LocalField>()
     init { if (entries.size != values.size) invalid() }
@@ -1226,14 +1239,15 @@ internal class InputValues(values: List<LocalScalarInput>) {
         is LocalScalarValue.Decimal -> value.canonical
         else -> invalid(field)
     }
-    fun money(field: LocalField): Money = moneyValue(field, decimal(field))
-    fun optionalMoney(field: LocalField): Money? = when (val value = take(field, true)) {
+    fun money(field: LocalField, currency: Currency = defaultCurrency): Money = moneyValue(field, decimal(field), currency)
+    fun optionalMoney(field: LocalField, currency: Currency = defaultCurrency): Money? = when (val value = take(field, true)) {
         null -> null
-        is LocalScalarValue.Decimal -> moneyValue(field, value.canonical)
+        is LocalScalarValue.Decimal -> moneyValue(field, value.canonical, currency)
         else -> invalid(field)
     }
-    private fun moneyValue(field: LocalField, decimal: String): Money = try {
-        Money(Currency.EGP, ExactDecimal.parse(decimal, 2).toScaledLongExact(2))
+    private fun moneyValue(field: LocalField, decimal: String, currency: Currency): Money = try {
+        val scale = currency.fractionDigits
+        Money(currency, ExactDecimal.parse(decimal, scale).toScaledLongExact(scale))
     } catch (_: ArithmeticException) {
         // Typed input conversion only; the stage boundary still decides whether a write may exist.
         invalid(field)
@@ -1271,9 +1285,24 @@ internal fun idField(field: LocalField, id: DomainId? = null, required: Boolean 
 internal fun newIdField(field: LocalField): LocalFormField.Scalar = idField(field, DomainId.random())
 internal fun revisionField(field: LocalField, revision: Revision, readOnly: Boolean = true): LocalFormField.Scalar =
     scalar(field, LocalInputKind.INTEGER, LocalScalarValue.Integer(revision.value), readOnly = readOnly, maximum = 19)
-internal fun moneyField(field: LocalField, value: Money? = null, required: Boolean = true): LocalFormField.Scalar =
-    scalar(field, LocalInputKind.DECIMAL, value?.let { LocalScalarValue.Decimal(fixedDecimal(it.minor, 2)) }, required,
-        maximum = 24, help = text("Exact EGP amount; no rounding or group separators.", "مبلغ دقيق بالجنيه المصري؛ دون تقريب أو فواصل تجميع."))
+internal fun moneyField(
+    field: LocalField,
+    value: Money? = null,
+    required: Boolean = true,
+    currency: Currency = value?.currency ?: Currency.EGP,
+): LocalFormField.Scalar =
+    scalar(
+        field,
+        LocalInputKind.DECIMAL,
+        value?.let { LocalScalarValue.Decimal(fixedDecimal(it.minor, it.currency.fractionDigits)) },
+        required,
+        maximum = 24,
+        help = if (currency == Currency.EGP) {
+            text("Exact EGP amount; no rounding or group separators.", "مبلغ دقيق بالجنيه المصري؛ دون تقريب أو فواصل تجميع.")
+        } else {
+            text("Exact ${currency.name} amount; no rounding or group separators.", "مبلغ دقيق بعملة ${currency.name}؛ دون تقريب أو فواصل تجميع.")
+        },
+    )
 internal fun instantField(field: LocalField, value: UtcInstant? = null, required: Boolean = true): LocalFormField.Scalar =
     scalar(field, LocalInputKind.TEXT, value?.let { LocalScalarValue.Text(it.canonicalString()) }, required, maximum = 64,
         help = text("Canonical UTC timestamp ending in Z; an attestation, not master time.", "وقت UTC بصيغة معيارية ينتهي بـ Z؛ إفادة وليست توقيت الجهاز الرئيسي."))

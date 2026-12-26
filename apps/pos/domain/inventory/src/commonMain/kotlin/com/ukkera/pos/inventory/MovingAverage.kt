@@ -86,15 +86,16 @@ public class LinkedCostAdjustment internal constructor(
     transferTargets: List<IncomingTransferCostTarget> = emptyList(),
     public val transferCorrection: TransferCorrectionBasis? = null,
     public val calculationVersion: String = MovingAveragePlanner.CALCULATION_VERSION,
+    public val currency: Currency = Currency.EGP,
 ) {
     public val transferTargetBasis: List<IncomingTransferCostTarget> = frozenList(transferTargets)
     public val targetBasis: List<ReceiptCostTarget> = frozenList(targets)
     public val deltas: List<DestinationValue> = frozenList(deltas)
     public val heldDelta: Money get() =
-        deltas.firstOrNull { it.destination == ValueDestination.Held }?.value ?: Money(Currency.EGP, 0)
+        deltas.firstOrNull { it.destination == ValueDestination.Held }?.value ?: Money(currency, 0)
     public val consumedDelta: Money get() = deltas.filter { it.destination is ValueDestination.Consumed }
         .fold(minor(0)) { sum, item -> sum + minor(item.value.minor) }
-        .let { Money(Currency.EGP, it.toScaledLongExact(0)) }
+        .let { Money(currency, it.toScaledLongExact(0)) }
 }
 
 /**
@@ -293,6 +294,7 @@ public object MovingAveragePlanner {
         requireTransferLink(link)
         preflight(state, link.sourceRevision, link.sourceEventId)
         quantityFor(state, link.quantity)
+        requireValue(state, link.originalValue)
         guard(link.originalValue == issueValue(state.carryingValue, link.quantity, state.onHand),
             InventoryFailure.INVALID_STATE, "Transfer must carry the current source-pool value")
         return transition(state, link.sourceEventId, ValuationFact.TransferOut(link), state.costTargets, null,
@@ -364,7 +366,7 @@ public object MovingAveragePlanner {
         val adjustment = if (changedSource != null || transferCorrection != null || deltas.isNotEmpty()) {
             val version = if (state.hasTransferLineage || transferCorrection != null || facts.any { it is ValuationFact.TransferIn || it is ValuationFact.TransferOut })
                 LinkedMovingAveragePlanner.CALCULATION_VERSION else CALCULATION_VERSION
-            LinkedCostAdjustment(eventId, state.revision, changedSource, targets, deltas, transferTargets, transferCorrection, version)
+            LinkedCostAdjustment(eventId, state.revision, changedSource, targets, deltas, transferTargets, transferCorrection, version, state.currency)
         } else null
         val next = MovingAverageState(state.unitId, state.scale, state.currency, state.revision.next(),
             reference.quantity, reference.held, facts, targets, desired,
@@ -452,17 +454,26 @@ public object MovingAveragePlanner {
         var held = minor(0)
         for (fact in facts) {
             when (fact) {
-                is ValuationFact.Receipt -> held += minor(fact.originalValue.minor)
-                is ValuationFact.TransferIn -> held += minor(fact.link.originalValue.minor)
+                is ValuationFact.Receipt -> {
+                    requireValue(state, fact.originalValue)
+                    held += minor(fact.originalValue.minor)
+                }
+                is ValuationFact.TransferIn -> {
+                    requireValue(state, fact.link.originalValue)
+                    held += minor(fact.link.originalValue.minor)
+                }
                 is ValuationFact.TransferOut -> {
+                    requireValue(state, fact.link.originalValue)
                     held -= minor(fact.link.originalValue.minor)
                     values[transferDestination(fact.link)] = minor(fact.link.originalValue.minor)
                 }
                 is ValuationFact.Issue -> fact.slices.forEach { slice ->
+                    requireValue(state, slice.originalValue)
                     held -= minor(slice.originalValue.minor)
                     values[ValueDestination.Consumed(fact.factId, slice.allocationId)] = minor(slice.originalValue.minor)
                 }
                 is ValuationFact.Restoration -> fact.restorations.forEach { restoration ->
+                    requireValue(state, restoration.originalValue)
                     held += minor(restoration.originalValue.minor)
                     val key = ValueDestination.Consumed(restoration.issueId, restoration.allocationId)
                     values[key] = values.getValue(key) - minor(restoration.originalValue.minor)
@@ -473,7 +484,6 @@ public object MovingAveragePlanner {
         check(values.values.fold(minor(0)) { total, value -> total + value } ==
             sumExact(facts.filterIsInstance<ValuationFact.Receipt>().map { it.originalValue }) +
                 sumExact(facts.filterIsInstance<ValuationFact.TransferIn>().map { it.link.originalValue }))
-        check(state.currency == Currency.EGP)
         return values
     }
 

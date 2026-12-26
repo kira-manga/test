@@ -271,6 +271,7 @@ internal class WorkflowLiveReadCoordinator(
         context.deactivatePhysical()
         context.mutableState.update { it.copy(
             search = value, reference = null, page = null, priceDraft = null, pricePreview = null, readProblem = null,
+            reconnectingFromOffline = it.reconnectingFromOffline || it.readProblem in connectivityReadProblems,
         ) }
         if (context.state.workflow != LocalWorkflow.CASH && !context.state.managerOrderContext &&
             !value.startsWith("customer-receipt:") && !value.startsWith("customer-receipt-event:") && !value.startsWith("payment-correction:")
@@ -288,7 +289,9 @@ internal class WorkflowLiveReadCoordinator(
         context.deactivatePhysical()
         clearPurchasingDocuments()
         context.mutableState.update { it.copy(workflow = workflow, search = "", reference = null, operation = null, operationId = null,
-            page = null, readProblem = null, originalLookupInput = "", originalLookupProblem = null,
+            page = null, readProblem = null,
+            reconnectingFromOffline = it.reconnectingFromOffline || it.readProblem in connectivityReadProblems,
+            originalLookupInput = "", originalLookupProblem = null,
             priceDraft = null, pricePreview = null, foodPricePreview = null, foodPricePreviewProblem = null, branchReportQuery = LocalBranchReportQuery(LocalBranchReportSection.CASH_SESSIONS),
             foodQuery = workflow.defaultFoodQuery(), kitchenBoardOrigin = null, foodUnavailable = null, purchasingQuery = LocalPurchasingUiQuery(), returnQuery = context.modePolicy.defaultReturnQuery(),
             cashQuery = LocalCashUiQuery(), inventorySection = LocalInventorySection.QUANTITIES) }
@@ -434,7 +437,9 @@ internal class WorkflowLiveReadCoordinator(
         val workflow = if (food) LocalWorkflow.FOOD else if (state.workflow == LocalWorkflow.EXCEPTIONS) LocalWorkflow.ORDERS else state.workflow
         context.deactivatePhysical()
         context.mutableState.update { it.copy(workflow = workflow, reference = reference, search = "", operationId = null, operation = null,
-            page = null, readProblem = null, foodUnavailable = null,
+            page = null, readProblem = null,
+            reconnectingFromOffline = it.reconnectingFromOffline || it.readProblem in connectivityReadProblems,
+            foodUnavailable = null,
             foodQuery = if (food) LocalFoodUiQuery.Collection(id) else it.foodQuery, priceDraft = null, pricePreview = null) }
         context.activateRetailPhysical(workflow, reference, context.state.foodQuery)
         context.activateSupplierPhysical()
@@ -481,11 +486,14 @@ internal class WorkflowLiveReadCoordinator(
         if (context.paymentCorrectionsOnly && !query.isPaymentCorrectionUiQuery()) { context.readUnavailable(LocalServiceProblem.INVALID_INPUT); return }
         supplierPhysical.deactivate()
         if (query.workflow.isManagerOrderContext(query.search)) retailPhysical.deactivate()
-        context.mutableState.update { it.copy(page = null, foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null, form = null, openingCounts = null, referencePicker = null, issue = null,
+        context.mutableState.update { it.copy(page = null, foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null,
+            reconnectingFromOffline = it.reconnectingFromOffline || it.readProblem in connectivityReadProblems,
+            form = null, openingCounts = null, referencePicker = null, issue = null,
             stageProblem = null, pending = emptyList(), pendingLoaded = false, pendingProblem = null,
             pendingCursor = null, pendingPageIsFirst = true, foodUnavailable = null, liveUpdatesDeferred = false) }
         if (query.workflow == LocalWorkflow.REPORTS && query.branchReport?.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS &&
             query.branchReport.selectedSaleId == null) {
+            context.mutableState.update { it.copy(reconnectingFromOffline = false) }
             context.syncGuard()
             return
         }
@@ -579,7 +587,7 @@ internal class WorkflowLiveReadCoordinator(
                 ?: LocalPricePreviewDraft(metadata, preview?.quantity?.canonical.orEmpty(), preview?.channel)
         }
         onPageAccepted(query)
-        context.mutableState.update { it.copy(page = snapshotPage(page), readProblem = null, priceDraft = draft, liveUpdatesDeferred = false) }
+        context.mutableState.update { it.copy(page = snapshotPage(page), readProblem = null, reconnectingFromOffline = false, priceDraft = draft, liveUpdatesDeferred = false) }
         context.activateSupplierPhysical()
     }
 
@@ -603,7 +611,7 @@ internal class WorkflowLiveReadCoordinator(
             return
         }
         onPageAccepted(query)
-        context.mutableState.update { it.copy(page = snapshotPage(page), readProblem = null, liveUpdatesDeferred = false) }
+        context.mutableState.update { it.copy(page = snapshotPage(page), readProblem = null, reconnectingFromOffline = false, liveUpdatesDeferred = false) }
     }
 
     fun applyPending(result: LocalPendingResult, cursor: String?) {

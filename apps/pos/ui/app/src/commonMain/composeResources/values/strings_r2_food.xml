@@ -29,8 +29,14 @@
     <!-- Interactive order-time choice & modifier selector (LocalFoodWorkflowScreen) -->
     <string name="pos_r2_food_choose_variant_en">Choice &amp; modifiers</string>
     <string name="pos_r2_food_choose_variant_ar">الاختيار والإضافات</string>
-    <string name="pos_r2_food_modifier_count_en">%1$s modifier(s)</string>
-    <string name="pos_r2_food_modifier_count_ar">%2$s إضافات</string>
+    <string name="pos_r2_food_modifier_count_one_en">1 modifier</string>
+    <string name="pos_r2_food_modifier_count_one_ar">إضافة واحدة</string>
+    <string name="pos_r2_food_modifier_count_two_en">2 modifiers</string>
+    <string name="pos_r2_food_modifier_count_two_ar">إضافتان</string>
+    <string name="pos_r2_food_modifier_count_few_en">%1$s modifiers</string>
+    <string name="pos_r2_food_modifier_count_few_ar">%2$s إضافات</string>
+    <string name="pos_r2_food_modifier_count_en">%1$s modifiers</string>
+    <string name="pos_r2_food_modifier_count_ar">%2$s إضافة</string>
     <string name="pos_r2_food_modifier_badge_en">Mod %1$s</string>
     <string name="pos_r2_food_modifier_badge_ar">إضافة %1$s</string>
     <string name="pos_r2_food_servings_stepper_en">Servings</string>

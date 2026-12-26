@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -96,10 +97,39 @@ internal fun RegisterTicketPanel(
     onPromoCodeChange: ((String) -> Unit)? = null,
     onSerialIdChange: ((DomainId, String) -> Unit)? = null,
     onConversionSelect: ((DomainId, DomainId?) -> Unit)? = null,
+    onAddAnotherSerialUnit: ((DomainId) -> Unit)? = null,
+    basketCurrency: Currency = deriveBasketCurrency(cart),
 ) {
     val language = LocalAppLanguage.current
     var confirmClearOpen by remember { mutableStateOf(false) }
     var discountDialogOpen by remember { mutableStateOf(false) }
+    val serialCountsBySku = remember(cart) {
+        cart.filter { it.serialTracked }.groupingBy { it.skuRef.id }.eachCount()
+    }
+    val serialOrdinalByLineKey = remember(cart) {
+        val counters = LinkedHashMap<DomainId, Int>()
+        buildMap {
+            for (entry in cart) {
+                if (entry.serialTracked) {
+                    val next = (counters[entry.skuRef.id] ?: 0) + 1
+                    counters[entry.skuRef.id] = next
+                    put(entry.lineKey, next)
+                }
+            }
+        }
+    }
+    val duplicateSerialIds = remember(cart) {
+        val seen = mutableSetOf<DomainId>()
+        val dupes = mutableSetOf<DomainId>()
+        for (entry in cart) {
+            if (!entry.serialTracked) continue
+            val parsed = entry.serialId.trim().takeIf { it.isNotEmpty() }?.let { raw ->
+                runCatching { DomainId(raw) }.getOrNull()
+            } ?: continue
+            if (!seen.add(parsed)) dupes += parsed
+        }
+        dupes
+    }
 
     if (confirmClearOpen) {
         AlertDialog(
@@ -204,10 +234,14 @@ internal fun RegisterTicketPanel(
     }
 
     val ticketItemCard: @Composable (RegisterCartItem) -> Unit = { item ->
-        val itemCurrency = remember(item.unitPrice) { extractCurrencyFromLocalText(item.unitPrice) }
-        val unitMinor = remember(item.unitPrice) { extractEgpMinorFromLocalText(item.unitPrice) }
-        val extendedLineMinor = remember(item.quantity, item.unitPrice) {
-            computeExtendedLineMinorFromUnitPrice(item.quantity, item.unitPrice)
+        val itemCurrency = remember(item.unitPrice, basketCurrency) {
+            if (hasExplicitCurrencyToken(item.unitPrice)) extractCurrencyFromLocalText(item.unitPrice) else basketCurrency
+        }
+        val unitMinor = remember(item.unitPrice, itemCurrency) {
+            extractEgpMinorFromLocalText(item.unitPrice)
+        }
+        val extendedLineMinor = remember(item.quantity, item.unitPrice, itemCurrency) {
+            computeExtendedLineMinorFromUnitPrice(item.quantity, item.unitPrice, itemCurrency)
         }
         val unitCalcText = remember(item.quantity, unitMinor, extendedLineMinor, itemCurrency, language) {
             if (unitMinor != null && extendedLineMinor != null) {
@@ -295,7 +329,7 @@ internal fun RegisterTicketPanel(
                         val increaseDesc = posText(Res.string.pos_register_increase_qty_for_en, Res.string.pos_register_increase_qty_for_ar, itemName)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(
-                                onClick = { onStepQty(item.skuRef.id, -1) },
+                                onClick = { onStepQty(item.lineKey, -1) },
                                 enabled = !busy,
                                 shape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp),
                                 colors = ButtonDefaults.textButtonColors(contentColor = TextPrimary),
@@ -308,8 +342,9 @@ internal fun RegisterTicketPanel(
                             Box(Modifier.width(1.dp).height(24.dp).background(Outline))
                             BasicTextField(
                                 value = qtyFieldDisplay,
-                                onValueChange = { onEditQty(item.skuRef.id, it) },
+                                onValueChange = { onEditQty(item.lineKey, it) },
                                 enabled = !busy,
+                                readOnly = item.serialTracked,
                                 singleLine = true,
                                 modifier = Modifier.semantics { contentDescription = quantityDesc },
                                 textStyle = MaterialTheme.typography.titleSmall.copy(
@@ -331,7 +366,7 @@ internal fun RegisterTicketPanel(
                             )
                             Box(Modifier.width(1.dp).height(24.dp).background(Outline))
                             TextButton(
-                                onClick = { onStepQty(item.skuRef.id, +1) },
+                                onClick = { onStepQty(item.lineKey, +1) },
                                 enabled = !busy && !item.serialTracked,
                                 shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp),
                                 colors = ButtonDefaults.textButtonColors(contentColor = PrimaryEmerald),
@@ -343,9 +378,32 @@ internal fun RegisterTicketPanel(
                             ) { Text("+", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
                         }
                     }
+                    if (item.serialTracked && onAddAnotherSerialUnit != null) {
+                        OutlinedButton(
+                            onClick = { onAddAnotherSerialUnit(item.lineKey) },
+                            enabled = !busy,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, PrimaryEmerald),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = SurfaceWhite,
+                                contentColor = PrimaryEmerald,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.touchTarget(),
+                        ) {
+                            Text(
+                                posText(
+                                    Res.string.pos_register_r2_add_serial_unit_en,
+                                    Res.string.pos_register_r2_add_serial_unit_ar,
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                     Spacer(Modifier.weight(1f))
                     TextButton(
-                        onClick = { onRemove(item.skuRef.id) },
+                        onClick = { onRemove(item.lineKey) },
                         enabled = !busy,
                         colors = ButtonDefaults.textButtonColors(contentColor = Muted),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
@@ -353,20 +411,46 @@ internal fun RegisterTicketPanel(
                     ) { Text(posText(Res.string.pos_register_remove_en, Res.string.pos_register_remove_ar), style = MaterialTheme.typography.labelMedium) }
                 }
                 if (item.serialTracked && onSerialIdChange != null) {
+                    val trimmedSerial = item.serialId.trim()
+                    val parsedSerial = if (trimmedSerial.isNotEmpty()) {
+                        runCatching { DomainId(trimmedSerial) }.getOrNull()
+                    } else {
+                        null
+                    }
+                    val isBlankSerial = trimmedSerial.isEmpty()
+                    val isInvalidSerial = trimmedSerial.isNotEmpty() && parsedSerial == null
+                    val isDuplicateSerial = parsedSerial != null && parsedSerial in duplicateSerialIds
+                    val serialHasError = isBlankSerial || isInvalidSerial || isDuplicateSerial
+                    val multiSerialCount = serialCountsBySku[item.skuRef.id] ?: 1
+                    val serialOrdinal = serialOrdinalByLineKey[item.lineKey] ?: 1
+                    val badgeLabel = if (multiSerialCount > 1) {
+                        posText(
+                            Res.string.pos_register_r2_serial_badge_numbered_en,
+                            Res.string.pos_register_r2_serial_badge_numbered_ar,
+                            language.digits(serialOrdinal.toString()),
+                        )
+                    } else {
+                        posText(
+                            Res.string.pos_register_r2_serial_badge_en,
+                            Res.string.pos_register_r2_serial_badge_ar,
+                        )
+                    }
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         StatusPill(
-                            text = posText(Res.string.pos_register_r2_serial_badge_en, Res.string.pos_register_r2_serial_badge_ar),
-                            info = true,
+                            text = badgeLabel,
+                            info = !serialHasError,
+                            caution = serialHasError,
                         )
                         OutlinedTextField(
                             value = item.serialId,
-                            onValueChange = { onSerialIdChange(item.skuRef.id, it) },
+                            onValueChange = { onSerialIdChange(item.lineKey, it) },
                             enabled = !busy,
                             singleLine = true,
+                            isError = serialHasError,
                             shape = RoundedCornerShape(10.dp),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = SurfaceWhite,
@@ -376,10 +460,46 @@ internal fun RegisterTicketPanel(
                             ),
                             label = {
                                 Text(
-                                    posText(Res.string.pos_register_r2_serial_id_label_en, Res.string.pos_register_r2_serial_id_label_ar),
+                                    posText(
+                                        Res.string.pos_register_r2_serial_id_required_label_en,
+                                        Res.string.pos_register_r2_serial_id_required_label_ar,
+                                    ),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                            },
+                            supportingText = when {
+                                isBlankSerial -> ({
+                                    Text(
+                                        posText(
+                                            Res.string.pos_register_r2_serial_hint_required_en,
+                                            Res.string.pos_register_r2_serial_hint_required_ar,
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = ErrorText,
+                                    )
+                                })
+                                isInvalidSerial -> ({
+                                    Text(
+                                        posText(
+                                            Res.string.pos_register_r2_serial_hint_invalid_en,
+                                            Res.string.pos_register_r2_serial_hint_invalid_ar,
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = ErrorText,
+                                    )
+                                })
+                                isDuplicateSerial -> ({
+                                    Text(
+                                        posText(
+                                            Res.string.pos_register_r2_serial_hint_duplicate_en,
+                                            Res.string.pos_register_r2_serial_hint_duplicate_ar,
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = ErrorText,
+                                    )
+                                })
+                                else -> null
                             },
                             textStyle = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
                             modifier = Modifier.weight(1f),
@@ -395,14 +515,14 @@ internal fun RegisterTicketPanel(
                         PosChip(
                             selected = item.selectedConversionId == null,
                             enabled = !busy,
-                            onClick = { onConversionSelect(item.skuRef.id, null) },
+                            onClick = { onConversionSelect(item.lineKey, null) },
                             label = posText(Res.string.pos_register_r2_unit_base_en, Res.string.pos_register_r2_unit_base_ar),
                         )
                         item.availableConversions.forEach { conv ->
                             PosChip(
                                 selected = item.selectedConversionId == conv.conversionId,
                                 enabled = !busy,
-                                onClick = { onConversionSelect(item.skuRef.id, conv.conversionId) },
+                                onClick = { onConversionSelect(item.lineKey, conv.conversionId) },
                                 label = posText(
                                     Res.string.pos_register_r2_unit_pack_en,
                                     Res.string.pos_register_r2_unit_pack_ar,
@@ -442,11 +562,16 @@ internal fun RegisterTicketPanel(
                             label = posText(Res.string.pos_register_r2_discount_none_en, Res.string.pos_register_r2_discount_none_ar),
                             modifier = Modifier.testTag(PosTestTags.REGISTER_DISCOUNT_MODE_NONE),
                         )
+                        val discountCurrencyLabel = language.currencyLabel(basketCurrency)
                         PosChip(
                             selected = manualDiscountMode == RegisterDiscountMode.FIXED,
                             enabled = !busy,
                             onClick = { onManualDiscountModeChange(RegisterDiscountMode.FIXED) },
-                            label = posText(Res.string.pos_register_r2_discount_fixed_en, Res.string.pos_register_r2_discount_fixed_ar),
+                            label = posText(
+                                Res.string.pos_register_r2_discount_fixed_currency_en,
+                                Res.string.pos_register_r2_discount_fixed_currency_ar,
+                                discountCurrencyLabel,
+                            ),
                             modifier = Modifier.testTag(PosTestTags.REGISTER_DISCOUNT_MODE_FIXED),
                         )
                         PosChip(
@@ -473,7 +598,11 @@ internal fun RegisterTicketPanel(
                             label = {
                                 Text(
                                     if (manualDiscountMode == RegisterDiscountMode.FIXED) {
-                                        posText(Res.string.pos_register_r2_discount_value_fixed_label_en, Res.string.pos_register_r2_discount_value_fixed_label_ar)
+                                        posText(
+                                            Res.string.pos_register_r2_discount_value_fixed_currency_label_en,
+                                            Res.string.pos_register_r2_discount_value_fixed_currency_label_ar,
+                                            language.currencyLabel(basketCurrency),
+                                        )
                                     } else {
                                         posText(Res.string.pos_register_r2_discount_value_percent_label_en, Res.string.pos_register_r2_discount_value_percent_label_ar)
                                     },
@@ -526,16 +655,20 @@ internal fun RegisterTicketPanel(
     val ticketDiscountTrigger: @Composable () -> Unit = {
         if (onManualDiscountModeChange != null && onManualDiscountInputChange != null && onPromoCodeChange != null) {
             val activeSummary = buildList {
-                if (manualDiscountMode != RegisterDiscountMode.NONE && manualDiscountInput.isNotBlank()) {
-                    add(if (manualDiscountMode == RegisterDiscountMode.PERCENT) "${manualDiscountInput.trim()}%" else manualDiscountInput.trim())
-                }
-                if (promoCode.isNotBlank()) add(promoCode.trim())
+                val formattedDiscount = formatDiscountSummaryForLocale(
+                    mode = manualDiscountMode,
+                    rawInput = manualDiscountInput,
+                    currency = basketCurrency,
+                    language = language,
+                )
+                if (formattedDiscount.isNotEmpty()) add(formattedDiscount)
+                if (promoCode.isNotBlank()) add(BilingualRtlFormatting.isolateCode(promoCode.trim()))
             }.joinToString(" · ")
             TextButton(
                 onClick = { discountDialogOpen = true },
                 enabled = !busy,
                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
-                modifier = Modifier.fillMaxWidth().testTag(PosTestTags.REGISTER_DISCOUNT_TOGGLE),
+                modifier = Modifier.fillMaxWidth().touchTarget().testTag(PosTestTags.REGISTER_DISCOUNT_TOGGLE),
             ) {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -561,9 +694,8 @@ internal fun RegisterTicketPanel(
     }
 
     val ticketFooter: @Composable () -> Unit = {
-        val provisionalSubtotalMinor = remember(cart) { computeProvisionalBasketMinor(cart) }
-        val basketCurrency = remember(cart) {
-            cart.firstOrNull { it.unitPrice != null }?.unitPrice?.let(::extractCurrencyFromLocalText) ?: Currency.EGP
+        val provisionalSubtotalMinor = remember(cart, basketCurrency) {
+            computeProvisionalBasketMinor(cart, basketCurrency)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             HorizontalDivider(color = Outline)
@@ -630,51 +762,115 @@ internal fun RegisterTicketPanel(
             }
             if (onHoldTicket != null) {
                 val holdEnabled = cart.isNotEmpty() && !busy
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = onPayCard,
-                        enabled = payEnabled,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, if (payEnabled) PrimaryEmerald else Outline),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = SurfaceWhite,
-                            contentColor = PrimaryEmerald,
-                            disabledContainerColor = DisabledSurface,
-                            disabledContentColor = DisabledText,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                        modifier = Modifier.weight(1.3f).heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CARD_BUTTON),
-                    ) {
-                        Text(
-                            posText(Res.string.pos_register_pay_card_external_en, Res.string.pos_register_pay_card_external_ar),
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = onHoldTicket,
-                        enabled = holdEnabled,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Outline),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = SurfaceSubtle,
-                            contentColor = TextPrimary,
-                            disabledContainerColor = DisabledSurface,
-                            disabledContentColor = DisabledText,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_HOLD_TICKET_BUTTON),
-                    ) {
-                        Text(
-                            posText(Res.string.pos_register_r2_hold_park_en, Res.string.pos_register_r2_hold_park_ar),
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                val payCardLabel = posText(
+                    Res.string.pos_register_pay_card_external_en,
+                    Res.string.pos_register_pay_card_external_ar,
+                )
+                val holdParkLabel = posText(
+                    Res.string.pos_register_r2_hold_park_en,
+                    Res.string.pos_register_r2_hold_park_ar,
+                )
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    if (maxWidth < 360.dp) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedButton(
+                                onClick = onPayCard,
+                                enabled = payEnabled,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, if (payEnabled) PrimaryEmerald else Outline),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = SurfaceWhite,
+                                    contentColor = PrimaryEmerald,
+                                    disabledContainerColor = DisabledSurface,
+                                    disabledContentColor = DisabledText,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CARD_BUTTON),
+                            ) {
+                                Text(
+                                    payCardLabel,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = onHoldTicket,
+                                enabled = holdEnabled,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, Outline),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = SurfaceSubtle,
+                                    contentColor = TextPrimary,
+                                    disabledContainerColor = DisabledSurface,
+                                    disabledContentColor = DisabledText,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_HOLD_TICKET_BUTTON),
+                            ) {
+                                Text(
+                                    holdParkLabel,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedButton(
+                                onClick = onPayCard,
+                                enabled = payEnabled,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, if (payEnabled) PrimaryEmerald else Outline),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = SurfaceWhite,
+                                    contentColor = PrimaryEmerald,
+                                    disabledContainerColor = DisabledSurface,
+                                    disabledContentColor = DisabledText,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                                modifier = Modifier.weight(1.3f).heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CARD_BUTTON),
+                            ) {
+                                Text(
+                                    payCardLabel,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = onHoldTicket,
+                                enabled = holdEnabled,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, Outline),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = SurfaceSubtle,
+                                    contentColor = TextPrimary,
+                                    disabledContainerColor = DisabledSurface,
+                                    disabledContentColor = DisabledText,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_HOLD_TICKET_BUTTON),
+                            ) {
+                                Text(
+                                    holdParkLabel,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                     }
                 }
             } else {
@@ -724,7 +920,7 @@ internal fun RegisterTicketPanel(
                 if (cart.isEmpty()) {
                     item(key = "ticket-empty") { ticketEmpty(Modifier) }
                 } else {
-                    items(cart, key = { it.skuRef.id.value }) { item -> ticketItemCard(item) }
+                    items(cart, key = { it.lineKey.value }) { item -> ticketItemCard(item) }
                 }
                 item(key = "ticket-footer") { ticketFooter() }
             }
@@ -747,7 +943,7 @@ internal fun RegisterTicketPanel(
                             ticketEmpty(Modifier.fillMaxWidth().padding(vertical = 20.dp))
                         }
                     } else {
-                        items(cart, key = { it.skuRef.id.value }) { item -> ticketItemCard(item) }
+                        items(cart, key = { it.lineKey.value }) { item -> ticketItemCard(item) }
                     }
                 }
                 ticketFooter()

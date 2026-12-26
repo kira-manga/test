@@ -796,15 +796,17 @@ internal class RoomLocalSecurityTransaction internal constructor(
 
     /** Narrow account projection; no session is fabricated for a prospective recipient. */
     internal suspend fun readHandoffRecipient(scope: BranchScope, orderId: DomainId, actorId: DomainId,
-        requirePresent: Boolean = false): LocalHandoffRecipient? {
+        requirePresent: Boolean = false,
+        action: com.ukkera.pos.security.SecurityAction = com.ukkera.pos.security.SecurityAction.ORDER_HANDOFF): LocalHandoffRecipient? {
         val account = readProtectedAccount(scope, actorId)
         if (account == null) { if (requirePresent) refuse(); return null }
         if (account.state.actorId != actorId || account.state.scope != scope) refuse()
-        return projectHandoffRecipient(scope, orderId, account)
+        return projectHandoffRecipient(scope, orderId, account, action)
     }
 
     private suspend fun projectHandoffRecipient(scope: BranchScope, orderId: DomainId,
-        account: ProtectedLocalAccount): LocalHandoffRecipient? {
+        account: ProtectedLocalAccount,
+        action: com.ukkera.pos.security.SecurityAction = com.ukkera.pos.security.SecurityAction.ORDER_HANDOFF): LocalHandoffRecipient? {
         if (!account.state.enabled || account.state.generation.value == Long.MAX_VALUE || account.credential == null) return null
         val actorId = account.state.actorId
         val policy = readPolicy(scope, actorId) ?: refuse()
@@ -812,7 +814,7 @@ internal class RoomLocalSecurityTransaction internal constructor(
         return validated {
             check(account.state.scope == scope && account.state.actorId == actorId && policy.scope == scope && policy.actorId == actorId &&
                 configuration.scope == scope && configuration.actorId == actorId)
-            if (!com.ukkera.pos.security.AuthorizationEvaluator.permitsLocalHandoffRecipient(policy, scope, orderId)) null
+            if (!com.ukkera.pos.security.AuthorizationEvaluator.permitsLocalRecipient(policy, scope, orderId, action)) null
             else LocalHandoffRecipient(actorId, configuration.login.value, account.state.revision, policy.revision)
         }
     }

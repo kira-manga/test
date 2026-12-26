@@ -1,4 +1,4 @@
-name: POS owner test packages (Ubuntu 24.04 + DarwinKit v1.2.4, auxiliary)
+name: POS owner test packages (Ubuntu 24.04 + DarwinKit v1.2.5, auxiliary)
 
 on:
   workflow_dispatch:
@@ -36,7 +36,7 @@ concurrency:
 
 env:
   AUTHORIZED_REPOSITORY: kira-manga/test
-  DARWINKIT_REF: 7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+  DARWINKIT_REF: d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
   GRADLE_OPTS: >-
     -Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8
 
@@ -61,8 +61,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-home-cache-cleanup: true
-      - name: Install DarwinKit v1.2.4 rcodesign + UDIF packaging tools
-        uses: ios-linux/darwinkit/actions/setup-toolchain@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+      - name: Install DarwinKit v1.2.5 rcodesign + UDIF packaging tools
+        uses: ios-linux/darwinkit/actions/setup-toolchain@d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
         with:
           install_xtool: 'false'
           install_x86sim: 'false'
@@ -82,8 +82,8 @@ jobs:
           bash scripts/pos/darwinkit/build-macos-desktop-linux.sh \
             "${{ matrix.arch }}" \
             "$RUNNER_TEMP/owner-apple-${{ matrix.arch }}"
-      - name: Package UDIF .dmg via DarwinKit v1.2.4
-        uses: ios-linux/darwinkit/actions/package-macos@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+      - name: Package UDIF .dmg via DarwinKit v1.2.5
+        uses: ios-linux/darwinkit/actions/package-macos@d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
         with:
           app_name: UkkeraPOS
           bundle_id: com.ukkera.pos.local.desktop

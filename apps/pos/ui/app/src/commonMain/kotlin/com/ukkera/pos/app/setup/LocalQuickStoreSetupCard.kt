@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.BilingualRtlFormatting
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Muted
 import com.ukkera.pos.app.ui.PosPrimaryButton
@@ -157,7 +158,7 @@ internal fun CreateYourStoreCard(
         ) {
             Currency.entries.forEach { option ->
                 val chipLabel = if (language == AppLanguage.ARABIC) {
-                    "${option.name} · ${language.currencyLabel(option)}"
+                    "${BilingualRtlFormatting.isolateCode(option.name)} · ${language.currencyLabel(option)}"
                 } else {
                     option.name
                 }

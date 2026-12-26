@@ -42,6 +42,7 @@ import com.ukkera.pos.app.ui.ScopeDetails
 import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.app.ui.localProblem
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posText
@@ -50,7 +51,7 @@ import com.ukkera.pos.app.ui.posText
 @Composable
 internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController, view: LocalSetupView,
     language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, modifier: Modifier,
-    onBack: (() -> Unit)?) {
+    onBack: (() -> Unit)?, currency: Currency = Currency.EGP) {
     val selected = view.employeeEnrollment
     val requested = selected?.requested
     val enabled = view.work == null && view.localClientConnected
@@ -124,6 +125,7 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                                 actorId = selected.actorId,
                                 admittedDeviceIds = selected.admittedDeviceIds,
                                 enabled = enabled,
+                                currency = currency,
                                 prepare = controller::prepareEmployeeEnrollment,
                             )
                         }

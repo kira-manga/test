@@ -255,7 +255,7 @@ internal class LocalWorkflowController(
             branchReportQuery = before.branchReportQuery.copy(after = null, expectedBranchRevision = null),
             branchReportExport = LocalBranchReportExportPresentation(),
             purchasingDocuments = LocalPurchasingDocumentPresentation(), actionApproval = null, actionApprovalLookupWorking = false,
-            foodUnavailable = null, readProblem = null, busy = LocalWorkBusy.NONE,
+            foodUnavailable = null, readProblem = null, reconnectingFromOffline = false, busy = LocalWorkBusy.NONE,
             pending = emptyList(), pendingLoaded = false, pendingProblem = null,
             pendingCursor = null, pendingPageIsFirst = true, referencePicker = null, originalLookupInput = "", originalLookupProblem = null,
             foodQuery = if (input?.action == LocalAction.FOOD_OFFER_HANDOFF && before.foodQuery is LocalFoodUiQuery.Recipients)
@@ -281,7 +281,9 @@ internal class LocalWorkflowController(
             readUnavailable(LocalServiceProblem.INVALID_INPUT)
             return
         }
-        mutableState.update { it.copy(page = null, readProblem = null, pendingProblem = null) }
+        mutableState.update { it.copy(page = null, readProblem = null,
+            reconnectingFromOffline = it.reconnectingFromOffline || it.readProblem in connectivityReadProblems,
+            pendingProblem = null) }
         run(LocalWorkBusy.ATTACHMENT_REVIEW) { ticket ->
             if (!query.workflow.isManagerOrderReview(query.search)) {
                 val pending = gateway.pending()
@@ -527,7 +529,7 @@ internal class LocalWorkflowController(
         if (problem == LocalServiceProblem.DENIED) { permissionFailure(problem); return }
         val cleanup = LocalSessionCleanup()
         cleanup.attempt { supplierPhysical.deactivate() }
-        mutableState.update { cur -> cur.copy(page = null, form = null, foodPricePreview = null, foodPricePreviewProblem = null, openingCounts = null, referencePicker = null, actionApproval = null, actionApprovalLookupWorking = false, readProblem = problem,
+        mutableState.update { cur -> cur.copy(page = null, form = null, foodPricePreview = null, foodPricePreviewProblem = null, openingCounts = null, referencePicker = null, actionApproval = null, actionApprovalLookupWorking = false, readProblem = problem, reconnectingFromOffline = false,
             foodUnavailable = foodUnavailableReason(problem).takeIf { cur.workflow.usesFoodQueries }) }
         cleanup.attempt { permissionFailure(problem) }
         if (!cleanup.failed && problem != LocalServiceProblem.SESSION_ENDED && problem != LocalServiceProblem.DENIED)
@@ -554,7 +556,7 @@ internal class LocalWorkflowController(
                 foodQuery = cur.workflow.defaultFoodQuery(), kitchenBoardOrigin = null, foodUnavailable = null,
                 branchReportQuery = cur.branchReportQuery.copy(after = null, expectedBranchRevision = null),
                 branchReportExport = LocalBranchReportExportPresentation(),
-                pending = emptyList(), pendingLoaded = false, pendingCursor = null, readProblem = problem, liveUpdatesDeferred = false,
+                pending = emptyList(), pendingLoaded = false, pendingCursor = null, readProblem = problem, reconnectingFromOffline = false, liveUpdatesDeferred = false,
                 originalLookupInput = "", originalLookupProblem = null,
                 operationId = originalId, operation = originalId?.let { LocalOperationResult.Unresolved(it, problem) },
                 operationRead = resultRead) }
@@ -578,7 +580,7 @@ internal class LocalWorkflowController(
             foodQuery = cur.workflow.defaultFoodQuery(), kitchenBoardOrigin = null, foodUnavailable = null,
             branchReportQuery = cur.branchReportQuery.copy(after = null, expectedBranchRevision = null),
             branchReportExport = LocalBranchReportExportPresentation(),
-            pending = emptyList(), pendingLoaded = false, pendingCursor = null, readProblem = problem,
+            pending = emptyList(), pendingLoaded = false, pendingCursor = null, readProblem = problem, reconnectingFromOffline = false,
             originalLookupInput = "", originalLookupProblem = null,
             operationId = unresolvedId,
             operation = unresolvedId?.let { LocalOperationResult.Unresolved(it, LocalServiceProblem.UNAVAILABLE) },
@@ -635,6 +637,7 @@ internal class LocalWorkflowController(
                 if (current(ticket.activation)) {
                     if (!runtime.navigator.isCurrent(ticket.navigation)) discardStaleNavigation(kind)
                     mutableState.update { it.copy(busy = LocalWorkBusy.NONE,
+                        reconnectingFromOffline = if (kind == LocalWorkBusy.READING || kind == LocalWorkBusy.ATTACHMENT_REVIEW) false else it.reconnectingFromOffline,
                         purchasingDocuments = it.purchasingDocuments.copy(workingDocumentId = null)) }
                     work = null
                     if (kind == LocalWorkBusy.READING) liveReads.onReadingWorkCompleted()

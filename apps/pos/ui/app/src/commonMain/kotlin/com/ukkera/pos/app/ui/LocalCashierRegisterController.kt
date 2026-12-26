@@ -10,6 +10,7 @@ import com.ukkera.pos.app.peripherals.LocalSaleReceiptSummary
 import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.diagnostics.PosDiag
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
@@ -50,7 +51,21 @@ internal data class RegisterCartItem(
     val serialId: String = "",
     val availableConversions: List<RegisterPackConversionOption> = emptyList(),
     val selectedConversionId: DomainId? = null,
+    val lineKey: DomainId = DomainId.random(),
 )
+
+internal fun buildCartSignature(cart: List<RegisterCartItem>): List<Pair<DomainId, String>> =
+    cart.mapNotNull { item ->
+        val qtyCanonical = parseCanonicalPositiveDecimal(item.quantity) ?: return@mapNotNull null
+        val trimmedSerial = item.serialId.trim()
+        val sigValue = buildString {
+            append(qtyCanonical)
+            append("|l=").append(item.lineKey.value)
+            if (trimmedSerial.isNotEmpty()) append("|s=").append(trimmedSerial)
+            if (item.selectedConversionId != null) append("|c=").append(item.selectedConversionId.value)
+        }
+        item.skuRef.id to sigValue
+    }
 
 internal data class ActiveDraftOrder(
     val orderId: DomainId,
@@ -85,6 +100,7 @@ internal sealed interface RegisterPhase {
         val payableMinor: Long,
         val initialMethod: String,
         val requiresPayment: Boolean = true,
+        val currency: Currency = Currency.EGP,
     ) : RegisterPhase
     data object Committing : RegisterPhase
     data class Completed(
@@ -139,6 +155,7 @@ internal data class CashierRegisterContinuation(
     val manualDiscountMode: RegisterDiscountMode = RegisterDiscountMode.NONE,
     val manualDiscountInput: String = "",
     val promoCode: String = "",
+    val nextParkedTicketSequence: Int = 1,
 )
 
 internal data class CashierRegisterUiState(
@@ -157,6 +174,7 @@ internal data class CashierRegisterUiState(
     val manualDiscountMode: RegisterDiscountMode = RegisterDiscountMode.NONE,
     val manualDiscountInput: String = "",
     val promoCode: String = "",
+    val nextParkedTicketSequence: Int = 1,
 )
 
 /**
@@ -178,6 +196,12 @@ internal class LocalCashierRegisterController(
 ) {
     private val mutableState = MutableStateFlow(
         if (continuation != null) {
+            val maxExistingSeq = continuation.parkedTickets.mapNotNull { it.defaultSequenceNumber }.maxOrNull() ?: 0
+            val restoredNextSeq = maxOf(
+                continuation.nextParkedTicketSequence,
+                maxExistingSeq + 1,
+                continuation.parkedTickets.size + 1,
+            )
             CashierRegisterUiState(
                 cart = continuation.cart,
                 selectedChannel = continuation.selectedChannel,
@@ -189,6 +213,7 @@ internal class LocalCashierRegisterController(
                 manualDiscountMode = continuation.manualDiscountMode,
                 manualDiscountInput = continuation.manualDiscountInput,
                 promoCode = continuation.promoCode,
+                nextParkedTicketSequence = restoredNextSeq,
             )
         } else {
             CashierRegisterUiState()
@@ -199,7 +224,6 @@ internal class LocalCashierRegisterController(
     private var printJob: Job? = null
     private var reprintJob: Job? = null
     private var inFlightOperation: InFlightRegisterOperation? = null
-    private var nextParkedTicketSequence: Int = (continuation?.parkedTickets?.size ?: 0) + 1
     private var closed: Boolean = false
 
     private fun posLocalTextWithLocalizedArg(
@@ -280,6 +304,7 @@ internal class LocalCashierRegisterController(
             manualDiscountMode = snap.manualDiscountMode,
             manualDiscountInput = snap.manualDiscountInput,
             promoCode = snap.promoCode,
+            nextParkedTicketSequence = snap.nextParkedTicketSequence,
         )
     }
 
@@ -375,7 +400,15 @@ internal class LocalCashierRegisterController(
                 )
             }
             val explicitLabel = label?.trim()?.takeIf { it.isNotEmpty() }?.take(64)
-            val seq = if (explicitLabel == null) nextParkedTicketSequence++ else null
+            val seq = if (explicitLabel == null) {
+                maxOf(
+                    current.nextParkedTicketSequence,
+                    (current.parkedTickets.mapNotNull { it.defaultSequenceNumber }.maxOrNull() ?: 0) + 1,
+                )
+            } else {
+                null
+            }
+            val nextSeq = if (seq != null) seq + 1 else current.nextParkedTicketSequence
             val cleanLabel = explicitLabel ?: "Ticket #$seq"
             val ticket = ParkedRegisterTicket(
                 id = DomainId.random(),
@@ -401,6 +434,7 @@ internal class LocalCashierRegisterController(
                 compactTicketOpen = false,
                 errorBanner = null,
                 parkedTickets = current.parkedTickets + ticket,
+                nextParkedTicketSequence = nextSeq,
             )
         }
     }
@@ -414,6 +448,7 @@ internal class LocalCashierRegisterController(
             if (idx < 0) return@updateState current
             val target = current.parkedTickets[idx]
             val remaining = current.parkedTickets.filterIndexed { i, _ -> i != idx }
+            var nextSeq = current.nextParkedTicketSequence
             val nextParked = if (current.cart.isNotEmpty()) {
                 if (remaining.size >= MAX_PARKED_REGISTER_TICKETS) {
                     return@updateState current.copy(
@@ -423,7 +458,11 @@ internal class LocalCashierRegisterController(
                         ),
                     )
                 }
-                val autoSeq = nextParkedTicketSequence++
+                val autoSeq = maxOf(
+                    current.nextParkedTicketSequence,
+                    (current.parkedTickets.mapNotNull { it.defaultSequenceNumber }.maxOrNull() ?: 0) + 1,
+                )
+                nextSeq = autoSeq + 1
                 val autoParked = ParkedRegisterTicket(
                     id = DomainId.random(),
                     label = "Ticket #$autoSeq",
@@ -452,6 +491,7 @@ internal class LocalCashierRegisterController(
                 parkedTickets = nextParked,
                 parkedDrawerOpen = false,
                 errorBanner = null,
+                nextParkedTicketSequence = nextSeq,
             )
         }
     }
@@ -513,10 +553,10 @@ internal class LocalCashierRegisterController(
         }
     }
 
-    fun setItemSerialId(skuId: DomainId, raw: String) {
+    fun setItemSerialId(lineKey: DomainId, raw: String) {
         updateState { current ->
             if (current.phase !is RegisterPhase.Building || current.mutationInFlight) return@updateState current
-            val idx = current.cart.indexOfFirst { it.skuRef.id == skuId }
+            val idx = current.cart.indexOfFirst { it.lineKey == lineKey }
             if (idx < 0) return@updateState current
             val cleaned = raw.trim().take(36)
             val updated = current.cart.toMutableList().also { it[idx] = it[idx].copy(serialId = cleaned) }
@@ -524,10 +564,10 @@ internal class LocalCashierRegisterController(
         }
     }
 
-    fun selectItemConversion(skuId: DomainId, conversionId: DomainId?) {
+    fun selectItemConversion(lineKey: DomainId, conversionId: DomainId?) {
         updateState { current ->
             if (current.phase !is RegisterPhase.Building || current.mutationInFlight) return@updateState current
-            val idx = current.cart.indexOfFirst { it.skuRef.id == skuId }
+            val idx = current.cart.indexOfFirst { it.lineKey == lineKey }
             if (idx < 0) return@updateState current
             val item = current.cart[idx]
             if (item.serialTracked) return@updateState current
@@ -579,18 +619,44 @@ internal class LocalCashierRegisterController(
         }
     }
 
-    fun addSkuToCart(record: LocalRecord, explicitQty: String? = null) {
+    fun addSkuToCart(
+        record: LocalRecord,
+        explicitQty: String? = null,
+        explicitSerialId: String? = null,
+    ) {
         updateState { current ->
             if (current.phase !is RegisterPhase.Building) return@updateState current
             val isSerial = skuSerialTracked(record)
             val scale = if (isSerial) 0 else skuPrecision(record)
             val delta = if (isSerial) "1" else (explicitQty ?: "1")
-            val existingIdx = current.cart.indexOfFirst { it.skuRef.id == record.reference.id }
+            if (isSerial) {
+                if (current.cart.size >= 256) {
+                    return@updateState current.copy(
+                        errorBanner = posLocalText(
+                            Res.string.pos_register_maximum_256_distinct_lines_per_counte_en,
+                            Res.string.pos_register_maximum_256_distinct_lines_per_counte_ar,
+                        ),
+                    )
+                }
+                return@updateState current.copy(
+                    errorBanner = null,
+                    cart = current.cart + RegisterCartItem(
+                        skuRef = record.reference,
+                        title = record.title,
+                        code = record.status?.english?.takeIf { it.isNotBlank() },
+                        quantity = "1",
+                        quantityScale = 0,
+                        unitPrice = extractSkuSellingPriceValue(record),
+                        serialTracked = true,
+                        serialId = explicitSerialId?.trim()?.take(36).orEmpty(),
+                        availableConversions = emptyList(),
+                        lineKey = DomainId.random(),
+                    ),
+                )
+            }
+            val existingIdx = current.cart.indexOfFirst { it.skuRef.id == record.reference.id && !it.serialTracked }
             if (existingIdx >= 0) {
                 val item = current.cart[existingIdx]
-                if (item.serialTracked) {
-                    return@updateState current
-                }
                 val nextQty = addCanonicalDecimals(item.quantity, delta, maxOf(item.quantityScale, scale))
                 if (nextQty == null) {
                     return@updateState current.copy(
@@ -629,18 +695,46 @@ internal class LocalCashierRegisterController(
                         quantity = normalizedQty,
                         quantityScale = scale,
                         unitPrice = extractSkuSellingPriceValue(record),
-                        serialTracked = isSerial,
-                        availableConversions = if (isSerial) emptyList() else skuConversions(record),
+                        serialTracked = false,
+                        availableConversions = skuConversions(record),
+                        lineKey = DomainId.random(),
                     ),
                 )
             }
         }
     }
 
-    fun updateItemQty(skuId: DomainId, deltaStep: Int) {
+    fun addAnotherSerializedUnit(lineKey: DomainId) {
+        updateState { current ->
+            if (current.phase !is RegisterPhase.Building || current.mutationInFlight) return@updateState current
+            val sourceIdx = current.cart.indexOfFirst { it.lineKey == lineKey }
+            if (sourceIdx < 0) return@updateState current
+            val source = current.cart[sourceIdx]
+            if (!source.serialTracked) return@updateState current
+            if (current.cart.size >= 256) {
+                return@updateState current.copy(
+                    errorBanner = posLocalText(
+                        Res.string.pos_register_maximum_256_distinct_lines_per_counte_en,
+                        Res.string.pos_register_maximum_256_distinct_lines_per_counte_ar,
+                    ),
+                )
+            }
+            val clone = source.copy(
+                lineKey = DomainId.random(),
+                quantity = "1",
+                quantityScale = 0,
+                serialId = "",
+                selectedConversionId = null,
+            )
+            val updated = current.cart.toMutableList().also { it.add(sourceIdx + 1, clone) }
+            current.copy(cart = updated, errorBanner = null)
+        }
+    }
+
+    fun updateItemQty(lineKey: DomainId, deltaStep: Int) {
         updateState { current ->
             if (current.phase !is RegisterPhase.Building) return@updateState current
-            val idx = current.cart.indexOfFirst { it.skuRef.id == skuId }
+            val idx = current.cart.indexOfFirst { it.lineKey == lineKey }
             if (idx < 0) return@updateState current
             val item = current.cart[idx]
             if (item.serialTracked) {
@@ -674,10 +768,10 @@ internal class LocalCashierRegisterController(
         }
     }
 
-    fun editItemQty(skuId: DomainId, raw: String) {
+    fun editItemQty(lineKey: DomainId, raw: String) {
         updateState { current ->
             if (current.phase !is RegisterPhase.Building) return@updateState current
-            val idx = current.cart.indexOfFirst { it.skuRef.id == skuId }
+            val idx = current.cart.indexOfFirst { it.lineKey == lineKey }
             if (idx < 0) return@updateState current
             val item = current.cart[idx]
             if (item.serialTracked) {
@@ -705,10 +799,10 @@ internal class LocalCashierRegisterController(
         }
     }
 
-    fun removeItem(skuId: DomainId) {
+    fun removeItem(lineKey: DomainId) {
         updateState { current ->
             if (current.phase !is RegisterPhase.Building) return@updateState current
-            current.copy(cart = current.cart.filterNot { it.skuRef.id == skuId })
+            current.copy(cart = current.cart.filterNot { it.lineKey == lineKey })
         }
     }
 
@@ -772,6 +866,34 @@ internal class LocalCashierRegisterController(
         return lastProblem
     }
 
+    private sealed interface CancelDraftResult {
+        data object Cancelled : CancelDraftResult
+        data object FailedCleanly : CancelDraftResult
+        data object NeedsRecovery : CancelDraftResult
+    }
+
+    private fun resolveOrderCurrency(
+        orderRecord: LocalRecord?,
+        lineRecords: List<LocalRecord>,
+        cart: List<RegisterCartItem>,
+    ): Currency {
+        val orderMoneyValue = orderRecord?.values?.firstOrNull { value ->
+            val lbl = value.label.english.lowercase()
+            lbl.contains("exact payable") || lbl.contains("payable") || lbl.contains("before discount") || lbl == "total"
+        }?.value
+        if (orderMoneyValue != null && hasExplicitCurrencyToken(orderMoneyValue)) {
+            return extractCurrencyFromLocalText(orderMoneyValue)
+        }
+        val lineMoneyValue = lineRecords.asSequence()
+            .flatMap { it.values.asSequence() }
+            .firstOrNull { value -> hasExplicitCurrencyToken(value.value) }
+            ?.value
+        if (lineMoneyValue != null) {
+            return extractCurrencyFromLocalText(lineMoneyValue)
+        }
+        return deriveBasketCurrency(cart)
+    }
+
     private suspend fun readOrderAndEnterPayment(
         session: BranchUiSession,
         targetOrderId: DomainId,
@@ -806,11 +928,12 @@ internal class LocalCashierRegisterController(
                     updateState { it.copy(phase = RegisterPhase.NeedsCashSession(targetOrderId, payableText)) }
                     return
                 }
+                val orderCurrency = resolveOrderCurrency(orderRecord, lineRecords, mutableState.value.cart)
                 val atomicScalars = atomicForm.fields.filterIsInstance<LocalFormField.Scalar>()
                 val amountStr = (atomicScalars
                     .firstOrNull { it.field == LocalField.AMOUNT }
                     ?.initialValue as? LocalScalarValue.Decimal)?.canonical
-                val payableMinor = amountStr?.let(::parseEgpMinor)
+                val payableMinor = amountStr?.let { parseMoneyMinor(it, orderCurrency) }
                 if (payableMinor == null) {
                     updateState {
                         it.copy(
@@ -842,6 +965,7 @@ internal class LocalCashierRegisterController(
                             payableMinor = payableMinor,
                             initialMethod = effectiveMethod,
                             requiresPayment = requiresPayment,
+                            currency = orderCurrency,
                         ),
                     )
                 }
@@ -915,23 +1039,36 @@ internal class LocalCashierRegisterController(
             }
             return
         }
+        val basketCurrency = deriveBasketCurrency(snap.cart)
         val discountAndPromoValues = mutableListOf<LocalScalarInput>()
         val discountSignature = when (snap.manualDiscountMode) {
             RegisterDiscountMode.NONE -> ""
             RegisterDiscountMode.FIXED -> {
-                val fixedMinor = parseStrictTwoDecimalPositiveScaled(snap.manualDiscountInput)
+                val fixedMinor = parseMoneyMinor(snap.manualDiscountInput, basketCurrency)?.takeIf { it > 0L }
                 if (fixedMinor == null) {
+                    val curEn = AppLanguage.ENGLISH.currencyLabel(basketCurrency)
+                    val curAr = AppLanguage.ARABIC.currencyLabel(basketCurrency)
                     updateState {
                         it.copy(
-                            errorBanner = posLocalText(
-                                Res.string.pos_register_r2_invalid_discount_fixed_en,
-                                Res.string.pos_register_r2_invalid_discount_fixed_ar,
+                            errorBanner = LocalText(
+                                english = posResolvedText(
+                                    AppLanguage.ENGLISH,
+                                    Res.string.pos_register_r2_invalid_discount_fixed_currency_en,
+                                    Res.string.pos_register_r2_invalid_discount_fixed_currency_ar,
+                                    curEn,
+                                ),
+                                arabic = posResolvedText(
+                                    AppLanguage.ARABIC,
+                                    Res.string.pos_register_r2_invalid_discount_fixed_currency_en,
+                                    Res.string.pos_register_r2_invalid_discount_fixed_currency_ar,
+                                    curAr,
+                                ),
                             ),
                         )
                     }
                     return
                 }
-                val canonical = formatEgpMinorCanonical(fixedMinor)
+                val canonical = formatMoneyCanonical(fixedMinor, basketCurrency)
                 discountAndPromoValues += LocalScalarInput(LocalField.MANUAL_DISCOUNT_MODE, LocalScalarValue.Choice("FIXED_MINOR"))
                 discountAndPromoValues += LocalScalarInput(LocalField.MANUAL_DISCOUNT_VALUE, LocalScalarValue.Decimal(canonical))
                 "FIXED_MINOR:$canonical"
@@ -949,7 +1086,7 @@ internal class LocalCashierRegisterController(
                     }
                     return
                 }
-                val canonical = formatEgpMinorCanonical(percentBps)
+                val canonical = formatMoneyCanonical(percentBps, Currency.EGP)
                 discountAndPromoValues += LocalScalarInput(LocalField.MANUAL_DISCOUNT_MODE, LocalScalarValue.Choice("PERCENT_BPS"))
                 discountAndPromoValues += LocalScalarInput(LocalField.MANUAL_DISCOUNT_VALUE, LocalScalarValue.Decimal(canonical))
                 "PERCENT_BPS:$canonical"
@@ -963,7 +1100,7 @@ internal class LocalCashierRegisterController(
 
         val activityCode = snap.selectedActivity ?: activityChoices.firstOrNull()?.code ?: "RETAIL"
         val channelCode = snap.selectedChannel.ifBlank { channelChoices.firstOrNull()?.code ?: "COUNTER" }
-        val cartSignature = mutableListOf<Pair<DomainId, String>>()
+        val seenSerialIds = mutableSetOf<DomainId>()
         val lines = mutableListOf<LocalInputLine>()
         for (item in snap.cart) {
             val qtyCanonical = parseCanonicalPositiveDecimal(item.quantity)!!
@@ -972,7 +1109,49 @@ internal class LocalCashierRegisterController(
                 LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal(qtyCanonical)),
             )
             val trimmedSerial = item.serialId.trim()
-            if (trimmedSerial.isNotEmpty()) {
+            if (item.serialTracked) {
+                if (trimmedSerial.isEmpty()) {
+                    updateState {
+                        it.copy(
+                            errorBanner = posLocalText(
+                                Res.string.pos_register_r2_serial_id_required_en,
+                                Res.string.pos_register_r2_serial_id_required_ar,
+                                item.title.english,
+                                item.title.arabic,
+                            ),
+                        )
+                    }
+                    return
+                }
+                val parsedSerial = runCatching { DomainId(trimmedSerial) }.getOrNull()
+                if (parsedSerial == null) {
+                    updateState {
+                        it.copy(
+                            errorBanner = posLocalText(
+                                Res.string.pos_register_r2_invalid_serial_id_en,
+                                Res.string.pos_register_r2_invalid_serial_id_ar,
+                                item.title.english,
+                                item.title.arabic,
+                            ),
+                        )
+                    }
+                    return
+                }
+                if (!seenSerialIds.add(parsedSerial)) {
+                    updateState {
+                        it.copy(
+                            errorBanner = posLocalText(
+                                Res.string.pos_register_r2_duplicate_serial_id_en,
+                                Res.string.pos_register_r2_duplicate_serial_id_ar,
+                                item.title.english,
+                                item.title.arabic,
+                            ),
+                        )
+                    }
+                    return
+                }
+                lineValues += LocalScalarInput(LocalField.SERIAL_ID, LocalScalarValue.Identifier(parsedSerial))
+            } else if (trimmedSerial.isNotEmpty()) {
                 val parsedSerial = runCatching { DomainId(trimmedSerial) }.getOrNull()
                 if (parsedSerial == null) {
                     updateState {
@@ -992,14 +1171,9 @@ internal class LocalCashierRegisterController(
             item.selectedConversionId?.let { convId ->
                 lineValues += LocalScalarInput(LocalField.CONVERSION_ID, LocalScalarValue.Identifier(convId))
             }
-            val sigValue = buildString {
-                append(qtyCanonical)
-                if (trimmedSerial.isNotEmpty()) append("|s=").append(trimmedSerial)
-                if (item.selectedConversionId != null) append("|c=").append(item.selectedConversionId.value)
-            }
-            cartSignature += item.skuRef.id to sigValue
-            lines += LocalInputLine(lineId = DomainId.random(), values = lineValues)
+            lines += LocalInputLine(lineId = item.lineKey, values = lineValues)
         }
+        val cartSignature = buildCartSignature(snap.cart)
 
         updateState { it.copy(mutationInFlight = true, errorBanner = null, phase = RegisterPhase.Quoting) }
         activeJob = scope.launch {
@@ -1131,6 +1305,7 @@ internal class LocalCashierRegisterController(
                                                         draftCartSignature = cartSignature,
                                                         draftChannel = channelCode,
                                                         draftActivity = activityCode,
+                                                        draftDiscountSignature = fullDiscountSignature,
                                                     ),
                                                 )
                                             }
@@ -1152,6 +1327,7 @@ internal class LocalCashierRegisterController(
                                                         draftCartSignature = cartSignature,
                                                         draftChannel = channelCode,
                                                         draftActivity = activityCode,
+                                                        draftDiscountSignature = fullDiscountSignature,
                                                     ),
                                                 )
                                             }
@@ -1189,6 +1365,7 @@ internal class LocalCashierRegisterController(
                                                 draftCartSignature = cartSignature,
                                                 draftChannel = channelCode,
                                                 draftActivity = activityCode,
+                                                draftDiscountSignature = fullDiscountSignature,
                                             ),
                                         )
                                     }
@@ -1198,22 +1375,38 @@ internal class LocalCashierRegisterController(
                         } else if (!sameMeta) {
                             // Channel/activity changed and ORDER_REPLACE does not mutate channel/activity:
                             // cancel the existing draft order before creating a new one so it is never orphaned.
-                            val cancelled = tryCancelDraftOrder(session, existingDraft.orderId)
-                            if (cancelled) {
-                                updateState { it.copy(activeDraftOrder = null) }
-                            } else {
-                                updateState {
-                                    it.copy(
-                                        selectedChannel = existingDraft.channel,
-                                        selectedActivity = existingDraft.activity,
-                                        errorBanner = posLocalText(
-                                            Res.string.pos_register_channel_switch_active_draft_en,
-                                            Res.string.pos_register_channel_switch_active_draft_ar,
-                                        ),
-                                        phase = RegisterPhase.Building,
-                                    )
+                            when (
+                                tryCancelDraftOrder(
+                                    session = session,
+                                    orderId = existingDraft.orderId,
+                                    draftCartSignature = cartSignature,
+                                    draftChannel = channelCode,
+                                    draftActivity = activityCode,
+                                    draftDiscountSignature = fullDiscountSignature,
+                                )
+                            ) {
+                                CancelDraftResult.Cancelled -> {
+                                    updateState { it.copy(activeDraftOrder = null) }
                                 }
-                                return@launch
+                                CancelDraftResult.NeedsRecovery -> {
+                                    // tryCancelDraftOrder already entered RegisterPhase.NeedsRecovery;
+                                    // never overwrite it with RegisterPhase.Building.
+                                    return@launch
+                                }
+                                CancelDraftResult.FailedCleanly -> {
+                                    updateState {
+                                        it.copy(
+                                            selectedChannel = existingDraft.channel,
+                                            selectedActivity = existingDraft.activity,
+                                            errorBanner = posLocalText(
+                                                Res.string.pos_register_channel_switch_active_draft_en,
+                                                Res.string.pos_register_channel_switch_active_draft_ar,
+                                            ),
+                                            phase = RegisterPhase.Building,
+                                        )
+                                    }
+                                    return@launch
+                                }
                             }
                         } else {
                             updateState { it.copy(activeDraftOrder = null) }
@@ -1309,6 +1502,7 @@ internal class LocalCashierRegisterController(
                                             draftCartSignature = cartSignature,
                                             draftChannel = channelCode,
                                             draftActivity = activityCode,
+                                            draftDiscountSignature = fullDiscountSignature,
                                         ),
                                     )
                                 }
@@ -1329,6 +1523,7 @@ internal class LocalCashierRegisterController(
                                             draftCartSignature = cartSignature,
                                             draftChannel = channelCode,
                                             draftActivity = activityCode,
+                                            draftDiscountSignature = fullDiscountSignature,
                                         ),
                                     )
                                 }
@@ -1364,6 +1559,7 @@ internal class LocalCashierRegisterController(
                                     draftCartSignature = cartSignature,
                                     draftChannel = channelCode,
                                     draftActivity = activityCode,
+                                    draftDiscountSignature = fullDiscountSignature,
                                 ),
                             )
                         }
@@ -1387,6 +1583,7 @@ internal class LocalCashierRegisterController(
                                 draftCartSignature = cartSignature,
                                 draftChannel = channelCode,
                                 draftActivity = activityCode,
+                                draftDiscountSignature = fullDiscountSignature,
                             ),
                         )
                     }
@@ -1408,7 +1605,14 @@ internal class LocalCashierRegisterController(
         }
     }
 
-    private suspend fun tryCancelDraftOrder(session: BranchUiSession, orderId: DomainId): Boolean {
+    private suspend fun tryCancelDraftOrder(
+        session: BranchUiSession,
+        orderId: DomainId,
+        draftCartSignature: List<Pair<DomainId, String>>,
+        draftChannel: String,
+        draftActivity: String,
+        draftDiscountSignature: String,
+    ): CancelDraftResult {
         val read = session.workflows.read(
             LocalWorkflowQuery(
                 workflow = LocalWorkflow.ORDERS,
@@ -1417,9 +1621,10 @@ internal class LocalCashierRegisterController(
         )
         if (read !is LocalReadResult.Available) {
             if (read is LocalReadResult.Unavailable) handleSessionProblem(session, read.problem)
-            return false
+            return CancelDraftResult.FailedCleanly
         }
-        val cancelForm = read.page.forms.firstOrNull { it.action == LocalAction.ORDER_CANCEL } ?: return false
+        val cancelForm = read.page.forms.firstOrNull { it.action == LocalAction.ORDER_CANCEL }
+            ?: return CancelDraftResult.FailedCleanly
         val cancelValues = cancelForm.fields
             .filterIsInstance<LocalFormField.Scalar>()
             .mapNotNull { f -> f.initialValue?.let { LocalScalarInput(f.field, it) } }
@@ -1430,33 +1635,146 @@ internal class LocalCashierRegisterController(
             reference = LocalRecordReference(LocalRecordKind.ORDER, orderId),
             values = cancelValues,
         )
-        val staged = session.workflows.stage(cancelIntent) as? LocalStageResult.Staged ?: return false
-        val submitted = session.workflows.submit(staged.operation.operationId)
-        if (submitted is LocalOperationResult.Recorded) {
-            val ackProblem = acknowledgeRecordedWithRetry(
-                session,
-                submitted.operationId,
-                "ORDER_CANCEL",
-            )
-            if (ackProblem != null) {
+        var stagedOpId: OperationId? = null
+        return try {
+            when (val staged = session.workflows.stage(cancelIntent)) {
+                is LocalStageResult.NotStaged -> {
+                    handleSessionProblem(session, staged.problem)
+                    CancelDraftResult.FailedCleanly
+                }
+                is LocalStageResult.Uncertain -> {
+                    staged.accessProblem?.let { handleSessionProblem(session, it) }
+                    updateState {
+                        it.copy(
+                            phase = RegisterPhase.NeedsRecovery(
+                                operationId = staged.operationId,
+                                action = LocalAction.ORDER_CANCEL,
+                                reason = posLocalTextWithLocalizedArg(
+                                    Res.string.pos_register_order_cancel_save_status_is_uncertain_en,
+                                    Res.string.pos_register_order_cancel_save_status_is_uncertain_ar,
+                                    localizedProblemText(staged.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN),
+                                ),
+                                draftCartSignature = draftCartSignature,
+                                draftChannel = draftChannel,
+                                draftActivity = draftActivity,
+                                draftDiscountSignature = draftDiscountSignature,
+                            ),
+                        )
+                    }
+                    CancelDraftResult.NeedsRecovery
+                }
+                is LocalStageResult.Staged -> {
+                    stagedOpId = staged.operation.operationId
+                    inFlightOperation = InFlightRegisterOperation(
+                        operationId = stagedOpId,
+                        action = LocalAction.ORDER_CANCEL,
+                        preferredMethod = "CASH",
+                        draftCartSignature = draftCartSignature,
+                        draftChannel = draftChannel,
+                        draftActivity = draftActivity,
+                        draftDiscountSignature = draftDiscountSignature,
+                    )
+                    when (val submitted = session.workflows.submit(stagedOpId)) {
+                        is LocalOperationResult.Recorded -> {
+                            val ackProblem = acknowledgeRecordedWithRetry(
+                                session,
+                                submitted.operationId,
+                                "ORDER_CANCEL",
+                            )
+                            if (ackProblem != null) {
+                                updateState {
+                                    it.copy(
+                                        phase = RegisterPhase.NeedsRecovery(
+                                            operationId = submitted.operationId,
+                                            action = LocalAction.ORDER_CANCEL,
+                                            reason = posLocalTextWithLocalizedArg(
+                                                Res.string.pos_register_ack_unresolved_en,
+                                                Res.string.pos_register_ack_unresolved_ar,
+                                                localizedProblemText(ackProblem),
+                                            ),
+                                            draftCartSignature = draftCartSignature,
+                                            draftChannel = draftChannel,
+                                            draftActivity = draftActivity,
+                                            draftDiscountSignature = draftDiscountSignature,
+                                        ),
+                                    )
+                                }
+                                CancelDraftResult.NeedsRecovery
+                            } else if (submitted.decision == LocalRecordedDecision.APPLIED) {
+                                CancelDraftResult.Cancelled
+                            } else {
+                                CancelDraftResult.FailedCleanly
+                            }
+                        }
+                        is LocalOperationResult.Pending -> {
+                            updateState {
+                                it.copy(
+                                    phase = RegisterPhase.NeedsRecovery(
+                                        operationId = submitted.operation.operationId,
+                                        action = LocalAction.ORDER_CANCEL,
+                                        reason = posLocalText(
+                                            Res.string.pos_register_order_cancel_requires_supervisor_app_en,
+                                            Res.string.pos_register_order_cancel_requires_supervisor_app_ar,
+                                        ),
+                                        draftCartSignature = draftCartSignature,
+                                        draftChannel = draftChannel,
+                                        draftActivity = draftActivity,
+                                        draftDiscountSignature = draftDiscountSignature,
+                                    ),
+                                )
+                            }
+                            CancelDraftResult.NeedsRecovery
+                        }
+                        is LocalOperationResult.Unresolved -> {
+                            handleSessionProblem(session, submitted.problem)
+                            updateState {
+                                it.copy(
+                                    phase = RegisterPhase.NeedsRecovery(
+                                        operationId = submitted.operationId,
+                                        action = LocalAction.ORDER_CANCEL,
+                                        reason = posLocalTextWithLocalizedArg(
+                                            Res.string.pos_register_order_cancel_outcome_is_unresolved_en,
+                                            Res.string.pos_register_order_cancel_outcome_is_unresolved_ar,
+                                            localizedProblemText(submitted.problem),
+                                        ),
+                                        draftCartSignature = draftCartSignature,
+                                        draftChannel = draftChannel,
+                                        draftActivity = draftActivity,
+                                        draftDiscountSignature = draftDiscountSignature,
+                                    ),
+                                )
+                            }
+                            CancelDraftResult.NeedsRecovery
+                        }
+                    }
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            val retained = stagedOpId
+            if (retained != null) {
                 updateState {
                     it.copy(
                         phase = RegisterPhase.NeedsRecovery(
-                            operationId = submitted.operationId,
+                            operationId = retained,
                             action = LocalAction.ORDER_CANCEL,
-                            reason = posLocalTextWithLocalizedArg(
-                                Res.string.pos_register_ack_unresolved_en,
-                                Res.string.pos_register_ack_unresolved_ar,
-                                localizedProblemText(ackProblem),
+                            reason = posLocalText(
+                                Res.string.pos_register_connection_interrupted_after_cancel_en,
+                                Res.string.pos_register_connection_interrupted_after_cancel_ar,
                             ),
+                            draftCartSignature = draftCartSignature,
+                            draftChannel = draftChannel,
+                            draftActivity = draftActivity,
+                            draftDiscountSignature = draftDiscountSignature,
                         ),
                     )
                 }
-                return false
+                CancelDraftResult.NeedsRecovery
+            } else {
+                CancelDraftResult.FailedCleanly
             }
-            return submitted.decision == LocalRecordedDecision.APPLIED
         }
-        return false
     }
 
     fun commitAtomicCheckout(
@@ -1482,8 +1800,8 @@ internal class LocalCashierRegisterController(
                     values += LocalScalarInput(field.field, LocalScalarValue.Choice(effectiveMethod))
                 }
                 LocalField.TENDERED_AMOUNT -> if (effectiveMethod != "NONE") {
-                    val amountVal = if (effectiveMethod == "CASH") formatEgpMinorCanonical(tenderedMinor)
-                    else formatEgpMinorCanonical(confirm.payableMinor)
+                    val amountVal = if (effectiveMethod == "CASH") formatMoneyCanonical(tenderedMinor, confirm.currency)
+                    else formatMoneyCanonical(confirm.payableMinor, confirm.currency)
                     values += LocalScalarInput(field.field, LocalScalarValue.Decimal(amountVal))
                 }
                 LocalField.TENDER_ID -> if (effectiveMethod == "EXTERNAL" && !selectedTenderId.isNullOrBlank()) {
@@ -1782,7 +2100,8 @@ internal class LocalCashierRegisterController(
                 amountText = authoritativeLineAmounts?.getOrNull(idx).orEmpty(),
             )
         }
-        val totalText = "${formatEgpMinorCanonical(confirm.payableMinor)} EGP"
+        val currency = confirm.currency
+        val totalText = "${formatMoneyCanonical(confirm.payableMinor, currency)} ${currency.name}"
         val orderSubtotal = confirm.orderRecord?.values?.firstOrNull { v ->
             val lbl = v.label.english.lowercase()
             lbl.contains("before discount") || lbl.contains("subtotal") || lbl.contains("item net")
@@ -1791,12 +2110,12 @@ internal class LocalCashierRegisterController(
             v.label.english.contains("tax", ignoreCase = true)
         }?.value?.english?.takeIf { it.isNotBlank() }
         val paidText = when (effectiveMethod) {
-            "CASH" -> "${formatEgpMinorCanonical(tenderedMinor)} EGP"
+            "CASH" -> "${formatMoneyCanonical(tenderedMinor, currency)} ${currency.name}"
             "EXTERNAL" -> "$totalText (${posResolvedText(language, Res.string.pos_register_card_en, Res.string.pos_register_card_ar)})"
             else -> null
         }
         val changeText = if (effectiveMethod == "CASH" && changeMinor > 0L) {
-            "${formatEgpMinorCanonical(changeMinor)} EGP"
+            "${formatMoneyCanonical(changeMinor, currency)} ${currency.name}"
         } else {
             null
         }
@@ -1924,17 +2243,23 @@ internal class LocalCashierRegisterController(
                                 )
                             } else {
                                 val display = runtime.presentation.value.display
+                                val fallbackCurrency = deriveBasketCurrency(recovery.stagedCartSnapshot)
                                 val fallbackLines = recovery.stagedCartSnapshot.map { item ->
-                                    val extended = computeExtendedLineMinorFromUnitPrice(item.quantity, item.unitPrice)
+                                    val itemCurrency = if (hasExplicitCurrencyToken(item.unitPrice)) {
+                                        extractCurrencyFromLocalText(item.unitPrice)
+                                    } else {
+                                        fallbackCurrency
+                                    }
+                                    val extended = computeExtendedLineMinorFromUnitPrice(item.quantity, item.unitPrice, itemCurrency)
                                     LocalReceiptLineItem(
                                         nameEn = item.title.english,
                                         nameAr = item.title.arabic.takeIf { it != item.title.english },
                                         quantityText = item.quantity,
-                                        amountText = extended?.let { "${formatEgpMinorCanonical(it)} EGP" }.orEmpty(),
+                                        amountText = extended?.let { "${formatMoneyCanonical(it, itemCurrency)} ${itemCurrency.name}" }.orEmpty(),
                                     )
                                 }
                                 val paidText = if (recovery.preferredMethod == "CASH" && recovery.stagedTenderedMinor != null) {
-                                    "${formatEgpMinorCanonical(recovery.stagedTenderedMinor)} EGP"
+                                    "${formatMoneyCanonical(recovery.stagedTenderedMinor, fallbackCurrency)} ${fallbackCurrency.name}"
                                 } else null
                                 LocalSaleReceiptPrinter.buildReceiptSummaryFromRecord(
                                     record = looked.result,
@@ -1947,15 +2272,23 @@ internal class LocalCashierRegisterController(
                             }
                             enterCompletedAndDispatchReceipt(summary)
                         } else if (looked.decision == LocalRecordedDecision.APPLIED &&
+                            effectiveAction == LocalAction.ORDER_CANCEL
+                        ) {
+                            updateState {
+                                it.copy(
+                                    activeDraftOrder = null,
+                                    errorBanner = null,
+                                    phase = RegisterPhase.Building,
+                                )
+                            }
+                        } else if (looked.decision == LocalRecordedDecision.APPLIED &&
                             effectiveAction in setOf(LocalAction.ORDER_CREATE, LocalAction.ORDER_REPLACE)
                         ) {
                             val recoveredOrderId = looked.result?.reference?.id
                             if (recoveredOrderId != null) {
                                 updateState { current ->
                                     val signature = recovery.draftCartSignature.ifEmpty {
-                                        current.cart.mapNotNull { item ->
-                                            parseCanonicalPositiveDecimal(item.quantity)?.let { item.skuRef.id to it }
-                                        }
+                                        buildCartSignature(current.cart)
                                     }
                                     val ch = recovery.draftChannel ?: current.selectedChannel.ifBlank { "COUNTER" }
                                     val act = recovery.draftActivity ?: current.selectedActivity ?: "RETAIL"

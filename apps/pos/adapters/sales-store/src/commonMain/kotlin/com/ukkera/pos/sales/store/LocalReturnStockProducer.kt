@@ -64,8 +64,9 @@ public class LocalReturnStockProducer(
         check(issue.revision == request.expectedIssueRevision && issue.purpose == ValueIssuePurpose.RETAIL &&
             issue.binding.orderId == sale.orderId && issue.binding.quoteRevision == sale.quote.revision &&
             issue.binding.originalActorId == sale.collectorId)
+        val caseOwnerClaim = checkNotNull(proof.sources.claim(LocalReturnCaseProfileV1.source("case", request.caseId)))
+        if (event.before == null) check(caseOwnerClaim == state.ownerId)
         val claims = listOf(
-            LocalReturnCaseProfileV1.source("case", request.caseId) to state.ownerId,
             LocalReturnCaseProfileV1.source("claim", request.caseId) to request.caseId,
             LocalSalesStoreProfile.unique("return_claim", request.caseId) to sale.id,
             LocalSalesStoreProfile.unique("accepted_return", request.returnId) to sale.id,

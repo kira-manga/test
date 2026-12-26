@@ -144,13 +144,14 @@ public object CompanyCatalogValidator {
         definition: CompanyCatalogDefinition,
         history: CatalogHistorySnapshot,
         previous: ValidatedCompanyCatalog? = null,
+        currency: Currency? = null,
     ): CompanyCatalogValidation {
         val diagnostics = CatalogDiagnostics(definition.bounds)
         validateBounds(definition, diagnostics)
         validateUniqueness(definition, diagnostics)
         if (!diagnostics.valid) return diagnostics.rejected()
         val index = CatalogIndex(definition)
-        validateStructure(index, diagnostics)
+        validateStructure(index, diagnostics, currency)
         validateHistory(index, history, previous, diagnostics)
         if (!diagnostics.valid) return diagnostics.rejected()
         validateComponentGraph(index, diagnostics)
@@ -239,7 +240,7 @@ private fun validateUniqueness(d: CompanyCatalogDefinition, c: CatalogDiagnostic
     )
 }
 
-private fun validateStructure(i: CatalogIndex, c: CatalogDiagnostics) {
+private fun validateStructure(i: CatalogIndex, c: CatalogDiagnostics, currency: Currency? = null) {
     val d = i.definition
     val p = d.policy
     if (p.scope != d.scope) c.add(CatalogIssueCode.WRONG_SCOPE, p.id, detail = "Company policy belongs to another company")
@@ -304,7 +305,7 @@ private fun validateStructure(i: CatalogIndex, c: CatalogDiagnostics) {
         } else if (product?.allowedVariantCombinations != null && !product.allowsVariantSelection(sku.variantValues)) {
             c.add(CatalogIssueCode.INVALID_VARIANT, sku.id, product.id, "An archived SKU's selected combination must remain in the explicit allowed matrix")
         }
-        validateCapabilities(i, sku, c)
+        validateCapabilities(i, sku, c, currency)
         for (sale in sku.saleUnits) {
             val saleUnit = i.units[sale.unitId]
             if (sale.unitId == sku.baseUnitId || saleUnit == null || sale.scale > saleUnit.maximumScale) {
@@ -343,10 +344,10 @@ private fun validateStructure(i: CatalogIndex, c: CatalogDiagnostics) {
             c.add(CatalogIssueCode.MISSING_REFERENCE, barcode.id, barcode.saleUnitId, "Archived barcode unit must be retained")
         }
     }
-    validatePrices(i, c)
+    validatePrices(i, c, currency)
 }
 
-internal fun validateCapabilities(i: CatalogIndex, sku: CatalogSku, c: CatalogDiagnostics) {
+internal fun validateCapabilities(i: CatalogIndex, sku: CatalogSku, c: CatalogDiagnostics, expectedCurrency: Currency? = null) {
     val cap = sku.capabilities
     fun invalid(detail: String) = c.add(CatalogIssueCode.INVALID_CAPABILITIES, sku.id, detail = detail)
     val stocked = cap.tracking != StockTracking.NONE
@@ -379,8 +380,9 @@ internal fun validateCapabilities(i: CatalogIndex, sku: CatalogSku, c: CatalogDi
         invalid("Reusable containers require tracked whole-count inventory")
     }
     container?.deposit?.let {
-        if (it.amountPerContainer.currency != Currency.EGP || it.taxCategoryId !in i.taxCategories) {
-            invalid("Deposit needs EGP and explicit retained tax/accounting category mapping")
+        val wrongCurrency = expectedCurrency != null && it.amountPerContainer.currency != expectedCurrency
+        if (wrongCurrency || it.taxCategoryId !in i.taxCategories) {
+            invalid("Deposit needs matching currency and explicit retained tax/accounting category mapping")
         }
     }
 }
@@ -462,8 +464,14 @@ private fun validateVersionFamilies(i: CatalogIndex, c: CatalogDiagnostics) {
     }
     d.priceRules.groupBy { it.id }.forEach { (id, versions) ->
         val first = versions.first()
-        if (versions.any { it.target != first.target || it.context.id != first.context.id || it.quantityRange.minimum.unitId != first.quantityRange.minimum.unitId }) {
-            c.add(CatalogIssueCode.IDENTIFIER_CHANGED, id, detail = "Price rule identity cannot be repointed to another target/context/UOM")
+        if (versions.any {
+                it.target != first.target ||
+                    it.context.id != first.context.id ||
+                    it.quantityRange.minimum.unitId != first.quantityRange.minimum.unitId ||
+                    it.terms.unitPrice.currency != first.terms.unitPrice.currency
+            }
+        ) {
+            c.add(CatalogIssueCode.IDENTIFIER_CHANGED, id, detail = "Price rule identity cannot be repointed to another target/context/UOM/currency")
         }
         val current = activeById[id]
         if (current != null && versions.any { it.revision > current.revision }) {
@@ -481,7 +489,7 @@ private fun validateVersionFamilies(i: CatalogIndex, c: CatalogDiagnostics) {
     }
 }
 
-private fun validatePrices(i: CatalogIndex, c: CatalogDiagnostics) {
+private fun validatePrices(i: CatalogIndex, c: CatalogDiagnostics, expectedCurrency: Currency? = null) {
     val d = i.definition
     val activeReferences = d.activePriceRules.toSet()
     for (ref in d.activePriceRules) {
@@ -493,8 +501,11 @@ private fun validatePrices(i: CatalogIndex, c: CatalogDiagnostics) {
         if (context == null || rule.terms.taxCategoryId !in i.taxCategories || rule.quantityRange.minimum.unitId !in i.units) {
             c.add(CatalogIssueCode.MISSING_REFERENCE, rule.id, detail = "Price context, UOM or tax category is missing")
         }
-        if (rule.terms.unitPrice.currency != Currency.EGP || rule.terms.unitPrice.amount < ExactDecimal.parse("0")) {
-            c.add(CatalogIssueCode.INVALID_PRICE_RULE, rule.id, detail = "Release-one sale prices must be nonnegative EGP")
+        if (rule.terms.unitPrice.amount < ExactDecimal.parse("0")) {
+            c.add(CatalogIssueCode.INVALID_PRICE_RULE, rule.id, detail = "Sale prices must be nonnegative")
+        }
+        if (expectedCurrency != null && rule.terms.unitPrice.currency != expectedCurrency) {
+            c.add(CatalogIssueCode.INVALID_PRICE_RULE, rule.id, detail = "Sale price currency must match expected currency ${expectedCurrency.name}")
         }
         val targetExists = when (val target = rule.target) {
             is CatalogPriceTarget.Sku -> target.id in i.skus

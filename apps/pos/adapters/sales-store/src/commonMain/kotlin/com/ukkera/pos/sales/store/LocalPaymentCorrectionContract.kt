@@ -38,6 +38,31 @@ public data class LocalPaymentCorrectionRequestV1(
     }
 }
 
+/** Multi-currency additive V2 payment classification correction request supporting all 11 ISO currencies. */
+@Serializable
+public data class LocalPaymentCorrectionRequestV2(
+    public val saleId: DomainId,
+    public val paymentAttemptId: DomainId,
+    public val expectedSessionRevision: Revision,
+    public val expectedLatestCorrectionId: DomainId?,
+    /** The manager confirms the immutable source amount; the Master independently compares it. */
+    public val expectedAmount: Money,
+    public val correctedTender: LocalTenderSelectionV1,
+    public val evidence: LocalCashEvidenceV1,
+    public val reason: String,
+    public val terminal: String? = null,
+    public val reference: String? = null,
+) {
+    init {
+        require(expectedAmount.minor > 0) { "sales.amount.invalid" }
+        localReason(reason)
+        validateExternalText(terminal, reference)
+        require(correctedTender != LocalTenderSelectionV1.Cash || terminal == null && reference == null) {
+            "sales.payment.correction.cash_metadata"
+        }
+    }
+}
+
 @Serializable
 public sealed interface LocalPaymentCorrectionQueryV1 {
     @Serializable @SerialName("SOURCE")
@@ -195,4 +220,15 @@ public object LocalPaymentCorrectionCodec {
         localSalesDecode(value, LocalPaymentCorrectionReadResultV1.serializer())
     internal fun result(value: LocalPaymentCorrectionResultV1): StoredBytes =
         localSalesEncode(value, LocalPaymentCorrectionResultV1.serializer(), 8_192)
+}
+
+public object LocalPaymentCorrectionCodecV2 {
+    public val COMMAND: CommandKey = CommandKey("sales.payment-correction.write", 2)
+    public fun encode(value: LocalPaymentCorrectionRequestV2): StoredBytes =
+        localSalesEncode(value, LocalPaymentCorrectionRequestV2.serializer(), 8_192)
+    public fun decode(value: StoredBytes): LocalPaymentCorrectionRequestV2 =
+        localSalesDecode(value, LocalPaymentCorrectionRequestV2.serializer(), 8_192)
+    public fun normalize(value: StoredBytes): StoredBytes = encode(decode(value))
+    public fun result(value: StoredBytes): LocalPaymentCorrectionResultV1 = LocalPaymentCorrectionCodec.result(value)
+    internal fun result(value: LocalPaymentCorrectionResultV1): StoredBytes = LocalPaymentCorrectionCodec.result(value)
 }

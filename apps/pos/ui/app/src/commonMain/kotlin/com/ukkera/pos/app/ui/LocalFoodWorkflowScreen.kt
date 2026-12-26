@@ -38,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -507,7 +506,7 @@ internal fun LazyListScope.localFoodContent(
                                             isCancelled -> ErrorBorder
                                             isQueued -> AmberBorder
                                             isPreparing -> InfoBorder
-                                            else -> Color(0xFFA7F3D0)
+                                            else -> SuccessBorder
                                         }
                                         val statusLabel = when {
                                             isQueued -> posResolvedText(language, Res.string.pos_food_queued_en, Res.string.pos_food_queued_ar)
@@ -860,9 +859,8 @@ private fun FoodMenuRecipeSelectorCard(
             StatusPill(foodCopy(if (recipe.active) FoodCopy.ACTIVE else FoodCopy.INACTIVE), caution = !recipe.active)
             Text(language.foodQuantity(recipe.portionQuantity), style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.weight(1f))
             if (selectedChoice.modifierIds.isNotEmpty()) {
-                val modCount = selectedChoice.modifierIds.size.toString()
                 StatusPill(
-                    posResolvedText(language, Res.string.pos_r2_food_modifier_count_en, Res.string.pos_r2_food_modifier_count_ar, modCount, language.digits(modCount)),
+                    foodModifierCountLabel(selectedChoice.modifierIds.size, language),
                     info = true,
                 )
             }
@@ -888,7 +886,12 @@ private fun FoodMenuRecipeSelectorCard(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 selectedChoice.modifierIds.forEach { modId ->
                     StatusPill(
-                        posResolvedText(language, Res.string.pos_r2_food_modifier_badge_en, Res.string.pos_r2_food_modifier_badge_ar, modId.value.take(6)),
+                        posResolvedText(
+                            language,
+                            Res.string.pos_r2_food_modifier_badge_en,
+                            Res.string.pos_r2_food_modifier_badge_ar,
+                            BilingualRtlFormatting.isolateCode(modId.value.take(6)),
+                        ),
                         info = true,
                     )
                 }
@@ -968,11 +971,38 @@ private fun FoodMenuRecipeSelectorCard(
         FoodDisclosure {
             FoodIdentifier(foodCopy(FoodCopy.RECIPE_ID), recipe.recipeId.value)
             Text("${foodCopy(FoodCopy.RECIPE_REVISION)}: ${language.digits(recipe.recipeRevision.value.toString())}", style = MaterialTheme.typography.bodySmall, color = Muted)
-            FoodIdentifier("SKU", recipe.outputSkuId.value)
+            FoodIdentifier(posText(Res.string.pos_food_sku_label_en, Res.string.pos_food_sku_label_ar), recipe.outputSkuId.value)
             FoodIdentifier(foodCopy(FoodCopy.UNIT_ID), recipe.portionQuantity.unitId.value)
             FoodIdentifier(foodCopy(FoodCopy.CHOICE_ID), selectedChoice.choiceId.value)
             if (selectedChoice.modifierIds.isEmpty()) Text(foodCopy(FoodCopy.NO_MODIFIERS), style = MaterialTheme.typography.bodySmall, color = Muted)
             selectedChoice.modifierIds.forEach { FoodIdentifier(foodCopy(FoodCopy.MODIFIERS), it.value) }
         }
     }
+}
+
+private fun foodModifierCountLabel(count: Int, language: AppLanguage): String = when {
+    count == 1 -> posResolvedText(
+        language,
+        Res.string.pos_r2_food_modifier_count_one_en,
+        Res.string.pos_r2_food_modifier_count_one_ar,
+    )
+    count == 2 -> posResolvedText(
+        language,
+        Res.string.pos_r2_food_modifier_count_two_en,
+        Res.string.pos_r2_food_modifier_count_two_ar,
+    )
+    count % 100 in 3..10 -> posResolvedText(
+        language,
+        Res.string.pos_r2_food_modifier_count_few_en,
+        Res.string.pos_r2_food_modifier_count_few_ar,
+        count.toString(),
+        language.digits(count.toString()),
+    )
+    else -> posResolvedText(
+        language,
+        Res.string.pos_r2_food_modifier_count_en,
+        Res.string.pos_r2_food_modifier_count_ar,
+        count.toString(),
+        language.digits(count.toString()),
+    )
 }

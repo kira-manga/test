@@ -66,6 +66,35 @@ public class CashNonSaleMovementHandler : MasterCommandHandler {
 }
 
 /**
+ * Multi-currency additive V2 non-sale cash attestation handler (`sales.cash.move` v2).
+ * Shares internal preparation/evaluation logic with V1 while supporting all 11 ISO currencies.
+ */
+public class CashNonSaleMovementHandlerV2 : MasterCommandHandler {
+    override public val key: CommandKey get() = CashNonSaleStoreProfile.COMMAND_V2
+    override public val writableKinds: Set<String> get() = setOf(
+        CashNonSaleStoreProfile.SESSION_KIND, CashNonSaleStoreProfile.MOVEMENT_KIND,
+    )
+    override public val claimNamespaces: Set<String> get() = setOf(CashNonSaleStoreProfile.CASH_SOURCE_NAMESPACE)
+
+    override public fun normalize(input: StoredBytes): StoredBytes = CashNonSaleCommandCodecV2.normalize(input)
+
+    override public suspend fun prepare(
+        normalized: StoredBytes,
+        view: CommandReadView,
+        context: CommandContext,
+    ): PreparedMutation {
+        val trusted = CashNonSaleContext(context.scope, context.originalActorId, context.operationId,
+            context.key, context.semanticDigest)
+        val request = validateCashContextV2(normalized, view.scope, trusted)
+        val session = view.aggregate(CashNonSaleStoreProfile.sessionKey(request.sessionId))
+        val movement = view.aggregate(CashNonSaleStoreProfile.movementKey(request.sourceId))
+        val claimOwner = view.claim(CashNonSaleStoreProfile.cashSourceClaim(request.sourceId))
+        return prepareCashNonSaleV2(normalized, trusted, CashNonSaleReadCut(view.scope,
+            session?.let(CashNonSaleRow::from), movement?.let(CashNonSaleRow::from), claimOwner))
+    }
+}
+
+/**
  * Internal copies of a real transaction read cut, also used by pure tests. These are
  * not public kernel factories, storage repositories, credentials or wire schemas.
  */
@@ -101,6 +130,24 @@ internal fun prepareCashNonSale(
     cut: CashNonSaleReadCut,
 ): PreparedMutation {
     val request = validateCashContext(normalized, cut.scope, context)
+    return prepareCashNonSaleShared(request, context, cut, encodeResult = CashNonSaleResultCodec::encode)
+}
+
+internal fun prepareCashNonSaleV2(
+    normalized: StoredBytes,
+    context: CashNonSaleContext,
+    cut: CashNonSaleReadCut,
+): PreparedMutation {
+    val request = validateCashContextV2(normalized, cut.scope, context).asInternalV1()
+    return prepareCashNonSaleShared(request, context, cut, encodeResult = CashNonSaleResultCodecV2::encode)
+}
+
+private fun prepareCashNonSaleShared(
+    request: CashNonSaleRequestV1,
+    context: CashNonSaleContext,
+    cut: CashNonSaleReadCut,
+    encodeResult: (CashNonSaleResultV1) -> StoredBytes,
+): PreparedMutation {
     val session = cut.session?.let { row ->
         require(row.key == CashNonSaleStoreProfile.sessionKey(request.sessionId) &&
             row.schema == CashNonSaleStoreProfile.SESSION_SCHEMA) { "Cash session storage profile mismatch" }
@@ -111,7 +158,7 @@ internal fun prepareCashNonSale(
     cut.movement?.let { row ->
         require(row.key == CashNonSaleStoreProfile.movementKey(request.sourceId)) { "Cash source read binding mismatch" }
     }
-    return PreparedCashNonSale(request, context, cut, session)
+    return PreparedCashNonSale(request, context, cut, session, encodeResult)
 }
 
 private fun validateCashContext(
@@ -129,11 +176,27 @@ private fun validateCashContext(
     return request
 }
 
+private fun validateCashContextV2(
+    normalized: StoredBytes,
+    viewScope: BranchScope,
+    context: CashNonSaleContext,
+): CashNonSaleRequestV2 {
+    require(context.key == CashNonSaleStoreProfile.COMMAND_V2 && viewScope == context.scope) {
+        "Cash command context mismatch"
+    }
+    val request = CashNonSaleCommandCodecV2.decodeRequest(normalized)
+    require(semanticDigest(context.scope, context.originalActorId, context.key, normalized) == context.semanticDigest) {
+        "Cash command semantic binding mismatch"
+    }
+    return request
+}
+
 private class PreparedCashNonSale(
     private val request: CashNonSaleRequestV1,
     private val context: CashNonSaleContext,
     private val cut: CashNonSaleReadCut,
     private val session: CashSession?,
+    private val encodeResult: (CashNonSaleResultV1) -> StoredBytes,
 ) : PreparedMutation() {
     override val requirement: AuthorizationRequirement = salesAuthorizationRequirement(
         SecurityAction.CASH_MOVE, context.scope, request.sessionId, request.expectedDomainRevision,
@@ -153,24 +216,24 @@ private class PreparedCashNonSale(
         require(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE &&
             authorization.isBoundTo(requirement, context.originalActorId) &&
             (session == null || authorization.actorId == session.custodianId)) { "Cash authorization binding mismatch" }
-        val before = session ?: return rejectCash(CashNonSaleResultV1.SessionMissing)
+        val before = session ?: return rejectCash(CashNonSaleResultV1.SessionMissing, encodeResult)
         // Classification alone cannot settle an invoice/payable or consume its
         // allowance. Keep historical decoding, but never post this new cash-only
         // success without a separately typed, authoritative source allocation.
         if (request.kind == NonSaleCashKind.INVENTORY_SETTLEMENT) {
-            return unsupportedCash(CashNonSaleUnsupported.INVENTORY_SETTLEMENT_SOURCE_REQUIRED)
+            return unsupportedCash(CashNonSaleUnsupported.INVENTORY_SETTLEMENT_SOURCE_REQUIRED, encodeResult)
         }
         if (before.revision != request.expectedDomainRevision) return rejectCash(
-            CashNonSaleResultV1.DomainRejected(SalesRule.REVISION_CONFLICT))
+            CashNonSaleResultV1.DomainRejected(SalesRule.REVISION_CONFLICT), encodeResult)
         if (before.pendingAttemptIds.isNotEmpty() || before.pendingTransferIds.isNotEmpty() || before.reservedCashOut.minor != 0L) {
-            return unsupportedCash(CashNonSaleUnsupported.PENDING_FINANCIAL_OR_CUSTODY_WORK)
+            return unsupportedCash(CashNonSaleUnsupported.PENDING_FINANCIAL_OR_CUSTODY_WORK, encodeResult)
         }
         val row = checkNotNull(cut.session)
-        if (row.storageRevision.value == Long.MAX_VALUE) return unsupportedCash(CashNonSaleUnsupported.REVISION_EXHAUSTED)
+        if (row.storageRevision.value == Long.MAX_VALUE) return unsupportedCash(CashNonSaleUnsupported.REVISION_EXHAUSTED, encodeResult)
         // The kernel still enforces both constraints transactionally. A fresh
         // operation cannot reinterpret a used source as a committed-result retry.
         if (cut.sourceClaimOwner != null || cut.movement != null) return rejectCash(
-            CashNonSaleResultV1.DomainRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION))
+            CashNonSaleResultV1.DomainRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION), encodeResult)
         val command = SalesCommand(context.operationId, authorization, recordedAt.value,
             context.semanticDigest, request.kind.reasonCode)
         val transition = try {
@@ -178,23 +241,23 @@ private class PreparedCashNonSale(
                 request.kind.domain, request.amount,
                 CashierEvidence(request.evidenceId, context.originalActorId, request.occurredAt.value), request.reason)
         } catch (violation: SalesRuleViolation) {
-            return rejectCash(CashNonSaleResultV1.DomainRejected(violation.rule))
+            return rejectCash(CashNonSaleResultV1.DomainRejected(violation.rule), encodeResult)
         }
         // No catch-all converts corruption, arithmetic overflow or programming
         // failure into a recorded money success or an invented "not paid" result.
         val movement = validateNonSaleTransition(command, before, request, transition.command,
             transition.value, transition.versions, transition.unique, transition.effects, transition.inventoryDependencies)
-            ?: return unsupportedCash(CashNonSaleUnsupported.UNEXPECTED_DOMAIN_TRANSITION)
+            ?: return unsupportedCash(CashNonSaleUnsupported.UNEXPECTED_DOMAIN_TRANSITION, encodeResult)
         val after = transition.value
         check(SalesStorageRevision.toStorage(before.revision) == row.storageRevision &&
             SalesStorageRevision.toStorage(after.revision) == row.storageRevision.next()) {
             "Cash storage revision mapping mismatch"
         }
         val cashBytes = SalesSnapshotCodec.encodeCashSession(after).encodeToByteArray(throwOnInvalidSequence = true)
-        if (cashBytes.size > CashNonSaleStoreProfile.MAX_ROW_BYTES) return unsupportedCash(CashNonSaleUnsupported.STORAGE_PROFILE_LIMIT)
+        if (cashBytes.size > CashNonSaleStoreProfile.MAX_ROW_BYTES) return unsupportedCash(CashNonSaleUnsupported.STORAGE_PROFILE_LIMIT, encodeResult)
         val movementBytes = CashNonSaleMovementCodec.encode(context, before, after, request, movement, recordedAt)
         return ProposedOutcome.Apply(
-            CashNonSaleResultCodec.encode(CashNonSaleResultV1.Applied(after.id, after.revision,
+            encodeResult(CashNonSaleResultV1.Applied(after.id, after.revision,
                 movement.sourceId, after.cashLedgerRevision, after.expectedCash)),
             listOf(
                 AggregateChange(row.key, row.storageRevision, CashNonSaleStoreProfile.SESSION_SCHEMA, StoredBytes(cashBytes)),
@@ -208,15 +271,20 @@ private class PreparedCashNonSale(
     }
 }
 
-internal fun unsupportedCash(reason: CashNonSaleUnsupported): ProposedOutcome.Reject =
-    rejectCash(CashNonSaleResultV1.Unsupported(reason))
+internal fun unsupportedCash(
+    reason: CashNonSaleUnsupported,
+    encodeResult: (CashNonSaleResultV1) -> StoredBytes = CashNonSaleResultCodec::encode,
+): ProposedOutcome.Reject = rejectCash(CashNonSaleResultV1.Unsupported(reason), encodeResult)
 
-internal fun rejectCash(result: CashNonSaleResultV1): ProposedOutcome.Reject {
+internal fun rejectCash(
+    result: CashNonSaleResultV1,
+    encodeResult: (CashNonSaleResultV1) -> StoredBytes = CashNonSaleResultCodec::encode,
+): ProposedOutcome.Reject {
     val code = when (result) {
         is CashNonSaleResultV1.Applied -> error("Applied cash result cannot be rejected")
         is CashNonSaleResultV1.DomainRejected -> "sales.cash.domain_rejected"
         CashNonSaleResultV1.SessionMissing -> "sales.cash.session_missing"
         is CashNonSaleResultV1.Unsupported -> "sales.cash.unsupported"
     }
-    return ProposedOutcome.Reject(code, CashNonSaleResultCodec.encode(result))
+    return ProposedOutcome.Reject(code, encodeResult(result))
 }

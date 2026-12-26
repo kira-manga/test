@@ -628,6 +628,9 @@ internal class IosSetupLanClientAdapter(
                     ?: approved.masterSdkOriginal.exactDeviceName,
                 branchName = branchInfo?.branchName?.takeIf { it.isNotBlank() }
                     ?: approved.masterSdkOriginal.exactDeviceName,
+                branchCurrency = branchInfo?.currencyCode?.let { code ->
+                    com.ukkera.pos.types.Currency.entries.firstOrNull { it.name == code }
+                } ?: com.ukkera.pos.types.Currency.EGP,
             )
             val profile = settings.workflow.masterRpcProfile()
             val attachment = if (profile != null) {

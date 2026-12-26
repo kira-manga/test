@@ -66,9 +66,11 @@ import com.ukkera.pos.app.ui.posResolvedText
 import com.ukkera.pos.app.ui.posText
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -121,7 +123,10 @@ fun main(args: Array<String>) {
     }
     PosDiag.configure(role = "desktop-ui")
     PosDiag.info("desktop.ui", "app_start")
-    Runtime.getRuntime().addShutdownHook(Thread { runCatching { PosDiag.flushBlockingForTest() } })
+    val shutdownCoordinator = DesktopShutdownCoordinator()
+    Runtime.getRuntime().addShutdownHook(
+        Thread({ shutdownCoordinator.onJvmShutdown() }, "ukkera-pos-shutdown"),
+    )
     // Raise macOS soft RLIMIT_NOFILE above the 256-FD LaunchServices default before interactive
     // composition opens physical journal directory handles; no-op outside macOS.
     DesktopMacProcessLimits.raiseOpenFileLimitIfNeeded()
@@ -130,11 +135,16 @@ fun main(args: Array<String>) {
         args = args,
         initialBootstrap = null,
         loadBootstrap = { loadDesktopBootstrap() },
+        shutdownCoordinator = shutdownCoordinator,
     )
     // Standalone desktop UI process: exit cleanly once the Compose window loop returns so lingering
     // AWT/Skiko/IPC threads never leave UkkeraPOS.exe stuck in Windows Task Manager. The Master
     // service runs in a separate OS process (--service) and is unaffected.
-    kotlin.system.exitProcess(0)
+    // Skip exitProcess(0) when JVM shutdown is already in progress (SIGTERM/SIGINT), because calling
+    // System.exit() while a shutdown hook is running blocks indefinitely on Shutdown.class monitor.
+    if (!shutdownCoordinator.isJvmShutdownInProgress()) {
+        kotlin.system.exitProcess(0)
+    }
 }
 
 internal data class DesktopBootstrapResult(
@@ -196,72 +206,88 @@ private fun runUkkeraDesktopShell(
     args: Array<String>,
     initialBootstrap: DesktopBootstrapResult?,
     loadBootstrap: (suspend () -> DesktopBootstrapResult)?,
-) = application(exitProcessOnExit = false) {
-    var bootstrap by remember { mutableStateOf(initialBootstrap) }
-    var closingBeforeReady by remember { mutableStateOf(false) }
-    var windowTitle by remember {
-        mutableStateOf(
-            posResolvedText(
-                AppLanguage.ENGLISH,
-                Res.string.pos_setup_ukkera_pos_en,
-                Res.string.pos_setup_ukkera_pos_ar,
-            ),
-        )
-    }
-    val callbacks = remember {
-        DesktopWindowCallbacks(
-            onCloseRequest = {
-                closingBeforeReady = true
-                exitApplication()
-            },
-            onExit = {
-                closingBeforeReady = true
-                exitApplication()
-            },
-        )
-    }
-    if (bootstrap == null && loadBootstrap != null) {
-        LaunchedEffect(loadBootstrap) {
-            val loaded = loadBootstrap()
-            if (!closingBeforeReady) {
-                bootstrap = loaded
-            } else {
-                loaded.composition?.requestRetirement()
-            }
-        }
-    }
-    val workArea = remember {
-        runCatching { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }.getOrNull()
-    }
-    val (initialWidthDp, initialHeightDp) = clampedDesktopWindowSize(
-        availableWidthDp = workArea?.width,
-        availableHeightDp = workArea?.height,
-    )
-    Window(
-        title = windowTitle,
-        state = rememberWindowState(
-            width = initialWidthDp.dp,
-            height = initialHeightDp.dp,
-            position = WindowPosition.Aligned(Alignment.Center),
-        ),
-        onCloseRequest = { callbacks.onCloseRequest() },
-    ) {
-        val ready = bootstrap
-        if (ready == null) {
-            DesktopColdStartLoadingFrame()
-        } else {
-            DesktopReadyShell(
-                dependencies = ready.dependencies,
-                composition = ready.composition,
-                window = window,
-                callbacks = callbacks,
-                onWindowTitleChange = { windowTitle = it },
-                exitApplication = { exitApplication() },
+    shutdownCoordinator: DesktopShutdownCoordinator? = null,
+) = try {
+    application(exitProcessOnExit = false) {
+        var bootstrap by remember { mutableStateOf(initialBootstrap) }
+        var closingBeforeReady by remember { mutableStateOf(false) }
+        val startupExitTriggered = remember { AtomicBoolean(false) }
+        val loadScope = rememberCoroutineScope()
+        var windowTitle by remember {
+            mutableStateOf(
+                posResolvedText(
+                    AppLanguage.ENGLISH,
+                    Res.string.pos_setup_ukkera_pos_en,
+                    Res.string.pos_setup_ukkera_pos_ar,
+                ),
             )
         }
-        // Explicit bounded local launch check; never enters training or simulates authentication.
-        if ("--smoke-exit" in args) LaunchedEffect(Unit) { delay(2500); callbacks.onExit() }
+        val startupExit: () -> Unit = {
+            if (startupExitTriggered.compareAndSet(false, true)) {
+                closingBeforeReady = true
+                exitApplication()
+            }
+        }
+        val callbacks = remember {
+            DesktopWindowCallbacks(
+                onCloseRequest = startupExit,
+                onExit = startupExit,
+            )
+        }
+        DisposableEffect(shutdownCoordinator, loadScope) {
+            shutdownCoordinator?.onShellReady(startupExit)
+            onDispose {
+                loadScope.cancel()
+            }
+        }
+        if (bootstrap == null && loadBootstrap != null) {
+            LaunchedEffect(loadBootstrap) {
+                loadScope.launch {
+                    val loaded = loadBootstrap()
+                    if (!closingBeforeReady) {
+                        bootstrap = loaded
+                    } else {
+                        loaded.composition?.requestRetirement()
+                    }
+                }
+            }
+        }
+        val workArea = remember {
+            runCatching { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }.getOrNull()
+        }
+        val (initialWidthDp, initialHeightDp) = clampedDesktopWindowSize(
+            availableWidthDp = workArea?.width,
+            availableHeightDp = workArea?.height,
+        )
+        Window(
+            title = windowTitle,
+            state = rememberWindowState(
+                width = initialWidthDp.dp,
+                height = initialHeightDp.dp,
+                position = WindowPosition.Aligned(Alignment.Center),
+            ),
+            onCloseRequest = { callbacks.onCloseRequest() },
+        ) {
+            val ready = bootstrap
+            if (ready == null) {
+                DesktopColdStartLoadingFrame()
+            } else {
+                DesktopReadyShell(
+                    dependencies = ready.dependencies,
+                    composition = ready.composition,
+                    window = window,
+                    callbacks = callbacks,
+                    onWindowTitleChange = { windowTitle = it },
+                    exitApplication = { exitApplication() },
+                    shutdownCoordinator = shutdownCoordinator,
+                )
+            }
+            // Explicit bounded local launch check; never enters training or simulates authentication.
+            if ("--smoke-exit" in args) LaunchedEffect(Unit) { delay(2500); callbacks.onExit() }
+        }
     }
+} finally {
+    shutdownCoordinator?.markShellExited()
 }
 
 @Composable
@@ -344,6 +370,7 @@ private fun DesktopReadyShell(
     callbacks: DesktopWindowCallbacks,
     onWindowTitleChange: (String) -> Unit,
     exitApplication: () -> Unit,
+    shutdownCoordinator: DesktopShutdownCoordinator? = null,
 ) {
     val host = remember(dependencies) { DesktopAppHost(dependencies) }
     val runtime = host.runtime
@@ -351,8 +378,8 @@ private fun DesktopReadyShell(
     val scope = rememberCoroutineScope()
     var route by remember { mutableStateOf(DesktopEntryRoute.CHOICE) }
     var trainingSlot by remember { mutableStateOf<LocalTrainingCompositionSlot?>(null) }
-    var closing by remember { mutableStateOf(false) }
-    var hostClosed by remember { mutableStateOf(false) }
+    val closing = remember { AtomicBoolean(false) }
+    val hostClosed = remember { AtomicBoolean(false) }
     var masterRuntime by remember { mutableStateOf<com.ukkera.pos.app.UkkeraRuntime?>(null) }
     val choose: (DesktopEntryRoute) -> Unit = { next ->
         if (route == DesktopEntryRoute.EMPLOYEE && next != DesktopEntryRoute.EMPLOYEE) {
@@ -361,8 +388,7 @@ private fun DesktopReadyShell(
         route = next
     }
     val exit: () -> Unit = {
-        if (!closing) {
-            closing = true
+        if (closing.compareAndSet(false, true)) {
             scope.launch {
                 try {
                     withTimeoutOrNull(3_000L) {
@@ -374,16 +400,19 @@ private fun DesktopReadyShell(
                             // Best-effort bounded retirement before closing window.
                         }
                     }
-                    if (!hostClosed) {
-                        hostClosed = true
+                    if (hostClosed.compareAndSet(false, true)) {
                         try { host.close() } catch (_: Exception) { }
                     }
                     exitApplication()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } finally { closing = false }
+                }
             }
         }
+    }
+    DisposableEffect(shutdownCoordinator, host, composition) {
+        shutdownCoordinator?.onShellReady { exit() }
+        onDispose { }
     }
     SideEffect {
         callbacks.onCloseRequest = {
@@ -399,8 +428,7 @@ private fun DesktopReadyShell(
     LaunchedEffect(composition) { composition?.reopenRetainedClient() }
     DisposableEffect(host, composition) { onDispose {
         composition?.requestRetirement()
-        if (!hostClosed) {
-            hostClosed = true
+        if (hostClosed.compareAndSet(false, true)) {
             host.close()
         }
     } }

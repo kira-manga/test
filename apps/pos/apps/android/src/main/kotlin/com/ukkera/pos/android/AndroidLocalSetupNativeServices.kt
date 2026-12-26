@@ -860,6 +860,9 @@ internal class AndroidLocalSetupNativeServices(
                     approved.scope,
                     branchInfo?.companyName?.takeIf { it.isNotBlank() } ?: ("Company " + approved.scope.companyId.value),
                     branchInfo?.branchName?.takeIf { it.isNotBlank() } ?: ("Branch " + approved.scope.branchId.value),
+                    branchCurrency = branchInfo?.currencyCode?.let { code ->
+                        com.ukkera.pos.types.Currency.entries.firstOrNull { it.name == code }
+                    } ?: com.ukkera.pos.types.Currency.EGP,
                 )
                 val attachment = if (settings.workflow != LocalSetupLanWorkflow.AUTHENTICATION_ONLY) {
                     val profile = checkNotNull(settings.workflow.masterRpcProfile()) { "Business workflow selection is absent" }

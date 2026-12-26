@@ -87,7 +87,7 @@ public sealed interface LocalPricingRequestV1 {
         public val reasonCode: String,
     ) : LocalPricingRequestV1 {
         init {
-            require(unitPrice == null || (unitPrice.currency == Currency.EGP && unitPrice.amount >= ExactDecimal.parse("0")))
+            require(unitPrice == null || unitPrice.amount >= ExactDecimal.parse("0"))
             require(unitPrice != null || effectiveUntil == null)
             require(reasonCode.length in 1..96 && reasonCode.all { it.code in 0x21..0x7e && (it.isLetterOrDigit() || it in "._-") })
         }

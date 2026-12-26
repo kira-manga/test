@@ -212,8 +212,9 @@ internal class TransactionViewHistoricalSourceAdapter(
     internal suspend fun handoffRecipients(orderId: DomainId, after: DomainId?, limit: Int): LocalHandoffRecipientPage =
         view.nonPhysicalOwnedRead { checkNotNull(view.localAuthorization).handoffRecipients(orderId, after, limit) }
 
-    internal suspend fun handoffRecipient(orderId: DomainId, recipientId: DomainId): LocalHandoffRecipient? =
-        view.nonPhysicalOwnedRead { checkNotNull(view.localAuthorization).handoffRecipient(orderId, recipientId) }
+    internal suspend fun handoffRecipient(orderId: DomainId, recipientId: DomainId,
+        action: com.ukkera.pos.security.SecurityAction = com.ukkera.pos.security.SecurityAction.ORDER_HANDOFF): LocalHandoffRecipient? =
+        view.nonPhysicalOwnedRead { checkNotNull(view.localAuthorization).handoffRecipient(orderId, recipientId, action) }
 
     internal suspend fun handoffInboxTarget(): DomainId? =
         view.nonPhysicalOwnedRead { checkNotNull(view.localAuthorization).handoffInboxTarget() }

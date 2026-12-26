@@ -765,6 +765,7 @@ private fun WorkflowSearchAndFiltersSection(
                         Res.string.pos_workflow_live_auto_sync_en,
                         Res.string.pos_workflow_live_auto_sync_ar,
                     ),
+                    wasOffline = state.reconnectingFromOffline,
                 )
             }
             if (!compact && state.reference != null) {

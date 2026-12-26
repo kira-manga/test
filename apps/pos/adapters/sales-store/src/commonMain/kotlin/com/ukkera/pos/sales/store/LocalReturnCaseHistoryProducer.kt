@@ -12,6 +12,7 @@ import com.ukkera.pos.database.RuntimeHistoryBusinessProducer
 import com.ukkera.pos.database.semanticDigest
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.security.AuthorizationRequirement
+import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.UtcInstant
 
 /** Exact native BEFORE reconstruction for supported CASE intake, ordinary qualification and
@@ -88,6 +89,8 @@ public class LocalReturnCaseHistoryProducer(
                 val cut = sources.readCase(request.caseId)
                 val recipientDependencies = LocalReturnCaseDependencies()
                 val recipientWork = sources.findWork(request.recipientId, recipientDependencies)
+                val receiving = command.localRecipientBefore(request.caseId, request.recipientId, SecurityAction.RETURN_CLAIM)
+                val recipientEligible = receiving != null && receiving.actorId == request.recipientId
                 CaseProduction(
                     returnCaseReassignProduction(
                         identity = identity,
@@ -95,7 +98,7 @@ public class LocalReturnCaseHistoryProducer(
                         cut = cut,
                         recipientWork = recipientWork,
                         recipientDependencies = recipientDependencies.snapshot(),
-                        recipientEligible = original.committed,
+                        recipientEligible = recipientEligible,
                     ),
                 )
             }

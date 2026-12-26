@@ -552,18 +552,35 @@ public object AuthorizationEvaluator {
         (grant.targetIds == null || targetId != null && targetId in grant.targetIds)
 
     /**
+     * Potential recipient of this exact target for [action], not login/commit authorization.
+     * Receiving makes the actor its own owner; neither ORDER_HANDOFF nor RETURN_CLAIM has a
+     * monetary/delegation limit. Uses the SAME matching predicate and explicit-deny precedence as
+     * evaluate(), without fabricating a principal, session or AuthorizedAction. Protected callers
+     * separately require enabled current account/credential/configuration; actual acceptance uses
+     * evaluate() normally.
+     */
+    public fun permitsLocalRecipient(
+        policy: ActivatedLocalPolicy,
+        scope: BranchScope,
+        targetId: DomainId,
+        action: SecurityAction,
+    ): Boolean {
+        if (policy.scope != scope) return false
+        val matches = policy.grants.filter {
+            grantMatches(it, policy.actorId, Permission(action, PermissionVerb.PERFORM), scope, targetId)
+        }
+        return matches.none { it.effect == GrantEffect.DENY } && matches.any { it.effect == GrantEffect.ALLOW }
+    }
+
+    /**
      * Potential recipient of this exact order, not login/commit authorization. Receiving makes
      * the actor its own owner; ORDER_HANDOFF has no monetary/delegation limit. Uses the SAME
      * matching predicate and explicit-deny precedence as evaluate(), without fabricating a
      * principal, session or AuthorizedAction. Protected callers separately require enabled
      * current account/credential/configuration; actual acceptance uses evaluate() normally.
      */
-    public fun permitsLocalHandoffRecipient(policy: ActivatedLocalPolicy, scope: BranchScope, orderId: DomainId): Boolean {
-        if (policy.scope != scope) return false
-        val matches = policy.grants.filter { grantMatches(it, policy.actorId,
-            Permission(SecurityAction.ORDER_HANDOFF, PermissionVerb.PERFORM), scope, orderId) }
-        return matches.none { it.effect == GrantEffect.DENY } && matches.any { it.effect == GrantEffect.ALLOW }
-    }
+    public fun permitsLocalHandoffRecipient(policy: ActivatedLocalPolicy, scope: BranchScope, orderId: DomainId): Boolean =
+        permitsLocalRecipient(policy, scope, orderId, SecurityAction.ORDER_HANDOFF)
 
     /** An exact existing target for an empty owner-private read; this does not issue a grant. */
     public fun localHandoffInboxAuthorizationTarget(policy: ActivatedLocalPolicy, scope: BranchScope): DomainId? {

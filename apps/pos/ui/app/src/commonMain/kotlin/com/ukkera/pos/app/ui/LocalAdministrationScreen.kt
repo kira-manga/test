@@ -116,6 +116,7 @@ internal fun LocalAdministrationScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     SectionHeading(
                         title = if (directory == LocalAdministrationDirectory.ACCOUNTS) {
@@ -134,6 +135,7 @@ internal fun LocalAdministrationScreen(
                         sessionProblem = runtimePresentation.sessionProblem,
                         working = state.working,
                         onlineText = posText(Res.string.pos_admin_auto_syncing_en, Res.string.pos_admin_auto_syncing_ar),
+                        wasOffline = state.reconnectingFromOffline,
                     )
                 }
             }

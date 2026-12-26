@@ -7,6 +7,7 @@ import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
+import kotlinx.serialization.Serializable
 
 /** Explicit, bounded technical choices; not all campaign semantics or a global optimizer. */
 public object PromotionProfiles {
@@ -20,20 +21,30 @@ public object PromotionProfiles {
             "then consume its portions and reconsider remaining rules. This greedy result is not a globally greatest combined offer."
 }
 
+@Serializable
 public enum class PromotionStage { ITEM, BILL }
+@Serializable
 public enum class PromotionMatchMode { ALL_BASKET_PORTIONS, INCLUDED_SKU_OR_CATEGORY }
+@Serializable
 public enum class PromotionTimeMode { UTC_HALF_OPEN_WINDOW, LOCAL_RECURRING_UNSUPPORTED }
+@Serializable
 public enum class PromotionThresholdBasis { ORIGINAL_COHORT_MARGINAL_GROSS, OTHER_UNSUPPORTED }
+@Serializable
 public enum class PromotionDiscountInterpretation { ONCE_PER_MATCHED_SCOPE, PER_UNIT_UNSUPPORTED }
+@Serializable
 public enum class PromotionTierStrategy { ALL_MATCHED_UNITS_HIGHEST_THRESHOLD, PROGRESSIVE_UNSUPPORTED }
+@Serializable
 public enum class PromotionTargetBasis { POSTED_PORTION_GROSS_WITH_DEPENDENT_CHARGES, ITEM_NET_ONLY_UNSUPPORTED }
+@Serializable
 public enum class PromotionBuyGetStrategy { EQUAL_CURRENT_VALUE_SAME_SKU, CHEAPEST_OR_MIXED_PRICE_UNSUPPORTED }
+@Serializable
 public enum class PromotionReturnAllocation {
     /** At selection, allocate the posted target by exact ORIGINAL gross weights, largest remainder and portion ID. */
     ORIGINAL_PAID_VALUE_ACROSS_ALL_CONSUMED_PORTIONS,
     ZERO_REFUNDABLE_REWARD_UNSUPPORTED,
     REPRICE_RETAINED_PORTIONS_UNSUPPORTED,
 }
+@Serializable
 public enum class PromotionRedemptionScope { BASKET_ONLY, BRANCH_HARD_CAP_UNSUPPORTED, GLOBAL_HARD_CAP_UNSUPPORTED }
 
 /** SKU/category expansion is already resolved by a trusted catalog adapter, not looked up here. */

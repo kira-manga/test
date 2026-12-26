@@ -240,8 +240,12 @@ internal class AtomicMasterReadAndLookupExecutor(
         } catch (_: NativeRoomWorkBusyBeforeSubmission) {
             refused(ReadFailure.SERVICE_BUSY)
         } catch (failure: Exception) {
-            reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
-            refused(ReadFailure.STORAGE_UNCERTAIN)
+            if (database.isCleanlyRetiredReadOnlyFailure(failure)) {
+                refused(ReadFailure.WRITER_NOT_QUALIFIED)
+            } else {
+                reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
+                refused(ReadFailure.STORAGE_UNCERTAIN)
+            }
         }
     }
 
@@ -409,8 +413,12 @@ internal class AtomicMasterReadAndLookupExecutor(
         } catch (_: RoomCurrentLocalAuthorizationDenied) {
             if (authentication == null) deferred(DeferredReason.STORAGE_UNCERTAIN)
             else deferred(DeferredReason.AUTHORIZATION_DENIED)
-        } catch (_: Exception) {
-            deferred(DeferredReason.STORAGE_UNCERTAIN)
+        } catch (failure: Exception) {
+            if (database.isCleanlyRetiredReadOnlyFailure(failure)) {
+                deferred(DeferredReason.WRITER_NOT_QUALIFIED)
+            } else {
+                deferred(DeferredReason.STORAGE_UNCERTAIN)
+            }
         }
     }
 

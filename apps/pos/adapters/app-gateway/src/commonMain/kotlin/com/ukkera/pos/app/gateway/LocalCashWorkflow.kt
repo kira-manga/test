@@ -134,7 +134,7 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
                 offer(LocalAction.CASH_NON_SALE, base + listOf(newIdField(LocalField.SOURCE_ID), choiceField(LocalField.MODE, listOf(
                     LocalChoice(NonSaleCashKind.NON_SALE_PAY_IN.name, text("Non-sale pay-in", "إيداع غير بيعي")),
                     LocalChoice(NonSaleCashKind.OPERATING_EXPENSE.name, text("Operating expense", "مصروف تشغيلي")))),
-                    moneyField(LocalField.AMOUNT), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT),
+                    moneyField(LocalField.AMOUNT, currency = session.expectedCash.currency), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT),
                     scalar(LocalField.REASON, LocalInputKind.MULTILINE, maximum = 256)),
                     text("Not customer collection/refund, supplier settlement or a balance override. Retain original evidence and do not repeat physical cash movement.",
                         "ليست تحصيلًا من عميل أو رد مبلغ أو تسوية مورد أو تعديل رصيد. احتفظ بالإثبات الأصلي ولا تكرر الحركة النقدية الفعلية."), target = session.id)
@@ -143,7 +143,7 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
                 }
                 if (choices.isNotEmpty()) offer(LocalAction.CASH_DROP_TO_SAFE, base + listOf(newIdField(LocalField.TRANSFER_ID),
                     scalar(LocalField.RECEIVING_CUSTODY_ID, LocalInputKind.REFERENCE).copy(references = choices),
-                    moneyField(LocalField.AMOUNT), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT)),
+                    moneyField(LocalField.AMOUNT, currency = session.expectedCash.currency), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT)),
                     text("Record this actual, evidenced safe delivery; saving is not an instruction to move money or a recipient acknowledgement. Choices are this authorized page only; use safes or destination:ID for more. The receiving owner must separately record actual receipt. Never repeat the physical movement after an uncertain reply.",
                         "سجل تسليم الخزنة الفعلي المثبت؛ الحفظ ليس أمرًا بنقل النقدية أو تأكيدًا من المستلم. الخيارات هي الصفحة المصرح بها فقط؛ استخدم safes أو destination:ID للمزيد. يسجل صاحب عهدة الاستلام الاستلام الفعلي منفصلًا. لا تكرر الحركة الفعلية بعد رد غير محسوم."), target = session.id)
             }
@@ -173,7 +173,7 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
     if (choices.isNotEmpty()) offer(LocalAction.CASH_OPEN, listOf(newIdField(LocalField.SESSION_ID),
         scalar(LocalField.DRAWER_ID, LocalInputKind.REFERENCE).copy(references = choices),
         revisionField(LocalField.EXPECTED_CUSTODIAN_REVISION, own.assignmentRevision), scalar(LocalField.BUSINESS_DATE, LocalInputKind.DATE, maximum = 10),
-        newIdField(LocalField.SOURCE_ID), moneyField(LocalField.OPENING_FLOAT), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT)),
+        newIdField(LocalField.SOURCE_ID), moneyField(LocalField.OPENING_FLOAT, currency = access.branchCurrency), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT)),
         text("Select from this authorized drawer page. The date and counted opening money are explicit facts, not device-clock or balance guesses.",
             "اختر من صفحة الأدراج المصرح بها. التاريخ والنقدية الافتتاحية المعدودة بيانات صريحة، وليست تخمينًا من ساعة الجهاز أو الرصيد."))
     return LocalWorkflowPage(LocalWorkflow.CASH, records, forms, readCut(drawersReply), cursor("drawers", drawers.nextAfter))
@@ -181,11 +181,11 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
 
 internal suspend fun prepareCash(access: GatewayAccess, intent: LocalCommandIntent): MutationRequest {
     if (intent.lines.isNotEmpty() || intent.lineField != null) invalid(LocalField.LINES)
-    val input = InputValues(intent.values)
+    val input = InputValues(intent.values, access.branchCurrency)
     val request: LocalCashRequestV1 = when (intent.action) {
-        LocalAction.DRAWER_CONFIGURE -> LocalCashRequestV1.ConfigureDrawer(input.id(LocalField.DRAWER_ID), input.text(LocalField.LABEL), Currency.EGP)
+        LocalAction.DRAWER_CONFIGURE -> LocalCashRequestV1.ConfigureDrawer(input.id(LocalField.DRAWER_ID), input.text(LocalField.LABEL), access.branchCurrency)
         LocalAction.CUSTODIAN_CONFIGURE -> LocalCashRequestV1.ConfigureCustodian(input.id(LocalField.CUSTODIAN_ID))
-        LocalAction.SAFE_CONFIGURE -> LocalCashRequestV1.ConfigureSafe(input.id(LocalField.CUSTODY_ID), input.id(LocalField.CUSTODIAN_ID), input.text(LocalField.LABEL), Currency.EGP)
+        LocalAction.SAFE_CONFIGURE -> LocalCashRequestV1.ConfigureSafe(input.id(LocalField.CUSTODY_ID), input.id(LocalField.CUSTODIAN_ID), input.text(LocalField.LABEL), access.branchCurrency)
         LocalAction.CASH_OPEN -> {
             val drawer = input.reference(LocalField.DRAWER_ID, LocalRecordKind.DRAWER)
             LocalCashRequestV1.Open(input.id(LocalField.SESSION_ID), drawer.id, drawer.revision ?: invalid(LocalField.DRAWER_ID),

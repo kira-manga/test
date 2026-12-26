@@ -180,7 +180,11 @@ internal suspend fun adjustReceiptCostPlan(
             val idx = cursors.getValue(poolKey)
             val (eventId, event) = history.events.getOrNull(idx) ?: continue
             when (event.event) {
-                StockValueEventKind.OPENING -> {
+                StockValueEventKind.OPENING,
+                StockValueEventKind.INTER_BRANCH_IN,
+                StockValueEventKind.PRODUCTION_YIELD,
+                StockValueEventKind.SUPPLIER_RETURN_REPLACEMENT,
+                -> {
                     val cur = states.getValue(poolKey)
                     states[poolKey] = mapCostCorrectionFailure {
                         MovingAveragePlanner.receive(cur, cur.revision, event.sourceId, event.quantityDelta, event.originalValueDelta, ReceiptValueOrigin.OPENING).next
@@ -204,11 +208,22 @@ internal suspend fun adjustReceiptCostPlan(
                     cursors[poolKey] = idx + 1
                     advanced = true
                 }
-                StockValueEventKind.COUNT_SHORTAGE -> {
+                StockValueEventKind.COUNT_SHORTAGE,
+                StockValueEventKind.INTER_BRANCH_OUT,
+                StockValueEventKind.PRODUCTION_ISSUE,
+                StockValueEventKind.PRODUCTION_SALE,
+                StockValueEventKind.SUPPLIER_RETURN_OUT,
+                -> {
                     val cur = states.getValue(poolKey)
                     val slices = history.slicesByEvent[eventId].orEmpty().map { ValueSliceRequest(it.allocationId, it.quantity) }
+                    val purpose = when (event.event) {
+                        StockValueEventKind.PRODUCTION_ISSUE -> ValueIssuePurpose.DIRECT_RECIPE
+                        StockValueEventKind.PRODUCTION_SALE -> ValueIssuePurpose.RETAIL
+                        StockValueEventKind.SUPPLIER_RETURN_OUT -> ValueIssuePurpose.SUPPLIER_RETURN
+                        else -> ValueIssuePurpose.COUNT_LOSS
+                    }
                     states[poolKey] = mapCostCorrectionFailure {
-                        MovingAveragePlanner.issue(cur, cur.revision, event.sourceId, slices, ValueIssuePurpose.COUNT_LOSS).next
+                        MovingAveragePlanner.issue(cur, cur.revision, event.sourceId, slices, purpose).next
                     }
                     cursors[poolKey] = idx + 1
                     advanced = true

@@ -21,15 +21,25 @@ import com.ukkera.pos.database.RetainedClaimAction
 import com.ukkera.pos.database.RetainedClaimChange
 import com.ukkera.pos.database.RetainedCommandEvidence
 import com.ukkera.pos.database.RetainedOriginalV2
+import com.ukkera.pos.database.RuntimeHistoricalLocalHandoffRecipient
 import com.ukkera.pos.database.StockReadObservations
 import com.ukkera.pos.database.StoredAggregate
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.database.semanticDigest
 import com.ukkera.pos.recovery.RecoveryResourceKey
+import com.ukkera.pos.security.ActivatedLocalPolicy
+import com.ukkera.pos.security.AuthorizationEvaluator
 import com.ukkera.pos.security.AuthorizationRequirement
 import com.ukkera.pos.security.BranchScope
+import com.ukkera.pos.security.GrantEffect
+import com.ukkera.pos.security.LocalSessionPolicy
+import com.ukkera.pos.security.Permission
+import com.ukkera.pos.security.PermissionGrant
+import com.ukkera.pos.security.PermissionLimits
+import com.ukkera.pos.security.PermissionVerb
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.security.SessionGeneration
+import com.ukkera.pos.security.ThrottlePolicy
 import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.JournalSequence
@@ -252,11 +262,64 @@ class LocalReturnCaseManagerReassignmentTest {
         assertEquals(originalFacts, managerView.facts)
         assertEquals(t0, managerView.summary.recordedAt)
 
-        // Verify history replay producer accepts the committed Reassign original verbatim.
-        val program = beforeSnapshot.originalProgram(committedReassign, reassignProduction.requirement, reassignOutcome, reassignProduction.affectedResources)
+        // Verify history replay producer checks RETURN_CLAIM recipient eligibility symmetrically:
+        // 1. Fails closed when recipient lacks RETURN_CLAIM eligibility before the command.
+        val ineligibleProgram = beforeSnapshot.originalProgram(
+            committedReassign, reassignProduction.requirement, reassignOutcome, reassignProduction.affectedResources,
+            eligibleReturnClaimRecipients = emptySet(),
+        )
+        assertFailsWith<IllegalStateException> {
+            LocalReturnCaseHistoryProducer().requireOriginal(ineligibleProgram)
+        }
+
+        // 2. Passes when recipient holds RETURN_CLAIM eligibility before the command.
+        val program = beforeSnapshot.originalProgram(
+            committedReassign, reassignProduction.requirement, reassignOutcome, reassignProduction.affectedResources,
+            eligibleReturnClaimRecipients = setOf(employeeB),
+        )
         LocalReturnCaseHistoryProducer().requireOriginal(program)
         assertTrue(program.requirementVerified)
         assertTrue(program.effectsVerified)
+    }
+
+    @Test
+    fun recipientEligibilityChecksReturnClaimIndependentlyOfOrderHandoff() {
+        val caseId = fx.nextId()
+        val returnClaimOnlyPolicy = ActivatedLocalPolicy(
+            scope = fx.scope,
+            actorId = employeeB,
+            revision = Revision(1),
+            grants = listOf(
+                PermissionGrant(
+                    Permission(SecurityAction.RETURN_CLAIM, PermissionVerb.PERFORM),
+                    fx.scope,
+                    GrantEffect.ALLOW,
+                    PermissionLimits(),
+                ),
+            ),
+            sessionPolicy = LocalSessionPolicy(),
+            throttlePolicy = ThrottlePolicy(),
+        )
+        assertTrue(AuthorizationEvaluator.permitsLocalRecipient(returnClaimOnlyPolicy, fx.scope, caseId, SecurityAction.RETURN_CLAIM))
+        assertTrue(!AuthorizationEvaluator.permitsLocalHandoffRecipient(returnClaimOnlyPolicy, fx.scope, caseId))
+
+        val orderHandoffOnlyPolicy = ActivatedLocalPolicy(
+            scope = fx.scope,
+            actorId = employeeB,
+            revision = Revision(1),
+            grants = listOf(
+                PermissionGrant(
+                    Permission(SecurityAction.ORDER_HANDOFF, PermissionVerb.PERFORM),
+                    fx.scope,
+                    GrantEffect.ALLOW,
+                    PermissionLimits(),
+                ),
+            ),
+            sessionPolicy = LocalSessionPolicy(),
+            throttlePolicy = ThrottlePolicy(),
+        )
+        assertTrue(AuthorizationEvaluator.permitsLocalHandoffRecipient(orderHandoffOnlyPolicy, fx.scope, caseId))
+        assertTrue(!AuthorizationEvaluator.permitsLocalRecipient(orderHandoffOnlyPolicy, fx.scope, caseId, SecurityAction.RETURN_CLAIM))
     }
 
     @Test
@@ -418,11 +481,13 @@ class LocalReturnCaseManagerReassignmentTest {
             expectedReq: AuthorizationRequirement,
             expectedApply: ProposedOutcome.Apply,
             expectedResources: Set<RecoveryResourceKey>,
+            eligibleReturnClaimRecipients: Set<DomainId> = emptySet(),
         ): VerifyingOriginalProgram = VerifyingOriginalProgram(
             evidence = targetEvidence,
             expectedReq = expectedReq,
             expectedApply = expectedApply,
             expectedResources = expectedResources,
+            eligibleReturnClaimRecipients = eligibleReturnClaimRecipients,
         )
 
         inner class VerifyingOriginalProgram(
@@ -430,10 +495,22 @@ class LocalReturnCaseManagerReassignmentTest {
             private val expectedReq: AuthorizationRequirement,
             private val expectedApply: ProposedOutcome.Apply,
             private val expectedResources: Set<RecoveryResourceKey>,
+            private val eligibleReturnClaimRecipients: Set<DomainId>,
         ) : BusinessOriginalProgram {
             var requirementVerified = false
             var effectsVerified = false
             override val authorizationGeneration: SessionGeneration = SessionGeneration(1)
+
+            override suspend fun localRecipientBefore(
+                targetId: DomainId,
+                recipientId: DomainId,
+                action: SecurityAction,
+            ): RuntimeHistoricalLocalHandoffRecipient? {
+                if (action == SecurityAction.RETURN_CLAIM && recipientId in eligibleReturnClaimRecipients) {
+                    return RuntimeHistoricalLocalHandoffRecipient(recipientId, "recipient", Revision(1), Revision(1))
+                }
+                return null
+            }
 
             override suspend fun aggregate(key: AggregateKey): StoredAggregate? = aggregates[key]
             override suspend fun claim(key: ClaimKey): DomainId? = claims[key]

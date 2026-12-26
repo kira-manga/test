@@ -32,21 +32,24 @@ public class FoodPriceBatch(
  */
 public class FoodFinancialQuote(batches: List<FoodPriceBatch>) {
     public val batches: List<FoodPriceBatch> = frozenList(batches, 32)
-    public val payable: Money get() = batches.fold(Money(Currency.EGP, 0)) { total, batch -> total + batch.quote.payable }
+    public val currency: Currency get() = batches.first().quote.currency
+    public val payable: Money get() = batches.fold(Money(currency, 0)) { total, batch -> total + batch.quote.payable }
     public val portionIds: List<DomainId> get() = batches.flatMap { it.quote.lines }.map { it.portionId }
 
     init {
         requireSales(this.batches.isNotEmpty() && this.batches.map { it.id }.distinct().size == this.batches.size,
             SalesRule.INVALID_EVIDENCE)
+        val quoteCurrency = this.batches.first().quote.currency
         requireSales(portionIds.size in 1..32 && portionIds.distinct().size == portionIds.size, SalesRule.PAYLOAD_TOO_LARGE)
         for (batch in this.batches) {
             val quote = batch.quote
-            requireSales(batch.id == quote.snapshotId && quote.revision == Revision(0) && quote.currency == Currency.EGP &&
+            requireSales(batch.id == quote.snapshotId && quote.revision == Revision(0) && quote.currency == quoteCurrency &&
                 quote.lines.size in 1..8 && quote.charges.isEmpty() && quote.discounts.isEmpty() &&
                 quote.components.isNotEmpty() && quote.components.size <= 16 && quote.components.all {
-                    it.portionId in quote.lines.map { line -> line.portionId } && it.chargeId == null && it.posted.minor >= 0
+                    it.portionId in quote.lines.map { line -> line.portionId } && it.chargeId == null && it.posted.minor >= 0 &&
+                        it.posted.currency == quoteCurrency
                 }, SalesRule.UNSUPPORTED_STOCK_TIMING)
-            requireSales(quote.components.fold(Money(Currency.EGP, 0)) { sum, component -> sum + component.posted } == quote.payable,
+            requireSales(quote.components.fold(Money(quoteCurrency, 0)) { sum, component -> sum + component.posted } == quote.payable,
                 SalesRule.INVALID_AMOUNT)
         }
         payable.requireNonnegative() // Checked aggregate overflow before any collection intent.
@@ -97,8 +100,8 @@ public object FoodCurrentUnpaidPayable {
         includePrepared: Boolean,
     ): Money? {
         requireSales(originalQuotes.size <= 32 && portions.size <= 32, SalesRule.PAYLOAD_TOO_LARGE)
-        requireSales(originalQuotedTotal.currency == Currency.EGP && originalQuotedTotal.minor >= 0,
-            SalesRule.INVALID_AMOUNT)
+        val currency = originalQuotedTotal.currency
+        requireSales(originalQuotedTotal.minor >= 0, SalesRule.INVALID_AMOUNT)
         requireSales(originalQuotes.map { it.snapshotId }.distinct().size == originalQuotes.size &&
             portions.map { it.portionId }.distinct().size == portions.size, SalesRule.INVALID_EVIDENCE)
         val quotedIds = originalQuotes.flatMap { it.lines }.map { it.portionId }
@@ -106,7 +109,7 @@ public object FoodCurrentUnpaidPayable {
             quotedIds.toSet() == portions.map { it.portionId }.toSet(), SalesRule.INVALID_EVIDENCE)
         var total = originalQuotedTotal.zero()
         for (quote in originalQuotes) {
-            requireSales(quote.currency == Currency.EGP && quote.payable.currency == Currency.EGP &&
+            requireSales(quote.currency == currency && quote.payable.currency == currency &&
                 quote.payable.minor >= 0 && quote.revision == Revision(0) && quote.lines.size in 1..8,
                 SalesRule.INVALID_EVIDENCE)
             total += quote.payable
@@ -129,7 +132,7 @@ public object FoodCurrentUnpaidPayable {
         for (quote in originalQuotes) {
             var posted = originalQuotedTotal.zero()
             for (component in quote.components) {
-                requireSales(component.posted.currency == Currency.EGP && component.posted.minor >= 0,
+                requireSales(component.posted.currency == currency && component.posted.minor >= 0,
                     SalesRule.INVALID_AMOUNT)
                 posted += component.posted
                 if (component.portionId in activeIds) current += component.posted

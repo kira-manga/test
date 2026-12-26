@@ -151,14 +151,18 @@ private suspend fun preparePricingBranchChange(request: LocalPricingRequestV1.Ch
     var amountCode: String? = null
     val limitUse = if (sku == null || price == null || policy == null) null else try {
         val quantity = policy.definition.authorizationReferenceQuantity
+        val priceCurrency = price.unitPrice.currency
         if (quantity.unitId != sku.baseUnitId || quantity.scale != sku.quantityScale) {
             amountCode = "catalog.price_policy_basis_unit_mismatch"
             null
+        } else if (request.unitPrice != null && request.unitPrice.currency != priceCurrency) {
+            amountCode = "catalog.price_currency_mismatch"
+            null
         } else {
-            val base = (price.unitPrice.amount.toFraction() * quantity.toFraction()).toScaledLongExact(Currency.EGP.fractionDigits)
-            val next = ((request.unitPrice ?: price.unitPrice).amount.toFraction() * quantity.toFraction()).toScaledLongExact(Currency.EGP.fractionDigits)
+            val base = (price.unitPrice.amount.toFraction() * quantity.toFraction()).toScaledLongExact(priceCurrency.fractionDigits)
+            val next = ((request.unitPrice ?: price.unitPrice).amount.toFraction() * quantity.toFraction()).toScaledLongExact(priceCurrency.fractionDigits)
             if (base <= 0) { amountCode = "catalog.zero_price_override_basis_unsupported"; null }
-            else LimitUse.Proportional(Money(Currency.EGP, if (next >= base) next - base else base - next), Money(Currency.EGP, base))
+            else LimitUse.Proportional(Money(priceCurrency, if (next >= base) next - base else base - next), Money(priceCurrency, base))
         }
     } catch (_: ArithmeticException) {
         // Authority is exact. Posting rounding cannot turn a sub-minor deviation into

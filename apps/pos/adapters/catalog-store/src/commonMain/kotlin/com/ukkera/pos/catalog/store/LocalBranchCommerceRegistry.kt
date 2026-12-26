@@ -145,6 +145,7 @@ public class LocalBranchCommerceRegistry(
     }
     public val configuration: LocalConfigurationRepository = LocalConfigurationRepository(signatures, nativePublications)
     private val branchActivities = LocalBranchActivityServices(signatures)
+    private val promotionCatalogs = LocalPromotionCatalogServices(signatures)
     // Documentary activation never supplies the separate actual-sale qualification source.
     private val returnRightsPolicies = LocalReturnRightsActivationServices(signatures)
     private val purchasingAuthority = LocalPurchasingReceivingAuthority(configuration)
@@ -218,7 +219,7 @@ public class LocalBranchCommerceRegistry(
         LocalFoodOperationHistoryProducer(stock, foodCheckRefusals), LocalFoodPaymentHistoryProducer(), LocalFoodRefundHistoryProducer(), LocalPurchasingHistoryProducer(configuration, stock),
         LocalPurchasingInvoiceCaptureHistoryProducerV2(PurchasingInvoiceCaptureCatalogAuthorityV2(signatures, nativePublications)),
         LocalPurchasingCapturedMatchHistoryProducerV2(stock),
-        supplierSettlement.history, purchasingPolicies.history, catalogReleases.history, serialRegistrations.history, openingSupplierObligations.history, purchaseRequisitions.history, supplierReturns.history, bulkOpeningBatches.history, branchActivities.history,
+        supplierSettlement.history, purchasingPolicies.history, catalogReleases.history, serialRegistrations.history, openingSupplierObligations.history, purchaseRequisitions.history, supplierReturns.history, bulkOpeningBatches.history, branchActivities.history, promotionCatalogs.history,
         returnRightsPolicies.history, documentaryIntake.history, LocalSetupResultHistoryProducer(setupCheckpoints.prerequisites),
         LocalSetupCheckpointHistoryProducer(signatures, stock),
         LocalUnpricedArrivalHistoryProducerV2(stock, LocalCatalogUnpricedArrivalOriginalSourcesV2(configuration, purchasingPolicyTrust, nativePublications)),
@@ -276,7 +277,7 @@ public class LocalBranchCommerceRegistry(
             stockHandlers.commands +
             LocalSalesHandlers.normalizedStockCommands(stock, stockAuthority, normalizedQuotes, foodSource, tenderPolicies, foodCheckRefusals) +
             purchasing.commands + documentaryIntake.commands + supplierSettlement.commands + purchasingPolicies.commands + catalogReleases.commands + serialRegistrations.commands + openingSupplierObligations.commands + purchaseRequisitions.commands + supplierReturns.commands + bulkOpeningBatches.commands +
-            branchActivities.commands + returnRightsPolicies.commands + arrivals.commands + arrivalsV2.commands +
+            branchActivities.commands + promotionCatalogs.commands + returnRightsPolicies.commands + arrivals.commands + arrivalsV2.commands +
             setupCheckpoints.commands + setupResults.commands + LocalSalesHandlers.commands(stock, quoteSource, configuration, returnPolicy,
                 recordingCapacity, physicalRecordingCapacity, returnCaseSource, tenderPolicies, depositTerms, financialOriginalSources)
     private val queryHandlers: List<MasterReadHandler> =
@@ -296,7 +297,7 @@ public class LocalBranchCommerceRegistry(
             LocalSalesHandlers.foodHandoffReads(stock, tenderPolicies) +
             LocalSalesHandlers.stockValuationReads(stockHandlers.reads, stock, tenderPolicies) + normalizedStock.reads +
             purchasing.reads + documentaryIntake.reads + supplierSettlement.reads + purchasingPolicies.reads + catalogReleases.reads + serialRegistrations.reads + openingSupplierObligations.reads + purchaseRequisitions.reads + supplierReturns.reads + bulkOpeningBatches.reads +
-            branchActivities.reads + returnRightsPolicies.reads + arrivals.reads + arrivalsV2.reads +
+            branchActivities.reads + promotionCatalogs.reads + returnRightsPolicies.reads + arrivals.reads + arrivalsV2.reads +
             setupCheckpoints.reads + setupResults.reads + LocalSalesHandlers.reads(stock, foodSource, tenderPolicies, financialOriginalSources, LocalCatalogPublicationSummaryAdapter)
 
     // R2 discovery/review and v2 handoff effects use the real same-loan protected recipient

@@ -534,7 +534,7 @@ internal class SetupQuickStoreCoordinator(
                 managerCredentials?.clear()
                 return
             }
-            scope.launch {
+            val job = scope.launch {
                 val authorized = try {
                     verifier(requiredAction, managerCredentials)
                 } catch (cancelled: CancellationException) {
@@ -562,6 +562,7 @@ internal class SetupQuickStoreCoordinator(
                 }
                 executeWithCustodySecret(reviewId, missingEvent, approveEvent, onSecret)
             }
+            job.invokeOnCompletion { managerCredentials?.clear() }
             return
         }
         executeWithCustodySecret(reviewId, missingEvent, approveEvent, onSecret)

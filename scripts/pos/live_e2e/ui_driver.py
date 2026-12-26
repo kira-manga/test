@@ -279,10 +279,38 @@ class PosLiveUiSession:
         conn = json.loads(conn_file.read_bytes())
         self.session = Client(conn, self.token_file)
         self.session.identify()
-        png = self.session.fetch("/v1/screenshot")
+        png = self._fetch_screenshot_bytes()
         if png.startswith(b"\x89PNG\r\n\x1a\n"):
             self.width, self.height = struct.unpack_from(">II", png, 16)
         print(f"[{self.platform}] ui-test-actions v5.9.0 session ready ({self.width}x{self.height})", flush=True)
+
+    def _fetch_screenshot_bytes(self) -> bytes:
+        assert self.session is not None
+        _, ClientError, _ = _import_uita(self.library_dir)
+        last_exc: Exception | None = None
+        for attempt in range(3):
+            try:
+                return self.session.fetch("/v1/screenshot")
+            except (ClientError, urllib.error.URLError, TimeoutError, ConnectionResetError) as exc:
+                last_exc = exc
+                if isinstance(exc, ClientError):
+                    status = getattr(exc, "status", None) or getattr(exc, "http_status", None) or 0
+                    msg_lower = str(exc).lower()
+                    is_transient = (
+                        status in (500, 502, 503, 504)
+                        or any(f"http {code}" in msg_lower for code in (500, 502, 503, 504))
+                        or any(tok in msg_lower for tok in ("connection reset", "timed out", "remote end closed", "broken pipe"))
+                    )
+                elif isinstance(exc, urllib.error.HTTPError):
+                    is_transient = exc.code in (500, 502, 503, 504)
+                else:
+                    is_transient = True
+                if attempt < 2 and is_transient:
+                    time.sleep(0.5 * (attempt + 1))
+                    continue
+                raise
+        assert last_exc is not None
+        raise last_exc
 
     def wait_for_first_frame(
         self,
@@ -343,27 +371,8 @@ class PosLiveUiSession:
 
     def screenshot(self, feature: str, slug: str, caption: str = "", *, crop_windows_app: bool = True) -> Path:
         assert self.session is not None
-        _, ClientError, _ = _import_uita(self.library_dir)
         t0 = time.monotonic()
-        raw: bytes | None = None
-        last_exc: Exception | None = None
-        for attempt in range(3):
-            try:
-                raw = self.session.fetch("/v1/screenshot")
-                break
-            except ClientError as exc:
-                last_exc = exc
-                status = getattr(exc, "status", None) or getattr(exc, "http_status", None) or 0
-                is_transient = status in (500, 502, 503, 504) or any(
-                    f"HTTP {code}" in str(exc) for code in (500, 502, 503, 504)
-                )
-                if attempt < 2 and is_transient:
-                    time.sleep(0.5 * (attempt + 1))
-                    continue
-                raise
-        if raw is None:
-            assert last_exc is not None
-            raise last_exc
+        raw = self._fetch_screenshot_bytes()
         if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
             raise AssertionError(f"[{self.platform}] screenshot did not return PNG")
         if self.platform == "windows" and crop_windows_app:
@@ -420,7 +429,7 @@ class PosLiveUiSession:
         if self.session is None:
             return None
         try:
-            raw = self.session.fetch("/v1/screenshot")
+            raw = self._fetch_screenshot_bytes()
             if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
                 return None
             self.screenshots_dir.mkdir(parents=True, exist_ok=True)

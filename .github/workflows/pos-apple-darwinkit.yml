@@ -57,7 +57,7 @@ concurrency:
 
 env:
   AUTHORIZED_REPOSITORY: kira-manga/test
-  DARWINKIT_REF: 7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+  DARWINKIT_REF: d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
   POS_KOTLIN_VERSION: "2.4.21"
   KOTLIN_VERSION: "2.4.21"
   POS_IOS_MIN: "15.0"
@@ -240,7 +240,7 @@ jobs:
           gradle-home-cache-cleanup: true
 
       - name: Install DarwinKit rcodesign + macOS UDIF packaging tools
-        uses: ios-linux/darwinkit/actions/setup-toolchain@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+        uses: ios-linux/darwinkit/actions/setup-toolchain@d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
         with:
           install_xtool: 'false'
           install_x86sim: 'false'
@@ -289,6 +289,10 @@ jobs:
             echo "::error::macos_sign_mode=p12 requested but MACOS_CERTIFICATE_P12 is not configured"
             exit 1
           fi
+          if [[ "$eff" == "p12" && -z "${P12_PW:-}" ]]; then
+            echo "::error::macOS p12 signing selected (effective_mode=p12) but MACOS_CERTIFICATE_PASSWORD is empty or not configured"
+            exit 1
+          fi
           echo "effective_mode=$eff" >> "$GITHUB_OUTPUT"
           if [[ "$eff" == "p12" ]]; then
             tmp_p12="$RUNNER_TEMP/team-probe.p12"
@@ -321,7 +325,7 @@ jobs:
 
       - name: Sign UkkeraPOS.app & package genuine UDIF .dmg via DarwinKit
         id: pkg
-        uses: ios-linux/darwinkit/actions/package-macos@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+        uses: ios-linux/darwinkit/actions/package-macos@d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
         with:
           app_name: UkkeraPOS
           bundle_id: com.ukkera.pos.local.desktop
@@ -463,7 +467,7 @@ jobs:
           version: 1.4.0
 
       - name: Install DarwinKit public toolchain (xtool + rcodesign)
-        uses: ios-linux/darwinkit/actions/setup-toolchain@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+        uses: ios-linux/darwinkit/actions/setup-toolchain@d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
         with:
           install_xtool: 'true'
           install_x86sim: 'false'
@@ -535,7 +539,7 @@ jobs:
           bash scripts/pos/darwinkit/pull-private-sdk.sh "$SDK_REF" "/mnt/darwinkit"
 
       - name: Provision Apple SDK & Linux Apple toolchain view
-        uses: ios-linux/darwinkit/actions/setup-apple-sdk@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+        uses: ios-linux/darwinkit/actions/setup-apple-sdk@d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
         with:
           platform: ${{ matrix.target == 'ios_arm64' && 'ios' || 'ios-simulator' }}
           sdk_mode: xcode-archive
@@ -823,7 +827,7 @@ jobs:
           version: 1.4.0
 
       - name: Install DarwinKit public toolchain (xtool + rcodesign)
-        uses: ios-linux/darwinkit/actions/setup-toolchain@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+        uses: ios-linux/darwinkit/actions/setup-toolchain@d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
         with:
           install_xtool: 'true'
           install_x86sim: 'false'
@@ -920,7 +924,7 @@ jobs:
           fi
 
       - name: Provision Apple iOS Simulator SDK & Darwin Swift SDK via DarwinKit
-        uses: ios-linux/darwinkit/actions/setup-apple-sdk@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+        uses: ios-linux/darwinkit/actions/setup-apple-sdk@d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
         with:
           platform: ios-simulator
           sdk_mode: xcode-archive
@@ -1121,7 +1125,6 @@ jobs:
           bash scripts/pos/darwinkit/build-ios-sim-app.sh \
             --framework-dir "$GITHUB_WORKSPACE/apps/pos/apps/ios/build/bin/iosSimulatorArm64/debugFramework/UkkeraPos.framework" \
             --ios-src-dir "$GITHUB_WORKSPACE/apps/pos/apps/ios" \
-            --compose-resources-dir "$RUNNER_TEMP/compose-res-stage/UkkeraPos.app" \
             --entitlements "$GITHUB_WORKSPACE/apps/pos/core/security/src/iosTest/resources/simulator-test.entitlements" \
             --out-dir "$OUT_DIR" \
             --work-dir "$RUNNER_TEMP/ios-sim-host" \
@@ -1186,7 +1189,7 @@ jobs:
       X86SIM_APPLESIM: /mnt/x86sim/data/applesim
       X86SIM_NO_AUTO_AOT: '1'
       X86SIM_APP_AOT: '0'
-      A64_BOOTWATCH: '0'
+      A64_BOOTWATCH: '1'
       A64_DROP: com.apple.PosterBoard
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -1225,7 +1228,7 @@ jobs:
           version: 1.4.0
 
       - name: Install DarwinKit x86sim engine
-        uses: ios-linux/darwinkit/actions/setup-toolchain@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+        uses: ios-linux/darwinkit/actions/setup-toolchain@d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
         with:
           install_xtool: 'false'
           install_x86sim: 'true'

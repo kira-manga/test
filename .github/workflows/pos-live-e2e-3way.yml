@@ -19,14 +19,17 @@ on:
         options: [linux, android, ios]
         default: ios
       linux_run_id:
+        description: pos-desktop-native run ID supplying pos-linux-deb-x64-<id>-* (or 'latest')
         type: string
-        default: '51639194293'
+        default: 'latest'
       android_run_id:
+        description: pos-hosted-ui run ID supplying pos-android-fresh-apk-<id> (or 'latest')
         type: string
-        default: '50302038473'
+        default: 'latest'
       ios_run_id:
+        description: pos-apple-darwinkit run ID supplying pos-ios-simulator-app-<id>-<attempt> (or 'latest')
         type: string
-        default: '50518994865'
+        default: 'latest'
       ios_artifact_attempt:
         type: string
         default: '1'
@@ -80,7 +83,7 @@ jobs:
       X86SIM_APPLESIM: /mnt/x86sim/data/applesim
       X86SIM_NO_AUTO_AOT: '1'
       X86SIM_APP_AOT: '0'
-      A64_BOOTWATCH: '0'
+      A64_BOOTWATCH: '1'
       A64_DROP: com.apple.PosterBoard
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -113,9 +116,9 @@ jobs:
         if: matrix.os == 'ios'
         run: sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
 
-      - name: Install DarwinKit v1.2.4 x86sim (iOS on Ubuntu 24.04)
+      - name: Install DarwinKit v1.2.5 x86sim (iOS on Ubuntu 24.04)
         if: matrix.os == 'ios'
-        uses: ios-linux/darwinkit/actions/setup-toolchain@7b48994b85c49e68575f9309c232e8ae1ef37455 # v1.2.4
+        uses: ios-linux/darwinkit/actions/setup-toolchain@d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
         with:
           install_xtool: 'false'
           install_x86sim: 'true'
@@ -187,6 +190,10 @@ jobs:
         env:
           GHCR_TOKEN: ${{ secrets.DARWINKIT_GHCR_TOKEN }}
           IOS_BUILD: ${{ inputs.x86sim_ios_build }}
+          REQ_LINUX_RUN_ID: ${{ inputs.linux_run_id }}
+          REQ_ANDROID_RUN_ID: ${{ inputs.android_run_id }}
+          REQ_IOS_RUN_ID: ${{ inputs.ios_run_id }}
+          REQ_IOS_ATTEMPT: ${{ inputs.ios_artifact_attempt }}
           KEEP_SYSTEM_RESOURCES: 'true'
           UNPACK_XCODE: 'false'
         run: |
@@ -195,8 +202,28 @@ jobs:
           mkdir -p "$work/pkg" "$work/report"
           case "$POS_PLATFORM" in
             linux)
-              gh run download "${{ inputs.linux_run_id }}" --repo kira-manga/test \
-                --name "pos-linux-deb-x64-${{ inputs.linux_run_id }}-1" --dir "$work/pkg"
+              RUN_ID="$REQ_LINUX_RUN_ID"
+              ART_NAME=""
+              if [[ -z "$RUN_ID" || "$RUN_ID" == "latest" ]]; then
+                for cand in $(gh run list --repo kira-manga/test --workflow pos-desktop-native.yml --branch "${{ github.ref_name }}" --status success --limit 15 --json databaseId --jq '.[].databaseId'); do
+                  art="$(gh api "repos/kira-manga/test/actions/runs/${cand}/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | startswith("pos-linux-deb-x64-"))) | .name' | head -n 1 || true)"
+                  if [[ -n "$art" ]]; then
+                    RUN_ID="$cand"
+                    ART_NAME="$art"
+                    break
+                  fi
+                done
+              fi
+              [[ -n "$RUN_ID" && "$RUN_ID" != "latest" ]] || { echo "::error::Could not resolve latest pos-linux-deb-x64 run ID"; exit 1; }
+              if [[ -z "$ART_NAME" ]]; then
+                ART_NAME="$(gh api "repos/kira-manga/test/actions/runs/${RUN_ID}/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | startswith("pos-linux-deb-x64-"))) | .name' | head -n 1 || true)"
+              fi
+              echo "Resolved Linux artifact: run_id=$RUN_ID artifact=${ART_NAME:-auto}"
+              if [[ -n "$ART_NAME" ]]; then
+                gh run download "$RUN_ID" --repo kira-manga/test --name "$ART_NAME" --dir "$work/pkg"
+              elif ! gh run download "$RUN_ID" --repo kira-manga/test --name "pos-linux-deb-x64-${RUN_ID}-1" --dir "$work/pkg"; then
+                gh run download "$RUN_ID" --repo kira-manga/test --name "pos-linux-deb-x64-${RUN_ID}" --dir "$work/pkg"
+              fi
               DEB="$(find "$work/pkg" -name '*.deb' -print -quit)"
               sudo mkdir -p /usr/share/desktop-directories
               sudo apt-get install -y -qq "$DEB"
@@ -205,8 +232,28 @@ jobs:
               echo "POS_BIN=$ELF" >> "$GITHUB_ENV"
               ;;
             android)
-              gh run download "${{ inputs.android_run_id }}" --repo kira-manga/test \
-                --name "pos-android-fresh-apk-${{ inputs.android_run_id }}" --dir "$work/pkg"
+              RUN_ID="$REQ_ANDROID_RUN_ID"
+              ART_NAME=""
+              if [[ -z "$RUN_ID" || "$RUN_ID" == "latest" ]]; then
+                for cand in $(gh run list --repo kira-manga/test --workflow pos-hosted-ui.yml --branch "${{ github.ref_name }}" --status success --limit 15 --json databaseId --jq '.[].databaseId'); do
+                  art="$(gh api "repos/kira-manga/test/actions/runs/${cand}/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | startswith("pos-android-fresh-apk-"))) | .name' | head -n 1 || true)"
+                  if [[ -n "$art" ]]; then
+                    RUN_ID="$cand"
+                    ART_NAME="$art"
+                    break
+                  fi
+                done
+              fi
+              [[ -n "$RUN_ID" && "$RUN_ID" != "latest" ]] || { echo "::error::Could not resolve latest pos-android-fresh-apk run ID"; exit 1; }
+              if [[ -z "$ART_NAME" ]]; then
+                ART_NAME="$(gh api "repos/kira-manga/test/actions/runs/${RUN_ID}/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | startswith("pos-android-fresh-apk-"))) | .name' | head -n 1 || true)"
+              fi
+              echo "Resolved Android artifact: run_id=$RUN_ID artifact=${ART_NAME:-auto}"
+              if [[ -n "$ART_NAME" ]]; then
+                gh run download "$RUN_ID" --repo kira-manga/test --name "$ART_NAME" --dir "$work/pkg"
+              elif ! gh run download "$RUN_ID" --repo kira-manga/test --name "pos-android-fresh-apk-${RUN_ID}" --dir "$work/pkg"; then
+                gh run download "$RUN_ID" --repo kira-manga/test --name "pos-android-fresh-apk-${RUN_ID}-1" --dir "$work/pkg"
+              fi
               APK="$(find "$work/pkg" -name '*.apk' -print -quit)"
               (cd ui-client && LAN_KEEP=1 bash verification/mobile-lan/preflight-android.sh)
               export PATH="$ANDROID_HOME/platform-tools:$PATH"
@@ -240,8 +287,28 @@ jobs:
               x86sim ctl xip applesim "/mnt/darwinkit/inputs/XcodeSystemResources.pkg" --out "$X86SIM_APPLESIM"
               sudo rm -rf /mnt/darwinkit
               x86sim runtime fetch "$IOS_BUILD"
-              gh run download "${{ inputs.ios_run_id }}" --repo kira-manga/test \
-                --name "pos-ios-simulator-app-${{ inputs.ios_run_id }}-${{ inputs.ios_artifact_attempt }}" --dir "$work/pkg"
+              RUN_ID="$REQ_IOS_RUN_ID"
+              ART_NAME=""
+              if [[ -z "$RUN_ID" || "$RUN_ID" == "latest" ]]; then
+                for cand in $(gh run list --repo kira-manga/test --workflow pos-apple-darwinkit.yml --branch "${{ github.ref_name }}" --status success --limit 15 --json databaseId --jq '.[].databaseId'); do
+                  art="$(gh api "repos/kira-manga/test/actions/runs/${cand}/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | startswith("pos-ios-simulator-app-"))) | .name' | head -n 1 || true)"
+                  if [[ -n "$art" ]]; then
+                    RUN_ID="$cand"
+                    ART_NAME="$art"
+                    break
+                  fi
+                done
+              fi
+              [[ -n "$RUN_ID" && "$RUN_ID" != "latest" ]] || { echo "::error::Could not resolve latest pos-ios-simulator-app run ID"; exit 1; }
+              if [[ -z "$ART_NAME" ]]; then
+                ART_NAME="$(gh api "repos/kira-manga/test/actions/runs/${RUN_ID}/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | startswith("pos-ios-simulator-app-"))) | .name' | head -n 1 || true)"
+              fi
+              echo "Resolved iOS Simulator artifact: run_id=$RUN_ID artifact=${ART_NAME:-auto}"
+              if [[ -n "$ART_NAME" ]]; then
+                gh run download "$RUN_ID" --repo kira-manga/test --name "$ART_NAME" --dir "$work/pkg"
+              elif ! gh run download "$RUN_ID" --repo kira-manga/test --name "pos-ios-simulator-app-${RUN_ID}-${REQ_IOS_ATTEMPT}" --dir "$work/pkg"; then
+                gh run download "$RUN_ID" --repo kira-manga/test --name "pos-ios-simulator-app-${RUN_ID}" --dir "$work/pkg"
+              fi
               unzip -q "$(find "$work/pkg" -name '*.zip' -print -quit)" -d "$work/app"
               APP_BUNDLE="$(find "$work/app" -maxdepth 4 -name '*.app' -print -quit)"
               if python3 -c 'import plistlib,sys; d=plistlib.load(open(sys.argv[1],"rb")); sys.exit(0 if d.get("UkkeraSimulatorQualificationE2E") is True else 1)' "$APP_BUNDLE/Info.plist"; then

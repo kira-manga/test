@@ -425,6 +425,9 @@ public class DesktopLocalSetupNativeServices(
                     approved.scope,
                     branchInfo?.companyName?.takeIf { it.isNotBlank() } ?: ("Company " + approved.scope.companyId.value),
                     branchInfo?.branchName?.takeIf { it.isNotBlank() } ?: ("Branch " + approved.scope.branchId.value),
+                    branchCurrency = branchInfo?.currencyCode?.let { code ->
+                        com.ukkera.pos.types.Currency.entries.firstOrNull { it.name == code }
+                    } ?: com.ukkera.pos.types.Currency.EGP,
                 )
                 val profile = settings.workflow.masterRpcProfile()
                 val attachment = if (profile != null) {

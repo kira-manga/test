@@ -5,6 +5,7 @@ import com.ukkera.pos.security.LocalAccountProvisioning
 import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.LocalCompanyHeadPurposeV1
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import kotlinx.coroutines.flow.StateFlow
@@ -478,6 +479,8 @@ public data class LocalSetupView(
     public val quickOwnerCustodyAvailable: Boolean = false,
     /** Business type chosen during single-owner Master setup. */
     public val branchBusinessType: LocalBusinessType? = null,
+    /** Branch currency persisted in the quick store profile or fetched from the paired Master. */
+    public val branchCurrency: Currency? = null,
     /** True while the Client Register Device screen is actively scanning the local LAN for Masters. */
     public val lanPairingDiscoveryActive: Boolean = false,
     /** Non-secret Master beacons discovered automatically on the local Wi-Fi / LAN. */

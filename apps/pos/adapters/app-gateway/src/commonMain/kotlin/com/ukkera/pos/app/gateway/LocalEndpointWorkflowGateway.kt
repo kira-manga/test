@@ -44,6 +44,7 @@ import com.ukkera.pos.database.ReadKey
 import com.ukkera.pos.database.ReadReply
 import com.ukkera.pos.database.ReadRequest
 import com.ukkera.pos.sales.store.LocalPaymentCorrectionCodec
+import com.ukkera.pos.sales.store.LocalPaymentCorrectionCodecV2
 import com.ukkera.pos.sales.store.LocalRetailCustomerReceiptCodec
 import com.ukkera.pos.sales.store.LocalRetailCustomerReceiptReadCodec
 import com.ukkera.pos.sales.store.LocalReturnCaseProfileV1
@@ -61,6 +62,7 @@ import com.ukkera.pos.sales.store.LocalBranchReportExportCodecV1
 import com.ukkera.pos.sales.store.LocalBranchReportReadCodec
 import com.ukkera.pos.sales.store.LocalBranchSummaryCodec
 import com.ukkera.pos.sales.store.LocalFoodTableAssignmentProfileV1
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
@@ -248,6 +250,8 @@ public class LocalEndpointWorkflowGateway(
     private val actionApprovals: LocalMasterApprovalClient? = if (installed.isRestricted) null else endpoint as? LocalMasterApprovalClient,
     /** Attached remote physical-companion vocabulary for acknowledging/recovering shared-journal physical originals on LAN_BUSINESS. */
     private val remotePhysicalInstallation: LocalWorkflowInstallation? = null,
+    /** Branch currency for workflow input parsing/formatting; defaults to [Currency.EGP] for legacy roots. */
+    private val branchCurrency: Currency = Currency.EGP,
 ) : LocalWorkflowGateway, LocalWorkflowLiveViews {
     init {
         require(actionApprovals == null || actionApprovals === endpoint)
@@ -1127,7 +1131,8 @@ public class LocalEndpointWorkflowGateway(
             if (view.actorId != journal.owner.actorId || view.scope != journal.owner.scope || view.deviceId != journal.owner.deviceId)
                 throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
             val access = GatewayAccess(endpoint, lease, view, installed, actionApprovals != null,
-                ::retainForTransportReceipt, remotePhysicalInstallation = remotePhysicalInstallation)
+                ::retainForTransportReceipt, remotePhysicalInstallation = remotePhysicalInstallation,
+                branchCurrency = branchCurrency)
             val result = try { block(access) } catch (failure: GatewayFailure) {
                 if (acquired != null && failure.problem == LocalServiceProblem.DENIED &&
                     lease.observeSession(endpoint) == LocalSessionViewResult.Denied) {
@@ -1155,9 +1160,10 @@ internal class GatewayAccess(
     private val retainForReceipt: (suspend (GatewayAccess, StoredClientIntentV1, MutationReply.Recorded) -> Unit)? = null,
     private val readOverride: (suspend (ReadRequest) -> ReadReply.Data)? = null,
     private val remotePhysicalInstallation: LocalWorkflowInstallation? = null,
+    val branchCurrency: Currency = Currency.EGP,
 ) {
     fun withReadOverride(reader: suspend (ReadRequest) -> ReadReply.Data): GatewayAccess = GatewayAccess(
-        endpoint, lease, view, installed, actionApprovalsBound, retainForReceipt, reader, remotePhysicalInstallation)
+        endpoint, lease, view, installed, actionApprovalsBound, retainForReceipt, reader, remotePhysicalInstallation, branchCurrency)
     suspend fun checkCurrent() {
         currentCoroutineContext().ensureActive()
         if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
@@ -1252,10 +1258,11 @@ internal class GatewayAccess(
             savedCustomerReceiptRequest(entry)
         }
         if (entry.localAction == LocalAction.PAYMENT_CLASSIFICATION_CORRECT ||
-            CommandKey(entry.commandName, entry.commandVersion) == LocalPaymentCorrectionCodec.COMMAND) {
+            CommandKey(entry.commandName, entry.commandVersion) == LocalPaymentCorrectionCodec.COMMAND ||
+            CommandKey(entry.commandName, entry.commandVersion) == LocalPaymentCorrectionCodecV2.COMMAND) {
             if (entry.owner != LocalClientIdentity(view.scope, view.actorId, view.deviceId))
                 throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
-            savedPaymentCorrectionRequest(entry)
+            savedPaymentCorrectionRequestAny(entry)
         }
         if (entry.isSupplierV2() || entry.localAction in supplierConfigurationActions && entry.formVersion == 2) {
             if (entry.owner != LocalClientIdentity(view.scope, view.actorId, view.deviceId))

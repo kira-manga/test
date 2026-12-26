@@ -90,12 +90,12 @@ internal data class StoredCollection(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val normalizedStock: List<RetailStockDemandV2>? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val returnPolicySourceReference: SalesReturnPolicySourceReference? = null,
 ) {
-    fun restore(binding: SalesSnapshotBinding): CollectionLock {
+    fun restore(binding: SalesSnapshotBinding, allowNonEgp: Boolean = false): CollectionLock {
         snapshotCheck((stockRequirements == null) != (normalizedStock == null))
         snapshotCheck((stockRequirements?.size ?: normalizedStock!!.size) in 1..256 && attempts.size <= 64, SalesSnapshotFailure.TOO_LARGE)
         return CollectionLock(binding.id, binding.scope, orderId, lockedOrderRevision, originalCreatorId, collectorId,
             cashSessionId, StoredPricingSnapshotCodec.decode(quote), normalizedStock?.let { RetailStockRequirements.normalized(it) } ?: RetailStockRequirements(checkNotNull(stockRequirements).map { it.restore() }),
-            reservationId, binding.revision, attempts.map { it.restore() }, saleId, priceSourceReference, returnPolicySourceReference).also(::validateStoredCollection)
+            reservationId, binding.revision, attempts.map { it.restore(allowNonEgp) }, saleId, priceSourceReference, returnPolicySourceReference).also(::validateStoredCollection)
     }
 
     companion object {

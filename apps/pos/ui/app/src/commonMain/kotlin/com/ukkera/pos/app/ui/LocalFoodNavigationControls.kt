@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDirection
@@ -62,7 +63,11 @@ internal fun FoodNavigation(
             style = MaterialTheme.typography.bodySmall,
             color = Muted,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             PosChip(
                 selected = q is LocalFoodUiQuery.MyChecks || q is LocalFoodUiQuery.Check,
                 enabled = browse,
@@ -108,6 +113,7 @@ internal fun FoodNavigation(
                 sessionProblem = sessionProblem,
                 working = state.working,
                 onlineText = posText(Res.string.pos_workflow_live_auto_sync_en, Res.string.pos_workflow_live_auto_sync_ar),
+                wasOffline = state.reconnectingFromOffline,
             )
         }
     }
@@ -177,7 +183,11 @@ private fun FoodCashFinancialNavigation(
 ) {
     val browse = !state.working && state.form == null && state.formInput == null && !state.formFrozen
     val q = state.foodQuery
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         PosChip(
             selected = q is LocalFoodUiQuery.MyChecks || q is LocalFoodUiQuery.Check,
             enabled = browse,
@@ -195,6 +205,7 @@ private fun FoodCashFinancialNavigation(
             sessionProblem = sessionProblem,
             working = state.working,
             onlineText = posText(Res.string.pos_workflow_live_auto_sync_en, Res.string.pos_workflow_live_auto_sync_ar),
+            wasOffline = state.reconnectingFromOffline,
         )
     }
 }
@@ -277,7 +288,11 @@ private fun KitchenNavigation(
     val language = LocalAppLanguage.current
     val browse = !state.working && state.form == null && state.formInput == null && !state.formFrozen
     val q = state.foodQuery
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         PosChip(
             selected = q is LocalFoodUiQuery.ConfiguredStations || q is LocalFoodUiQuery.StationLabel,
             enabled = browse,
@@ -299,6 +314,7 @@ private fun KitchenNavigation(
             sessionProblem = sessionProblem,
             working = state.working,
             onlineText = posText(Res.string.pos_workflow_live_auto_sync_en, Res.string.pos_workflow_live_auto_sync_ar),
+            wasOffline = state.reconnectingFromOffline,
         )
     }
 }

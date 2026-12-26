@@ -86,7 +86,7 @@ internal fun LazyListScope.workflowFormEditorItems(
                 else if (progress.positiveSlices == 0) Notice(posResolvedText(language, Res.string.pos_workflow_every_allocation_was_counted_zero_th_en, Res.string.pos_workflow_every_allocation_was_counted_zero_th_ar), caution = true)
             }
             openingCounts?.sourceProblem?.let { problem ->
-                Notice(localProblem(problem), caution = true)
+                Notice(localReadProblem(problem, remoteMasterClient), caution = true)
                 Text(posResolvedText(language, Res.string.pos_workflow_your_counts_are_kept_read_the_alloca_en, Res.string.pos_workflow_your_counts_are_kept_read_the_alloca_ar))
             }
             Text(posText(Res.string.pos_workflow_approved_quantities_and_values_below_en, Res.string.pos_workflow_approved_quantities_and_values_below_ar))

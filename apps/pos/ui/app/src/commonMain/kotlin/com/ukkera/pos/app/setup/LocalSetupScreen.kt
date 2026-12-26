@@ -99,7 +99,11 @@ public fun LocalSetupScreen(
         view.problem in setOf(LocalSetupProblem.CLIENT_JOURNAL_UNAVAILABLE, LocalSetupProblem.STATE_UNCERTAIN,
             LocalSetupProblem.CLOSE_UNCONFIRMED, LocalSetupProblem.AUTOMATIC_REOPEN_UNAVAILABLE))
     var manual by remember(controller, view.locked) { mutableStateOf(false) }
-    var selectedBranchCurrency by remember(controller) { mutableStateOf(Currency.EGP) }
+    var selectedBranchCurrency by remember(controller) { mutableStateOf(view.branchCurrency ?: Currency.EGP) }
+    LaunchedEffect(view.branchCurrency) {
+        view.branchCurrency?.let { selectedBranchCurrency = it }
+    }
+    val activeBranchCurrency = view.branchCurrency ?: selectedBranchCurrency
     var advanced by remember(controller, view.locked, interrupted) { mutableStateOf(interrupted) }
     val pairing = remember(controller, view.locked) { PairingJourney() }
     val editable = !view.locked && view.work == null && view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED
@@ -138,12 +142,13 @@ public fun LocalSetupScreen(
     if (!view.locked) {
         when {
             view.phase == LocalSetupPhase.EMPLOYEE_ENROLLMENT -> {
-                LocalSetupEmployeeEnrollmentScreen(controller, view, language, onLanguageChange, modifier, onBack)
+                LocalSetupEmployeeEnrollmentScreen(controller, view, language, onLanguageChange, modifier, onBack,
+                    currency = activeBranchCurrency)
                 return
             }
             view.phase == LocalSetupPhase.EMPLOYEE_POLICY -> {
                 LocalSetupEmployeePolicyScreen(controller, view, language, onLanguageChange, modifier, onBack,
-                    employeePolicyTarget, onEmployeePolicyTargetCleared)
+                    employeePolicyTarget, onEmployeePolicyTargetCleared, currency = activeBranchCurrency)
                 return
             }
             view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING && view.retainedReadmission != null -> {
@@ -267,7 +272,7 @@ public fun LocalSetupScreen(
                                 }
                             }
                             LocalSetupPhase.NEW_COMPANY_DETAILS -> PosCard {
-                                CreateYourStoreCard(editable, initialCurrency = selectedBranchCurrency) { input, password ->
+                                CreateYourStoreCard(editable, initialCurrency = activeBranchCurrency) { input, password ->
                                     selectedBranchCurrency = Currency.entries.firstOrNull { it.name == input.currencyCode } ?: Currency.EGP
                                     if (!manual) guide.next = StoreStep.ENROLL
                                     controller.createStoreWithSingleOwner(input, password)
@@ -296,7 +301,7 @@ public fun LocalSetupScreen(
                                     headLogin = view.firstAccountHeadLogin.orEmpty(),
                                     enabled = editable,
                                     prepare = controller::prepareFirstAccount,
-                                    currency = selectedBranchCurrency,
+                                    currency = activeBranchCurrency,
                                 )
                             }
                             LocalSetupPhase.FIRST_ACCOUNT_REVIEW -> view.definitionReview?.let { review ->

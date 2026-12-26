@@ -842,8 +842,9 @@ internal suspend fun planFloorTableOps(
 
             val sourceBatchIds = mutableListOf<DomainId>()
             val targetBatchIds = mutableListOf<DomainId>()
-            var sourceTotal = Money(Currency.EGP, 0L)
-            var targetTotal = Money(Currency.EGP, 0L)
+            val sourceCurrency = sourceOrder.originalQuotedTotal.currency
+            var sourceTotal = Money(sourceCurrency, 0L)
+            var targetTotal = Money(sourceCurrency, 0L)
 
             for (bid in sourceOrder.batchIds) {
                 val batchRow = batchesById.getValue(bid)
@@ -1237,7 +1238,7 @@ internal suspend fun planFloorTableOps(
                 sourceOrder.copy(
                     portionIds = emptyList(),
                     batchIds = emptyList(),
-                    originalQuotedTotal = Money(Currency.EGP, 0L),
+                    originalQuotedTotal = Money(sourceOrder.originalQuotedTotal.currency, 0L),
                     closedByOperationId = operationId,
                 ),
                 sourceOrderRow,

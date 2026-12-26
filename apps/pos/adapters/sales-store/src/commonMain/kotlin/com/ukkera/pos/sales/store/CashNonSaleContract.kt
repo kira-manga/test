@@ -57,8 +57,28 @@ public data class CashNonSaleRequestV1(
     public val reason: String,
 )
 
+/** Version comes from CommandKey. Multi-currency additive V2 request supporting all 11 ISO currencies. */
+@Serializable
+public data class CashNonSaleRequestV2(
+    public val sessionId: DomainId,
+    public val expectedDomainRevision: Revision,
+    public val sourceId: DomainId,
+    public val kind: NonSaleCashKind,
+    public val amount: Money,
+    public val evidenceId: DomainId,
+    /** Human attestation time, not master ordering, authority or a commit timestamp. */
+    public val occurredAt: UtcInstant,
+    /** Protected free-form evidence; the authorization reason code is derived from kind. */
+    public val reason: String,
+) {
+    internal fun asInternalV1(): CashNonSaleRequestV1 = CashNonSaleRequestV1(
+        sessionId, expectedDomainRevision, sourceId, kind, amount, evidenceId, occurredAt, reason,
+    )
+}
+
 public object CashNonSaleStoreProfile {
     public val COMMAND: CommandKey = CommandKey("sales.cash.move", 1)
+    public val COMMAND_V2: CommandKey = CommandKey("sales.cash.move", 2)
     public const val SESSION_KIND: String = "sales.cash.session"
     public const val SESSION_SCHEMA: String = "sales.cash.session/v1"
     public const val MOVEMENT_KIND: String = "sales.cash.movement"
@@ -94,6 +114,19 @@ public object CashNonSaleCommandCodec {
 
     internal fun decodeRequest(input: StoredBytes): CashNonSaleRequestV1 =
         decodeBounded(input, CashNonSaleRequestV1.serializer(), CashNonSaleStoreProfile.MAX_REQUEST_BYTES).also(::validateRequest)
+}
+
+public object CashNonSaleCommandCodecV2 {
+    public fun encode(request: CashNonSaleRequestV2): StoredBytes {
+        validateRequestV2(request)
+        return encodeBounded(request, CashNonSaleRequestV2.serializer(), CashNonSaleStoreProfile.MAX_REQUEST_BYTES)
+    }
+
+    /** Canonical-only versioned DTO: reject duplicate/unknown fields rather than guessing intent. */
+    public fun normalize(input: StoredBytes): StoredBytes = encode(decodeRequest(input))
+
+    internal fun decodeRequest(input: StoredBytes): CashNonSaleRequestV2 =
+        decodeBounded(input, CashNonSaleRequestV2.serializer(), CashNonSaleStoreProfile.MAX_REQUEST_BYTES).also(::validateRequestV2)
 }
 
 @Serializable
@@ -137,6 +170,16 @@ public object CashNonSaleResultCodec {
 
     internal fun encode(result: CashNonSaleResultV1): StoredBytes {
         validateResult(result)
+        return encodeBounded(result, CashNonSaleResultV1.serializer(), CashNonSaleStoreProfile.MAX_RESULT_BYTES)
+    }
+}
+
+public object CashNonSaleResultCodecV2 {
+    public fun decode(result: StoredBytes): CashNonSaleResultV1 =
+        decodeBounded(result, CashNonSaleResultV1.serializer(), CashNonSaleStoreProfile.MAX_RESULT_BYTES).also(::validateResultV2)
+
+    internal fun encode(result: CashNonSaleResultV1): StoredBytes {
+        validateResultV2(result)
         return encodeBounded(result, CashNonSaleResultV1.serializer(), CashNonSaleStoreProfile.MAX_RESULT_BYTES)
     }
 }
@@ -210,9 +253,21 @@ private fun validateRequest(request: CashNonSaleRequestV1) {
     require(request.reason.isNotBlank() && request.reason.length <= 256) { "Bounded actual reason required" }
 }
 
+private fun validateRequestV2(request: CashNonSaleRequestV2) {
+    require(request.amount.minor > 0L) { "Cash movement must be positive" }
+    require(request.reason.isNotBlank() && request.reason.length <= 256) { "Bounded actual reason required" }
+}
+
 private fun validateResult(result: CashNonSaleResultV1) {
     if (result is CashNonSaleResultV1.Applied) {
         require(result.domainRevision.value > 0L && result.domainRevision.value < Long.MAX_VALUE && result.cashLedgerRevision.value > 0L &&
             result.cashLedgerRevision <= result.domainRevision && result.expectedCash.currency == Currency.EGP && result.expectedCash.minor >= 0L)
+    }
+}
+
+private fun validateResultV2(result: CashNonSaleResultV1) {
+    if (result is CashNonSaleResultV1.Applied) {
+        require(result.domainRevision.value > 0L && result.domainRevision.value < Long.MAX_VALUE && result.cashLedgerRevision.value > 0L &&
+            result.cashLedgerRevision <= result.domainRevision && result.expectedCash.minor >= 0L)
     }
 }

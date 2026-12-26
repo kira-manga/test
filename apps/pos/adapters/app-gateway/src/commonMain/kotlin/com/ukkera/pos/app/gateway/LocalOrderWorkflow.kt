@@ -188,7 +188,7 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
                 } else {
                     row.defaultSellingPrice?.let { raw ->
                         val trimmed = raw.trim()
-                        val display = formatDefaultSellingPriceDisplay(trimmed)
+                        val display = formatDefaultSellingPriceDisplay(trimmed, access.branchCurrency)
                         add(recordValue(text("Selling price", "سعر البيع"), display))
                     }
                     row.quantityScale?.let { add(recordValue(text("Quantity precision", "دقة الكمية"), literal(it.toString()))) }
@@ -254,9 +254,13 @@ private suspend fun orderSelectionForm(access: GatewayAccess, version: Int, exis
         initial += LocalInputLine(line.lineId, lineScalars)
     }
     val selected = selectedSku?.let { id -> choices.singleOrNull { it.reference.id == id } }
+    val currency = existing?.selection?.currency ?: access.branchCurrency
     val discountModeChoices = listOf(
         LocalChoice("NONE", text("No discount", "بدون خصم")),
-        LocalChoice(LocalOrderManualDiscountKindV1.FIXED_MINOR.name, text("Fixed EGP", "مبلغ ثابت")),
+        LocalChoice(
+            LocalOrderManualDiscountKindV1.FIXED_MINOR.name,
+            if (currency == Currency.EGP) text("Fixed EGP", "مبلغ ثابت") else text("Fixed ${currency.name}", "مبلغ ثابت (${currency.name})"),
+        ),
         LocalChoice(LocalOrderManualDiscountKindV1.PERCENT_BPS.name, text("Percentage %", "نسبة مئوية %")),
     )
     val fields = buildList<LocalFormField> {
@@ -269,10 +273,19 @@ private suspend fun orderSelectionForm(access: GatewayAccess, version: Int, exis
         add(choiceField(LocalField.MANUAL_DISCOUNT_MODE, discountModeChoices, existing?.selection?.manualDiscountKind?.name ?: "NONE")
             .copy(required = false))
         add(scalar(LocalField.MANUAL_DISCOUNT_VALUE, LocalInputKind.DECIMAL,
-            existing?.selection?.manualDiscountValue?.let { LocalScalarValue.Decimal(fixedDecimal(it, 2)) },
+            existing?.selection?.manualDiscountValue?.let { rawValue ->
+                val scale = if (existing.selection.manualDiscountKind == LocalOrderManualDiscountKindV1.FIXED_MINOR) {
+                    currency.fractionDigits
+                } else {
+                    2
+                }
+                LocalScalarValue.Decimal(fixedDecimal(rawValue, scale))
+            },
             required = false, maximum = 16))
         add(scalar(LocalField.PROMO_CODE, LocalInputKind.TEXT,
-            existing?.selection?.enteredPromoCodes?.firstOrNull()?.let { LocalScalarValue.Text(it.original) },
+            existing?.selection?.enteredPromoCodes?.takeIf { it.isNotEmpty() }
+                ?.joinToString(", ") { it.original }
+                ?.let(LocalScalarValue::Text),
             required = false, maximum = 64))
         add(LocalFormField.Lines(LocalField.LINES, fieldLabel(LocalField.LINES), listOf(
             pagedReferenceField(LocalField.SKU_ID, LocalRecordKind.SKU, initial = selected).copy(references = choices.distinctBy { it.reference.id }),
@@ -345,7 +358,8 @@ internal suspend fun prepareOrder(access: GatewayAccess, intent: LocalCommandInt
             val discountModeRaw = input.optionalChoice(LocalField.MANUAL_DISCOUNT_MODE)
             val discountValueRaw = input.optionalDecimal(LocalField.MANUAL_DISCOUNT_VALUE)
             val promoCodeRaw = input.optionalText(LocalField.PROMO_CODE)?.trim()?.takeIf { it.isNotEmpty() }
-            val (manualDiscountKind, manualDiscountValue) = parseOrderManualDiscount(discountModeRaw, discountValueRaw)
+            val orderCurrency = existing?.selection?.currency ?: access.branchCurrency
+            val (manualDiscountKind, manualDiscountValue) = parseOrderManualDiscount(discountModeRaw, discountValueRaw, orderCurrency)
             val enteredPromoCodes = if (promoCodeRaw == null) {
                 emptyList()
             } else {
@@ -401,7 +415,7 @@ internal suspend fun prepareOrder(access: GatewayAccess, intent: LocalCommandInt
             val selection = LocalOrderSelectionV1(
                 activity = activity,
                 channel = channel,
-                currency = Currency.EGP,
+                currency = orderCurrency,
                 expectedCatalogRevision = revision,
                 lines = lines,
                 serviceContextId = context,
@@ -453,9 +467,10 @@ internal fun orderRecord(order: LocalOrderViewV1): LocalRecord = LocalRecord(Loc
 
 internal fun searchedId(value: String): DomainId = try { DomainId(value) } catch (_: IllegalArgumentException) { invalid() }
 
-private fun parseOrderManualDiscount(
+internal fun parseOrderManualDiscount(
     modeRaw: String?,
     valueRaw: String?,
+    currency: Currency = Currency.EGP,
 ): Pair<LocalOrderManualDiscountKindV1?, Long?> {
     val trimmedValue = valueRaw?.trim()?.takeIf { it.isNotEmpty() }
     if (modeRaw == null || modeRaw == "NONE") {
@@ -468,8 +483,12 @@ private fun parseOrderManualDiscount(
         else -> invalid(LocalField.MANUAL_DISCOUNT_MODE)
     }
     if (trimmedValue == null) invalid(LocalField.MANUAL_DISCOUNT_VALUE)
+    val scale = when (kind) {
+        LocalOrderManualDiscountKindV1.FIXED_MINOR -> currency.fractionDigits
+        LocalOrderManualDiscountKindV1.PERCENT_BPS -> 2
+    }
     val scaled = try {
-        ExactDecimal.parse(trimmedValue, 2).toScaledLongExact(2)
+        ExactDecimal.parse(trimmedValue, scale).toScaledLongExact(scale)
     } catch (_: IllegalArgumentException) {
         invalid(LocalField.MANUAL_DISCOUNT_VALUE)
     } catch (_: ArithmeticException) {
@@ -530,7 +549,7 @@ internal fun matchesNormalizedSearch(normalizedQuery: String, vararg candidates:
     }
 }
 
-internal fun formatDefaultSellingPriceDisplay(raw: String): LocalText {
+internal fun formatDefaultSellingPriceDisplay(raw: String, currency: Currency = Currency.EGP): LocalText {
     val clean = raw.trim()
     if (clean.isEmpty()) return literal(raw)
     val parts = clean.split('.')
@@ -540,9 +559,14 @@ internal fun formatDefaultSellingPriceDisplay(raw: String): LocalText {
         else -> false
     }
     if (!numericOnly) return literal(clean)
+    val digits = currency.fractionDigits
     val normalized = when (parts.size) {
-        1 -> "${parts[0]}.00"
-        else -> if (parts[1].length == 1) "${parts[0]}.${parts[1]}0" else clean
+        1 -> "${parts[0]}.${"0".repeat(digits)}"
+        else -> if (parts[1].length < digits) "${parts[0]}.${parts[1].padEnd(digits, '0')}" else clean
     }
-    return text("$normalized EGP", "$normalized ج.م")
+    return if (currency == Currency.EGP) {
+        text("$normalized EGP", "$normalized ج.م")
+    } else {
+        text("$normalized ${currency.name}", "$normalized ${currency.name}")
+    }
 }

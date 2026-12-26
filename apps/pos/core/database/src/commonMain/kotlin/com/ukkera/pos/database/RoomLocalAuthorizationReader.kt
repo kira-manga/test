@@ -28,8 +28,9 @@ internal class RoomLocalAuthorizationReader internal constructor(
         after: com.ukkera.pos.types.DomainId?, limit: Int): LocalHandoffRecipientPage =
         transaction.handoffRecipientPage(principal.scope, principal.actorId, orderId, after, limit)
     internal suspend fun handoffRecipient(principal: LocalEmployeePrincipal, orderId: com.ukkera.pos.types.DomainId,
-        recipientId: com.ukkera.pos.types.DomainId): LocalHandoffRecipient? =
-        transaction.readHandoffRecipient(principal.scope, orderId, recipientId)
+        recipientId: com.ukkera.pos.types.DomainId,
+        action: com.ukkera.pos.security.SecurityAction = com.ukkera.pos.security.SecurityAction.ORDER_HANDOFF): LocalHandoffRecipient? =
+        transaction.readHandoffRecipient(principal.scope, orderId, recipientId, action = action)
     internal suspend fun handoffInboxTarget(principal: LocalEmployeePrincipal): com.ukkera.pos.types.DomainId? =
         transaction.handoffInboxTarget(principal.scope, principal.actorId)
 

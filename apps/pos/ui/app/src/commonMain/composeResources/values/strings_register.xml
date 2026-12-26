@@ -132,6 +132,10 @@
     <string name="pos_register_enter_at_least_ar">أدخل %1$s على الأقل</string>
     <string name="pos_register_cash_received_egp_en">Cash received (EGP)</string>
     <string name="pos_register_cash_received_egp_ar">المبلغ المستلم نقدًا (جنيه)</string>
+    <string name="pos_register_cash_received_currency_en">Cash received (%1$s)</string>
+    <string name="pos_register_cash_received_currency_ar">المبلغ المستلم (%1$s)</string>
+    <string name="pos_register_cash_received_summary_en">Received: %1$s</string>
+    <string name="pos_register_cash_received_summary_ar">المستلم: %1$s</string>
     <string name="pos_register_exact_en">Exact</string>
     <string name="pos_register_exact_ar">المبلغ بالضبط</string>
     <string name="pos_register_change_due_en">Change due</string>
@@ -282,4 +286,12 @@
     <string name="pos_register_session_renewed_in_flight_ar">تجدد الاتصال أثناء تنفيذ عملية البيع. تحقق من النتيجة قبل إعادة المحاولة.</string>
     <string name="pos_register_maximum_256_distinct_lines_per_counte_en">Maximum 256 distinct lines per counter sale.</string>
     <string name="pos_register_maximum_256_distinct_lines_per_counte_ar">الحد الأقصى 256 صنفًا مختلفًا في عملية البيع الواحدة.</string>
+    <string name="pos_register_order_cancel_requires_supervisor_app_en">Order cancellation requires supervisor approval or confirmation before continuing.</string>
+    <string name="pos_register_order_cancel_requires_supervisor_app_ar">يتطلب إلغاء الطلب موافقة مشرف أو تأكيدًا قبل المتابعة.</string>
+    <string name="pos_register_order_cancel_outcome_is_unresolved_en">Order cancellation outcome is unresolved (%1$s). Check the original outcome before retrying.</string>
+    <string name="pos_register_order_cancel_outcome_is_unresolved_ar">نتيجة إلغاء الطلب غير محسومة (%1$s). تحقق من النتيجة الأصلية قبل إعادة المحاولة.</string>
+    <string name="pos_register_order_cancel_save_status_is_uncertain_en">Order cancellation save status is uncertain (%1$s). Inspect the saved operation before retrying.</string>
+    <string name="pos_register_order_cancel_save_status_is_uncertain_ar">حالة حفظ إلغاء الطلب غير مؤكدة (%1$s). افحص العملية المحفوظة قبل إعادة المحاولة.</string>
+    <string name="pos_register_connection_interrupted_after_cancel_en">Connection interrupted after staging order cancellation. Check the original operation outcome before retrying.</string>
+    <string name="pos_register_connection_interrupted_after_cancel_ar">انقطع الاتصال بعد تجهيز إلغاء الطلب. تحقق من نتيجة العملية الأصلية قبل إعادة المحاولة.</string>
 </resources>

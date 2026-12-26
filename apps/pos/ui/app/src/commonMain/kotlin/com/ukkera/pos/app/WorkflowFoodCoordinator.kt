@@ -176,6 +176,7 @@ internal class WorkflowFoodCoordinator(
         // Retire the accepted private page in the same emission as its selector. A collector
         // must not observe an old page under the new selection before load() clears it.
         context.mutableState.update { it.copy(foodQuery = query, kitchenBoardOrigin = boardOrigin, page = null, readProblem = null,
+            reconnectingFromOffline = it.reconnectingFromOffline || it.readProblem in connectivityReadProblems,
             foodUnavailable = null, search = "", reference = null) }
         context.activateRetailPhysical(context.state.workflow, null, query)
         context.activateSupplierPhysical()
@@ -224,7 +225,9 @@ internal class WorkflowFoodCoordinator(
         val target = LocalFoodUiQuery.Task(selected.stationId, selected.taskId)
         val query = LocalWorkflowQuery(LocalWorkflow.KITCHEN, food = target)
         context.mutableState.update { it.copy(foodQuery = target, kitchenBoardOrigin = board, page = null,
-            readProblem = null, foodUnavailable = null, search = "", reference = null) }
+            readProblem = null,
+            reconnectingFromOffline = it.reconnectingFromOffline || it.readProblem in connectivityReadProblems,
+            foodUnavailable = null, search = "", reference = null) }
         context.runWork(LocalWorkBusy.READING, null) { ticket ->
             val result = context.gateway.read(query)
             currentCoroutineContext().ensureActive()
@@ -393,14 +396,18 @@ internal class WorkflowFoodCoordinator(
         if (!query.canAppearIn(state.workflow)) return
         val form = state.form
         if (form == null) {
-            context.mutableState.update { it.copy(foodQuery = query, page = null, foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null, foodUnavailable = null) }
+            context.mutableState.update { it.copy(foodQuery = query, page = null, foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null,
+                reconnectingFromOffline = it.reconnectingFromOffline || it.readProblem in connectivityReadProblems,
+                foodUnavailable = null) }
             context.load(null, false)
         } else if (form.descriptor.action in foodSelectionActions && query is LocalFoodUiQuery.Menu && !state.recoveryRequired) {
             // Browsing another menu page does not rewrite previously selected servings. Only
             // an exact matching catalog generation can extend the same ephemeral editor.
             val request = LocalWorkflowQuery(LocalWorkflow.FOOD, food = query)
             context.mutableState.update { it.copy(foodQuery = query, page = null, form = form.copy(confirmed = false),
-                foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null, foodUnavailable = null) }
+                foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null,
+                reconnectingFromOffline = it.reconnectingFromOffline || it.readProblem in connectivityReadProblems,
+                foodUnavailable = null) }
             context.runWork(LocalWorkBusy.READING, null) { ticket ->
                 val read = try { context.gateway.read(request) }
                 catch (cancelled: CancellationException) { throw cancelled }
@@ -445,11 +452,11 @@ internal class WorkflowFoodCoordinator(
         onPageAccepted(query)
         context.mutableState.update { cur -> cur.copy(page = snapshotPage(page),
             form = cur.form?.let { if (preserveMenuDraft) it.copy(confirmed = false) else it },
-            foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null, foodUnavailable = null, liveUpdatesDeferred = false) }
+            foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null, reconnectingFromOffline = false, foodUnavailable = null, liveUpdatesDeferred = false) }
     }
 
     private fun foodReadFailure(problem: LocalServiceProblem, preserveMenuDraft: Boolean) {
-        context.mutableState.update { cur -> cur.copy(page = null, foodPricePreview = null, foodPricePreviewProblem = null, readProblem = problem,
+        context.mutableState.update { cur -> cur.copy(page = null, foodPricePreview = null, foodPricePreviewProblem = null, readProblem = problem, reconnectingFromOffline = false,
             foodUnavailable = foodUnavailableReason(problem), form = cur.form.takeIf { preserveMenuDraft }) }
         context.permissionFailure(problem)
     }

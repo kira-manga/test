@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.BilingualRtlFormatting
 import com.ukkera.pos.app.ui.BrandContainerBorder
 import com.ukkera.pos.app.ui.CardHeading
 import com.ukkera.pos.app.ui.ExpandableDetailsSection
@@ -79,9 +80,9 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.ExactDecimal
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Revision
-import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posText
+import org.jetbrains.compose.resources.StringResource
 
 /** Unsaved, explicit user selections. No automatic grants, account seed, token or native authority. */
 @Composable
@@ -314,40 +315,40 @@ internal fun LocalSetupAccountDefinitionInputs(
 }
 
 private data class FirstAccountPreset(
-    val titleEn: String,
-    val titleAr: String,
-    val summaryEn: String,
-    val summaryAr: String,
+    val titleEn: StringResource,
+    val titleAr: StringResource,
+    val summaryEn: StringResource,
+    val summaryAr: StringResource,
     val permissions: List<Permission>,
 )
 
 private val firstAccountPresets = listOf(
     FirstAccountPreset(
-        titleEn = "Cashier",
-        titleAr = "الكاشير",
-        summaryEn = "Own sales, payments, and cash drawer.",
-        summaryAr = "المبيعات والمدفوعات وصندوق النقد.",
+        titleEn = Res.string.pos_setup_first_account_preset_cashier_title_en,
+        titleAr = Res.string.pos_setup_first_account_preset_cashier_title_ar,
+        summaryEn = Res.string.pos_setup_first_account_preset_cashier_summary_en,
+        summaryAr = Res.string.pos_setup_first_account_preset_cashier_summary_ar,
         permissions = StarterPermissionSet.CASHIER.permissions,
     ),
     FirstAccountPreset(
-        titleEn = "Inventory",
-        titleAr = "المخزون",
-        summaryEn = "Catalog, opening stock, locations, drawers, tenders.",
-        summaryAr = "الكتالوج والمخزون الافتتاحي والمواقع والأدراج والدفع.",
+        titleEn = Res.string.pos_setup_first_account_preset_inventory_title_en,
+        titleAr = Res.string.pos_setup_first_account_preset_inventory_title_ar,
+        summaryEn = Res.string.pos_setup_first_account_preset_inventory_summary_en,
+        summaryAr = Res.string.pos_setup_first_account_preset_inventory_summary_ar,
         permissions = StarterPermissionSet.INVENTORY.permissions,
     ),
     FirstAccountPreset(
-        titleEn = "Returns & refunds",
-        titleAr = "المرتجعات والاستردادات",
-        summaryEn = "Return claims, receipt lookup, and refunds.",
-        summaryAr = "المرتجعات والبحث عن الإيصالات والاستردادات.",
+        titleEn = Res.string.pos_setup_first_account_preset_returns_title_en,
+        titleAr = Res.string.pos_setup_first_account_preset_returns_title_ar,
+        summaryEn = Res.string.pos_setup_first_account_preset_returns_summary_en,
+        summaryAr = Res.string.pos_setup_first_account_preset_returns_summary_ar,
         permissions = StarterPermissionSet.RETURNS_REFUNDS.permissions,
     ),
     FirstAccountPreset(
-        titleEn = "Manager",
-        titleAr = "المدير",
-        summaryEn = "Employees, role templates, and device admission.",
-        summaryAr = "الموظفون وقوالب الصلاحيات وقبول الأجهزة.",
+        titleEn = Res.string.pos_setup_first_account_preset_manager_title_en,
+        titleAr = Res.string.pos_setup_first_account_preset_manager_title_ar,
+        summaryEn = Res.string.pos_setup_first_account_preset_manager_summary_en,
+        summaryAr = Res.string.pos_setup_first_account_preset_manager_summary_ar,
         permissions = StarterPermissionSet.MANAGER.permissions,
     ),
 )
@@ -374,7 +375,7 @@ internal fun FirstAccountPermissionPresets(
                 onClick = { selected = preset; amount = ""; noCeiling = false },
                 enabled = enabled && !complete,
                 colors = posFilterChipColors(),
-                label = { Text(LocalAppLanguage.current.text(LocalText(preset.titleEn, preset.titleAr))) },
+                label = { Text(posText(preset.titleEn, preset.titleAr)) },
                 modifier = Modifier.touchTarget(),
             )
         }
@@ -399,11 +400,11 @@ internal fun FirstAccountPermissionPresets(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                language.text(LocalText(choice.titleEn, choice.titleAr)),
+                posText(choice.titleEn, choice.titleAr),
                 style = MaterialTheme.typography.titleSmall,
                 color = TextPrimary,
             )
-            Text(language.text(LocalText(choice.summaryEn, choice.summaryAr)))
+            Text(posText(choice.summaryEn, choice.summaryAr))
             ExpandableDetailsSection(posText(Res.string.pos_setup_included_permissions_en, Res.string.pos_setup_included_permissions_ar)) {
                 choice.permissions.forEach { permission ->
                     Text(permissionLabel(permission.action))
@@ -550,18 +551,23 @@ private fun NumberedCardHeading(
     }
 }
 
-private fun grantCountLabel(count: Int, language: AppLanguage): String =
-    if (language == AppLanguage.ARABIC) {
-        val digits = language.digits(count.toString())
-        when {
-            count == 1 -> "صلاحية واحدة"
-            count == 2 -> "صلاحيتان"
-            count % 100 in 3..10 -> "$digits صلاحيات"
-            else -> "$digits صلاحية"
-        }
-    } else {
-        if (count == 1) "1 grant" else "$count grants"
-    }
+@Composable
+private fun grantCountLabel(count: Int, language: AppLanguage): String = when {
+    count == 1 -> posText(Res.string.pos_setup_grant_count_one_en, Res.string.pos_setup_grant_count_one_ar)
+    count == 2 -> posText(Res.string.pos_setup_grant_count_two_en, Res.string.pos_setup_grant_count_two_ar)
+    count % 100 in 3..10 -> posText(
+        Res.string.pos_setup_grant_count_few_en,
+        Res.string.pos_setup_grant_count_few_ar,
+        count.toString(),
+        language.digits(count.toString()),
+    )
+    else -> posText(
+        Res.string.pos_setup_grant_count_other_en,
+        Res.string.pos_setup_grant_count_other_ar,
+        count.toString(),
+        language.digits(count.toString()),
+    )
+}
 
 private fun positiveWhole(text: String): Long {
     val trimmed = text.trim()
@@ -755,10 +761,10 @@ private fun <T : Enum<T>> SetupEnumPicker(label: String, selected: T, options: L
     var expanded by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
-            Text("$label: ${selected.name}")
+            Text("$label: ${BilingualRtlFormatting.isolateCode(selected.name)}")
         }
         DropdownMenu(expanded && enabled, onDismissRequest = { expanded = false }, modifier = Modifier.heightIn(max = 320.dp)) {
-            options.forEach { option -> DropdownMenuItem(text = { Text(option.name) },
+            options.forEach { option -> DropdownMenuItem(text = { Text(BilingualRtlFormatting.isolateCode(option.name)) },
                 onClick = { select(option); expanded = false }) }
         }
     }

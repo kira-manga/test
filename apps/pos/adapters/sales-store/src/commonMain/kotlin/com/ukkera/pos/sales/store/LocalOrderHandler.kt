@@ -30,9 +30,7 @@ import com.ukkera.pos.sales.salesDiscountAuthorizationRequirement
 import com.ukkera.pos.security.AuthorizationRequirement
 import com.ukkera.pos.security.LimitUse
 import com.ukkera.pos.security.SecurityAction
-import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
-import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Revision
 
 /** Activated catalog/pricing is constructor-trusted; a request cannot inject a quote or approval. */
@@ -349,7 +347,7 @@ internal fun manualDiscountRequirements(
 ): List<AuthorizationRequirement> {
     if (selection.manualDiscountKind == null) return emptyList()
     val effectiveLimit = limitUse
-        ?: LimitUse.Proportional(Money(Currency.EGP, Long.MAX_VALUE), Money(Currency.EGP, Long.MAX_VALUE))
+        ?: throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR)
     return listOf(
         salesDiscountAuthorizationRequirement(
             scope = context.scope,

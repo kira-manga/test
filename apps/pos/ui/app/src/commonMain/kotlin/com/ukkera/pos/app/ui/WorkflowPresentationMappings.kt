@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.connectivityReadProblems
 import com.ukkera.pos.app.foodUnavailableReason
 import com.ukkera.pos.app.LocalRecordedDecision
 import com.ukkera.pos.app.LocalServiceProblem
@@ -121,23 +122,17 @@ internal enum class SyncBadgeStatus {
     OFFLINE,
 }
 
-private val connectivityReadProblems: Set<LocalServiceProblem> = setOf(
-    LocalServiceProblem.UNAVAILABLE,
-    LocalServiceProblem.STORAGE_UNCERTAIN,
-    LocalServiceProblem.RETRY_LATER,
-    LocalServiceProblem.SESSION_ENDED,
-)
-
 internal fun syncBadgeStatus(
     readProblem: LocalServiceProblem?,
     sessionProblem: LocalServiceProblem?,
     working: Boolean,
+    wasOffline: Boolean = false,
 ): SyncBadgeStatus {
     val disconnected = readProblem in connectivityReadProblems || sessionProblem != null
     return when {
-        !disconnected -> SyncBadgeStatus.AUTO_SYNCING
-        working -> SyncBadgeStatus.RECONNECTING
-        else -> SyncBadgeStatus.OFFLINE
+        disconnected -> if (working) SyncBadgeStatus.RECONNECTING else SyncBadgeStatus.OFFLINE
+        wasOffline && working -> SyncBadgeStatus.RECONNECTING
+        else -> SyncBadgeStatus.AUTO_SYNCING
     }
 }
 
@@ -148,8 +143,9 @@ internal fun LiveSyncStatusPill(
     working: Boolean,
     onlineText: String,
     onlineInfo: Boolean = false,
+    wasOffline: Boolean = false,
 ) {
-    when (syncBadgeStatus(readProblem, sessionProblem, working)) {
+    when (syncBadgeStatus(readProblem, sessionProblem, working, wasOffline = wasOffline)) {
         SyncBadgeStatus.AUTO_SYNCING -> StatusPill(text = onlineText, info = onlineInfo)
         SyncBadgeStatus.RECONNECTING -> StatusPill(text = copy(Copy.SYNC_STATUS_RECONNECTING), caution = true)
         SyncBadgeStatus.OFFLINE -> StatusPill(text = copy(Copy.SYNC_STATUS_OFFLINE), error = true)

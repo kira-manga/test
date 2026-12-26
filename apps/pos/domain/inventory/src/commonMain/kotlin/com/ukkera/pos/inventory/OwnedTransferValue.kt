@@ -53,6 +53,6 @@ internal fun requireTransferLink(link: OwnedTransferValueLink) {
         link.sourceRevision.value >= 1 && link.destinationRevision.value >= 0,
         InventoryFailure.UNSUPPORTED_LINEAGE, "Transfer requires distinct same-company/branch owned warehouse pools")
     positive(link.quantity)
-    guard(link.originalValue.currency == com.ukkera.pos.types.Currency.EGP && link.originalValue.minor >= 0,
+    guard(link.originalValue.minor >= 0,
         InventoryFailure.NEGATIVE_VALUE, "Transfer carrying value must be nonnegative")
 }

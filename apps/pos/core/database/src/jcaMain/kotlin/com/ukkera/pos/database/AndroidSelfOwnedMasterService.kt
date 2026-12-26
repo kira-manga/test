@@ -1425,7 +1425,7 @@ public class AndroidSelfOwnedMasterService private constructor(
             // keep this audit clock without promoting it to qualified serial time.
             override fun qualifiedSerialRegistrationTime(): QualifiedSerialRegistrationTime? = null
         },
-            LocalMasterRetirement { retire() },watchdog,Dispatchers.Default,physical,imports,stockProjection,historyProducer,
+            LocalMasterRetirement { retire(emergency = true) },watchdog,Dispatchers.Default,physical,imports,stockProjection,historyProducer,
             retailReturnIssueHistory, nativeDeadlineArchive, retailReturnEntitlementWitness, retailReturnEntitlementReplay)
     }
 
@@ -2155,20 +2155,26 @@ public class AndroidSelfOwnedMasterService private constructor(
             a.storageKeyId == b.storageKeyId && a.pepperKeyId == b.pepperKeyId &&
             a.targetSigningKeyId == b.targetSigningKeyId && a.firstActorId == b.firstActorId
     /** Host retirement only; not UI locking, SQL fate, native close or lease release. */
-    public fun denyNewWork() { retire() }
-    private fun retire() {
+    public fun denyNewWork() { retire(emergency = false) }
+    private fun retire(emergency: Boolean) {
         val hadComposition = synchronized(lifecycleGate) {
-            if(life.value==LocalMasterLifecycleMode.CLOSED) return
+            if (life.value == LocalMasterLifecycleMode.CLOSED) return
             (physical as? PhysicalRecordingOwnedExecutionGate)?.denyNewWork()
             val active = composition
-            active?.deny()
-            if(closing.get()==null) life.value=LocalMasterLifecycleMode.UNRESOLVED
+            if (emergency) {
+                active?.deny()
+            } else {
+                active?.stopAcceptingIngress()
+            }
+            if (closing.get() == null) life.value = LocalMasterLifecycleMode.UNRESOLVED
             active != null
         }
-        // When an active Room composition exists, composition.deny() synchronously rejects all new
-        // endpoint/RPC admissions while letting quiesceAndClose() drain any already-admitted Room
-        // frame cleanly before closing custody (avoiding mid-step NATIVE_CLOSURE_UNKNOWN).
-        if (!hadComposition) {
+        // On emergency LocalMasterRetirement (or when no Room composition exists yet), deny native
+        // data use immediately. On planned host retirement (denyNewWork) with an active composition,
+        // stopAcceptingIngress() synchronously fences all new LAN/local admissions while letting any
+        // already-executing read-only worker finish cleanly before quiesceAndClose() calls
+        // composition.close() -> owner.denyBusiness() + owner.close() (#872).
+        if (emergency || !hadComposition) {
             custody.denyDataUse() // Native retains exclusion/actual pending roots, never a new owner.
         }
     }

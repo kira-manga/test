@@ -13,6 +13,7 @@ public enum class CompanyBusinessPublicationKind(public val domain: String) {
     CATALOG_RELEASE_V1("ukkera.company-catalog-release/v1\n"),
     SERIAL_REGISTRATION_V1("ukkera.company-serial-registration/v1\n"),
     SERIAL_AUTHORITY_V1("ukkera.original-local-company-serial-authority/v1\n"),
+    PROMOTION_CATALOG_V1("ukkera.company-promotion-catalog/v1\n"),
 }
 
 public object CompanyBusinessPublicationProfileV1 {

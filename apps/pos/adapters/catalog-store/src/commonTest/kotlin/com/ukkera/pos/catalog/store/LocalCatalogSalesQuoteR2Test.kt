@@ -138,8 +138,8 @@ class LocalCatalogSalesQuoteR2Test {
         assertTrue(validateManualDiscountSelection(base.copy(manualDiscountKind = LocalOrderManualDiscountKindV1.PERCENT_BPS, manualDiscountValue = 1_500L)))
         assertFalse(validateManualDiscountSelection(base.copy(manualDiscountKind = LocalOrderManualDiscountKindV1.FIXED_MINOR, manualDiscountValue = 0L)))
         assertFalse(validateManualDiscountSelection(base.copy(manualDiscountKind = LocalOrderManualDiscountKindV1.PERCENT_BPS, manualDiscountValue = 10_001L)))
-        // Entered promo codes fail closed until branch promotion catalog rules are activated.
-        assertFalse(validateManualDiscountSelection(base.copy(enteredPromoCodes = listOf(Code.exact("VIP10")))))
+        // Entered promo codes are admitted at selection validation and evaluated fail-closed against active promotion catalogs.
+        assertTrue(validateManualDiscountSelection(base.copy(enteredPromoCodes = listOf(Code.exact("VIP10")))))
 
         assertEquals(PercentageRate.parse("12.50"), manualDiscountBpsToPercentageRate(1_250L))
         assertEquals(PercentageRate.parse("0.01"), manualDiscountBpsToPercentageRate(1L))
