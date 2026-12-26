@@ -478,7 +478,21 @@ class LocalReturnCaseManagerReassignmentTest {
             override suspend fun requireLegacyReadEvidence(): StockReadObservations? = null
 
             override suspend fun requireLegacyEffects(expected: ProposedOutcome.Apply, resources: Set<RecoveryResourceKey>) {
-                assertEquals(expectedApply, expected)
+                assertEquals(expectedApply.result, expected.result)
+                assertEquals(expectedApply.changes.size, expected.changes.size)
+                expectedApply.changes.zip(expected.changes).forEach { (exp, act) ->
+                    assertEquals(exp.key, act.key)
+                    assertEquals(exp.expectedRevision, act.expectedRevision)
+                    assertEquals(exp.schema, act.schema)
+                    assertEquals(exp.payload, act.payload)
+                }
+                assertEquals(expectedApply.claims, expected.claims)
+                assertEquals(expectedApply.jobs.size, expected.jobs.size)
+                expectedApply.jobs.zip(expected.jobs).forEach { (exp, act) ->
+                    assertEquals(exp.kind, act.kind)
+                    assertEquals(exp.body, act.body)
+                }
+                assertEquals(expectedApply.mustCommitBefore, expected.mustCommitBefore)
                 assertEquals(expectedResources, resources)
                 effectsVerified = true
             }
