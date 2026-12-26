@@ -997,8 +997,14 @@ def run_client(
         if ui.find_node("Sign in", timeout_ms=2000, scroll_attempts=2) and not ui.find_node("Orders", timeout_ms=800, scroll_attempts=0):
             ui.click_text("Sign in", timeout_ms=8000, scroll_attempts=4)
             time.sleep(1.0)
-            ui.fill_field("Login", shared_info["employee_login"], scroll_attempts=4, replace=True)
+            if ui.find_node("Check and retry saved session revocations", timeout_ms=1500, scroll_attempts=3):
+                ui.click_text("Check and retry saved session revocations", timeout_ms=6000, scroll_attempts=3)
+                time.sleep(2.5)
+            ui.fill_field("Account", shared_info["employee_login"], scroll_attempts=4, replace=True)
             ui.fill_password("Password", shared_info["employee_pass"], secret_index=0, secret_count=1, scroll_attempts=6)
+            if ui.find_node("Replace this account", timeout_ms=1500, scroll_attempts=3):
+                ui.click_text("Replace this account", timeout_ms=6000, scroll_attempts=3)
+                time.sleep(0.5)
             ui.click_text("Sign in", timeout_ms=10000, scroll_attempts=6)
             reauth_deadline = time.monotonic() + 35.0
             while time.monotonic() < reauth_deadline:
