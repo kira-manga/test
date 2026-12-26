@@ -1058,11 +1058,16 @@ class PosLiveUiSession:
                 ref = candidate_refs[attempt] if attempt < len(candidate_refs) else None
                 fresh_node = None
                 if ref is None:
-                    # On Compose iOS, tapping a password field immediately renames its AX node to
-                    # "Secure field" while unfocused sibling password fields keep their labels.
-                    # Check visible Secure field refs FIRST before any scrolling so we never lose
-                    # focus or reject len(sec_y)==1 when secret_index==1 (e.g. Confirm password).
-                    sec_y_now = self._x86sim_find_secure_refs_with_y()
+                    # Only grab a lone already-focused "Secure field" when the target label is NO LONGER
+                    # present in the AX tree (meaning we already tapped our target and Compose renamed it).
+                    # Otherwise, when moving from Password -> Confirm password, Password is still focused as
+                    # the sole "Secure field" while Confirm password still shows its label; checking
+                    # label_contains first prevents overwriting Password instead of tapping Confirm password.
+                    unfocused_label_present = bool(
+                        label_contains
+                        and self.find_node(label_contains, timeout_ms=400, scroll_attempts=0, prefer_editable=True)
+                    )
+                    sec_y_now = [] if unfocused_label_present else self._x86sim_find_secure_refs_with_y()
                     if len(sec_y_now) == 1 and (clicked_cy is None or abs(sec_y_now[0][0] - clicked_cy) <= 160.0):
                         picked_y, ref = sec_y_now[0]
                         if attempt >= 1 and 124 <= picked_y <= 460:
