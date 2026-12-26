@@ -1145,9 +1145,6 @@ class PosLiveUiSession:
                                 if abs(sec_y2[0][0] - picked_y) <= 120.0:
                                     ref = sec_y2[0][1]
                 if ref:
-                    if replace:
-                        self.cmd("text.clear", ref, check=False)
-                        time.sleep(0.15)
                     r = self.cmd(
                         "text.insert",
                         {**ref, "text": value, "replace": replace},
@@ -1170,12 +1167,11 @@ class PosLiveUiSession:
                     # the keyboard is still open, and re-tap the field center if needed.
                     if "element_not_actionable" in err_str:
                         if replace:
-                            self.cmd("text.clear", ref, check=False)
                             self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
                             time.sleep(0.1)
                             self.cmd("key.press", {"key": "BackSpace"}, check=False)
                             time.sleep(0.1)
-                        r_plain = self.cmd("text.insert", {"text": value, "replace": replace}, check=False)
+                        r_plain = self.cmd("text.insert", {"text": value, "replace": False}, check=False)
                         if not (isinstance(r_plain, dict) and r_plain.get("ok") is False) or "text_mismatch" in str(r_plain):
                             time.sleep(0.35)
                             return

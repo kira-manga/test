@@ -282,8 +282,8 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
             # and Confirm password sit cleanly above the iOS keyboard (y < 460pt).
             ui.scroll_down(multiplier=2)
             time.sleep(0.4)
-        ui.fill_password("Password", creds["admin_pass"], secret_index=0, secret_count=2, scroll_attempts=8)
-        ui.fill_password("Confirm password", creds["admin_pass"], secret_index=1, secret_count=2, scroll_attempts=8)
+        ui.fill_password("Password", creds["admin_pass"], secret_index=0, secret_count=2, scroll_attempts=8, replace=False)
+        ui.fill_password("Confirm password", creds["admin_pass"], secret_index=1, secret_count=2, scroll_attempts=8, replace=False)
         if ui.platform == "ios":
             # Scroll gently to bring Create Store cleanly above the iOS keyboard so we can inspect its enabled state.
             if not ui.find_node("Create Store", timeout_ms=1200, scroll_attempts=0):
