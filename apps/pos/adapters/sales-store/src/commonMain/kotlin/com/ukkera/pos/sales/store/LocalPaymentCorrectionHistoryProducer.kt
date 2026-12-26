@@ -14,24 +14,28 @@ import com.ukkera.pos.types.Revision
 public class LocalPaymentCorrectionHistoryProducer(
     private val policies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1,
 ) : RuntimeHistoryBusinessProducer {
-    override val commands: Set<CommandKey> = setOf(LocalPaymentCorrectionCodec.COMMAND)
+    override val commands: Set<CommandKey> = setOf(LocalPaymentCorrectionCodec.COMMAND, LocalPaymentCorrectionCodecV2.COMMAND)
     override suspend fun join(command: RuntimeHistoricalCommand): Boolean {
         if (command.command !in commands || command.authority != RuntimeHistoricalAuthority.EMPLOYEE_COMMAND ||
             command.supervisorReview != null) return false
         val original = (command.original as? RetainedOriginalV2.Legacy)?.evidence ?: return false
         if (original.nativeOriginalProvenance != null || original.jobs.isNotEmpty()) return false
+        val isV1 = command.command == LocalPaymentCorrectionCodec.COMMAND
         val result = LocalPaymentCorrectionCodec.result(original.result)
         if (result is LocalPaymentCorrectionResultV1.Recorded && !original.committed ||
             result is LocalPaymentCorrectionResultV1.Refused && (original.committed ||
                 original.code != LocalPaymentCorrectionProfileV1.REFUSAL ||
                 original.aggregateWrites.isNotEmpty() || original.claimChanges.isNotEmpty())) return false
+        val expectedNormalized = if (isV1) LocalPaymentCorrectionCodec.normalize(command.normalized)
+            else LocalPaymentCorrectionCodecV2.normalize(command.normalized)
         check(original.scope == command.scope && original.command == command.command && original.operationId == command.operationId &&
             original.originalActorId == command.actorId && original.authenticationId == command.authenticationId &&
             original.policyRevision == command.policyRevision && original.semanticDigest == command.semanticDigest &&
             original.recordedAt == command.recordedAt && original.normalized == command.normalized &&
-            LocalPaymentCorrectionCodec.normalize(command.normalized) == command.normalized &&
+            expectedNormalized == command.normalized &&
             semanticDigest(command.scope, command.actorId, command.command, command.normalized) == command.semanticDigest)
-        val request = LocalPaymentCorrectionCodec.decode(command.normalized)
+        val request = if (isV1) LocalPaymentCorrectionCodec.decode(command.normalized).toInput()
+            else LocalPaymentCorrectionCodecV2.decode(command.normalized).toInput()
         val source = findPaymentCorrectionHistorySale(command, request.saleId)
         val payment = source?.sale?.payments?.singleOrNull { it.attemptId == request.paymentAttemptId }
         val records = LocalNativePaymentCorrectionSources(command)
@@ -53,7 +57,7 @@ public class LocalPaymentCorrectionHistoryProducer(
                     ?: LocalPaymentCorrectionTenderCut(null)
             }
         }
-        val refusal = paymentCorrectionFirstRefusal(request, source, payment, head, duplicate, tender)
+        val refusal = paymentCorrectionFirstRefusalInput(request, source, payment, head, duplicate, tender)
         val resources = paymentCorrectionResources(source, request.saleId, tender) +
             RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, command.actorId)
         command.requireRequirement(salesAuthorizationRequirement(SecurityAction.PAYMENT_CLASSIFICATION_CORRECT, command.scope,
@@ -67,7 +71,7 @@ public class LocalPaymentCorrectionHistoryProducer(
         } else {
             if (result !is LocalPaymentCorrectionResultV1.Recorded) return false
             val actual = checkNotNull(source)
-            val value = paymentCorrectionHistoricalView(request, actual, checkNotNull(payment), head, checkNotNull(tender.tender),
+            val value = paymentCorrectionHistoricalViewInput(request, actual, checkNotNull(payment), head, checkNotNull(tender.tender),
                 command.actorId, command.operationId, command.recordedAt)
             check(records.claim(LocalPaymentCorrectionProfileV1.positionClaim(request.paymentAttemptId, value.position)) == null &&
                 records.claim(LocalPaymentCorrectionProfileV1.membershipClaim(request.paymentAttemptId, id)) == null)

@@ -238,7 +238,7 @@ internal fun RegisterTicketPanel(
             if (hasExplicitCurrencyToken(item.unitPrice)) extractCurrencyFromLocalText(item.unitPrice) else basketCurrency
         }
         val unitMinor = remember(item.unitPrice, itemCurrency) {
-            extractEgpMinorFromLocalText(item.unitPrice)
+            extractEgpMinorFromLocalText(item.unitPrice, itemCurrency)
         }
         val extendedLineMinor = remember(item.quantity, item.unitPrice, itemCurrency) {
             computeExtendedLineMinorFromUnitPrice(item.quantity, item.unitPrice, itemCurrency)

@@ -216,6 +216,10 @@ internal suspend fun adjustReceiptCostPlan(
                 -> {
                     val cur = states.getValue(poolKey)
                     val slices = history.slicesByEvent[eventId].orEmpty().map { ValueSliceRequest(it.allocationId, it.quantity) }
+                        .ifEmpty {
+                            localStockCheck(event.sliceCount == 0L, LocalStockFailure.STORAGE_INCONSISTENT)
+                            listOf(ValueSliceRequest(event.sourceId, -event.quantityDelta))
+                        }
                     val purpose = when (event.event) {
                         StockValueEventKind.PRODUCTION_ISSUE -> ValueIssuePurpose.DIRECT_RECIPE
                         StockValueEventKind.PRODUCTION_SALE -> ValueIssuePurpose.RETAIL

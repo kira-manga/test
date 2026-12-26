@@ -28,6 +28,7 @@ class MultiCurrencySalesSnapshotAndFoodFinancialTest {
         currency: Currency,
         unitPriceText: String,
         portions: Int = 1,
+        revision: Revision = Revision(5),
     ): PricingSnapshot {
         val tax = TaxSnapshot(fixture.nextId(), Revision(1), "MULTI_TAX", PercentageRate.parse("0"))
         val lines = (0 until portions).map {
@@ -42,7 +43,7 @@ class MultiCurrencySalesSnapshotAndFoodFinancialTest {
                 DiscountLimits.none(currency),
             )
         }
-        return OperationalPricingEngine.calculate(PricingRequest(fixture.nextId(), Revision(5), currency, lines))
+        return OperationalPricingEngine.calculate(PricingRequest(fixture.nextId(), revision, currency, lines))
     }
 
     private suspend fun openMultiCash(fixture: SalesFixture, opening: Money): CashSession {
@@ -143,8 +144,8 @@ class MultiCurrencySalesSnapshotAndFoodFinancialTest {
     fun foodFinancialQuoteAndSnapshotsSupportUsdAndKwdAndRejectMixedCurrencies() = runTest {
         for ((currency, priceText) in listOf(Currency.USD to "14.25", Currency.KWD to "3.500")) {
             val fixture = SalesFixture()
-            val snap1 = multiQuote(fixture, currency, priceText)
-            val snap2 = multiQuote(fixture, currency, priceText)
+            val snap1 = multiQuote(fixture, currency, priceText, revision = Revision(0))
+            val snap2 = multiQuote(fixture, currency, priceText, revision = Revision(0))
             val digest = PayloadDigest("b".repeat(64))
             val batches = listOf(
                 FoodPriceBatch(snap1.snapshotId, digest, snap1),

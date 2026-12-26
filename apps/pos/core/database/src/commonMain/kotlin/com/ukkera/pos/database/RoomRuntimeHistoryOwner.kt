@@ -893,7 +893,11 @@ internal class RoomRuntimeHistoryOwner private constructor(
                     } else if (isNativeRetiredFailure(failure)) {
                         val settled = try { custody.settleRoomFrameAfterOuter(native) }
                         catch (_: Throwable) { null }
-                        if (settled != null) {
+                        if (settled != null &&
+                            settled.disposition != SelfOwnedNativeSqlDisposition.UNKNOWN &&
+                            settled.original.record.pending == null &&
+                            settled.original.record.parent == original.record.parent
+                        ) {
                             returnedSettlement = settled
                             original = settled.original
                             invalidateReceiptMembership()

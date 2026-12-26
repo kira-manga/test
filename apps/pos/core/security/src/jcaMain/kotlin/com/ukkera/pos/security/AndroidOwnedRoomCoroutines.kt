@@ -315,6 +315,19 @@ internal class AndroidOwnedRoomCoroutines(
         try { return block() } finally { nativeThread.set(old) }
     }
 
+    /**
+     * Native SQL boundary exclusively for settling an already-admitted read-only or clean unmutated
+     * Room frame when host retirement raced with its outer return. Still enforces [requireQuietControl]
+     * (watched room invocation, drained background queries, non-uncertain custody).
+     */
+    fun <T> nativeSqlForReadOnlySettlement(block: () -> T): T {
+        val current = requireQuietControl()
+        val old = nativeThread.get()
+        check(old == null)
+        nativeThread.set(Actor(current.actor.invocation, current.actor.root, Kind.NATIVE))
+        try { return block() } finally { nativeThread.set(old) }
+    }
+
     fun resumeQueriesAfterNative() {
         requireQuietControl(); work.requireActive()
         synchronized(gate) { check(!stopping); fenced = false; quiet = false }

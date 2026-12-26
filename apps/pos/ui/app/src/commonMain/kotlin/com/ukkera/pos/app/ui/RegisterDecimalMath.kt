@@ -75,9 +75,12 @@ internal fun deriveBasketCurrency(
         ?: cart.firstOrNull { it.unitPrice != null }?.unitPrice?.let(::extractCurrencyFromLocalText)
         ?: fallback
 
-internal fun extractEgpMinorFromLocalText(value: LocalText?): Long? {
+internal fun extractEgpMinorFromLocalText(
+    value: LocalText?,
+    defaultCurrency: Currency = Currency.EGP,
+): Long? {
     val rawNumeric = extractNumericPriceString(value) ?: return null
-    val currency = extractCurrencyFromLocalText(value)
+    val currency = if (hasExplicitCurrencyToken(value)) extractCurrencyFromLocalText(value) else defaultCurrency
     return parseMoneyMinor(rawNumeric, currency)
 }
 

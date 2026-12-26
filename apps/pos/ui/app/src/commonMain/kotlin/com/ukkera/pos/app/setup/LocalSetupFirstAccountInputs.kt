@@ -761,10 +761,10 @@ private fun <T : Enum<T>> SetupEnumPicker(label: String, selected: T, options: L
     var expanded by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
-            Text("$label: ${BilingualRtlFormatting.isolateCode(selected.name)}")
+            Text("$label: ${selected.name}")
         }
         DropdownMenu(expanded && enabled, onDismissRequest = { expanded = false }, modifier = Modifier.heightIn(max = 320.dp)) {
-            options.forEach { option -> DropdownMenuItem(text = { Text(BilingualRtlFormatting.isolateCode(option.name)) },
+            options.forEach { option -> DropdownMenuItem(text = { Text(option.name) },
                 onClick = { select(option); expanded = false }) }
         }
     }

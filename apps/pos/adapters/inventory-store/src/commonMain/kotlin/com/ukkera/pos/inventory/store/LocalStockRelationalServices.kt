@@ -190,7 +190,7 @@ public class LocalStockRelationalTransaction internal constructor(
             totalCount = stockCheckedAdd(totalCount, 1)
         }
         localStockCheck(totalCount == before.value.allocationCount)
-        var totalValue = Money(Currency.EGP, 0)
+        var totalValue: Money? = null
         sink.scratch.forEach(StockWorkingSpace.MEMBERSHIP, request.issueId) { entry ->
             val poolKey = stockDecode(entry.payload, StockPoolRefWire.serializer()).key(context.scope)
             val pool = pool(poolKey)
@@ -232,14 +232,16 @@ public class LocalStockRelationalTransaction internal constructor(
                 if (read.reservationRecord(request.reservationId) == null) selection(allocation.position, -allocation.quantity)
             }
             localStockCheck(extra == 0L)
-            work.insert(event); work.put(StockRelationalBody.Pool(delta.after)); totalValue += value
+            work.insert(event); work.put(StockRelationalBody.Pool(delta.after))
+            totalValue = totalValue?.let { it + value } ?: value
         }
+        val finalTotalValue = totalValue ?: Money(Currency.EGP, 0)
         work.put(before.copy(value = header))
         work.insert(StockRelationalBody.Issue(LocalStockIssueHeader(request.issueId, request.reservationId, header.binding,
-            request.purpose, Revision(1), totalCount, totalValue, request.recipe?.recipeSnapshotId,
+            request.purpose, Revision(1), totalCount, finalTotalValue, request.recipe?.recipeSnapshotId,
             request.recipe?.requiredStationIds.orEmpty(), emptyList(), request.recipe?.let { KitchenDisposition.ACTIVE })))
         work.beforeMillis(before.value.expiresAtEpochMillis)
-        return LocalStockIssueResult(request.issueId, totalCount, totalValue)
+        return LocalStockIssueResult(request.issueId, totalCount, finalTotalValue)
     }
 
     /** The caller must persist its real sales resolution in THIS operation; this API cannot authorize a refund. */

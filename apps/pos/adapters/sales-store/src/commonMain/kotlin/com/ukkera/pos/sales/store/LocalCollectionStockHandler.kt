@@ -99,23 +99,28 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
         val additionalResources = if (request is LocalCollectionStockRequestV2.ReassignOrder) setOf(
             orderResource(request.recipientId), orderResource(DomainId(context.operationId.value)),
             RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, request.recipientId)) else emptySet()
+        var admissionRestriction: PreparedMutationAdmissionRestriction? = null
         val additionalRequirements = when (request) {
             is LocalCollectionStockRequestV2.CreateOrder -> {
                 if (request.selection.manualDiscountKind != null) {
                     val preparedQuote = quotes.currentNormalized(view, request.selection)
-                    manualDiscountRequirements(
+                    val discountAdmission = manualDiscountAdmission(
                         request.selection, preparedQuote?.manualDiscountLimitUse(), context,
                         request.orderId, Revision(0), context.originalActorId, "order.create.discount",
                     )
+                    admissionRestriction = discountAdmission.admissionRestriction
+                    discountAdmission.requirements
                 } else emptyList()
             }
             is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> {
                 if (request.selection.manualDiscountKind != null) {
                     val preparedQuote = quotes.currentNormalized(view, request.selection)
-                    manualDiscountRequirements(
+                    val discountAdmission = manualDiscountAdmission(
                         request.selection, preparedQuote?.manualDiscountLimitUse(), context,
                         request.orderId, request.expectedOrderRevision, admission.owner, "order.replace.discount",
                     )
+                    admissionRestriction = discountAdmission.admissionRestriction
+                    discountAdmission.requirements
                 } else emptyList()
             }
             is LocalCollectionStockRequestV2.AtomicCounterCheckout -> {
@@ -154,6 +159,7 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
         }
         return CommercePrepared(context, admission, additionalResources,
             technicalFailuresAreUncertain = request is LocalCollectionStockRequestV2.ReassignOrder,
+            admissionRestriction = admissionRestriction,
             additionalRequirements = additionalRequirements) { command, at, sink ->
             sink.requireContext(view.requireStockRelational(), context)
             val loan = CommerceLoan(view, stock, sink, tenderPolicies)
@@ -652,6 +658,7 @@ private suspend fun collectionOrderAdmission(view: CommandReadView, context: Com
 internal class CommercePrepared(private val context: CommandContext, admission: CommerceAdmission,
     additionalResources: Set<RecoveryResourceKey>,
     private val technicalFailuresAreUncertain: Boolean,
+    override val admissionRestriction: PreparedMutationAdmissionRestriction? = null,
     override val additionalRequirements: List<AuthorizationRequirement> = emptyList(),
     private val proposal: suspend (SalesCommand, UtcInstant, StreamedCommandSink) -> StreamedMutationDecision) : PreparedStreamingMutation() {
     private val reason = admission.reason
@@ -662,7 +669,7 @@ internal class CommercePrepared(private val context: CommandContext, admission: 
     override val allowsActionApproval: Boolean = false
     override val recoveryHoldBarrierKinds: Set<RecoveryResourceKind> = setOf(RecoveryResourceKind.STOCK, RecoveryResourceKind.AUTHORIZATION)
     override suspend fun propose(authorization: AuthorizedAction, recordedAt: UtcInstant, sink: StreamedCommandSink): StreamedMutationDecision {
-        check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.isBoundTo(requirement, context.originalActorId))
+        check(admissionRestriction == null && authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.isBoundTo(requirement, context.originalActorId))
         return try { proposal(SalesCommand(context.operationId, authorization, recordedAt.value, context.semanticDigest, reason), recordedAt, sink) }
         catch (failure: SalesRuleViolation) { commerceReject("sales.stock.rule_rejected", LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(failure.rule))) }
         // A discarded reassignment spool cannot prove a technical failure's original

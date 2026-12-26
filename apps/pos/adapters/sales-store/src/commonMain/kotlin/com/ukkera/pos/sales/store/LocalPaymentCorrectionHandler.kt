@@ -165,12 +165,12 @@ internal data class PaymentCorrectionInput(
     val reference: String?,
 )
 
-private fun LocalPaymentCorrectionRequestV1.toInput(): PaymentCorrectionInput = PaymentCorrectionInput(
+internal fun LocalPaymentCorrectionRequestV1.toInput(): PaymentCorrectionInput = PaymentCorrectionInput(
     saleId, paymentAttemptId, expectedSessionRevision, expectedLatestCorrectionId,
     expectedAmount, correctedTender, evidence, reason, terminal, reference,
 )
 
-private fun LocalPaymentCorrectionRequestV2.toInput(): PaymentCorrectionInput = PaymentCorrectionInput(
+internal fun LocalPaymentCorrectionRequestV2.toInput(): PaymentCorrectionInput = PaymentCorrectionInput(
     saleId, paymentAttemptId, expectedSessionRevision, expectedLatestCorrectionId,
     expectedAmount, correctedTender, evidence, reason, terminal, reference,
 )
@@ -249,7 +249,8 @@ public class LocalPaymentCorrectionHandlerV2(private val stock: LocalStockReposi
     override fun normalize(input: StoredBytes): StoredBytes = LocalPaymentCorrectionCodecV2.normalize(input)
 
     override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
-        profile == LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS && normalize(normalized) == normalized
+        (profile == LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS || profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) &&
+            normalize(normalized) == normalized
 
     override fun rpcRetainedResultRequirements(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes,
         context: CommandContext): List<AuthorizationRequirement> {
@@ -324,6 +325,11 @@ private fun paymentCorrectionView(value: PaymentClassificationCorrection, at: Ut
  * separately joins original authority and proves every exact BEFORE source. */
 internal fun paymentCorrectionHistoricalView(request: LocalPaymentCorrectionRequestV1, source: LocalPaymentCorrectionSaleCut,
     payment: PaymentRecord, head: LocalPaymentCorrectionHeadCut?, tender: Tender, actorId: DomainId,
+    operationId: OperationId, at: UtcInstant): LocalPaymentCorrectionViewV1 =
+    paymentCorrectionHistoricalViewInput(request.toInput(), source, payment, head, tender, actorId, operationId, at)
+
+internal fun paymentCorrectionHistoricalViewInput(request: PaymentCorrectionInput, source: LocalPaymentCorrectionSaleCut,
+    payment: PaymentRecord, head: LocalPaymentCorrectionHeadCut?, tender: Tender, actorId: DomainId,
     operationId: OperationId, at: UtcInstant): LocalPaymentCorrectionViewV1 {
     requirePaymentCorrectionSaleSession(source.sale, source.session)
     val previous = head?.latest?.correctedTender?.let(::paymentCorrectionTender) ?: payment.tender
@@ -391,7 +397,8 @@ public class LocalPaymentCorrectionReadHandler(private val stock: LocalStockRepo
     override fun normalize(input: StoredBytes): StoredBytes = LocalPaymentCorrectionCodec.request(
         localSalesDecode(input, LocalPaymentCorrectionQueryV1.serializer(), 2_048)).payload
     override fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
-        profile == LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS && normalize(normalized) == normalized
+        (profile == LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS || profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) &&
+            normalize(normalized) == normalized
 
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         check(view.scope == context.scope && context.key == key)

@@ -557,7 +557,7 @@ internal suspend fun receiptPlan(inputs: StockReceivingInputs, read: StockReceip
             val before = (records[poolKey] as? StockRelationalBody.Pool)?.value ?: old ?:
                 // Mathematical identity ONLY for a proven new pool with no positions or events.
                 // It is not stocked inventory/default cost and is never separately committed.
-                InventoryPoolProjection(positionKey.pool, Revision(1), stockZeroQuantity(line.baseQuantity), Money(Currency.EGP, 0), 0)
+                InventoryPoolProjection(positionKey.pool, Revision(1), stockZeroQuantity(line.baseQuantity), Money(checkNotNull(value.originalValue).currency, 0), 0)
             val delta = InventoryValuationProjection.receive(before, line.baseQuantity, checkNotNull(value.originalValue))
             val event = StockRelationalBody.ValueEvent(positionKey.pool, value.sourceId, delta.after.lastEventOrdinal,
                 if (opening) StockValueEventKind.OPENING else StockValueEventKind.RECEIVE, before, delta.after, line.baseQuantity,
@@ -578,13 +578,13 @@ internal suspend fun receiptPlan(inputs: StockReceivingInputs, read: StockReceip
         val old = allowances.getValue(id)
         val zero = stockZeroQuantity(approved.maximumBaseQuantity)
         val before = old?.value ?: StockAllowanceWire(id, basis.basisId, basis.supplierId, approved.skuId, approved.warehouseId,
-            zero, Money(Currency.EGP, 0), zero, zero)
+            zero, Money(approved.maximumOwnedValue.currency, 0), zero, zero)
         requireAllowance(before)
         localStockCheck(before.allocationId == id && before.basisId == basis.basisId && before.supplierId == basis.supplierId &&
             before.skuId == approved.skuId && before.warehouseId == approved.warehouseId && before.committedQuantity.unitId == zero.unitId &&
             before.committedQuantity.scale == zero.scale, LocalStockFailure.BASIS_UNAVAILABLE)
         val added = slices.fold(zero) { total, slice -> total + slice.baseQuantity }
-        val value = slices.fold(Money(Currency.EGP, 0)) { total, slice -> total + checkNotNull(slice.request.originalValue) }
+        val value = slices.fold(Money(approved.maximumOwnedValue.currency, 0)) { total, slice -> total + checkNotNull(slice.request.originalValue) }
         val accepted = slices.filter { it.request.disposition == LocalReceiptDisposition.RELEASED.name }.fold(zero) { total, slice -> total + slice.baseQuantity }
         val next = before.copy(committedQuantity = before.committedQuantity + added, committedOwnedValue = before.committedOwnedValue + value,
             acceptedQuantity = before.acceptedQuantity + accepted, pendingInspectionQuantity = before.pendingInspectionQuantity + added - accepted)

@@ -476,11 +476,8 @@ echo "Bundled Compose resource files in UkkeraPos.app/compose-resources: $res_co
 
 # Ad-hoc sign UkkeraPos.app with rcodesign (embedding simulator entitlements)
 command -v rcodesign >/dev/null 2>&1 || fail "rcodesign is required to ad-hoc sign UkkeraPos.app"
-echo "Ad-hoc signing $APP_BUNDLE with rcodesign ..."
-if ! rcodesign sign --entitlements-xml-path "$ENT_ABS" "$APP_BUNDLE"; then
-  echo "::warning::rcodesign --entitlements-xml-path failed; falling back to plain ad-hoc rcodesign sign"
-  rcodesign sign "$APP_BUNDLE"
-fi
+echo "Ad-hoc signing $APP_BUNDLE with rcodesign (entitlements=$ENT_ABS) ..."
+rcodesign sign --entitlements-xml-path "$ENT_ABS" "$APP_BUNDLE" || fail "rcodesign sign with simulator entitlements failed"
 
 # Verify final Mach-O header (arm64 + iOS Simulator platform 7)
 EXE_NAME="$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1],"rb"))["CFBundleExecutable"])' "$APP_BUNDLE/Info.plist")"

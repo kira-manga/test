@@ -6,6 +6,7 @@ import com.ukkera.pos.database.ClaimChange
 import com.ukkera.pos.database.CommandContext
 import com.ukkera.pos.database.CommandKey
 import com.ukkera.pos.database.CommandReadView
+import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.MasterCommandHandler
 import com.ukkera.pos.database.PreparedMutation
 import com.ukkera.pos.database.ProposedOutcome
@@ -77,6 +78,9 @@ public class CashNonSaleMovementHandlerV2 : MasterCommandHandler {
     override public val claimNamespaces: Set<String> get() = setOf(CashNonSaleStoreProfile.CASH_SOURCE_NAMESPACE)
 
     override public fun normalize(input: StoredBytes): StoredBytes = CashNonSaleCommandCodecV2.normalize(input)
+
+    override public fun supportsRpcWorkflow(profile: LocalMasterRpcWorkflowProfile, normalized: StoredBytes): Boolean =
+        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && normalize(normalized) == normalized
 
     override public suspend fun prepare(
         normalized: StoredBytes,

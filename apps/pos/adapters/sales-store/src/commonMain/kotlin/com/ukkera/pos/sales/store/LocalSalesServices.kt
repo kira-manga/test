@@ -147,12 +147,12 @@ public object LocalSalesHandlers {
  */
 public class LocalSalesService(private val endpoint: LocalMasterEndpoint) {
     public suspend fun execute(credentials: LocalGatewayCredentials, request: MutationRequest): MutationReply {
-        require(request.command in setOf(LocalSalesStoreProfile.CASH_COMMAND, LocalSalesStoreProfile.ORDER_COMMAND,
+        require(request.command in setOf(LocalSalesStoreProfile.CASH_COMMAND, CashNonSaleStoreProfile.COMMAND_V2, LocalSalesStoreProfile.ORDER_COMMAND,
             LocalSalesStoreProfile.COLLECTION_COMMAND, LocalSalesStoreProfile.RETURN_COMMAND,
             LocalSalesStoreProfile.COLLECTION_COMMAND_V2, LocalSalesStoreProfile.RETURN_COMMAND_V2,
             LocalReturnCaseProfileV1.COMMAND, LocalRetailCustomerReceiptCodec.COMMAND,
             LocalBranchReportExportCodecV1.COMMAND, LocalCashCloseNoteCodec.COMMAND, LocalSafeFloatCodec.COMMAND, StockStreamingCommandsV2.COLLECTION,
-            StockStreamingCommandsV2.RETURN, LocalPaymentCorrectionCodec.COMMAND, LocalExchangeCodec.COMMAND, LocalDepositCodec.COMMAND, LocalTipCodec.COMMAND,
+            StockStreamingCommandsV2.RETURN, LocalPaymentCorrectionCodec.COMMAND, LocalPaymentCorrectionCodecV2.COMMAND, LocalExchangeCodec.COMMAND, LocalDepositCodec.COMMAND, LocalTipCodec.COMMAND,
             LocalFiscalDocumentCodec.COMMAND, LocalDestinationQueueCodec.COMMAND,
             LocalImmutableDocumentCodec.REPRINT_COMMAND,
             LocalFulfillmentCodec.COMMAND, LocalSuppliedUnpaidCodec.COMMAND,

@@ -96,12 +96,16 @@ public class AndroidSelfOwnedRoomDriver internal constructor(
         frameInvocation = coroutines.currentNativeInvocation()
         frame = value
     }
-    internal fun releaseAfterOuter(value: SelfOwnedNativeRoomFrame): Unit = coroutines.nativeSql {
-        check(frame === value && value.nativeDisposition != SelfOwnedNativeSqlDisposition.UNKNOWN && historyReadLoan == null)
-        checkNotNull(connection).requireNoLiveSteppedStatements()
-        checkNotNull(connection).requireCaptureSpool()
-        clearOrdinaryCommitWitness()
-        frame = null; frameInvocation = null
+    internal fun releaseAfterOuter(value: SelfOwnedNativeRoomFrame): Unit {
+        val body: () -> Unit = {
+            check(frame === value && value.nativeDisposition != SelfOwnedNativeSqlDisposition.UNKNOWN && historyReadLoan == null)
+            checkNotNull(connection).requireNoLiveSteppedStatements()
+            checkNotNull(connection).requireCaptureSpool()
+            clearOrdinaryCommitWitness()
+            frame = null; frameInvocation = null
+        }
+        if (value.readOnly || value.isCleanUnmutated) coroutines.nativeSqlForReadOnlySettlement(body)
+        else coroutines.nativeSql(body)
     }
     internal fun retainOrdinaryCommitWitness(value: SelfOwnedNativeRoomFrame, witness: NativeOrdinaryCommitWitnessV2) {
         requireAttached(value)

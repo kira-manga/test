@@ -696,6 +696,7 @@ class LocalPromotionCatalogAndQuoteTest {
 
         override suspend fun aggregate(key: AggregateKey): StoredAggregate? = aggregates[key]
         override suspend fun claim(key: ClaimKey): DomainId? = claims[key]
+        override suspend fun retainedCommand(operationId: OperationId): RetainedCommandEvidence? = null
 
         fun putConfig(record: ConfigurationRecord, storageRevision: Revision) {
             val key = LocalConfigurationProfile.key(record.kind, record.id)

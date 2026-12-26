@@ -133,8 +133,8 @@ internal fun RegisterPaymentConfirmationDialog(
                         en.contains("advertised discount") || en == "discount"
                     }?.value
                 }
-                val discountMinor = remember(advertisedDiscountVal) {
-                    extractEgpMinorFromLocalText(advertisedDiscountVal) ?: 0L
+                val discountMinor = remember(advertisedDiscountVal, currency) {
+                    extractEgpMinorFromLocalText(advertisedDiscountVal, currency) ?: 0L
                 }
                 Surface(
                     shape = RoundedCornerShape(14.dp),

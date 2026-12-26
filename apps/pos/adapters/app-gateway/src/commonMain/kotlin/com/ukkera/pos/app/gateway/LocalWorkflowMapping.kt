@@ -763,8 +763,12 @@ internal suspend fun continuationHint(access: GatewayAccess, entry: StoredClient
     }
     if (entry.localAction in cashActions) {
         val saved = entry.request()
-        return saved.command == LocalSalesStoreProfile.CASH_COMMAND && actionMatches(entry.localAction, saved) &&
-            access.allow(entry.localAction, cashRequestTarget(LocalCashCommandCodec.decode(saved.payload)))
+        val target = when (saved.command) {
+            LocalSalesStoreProfile.CASH_COMMAND -> cashRequestTarget(LocalCashCommandCodec.decode(saved.payload))
+            CashNonSaleStoreProfile.COMMAND_V2 -> CashNonSaleCommandCodecV2.decode(saved.payload).sessionId
+            else -> return false
+        }
+        return actionMatches(entry.localAction, saved) && access.allow(entry.localAction, target)
     }
     if (entry.localAction in returnCaseActions) return returnCaseContinuation(access, entry)
     if (entry.localAction == LocalAction.RETAIL_CUSTOMER_RECEIPT) {
