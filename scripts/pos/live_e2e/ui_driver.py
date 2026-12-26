@@ -1645,8 +1645,17 @@ class PosLiveUiSession:
                 )
                 is_edit = bool(props.get("editable", True))
                 b = n.get("bounds") or {}
-                has_linux_semantic_action = self.platform == "linux" and bool(n.get("actions"))
-                if is_pw and is_edit and ((b.get("height", 0) >= 24 and self._is_onscreen(n)) or has_linux_semantic_action):
+                has_bounds_onscreen = b.get("height", 0) >= 24 and self._is_onscreen(n)
+                # On Linux AT-SPI2, only accept bounds-less semantic-action password nodes on the
+                # final attempt (after scrolling) so offscreen fields with bounds=None never sort
+                # ahead of onscreen fields with real coordinates (#31).
+                has_linux_last_resort = (
+                    self.platform == "linux"
+                    and attempt == scroll_attempts
+                    and b.get("height", 0) <= 0
+                    and bool(n.get("actions"))
+                )
+                if is_pw and is_edit and (has_bounds_onscreen or has_linux_last_resort):
                     pw_nodes.append(n)
             # Also check if label became visible after scrolling (Compose on iOS exposes
             # both an editable textbox node and an inner static text node with the same label).
@@ -1681,7 +1690,8 @@ class PosLiveUiSession:
                 self._enter_focused_text(value, replace=replace, is_password=True)
                 return
             if len(pw_nodes) >= secret_count and secret_index < len(pw_nodes):
-                pw_nodes.sort(key=lambda n: ((n.get("bounds") or {}).get("y", 0), (n.get("bounds") or {}).get("x", 0)))
+                if all((n.get("bounds") or {}).get("height", 0) > 0 for n in pw_nodes):
+                    pw_nodes.sort(key=lambda n: (n["bounds"]["y"], n["bounds"]["x"]))
                 target = pw_nodes[secret_index]
                 if self.is_ios_x86sim():
                     self._x86sim_enter_text(

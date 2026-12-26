@@ -1345,7 +1345,7 @@ def configure_tcp9100_peripherals(ui: PosLiveUiSession, *, feature: str = "04_pe
             rj_chk = ui.find_node("Enable RJ-11 cash drawer kick", timeout_ms=2000, scroll_attempts=2, direction="up")
             if rj_chk:
                 rb = rj_chk["node"].get("bounds") or {}
-                if rb.get("height", 0) > 0 and (rb["y"] + rb["height"]) < 740:
+                if rb.get("height", 0) > 0 and rb.get("y", 0) >= 124 and (rb["y"] + rb["height"]) < 740:
                     ui.cmd("pointer.click", {"x": int(rb["x"] + 24), "y": int(rb["y"] + rb["height"] / 2.0)}, check=False)
                 else:
                     ui.click_text("Enable RJ-11 cash drawer kick", timeout_ms=4000, scroll_attempts=4)
