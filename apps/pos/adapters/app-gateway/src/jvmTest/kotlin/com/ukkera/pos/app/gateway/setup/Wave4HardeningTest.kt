@@ -156,7 +156,7 @@ class Wave4HardeningTest {
     }
 
     @Test
-    fun transientDisconnectPollsNeverExpirePendingSelfRegistrationAndRecoverOnReconnect() = runBlocking {
+    fun transientDisconnectPollsNeverExpirePendingSelfRegistrationAndRecoverOnReconnect(): Unit = runBlocking {
         val gate = LocalSetupMonitor()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val pollScript = ArrayDeque<LocalRemoteSelfRegistrationPollOutcome>(
@@ -247,7 +247,7 @@ class Wave4HardeningTest {
     }
 
     @Test
-    fun fiveConsecutiveConfirmedNotFoundPollsExpirePendingSelfRegistration() = runBlocking {
+    fun fiveConsecutiveConfirmedNotFoundPollsExpirePendingSelfRegistration(): Unit = runBlocking {
         val gate = LocalSetupMonitor()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         var pollsExecuted = 0
@@ -311,13 +311,14 @@ class Wave4HardeningTest {
             }
             assertEquals(5, pollsExecuted)
             assertNotNull(withSetupLock(gate) { coordinator.clientErrorLocked() })
+            Unit
         } finally {
             scope.cancel()
         }
     }
 
     @Test
-    fun resetLocalDeviceRoleProtectsActiveMasterUnlessExplicitlyConfirmedAndClearsIncompleteSetup() = runBlocking {
+    fun resetLocalDeviceRoleProtectsActiveMasterUnlessExplicitlyConfirmedAndClearsIncompleteSetup(): Unit = runBlocking {
         val services = FakeRoleResetServices(LocalSetupExistingRoleState.ACTIVE_MASTER)
         val coordinator = LocalSetupCoordinator(
             services = services,

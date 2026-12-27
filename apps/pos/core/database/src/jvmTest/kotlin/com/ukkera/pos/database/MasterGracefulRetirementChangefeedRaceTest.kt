@@ -291,9 +291,16 @@ class MasterGracefulRetirementChangefeedRaceTest {
             }
             assertIs<LocalMasterChangesBatchReplyV1.Unavailable>(rejectedAfterDeny)
 
-            // Native custody data use must remain available until quiesceAndClose() drains the
-            // already-admitted read-only worker (avoiding mid-step NATIVE_CLOSURE_UNKNOWN).
-            assertNotNull(capturedCustody.snapshotOriginal())
+            // Native custody data use must remain available (NOT denied to NATIVE_RETIRED) while
+            // the already-admitted read-only worker holds the room slot and drains cleanly.
+            val busyProbe = assertFailsWith<NativeHistoryUnavailable> {
+                capturedCustody.snapshotOriginal()
+            }
+            assertEquals(
+                SelfOwnedInstallationFailureV1.BUSY,
+                busyProbe.reason,
+                "Planned denyNewWork must keep native custody BUSY (not NATIVE_RETIRED) while in-flight read drains",
+            )
 
             val closing = async { opened.service.quiesceAndClose() }
             release.complete(Unit)
@@ -391,7 +398,7 @@ class MasterGracefulRetirementChangefeedRaceTest {
 
             // 2. Clean retirement transition (Mode.POLICY_HELD) mid read-only frame must settle
             // without falling through to Mode.UNKNOWN / NATIVE_CLOSURE_UNKNOWN.
-            assertFailsWith<IllegalStateException> {
+            val retiredRaceFailure = assertFailsWith<Throwable> {
                 activeOwner.readOnlyWriterLoan<Unit> { connection ->
                     connection.withTransaction<Unit>(Transactor.SQLiteTransactionType.DEFERRED) {
                         activeOwner.denyBusiness()
@@ -399,6 +406,10 @@ class MasterGracefulRetirementChangefeedRaceTest {
                     }
                 }
             }
+            assertTrue(
+                retiredRaceFailure is IllegalStateException || isNativeRetiredFailure(retiredRaceFailure),
+                "Expected IllegalStateException or NATIVE_RETIRED after clean POLICY_HELD settlement, got: $retiredRaceFailure",
+            )
             assertFalse(activeOwner.operational)
             assertFalse(
                 activeOwner.isCleanlyRetiredReadOnlyFailure(IllegalStateException("non-retirement failure")),

@@ -1759,6 +1759,7 @@ public class LocalFloorTableOpsCompositeVerifier : LocalStockRelationalComposite
             ),
         )
         val plan = if (!hasPr524AssignmentFrames &&
+            !hasTableBindingSourceFrame &&
             (request is LocalFloorTableOpsRequestV1.SeatGuests ||
                 request is LocalFloorTableOpsRequestV1.SplitCheck ||
                 request is LocalFloorTableOpsRequestV1.MergeChecks) &&

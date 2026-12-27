@@ -1288,7 +1288,16 @@ class PosLiveUiSession:
                 fell_back_from_replace = True
                 print(f"[ios/x86sim] text.replace attempt={attempt} fallback -> clear+insert for {label_contains or 'focused'!r}: {err_str}", flush=True)
                 self.cmd("text.clear", cur_ref or {}, check=False)
+                time.sleep(0.15)
+                self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
+                time.sleep(0.1)
+                self.cmd("key.press", {"key": "BackSpace"}, check=False)
                 time.sleep(0.2)
+                if label_contains and len(value.strip()) >= 8:
+                    if self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
+                        time.sleep(0.3)
+                        if self._ios_field_has_value(label_contains, value):
+                            return
 
             # 2) Append via text.insert (works for printable ASCII on x86sim).
             r = self.cmd("text.insert", {"text": value}, check=False)
@@ -1304,6 +1313,10 @@ class PosLiveUiSession:
                     f"falling back to clipboard.set+Paste",
                     flush=True,
                 )
+                self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
+                time.sleep(0.1)
+                self.cmd("key.press", {"key": "BackSpace"}, check=False)
+                time.sleep(0.15)
                 if self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
                     time.sleep(0.3)
                     if self._ios_field_has_value(label_contains, value):
@@ -1429,6 +1442,11 @@ class PosLiveUiSession:
                 prefer_editable=True,
             )
             time.sleep(0.5)
+        if not is_password:
+            self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
+            time.sleep(0.1)
+            self.cmd("key.press", {"key": "BackSpace"}, check=False)
+            time.sleep(0.15)
         for _ in range(2):
             if self.find_node("Paste", timeout_ms=600, scroll_attempts=0, exact_only=True) or \
                self.find_node("Select All", timeout_ms=400, scroll_attempts=0, exact_only=True):

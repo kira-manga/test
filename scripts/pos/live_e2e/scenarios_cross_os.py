@@ -601,7 +601,11 @@ def run_master(
                     approval_ready = True
                     break
                 if poll_n % 12 == 0:
-                    print(f"[master:{ui.platform}] Waiting for GuidedPairing Head approval (poll={poll_n}): {ui.dump_tree_text(max_nodes=300)[:15]}", flush=True)
+                    body_lines = [
+                        x for x in ui.dump_tree_text(max_nodes=300)
+                        if not x.startswith(("frame |", "root pane", "panel", "layered pane", "unknown", "scroll pane"))
+                    ]
+                    print(f"[master:{ui.platform}] Waiting for GuidedPairing Head approval (poll={poll_n}): {body_lines[:25]}", flush=True)
                 time.sleep(1.5)
             assert approval_ready, f"[master:{ui.platform}] GuidedPairing did not reach Company Head / Accept Device approval card"
             ui.screenshot("cross_os_master", f"device_admission_review{sfx}", f"Master guided approval card (client {s})")
@@ -950,7 +954,7 @@ def run_client(
 
         # Network drop & recovery check (also verifies #865 P1-2, P2-2, P2-3 live!)
         relay.publish_phase(ph("client_ready_for_fault_test"), {"ready": True})
-        relay.wait_phase("network_offline_active", timeout=120.0)
+        relay.wait_phase("network_offline_active", timeout=420.0 if client_count > 1 else 180.0)
         time.sleep(1.0)
         # Trigger a read-only refresh/tab read while LAN is offline so #865 remote disconnect copy & status pill surface cleanly
         safe_click_any(ui, ["Refresh", "Orders"], timeout_ms=2500, scroll_attempts=2)

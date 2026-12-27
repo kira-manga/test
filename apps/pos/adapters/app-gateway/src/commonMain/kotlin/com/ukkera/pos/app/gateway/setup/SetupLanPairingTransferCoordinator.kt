@@ -8,6 +8,7 @@ import com.ukkera.pos.app.setup.LocalSetupPairingDocumentView
 import com.ukkera.pos.app.setup.LocalSetupPhase
 import com.ukkera.pos.app.setup.LocalSetupProblem
 import com.ukkera.pos.app.setup.LocalSetupWork
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.LocalCompanyAuthorityResult
 import com.ukkera.pos.security.LocalDevicePairingChallenge
 import com.ukkera.pos.security.LocalDevicePairingMasterTransfer
@@ -48,10 +49,12 @@ internal class SetupLanPairingTransferCoordinator(private val host: SetupCoordin
                 val decoded = try {
                     requireOriginal(bytes.size in 1..LocalSetupPairingDocumentKind.SDK_IDENTITY.maximumBytes)
                     LocalDevicePairingSdkIdentityV2.decode(bytes)
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    PosDiag.warn("setup.lan_pairing", "master_identity_decode_failed", fields = mapOf("bytes" to bytes.size.toString()), error = e)
                     host.freshDeviceTarget.freshDocumentFailure(LocalSetupProblem.INVALID_INPUT)
                     return@setupOperation
                 }
+                PosDiag.info("setup.lan_pairing", "master_identity_received", fields = mapOf("bytes" to bytes.size.toString()))
                 original.retainIdentity(decoded)
                 original.document = LocalSetupPairingDocumentView(
                     LocalSetupPairingDocumentKind.SDK_IDENTITY,

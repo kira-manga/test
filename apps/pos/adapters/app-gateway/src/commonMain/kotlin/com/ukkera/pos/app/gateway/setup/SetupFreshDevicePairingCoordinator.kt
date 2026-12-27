@@ -10,6 +10,7 @@ import com.ukkera.pos.app.setup.LocalSetupPhase
 import com.ukkera.pos.app.setup.LocalSetupProblem
 import com.ukkera.pos.app.setup.LocalSetupWork
 import com.ukkera.pos.database.LocalMasterLifecycleMode
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.LocalCompanyAuthorityResult
 import com.ukkera.pos.security.LocalDevicePairingChallenge
 import com.ukkera.pos.security.LocalDevicePairingMasterTransfer
@@ -649,6 +650,11 @@ internal class SetupFreshDevicePairingCoordinator(private val host: SetupCoordin
     }
 
     private fun freshMasterFailure(original: LocalSetupFreshDeviceMasterOriginal, reason: LocalCompanyAuthorityResult.Unavailable) {
+        PosDiag.warn(
+            "setup.lan_pairing",
+            "master_pairing_failure",
+            fields = mapOf("reason" to reason.reason.name, "nativeReason" to (reason.nativeReason?.name ?: "none")),
+        )
         original.nativeConfirmed = false
         (host.native as? Target)?.confirmedFreshPairingRequests?.remove(original.requestId)
         host.change { current ->
