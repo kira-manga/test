@@ -2,9 +2,11 @@
 set -euo pipefail
 work="$RUNNER_TEMP/pos-ui"
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
-image='system-images;android-35;google_apis;x86_64'
+api_level="${POS_ANDROID_API_LEVEL:-35}"
+image="system-images;android-${api_level};google_apis;x86_64"
 sudo chmod a+rw /dev/kvm
-if [[ ! -x "$ANDROID_HOME/emulator/emulator" || ! -s "$ANDROID_HOME/system-images/android-35/google_apis/x86_64/system.img" ]]; then
+if [[ ! -x "$ANDROID_HOME/emulator/emulator" || ! -s "$ANDROID_HOME/system-images/android-${api_level}/google_apis/x86_64/system.img" ]]; then
+  yes | "$sdk/sdkmanager" --licenses >/dev/null 2>&1 || true
   "$sdk/sdkmanager" emulator "$image"
 fi
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
