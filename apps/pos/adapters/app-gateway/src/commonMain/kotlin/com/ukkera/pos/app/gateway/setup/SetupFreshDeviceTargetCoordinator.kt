@@ -33,7 +33,10 @@ internal class SetupFreshDeviceTargetCoordinator(private val host: SetupCoordina
                 val detectedRole = runCatching { host.services.inspectExistingLocalRoleState() }
                     .onFailure { if (it is CancellationException) throw it }
                     .getOrDefault(com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE)
-                withSetupLock(host.gate) { host.existingLocalRoleState = detectedRole }
+                withSetupLock(host.gate) {
+                    host.existingLocalRoleEpoch += 1L
+                    host.existingLocalRoleState = detectedRole
+                }
                 val saved = requireFreshPairingJournal().target()
                 val original = LocalSetupFreshDeviceTargetOriginal()
                 saved?.let { original.retainRecord(it) }
@@ -328,23 +331,31 @@ internal class SetupFreshDeviceTargetCoordinator(private val host: SetupCoordina
     }
 
     fun refreshExistingLocalRoleState() {
-        val shouldInspect = withSetupLock(host.gate) {
-            !host.retiring &&
-                !host.view.locked &&
-                host.view.phase != LocalSetupPhase.CLOSING &&
-                host.view.phase != LocalSetupPhase.CLOSED &&
-                (host.native as? FreshDeviceTarget)?.lanTransferEntered != true &&
-                host.lanAttachment == null
-        }
-        if (!shouldInspect) return
+        val capturedEpoch = withSetupLock(host.gate) {
+            if (host.retiring ||
+                host.view.locked ||
+                host.view.phase == LocalSetupPhase.CLOSING ||
+                host.view.phase == LocalSetupPhase.CLOSED ||
+                (host.native as? FreshDeviceTarget)?.lanTransferEntered == true ||
+                host.lanAttachment != null
+            ) {
+                return@withSetupLock null
+            }
+            host.existingLocalRoleEpoch += 1L
+            host.existingLocalRoleEpoch
+        } ?: return
         host.scope.launch {
             val detected = runCatching { host.services.inspectExistingLocalRoleState() }
                 .onFailure { if (it is CancellationException) throw it }
                 .getOrDefault(com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE)
             withSetupLock(host.gate) {
-                if (!host.retiring &&
+                if (host.existingLocalRoleEpoch == capturedEpoch &&
+                    !host.retiring &&
+                    !host.view.locked &&
                     host.view.phase != LocalSetupPhase.CLOSING &&
                     host.view.phase != LocalSetupPhase.CLOSED &&
+                    (host.native as? FreshDeviceTarget)?.lanTransferEntered != true &&
+                    host.lanAttachment == null &&
                     host.existingLocalRoleState != detected
                 ) {
                     host.existingLocalRoleState = detected
@@ -359,7 +370,10 @@ internal class SetupFreshDeviceTargetCoordinator(private val host: SetupCoordina
             LocalSetupWork.READING_FRESH_DEVICE_PAIRING,
             LocalSetupPhase.entries.toSet(),
         ) {
-            withSetupLock(host.gate) { host.lanPairing.stopLanPairingCourierLocked() }
+            withSetupLock(host.gate) {
+                host.existingLocalRoleEpoch += 1L
+                host.lanPairing.stopLanPairingCourierLocked()
+            }
             setupOperation {
                 val activeLan = withSetupLock(host.gate) { host.lanAttachment }
                 if (activeLan != null) {
@@ -414,6 +428,7 @@ internal class SetupFreshDeviceTargetCoordinator(private val host: SetupCoordina
                 if (resetOk) {
                     runCatching { host.freshDevicePairingIntents?.clearUnlinkedTarget() }
                     withSetupLock(host.gate) {
+                        host.existingLocalRoleEpoch += 1L
                         host.existingLocalRoleState = postState
                         host.foundingAction = null
                         host.branchAction = null
@@ -437,6 +452,7 @@ internal class SetupFreshDeviceTargetCoordinator(private val host: SetupCoordina
                     }
                 } else {
                     withSetupLock(host.gate) {
+                        host.existingLocalRoleEpoch += 1L
                         host.existingLocalRoleState = postState
                         host.problemLocked(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED)
                     }

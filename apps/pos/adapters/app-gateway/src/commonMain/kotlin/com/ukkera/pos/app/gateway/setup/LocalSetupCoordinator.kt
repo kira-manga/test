@@ -115,6 +115,7 @@ internal class SetupCoordinatorHost(
     var lanAttachment: LanAttachment? = null
     var lanNetworks: List<LocalSetupLanNetwork> = emptyList()
     var existingLocalRoleState: LocalSetupExistingRoleState = LocalSetupExistingRoleState.NONE
+    var existingLocalRoleEpoch: Long = 0L
     // Set before acquisition. A partial holder retains any returned actual owner even if the
     // handoff fails. With no returned handle, the factory's cleanup remains unacknowledged.
     var acquisitionCloseUnobserved: Boolean = false
