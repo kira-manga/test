@@ -17,6 +17,7 @@ import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
 import com.ukkera.pos.types.DomainId
 import dev.p2pkit.core.AppId
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /**
  * Owns Target-side fresh device pairing ceremonies (target input/preparation, SDK identity
@@ -327,20 +328,25 @@ internal class SetupFreshDeviceTargetCoordinator(private val host: SetupCoordina
     }
 
     fun refreshExistingLocalRoleState() {
-        host.start(
-            LocalSetupWork.READING_FRESH_DEVICE_PAIRING,
-            setOf(
-                LocalSetupPhase.CHOOSE_ROUTE,
-                LocalSetupPhase.FRESH_DEVICE_PAIRING,
-                LocalSetupPhase.INSTALLATION_RETAINED,
-                LocalSetupPhase.ORIGINAL_UNRESOLVED,
-            ),
-        ) {
-            setupOperation {
-                val detected = runCatching { host.services.inspectExistingLocalRoleState() }
-                    .onFailure { if (it is CancellationException) throw it }
-                    .getOrDefault(com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE)
-                withSetupLock(host.gate) {
+        val shouldInspect = withSetupLock(host.gate) {
+            !host.retiring &&
+                !host.view.locked &&
+                host.view.phase != LocalSetupPhase.CLOSING &&
+                host.view.phase != LocalSetupPhase.CLOSED &&
+                (host.native as? FreshDeviceTarget)?.lanTransferEntered != true &&
+                host.lanAttachment == null
+        }
+        if (!shouldInspect) return
+        host.scope.launch {
+            val detected = runCatching { host.services.inspectExistingLocalRoleState() }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrDefault(com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE)
+            withSetupLock(host.gate) {
+                if (!host.retiring &&
+                    host.view.phase != LocalSetupPhase.CLOSING &&
+                    host.view.phase != LocalSetupPhase.CLOSED &&
+                    host.existingLocalRoleState != detected
+                ) {
                     host.existingLocalRoleState = detected
                     host.publishLocked()
                 }

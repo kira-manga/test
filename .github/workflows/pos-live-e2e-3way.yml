@@ -334,7 +334,7 @@ jobs:
               run_x86sim_netns start pos-sim > "$work/report/x86sim-boot.log" 2>&1
               run_x86sim_netns --phone pos-sim wait home 600
               run_x86sim_netns --phone pos-sim install "$APP_BUNDLE"
-              (run_x86sim_netns --phone pos-sim launch "$BUNDLE_ID" --oslog || run_x86sim_netns --phone pos-sim launch "$BUNDLE_ID") > "$work/report/x86sim-launch.log" 2>&1 || true
+              (run_x86sim_netns --phone pos-sim launch --oslog "$BUNDLE_ID" || run_x86sim_netns --phone pos-sim launch "$BUNDLE_ID") > "$work/report/x86sim-launch.log" 2>&1 || true
               echo "POS_DEVICE=pos-sim" >> "$GITHUB_ENV"
               echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
               echo "POS_X86SIM_BIN=$X86SIM_BIN" >> "$GITHUB_ENV"
@@ -491,10 +491,20 @@ jobs:
             mkdir -p "$RUNNER_TEMP/pos-e2e/report"
             X86SIM_BIN="$(command -v x86sim)"
             if sudo ip netns list 2>/dev/null | grep -qw posapp; then
-              (sudo ip netns exec posapp sudo -u "$(id -un)" env HOME="$HOME" PATH="$PATH" X86SIM_DATA="$X86SIM_DATA" X86SIM_CACHE="$X86SIM_CACHE" X86SIM_APPLESIM="$X86SIM_APPLESIM" "$X86SIM_BIN" --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --lines 2000) > "$RUNNER_TEMP/pos-e2e/report/x86sim-syslog.log" 2>&1 || true
+              {
+                echo "=== x86sim app-state ==="
+                sudo ip netns exec posapp sudo -u "$(id -un)" env HOME="$HOME" PATH="$PATH" X86SIM_DATA="$X86SIM_DATA" X86SIM_CACHE="$X86SIM_CACHE" X86SIM_APPLESIM="$X86SIM_APPLESIM" "$X86SIM_BIN" --phone "$POS_DEVICE" app-state "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --json 2>&1 || true
+                echo "=== x86sim app logs (--oslog) ==="
+                sudo ip netns exec posapp sudo -u "$(id -un)" env HOME="$HOME" PATH="$PATH" X86SIM_DATA="$X86SIM_DATA" X86SIM_CACHE="$X86SIM_CACHE" X86SIM_APPLESIM="$X86SIM_APPLESIM" "$X86SIM_BIN" --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --lines 2000 2>&1 || true
+              } > "$RUNNER_TEMP/pos-e2e/report/x86sim-syslog.log" 2>&1 || true
               sudo ip netns exec posapp sudo -u "$(id -un)" env HOME="$HOME" PATH="$PATH" X86SIM_DATA="$X86SIM_DATA" X86SIM_CACHE="$X86SIM_CACHE" X86SIM_APPLESIM="$X86SIM_APPLESIM" "$X86SIM_BIN" stop pos-sim >/dev/null 2>&1 || true
             else
-              ("$X86SIM_BIN" --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --lines 2000) > "$RUNNER_TEMP/pos-e2e/report/x86sim-syslog.log" 2>&1 || true
+              {
+                echo "=== x86sim app-state ==="
+                "$X86SIM_BIN" --phone "$POS_DEVICE" app-state "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --json 2>&1 || true
+                echo "=== x86sim app logs (--oslog) ==="
+                "$X86SIM_BIN" --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --lines 2000 2>&1 || true
+              } > "$RUNNER_TEMP/pos-e2e/report/x86sim-syslog.log" 2>&1 || true
               "$X86SIM_BIN" stop pos-sim >/dev/null 2>&1 || true
             fi
           fi

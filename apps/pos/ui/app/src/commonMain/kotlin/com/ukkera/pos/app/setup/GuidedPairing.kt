@@ -320,8 +320,10 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
         journey.master && !selected.lanCourier.active && selected.stage != Stage.MASTER_IDENTITY_IMPORT &&
             (selected.stage != Stage.RETAINED_ADMISSION_HANDOFF || selected.blockedRequestId != null || journey.applied)))
     val ready = !expired && !needsRecovery && permission && idle && view.problem == null && !view.locked
-    LaunchedEffect(controller, journey.master, needsRecovery, view.problem, selected?.stage) {
-        if (!journey.master && (needsRecovery || view.problem != null)) {
+    LaunchedEffect(controller, journey.master, needsRecovery, view.problem, selected?.stage, view.lan.status) {
+        if (!journey.master && selected != null && view.lan.status == LocalSetupLanStatus.NOT_ATTACHED &&
+            (needsRecovery || view.problem != null)
+        ) {
             controller.refreshExistingLocalRoleState()
         }
     }

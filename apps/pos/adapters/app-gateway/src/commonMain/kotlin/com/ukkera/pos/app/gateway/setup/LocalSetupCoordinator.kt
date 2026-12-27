@@ -680,7 +680,9 @@ public class LocalSetupCoordinator(
                 !allowRetainedClientReadmission) { problemLocked(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED); return }
             if (host.view.phase !in phases) { problemLocked(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED); return }
             val now = try { elapsed() } catch (_: Exception) { problemLocked(LocalSetupProblem.STATE_UNCERTAIN); return }
-            val watchMillis = if (kind in SetupCoordinatorConstants.FRESH_PAIRING_WORK || host.view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING) {
+            val watchMillis = if (kind in SetupCoordinatorConstants.FRESH_PAIRING_WORK ||
+                (host.view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING && kind !in SetupCoordinatorConstants.LAN_WORK)
+            ) {
                 SetupCoordinatorConstants.FRESH_PAIRING_OPERATION_MILLIS
             } else SetupCoordinatorConstants.OPERATION_MILLIS
             if (now > Long.MAX_VALUE - watchMillis) { problemLocked(LocalSetupProblem.STATE_UNCERTAIN); return }

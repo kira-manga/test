@@ -362,4 +362,36 @@ class Wave4HardeningTest {
             coordinator.requestRetirement().await()
         }
     }
+
+    @Test
+    fun refreshExistingLocalRoleStateDoesNotOverwriteProblemOrInjectBusy(): Unit = runBlocking {
+        val services = FakeRoleResetServices(LocalSetupExistingRoleState.ACTIVE_MASTER)
+        val coordinator = LocalSetupCoordinator(
+            services = services,
+            employeeSetupIntents = LocalEmployeeSetupIntents(InMemorySetupIntentStorage()),
+            launchRecord = LocalMasterLaunchRecord(InMemoryMasterLaunchStorage()),
+            execution = testExecution(),
+            beforeRetirement = { _, _ -> },
+            beforeClientHosting = {},
+        )
+        try {
+            // Induce a real setup problem (guarded refusal on active Master).
+            coordinator.resetLocalDeviceRole(allowActiveReset = false, openClientAfter = false)
+            awaitIdle(coordinator)
+            assertEquals(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED, coordinator.state.value.problem)
+
+            // Read-only background role inspection MUST update existingLocalRoleState
+            // WITHOUT clearing or replacing the existing problem or injecting BUSY (#888).
+            coordinator.refreshExistingLocalRoleState()
+            withTimeout(3_000L) {
+                while (coordinator.state.value.existingLocalRoleState != LocalSetupExistingRoleState.ACTIVE_MASTER) {
+                    delay(15L)
+                }
+            }
+            assertEquals(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED, coordinator.state.value.problem)
+            assertNull(coordinator.state.value.work)
+        } finally {
+            coordinator.requestRetirement().await()
+        }
+    }
 }

@@ -1266,9 +1266,12 @@ class PosLiveUiSession:
                                 return
                             print(
                                 f"[ios/x86sim] unscoped password text.insert left {label_contains or 'Secure field'!r} empty; "
-                                f"falling back to clipboard.set+Paste",
+                                f"trying software keyboard fallback",
                                 flush=True,
                             )
+                        if self._ios_x86sim_type_soft_keyboard(value):
+                            time.sleep(0.35)
+                            return
                         if label_contains and self._ios_x86sim_clipboard_paste(
                             value,
                             label_contains,
@@ -1557,6 +1560,154 @@ class PosLiveUiSession:
                 self.cmd("pointer.click", {"x": kb_delete[0], "y": kb_delete[1]}, check=False)
             time.sleep(0.25)
         return self._ios_field_text(label_contains) == ""
+
+    def _ios_x86sim_soft_keyboard_map(self) -> dict[str, tuple[int, int]]:
+        """Read visible iOS software keyboard key centers (role='key', lower 45% of screen)."""
+        snap = self.cmd("tree.snapshot", {}, check=False) or {}
+        key_map: dict[str, tuple[int, int]] = {}
+        min_y = self.height * 0.55
+        for n in snap.get("nodes") or []:
+            if not n.get("visible", True) or not n.get("enabled", True):
+                continue
+            if str(n.get("role") or "").lower() != "key":
+                continue
+            b = n.get("bounds") or {}
+            if b.get("width", 0) <= 0 or b.get("height", 0) <= 0:
+                continue
+            cy = b["y"] + b["height"] / 2.0
+            if cy < min_y:
+                continue
+            cx = int(b["x"] + b["width"] / 2.0)
+            cy_i = int(cy)
+            for k in ("name", "label", "text"):
+                raw = str(n.get(k) or "").strip()
+                if raw and raw not in key_map:
+                    key_map[raw] = (cx, cy_i)
+        return key_map
+
+    def _ios_x86sim_type_soft_keyboard(self, value: str) -> bool:
+        """Type printable ASCII into the currently focused iOS field by tapping real UIKit keyboard keys.
+
+        Used as a secret-safe fallback when `x86sim type --into` returns HTTP 503 (`backend_failed`)
+        on Compose iOS `Secure field` inside isolated network namespaces. Never logs `value`.
+        """
+        if not value or not all(32 <= ord(ch) <= 126 for ch in value):
+            return False
+
+        def _find_special(kmap: dict[str, tuple[int, int]], aliases: tuple[str, ...]) -> tuple[int, int] | None:
+            low_map = {k.lower(): v for k, v in kmap.items()}
+            for alias in aliases:
+                if alias in low_map:
+                    return low_map[alias]
+            return None
+
+        kmap = self._ios_x86sim_soft_keyboard_map()
+        if not kmap:
+            return False
+
+        # Common UIKit AX labels for punctuation on iOS English software keyboard.
+        punct_aliases: dict[str, tuple[str, ...]] = {
+            "!": ("!", "exclamation mark"),
+            "@": ("@", "commercial at", "at"),
+            "#": ("#", "number sign", "hash"),
+            "$": ("$", "dollar sign"),
+            "%": ("%", "percent sign"),
+            "^": ("^", "circumflex accent"),
+            "&": ("&", "ampersand"),
+            "*": ("*", "asterisk"),
+            "(": ("(", "left parenthesis"),
+            ")": (")", "right parenthesis"),
+            "-": ("-", "hyphen", "minus"),
+            "_": ("_", "underscore", "low line"),
+            "+": ("+", "plus sign"),
+            "=": ("=", "equals sign"),
+            "/": ("/", "slash", "solidus"),
+            ":": (":", "colon"),
+            ";": (";", "semicolon"),
+            ".": (".", "period", "full stop"),
+            ",": (",", "comma"),
+            "?": ("?", "question mark"),
+            "'": ("'", "apostrophe"),
+            '"': ('"', "quotation mark"),
+        }
+
+        def _tap(pt: tuple[int, int], pause: float = 0.14) -> None:
+            self.cmd("pointer.click", {"x": pt[0], "y": pt[1]}, check=False)
+            time.sleep(pause)
+
+        def _ensure_letters_plane() -> bool:
+            nonlocal kmap
+            if any(c in kmap for c in ("q", "Q", "a", "A")):
+                return True
+            pt = _find_special(kmap, ("letters", "more, letters", "abc"))
+            if not pt:
+                return False
+            _tap(pt, pause=0.28)
+            kmap = self._ios_x86sim_soft_keyboard_map()
+            return any(c in kmap for c in ("q", "Q", "a", "A"))
+
+        def _find_punct(ch: str) -> tuple[int, int] | None:
+            if ch in kmap:
+                return kmap[ch]
+            return _find_special(kmap, punct_aliases.get(ch, (ch.lower(),)))
+
+        for ch in value:
+            if ch == " ":
+                sp = _find_special(kmap, ("space",))
+                if not sp:
+                    return False
+                _tap(sp)
+                continue
+            if "a" <= ch <= "z":
+                if not _ensure_letters_plane():
+                    return False
+                if ch not in kmap and ch.upper() in kmap:
+                    sh = _find_special(kmap, ("shift",))
+                    if sh:
+                        _tap(sh, pause=0.22)
+                        kmap = self._ios_x86sim_soft_keyboard_map()
+                pt = kmap.get(ch) or kmap.get(ch.upper())
+                if not pt:
+                    return False
+                _tap(pt)
+                continue
+            if "A" <= ch <= "Z":
+                if not _ensure_letters_plane():
+                    return False
+                if ch not in kmap and ch.lower() in kmap:
+                    sh = _find_special(kmap, ("shift",))
+                    if not sh:
+                        return False
+                    _tap(sh, pause=0.22)
+                    kmap = self._ios_x86sim_soft_keyboard_map()
+                pt = kmap.get(ch) or kmap.get(ch.lower())
+                if not pt:
+                    return False
+                _tap(pt, pause=0.18)
+                # iOS automatically unshifts after one uppercase letter; refresh lazily if needed
+                # by re-reading once so subsequent lowercase letters never double-toggle shift.
+                kmap = self._ios_x86sim_soft_keyboard_map()
+                continue
+            # Digit or symbol:
+            pt = _find_punct(ch)
+            if not pt:
+                num_btn = _find_special(kmap, ("numbers", "more, numbers", "123"))
+                if num_btn:
+                    _tap(num_btn, pause=0.28)
+                    kmap = self._ios_x86sim_soft_keyboard_map()
+                    pt = _find_punct(ch)
+            if not pt:
+                sym_btn = _find_special(kmap, ("symbols", "more, symbols", "more", "#+="))
+                if sym_btn:
+                    _tap(sym_btn, pause=0.28)
+                    kmap = self._ios_x86sim_soft_keyboard_map()
+                    pt = _find_punct(ch)
+            if not pt:
+                return False
+            _tap(pt)
+
+        print(f"[ios/x86sim] typed {len(value)} chars via iOS software keyboard fallback", flush=True)
+        return True
 
     def _ios_tap_paste_callout(
         self,
