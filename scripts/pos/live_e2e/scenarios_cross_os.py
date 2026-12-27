@@ -737,7 +737,7 @@ def run_client(
         ui.screenshot("cross_os_client", "client_entry_screen", f"Client entry screen ({ui.platform})")
         clicked_entry = safe_click_any(
             ui,
-            ["Pair this PC as a Client", "Branch Setup", "Set up or inspect the original local branch"],
+            ["Register Device", "Pair this PC as a Client", "Branch Setup", "Set up or inspect the original local branch"],
             timeout_ms=25000,
             scroll_attempts=6,
         )

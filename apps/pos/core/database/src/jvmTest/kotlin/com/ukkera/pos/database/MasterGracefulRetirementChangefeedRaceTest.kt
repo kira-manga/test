@@ -367,21 +367,22 @@ class MasterGracefulRetirementChangefeedRaceTest {
                     registry.stockProjection,
                 ),
             )
-            owner = selected.owner
-            assertTrue(owner.operational)
+            val activeOwner = selected.owner
+            owner = activeOwner
+            assertTrue(activeOwner.operational)
 
             // 1. Clean CancellationException inside an unmutated read-only Room frame must settle
             // cleanly without poisoning the owner into Mode.UNKNOWN / NATIVE_CLOSURE_UNKNOWN.
             assertFailsWith<CancellationException> {
-                owner.readOnlyWriterLoan<Unit> { connection ->
+                activeOwner.readOnlyWriterLoan<Unit> { connection ->
                     connection.withTransaction<Unit>(Transactor.SQLiteTransactionType.DEFERRED) {
                         throw CancellationException("synthetic read-only cancellation")
                     }
                 }
             }
-            assertTrue(owner.operational, "Clean read-only cancellation must keep owner operational")
+            assertTrue(activeOwner.operational, "Clean read-only cancellation must keep owner operational")
 
-            val followUp = owner.readOnlyWriterLoan { connection ->
+            val followUp = activeOwner.readOnlyWriterLoan { connection ->
                 connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
                     rollback(42)
                 }
@@ -391,19 +392,19 @@ class MasterGracefulRetirementChangefeedRaceTest {
             // 2. Clean retirement transition (Mode.POLICY_HELD) mid read-only frame must settle
             // without falling through to Mode.UNKNOWN / NATIVE_CLOSURE_UNKNOWN.
             assertFailsWith<IllegalStateException> {
-                owner.readOnlyWriterLoan<Unit> { connection ->
+                activeOwner.readOnlyWriterLoan<Unit> { connection ->
                     connection.withTransaction<Unit>(Transactor.SQLiteTransactionType.DEFERRED) {
-                        owner.denyBusiness()
+                        activeOwner.denyBusiness()
                         throw IllegalStateException("synthetic retirement race during read-only frame")
                     }
                 }
             }
-            assertFalse(owner.operational)
+            assertFalse(activeOwner.operational)
             assertFalse(
-                owner.isCleanlyRetiredReadOnlyFailure(IllegalStateException("non-retirement failure")),
+                activeOwner.isCleanlyRetiredReadOnlyFailure(IllegalStateException("non-retirement failure")),
                 "Non-retirement exceptions must not be classified as cleanly retired",
             )
-            owner.close()
+            activeOwner.close()
             owner = null
             claimedCustody = null
 

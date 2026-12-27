@@ -727,7 +727,7 @@ class PosLiveUiSession:
             {str(node.get(k) or "").strip() for k in ("name", "label", "text", "value")}
             & {
                 "Sell", "Orders", "Drawer", "Dashboard", "More",
-                "البيع", "الطلبات", "الدرج", "لوحة التحكم", "المزيد",
+                "بيع", "البيع", "الطلبات", "الدرج", "درج النقدية", "لوحة التحكم", "المزيد",
             }
         ):
             # Bottom NavigationBar tabs sit directly at the bottom edge on API 29 / compact screens.

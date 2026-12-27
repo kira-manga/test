@@ -356,8 +356,9 @@ jobs:
           report="$work/report"
           mkdir -p "$relay/peer" "$report"
 
-          # Wait for peer relay identity artifact
-          for _ in $(seq 1 200); do
+          # Wait for peer relay identity artifact (generous 21m budget so fast Linux/Android peers
+          # never time out while an iOS x86sim peer pulls Apple SDK + boots Simulator)
+          for _ in $(seq 1 420); do
             gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
               --name "pos-relay-${POS_PEER_ROLE}-${GITHUB_RUN_ATTEMPT}" --dir "$relay/peer" >/dev/null 2>&1 || true
             [[ -s "$relay/peer/cert.pem" ]] && break

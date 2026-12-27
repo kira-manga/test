@@ -9,10 +9,14 @@ import com.ukkera.pos.app.setup.LocalSetupPhase
 import com.ukkera.pos.app.setup.LocalSetupProblem
 import com.ukkera.pos.app.setup.LocalSetupView
 import com.ukkera.pos.app.setup.LocalSetupWork
+import com.ukkera.pos.database.LocalMasterInstallationOutcome
 import com.ukkera.pos.database.LocalMasterInstallationReceiptOpenResult
+import com.ukkera.pos.security.LocalCompanyFoundingAction
 import com.ukkera.pos.security.LocalMasterSdkProfileV1
 import com.ukkera.pos.security.LocalProvisionerOpenResult
+import com.ukkera.pos.security.LocalProvisionerPendingAction
 import com.ukkera.pos.security.SecurityAction
+import com.ukkera.pos.security.SelfOwnedAllocationCoordinatesV1
 import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
 import com.ukkera.pos.security.SelfOwnedLocalSecurityContext
 import com.ukkera.pos.security.SelfOwnedNativeOpenResult
@@ -37,11 +41,27 @@ import kotlin.test.assertTrue
  */
 class Wave4HardeningTests {
 
-    private class InMemorySetupBytesStorage : LocalSetupBytesStorage {
+    private class InMemorySetupIntentStorage : LocalSetupIntentStorage {
+        private val files = LinkedHashMap<String, ByteArray>()
+        override fun names(): List<String> = files.keys.toList()
+        override fun read(name: String): ByteArray = files.getValue(name).copyOf()
+        override fun writeExclusive(name: String, bytes: ByteArray, allowExactExisting: Boolean) {
+            val existing = files[name]
+            if (existing != null) {
+                if (!allowExactExisting || !existing.contentEquals(bytes)) {
+                    throw IllegalStateException("Existing setup intent file conflict: $name")
+                }
+                return
+            }
+            files[name] = bytes.copyOf()
+        }
+        override fun verify() = Unit
+    }
+
+    private class InMemoryMasterLaunchStorage : LocalMasterLaunchStorage {
         private var data: ByteArray? = null
         override fun read(): ByteArray? = data?.copyOf()
-        override fun write(bytes: ByteArray) { data = bytes.copyOf() }
-        override fun delete() { data = null }
+        override fun replaceAndForce(bytes: ByteArray) { data = bytes.copyOf() }
     }
 
     private class FakeRoleResetServices(
@@ -62,7 +82,7 @@ class Wave4HardeningTests {
             LocalSetupMasterOpenResult.Unresolved(SelfOwnedInstallationFailureV1.UNAVAILABLE)
 
         override suspend fun openOriginalReceipt(context: SelfOwnedLocalSecurityContext) =
-            LocalMasterInstallationReceiptOpenResult.Unavailable(SelfOwnedInstallationFailureV1.UNAVAILABLE)
+            LocalMasterInstallationReceiptOpenResult.Unresolved
 
         override suspend fun connectClient(
             master: LocalSetupMaster,
@@ -91,7 +111,41 @@ class Wave4HardeningTests {
     private fun testExecution(): LocalSetupExecution = object : LocalSetupExecution {
         override val dispatcher: CoroutineDispatcher = Dispatchers.Default
         override fun elapsedMillis(): Long = System.nanoTime() / 1_000_000L
+        override fun startWatching(tick: () -> Unit) = Unit
+        override fun stopWatching() = Unit
     }
+
+    private fun noOpQuickStore(gate: LocalSetupMonitor, scope: CoroutineScope): SetupQuickStoreCoordinator =
+        SetupQuickStoreCoordinator(
+            gate = gate,
+            scope = scope,
+            headCustody = InMemoryLocalMasterHeadCustody(),
+            isRetiringLocked = { false },
+            continueWork = { false },
+            change = {},
+            publishLocked = {},
+            problemLocked = {},
+            fail = {},
+            nativeFailure = {},
+            authorityFailure = {},
+            start = { _, _, _ -> },
+            host = object : SetupQuickStoreCoordinator.QuickStoreHost {
+                override suspend fun acquireProvisioner(originalOnly: Boolean): SetupQuickStoreCoordinator.ProvisionerHandle? = null
+                override fun retainFoundingAction(action: LocalCompanyFoundingAction) = Unit
+                override fun retainBranchAction(action: LocalProvisionerPendingAction) = Unit
+                override fun retainPreparationCoordinates(coordinates: SelfOwnedAllocationCoordinatesV1) = Unit
+                override suspend fun prepareAndReadTarget(coordinates: SelfOwnedAllocationCoordinatesV1, branchName: String): Boolean = false
+                override suspend fun openOriginalInstallation(keepPendingOwner: Boolean) = Unit
+                override fun activeOperationalTargetLocked(): SetupQuickStoreCoordinator.OperationalTargetHandle? = null
+                override suspend fun presentInstallationResult(outcome: LocalMasterInstallationOutcome) = Unit
+                override suspend fun attachReopenedCohostClient(): Boolean = false
+                override fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray) = Unit
+                override fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray) = Unit
+                override fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray) = Unit
+                override fun canOrchestrateLanDeviceAcceptLocked(): Boolean = false
+                override fun runOrchestratedLanDeviceAccept(reviewId: DomainId, secret: CharArray) = Unit
+            },
+        )
 
     private suspend fun awaitIdle(coordinator: LocalSetupCoordinator) {
         withTimeout(5_000L) {
@@ -142,42 +196,13 @@ class Wave4HardeningTests {
                     ?: LocalRemoteSelfRegistrationPollOutcome.Status(LocalSelfRegistrationStatus.APPROVED)
             }
         }
-        val quickStore = SetupQuickStoreCoordinator(
-            gate = gate,
-            scope = scope,
-            headCustody = InMemoryLocalMasterHeadCustody(),
-            isRetiringLocked = { false },
-            isLockedLocked = { false },
-            publishLocked = {},
-            problemLocked = {},
-            host = object : SetupQuickStoreCoordinator.Host {
-                override fun start(work: LocalSetupWork, phases: Set<LocalSetupPhase>, action: () -> SetupOperation) = Unit
-                override fun continueWork(): Boolean = false
-                override fun nativeFailure(reason: SelfOwnedInstallationFailureV1) = Unit
-                override fun fail(problem: LocalSetupProblem) = Unit
-                override fun change(update: (LocalSetupView) -> LocalSetupView) = Unit
-                override suspend fun acquireProvisioner(originalOnly: Boolean): Provisioner? = null
-                override fun retainCompanyAction(action: com.ukkera.pos.security.LocalProvisionerAction) = Unit
-                override fun retainBranchAction(action: com.ukkera.pos.security.LocalProvisionerAction) = Unit
-                override fun retainPreparationCoordinates(coordinates: com.ukkera.pos.security.SelfOwnedAllocationCoordinatesV1) = Unit
-                override suspend fun prepareAndReadTarget(coordinates: com.ukkera.pos.security.SelfOwnedAllocationCoordinatesV1, branchName: String): Boolean = false
-                override suspend fun openOriginalInstallation(keepPendingOwner: Boolean) = Unit
-                override fun activeOperationalTargetLocked(): SetupQuickStoreCoordinator.OperationalTargetContext? = null
-                override fun presentInstallationResult(outcome: com.ukkera.pos.database.LocalMasterInstallationOutcome) = Unit
-                override suspend fun attachReopenedCohostClient(): Boolean = false
-                override fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray) = Unit
-                override fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray) = Unit
-                override fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray) = Unit
-                override fun canOrchestrateLanDeviceAcceptLocked(): Boolean = false
-                override fun runOrchestratedLanDeviceAccept(reviewId: DomainId, secret: CharArray) = Unit
-            },
-        )
+        val quickStore = noOpQuickStore(gate, scope)
         var sawTransientReconnectNotice = false
         lateinit var coordinator: SetupSelfRegistrationCoordinator
         coordinator = SetupSelfRegistrationCoordinator(
             gate = gate,
             scope = scope,
-            employeeSetupIntents = LocalEmployeeSetupIntents(InMemorySetupBytesStorage()),
+            employeeSetupIntents = LocalEmployeeSetupIntents(InMemorySetupIntentStorage()),
             quickStore = quickStore,
             isRetiringLocked = { false },
             currentViewLocked = { LocalSetupView() },
@@ -249,40 +274,11 @@ class Wave4HardeningTests {
                 return LocalRemoteSelfRegistrationPollOutcome.NotFound
             }
         }
-        val quickStore = SetupQuickStoreCoordinator(
-            gate = gate,
-            scope = scope,
-            headCustody = InMemoryLocalMasterHeadCustody(),
-            isRetiringLocked = { false },
-            isLockedLocked = { false },
-            publishLocked = {},
-            problemLocked = {},
-            host = object : SetupQuickStoreCoordinator.Host {
-                override fun start(work: LocalSetupWork, phases: Set<LocalSetupPhase>, action: () -> SetupOperation) = Unit
-                override fun continueWork(): Boolean = false
-                override fun nativeFailure(reason: SelfOwnedInstallationFailureV1) = Unit
-                override fun fail(problem: LocalSetupProblem) = Unit
-                override fun change(update: (LocalSetupView) -> LocalSetupView) = Unit
-                override suspend fun acquireProvisioner(originalOnly: Boolean): Provisioner? = null
-                override fun retainCompanyAction(action: com.ukkera.pos.security.LocalProvisionerAction) = Unit
-                override fun retainBranchAction(action: com.ukkera.pos.security.LocalProvisionerAction) = Unit
-                override fun retainPreparationCoordinates(coordinates: com.ukkera.pos.security.SelfOwnedAllocationCoordinatesV1) = Unit
-                override suspend fun prepareAndReadTarget(coordinates: com.ukkera.pos.security.SelfOwnedAllocationCoordinatesV1, branchName: String): Boolean = false
-                override suspend fun openOriginalInstallation(keepPendingOwner: Boolean) = Unit
-                override fun activeOperationalTargetLocked(): SetupQuickStoreCoordinator.OperationalTargetContext? = null
-                override fun presentInstallationResult(outcome: com.ukkera.pos.database.LocalMasterInstallationOutcome) = Unit
-                override suspend fun attachReopenedCohostClient(): Boolean = false
-                override fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray) = Unit
-                override fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray) = Unit
-                override fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray) = Unit
-                override fun canOrchestrateLanDeviceAcceptLocked(): Boolean = false
-                override fun runOrchestratedLanDeviceAccept(reviewId: DomainId, secret: CharArray) = Unit
-            },
-        )
+        val quickStore = noOpQuickStore(gate, scope)
         val coordinator = SetupSelfRegistrationCoordinator(
             gate = gate,
             scope = scope,
-            employeeSetupIntents = LocalEmployeeSetupIntents(InMemorySetupBytesStorage()),
+            employeeSetupIntents = LocalEmployeeSetupIntents(InMemorySetupIntentStorage()),
             quickStore = quickStore,
             isRetiringLocked = { false },
             currentViewLocked = { LocalSetupView() },
@@ -325,8 +321,8 @@ class Wave4HardeningTests {
         val services = FakeRoleResetServices(LocalSetupExistingRoleState.ACTIVE_MASTER)
         val coordinator = LocalSetupCoordinator(
             services = services,
-            employeeSetupIntents = LocalEmployeeSetupIntents(InMemorySetupBytesStorage()),
-            launchRecord = LocalMasterLaunchRecord(InMemorySetupBytesStorage()),
+            employeeSetupIntents = LocalEmployeeSetupIntents(InMemorySetupIntentStorage()),
+            launchRecord = LocalMasterLaunchRecord(InMemoryMasterLaunchStorage()),
             execution = testExecution(),
             beforeRetirement = { _, _ -> },
             beforeClientHosting = {},

@@ -178,6 +178,9 @@ internal class OrdinaryReturnControlledEndpoint : LocalMasterClient {
                     .filter { it.ordinal > query.afterOrdinal }.take(query.limit)
                 LocalReturnCaseReadResultV1.Events(input.caseId, caseValue.summary.revision, events, null)
             }
+            is LocalReturnCaseQueryV1.ManagerCase,
+            is LocalReturnCaseQueryV1.ManagerEvents,
+            -> error("Manager return case queries are not used by OrdinaryReturnControlledEndpoint")
         }
         return ReadReply.Data(StoredBytes(input.json.encodeToString(LocalReturnCaseReadResultV1.serializer(), value)
             .encodeToByteArray()), Revision(1), input.qualifyAt)

@@ -981,13 +981,19 @@ def test_bilingual_rtl_switch(ui: PosLiveUiSession) -> None:
             ui.screenshot("13_bilingual_rtl", slug, f"Arabic RTL: {ar_labels[0]}")
     assert ar_tabs_visited >= 1, f"[{ui.platform}] Could not navigate to any Arabic RTL workspace tab after switching to Arabic"
 
-    # On Android, also capture genuine compact phone viewport (411dp @ 420dpi) in BOTH AR RTL & EN LTR
+    # On Android, also capture genuine compact phone viewport (~411dp) in BOTH AR RTL & EN LTR
     if ui.platform == "android" and ui.device:
         adb = os.path.join(os.environ.get("ANDROID_HOME", ""), "platform-tools", "adb")
         adb_bin = adb if os.path.isfile(adb) else "adb"
+        # Compute DPI dynamically for ~411dp width (420dpi on 1080px, ~249dpi on 640px API 29)
+        compact_dpi = max(180, min(420, int(round(max(ui.width, 640) * 160.0 / 411.0))))
         try:
-            subprocess.run([adb_bin, "-s", ui.device, "shell", "wm", "density", "420"], check=False)
+            subprocess.run([adb_bin, "-s", ui.device, "shell", "wm", "density", str(compact_dpi)], check=False)
             time.sleep(1.5)
+            # Dismiss Arabic "مساحات العمل" modal sheet if still open before capturing phone views
+            if ui.find_node("مساحات العمل", timeout_ms=900, scroll_attempts=0):
+                safe_click_any(ui, ["إغلاق", "رجوع", "Close"], timeout_ms=2000, scroll_attempts=0, exact_only=True)
+                time.sleep(0.6)
             ui.screenshot("13_bilingual_rtl", "android_phone_ar_rtl", "Android Phone Compact (411dp) Arabic RTL")
             for ar_nav, ar_slug, ar_cap in (
                 (["بيع"], "android_phone_cashier_ar_rtl", "Android Phone Compact Cashier (AR RTL)"),
@@ -998,8 +1004,13 @@ def test_bilingual_rtl_switch(ui: PosLiveUiSession) -> None:
                     time.sleep(0.8)
                     _wait_until_settled(ui, timeout_s=8.0)
                     ui.screenshot("13_bilingual_rtl", ar_slug, ar_cap)
-            safe_click_any(ui, ["English", "تغيير اللغة"], timeout_ms=4000, scroll_attempts=3, direction="up")
+            if ui.find_node("مساحات العمل", timeout_ms=900, scroll_attempts=0):
+                safe_click_any(ui, ["إغلاق", "رجوع", "Close"], timeout_ms=2000, scroll_attempts=0, exact_only=True)
+                time.sleep(0.6)
+            restored_en = safe_click_any(ui, ["English", "تغيير اللغة"], timeout_ms=6000, scroll_attempts=3, direction="up")
+            assert restored_en, "[android] Could not switch back from Arabic RTL to English LTR on compact phone"
             time.sleep(1.2)
+            _wait_until_settled(ui, timeout_s=8.0)
             ui.screenshot("13_bilingual_rtl", "android_phone_en_ltr", "Android Phone Compact (411dp) English LTR")
         finally:
             subprocess.run([adb_bin, "-s", ui.device, "shell", "wm", "density", "180"], check=False)
