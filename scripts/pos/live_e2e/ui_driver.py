@@ -1217,28 +1217,14 @@ class PosLiveUiSession:
                             live_y, live_len = self._ios_secure_field_live_state(label_contains, clicked_cy)
                             if live_y is not None:
                                 clicked_cy = live_y
-                            if live_len > 0:
-                                if live_y is not None and 124 <= live_y < self.height * 0.52:
-                                    self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(live_y)}, check=False)
-                                    time.sleep(0.3)
-                                sel_all = self.find_node("Select All", timeout_ms=500, scroll_attempts=0, exact_only=True)
-                                if sel_all:
-                                    self.cmd("element.click", self._click_params(sel_all["snapshot_id"], sel_all["node"]["id"]), check=False)
-                                    time.sleep(0.25)
-                                cut_btn = self.find_node("Cut", timeout_ms=500, scroll_attempts=0, exact_only=True)
-                                if cut_btn:
-                                    self.cmd("element.click", self._click_params(cut_btn["snapshot_id"], cut_btn["node"]["id"]), check=False)
-                                    time.sleep(0.15)
-                                    self.cmd("clipboard.set", {"text": ""}, check=False)
-                                else:
-                                    for _ in range(min(max(live_len + 4, 8), 32)):
-                                        self.cmd("keyboard.press", {"keys": ["backspace"]}, check=False)
-                                    time.sleep(0.15)
-                                # Verify cleared; if bullets remain (e.g. keyboard.press no-op on Secure field
-                                # inside netns), clear via software keyboard 'delete' key.
-                                _, rem_len = self._ios_secure_field_live_state(label_contains, clicked_cy)
-                                if rem_len > 0:
-                                    self._ios_x86sim_soft_keyboard_delete(min(max(rem_len + 4, 8), 48))
+                            # UIKit isSecureTextEntry fields intentionally report empty AXValue ("") even
+                            # when bullets are present, so always clear via software-keyboard 'delete'
+                            # (falling back to keyboard.press backspace) rather than trusting live_len == 0.
+                            del_count = min(max(live_len + 4, 24), 48)
+                            if not self._ios_x86sim_soft_keyboard_delete(del_count):
+                                for _ in range(del_count):
+                                    self.cmd("keyboard.press", {"keys": ["backspace"]}, check=False)
+                                time.sleep(0.15)
                         r_plain = self.cmd("text.insert", {"text": value}, check=False)
                         r_plain_ok = not (isinstance(r_plain, dict) and r_plain.get("ok") is False) or "text_mismatch" in str(r_plain)
                         if r_plain_ok:
@@ -1255,11 +1241,13 @@ class PosLiveUiSession:
                             )
                         if self._ios_x86sim_type_soft_keyboard(value):
                             time.sleep(0.35)
-                            _, typed_len = self._ios_secure_field_live_state(label_contains, clicked_cy)
-                            if typed_len > 0:
+                            # UIKit Secure fields never echo masked bullets in AXValue; confirm the
+                            # secure field remained visible/focused after all key taps succeeded.
+                            post_y, _ = self._ios_secure_field_live_state(label_contains, clicked_cy)
+                            if post_y is not None:
                                 return
                             print(
-                                f"[ios/x86sim] software keyboard typing left {label_contains or 'Secure field'!r} unverified; "
+                                f"[ios/x86sim] software keyboard typing lost {label_contains or 'Secure field'!r} focus; "
                                 f"trying clipboard.set+Paste fallback",
                                 flush=True,
                             )
