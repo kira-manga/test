@@ -1287,8 +1287,9 @@ class PosLiveUiSession:
                     return
                 fell_back_from_replace = True
                 print(f"[ios/x86sim] text.replace attempt={attempt} fallback -> clear+insert for {label_contains or 'focused'!r}: {err_str}", flush=True)
+                cleared = False
                 if label_contains:
-                    self._ios_clear_field_verified(label_contains, cur_ref)
+                    cleared = self._ios_clear_field_verified(label_contains, cur_ref)
                 else:
                     self.cmd("text.clear", cur_ref or {}, check=False)
                     time.sleep(0.15)
@@ -1296,14 +1297,12 @@ class PosLiveUiSession:
                     time.sleep(0.1)
                     self.cmd("key.press", {"key": "BackSpace"}, check=False)
                     time.sleep(0.2)
-                if label_contains and len(value.strip()) >= 8:
+                if label_contains and len(value.strip()) >= 8 and cleared:
                     # Only attempt clipboard Paste first when field is verified empty (never splice into existing text).
-                    cur_before_paste = self._ios_field_text(label_contains)
-                    if not cur_before_paste:
-                        if self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
-                            if self._ios_wait_field_value(label_contains, value, timeout_s=2.0):
-                                return
-                            self._ios_clear_field_verified(label_contains, cur_ref)
+                    if self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
+                        if self._ios_wait_field_value(label_contains, value, timeout_s=2.0):
+                            return
+                        self._ios_clear_field_verified(label_contains, cur_ref)
 
             # 2) Append via text.insert (works for printable ASCII on x86sim).
             r = self.cmd("text.insert", {"text": value}, check=False)
@@ -1327,8 +1326,10 @@ class PosLiveUiSession:
                 continue
             err_str = str(r.get("error") or r)
             if "text_mismatch" in err_str:
-                time.sleep(0.3)
-                return
+                if not label_contains or self._ios_wait_field_value(label_contains, value, timeout_s=1.5):
+                    return
+                self._ios_clear_field_verified(label_contains, cur_ref)
+                continue
             if "element_not_actionable" in err_str or "stale_snapshot" in err_str or "foreground_changed" in err_str:
                 continue
             break
@@ -1415,7 +1416,7 @@ class PosLiveUiSession:
             val = str(n.get("value") or "").strip()
             txt = str(n.get("text") or "").strip()
             meta = " ".join(str(n.get(k) or "") for k in ("name", "label"))
-            if (lbl in meta or lbl in txt) and (val == probe or txt == probe):
+            if (lbl in meta or lbl in txt) and (val == probe if val else txt == probe):
                 return True
             if len(probe) >= 4 and (val == probe or txt == probe):
                 return True

@@ -45,9 +45,10 @@ internal class RoomSelfOwnedEmployeePolicyActivations(
             val policy = LocalEffectivePolicyCodec.encodePolicy(nextPolicy)
             try { LocalEmployeePolicyActivationDefinition.capture(requestId, nextPolicy, policy) } finally { policy.fill(0) }
         }
-        val original = owner.originalRecord
-        check(owner.operational && original.record.pending == null)
-        return owner.serialPublicationLoan { native.prepare(requested, original) }
+        return owner.serialPublicationLoan { loan ->
+            check(owner.operational && loan.original.record.pending == null)
+            native.prepare(requested, loan.original)
+        }
     }
 
     /** The caller's native lifetime remains a platform observation, never policy authority. */
