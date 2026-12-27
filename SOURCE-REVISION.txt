@@ -1,3 +1,3 @@
 source_repo=ukkera/kmp-apps
 source_branch=fix/pos-wave4-real-device-hardening
-source_revision=b7684d8bce83f9be9edcc2153e52f358209da2c3
+source_revision=a03673505cc638d14d5f68bdf9f096e1ed516e15

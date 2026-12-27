@@ -27,6 +27,7 @@ import com.ukkera.pos.app.LocalEnrollmentResult
 import com.ukkera.pos.app.gateway.AndroidLocalBranchRuntime
 import com.ukkera.pos.app.gateway.LocalClientRole
 import com.ukkera.pos.app.gateway.LocalOriginalClientJournalAction
+import com.ukkera.pos.app.gateway.setup.LocalRemoteSelfRegistrationPollOutcome
 import com.ukkera.pos.app.gateway.setup.LocalSetupClient
 import com.ukkera.pos.app.gateway.setup.LocalSetupEmployeeConnection
 import com.ukkera.pos.app.gateway.setup.LocalSetupFreshDeviceTarget
@@ -112,6 +113,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch

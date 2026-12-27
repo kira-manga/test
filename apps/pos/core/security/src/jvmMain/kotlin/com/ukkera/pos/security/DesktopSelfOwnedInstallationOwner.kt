@@ -35,7 +35,7 @@ public object DesktopSelfOwnedInstallationOwner {
         packet: SelfOwnedPreparationPacketV2,
     ): SelfOwnedNativeOpenResult =
         SelfOwnedInstallationOwnerCore.prepareAdditionalBranch(DesktopSelfOwnedOriginalPlatform(os), profile, packet)
-    public suspend fun open(os: DesktopOriginalOs, profile: SelfOwnedNativeProfileV1): SelfOwnedNativeOpenResult =
+    internal suspend fun open(os: DesktopOriginalOs, profile: SelfOwnedNativeProfileV1): SelfOwnedNativeOpenResult =
         SelfOwnedInstallationOwnerCore.open(DesktopSelfOwnedOriginalPlatform(os), profile)
 
     /**
