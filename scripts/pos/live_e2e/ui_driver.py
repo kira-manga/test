@@ -1185,35 +1185,46 @@ class PosLiveUiSession:
                     # unscoped focused text.insert while the keyboard is still open, then re-tap the
                     # field center, and finally fall back to clipboard.set + Paste.
                     if "element_not_actionable" in err_str or "backend_failed" in err_str:
+                        # Always click the target password field BEFORE unscoped text.insert so we never
+                        # type into an unfocused void (e.g. after scroll_down dismissed keyboard focus).
+                        clicked_pw = False
+                        if label_contains:
+                            pw_lbl = self.find_node(label_contains, timeout_ms=1200, scroll_attempts=0, prefer_editable=True)
+                            if pw_lbl:
+                                pb = pw_lbl["node"].get("bounds") or {}
+                                py = (pb["y"] + pb["height"] / 2.0) if pb.get("height", 0) > 0 else 0
+                                if 124 <= py <= 760:
+                                    clicked_cy = py
+                                    self.cmd("pointer.click", {"x": int(pb["x"] + pb["width"] / 2.0), "y": int(py)}, check=False)
+                                    time.sleep(0.55)
+                                    clicked_pw = True
+                        if not clicked_pw:
+                            sec_retry = self._x86sim_find_secure_refs_with_y()
+                            if sec_retry:
+                                if clicked_cy is not None:
+                                    sec_retry.sort(key=lambda item: abs(item[0] - clicked_cy))
+                                    tap_y = sec_retry[0][0]
+                                else:
+                                    tap_y = sec_retry[min(secret_index, len(sec_retry) - 1)][0]
+                                if 124 <= tap_y <= 760:
+                                    clicked_cy = tap_y
+                                    self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(tap_y)}, check=False)
+                                    time.sleep(0.55)
+                                    clicked_pw = True
                         if replace:
                             self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
-                            time.sleep(0.1)
-                            self.cmd("key.press", {"key": "BackSpace"}, check=False)
-                            time.sleep(0.1)
+                            time.sleep(0.15)
+                            cut_btn = self.find_node("Cut", timeout_ms=500, scroll_attempts=0, exact_only=True)
+                            if cut_btn:
+                                self.cmd("element.click", self._click_params(cut_btn["snapshot_id"], cut_btn["node"]["id"]), check=False)
+                                time.sleep(0.15)
+                            else:
+                                self.cmd("key.press", {"key": "Backspace"}, check=False)
+                                time.sleep(0.1)
                         r_plain = self.cmd("text.insert", {"text": value}, check=False)
                         if not (isinstance(r_plain, dict) and r_plain.get("ok") is False) or "text_mismatch" in str(r_plain):
                             time.sleep(0.35)
                             return
-                        # Re-tap the password field to re-acquire UIKit firstResponder & keyboard.
-                        # Note: when the form is already scrolled to the bottom and the keyboard
-                        # is closed, Password sits cleanly around y=560..660 (well inside 124..760).
-                        sec_retry = self._x86sim_find_secure_refs_with_y()
-                        if sec_retry:
-                            if clicked_cy is not None:
-                                sec_retry.sort(key=lambda item: abs(item[0] - clicked_cy))
-                            tap_y = sec_retry[0][0]
-                            if 124 <= tap_y <= 760:
-                                self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(tap_y)}, check=False)
-                                time.sleep(0.55)
-                                if replace:
-                                    self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
-                                    time.sleep(0.1)
-                                    self.cmd("key.press", {"key": "BackSpace"}, check=False)
-                                    time.sleep(0.1)
-                                r_plain2 = self.cmd("text.insert", {"text": value}, check=False)
-                                if not (isinstance(r_plain2, dict) and r_plain2.get("ok") is False) or "text_mismatch" in str(r_plain2):
-                                    time.sleep(0.35)
-                                    return
                         if label_contains and self._ios_x86sim_clipboard_paste(
                             value,
                             label_contains,
@@ -1443,14 +1454,28 @@ class PosLiveUiSession:
             cur = self._ios_field_text(label_contains)
             if cur == "":
                 return True
+        # Meta+a selects all text in Compose iOS on x86sim and displays the Cut|Copy|Paste callout.
+        # Tapping Cut clears the entire selection atomically regardless of length; also try Backspace/Delete.
         self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
-        time.sleep(0.1)
-        self.cmd("key.press", {"key": "BackSpace"}, check=False)
         time.sleep(0.2)
+        cut_btn = self.find_node("Cut", timeout_ms=700, scroll_attempts=0, exact_only=True)
+        if cut_btn:
+            self.cmd("element.click", self._click_params(cut_btn["snapshot_id"], cut_btn["node"]["id"]), check=False)
+            time.sleep(0.25)
+            cur = self._ios_field_text(label_contains)
+            if cur == "":
+                return True
+        self.cmd("key.press", {"key": "Backspace"}, check=False)
+        time.sleep(0.15)
         cur = self._ios_field_text(label_contains)
         if cur == "":
             return True
-        # Compose iOS on x86sim may ignore hardware Meta+a; tap right edge & backspace exact length.
+        self.cmd("key.press", {"key": "Delete"}, check=False)
+        time.sleep(0.15)
+        cur = self._ios_field_text(label_contains)
+        if cur == "":
+            return True
+        # Fallback: tap right inner edge of field and tap the iOS software keyboard 'delete' key.
         found = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
         if found:
             fb = found["node"].get("bounds") or {}
@@ -1458,10 +1483,18 @@ class PosLiveUiSession:
                 rx = int(fb["x"] + fb["width"] - 10)
                 ry = int(fb["y"] + fb["height"] / 2.0)
                 self.cmd("pointer.click", {"x": rx, "y": ry}, check=False)
-                time.sleep(0.15)
-        n_bs = min(max(len(cur or "") + 6, 16), 96)
-        for _ in range(n_bs):
-            self.cmd("key.press", {"key": "BackSpace"}, check=False)
+                time.sleep(0.2)
+        del_key = self.find_node("delete", timeout_ms=1000, scroll_attempts=0, exact_only=True)
+        n_bs = min(max(len(cur or "") + 4, 12), 64)
+        if del_key and (del_key["node"].get("bounds") or {}).get("width", 0) > 0:
+            db = del_key["node"]["bounds"]
+            dx = int(db["x"] + db["width"] / 2.0)
+            dy = int(db["y"] + db["height"] / 2.0)
+            for _ in range(n_bs):
+                self.cmd("pointer.click", {"x": dx, "y": dy}, check=False)
+        else:
+            for _ in range(n_bs):
+                self.cmd("key.press", {"key": "Backspace"}, check=False)
         time.sleep(0.25)
         return self._ios_field_text(label_contains) == ""
 
@@ -1755,11 +1788,33 @@ class PosLiveUiSession:
                     return
             if self.is_ios_x86sim():
                 if self._is_onscreen(found["node"], for_input=True):
+                    # Explicitly click the onscreen password field to acquire UIKit firstResponder
+                    # before calling _x86sim_enter_text (prevents unscoped text.insert typing into void).
+                    fb = found["node"].get("bounds") or {}
+                    tap_cy = None
+                    if fb.get("width", 0) > 0 and fb.get("height", 0) > 0:
+                        tap_cy = fb["y"] + fb["height"] / 2.0
+                        self.cmd(
+                            "pointer.click",
+                            {"x": int(fb["x"] + fb["width"] / 2.0), "y": int(tap_cy)},
+                            check=False,
+                        )
+                        time.sleep(0.45)
+                    fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
+                    if fresh:
+                        target_ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]}
+                    else:
+                        sec_y = self._x86sim_find_secure_refs_with_y()
+                        if sec_y and tap_cy is not None:
+                            sec_y.sort(key=lambda item: abs(item[0] - tap_cy))
+                            target_ref = sec_y[0][1]
+                        else:
+                            target_ref = None
                     self._x86sim_enter_text(
                         value,
                         replace=replace,
                         is_password=True,
-                        target_ref={"snapshot_id": found["snapshot_id"], "id": found["node"]["id"]},
+                        target_ref=target_ref,
                         label_contains=label_contains,
                         secret_index=secret_index,
                     )
