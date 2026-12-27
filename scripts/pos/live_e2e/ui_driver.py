@@ -1190,10 +1190,10 @@ class PosLiveUiSession:
                         clicked_pw = False
                         if label_contains:
                             pw_lbl = self.find_node(label_contains, timeout_ms=1200, scroll_attempts=0, prefer_editable=True)
-                            if pw_lbl:
+                            if pw_lbl and self._is_editable_node(pw_lbl["node"]):
                                 pb = pw_lbl["node"].get("bounds") or {}
                                 py = (pb["y"] + pb["height"] / 2.0) if pb.get("height", 0) > 0 else 0
-                                if 124 <= py <= 760:
+                                if pb.get("width", 0) > 0 and 124 <= py <= 760:
                                     clicked_cy = py
                                     self.cmd("pointer.click", {"x": int(pb["x"] + pb["width"] / 2.0), "y": int(py)}, check=False)
                                     time.sleep(0.55)
@@ -1212,19 +1212,63 @@ class PosLiveUiSession:
                                     time.sleep(0.55)
                                     clicked_pw = True
                         if replace:
-                            self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
-                            time.sleep(0.15)
+                            # Use native iOS Select All -> Cut (clearing guest pasteboard immediately)
+                            # or v5.9.0 keyboard.press backspace; never use undefined key.combo/key.press.
+                            if clicked_cy is not None and 124 <= clicked_cy <= 760:
+                                self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(clicked_cy)}, check=False)
+                                time.sleep(0.3)
+                            sel_all = self.find_node("Select All", timeout_ms=500, scroll_attempts=0, exact_only=True)
+                            if sel_all:
+                                self.cmd("element.click", self._click_params(sel_all["snapshot_id"], sel_all["node"]["id"]), check=False)
+                                time.sleep(0.25)
                             cut_btn = self.find_node("Cut", timeout_ms=500, scroll_attempts=0, exact_only=True)
                             if cut_btn:
                                 self.cmd("element.click", self._click_params(cut_btn["snapshot_id"], cut_btn["node"]["id"]), check=False)
                                 time.sleep(0.15)
+                                self.cmd("clipboard.set", {"text": ""}, check=False)
                             else:
-                                self.cmd("key.press", {"key": "Backspace"}, check=False)
-                                time.sleep(0.1)
+                                for _ in range(24):
+                                    self.cmd("keyboard.press", {"keys": ["backspace"]}, check=False)
+                                time.sleep(0.15)
                         r_plain = self.cmd("text.insert", {"text": value}, check=False)
-                        if not (isinstance(r_plain, dict) and r_plain.get("ok") is False) or "text_mismatch" in str(r_plain):
-                            time.sleep(0.35)
-                            return
+                        r_plain_ok = not (isinstance(r_plain, dict) and r_plain.get("ok") is False) or "text_mismatch" in str(r_plain)
+                        if r_plain_ok:
+                            time.sleep(0.45)
+                            # Verify the secure field actually received bullets (on x86sim inside netns,
+                            # unscoped text.insert can return ok=True while typing 0 chars into a Secure field).
+                            snap_pw = self.cmd("tree.snapshot", {}, check=False) or {}
+                            pw_has_text = False
+                            for n_pw in snap_pw.get("nodes") or []:
+                                if not self._is_editable_node(n_pw):
+                                    continue
+                                lbl_pw = " ".join(str(n_pw.get(k) or "") for k in ("name", "label", "text")).lower()
+                                props_pw = n_pw.get("properties") or {}
+                                role_pw = str(n_pw.get("role") or "").lower()
+                                is_sec_node = (
+                                    bool(props_pw.get("password"))
+                                    or bool(n_pw.get("password"))
+                                    or "secure" in role_pw
+                                    or "password" in role_pw
+                                    or "secure field" in lbl_pw
+                                    or (label_contains and label_contains.lower() in lbl_pw)
+                                )
+                                if not is_sec_node:
+                                    continue
+                                nb = n_pw.get("bounds") or {}
+                                ny = (nb["y"] + nb["height"] / 2.0) if nb.get("height", 0) > 0 else -1
+                                if clicked_cy is not None and ny >= 0 and abs(ny - clicked_cy) > 120.0:
+                                    continue
+                                val_pw = str(n_pw.get("value") or "").strip()
+                                if len(val_pw) > 0:
+                                    pw_has_text = True
+                                    break
+                            if pw_has_text:
+                                return
+                            print(
+                                f"[ios/x86sim] unscoped password text.insert left {label_contains or 'Secure field'!r} empty; "
+                                f"falling back to clipboard.set+Paste",
+                                flush=True,
+                            )
                         if label_contains and self._ios_x86sim_clipboard_paste(
                             value,
                             label_contains,
@@ -1304,9 +1348,8 @@ class PosLiveUiSession:
                 else:
                     self.cmd("text.clear", cur_ref or {}, check=False)
                     time.sleep(0.15)
-                    self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
-                    time.sleep(0.1)
-                    self.cmd("key.press", {"key": "BackSpace"}, check=False)
+                    for _ in range(24):
+                        self.cmd("keyboard.press", {"keys": ["backspace"]}, check=False)
                     time.sleep(0.2)
                 if label_contains and len(value.strip()) >= 8 and cleared:
                     # Only attempt clipboard Paste first when field is verified empty (never splice into existing text).
@@ -1454,10 +1497,22 @@ class PosLiveUiSession:
             cur = self._ios_field_text(label_contains)
             if cur == "":
                 return True
-        # Meta+a selects all text in Compose iOS on x86sim and displays the Cut|Copy|Paste callout.
-        # Tapping Cut clears the entire selection atomically regardless of length; also try Backspace/Delete.
-        self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
-        time.sleep(0.2)
+        # Trigger native iOS Select All -> Cut callout by tapping the focused editable field
+        # (never call undefined key.combo/key.press on v5.9.0 x86sim).
+        found = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
+        if found and self._is_editable_node(found["node"]):
+            fb = found["node"].get("bounds") or {}
+            if fb.get("width", 0) > 20 and fb.get("height", 0) > 10:
+                self.cmd(
+                    "pointer.click",
+                    {"x": int(fb["x"] + fb["width"] / 2.0), "y": int(fb["y"] + fb["height"] / 2.0)},
+                    check=False,
+                )
+                time.sleep(0.3)
+        sel_all = self.find_node("Select All", timeout_ms=700, scroll_attempts=0, exact_only=True)
+        if sel_all:
+            self.cmd("element.click", self._click_params(sel_all["snapshot_id"], sel_all["node"]["id"]), check=False)
+            time.sleep(0.25)
         cut_btn = self.find_node("Cut", timeout_ms=700, scroll_attempts=0, exact_only=True)
         if cut_btn:
             self.cmd("element.click", self._click_params(cut_btn["snapshot_id"], cut_btn["node"]["id"]), check=False)
@@ -1465,37 +1520,42 @@ class PosLiveUiSession:
             cur = self._ios_field_text(label_contains)
             if cur == "":
                 return True
-        self.cmd("key.press", {"key": "Backspace"}, check=False)
-        time.sleep(0.15)
-        cur = self._ios_field_text(label_contains)
-        if cur == "":
-            return True
-        self.cmd("key.press", {"key": "Delete"}, check=False)
-        time.sleep(0.15)
-        cur = self._ios_field_text(label_contains)
-        if cur == "":
-            return True
-        # Fallback: tap right inner edge of field and tap the iOS software keyboard 'delete' key.
-        found = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
-        if found:
-            fb = found["node"].get("bounds") or {}
-            if fb.get("width", 0) > 20 and fb.get("height", 0) > 10:
-                rx = int(fb["x"] + fb["width"] - 10)
-                ry = int(fb["y"] + fb["height"] / 2.0)
+        # Fallback: move caret to right inner edge and use v5.9.0 keyboard.press backspace
+        # (or software keyboard 'delete' key strictly inside the lower keyboard region).
+        found2 = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
+        if found2 and self._is_editable_node(found2["node"]):
+            fb2 = found2["node"].get("bounds") or {}
+            if fb2.get("width", 0) > 20 and fb2.get("height", 0) > 10:
+                rx = int(fb2["x"] + fb2["width"] - 10)
+                ry = int(fb2["y"] + fb2["height"] / 2.0)
                 self.cmd("pointer.click", {"x": rx, "y": ry}, check=False)
                 time.sleep(0.2)
-        del_key = self.find_node("delete", timeout_ms=1000, scroll_attempts=0, exact_only=True)
         n_bs = min(max(len(cur or "") + 4, 12), 64)
-        if del_key and (del_key["node"].get("bounds") or {}).get("width", 0) > 0:
-            db = del_key["node"]["bounds"]
-            dx = int(db["x"] + db["width"] / 2.0)
-            dy = int(db["y"] + db["height"] / 2.0)
-            for _ in range(n_bs):
-                self.cmd("pointer.click", {"x": dx, "y": dy}, check=False)
-        else:
-            for _ in range(n_bs):
-                self.cmd("key.press", {"key": "Backspace"}, check=False)
+        for _ in range(n_bs):
+            self.cmd("keyboard.press", {"keys": ["backspace"]}, check=False)
         time.sleep(0.25)
+        cur = self._ios_field_text(label_contains)
+        if cur == "":
+            return True
+        # Final fallback: tap the iOS software keyboard lowercase 'delete' key (role='key', y >= 55% height).
+        snap = self.cmd("tree.snapshot", {}, check=False) or {}
+        kb_delete = None
+        for n in snap.get("nodes") or []:
+            if str(n.get("role") or "").lower() != "key":
+                continue
+            raw_lbls = [str(n.get(k) or "").strip() for k in ("name", "label", "text")]
+            if "delete" not in raw_lbls:
+                continue
+            db = n.get("bounds") or {}
+            if db.get("width", 0) > 0 and db.get("height", 0) > 0:
+                dy = db["y"] + db["height"] / 2.0
+                if dy >= self.height * 0.55:
+                    kb_delete = (int(db["x"] + db["width"] / 2.0), int(dy))
+                    break
+        if kb_delete:
+            for _ in range(min(max(len(cur or "") + 4, 12), 64)):
+                self.cmd("pointer.click", {"x": kb_delete[0], "y": kb_delete[1]}, check=False)
+            time.sleep(0.25)
         return self._ios_field_text(label_contains) == ""
 
     def _ios_tap_paste_callout(
@@ -1539,7 +1599,7 @@ class PosLiveUiSession:
                 prefer_editable=True,
             )
             time.sleep(0.5)
-        if not is_password:
+        if not is_password and not self.is_ios_x86sim():
             self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
             time.sleep(0.1)
             self.cmd("key.press", {"key": "BackSpace"}, check=False)
@@ -1801,7 +1861,7 @@ class PosLiveUiSession:
                         )
                         time.sleep(0.45)
                     fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
-                    if fresh:
+                    if fresh and self._is_editable_node(fresh["node"]):
                         target_ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]}
                     else:
                         sec_y = self._x86sim_find_secure_refs_with_y()
