@@ -80,9 +80,26 @@ internal actual fun posDiagPostBatch(endpoint: String, token: String, payloadJso
     }
     val sem = dispatch_semaphore_create(0L) ?: return -1
     val statusCode = AtomicInt(-1)
-    val task = NSURLSession.sharedSession.dataTaskWithRequest(request) { _, response, error ->
+    val task = NSURLSession.sharedSession.dataTaskWithRequest(request) { data, response, error ->
         if (error == null && response is NSHTTPURLResponse) {
-            statusCode.value = response.statusCode.toInt()
+            val code = response.statusCode.toInt()
+            var contentType: String? = null
+            var proxyErr: String? = null
+            val headers = response.allHeaderFields
+            for ((rawKey, rawVal) in headers) {
+                val key = rawKey?.toString()?.lowercase() ?: continue
+                val value = rawVal?.toString()
+                if (key == "content-type") contentType = value
+                if (key == "x-oblien-error-status") proxyErr = value
+            }
+            val bodyText = if (code in 200..299 && data != null) {
+                runCatching {
+                    NSString.create(data = data, encoding = NSUTF8StringEncoding)?.toString()?.take(1024)
+                }.getOrNull()
+            } else {
+                null
+            }
+            statusCode.value = PosDiagDeliveryValidator.validate(code, contentType, proxyErr, bodyText)
         }
         dispatch_semaphore_signal(sem)
     }

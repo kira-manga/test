@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.onTimeout
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -240,27 +242,24 @@ internal class LocalRpcOriginalHostOwner(
     suspend fun syncTrustNow() {
         currentCoroutineContext().ensureActive()
         roleGate.withLock {
-            val triple = gate.withLock {
+            val pair = gate.withLock {
                 if (!parent.isActive || !source.isCurrent() || state.value != LocalRpcFactoryPhase.READY) return@withLock null
                 val retainedFactory = factory ?: return@withLock null
-                val trust = retainedTrust ?: return@withLock null
                 val original = originalData.value ?: return@withLock null
-                Triple(retainedFactory, trust, original)
+                retainedFactory to original
             } ?: return@withLock
-            val (retainedFactory, trust, original) = triple
-            val current = trust.load(original.appId, RpcTrustPurpose.HostClients)
-            val stillReady = gate.withLock {
-                parent.isActive && source.isCurrent() && state.value == LocalRpcFactoryPhase.READY
-            }
-            if (!stillReady) return@withLock
-            if (current != retainedFactory.servingTrustSnapshot()) {
-                retainedFactory.reloadServingHostTrust()
-                val loadedAfter = retainedFactory.servingTrustSnapshot()
+            val (retainedFactory, original) = pair
+            // Reload once directly via P2pKit RpcTrust.reloadFromStore() instead of calling
+            // trust.load() twice under installationSlot contention (#882).
+            val before = retainedFactory.servingTrustSnapshot()
+            retainedFactory.reloadServingHostTrust()
+            val loadedAfter = retainedFactory.servingTrustSnapshot()
+            if (loadedAfter != before) {
                 PosDiag.info(
                     component = "rpc.host",
                     event = "trust_reloaded",
                     fields = mapOf(
-                        "peerCount" to current.size.toString(),
+                        "peerCount" to loadedAfter.size.toString(),
                         "loadedCount" to loadedAfter.size.toString(),
                         "hostFpPrefix" to original.fingerprint.value.take(12),
                         "peersPrefix" to loadedAfter.joinToString(",") { it.value.take(12) },
@@ -299,7 +298,31 @@ internal class LocalRpcOriginalHostOwner(
             }
             try {
                 while (true) {
-                    val received = wakeups.receiveCatching()
+                    // Periodic liveness check prevents a zombie RpcHost listener from staying open
+                    // if the underlying Master retires or enters an unoperational state (#882).
+                    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+                    val received = select {
+                        wakeups.onReceiveCatching { it }
+                        onTimeout(2_000L) { null }
+                    }
+                    if (received == null) {
+                        val (stillReadyPhase, stillOperational) = gate.withLock {
+                            val phaseReady = state.value == LocalRpcFactoryPhase.READY
+                            val op = parent.isActive && source.isCurrent() &&
+                                phaseReady &&
+                                factory?.phase?.value == LocalRpcFactoryPhase.READY
+                            phaseReady to op
+                        }
+                        if (!stillReadyPhase) break
+                        if (!stillOperational) {
+                            PosDiag.warn(
+                                component = "rpc.host",
+                                event = "host_source_no_longer_current_closing",
+                            )
+                            throw IllegalStateException("Original RPC Host source is no longer current")
+                        }
+                        continue
+                    }
                     if (received.isClosed) {
                         received.exceptionOrNull()?.let { throw it }
                         break
@@ -308,20 +331,19 @@ internal class LocalRpcOriginalHostOwner(
                     while (true) {
                         val reloaded = try {
                             roleGate.withLock {
-                                val (retainedFactory, trust, original) = gate.withLock {
+                                val (retainedFactory, original) = gate.withLock {
                                     requireReady()
-                                    Triple(checkNotNull(factory), checkNotNull(retainedTrust), checkNotNull(originalData.value))
+                                    checkNotNull(factory) to checkNotNull(originalData.value)
                                 }
-                                val current = trust.load(original.appId, RpcTrustPurpose.HostClients)
-                                gate.withLock { requireReady() }
-                                if (current != retainedFactory.servingTrustSnapshot()) {
-                                    retainedFactory.reloadServingHostTrust()
-                                    val loadedAfter = retainedFactory.servingTrustSnapshot()
+                                val before = retainedFactory.servingTrustSnapshot()
+                                retainedFactory.reloadServingHostTrust()
+                                val loadedAfter = retainedFactory.servingTrustSnapshot()
+                                if (loadedAfter != before) {
                                     PosDiag.info(
                                         component = "rpc.host",
                                         event = "trust_reloaded",
                                         fields = mapOf(
-                                            "peerCount" to current.size.toString(),
+                                            "peerCount" to loadedAfter.size.toString(),
                                             "loadedCount" to loadedAfter.size.toString(),
                                             "hostFpPrefix" to original.fingerprint.value.take(12),
                                             "peersPrefix" to loadedAfter.joinToString(",") { it.value.take(12) },

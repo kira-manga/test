@@ -268,6 +268,93 @@ public class IosLocalSetupNativeServices private constructor(
         }
     }
 
+    override suspend fun inspectExistingLocalRoleState(): com.ukkera.pos.app.setup.LocalSetupExistingRoleState =
+        withContext(Dispatchers.IO) {
+            val fm = platform.Foundation.NSFileManager.defaultManager
+            val base = containerBase.trimEnd('/')
+            val slot = composition.directoryLabel
+            val rootCustody = "$base/UkkeraPosCustodyV1/$slot"
+            val masterTargetDir = "$base/master-target-v1/UkkeraPosCustodyV1/$slot"
+            val provisionerDir = "$base/provisioner-v1/UkkeraPosCustodyV1/$slot"
+            if (fm.fileExistsAtPath(masterTargetDir) || fm.fileExistsAtPath(provisionerDir) || fm.fileExistsAtPath(rootCustody)) {
+                val hasCustody = runCatching {
+                    createPlatformMasterHeadCustody("ios-master-$slot").hasHeadCustody()
+                }.getOrDefault(false)
+                val hasDb = fm.fileExistsAtPath("$masterTargetDir/master.db") ||
+                    fm.fileExistsAtPath("$masterTargetDir/database/master.db") ||
+                    fm.fileExistsAtPath("$rootCustody/master.db") ||
+                    fm.fileExistsAtPath("$rootCustody/database/master.db")
+                return@withContext if (hasCustody || hasDb) {
+                    com.ukkera.pos.app.setup.LocalSetupExistingRoleState.ACTIVE_MASTER
+                } else {
+                    com.ukkera.pos.app.setup.LocalSetupExistingRoleState.INCOMPLETE_MASTER
+                }
+            }
+            val journalsDir = "$base/paired-client-journals-v1/UkkeraPosCustodyV1/$slot"
+            if (fm.fileExistsAtPath(journalsDir)) {
+                return@withContext com.ukkera.pos.app.setup.LocalSetupExistingRoleState.LINKED_CLIENT
+            }
+            val freshTargetDir = "$base/fresh-device-target-v1/UkkeraPosCustodyV1/$slot"
+            if (fm.fileExistsAtPath(freshTargetDir)) {
+                return@withContext com.ukkera.pos.app.setup.LocalSetupExistingRoleState.INCOMPLETE_CLIENT
+            }
+            com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE
+        }
+
+    override suspend fun resetLocalDeviceRole(allowActiveReset: Boolean): Boolean {
+        if (masterTransfer != null || lifecycleTransfer != null || clientTransfer != null || freshTargetTransfer != null) {
+            return false
+        }
+        val current = inspectExistingLocalRoleState()
+        if (!allowActiveReset &&
+            (current == com.ukkera.pos.app.setup.LocalSetupExistingRoleState.ACTIVE_MASTER ||
+                current == com.ukkera.pos.app.setup.LocalSetupExistingRoleState.LINKED_CLIENT)
+        ) {
+            return false
+        }
+        // When clearing an incomplete Client without explicit active-reset confirmation, delegate
+        // to fail-closed purgeUnlinkedFreshDeviceTarget() so an already-approved Master import
+        // (approvedMasterImported == true) can never be wiped without confirmation (#884).
+        if (!allowActiveReset && current == com.ukkera.pos.app.setup.LocalSetupExistingRoleState.INCOMPLETE_CLIENT) {
+            return purgeUnlinkedFreshDeviceTarget()
+        }
+        return withContext(Dispatchers.IO) {
+            val fm = platform.Foundation.NSFileManager.defaultManager
+            val base = containerBase.trimEnd('/')
+            val slot = composition.directoryLabel
+            val paths = listOf(
+                "$base/UkkeraPosCustodyV1/$slot",
+                "$base/master-target-v1/UkkeraPosCustodyV1/$slot",
+                "$base/provisioner-v1/UkkeraPosCustodyV1/$slot",
+                "$base/fresh-device-target-v1/UkkeraPosCustodyV1/$slot",
+                "$base/paired-client-journals-v1/UkkeraPosCustodyV1/$slot",
+                "$base/client-target-v1/UkkeraPosCustodyV1/$slot",
+                "$base/master-backups-$slot",
+                setupStateDir,
+            )
+            var ok = true
+            for (path in paths) {
+                if (fm.fileExistsAtPath(path)) {
+                    val removed = fm.removeItemAtPath(path, null)
+                    if (!removed && fm.fileExistsAtPath(path)) ok = false
+                }
+            }
+            backupLock.lock()
+            try { cachedMasterBackups = null } finally { backupLock.unlock() }
+            runCatching { createPlatformMasterHeadCustody("ios-master-$slot").clear() }
+            PosDiag.info(
+                component = "ios.setup.role_reset",
+                event = "completed",
+                fields = mapOf(
+                    "previousState" to current.name,
+                    "allowActiveReset" to allowActiveReset.toString(),
+                    "ok" to ok.toString(),
+                ),
+            )
+            ok && inspectExistingLocalRoleState() == com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE
+        }
+    }
+
     private suspend fun acquireFreshDeviceTarget(
         factory: suspend () -> IosFreshDevicePairingTarget,
     ): LocalSetupFreshDeviceTargetOpenResult {

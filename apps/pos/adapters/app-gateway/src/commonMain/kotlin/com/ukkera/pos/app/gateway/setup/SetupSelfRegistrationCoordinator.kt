@@ -55,6 +55,7 @@ internal class SetupSelfRegistrationCoordinator(
     private val start: (LocalSetupWork, Set<LocalSetupPhase>, () -> SetupOperation) -> Unit,
     private val employeeOpenPhases: Set<LocalSetupPhase>,
     private val managerAuthVerifier: (suspend (SecurityAction, LocalSetupManagerCredentials?) -> Boolean)? = null,
+    private val pollIntervalMillis: Long = SELF_REGISTRATION_POLL_INTERVAL_MILLIS,
 ) {
     internal class ConnectedLanClientHandle(
         val client: LocalSetupLanClient,
@@ -542,10 +543,11 @@ internal class SetupSelfRegistrationCoordinator(
                 var currentStatus: LocalSelfRegistrationStatus = submitted
                 val pollStartedAtMillis = elapsedOrNull()
                 var pollElapsedFallbackMillis = 0L
-                var consecutiveNullPolls = 0
+                var consecutiveNotFoundPolls = 0
+                var showingTransientReconnectNotice = false
                 while (currentStatus == LocalSelfRegistrationStatus.PENDING) {
-                    delay(SELF_REGISTRATION_POLL_INTERVAL_MILLIS)
-                    pollElapsedFallbackMillis += SELF_REGISTRATION_POLL_INTERVAL_MILLIS
+                    delay(pollIntervalMillis)
+                    pollElapsedFallbackMillis += pollIntervalMillis
                     val nowMillis = elapsedOrNull()
                     val timedOut = if (pollStartedAtMillis != null && nowMillis != null) {
                         nowMillis - pollStartedAtMillis >= SELF_REGISTRATION_TTL_MILLIS
@@ -568,47 +570,78 @@ internal class SetupSelfRegistrationCoordinator(
                         }
                         break
                     }
-                    val polled = runCatching {
-                        connectedLanClient.client.queryRemoteEmployeeRegistrationStatus(requestId)
-                    }.onFailure { if (it is CancellationException) throw it }.getOrNull()
-                    if (polled == null) {
-                        consecutiveNullPolls++
-                        if (consecutiveNullPolls >= MAX_CONSECUTIVE_NULL_POLLS) {
-                            PosDiag.warn(
-                                component = "setup.self_reg",
-                                event = "poll_remote_expired_consecutive_nulls",
-                                fields = mapOf(
-                                    "requestId" to requestId.value,
-                                    "consecutiveNulls" to consecutiveNullPolls.toString(),
-                                ),
-                            )
-                            currentStatus = LocalSelfRegistrationStatus.EXPIRED
-                            withSetupLock(gate) {
-                                if (!isRetiringLocked() && clientSelfRegPollJob === remoteJobRef) {
-                                    clientSelfRegStatus = LocalSelfRegistrationStatus.EXPIRED
-                                    clientSelfRegError = LocalText(
-                                        "Registration request is no longer active on the Master (the Master may have restarted). Submit a new request to retry.",
-                                        "لم يعد طلب التسجيل نشطًا على الجهاز الرئيسي (ربما أُعيد تشغيل الجهاز الرئيسي). أرسل طلبًا جديدًا للمحاولة مرة أخرى.",
-                                    )
-                                    publishLocked()
+                    val pollOutcome = runCatching {
+                        connectedLanClient.client.queryRemoteEmployeeRegistrationStatusOutcome(requestId)
+                    }.onFailure { if (it is CancellationException) throw it }
+                        .getOrDefault(LocalRemoteSelfRegistrationPollOutcome.TransientUnavailable)
+                    when (pollOutcome) {
+                        LocalRemoteSelfRegistrationPollOutcome.TransientUnavailable -> {
+                            // Never count transient disconnect/reconnect/transport failures toward
+                            // Master NOT_FOUND expiry — keep the pending registration alive while LAN recovers.
+                            if (!showingTransientReconnectNotice) {
+                                showingTransientReconnectNotice = true
+                                PosDiag.info(
+                                    component = "setup.self_reg",
+                                    event = "poll_remote_transient_unavailable",
+                                    fields = mapOf("requestId" to requestId.value),
+                                )
+                                withSetupLock(gate) {
+                                    if (!isRetiringLocked() && clientSelfRegPollJob === remoteJobRef) {
+                                        clientSelfRegError = LocalText(
+                                            "Connection to Master interrupted — reconnecting and retrying approval check...",
+                                            "انقطع الاتصال بالجهاز الرئيسي — جارٍ إعادة الاتصال وإعادة فحص الموافقة...",
+                                        )
+                                        publishLocked()
+                                    }
                                 }
                             }
-                            break
+                            continue
                         }
-                        continue
-                    }
-                    consecutiveNullPolls = 0
-                    if (polled != currentStatus) {
-                        currentStatus = polled
-                        withSetupLock(gate) {
-                            if (!isRetiringLocked() && clientSelfRegPollJob === remoteJobRef) {
-                                if (polled == LocalSelfRegistrationStatus.USERNAME_TAKEN) {
-                                    clientSelfRegStatus = null
-                                    clientSelfRegError = DUPLICATE_USERNAME_TEXT
-                                } else {
-                                    clientSelfRegStatus = polled
+                        LocalRemoteSelfRegistrationPollOutcome.NotFound -> {
+                            consecutiveNotFoundPolls++
+                            if (consecutiveNotFoundPolls >= MAX_CONSECUTIVE_NULL_POLLS) {
+                                PosDiag.warn(
+                                    component = "setup.self_reg",
+                                    event = "poll_remote_expired_consecutive_nulls",
+                                    fields = mapOf(
+                                        "requestId" to requestId.value,
+                                        "consecutiveNulls" to consecutiveNotFoundPolls.toString(),
+                                    ),
+                                )
+                                currentStatus = LocalSelfRegistrationStatus.EXPIRED
+                                withSetupLock(gate) {
+                                    if (!isRetiringLocked() && clientSelfRegPollJob === remoteJobRef) {
+                                        clientSelfRegStatus = LocalSelfRegistrationStatus.EXPIRED
+                                        clientSelfRegError = LocalText(
+                                            "Registration request is no longer active on the Master (the Master may have restarted). Submit a new request to retry.",
+                                            "لم يعد طلب التسجيل نشطًا على الجهاز الرئيسي (ربما أُعيد تشغيل الجهاز الرئيسي). أرسل طلبًا جديدًا للمحاولة مرة أخرى.",
+                                        )
+                                        publishLocked()
+                                    }
                                 }
-                                publishLocked()
+                                break
+                            }
+                            continue
+                        }
+                        is LocalRemoteSelfRegistrationPollOutcome.Status -> {
+                            val polled = pollOutcome.status
+                            consecutiveNotFoundPolls = 0
+                            val clearTransientNotice = showingTransientReconnectNotice
+                            showingTransientReconnectNotice = false
+                            if (polled != currentStatus || clearTransientNotice) {
+                                currentStatus = polled
+                                withSetupLock(gate) {
+                                    if (!isRetiringLocked() && clientSelfRegPollJob === remoteJobRef) {
+                                        if (polled == LocalSelfRegistrationStatus.USERNAME_TAKEN) {
+                                            clientSelfRegStatus = null
+                                            clientSelfRegError = DUPLICATE_USERNAME_TEXT
+                                        } else {
+                                            clientSelfRegStatus = polled
+                                            clientSelfRegError = null
+                                        }
+                                        publishLocked()
+                                    }
+                                }
                             }
                         }
                     }

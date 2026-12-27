@@ -871,28 +871,29 @@ internal class RoomRuntimeHistoryOwner private constructor(
                 loanFailure = failure
                 if (returnedSettlement == null && native.isCleanUnmutated) {
                     if (readOnly) {
-                        if (isNativeRetiredFailure(failure) || failure is CancellationException || mode == Mode.POLICY_HELD) {
-                            val settled = try {
-                                withContext(NonCancellable) { custody.settleRoomFrameAfterOuter(native) }
-                            } catch (_: Throwable) { null }
-                            if (settled != null &&
-                                settled.disposition != SelfOwnedNativeSqlDisposition.UNKNOWN &&
-                                settled.original.record.pending == null &&
-                                settled.original.record.parent == original.record.parent
-                            ) {
-                                returnedSettlement = settled
-                                original = settled.original
-                                if (isNativeRetiredFailure(failure) || mode == Mode.POLICY_HELD) {
-                                    invalidateReceiptMembership()
-                                    if (mode == Mode.OPERATIONAL) mode = Mode.POLICY_HELD
-                                    custody.denyDataUse()
-                                }
-                                throw failure
+                        // Any failure on a provably clean, unmutated read-only loan must fail closed
+                        // for THAT read after settling the native frame, rather than permanently
+                        // bricking the live Master into Mode.UNKNOWN (#882).
+                        val settled = try {
+                            custody.settleRoomFrameAfterOuter(native)
+                        } catch (_: Throwable) { null }
+                        if (settled != null &&
+                            settled.disposition != SelfOwnedNativeSqlDisposition.UNKNOWN &&
+                            settled.original.record.pending == null &&
+                            settled.original.record.parent == original.record.parent
+                        ) {
+                            returnedSettlement = settled
+                            original = settled.original
+                            if (isNativeRetiredFailure(failure) || mode == Mode.POLICY_HELD) {
+                                invalidateReceiptMembership()
+                                if (mode == Mode.OPERATIONAL) mode = Mode.POLICY_HELD
+                                custody.denyDataUse()
                             }
+                            throw failure
                         }
                     } else if (isNativeRetiredFailure(failure)) {
                         val settled = try {
-                            withContext(NonCancellable) { custody.settleRoomFrameAfterOuter(native) }
+                            custody.settleRoomFrameAfterOuter(native)
                         } catch (_: Throwable) { null }
                         if (settled != null &&
                             settled.disposition != SelfOwnedNativeSqlDisposition.UNKNOWN &&

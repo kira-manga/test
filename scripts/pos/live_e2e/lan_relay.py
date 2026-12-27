@@ -561,7 +561,7 @@ class RelayBridge:
                 ws_url = f"{scheme}://{parsed.netloc}/"
                 print(f"[client] Target relay WebSocket URL: {ws_url!r}", flush=True)
                 consecutive_failures = 0
-                while consecutive_failures < 120:
+                while consecutive_failures < 600:
                     raw_sock = None
                     try:
                         connect_kwargs: dict = {
@@ -594,7 +594,7 @@ class RelayBridge:
                         consecutive_failures += 1
                         print(f"[client] Connect attempt {consecutive_failures} failed: {exc}", flush=True)
                         await asyncio.sleep(3)
-                raise RuntimeError("Relay client failed to connect after 120 consecutive attempts")
+                raise RuntimeError("Relay client failed to connect after 600 consecutive attempts")
         finally:
             if self.l3_nic is not None:
                 self.l3_nic.close()

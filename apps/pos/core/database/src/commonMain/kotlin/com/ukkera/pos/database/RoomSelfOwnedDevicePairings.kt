@@ -50,18 +50,21 @@ internal class RoomSelfOwnedDevicePairings(
             } finally { serviceAdmission.fill(0) }
         }
         qualifyInitialCensusHistoryIfNeeded(requested)
-        // This is the ACTUAL post-no-child/outer/task-drain settled original, not a caller cut.
-        val original = owner.originalRecord
-        check(owner.operational && original.record.pending == null)
-        return native.prepare(requested, original)
+        // Serialize native device-pairing custody with Room business loans so pairing Device #2+
+        // while Device #1 is active on the LAN never fails with BUSY (#887).
+        return owner.serialPublicationLoan { loan ->
+            check(owner.operational && loan.original.record.pending == null)
+            native.prepare(requested, loan.original)
+        }
     }
 
     suspend fun proveTarget(action: LocalDevicePairingAction, possession: LocalDevicePairingPossession):
         LocalCompanyAuthorityResult<LocalDevicePairingAction> {
         qualifyRetained(action.requested)
-        val original = owner.originalRecord
-        check(owner.operational && original.record.pending == null)
-        return native.proveTarget(action, possession, original)
+        return owner.serialPublicationLoan { loan ->
+            check(owner.operational && loan.original.record.pending == null)
+            native.proveTarget(action, possession, loan.original)
+        }
     }
 
     /** Fresh one-action explicit head consent AFTER the full current protected read.
@@ -70,13 +73,15 @@ internal class RoomSelfOwnedDevicePairings(
         LocalCompanyAuthorityResult<LocalDevicePairingApproval> {
         try {
             qualifyRetained(action.requested)
-            check(owner.operational && owner.originalRecord.record.pending == null)
-            return native.approve(action, headLogin, secret)
+            return owner.serialPublicationLoan { loan ->
+                check(owner.operational && loan.original.record.pending == null)
+                native.approve(action, headLogin, secret)
+            }
         } finally { secret.fill('\u0000') }
     }
 
     suspend fun retireKnownUnsigned(id: DomainId): LocalCompanyAuthorityResult<LocalDevicePairingUnsignedRetirement> {
-        val reviewed = native.review(id)
+        val reviewed = owner.serialPublicationLoan { native.review(id) }
         if (reviewed !is LocalCompanyAuthorityResult.Value) return when (reviewed) {
             is LocalCompanyAuthorityResult.Unavailable -> reviewed
             else -> error("Unreachable original review result")
@@ -88,8 +93,10 @@ internal class RoomSelfOwnedDevicePairings(
         readProtected { transaction, _ ->
             transaction.ensureAuthorizationHealthy(); transaction.requireAdministrationWriteCount(0)
         }
-        check(owner.operational && owner.originalRecord.record.pending == null)
-        return native.retireKnownUnsigned(id)
+        return owner.serialPublicationLoan { loan ->
+            check(owner.operational && loan.original.record.pending == null)
+            native.retireKnownUnsigned(id)
+        }
     }
 
     private suspend fun qualifyRetained(requested: LocalDevicePairingDefinition) {

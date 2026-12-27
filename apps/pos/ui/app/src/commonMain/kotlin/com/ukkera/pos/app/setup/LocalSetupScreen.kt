@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -139,6 +140,12 @@ public fun LocalSetupScreen(
             if (guide.next == StoreStep.HOST && controller.state.value == view) guide.advance(controller, view, true)
         }
     }
+    var showMasterRoleResetConfirm by remember(controller) { mutableStateOf(false) }
+    LaunchedEffect(controller, view.phase, view.locked, interrupted) {
+        if (!view.locked && (interrupted || view.phase in setOf(LocalSetupPhase.CHOOSE_ROUTE, LocalSetupPhase.INSTALLATION_RETAINED))) {
+            controller.refreshExistingLocalRoleState()
+        }
+    }
     if (!view.locked) {
         when {
             view.phase == LocalSetupPhase.EMPLOYEE_ENROLLMENT -> {
@@ -168,6 +175,37 @@ public fun LocalSetupScreen(
     }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
+            if (showMasterRoleResetConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showMasterRoleResetConfirm = false },
+                    title = { Text(posText(Res.string.pos_setup_reset_role_confirm_title_en, Res.string.pos_setup_reset_role_confirm_title_ar)) },
+                    text = {
+                        Text(
+                            if (view.existingLocalRoleState == LocalSetupExistingRoleState.LINKED_CLIENT ||
+                                view.existingLocalRoleState == LocalSetupExistingRoleState.INCOMPLETE_CLIENT
+                            ) {
+                                posText(Res.string.pos_setup_reset_role_confirm_body_client_en, Res.string.pos_setup_reset_role_confirm_body_client_ar)
+                            } else {
+                                posText(Res.string.pos_setup_reset_role_confirm_body_master_en, Res.string.pos_setup_reset_role_confirm_body_master_ar)
+                            },
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showMasterRoleResetConfirm = false
+                            pairing.reset()
+                            controller.resetLocalDeviceRole(allowActiveReset = true, openClientAfter = false)
+                        }) {
+                            Text(posText(Res.string.pos_setup_reset_role_confirm_action_en, Res.string.pos_setup_reset_role_confirm_action_ar))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showMasterRoleResetConfirm = false }) {
+                            Text(posText(Res.string.pos_setup_reset_role_cancel_en, Res.string.pos_setup_reset_role_cancel_ar))
+                        }
+                    },
+                )
+            }
             Surface(modifier.fillMaxSize(), color = CanvasBg) {
                 Column(Modifier.fillMaxSize()) {
                     SetupToolbar(
@@ -236,6 +274,31 @@ public fun LocalSetupScreen(
                             }
                         }
                         if (!progressing) {
+                            if (interrupted && (
+                                    view.existingLocalRoleState == LocalSetupExistingRoleState.INCOMPLETE_MASTER ||
+                                    view.existingLocalRoleState == LocalSetupExistingRoleState.INCOMPLETE_CLIENT
+                                )
+                            ) {
+                                PosCard {
+                                    SectionHeading(
+                                        if (view.existingLocalRoleState == LocalSetupExistingRoleState.INCOMPLETE_MASTER) {
+                                            posText(Res.string.pos_setup_incomplete_master_blocking_title_en, Res.string.pos_setup_incomplete_master_blocking_title_ar)
+                                        } else {
+                                            posText(Res.string.pos_setup_reset_device_switch_role_en, Res.string.pos_setup_reset_device_switch_role_ar)
+                                        },
+                                        posText(Res.string.pos_setup_incomplete_setup_banner_en, Res.string.pos_setup_incomplete_setup_banner_ar),
+                                    )
+                                    PosPrimaryButton(
+                                        text = posText(Res.string.pos_setup_reset_incomplete_btn_en, Res.string.pos_setup_reset_incomplete_btn_ar),
+                                        onClick = {
+                                            pairing.reset()
+                                            controller.resetLocalDeviceRole(allowActiveReset = false, openClientAfter = false)
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        enabled = editable,
+                                    )
+                                }
+                            }
                             val lanAutoStartNotice = view.phase == LocalSetupPhase.INSTALLATION_RETAINED &&
                                 view.localClientConnected &&
                                 view.lan.status == LocalSetupLanStatus.UNAVAILABLE &&
@@ -262,6 +325,23 @@ public fun LocalSetupScreen(
                         }
                         if (!progressing || !lanPermissionGranted && view.localClientConnected) when (view.phase) {
                             LocalSetupPhase.CHOOSE_ROUTE -> PosCard {
+                                if (view.existingLocalRoleState == LocalSetupExistingRoleState.INCOMPLETE_MASTER ||
+                                    view.existingLocalRoleState == LocalSetupExistingRoleState.INCOMPLETE_CLIENT
+                                ) {
+                                    Notice(
+                                        posText(Res.string.pos_setup_incomplete_setup_banner_en, Res.string.pos_setup_incomplete_setup_banner_ar),
+                                        caution = true,
+                                    )
+                                    PosSecondaryButton(
+                                        text = posText(Res.string.pos_setup_reset_incomplete_btn_en, Res.string.pos_setup_reset_incomplete_btn_ar),
+                                        onClick = {
+                                            pairing.reset()
+                                            controller.resetLocalDeviceRole(allowActiveReset = false, openClientAfter = false)
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        enabled = editable,
+                                    )
+                                }
                                 if (!clientOnlyMode) PosPrimaryButton(posText(Res.string.pos_setup_create_store_btn_en, Res.string.pos_setup_create_store_btn_ar),
                                     controller::chooseNewLocalCompany, Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_CREATE_STORE_BUTTON), editable && !interrupted)
                                 if (!masterOnlyMode && controller.compositionProfile != null) {
@@ -431,6 +511,14 @@ public fun LocalSetupScreen(
                                         enabled = editable,
                                         onClick = controller::openDeviceAdmissions,
                                     )
+                                    HorizontalDivider(color = Outline, modifier = Modifier.padding(start = 66.dp))
+                                    PosActionRow(
+                                        title = posText(Res.string.pos_setup_reset_device_switch_role_en, Res.string.pos_setup_reset_device_switch_role_ar),
+                                        subtitle = posText(Res.string.pos_setup_reset_role_confirm_body_master_en, Res.string.pos_setup_reset_role_confirm_body_master_ar),
+                                        glyph = Glyph.SETTINGS,
+                                        enabled = editable,
+                                        onClick = { showMasterRoleResetConfirm = true },
+                                    )
                                 }
                             }
                             LocalSetupPhase.CLOSING -> Text(posText(Res.string.pos_setup_closing_6f29d6_en, Res.string.pos_setup_closing_6f29d6_ar))
@@ -462,7 +550,14 @@ public fun LocalSetupScreen(
                                         controller::openEmployeePolicies,
                                     )
                                 }
-                                RecoveryActions(controller, view, editable, clientOnlyMode, masterOnlyMode)
+                                RecoveryActions(
+                                    controller = controller,
+                                    view = view,
+                                    enabled = editable,
+                                    clientOnly = clientOnlyMode,
+                                    masterOnly = masterOnlyMode,
+                                    onRequestResetRole = { showMasterRoleResetConfirm = true },
+                                )
                                 if (view.phase == LocalSetupPhase.INSTALLATION_RETAINED || view.lan.role != null) {
                                     ExpandableDetailsSection(posText(Res.string.pos_setup_advanced_network_settings_en, Res.string.pos_setup_advanced_network_settings_ar)) {
                                         LocalSetupLanSection(controller, view, lanPermissionGranted, onRequestLanPermission)

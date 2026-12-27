@@ -117,18 +117,60 @@ internal class AndroidSelfOwnedEnvironment private constructor(
         requireCurrent()
     }
 
+    private val currentBracketDepth = ThreadLocal.withInitial { 0 }
+    private val bracketVolumeUuid = ThreadLocal<String?>()
+
+    /**
+     * Synchronous same-thread bracket around a single non-suspending native operation:
+     * runs real uncached [requireCurrentUncached] at entry and exit while avoiding ~1,000
+     * nested Binder IPCs to PackageManager/Settings/StorageManager inside validation loops.
+     */
+    internal fun <T> withCurrentBracket(block: () -> T): T {
+        val depth = currentBracketDepth.get() ?: 0
+        if (depth > 0) {
+            work.requireActive()
+            return block()
+        }
+        requireCurrentUncached()
+        currentBracketDepth.set(1)
+        bracketVolumeUuid.set(null)
+        return try {
+            val result = block()
+            requireCurrentUncached()
+            result
+        } finally {
+            bracketVolumeUuid.set(null)
+            currentBracketDepth.set(0)
+        }
+    }
+
     /** Actual fixed provisioner volume; no caller-selected path or volume identity. */
     override fun currentProvisionerVolumeUuid(): String {
-        requireCurrent()
+        if ((currentBracketDepth.get() ?: 0) > 0) {
+            work.requireActive()
+            bracketVolumeUuid.get()?.let { return it }
+            val volume = AndroidNativeStorageVolume.uuidForPath(application,
+                File(noBackupDirectory, profile.provisionerDirectoryName)).toString()
+            work.requireActive()
+            bracketVolumeUuid.set(volume)
+            return volume
+        }
+        requireCurrentUncached()
         val volume = AndroidNativeStorageVolume.uuidForPath(application,
             File(noBackupDirectory, profile.provisionerDirectoryName)).toString()
-        requireCurrent()
+        requireCurrentUncached()
         return volume
     }
 
     override fun requireSupportedProtection(protection: SelfOwnedKeyProtectionV1) = requireNativeSelfOwnedProtection(protection)
 
     override fun requireCurrent() {
+        work.requireActive()
+        if ((currentBracketDepth.get() ?: 0) > 0) return
+        requireCurrentUncached()
+    }
+
+    internal fun requireCurrentUncached() {
         work.requireActive()
         val actual = observe(application, observationKind)
         if (!actual.target.same(captured.target) || actual.boot != captured.boot ||

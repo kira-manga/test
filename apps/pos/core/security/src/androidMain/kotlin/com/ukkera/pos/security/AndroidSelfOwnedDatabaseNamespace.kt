@@ -145,12 +145,23 @@ internal class AndroidSelfOwnedDatabaseNamespace(
 
     override fun readIntent(): ByteArray? { assertContinuity(); return snapshots[INTENT]?.bytes?.copyOf() }
     override fun readState(): ByteArray? { assertContinuity(); return snapshots[STATE]?.bytes?.copyOf() }
+    override fun readStateInBracket(): ByteArray? {
+        known(phase == Phase.OPEN)
+        return snapshots[STATE]?.bytes?.copyOf()
+    }
     override fun retainIntent(bytes: ByteArray): Unit = replaceFile(INTENT, bytes)
     override fun retainState(bytes: ByteArray): Unit = replaceFile(STATE, bytes)
 
     /** Actual V2 companion reread; N-only intent/state signing domains remain unchanged. */
     override fun readHistoryAnchorBytes(): ByteArray? {
         assertContinuity()
+        return readHistoryAnchorBytesChecked()
+    }
+    override fun readHistoryAnchorBytesInBracket(): ByteArray? {
+        known(phase == Phase.OPEN)
+        return readHistoryAnchorBytesChecked()
+    }
+    private fun readHistoryAnchorBytesChecked(): ByteArray? {
         val actual = readSnapshot(HISTORY_V2)
         try {
             val expected = snapshots[HISTORY_V2]
@@ -331,20 +342,20 @@ internal class AndroidSelfOwnedDatabaseNamespace(
         // One fixed, synchronous native observation. Fresh installed identity/deadline
         // checks bracket BOTH unchanged ancestry/descriptor/volume passes and the full
         // name/snapshot census. No callback, suspension or cached observation escapes.
-        environment.requireCurrent()
-        assertBaseNative(); checkNames(); checkSnapshotFiles(); assertBaseNative()
-        environment.requireCurrent()
+        environment.withCurrentBracket {
+            assertBaseNative(checkVolumeUuid = true); checkNames(); checkSnapshotFiles(); assertBaseNative(checkVolumeUuid = false)
+        }
     }
 
     /** Standalone acquisition/write callers retain their own fresh observation boundary. */
     private fun assertBase() {
-        environment.requireCurrent()
-        assertBaseNative()
-        environment.requireCurrent()
+        environment.withCurrentBracket {
+            assertBaseNative(checkVolumeUuid = true)
+        }
     }
 
     /** Only inside the fixed fresh-observation boundaries above. */
-    private fun assertBaseNative() {
+    private fun assertBaseNative(checkVolumeUuid: Boolean = true) {
         for ((path, expected) in ancestors) known(expected.sameDirectory(stamp(Os.lstat(path.path))))
         known(requireNotNull(ancestors[environment.dataDirectory]).sameDirectory(stamp(Os.fstat(requireNotNull(dataDescriptor).fd))))
         known(requireNotNull(ancestors[environment.noBackupDirectory]).sameDirectory(stamp(Os.fstat(requireNotNull(parentDescriptor).fd))))
@@ -355,7 +366,10 @@ internal class AndroidSelfOwnedDatabaseNamespace(
         known(requireNotNull(lock).isValid && lockChannel?.isOpen == true)
         known(locked.sameFile(stamp(Os.lstat(File(directory, LOCK).path))) &&
             locked.sameFile(stamp(Os.fstat(requireNotNull(lockDescriptor).fd))))
-        known(base.device == locked.device && base.device == database.device && observeVolumeUuidNative() == volumeUuid)
+        known(base.device == locked.device && base.device == database.device)
+        if (checkVolumeUuid) {
+            known(observeVolumeUuidNative() == volumeUuid)
+        }
     }
 
     private fun observeVolumeUuid(): String {
@@ -367,8 +381,9 @@ internal class AndroidSelfOwnedDatabaseNamespace(
 
     /** Actual OS volume observations; the calling fixed operation brackets currentness. */
     private fun observeVolumeUuidNative(): String {
+        // Callers already proved `databaseStamp.device == directoryStamp.device` (same mounted
+        // filesystem/st_dev), so one StorageManager Binder query suffices for the volume UUID.
         val base = AndroidNativeStorageVolume.uuidForPath(application, directory)
-        known(AndroidNativeStorageVolume.uuidForPath(application, databaseDirectory) == base)
         return base.toString()
     }
 
@@ -413,7 +428,7 @@ internal class AndroidSelfOwnedDatabaseNamespace(
     }
 
     /** Exact known own force/rename/readback only. Never delete a pending or foreign file. */
-    private fun replaceFile(name: String, bytes: ByteArray) {
+    private fun replaceFile(name: String, bytes: ByteArray) = environment.withCurrentBracket {
         assertContinuity()
         known(name in snapshots && bytes.size in 1..maximum(name))
         val temporaryName = "$name.pending"

@@ -22,5 +22,13 @@ internal object AndroidSelfOwnedProcess : SelfOwnedProcessPlatform {
         }
     }
     override fun warn(message: String) { Log.w("UkkeraNativeOwner", message) }
+    override fun recordExclusionBeforeTerminate(message: String): Boolean {
+        try {
+            Log.e("UkkeraNativeOwner", message)
+        } catch (_: Throwable) {
+            /* Best-effort synchronous diagnostic before SIGKILL. */
+        }
+        return true
+    }
     override fun errno(failure: Throwable): Int? = (failure as? ErrnoException)?.errno
 }

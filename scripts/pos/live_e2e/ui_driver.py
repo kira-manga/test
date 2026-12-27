@@ -723,6 +723,15 @@ class PosLiveUiSession:
         if self.platform == "ios":
             # Keep text inputs well above the 350pt iOS software keyboard when for_input=True.
             bottom_margin = 390 if for_input else 110
+        elif self.platform == "android" and not for_input and bool(
+            {str(node.get(k) or "").strip() for k in ("name", "label", "text", "value")}
+            & {
+                "Sell", "Orders", "Drawer", "Dashboard", "More",
+                "بيع", "البيع", "الطلبات", "الدرج", "درج النقدية", "لوحة التحكم", "المزيد",
+            }
+        ):
+            # Bottom NavigationBar tabs sit directly at the bottom edge on API 29 / compact screens.
+            bottom_margin = 4
         else:
             bottom_margin = 95 if self.platform in ("macos", "windows") else (65 if self.platform == "android" else 55)
         return top_margin <= cy <= max(top_margin + 50, self.height - bottom_margin)
@@ -1119,7 +1128,7 @@ class PosLiveUiSession:
                             cy = (b["y"] + b["height"] / 2.0) if b.get("height", 0) > 0 else 0
                             # Only pointer-click to move focus when retrying (attempt >= 1) and unobstructed,
                             # so attempt=0 doesn't trigger the iOS Select/Select All callout on an already-focused field.
-                            if attempt >= 1 and 124 <= cy <= 460:
+                            if attempt >= 1 and 124 <= cy <= 760:
                                 cx = int(b["x"] + b["width"] / 2.0)
                                 clicked_cy = cy
                                 self.cmd("pointer.click", {"x": cx, "y": int(cy)}, check=False)
@@ -1145,7 +1154,7 @@ class PosLiveUiSession:
                                 picked_y, ref = sec_y[0]
                         elif sec_y:
                             picked_y, ref = sec_y[min(secret_index, len(sec_y) - 1)]
-                        if attempt >= 1 and picked_y is not None and 124 <= picked_y <= 460:
+                        if attempt >= 1 and picked_y is not None and 124 <= picked_y <= 760:
                             self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(picked_y)}, check=False)
                             time.sleep(0.35)
                             sec_y2 = self._x86sim_find_secure_refs_with_y()
@@ -1170,38 +1179,87 @@ class PosLiveUiSession:
                     if "stale_snapshot" in err_str or "foreground_changed" in err_str:
                         time.sleep(0.35)
                         continue
-                    # On Compose iOS, scoped replace=True can return HTTP 422 while the field IS
-                    # focused with the software keyboard open. NEVER blindly scroll_down (which
-                    # dismisses the iOS keyboard!); instead try unscoped focused text.insert while
-                    # the keyboard is still open, and re-tap the field center if needed.
-                    if "element_not_actionable" in err_str:
+                    # On Compose iOS, scoped replace=True can return HTTP 422 (element_not_actionable)
+                    # OR HTTP 503 (backend_failed) while the field IS focused with the software keyboard
+                    # open. NEVER blindly scroll_down (which dismisses the iOS keyboard!); instead try
+                    # unscoped focused text.insert while the keyboard is still open, then re-tap the
+                    # field center, and finally fall back to clipboard.set + Paste.
+                    if "element_not_actionable" in err_str or "backend_failed" in err_str:
+                        # Always click the target password field BEFORE unscoped text.insert so we never
+                        # type into an unfocused void (e.g. after scroll_down dismissed keyboard focus).
+                        clicked_pw = False
+                        if label_contains:
+                            pw_lbl = self.find_node(label_contains, timeout_ms=1200, scroll_attempts=0, prefer_editable=True)
+                            if pw_lbl and self._is_editable_node(pw_lbl["node"]):
+                                pb = pw_lbl["node"].get("bounds") or {}
+                                py = (pb["y"] + pb["height"] / 2.0) if pb.get("height", 0) > 0 else 0
+                                if pb.get("width", 0) > 0 and 124 <= py <= 760:
+                                    clicked_cy = py
+                                    self.cmd("pointer.click", {"x": int(pb["x"] + pb["width"] / 2.0), "y": int(py)}, check=False)
+                                    time.sleep(0.55)
+                                    clicked_pw = True
+                        if not clicked_pw:
+                            sec_retry = self._x86sim_find_secure_refs_with_y()
+                            if sec_retry:
+                                if clicked_cy is not None:
+                                    sec_retry.sort(key=lambda item: abs(item[0] - clicked_cy))
+                                    tap_y = sec_retry[0][0]
+                                else:
+                                    tap_y = sec_retry[min(secret_index, len(sec_retry) - 1)][0]
+                                if 124 <= tap_y <= 760:
+                                    clicked_cy = tap_y
+                                    self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(tap_y)}, check=False)
+                                    time.sleep(0.55)
+                                    clicked_pw = True
                         if replace:
-                            self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
-                            time.sleep(0.1)
-                            self.cmd("key.press", {"key": "BackSpace"}, check=False)
-                            time.sleep(0.1)
-                        r_plain = self.cmd("text.insert", {"text": value, "replace": False}, check=False)
-                        if not (isinstance(r_plain, dict) and r_plain.get("ok") is False) or "text_mismatch" in str(r_plain):
+                            # Re-read the focused secure field's LIVE post-keyboard y before tapping
+                            # (never tap stale pre-keyboard clicked_cy onto the open software keyboard!).
+                            live_y, live_len = self._ios_secure_field_live_state(label_contains, clicked_cy)
+                            if live_y is not None:
+                                clicked_cy = live_y
+                            # UIKit isSecureTextEntry fields intentionally report empty AXValue ("") even
+                            # when bullets are present, so always clear via software-keyboard 'delete'
+                            # (falling back to keyboard.press backspace) rather than trusting live_len == 0.
+                            del_count = min(max(live_len + 4, 24), 48)
+                            if not self._ios_x86sim_soft_keyboard_delete(del_count):
+                                for _ in range(del_count):
+                                    self.cmd("keyboard.press", {"keys": ["backspace"]}, check=False)
+                                time.sleep(0.15)
+                        r_plain = self.cmd("text.insert", {"text": value}, check=False)
+                        r_plain_ok = not (isinstance(r_plain, dict) and r_plain.get("ok") is False) or "text_mismatch" in str(r_plain)
+                        if r_plain_ok:
+                            time.sleep(0.45)
+                            # Verify the secure field actually received bullets (on x86sim inside netns,
+                            # unscoped text.insert can return ok=True while typing 0 chars into a Secure field).
+                            _, pw_len = self._ios_secure_field_live_state(label_contains, clicked_cy)
+                            if pw_len > 0:
+                                return
+                            print(
+                                f"[ios/x86sim] unscoped password text.insert left {label_contains or 'Secure field'!r} empty; "
+                                f"trying software keyboard fallback",
+                                flush=True,
+                            )
+                        if self._ios_x86sim_type_soft_keyboard(value):
+                            time.sleep(0.35)
+                            # UIKit Secure fields never echo masked bullets in AXValue; confirm the
+                            # secure field remained visible/focused after all key taps succeeded.
+                            post_y, _ = self._ios_secure_field_live_state(label_contains, clicked_cy)
+                            if post_y is not None:
+                                return
+                            print(
+                                f"[ios/x86sim] software keyboard typing lost {label_contains or 'Secure field'!r} focus; "
+                                f"trying clipboard.set+Paste fallback",
+                                flush=True,
+                            )
+                        if label_contains and self._ios_x86sim_clipboard_paste(
+                            value,
+                            label_contains,
+                            already_focused=True,
+                            is_password=True,
+                            target_y=clicked_cy,
+                        ):
                             time.sleep(0.35)
                             return
-                        # Re-tap the password field to re-acquire UIKit firstResponder & keyboard
-                        sec_retry = self._x86sim_find_secure_refs_with_y()
-                        if sec_retry:
-                            if clicked_cy is not None:
-                                sec_retry.sort(key=lambda item: abs(item[0] - clicked_cy))
-                            tap_y = sec_retry[0][0]
-                            if 124 <= tap_y <= 480:
-                                self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(tap_y)}, check=False)
-                                time.sleep(0.5)
-                                if replace:
-                                    self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
-                                    time.sleep(0.1)
-                                    self.cmd("key.press", {"key": "BackSpace"}, check=False)
-                                    time.sleep(0.1)
-                                r_plain2 = self.cmd("text.insert", {"text": value}, check=False)
-                                if not (isinstance(r_plain2, dict) and r_plain2.get("ok") is False) or "text_mismatch" in str(r_plain2):
-                                    time.sleep(0.35)
-                                    return
                     elif "offscreen" in err_str:
                         self.scroll_down(multiplier=2)
                     time.sleep(0.4)
@@ -1251,6 +1309,7 @@ class PosLiveUiSession:
                     )
 
             # 1) Try native verified text.replace (x86sim type --into @ref --clear) when replace=True.
+            fell_back_from_replace = False
             if replace:
                 replace_params: dict = {"text": value}
                 if cur_ref:
@@ -1263,20 +1322,50 @@ class PosLiveUiSession:
                 if "text_mismatch" in err_str and label_contains and self._ios_field_has_value(label_contains, value):
                     time.sleep(0.3)
                     return
+                fell_back_from_replace = True
                 print(f"[ios/x86sim] text.replace attempt={attempt} fallback -> clear+insert for {label_contains or 'focused'!r}: {err_str}", flush=True)
-                self.cmd("text.clear", cur_ref or {}, check=False)
-                time.sleep(0.2)
+                cleared = False
+                if label_contains:
+                    cleared = self._ios_clear_field_verified(label_contains, cur_ref)
+                else:
+                    self.cmd("text.clear", cur_ref or {}, check=False)
+                    time.sleep(0.15)
+                    for _ in range(24):
+                        self.cmd("keyboard.press", {"keys": ["backspace"]}, check=False)
+                    time.sleep(0.2)
+                if label_contains and len(value.strip()) >= 8 and cleared:
+                    # Only attempt clipboard Paste first when field is verified empty (never splice into existing text).
+                    if self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
+                        if self._ios_wait_field_value(label_contains, value, timeout_s=2.0):
+                            return
+                        self._ios_clear_field_verified(label_contains, cur_ref)
 
             # 2) Append via text.insert (works for printable ASCII on x86sim).
             r = self.cmd("text.insert", {"text": value}, check=False)
             last_res = r if isinstance(r, dict) else {"ok": False, "error": str(r)}
             if not (isinstance(r, dict) and r.get("ok") is False):
-                time.sleep(0.3)
-                return
+                time.sleep(0.35)
+                if not (fell_back_from_replace and label_contains and value.strip()):
+                    return
+                if self._ios_wait_field_value(label_contains, value, timeout_s=2.4):
+                    return
+                print(
+                    f"[ios/x86sim] post-insert mismatch/truncation for {label_contains!r} "
+                    f"(observed={self._ios_field_text(label_contains)!r}); clearing and falling back to clipboard.set+Paste",
+                    flush=True,
+                )
+                self._ios_clear_field_verified(label_contains, cur_ref)
+                if self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
+                    if self._ios_wait_field_value(label_contains, value, timeout_s=2.0):
+                        return
+                    self._ios_clear_field_verified(label_contains, cur_ref)
+                continue
             err_str = str(r.get("error") or r)
             if "text_mismatch" in err_str:
-                time.sleep(0.3)
-                return
+                if not label_contains or self._ios_wait_field_value(label_contains, value, timeout_s=1.5):
+                    return
+                self._ios_clear_field_verified(label_contains, cur_ref)
+                continue
             if "element_not_actionable" in err_str or "stale_snapshot" in err_str or "foreground_changed" in err_str:
                 continue
             break
@@ -1284,9 +1373,12 @@ class PosLiveUiSession:
         # 3) Last-resort fallback for non-ASCII (e.g. Arabic) or unsupported characters:
         #    use ui-test-actions clipboard.set (backed by x86sim pbcopy — zero xcrun!) + Paste callout.
         print(f"[ios/x86sim] text.insert fallback -> clipboard.set+Paste for {label_contains or 'focused'!r}: {last_res.get('error') or last_res}", flush=True)
-        if label_contains and self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
-            time.sleep(0.3)
-            return
+        if label_contains:
+            if replace:
+                self._ios_clear_field_verified(label_contains, cur_ref)
+            if self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
+                if self._ios_wait_field_value(label_contains, value, timeout_s=2.0):
+                    return
         raise RuntimeError(f"[ios/x86sim] text entry failed for {label_contains or 'focused'!r}: {last_res}")
 
     def _enter_focused_text(self, value: str, *, replace: bool = True, is_password: bool = False) -> None:
@@ -1333,8 +1425,23 @@ class PosLiveUiSession:
             self.cmd("text.insert", {"text": value})
         time.sleep(0.25)
 
+    def _ios_field_text(self, label_contains: str) -> str | None:
+        """Read current exact value/text of the editable iOS node matching label_contains."""
+        snap = self.cmd("tree.snapshot", {}, check=False) or {}
+        nodes = snap.get("nodes") or []
+        lbl = label_contains.strip()
+        for n in nodes:
+            if not self._is_editable_node(n):
+                continue
+            meta = " ".join(str(n.get(k) or "") for k in ("name", "label"))
+            val = str(n.get("value") or "").strip()
+            txt = str(n.get("text") or "").strip()
+            if lbl in meta or lbl in txt:
+                return val if val else ("" if (not txt or lbl in txt) else txt)
+        return None
+
     def _ios_field_has_value(self, label_contains: str, value: str) -> bool:
-        """Verify that the specific iOS textbox for label_contains contains value."""
+        """Verify that the specific iOS textbox for label_contains equals value (no doubling/splicing)."""
         snap = self.cmd("tree.snapshot", {}, check=False) or {}
         nodes = snap.get("nodes") or []
         probe = value.strip()
@@ -1342,25 +1449,343 @@ class PosLiveUiSession:
         for n in nodes:
             if not self._is_editable_node(n):
                 continue
-            combined = " ".join(str(n.get(k) or "") for k in ("name", "label", "text", "value"))
-            if lbl in combined and probe in combined:
+            val = str(n.get("value") or "").strip()
+            txt = str(n.get("text") or "").strip()
+            meta = " ".join(str(n.get(k) or "") for k in ("name", "label"))
+            if (lbl in meta or lbl in txt) and (val == probe if val else txt == probe):
+                return True
+            if len(probe) >= 4 and (val == probe or txt == probe):
                 return True
         return False
 
-    def _ios_tap_paste_callout(self, label_contains: str, *, already_focused: bool = False) -> bool:
-        """Invoke native iOS Select All -> Paste callout on an already-copied pasteboard."""
-        if not already_focused:
-            self._bring_onscreen_and_click(
-                label_contains,
-                timeout_ms=5000,
-                scroll_attempts=4,
-                prefer_editable=True,
+    def _ios_wait_field_value(self, label_contains: str, value: str, *, timeout_s: float = 2.0) -> bool:
+        """Poll AX snapshot until x86sim flushes long text.insert / Paste values."""
+        deadline = time.monotonic() + timeout_s
+        while True:
+            if self._ios_field_has_value(label_contains, value):
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.4)
+
+    def _ios_clear_field_verified(self, label_contains: str, cur_ref: dict | None = None) -> bool:
+        """Clear an iOS x86sim text field and verify it is empty via AX snapshot."""
+        cur = self._ios_field_text(label_contains)
+        if cur == "":
+            return True
+        if cur_ref:
+            self.cmd("text.clear", cur_ref, check=False)
+            time.sleep(0.2)
+            cur = self._ios_field_text(label_contains)
+            if cur == "":
+                return True
+        # Trigger native iOS Select All -> Cut callout by tapping the focused editable field
+        # (never call undefined key.combo/key.press on v5.9.0 x86sim).
+        found = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
+        if found and self._is_editable_node(found["node"]):
+            fb = found["node"].get("bounds") or {}
+            if fb.get("width", 0) > 20 and fb.get("height", 0) > 10:
+                self.cmd(
+                    "pointer.click",
+                    {"x": int(fb["x"] + fb["width"] / 2.0), "y": int(fb["y"] + fb["height"] / 2.0)},
+                    check=False,
+                )
+                time.sleep(0.3)
+        sel_all = self.find_node("Select All", timeout_ms=700, scroll_attempts=0, exact_only=True)
+        if sel_all:
+            self.cmd("element.click", self._click_params(sel_all["snapshot_id"], sel_all["node"]["id"]), check=False)
+            time.sleep(0.25)
+        cut_btn = self.find_node("Cut", timeout_ms=700, scroll_attempts=0, exact_only=True)
+        if cut_btn:
+            self.cmd("element.click", self._click_params(cut_btn["snapshot_id"], cut_btn["node"]["id"]), check=False)
+            time.sleep(0.25)
+            cur = self._ios_field_text(label_contains)
+            if cur == "":
+                return True
+        # Fallback: move caret to right inner edge and use v5.9.0 keyboard.press backspace
+        # (or software keyboard 'delete' key strictly inside the lower keyboard region).
+        found2 = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
+        if found2 and self._is_editable_node(found2["node"]):
+            fb2 = found2["node"].get("bounds") or {}
+            if fb2.get("width", 0) > 20 and fb2.get("height", 0) > 10:
+                rx = int(fb2["x"] + fb2["width"] - 10)
+                ry = int(fb2["y"] + fb2["height"] / 2.0)
+                self.cmd("pointer.click", {"x": rx, "y": ry}, check=False)
+                time.sleep(0.2)
+        n_bs = min(max(len(cur or "") + 4, 12), 64)
+        for _ in range(n_bs):
+            self.cmd("keyboard.press", {"keys": ["backspace"]}, check=False)
+        time.sleep(0.25)
+        cur = self._ios_field_text(label_contains)
+        if cur == "":
+            return True
+        # Final fallback: tap the iOS software keyboard lowercase 'delete' key (role='key', y >= 55% height).
+        snap = self.cmd("tree.snapshot", {}, check=False) or {}
+        kb_delete = None
+        for n in snap.get("nodes") or []:
+            if str(n.get("role") or "").lower() != "key":
+                continue
+            raw_lbls = [str(n.get(k) or "").strip() for k in ("name", "label", "text")]
+            if "delete" not in raw_lbls:
+                continue
+            db = n.get("bounds") or {}
+            if db.get("width", 0) > 0 and db.get("height", 0) > 0:
+                dy = db["y"] + db["height"] / 2.0
+                if dy >= self.height * 0.55:
+                    kb_delete = (int(db["x"] + db["width"] / 2.0), int(dy))
+                    break
+        if kb_delete:
+            for _ in range(min(max(len(cur or "") + 4, 12), 64)):
+                self.cmd("pointer.click", {"x": kb_delete[0], "y": kb_delete[1]}, check=False)
+            time.sleep(0.25)
+        return self._ios_field_text(label_contains) == ""
+
+    def _ios_secure_field_live_state(
+        self,
+        label_contains: str | None,
+        hint_y: float | None,
+    ) -> tuple[float | None, int]:
+        """Return (live_cy, bullet_len) for the target visible iOS secure field from a fresh snapshot."""
+        snap = self.cmd("tree.snapshot", {}, check=False) or {}
+        best: tuple[float, float | None, int] | None = None
+        for n_pw in snap.get("nodes") or []:
+            if not self._is_editable_node(n_pw):
+                continue
+            lbl_pw = " ".join(str(n_pw.get(k) or "") for k in ("name", "label", "text")).lower()
+            props_pw = n_pw.get("properties") or {}
+            role_pw = str(n_pw.get("role") or "").lower()
+            is_sec_node = (
+                bool(props_pw.get("password"))
+                or bool(n_pw.get("password"))
+                or "secure" in role_pw
+                or "password" in role_pw
+                or "secure field" in lbl_pw
+                or (label_contains and label_contains.lower() in lbl_pw)
             )
-            time.sleep(0.5)
-        for _ in range(2):
-            if self.find_node("Paste", timeout_ms=600, scroll_attempts=0, exact_only=True) or \
-               self.find_node("Select All", timeout_ms=400, scroll_attempts=0, exact_only=True):
-                break
+            if not is_sec_node:
+                continue
+            nb = n_pw.get("bounds") or {}
+            ny = (nb["y"] + nb["height"] / 2.0) if nb.get("height", 0) > 0 else None
+            val_pw = str(n_pw.get("value") or "").strip()
+            # Prefer currently focused / "Secure field" node, then closest to hint_y.
+            priority = 0.0 if ("secure field" in lbl_pw or bool(n_pw.get("focused"))) else 1000.0
+            dist = abs(ny - hint_y) if (ny is not None and hint_y is not None) else 0.0
+            score = priority + dist
+            if best is None or score < best[0]:
+                best = (score, ny, len(val_pw))
+        if best is None:
+            return (None, 0)
+        return (best[1], best[2])
+
+    def _ios_x86sim_soft_keyboard_delete(self, count: int) -> bool:
+        """Tap the iOS software keyboard 'delete' key `count` times (strictly lower 45% of screen)."""
+        kmap = self._ios_x86sim_soft_keyboard_map()
+        low_map = {k.lower(): v for k, v in kmap.items()}
+        del_pt = low_map.get("delete")
+        if not del_pt:
+            return False
+        for _ in range(count):
+            res = self.cmd("pointer.click", {"x": del_pt[0], "y": del_pt[1]}, check=False)
+            if isinstance(res, dict) and res.get("ok") is False:
+                return False
+            time.sleep(0.08)
+        time.sleep(0.2)
+        return True
+
+    def _ios_x86sim_soft_keyboard_map(self) -> dict[str, tuple[int, int]]:
+        """Read visible iOS software keyboard key centers (role='key', lower 45% of screen)."""
+        snap = self.cmd("tree.snapshot", {}, check=False) or {}
+        key_map: dict[str, tuple[int, int]] = {}
+        min_y = self.height * 0.55
+        for n in snap.get("nodes") or []:
+            if not n.get("visible", True) or not n.get("enabled", True):
+                continue
+            if str(n.get("role") or "").lower() != "key":
+                continue
+            b = n.get("bounds") or {}
+            if b.get("width", 0) <= 0 or b.get("height", 0) <= 0:
+                continue
+            cy = b["y"] + b["height"] / 2.0
+            if cy < min_y:
+                continue
+            cx = int(b["x"] + b["width"] / 2.0)
+            cy_i = int(cy)
+            for k in ("name", "label", "text"):
+                raw = str(n.get(k) or "").strip()
+                if raw and raw not in key_map:
+                    key_map[raw] = (cx, cy_i)
+        return key_map
+
+    def _ios_x86sim_type_soft_keyboard(self, value: str) -> bool:
+        """Type printable ASCII into the currently focused iOS field by tapping real UIKit keyboard keys.
+
+        Used as a secret-safe fallback when `x86sim type --into` returns HTTP 503 (`backend_failed`)
+        on Compose iOS `Secure field` inside isolated network namespaces. Never logs `value`.
+        """
+        if not value or not all(32 <= ord(ch) <= 126 for ch in value):
+            return False
+
+        def _find_special(kmap: dict[str, tuple[int, int]], aliases: tuple[str, ...]) -> tuple[int, int] | None:
+            low_map = {k.lower(): v for k, v in kmap.items()}
+            for alias in aliases:
+                if alias in low_map:
+                    return low_map[alias]
+            return None
+
+        kmap = self._ios_x86sim_soft_keyboard_map()
+        if not kmap:
+            return False
+
+        # Common UIKit AX labels for punctuation on iOS English software keyboard.
+        punct_aliases: dict[str, tuple[str, ...]] = {
+            "!": ("!", "exclamation mark"),
+            "@": ("@", "commercial at", "at"),
+            "#": ("#", "number sign", "hash"),
+            "$": ("$", "dollar sign"),
+            "%": ("%", "percent sign"),
+            "^": ("^", "circumflex accent"),
+            "&": ("&", "ampersand"),
+            "*": ("*", "asterisk"),
+            "(": ("(", "left parenthesis"),
+            ")": (")", "right parenthesis"),
+            "-": ("-", "hyphen", "minus"),
+            "_": ("_", "underscore", "low line"),
+            "+": ("+", "plus sign"),
+            "=": ("=", "equals sign"),
+            "/": ("/", "slash", "solidus"),
+            "\\": ("\\", "backslash", "reverse solidus"),
+            "|": ("|", "vertical line", "pipe"),
+            "~": ("~", "tilde"),
+            "`": ("`", "grave accent", "backtick"),
+            "<": ("<", "less-than sign", "less than"),
+            ">": (">", "greater-than sign", "greater than"),
+            "[": ("[", "left square bracket"),
+            "]": ("]", "right square bracket"),
+            "{": ("{", "left curly bracket"),
+            "}": ("}", "right curly bracket"),
+            ":": (":", "colon"),
+            ";": (";", "semicolon"),
+            ".": (".", "period", "full stop"),
+            ",": (",", "comma"),
+            "?": ("?", "question mark"),
+            "'": ("'", "apostrophe"),
+            '"': ('"', "quotation mark"),
+        }
+
+        typed_count = 0
+
+        def _abort() -> bool:
+            if typed_count > 0:
+                self._ios_x86sim_soft_keyboard_delete(typed_count)
+            return False
+
+        def _tap(pt: tuple[int, int], pause: float = 0.14) -> bool:
+            res = self.cmd("pointer.click", {"x": pt[0], "y": pt[1]}, check=False)
+            if isinstance(res, dict) and res.get("ok") is False:
+                return False
+            time.sleep(pause)
+            return True
+
+        def _ensure_letters_plane() -> bool:
+            nonlocal kmap
+            if any(c in kmap for c in ("q", "Q", "a", "A")):
+                return True
+            pt = _find_special(kmap, ("letters", "more, letters", "abc"))
+            if not pt or not _tap(pt, pause=0.28):
+                return False
+            kmap = self._ios_x86sim_soft_keyboard_map()
+            return any(c in kmap for c in ("q", "Q", "a", "A"))
+
+        def _find_punct(ch: str) -> tuple[int, int] | None:
+            if ch in kmap:
+                return kmap[ch]
+            return _find_special(kmap, punct_aliases.get(ch, (ch.lower(),)))
+
+        for ch in value:
+            if ch == " ":
+                sp = _find_special(kmap, ("space",))
+                if not sp or not _tap(sp, pause=0.2):
+                    return _abort()
+                typed_count += 1
+                # On iOS, tapping space from 123/#+= auto-switches back to the letters plane.
+                kmap = self._ios_x86sim_soft_keyboard_map()
+                continue
+            if "a" <= ch <= "z":
+                if not _ensure_letters_plane():
+                    return _abort()
+                if ch not in kmap and ch.upper() in kmap:
+                    for _ in range(2):
+                        sh = _find_special(kmap, ("shift",))
+                        if not sh or not _tap(sh, pause=0.22):
+                            return _abort()
+                        kmap = self._ios_x86sim_soft_keyboard_map()
+                        if ch in kmap:
+                            break
+                pt = kmap.get(ch)
+                if not pt or not _tap(pt):
+                    return _abort()
+                typed_count += 1
+                continue
+            if "A" <= ch <= "Z":
+                if not _ensure_letters_plane():
+                    return _abort()
+                if ch not in kmap:
+                    for _ in range(2):
+                        sh = _find_special(kmap, ("shift",))
+                        if not sh or not _tap(sh, pause=0.22):
+                            return _abort()
+                        kmap = self._ios_x86sim_soft_keyboard_map()
+                        if ch in kmap:
+                            break
+                pt = kmap.get(ch)
+                if not pt or not _tap(pt, pause=0.18):
+                    return _abort()
+                typed_count += 1
+                # iOS automatically unshifts after one uppercase letter; refresh so the next char sees exact state.
+                kmap = self._ios_x86sim_soft_keyboard_map()
+                continue
+            # Digit or symbol:
+            pt = _find_punct(ch)
+            if not pt:
+                num_btn = _find_special(kmap, ("numbers", "more, numbers", "123"))
+                if num_btn and _tap(num_btn, pause=0.28):
+                    kmap = self._ios_x86sim_soft_keyboard_map()
+                    pt = _find_punct(ch)
+            if not pt:
+                sym_btn = _find_special(kmap, ("symbols", "more, symbols", "more", "#+="))
+                if sym_btn and _tap(sym_btn, pause=0.28):
+                    kmap = self._ios_x86sim_soft_keyboard_map()
+                    pt = _find_punct(ch)
+            if not pt or not _tap(pt):
+                return _abort()
+            typed_count += 1
+
+        print(f"[ios/x86sim] typed {typed_count} chars via iOS software keyboard fallback", flush=True)
+        return True
+
+    def _ios_tap_paste_callout(
+        self,
+        label_contains: str,
+        *,
+        already_focused: bool = False,
+        is_password: bool = False,
+        target_y: float | None = None,
+    ) -> bool:
+        """Invoke native iOS Select All -> Paste callout on an already-copied pasteboard."""
+        def _tap_target_field() -> None:
+            if is_password:
+                sec_y = self._x86sim_find_secure_refs_with_y()
+                if sec_y:
+                    if target_y is not None:
+                        sec_y.sort(key=lambda item: abs(item[0] - target_y))
+                    ty = sec_y[0][0]
+                    if 124 <= ty <= 760:
+                        self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(ty)}, check=False)
+                        return
+                found_sec = self.find_node("Secure field", timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
+                if found_sec:
+                    self.cmd("element.click", self._click_params(found_sec["snapshot_id"], found_sec["node"]["id"]), check=False)
+                    return
             found_lbl = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
             if found_lbl:
                 fb = (found_lbl["node"].get("bounds") or {})
@@ -1370,6 +1795,25 @@ class PosLiveUiSession:
                     found_lbl = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
                 if found_lbl:
                     self.cmd("element.click", self._click_params(found_lbl["snapshot_id"], found_lbl["node"]["id"]), check=False)
+
+        if not already_focused:
+            self._bring_onscreen_and_click(
+                label_contains,
+                timeout_ms=5000,
+                scroll_attempts=4,
+                prefer_editable=True,
+            )
+            time.sleep(0.5)
+        if not is_password and not self.is_ios_x86sim():
+            self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
+            time.sleep(0.1)
+            self.cmd("key.press", {"key": "BackSpace"}, check=False)
+            time.sleep(0.15)
+        for _ in range(2):
+            if self.find_node("Paste", timeout_ms=600, scroll_attempts=0, exact_only=True) or \
+               self.find_node("Select All", timeout_ms=400, scroll_attempts=0, exact_only=True):
+                break
+            _tap_target_field()
             time.sleep(0.35)
         sel_all = self.find_node("Select All", timeout_ms=800, scroll_attempts=0, exact_only=True)
         if sel_all:
@@ -1377,9 +1821,7 @@ class PosLiveUiSession:
             time.sleep(0.35)
         paste = self.find_node("Paste", timeout_ms=1500, scroll_attempts=0, exact_only=True)
         if not paste:
-            found_lbl2 = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
-            if found_lbl2:
-                self.cmd("element.click", self._click_params(found_lbl2["snapshot_id"], found_lbl2["node"]["id"]), check=False)
+            _tap_target_field()
             time.sleep(0.35)
             paste = self.find_node("Paste", timeout_ms=1500, scroll_attempts=0, exact_only=True)
         if paste:
@@ -1388,13 +1830,30 @@ class PosLiveUiSession:
             return True
         return False
 
-    def _ios_x86sim_clipboard_paste(self, value: str, label_contains: str, *, already_focused: bool = False) -> bool:
+    def _ios_x86sim_clipboard_paste(
+        self,
+        value: str,
+        label_contains: str,
+        *,
+        already_focused: bool = False,
+        is_password: bool = False,
+        target_y: float | None = None,
+    ) -> bool:
         """Set guest pasteboard through ui-test-actions clipboard.set (zero xcrun) and paste."""
         res = self.cmd("clipboard.set", {"text": value}, check=False)
         if isinstance(res, dict) and res.get("ok") is False:
             return False
         time.sleep(0.2)
-        return self._ios_tap_paste_callout(label_contains, already_focused=already_focused)
+        try:
+            return self._ios_tap_paste_callout(
+                label_contains,
+                already_focused=already_focused,
+                is_password=is_password,
+                target_y=target_y,
+            )
+        finally:
+            if is_password:
+                self.cmd("clipboard.set", {"text": ""}, check=False)
 
     def _ios_pbcopy_paste(self, value: str, label_contains: str, *, already_focused: bool = False) -> bool:
         """Copy exact text to macOS CoreSimulator pasteboard and paste via native iOS callout.
@@ -1594,11 +2053,33 @@ class PosLiveUiSession:
                     return
             if self.is_ios_x86sim():
                 if self._is_onscreen(found["node"], for_input=True):
+                    # Explicitly click the onscreen password field to acquire UIKit firstResponder
+                    # before calling _x86sim_enter_text (prevents unscoped text.insert typing into void).
+                    fb = found["node"].get("bounds") or {}
+                    tap_cy = None
+                    if fb.get("width", 0) > 0 and fb.get("height", 0) > 0:
+                        tap_cy = fb["y"] + fb["height"] / 2.0
+                        self.cmd(
+                            "pointer.click",
+                            {"x": int(fb["x"] + fb["width"] / 2.0), "y": int(tap_cy)},
+                            check=False,
+                        )
+                        time.sleep(0.45)
+                    fresh = self.find_node(label_contains, timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
+                    if fresh and self._is_editable_node(fresh["node"]):
+                        target_ref = {"snapshot_id": fresh["snapshot_id"], "id": fresh["node"]["id"]}
+                    else:
+                        sec_y = self._x86sim_find_secure_refs_with_y()
+                        if sec_y and tap_cy is not None:
+                            sec_y.sort(key=lambda item: abs(item[0] - tap_cy))
+                            target_ref = sec_y[0][1]
+                        else:
+                            target_ref = None
                     self._x86sim_enter_text(
                         value,
                         replace=replace,
                         is_password=True,
-                        target_ref={"snapshot_id": found["snapshot_id"], "id": found["node"]["id"]},
+                        target_ref=target_ref,
                         label_contains=label_contains,
                         secret_index=secret_index,
                     )
@@ -1732,7 +2213,10 @@ class PosLiveUiSession:
                             time.sleep(0.25)
                             self._enter_focused_text(value, replace=replace, is_password=True)
                             return
-            if len(pw_nodes) >= secret_count and secret_index < len(pw_nodes):
+            if (
+                (len(pw_nodes) >= secret_count and secret_index < len(pw_nodes))
+                or (self.is_ios_x86sim() and secret_index == 0 and len(pw_nodes) == 1)
+            ):
                 if all((n.get("bounds") or {}).get("height", 0) > 0 for n in pw_nodes):
                     pw_nodes.sort(key=lambda n: (n["bounds"]["y"], n["bounds"]["x"]))
                 target = pw_nodes[secret_index]

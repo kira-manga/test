@@ -347,6 +347,10 @@ public class DesktopSetupIpcServer(
             }
             "authenticateAndStopLocalMaster" -> s.authenticateAndStopLocalMaster(requireNotNull(c.text), secret(0))
             "authenticateAndResumeLocalMaster" -> s.authenticateAndResumeLocalMaster(requireNotNull(c.text), secret(0))
+            "resetLocalDeviceRole" -> s.resetLocalDeviceRole(
+                allowActiveReset = c.number == 1L,
+                openClientAfter = c.text == "client",
+            )
             else -> Unit // Unknown or Client-role intent: refused without effect.
         }
     }
@@ -391,6 +395,7 @@ public class DesktopSetupIpcServer(
             "pruneClientArchiveNow" -> s.pruneClientArchiveNow()
             "refreshPendingEmployeeRegistrations" -> s.refreshPendingEmployeeRegistrations()
             "clearClientEmployeeRegistration" -> s.clearClientEmployeeRegistration()
+            "refreshExistingLocalRoleState" -> s.refreshExistingLocalRoleState()
         }
     }
 
@@ -533,7 +538,8 @@ public class DesktopSetupIpcServer(
             "reopenOperationalMasterForLanHost", "refreshLanAttachment",
             "closeLanAttachment", "refreshLanNetworks", "refreshOriginalStatus", "lockPresentation", "resumePresentation",
             "refreshMasterBackups", "createMasterBackup", "refreshStorageMaintenance", "runStorageCompactionNow",
-            "pruneClientArchiveNow", "refreshPendingEmployeeRegistrations", "clearClientEmployeeRegistration")
+            "pruneClientArchiveNow", "refreshPendingEmployeeRegistrations", "clearClientEmployeeRegistration",
+            "refreshExistingLocalRoleState")
         val ID_ARGUMENT: Set<String> = setOf("inspectEmployeeEnrollment", "enrollEmployeeIntentJournal", "reopenEmployeeIntentJournal",
             "recoverEmployeeIntentJournalWrites", "finishEmployeeEnrollment", "inspectEmployeePolicy", "activateApprovedEmployeePolicy",
             "lookupEmployeePolicy", "finishEmployeePolicy", "inspectDeviceAdmission", "admitApprovedDevice", "lookupDeviceAdmission",

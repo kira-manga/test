@@ -129,6 +129,7 @@ internal sealed interface LocalMasterRpcSessionInvalidation {
         val deviceId: DomainId = next.deviceId
         private val admitted = next.admitted
         private val revision = next.revision
+        internal val isInitialAdditiveAdmission: Boolean = admitted && revision == Revision(0)
 
         override fun invalidates(identity: LocalMasterRpcSessionIdentity): Boolean =
             identity.scope == scope && identity.deviceId == deviceId &&
@@ -684,7 +685,9 @@ internal class LocalMasterRpcSessionFence(
                     it.pendingExchangeDevice?.let(invalidation::invalidatesExchange) == true ||
                     it.pendingExchangeOrigin != null && invalidation !== LocalMasterRpcSessionInvalidation.None &&
                         invalidation !is LocalMasterRpcSessionInvalidation.Account &&
-                        invalidation !is LocalMasterRpcSessionInvalidation.Policy ||
+                        invalidation !is LocalMasterRpcSessionInvalidation.Policy &&
+                        !(invalidation is LocalMasterRpcSessionInvalidation.Admission &&
+                            invalidation.isInitialAdditiveAdmission) ||
                     it.resultCandidate?.let(invalidation::invalidatesResource) == true ||
                     it.resourceCandidate?.let(invalidation::invalidatesResource) == true ||
                     it.identityCandidate?.let(invalidation::invalidates) == true

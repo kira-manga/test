@@ -91,6 +91,10 @@ public class LocalOriginalRpcClientOwner private constructor(
         requireNetwork()
         return retained.querySelfRegistrationStatus(requestId)
     }
+    public suspend fun querySelfRegistrationStatusOutcome(requestId: DomainId): LocalRpcSelfRegistrationStatusOutcome {
+        requireNetwork()
+        return retained.querySelfRegistrationStatusOutcome(requestId)
+    }
     /** Awaits the same exact source/factory cleanup; caller cancellation cannot abandon it. */
     public suspend fun close(): Unit = retained.close()
     override fun toString(): String = "LocalOriginalRpcClientOwner([REDACTED])"

@@ -150,21 +150,28 @@ jobs:
           cc -O2 ui-client/verification/mobile-lan/frame-port.c -o "$relay/frame-port"
           case "$POS_PLATFORM" in
             linux|ios)
+              GUEST_IF="eth0"
+              if [[ "$POS_PLATFORM" == "ios" ]]; then
+                GUEST_IF="en0"
+              fi
               sudo ip netns del posapp 2>/dev/null || true
               sudo ip link del veth_pos 2>/dev/null || true
               sudo ip netns add posapp
-              sudo ip link add veth_pos type veth peer name eth0 netns posapp
+              sudo ip link add veth_pos type veth peer name "$GUEST_IF" netns posapp
               sudo ip link set veth_pos up
               sudo ethtool -K veth_pos tx off rx off 2>/dev/null || true
               sudo ip netns exec posapp ip link set lo up
-              sudo ip netns exec posapp ip link set eth0 up
-              sudo ip netns exec posapp ethtool -K eth0 tx off rx off 2>/dev/null || true
-              sudo ip netns exec posapp ip addr replace "$POS_LOCAL_IP/24" broadcast 192.168.137.255 dev eth0
-              GUEST_MAC="$(sudo ip netns exec posapp cat /sys/class/net/eth0/address)"
+              sudo ip netns exec posapp ip link set "$GUEST_IF" up
+              sudo ip netns exec posapp ethtool -K "$GUEST_IF" tx off rx off 2>/dev/null || true
+              sudo ip netns exec posapp ip addr replace "$POS_LOCAL_IP/24" broadcast 192.168.137.255 dev "$GUEST_IF"
+              sudo ip netns exec posapp ip route replace default via 192.168.137.1 dev "$GUEST_IF"
+              GUEST_MAC="$(sudo ip netns exec posapp cat "/sys/class/net/$GUEST_IF/address")"
               echo "L3_NIC_MODE=frame-port" >> "$GITHUB_ENV"
               echo "L3_FRAME_PORT_BIN=$relay/frame-port" >> "$GITHUB_ENV"
               echo "L3_IFNAME=veth_pos" >> "$GITHUB_ENV"
               echo "L3_GUEST_MAC=$GUEST_MAC" >> "$GITHUB_ENV"
+              echo "X86SIM_PRIMARY_INTERFACE=$GUEST_IF" >> "$GITHUB_ENV"
+              echo "X86SIM_PRIMARY_ROUTER=192.168.137.1" >> "$GITHUB_ENV"
               ;;
             android)
               echo "L3_NIC_MODE=frame-port" >> "$GITHUB_ENV"
@@ -318,15 +325,28 @@ jobs:
                 rcodesign sign --entitlements-xml-path "$GITHUB_WORKSPACE/apps/pos/core/security/src/iosTest/resources/simulator-test.entitlements" "$APP_BUNDLE"
               fi
               BUNDLE_ID="$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1],"rb"))["CFBundleIdentifier"])' "$APP_BUNDLE/Info.plist")"
-              x86sim device create --model "iPhone 17 Pro" --ios "$IOS_BUILD" pos-sim
-              x86sim --phone pos-sim fidelity 1x
-              x86sim start pos-sim > "$work/report/x86sim-boot.log" 2>&1
-              x86sim --phone pos-sim wait home 600
-              x86sim --phone pos-sim install "$APP_BUNDLE"
-              (x86sim --phone pos-sim launch "$BUNDLE_ID" --oslog || x86sim --phone pos-sim launch "$BUNDLE_ID") > "$work/report/x86sim-launch.log" 2>&1 || true
+              X86SIM_BIN="$(command -v x86sim)"
+              # Start x86sim inside the isolated `posapp` network namespace so the iOS simulator
+              # binds the L3 relay's private LAN IP (192.168.137.2) instead of host eth0.
+              run_x86sim_netns() {
+                sudo ip netns exec posapp sudo -u "$(id -un)" env \
+                  HOME="$HOME" PATH="$PATH" X86SIM_DATA="$X86SIM_DATA" \
+                  X86SIM_CACHE="$X86SIM_CACHE" X86SIM_APPLESIM="$X86SIM_APPLESIM" \
+                  X86SIM_NO_AUTO_AOT="${X86SIM_NO_AUTO_AOT:-1}" X86SIM_APP_AOT="${X86SIM_APP_AOT:-0}" \
+                  X86SIM_PRIMARY_INTERFACE="${X86SIM_PRIMARY_INTERFACE:-en0}" \
+                  X86SIM_PRIMARY_ROUTER="${X86SIM_PRIMARY_ROUTER:-192.168.137.1}" \
+                  A64_BOOTWATCH="${A64_BOOTWATCH:-1}" A64_DROP="${A64_DROP:-com.apple.PosterBoard}" \
+                  "$X86SIM_BIN" "$@"
+              }
+              run_x86sim_netns device create --model "iPhone 17 Pro" --ios "$IOS_BUILD" pos-sim
+              run_x86sim_netns --phone pos-sim fidelity 1x
+              run_x86sim_netns start pos-sim > "$work/report/x86sim-boot.log" 2>&1
+              run_x86sim_netns --phone pos-sim wait home 600
+              run_x86sim_netns --phone pos-sim install "$APP_BUNDLE"
+              (run_x86sim_netns --phone pos-sim launch --oslog "$BUNDLE_ID" || run_x86sim_netns --phone pos-sim launch "$BUNDLE_ID") > "$work/report/x86sim-launch.log" 2>&1 || true
               echo "POS_DEVICE=pos-sim" >> "$GITHUB_ENV"
               echo "POS_BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
-              echo "POS_X86SIM_BIN=$(command -v x86sim)" >> "$GITHUB_ENV"
+              echo "POS_X86SIM_BIN=$X86SIM_BIN" >> "$GITHUB_ENV"
               ;;
           esac
 
@@ -367,7 +387,7 @@ jobs:
           [[ -n "${L3_GUEST_MAC:-}" ]] && L3_ARGS+=(--l3-guest-mac "$L3_GUEST_MAC")
           UNIX_CTRL_ARGS=()
           RELAY_CTRL_URL="http://127.0.0.1:19440"
-          if [[ "$POS_PLATFORM" == "linux" ]]; then
+          if [[ "$POS_PLATFORM" == "linux" || "$POS_PLATFORM" == "ios" ]]; then
             UNIX_CTRL_ARGS=(--control-unix-socket /tmp/pos-relay-control.sock)
             RELAY_CTRL_URL="unix:///tmp/pos-relay-control.sock"
           fi
@@ -375,7 +395,7 @@ jobs:
           if [[ "$POS_ROLE" == "master" ]]; then
             for pid in client1 client2; do
               mkdir -p "$relay/peers/$pid"
-              for _ in $(seq 1 90); do
+              for _ in $(seq 1 420); do
                 gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
                   --name "pos-3way-relay-${pid}-${GITHUB_RUN_ATTEMPT}" --dir "$relay/peers/$pid" >/dev/null 2>&1 || true
                 [[ -s "$relay/peers/$pid/cert.pem" ]] && break
@@ -394,7 +414,7 @@ jobs:
             RELAY_PID=$!
           else
             mkdir -p "$relay/peers/master"
-            for _ in $(seq 1 90); do
+            for _ in $(seq 1 420); do
               gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
                 --name "pos-3way-relay-master-${GITHUB_RUN_ATTEMPT}" --dir "$relay/peers/master" >/dev/null 2>&1 || true
               [[ -s "$relay/peers/master/cert.pem" && -s "$relay/peers/master/origin" ]] && break
@@ -414,7 +434,7 @@ jobs:
           fi
 
           PY_BIN="$(command -v python)"
-          if [[ "$POS_PLATFORM" == "linux" ]]; then
+          if [[ "$POS_PLATFORM" == "linux" || "$POS_PLATFORM" == "ios" ]]; then
             sudo ip netns exec posapp sudo -u "$(id -un)" \
               "$PY_BIN" scripts/pos/live_e2e/tcp9100_listener.py \
               --host 127.0.0.1 --port 9100 --control-port 19100 \
@@ -427,7 +447,7 @@ jobs:
           TCP_PID=$!
           trap 'rc=$?; kill "$RELAY_PID" "$TCP_PID" 2>/dev/null || true; exit "$rc"' EXIT
 
-          for _ in $(seq 1 360); do [[ -f "$relay/ready" ]] && break; sleep 1; done
+          for _ in $(seq 1 480); do [[ -f "$relay/ready" ]] && break; sleep 1; done
           test -f "$relay/ready"
 
           LAUNCH_CMD=""
@@ -446,11 +466,14 @@ jobs:
               ;;
           esac
 
-          if [[ "$POS_PLATFORM" == "linux" ]]; then
+          if [[ "$POS_PLATFORM" == "linux" || "$POS_PLATFORM" == "ios" ]]; then
             mkdir -p /tmp/pos-netns-runtime && chmod 0700 /tmp/pos-netns-runtime
             sudo ip netns exec posapp sudo -u "$(id -un)" env \
               HOME="$HOME" PATH="$PATH" RUNNER_TEMP="$RUNNER_TEMP" \
               GITHUB_WORKSPACE="$GITHUB_WORKSPACE" XDG_RUNTIME_DIR="/tmp/pos-netns-runtime" \
+              X86SIM_DATA="${X86SIM_DATA:-}" X86SIM_CACHE="${X86SIM_CACHE:-}" X86SIM_APPLESIM="${X86SIM_APPLESIM:-}" \
+              X86SIM_NO_AUTO_AOT="${X86SIM_NO_AUTO_AOT:-1}" X86SIM_APP_AOT="${X86SIM_APP_AOT:-0}" \
+              A64_BOOTWATCH="${A64_BOOTWATCH:-1}" A64_DROP="${A64_DROP:-com.apple.PosterBoard}" \
               "$PY_BIN" scripts/pos/live_e2e/scenarios_cross_os.py \
                 --role "$POS_ROLE" --platform "$POS_PLATFORM" --pair-label "$POS_PAIR_LABEL" \
                 --client-count 2 --client-slot "$POS_CLIENT_SLOT" \
@@ -475,13 +498,37 @@ jobs:
         run: |
           if command -v x86sim >/dev/null 2>&1 && [[ -n "${POS_DEVICE:-}" ]]; then
             mkdir -p "$RUNNER_TEMP/pos-e2e/report"
-            (x86sim --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --oslog --lines 2000 || x86sim --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --lines 2000) > "$RUNNER_TEMP/pos-e2e/report/x86sim-syslog.log" 2>&1 || true
+            X86SIM_BIN="$(command -v x86sim)"
+            if sudo ip netns list 2>/dev/null | grep -qw posapp; then
+              {
+                echo "=== x86sim app-state ==="
+                sudo ip netns exec posapp sudo -u "$(id -un)" env HOME="$HOME" PATH="$PATH" X86SIM_DATA="$X86SIM_DATA" X86SIM_CACHE="$X86SIM_CACHE" X86SIM_APPLESIM="$X86SIM_APPLESIM" "$X86SIM_BIN" --phone "$POS_DEVICE" app-state "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --json 2>&1 || true
+                echo "=== x86sim app logs (--oslog) ==="
+                sudo ip netns exec posapp sudo -u "$(id -un)" env HOME="$HOME" PATH="$PATH" X86SIM_DATA="$X86SIM_DATA" X86SIM_CACHE="$X86SIM_CACHE" X86SIM_APPLESIM="$X86SIM_APPLESIM" "$X86SIM_BIN" --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --lines 2000 2>&1 || true
+              } > "$RUNNER_TEMP/pos-e2e/report/x86sim-syslog.log" 2>&1 || true
+              sudo ip netns exec posapp sudo -u "$(id -un)" env HOME="$HOME" PATH="$PATH" X86SIM_DATA="$X86SIM_DATA" X86SIM_CACHE="$X86SIM_CACHE" X86SIM_APPLESIM="$X86SIM_APPLESIM" "$X86SIM_BIN" stop pos-sim >/dev/null 2>&1 || true
+            else
+              {
+                echo "=== x86sim app-state ==="
+                "$X86SIM_BIN" --phone "$POS_DEVICE" app-state "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --json 2>&1 || true
+                echo "=== x86sim app logs (--oslog) ==="
+                "$X86SIM_BIN" --phone "$POS_DEVICE" logs "${POS_BUNDLE_ID:-com.ukkera.pos.local}" --lines 2000 2>&1 || true
+              } > "$RUNNER_TEMP/pos-e2e/report/x86sim-syslog.log" 2>&1 || true
+              "$X86SIM_BIN" stop pos-sim >/dev/null 2>&1 || true
+            fi
           fi
-          x86sim stop pos-sim >/dev/null 2>&1 || true
           sudo rm -rf -- /mnt/darwinkit /mnt/x86sim 2>/dev/null || true
           if [[ "${X86SIM_RESTORE_USERNS:-0}" == "1" ]]; then
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || true
           fi
+
+      - name: Capture Android logcat logs
+        if: always() && matrix.os == 'android'
+        run: |
+          mkdir -p "$RUNNER_TEMP/pos-e2e/report/logs"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb -s "${POS_DEVICE:-emulator-5554}" logcat -d -v threadtime > "$RUNNER_TEMP/pos-e2e/report/logs/logcat-full.txt" 2>&1 || true
+          adb -s "${POS_DEVICE:-emulator-5554}" logcat -b crash -d -v threadtime > "$RUNNER_TEMP/pos-e2e/report/logs/logcat-crash.txt" 2>&1 || true
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

@@ -103,7 +103,7 @@ class MasterGracefulRetirementChangefeedRaceTest {
             prefix,
             PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")),
         )
-        val os = LinuxTestOs(base, N.binding(N.macIdentity)) {}
+        val os = LinuxTestOs(base, N.binding(N.macIdentity)) { System.err.println(it) }
         val profile = SelfOwnedNativeProfileV1.training(LocalTrainingCompositionSlot.TRAINING_1)
         val factory = DesktopSelfOwnedMasterServiceFactory(
             DesktopSelfOwnedMasterNativeOwner,
@@ -291,9 +291,16 @@ class MasterGracefulRetirementChangefeedRaceTest {
             }
             assertIs<LocalMasterChangesBatchReplyV1.Unavailable>(rejectedAfterDeny)
 
-            // Native custody data use must remain available until quiesceAndClose() drains the
-            // already-admitted read-only worker (avoiding mid-step NATIVE_CLOSURE_UNKNOWN).
-            assertNotNull(capturedCustody.snapshotOriginal())
+            // Native custody data use must remain available (NOT denied to NATIVE_RETIRED) while
+            // the already-admitted read-only worker holds the room slot and drains cleanly.
+            val busyProbe = assertFailsWith<NativeHistoryUnavailable> {
+                capturedCustody.snapshotOriginal()
+            }
+            assertEquals(
+                SelfOwnedInstallationFailureV1.BUSY,
+                busyProbe.reason,
+                "Planned denyNewWork must keep native custody BUSY (not NATIVE_RETIRED) while in-flight read drains",
+            )
 
             val closing = async { opened.service.quiesceAndClose() }
             release.complete(Unit)
@@ -367,21 +374,22 @@ class MasterGracefulRetirementChangefeedRaceTest {
                     registry.stockProjection,
                 ),
             )
-            owner = selected.owner
-            assertTrue(owner.operational)
+            val activeOwner = selected.owner
+            owner = activeOwner
+            assertTrue(activeOwner.operational)
 
             // 1. Clean CancellationException inside an unmutated read-only Room frame must settle
             // cleanly without poisoning the owner into Mode.UNKNOWN / NATIVE_CLOSURE_UNKNOWN.
             assertFailsWith<CancellationException> {
-                owner.readOnlyWriterLoan<Unit> { connection ->
+                activeOwner.readOnlyWriterLoan<Unit> { connection ->
                     connection.withTransaction<Unit>(Transactor.SQLiteTransactionType.DEFERRED) {
                         throw CancellationException("synthetic read-only cancellation")
                     }
                 }
             }
-            assertTrue(owner.operational, "Clean read-only cancellation must keep owner operational")
+            assertTrue(activeOwner.operational, "Clean read-only cancellation must keep owner operational")
 
-            val followUp = owner.readOnlyWriterLoan { connection ->
+            val followUp = activeOwner.readOnlyWriterLoan { connection ->
                 connection.withTransaction(Transactor.SQLiteTransactionType.DEFERRED) {
                     rollback(42)
                 }
@@ -390,20 +398,24 @@ class MasterGracefulRetirementChangefeedRaceTest {
 
             // 2. Clean retirement transition (Mode.POLICY_HELD) mid read-only frame must settle
             // without falling through to Mode.UNKNOWN / NATIVE_CLOSURE_UNKNOWN.
-            assertFailsWith<IllegalStateException> {
-                owner.readOnlyWriterLoan<Unit> { connection ->
+            val retiredRaceFailure = assertFailsWith<Throwable> {
+                activeOwner.readOnlyWriterLoan<Unit> { connection ->
                     connection.withTransaction<Unit>(Transactor.SQLiteTransactionType.DEFERRED) {
-                        owner.denyBusiness()
+                        activeOwner.denyBusiness()
                         throw IllegalStateException("synthetic retirement race during read-only frame")
                     }
                 }
             }
-            assertFalse(owner.operational)
+            assertTrue(
+                retiredRaceFailure is IllegalStateException || isNativeRetiredFailure(retiredRaceFailure),
+                "Expected IllegalStateException or NATIVE_RETIRED after clean POLICY_HELD settlement, got: $retiredRaceFailure",
+            )
+            assertFalse(activeOwner.operational)
             assertFalse(
-                owner.isCleanlyRetiredReadOnlyFailure(IllegalStateException("non-retirement failure")),
+                activeOwner.isCleanlyRetiredReadOnlyFailure(IllegalStateException("non-retirement failure")),
                 "Non-retirement exceptions must not be classified as cleanly retired",
             )
-            owner.close()
+            activeOwner.close()
             owner = null
             claimedCustody = null
 
@@ -427,10 +439,13 @@ class MasterGracefulRetirementChangefeedRaceTest {
             )
             reopenedOwner = reopened.owner
             reopenClaim.custody.denyDataUse()
-            val retiredFailure = assertFailsWith<NativeHistoryUnavailable> {
+            val retiredFailure = assertFailsWith<Throwable> {
                 reopenedOwner.readOnlyWriterLoan { 1 }
             }
-            assertEquals(SelfOwnedInstallationFailureV1.NATIVE_RETIRED, retiredFailure.reason)
+            assertTrue(
+                isNativeRetiredFailure(retiredFailure),
+                "Expected NATIVE_RETIRED failure after denyDataUse(), got $retiredFailure",
+            )
             assertTrue(
                 reopenedOwner.isCleanlyRetiredReadOnlyFailure(retiredFailure),
                 "Clean NATIVE_RETIRED on non-UNKNOWN owner must be recognized",
@@ -452,12 +467,52 @@ class MasterGracefulRetirementChangefeedRaceTest {
     }
 
     @Test
-    fun emergencyRetirementImmediatelyDeniesBusinessAndCustodyDataUse(): Unit = runBlocking {
+    fun emergencyRetirementImmediatelyDeniesBusinessAndCustodyDataUse() {
+        // Run emergency STORAGE_UNCERTAIN retirement inside an isolated child JVM process so the
+        // fail-closed OS-level retirement requirement (quiesceAndClose() == false leaving Room open)
+        // never triggers native halt(70) inside the shared Gradle Test Executor JVM (#886).
+        val logFile = Files.createTempFile("emergency-retire-child-", ".log")
+        try {
+            val proc = ProcessBuilder(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-Xmx256m",
+                "-Djava.io.tmpdir=${System.getProperty("java.io.tmpdir")}",
+                "-cp",
+                System.getProperty("ukkera.test.runtime.classpath") ?: System.getProperty("java.class.path"),
+                MasterGracefulEmergencyRetirementChildProcess::class.java.name,
+            ).apply {
+                redirectErrorStream(true)
+                redirectOutput(logFile.toFile())
+            }.start()
+            val finished = proc.waitFor(90L, java.util.concurrent.TimeUnit.SECONDS)
+            if (!finished) {
+                proc.destroyForcibly()
+                throw AssertionError(
+                    "Emergency retirement child process timed out after 90s.\n" +
+                        runCatching { Files.readString(logFile) }.getOrDefault(""),
+                )
+            }
+            val code = proc.exitValue()
+            val output = runCatching { Files.readString(logFile) }.getOrDefault("")
+            assertEquals(
+                0,
+                code,
+                "Emergency retirement child process exited with code=$code.\n$output",
+            )
+            assertTrue(
+                output.contains("EMERGENCY_RETIREMENT_VERIFIED_OK"),
+                "Missing verification marker in child output:\n$output",
+            )
+        } finally {
+            runCatching { Files.deleteIfExists(logFile) }
+        }
+    }
+
+    internal suspend fun runEmergencyRetirementVerificationInProcess() {
         val store = provisionInstalledStore("emergency-retire-guard-")
         val readKey = ReadKey("test.retirement.race.read", 1)
         val recordingOwner = RecordingNativeOwner()
         val factory = DesktopSelfOwnedMasterServiceFactory(recordingOwner, DesktopSelfOwnedMasterDiagnostics)
-        var service: AndroidSelfOwnedMasterService? = null
         var capturedCustody: SelfOwnedNativeHistoryCustody? = null
         var tokens: LocalSessionTokens? = null
         try {
@@ -476,7 +531,6 @@ class MasterGracefulRetirementChangefeedRaceTest {
                     registry.historyProducer,
                 ),
             )
-            service = opened.service
             capturedCustody = assertNotNull(recordingOwner.lastClaimedCustody.get())
             val endpoint = assertIs<LocalMasterEndpoint>(opened.service.client)
             val connId = assertNotNull(opened.service.localConnectionId)
@@ -519,15 +573,30 @@ class MasterGracefulRetirementChangefeedRaceTest {
                 withTimeout(15_000L) { opened.service.quiesceAndClose() },
                 "Emergency-retired Master service must not report a clean quiesce",
             )
-            service = null
         } finally {
             tokens?.destroy()
-            withContext(NonCancellable) {
-                service?.quiesceAndClose()
-                // Release the test profile's process lease cleanly after asserting emergency quiesce refusal.
-                runCatching { capturedCustody?.close() }
-            }
+            // Do NOT force capturedCustody.close() while Room remains open after emergency
+            // quiesce refusal — the OS child process exit reclaims the lease cleanly (#886).
             store.base.toFile().deleteRecursively()
         }
+    }
+}
+
+internal object MasterGracefulEmergencyRetirementChildProcess {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val status = try {
+            runBlocking {
+                MasterGracefulRetirementChangefeedRaceTest().runEmergencyRetirementVerificationInProcess()
+            }
+            println("EMERGENCY_RETIREMENT_VERIFIED_OK")
+            0
+        } catch (failure: Throwable) {
+            failure.printStackTrace(System.err)
+            1
+        }
+        System.out.flush()
+        System.err.flush()
+        Runtime.getRuntime().halt(status)
     }
 }

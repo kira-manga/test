@@ -912,10 +912,23 @@ internal class AndroidClientJournalNative(
             beforePublish()
             val destination = File(if (archive) archiveDirectory else directory, name)
             if (archive) {
-                // Android's app sandbox denies hard links. Atomic no-replace publication
-                // preserves the archive exclusion and the existing before/after recovery cuts.
-                AndroidNativeFiles.moveNoReplace(heldDirectories.getValue(directory).first.fd, TEMPORARY,
-                    heldDirectories.getValue(archiveDirectory).first.fd, name)
+                // Android's app sandbox denies hard links. On API 30+ use renameat2(RENAME_NOREPLACE);
+                // on API 24-29 (where nativeMoveNoReplace returns ENOSYS) we already hold the exclusive
+                // FileLock + single-process ClientJournalProcessLease, so verify destination absence
+                // before Os.rename and dual-directory fsync.
+                if (Build.VERSION.SDK_INT >= 30) {
+                    try {
+                        AndroidNativeFiles.moveNoReplace(heldDirectories.getValue(directory).first.fd, TEMPORARY,
+                            heldDirectories.getValue(archiveDirectory).first.fd, name)
+                    } catch (err: ErrnoException) {
+                        if (err.errno != OsConstants.ENOSYS) throw err
+                        known(absent(destination))
+                        Os.rename(temporary.path, destination.path)
+                    }
+                } else {
+                    known(absent(destination))
+                    Os.rename(temporary.path, destination.path)
+                }
                 Os.fsync(heldDirectories.getValue(archiveDirectory).first.fd)
                 Os.fsync(heldDirectories.getValue(directory).first.fd)
             } else {

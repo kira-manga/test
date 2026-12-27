@@ -325,6 +325,7 @@ internal data class IpcView(
     val clientRegistrationStatus: String? = null,
     val clientRegistrationErrorEn: String? = null,
     val clientRegistrationErrorAr: String? = null,
+    val existingLocalRoleState: String = com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE.name,
 ) {
     fun value(): LocalSetupView = LocalSetupView(
         LocalSetupPhase.valueOf(phase), work?.let { LocalSetupWork.valueOf(it) }, locked,
@@ -343,6 +344,9 @@ internal data class IpcView(
         clientRegistrationError = if (clientRegistrationErrorEn != null && clientRegistrationErrorAr != null) {
             LocalText(clientRegistrationErrorEn, clientRegistrationErrorAr)
         } else null,
+        existingLocalRoleState = runCatching {
+            com.ukkera.pos.app.setup.LocalSetupExistingRoleState.valueOf(existingLocalRoleState)
+        }.getOrDefault(com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE),
     )
 
     companion object {
@@ -361,7 +365,8 @@ internal data class IpcView(
             v.clientRegistrationBranchInfo?.let(IpcBranchRegistrationInfo::of),
             v.clientRegistrationStatus?.name,
             v.clientRegistrationError?.english,
-            v.clientRegistrationError?.arabic)
+            v.clientRegistrationError?.arabic,
+            v.existingLocalRoleState.name)
     }
 }
 

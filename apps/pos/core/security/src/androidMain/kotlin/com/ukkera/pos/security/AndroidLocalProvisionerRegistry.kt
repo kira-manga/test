@@ -154,8 +154,44 @@ internal class AndroidLocalProvisionerRegistry(
             directoryIdentity.inode, lockIdentity.inode)
     }
 
+    private val continuityBracketDepth = ThreadLocal.withInitial { 0 }
+
+    /**
+     * Synchronous same-thread continuity bracket around a single non-suspending P1 operation:
+     * executes real uncached [assertContinuityUncached] (and uncached environment checks) at
+     * entry and exit, eliminating ~100 redundant full-directory re-reads per retention write.
+     */
+    internal fun <T> withContinuityBracket(block: () -> T): T {
+        val depth = continuityBracketDepth.get() ?: 0
+        if (depth > 0) {
+            known(phase == Phase.OPEN)
+            work.requireActive()
+            return block()
+        }
+        return environment.withCurrentBracket {
+            assertContinuityUncached()
+            continuityBracketDepth.set(1)
+            try {
+                val result = block()
+                assertContinuityUncached()
+                result
+            } finally {
+                continuityBracketDepth.set(0)
+            }
+        }
+    }
+
     /** Pure registry/filesystem continuity, no recursive crypto or supplied verifier callback. */
     override fun assertContinuity() {
+        known(phase == Phase.OPEN)
+        if ((continuityBracketDepth.get() ?: 0) > 0) {
+            work.requireActive()
+            return
+        }
+        environment.withCurrentBracket { assertContinuityUncached() }
+    }
+
+    private fun assertContinuityUncached() {
         known(phase == Phase.OPEN)
         assertBase()
         checkNames()
@@ -320,11 +356,8 @@ internal class AndroidLocalProvisionerRegistry(
         if (companyOriginal != null) {
             val observedSnapshot = snapshots[REGISTRY]
             val previous = readCompanyState(keys) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-            // Keep the fresh custody/key checks that the former second read performed.
-            // Only repeated decryption/canonicalization/previous-state validation is removed.
-            assertContinuity()
-            known(companyBootstrap === companyOriginal && snapshots[REGISTRY] === observedSnapshot)
-            keys.assertAllCompanyKeys()
+            // Keep the fresh continuity check that the former second read performed;
+            // readCompanyState already proved all 7 company keys live on this same thread.
             assertContinuity()
             known(companyBootstrap === companyOriginal && snapshots[REGISTRY] === observedSnapshot)
             // Legacy P1 mutation advances the ONE whole-registry revision and preserves ALL extensions.
@@ -347,14 +380,14 @@ internal class AndroidLocalProvisionerRegistry(
     }
 
     override fun readCompanyState(keys: LocalProvisionerNativeKeys,
-        diagnoseRetentionReadback: Boolean): LocalCompanyAuthorityStateV1? {
+        diagnoseRetentionReadback: Boolean): LocalCompanyAuthorityStateV1? = withContinuityBracket {
         assertContinuity()
         if (diagnoseRetentionReadback) {
             try { Log.i("UkkeraNativeOwner", "Company retention phase: readback-continuity-returned") }
             catch (_: Throwable) { /* static diagnostics never change authority or the original result */ }
         }
         val original = companyBootstrap ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
-        val stored = snapshots[REGISTRY] ?: return null
+        val stored = snapshots[REGISTRY] ?: return@withContinuityBracket null
         known(original.complete() && original.original.enrollmentStarted)
         keys.assertAllCompanyKeys()
         if (diagnoseRetentionReadback) {
@@ -367,21 +400,25 @@ internal class AndroidLocalProvisionerRegistry(
         verifiedCompanyState?.let { verified ->
             if (verified.matches(stored, stored, emptyList(), original, keys)) {
                 assertContinuity()
-                return verified.state
+                return@withContinuityBracket verified.state
             }
         }
-        val envelope = LocalCompanyAuthorityWireV1.decodeEnvelope(stored.bytes)
-        val aad = LocalCompanyAuthorityWireV1.registryAad(original)
-        val plaintext = try { keys.openRegistry(aad, envelope) } finally { envelope.clear(); aad.fill(0) }
-        try {
-            val state = LocalCompanyAuthorityWireV1.decodeState(plaintext)
-            val canonical = LocalCompanyAuthorityWireV1.encodeState(state)
-            try { known(canonical.contentEquals(plaintext)) } finally { canonical.fill(0) }
-            validateCompanyState(state, original, keys)
-            assertContinuity()
-            verifiedCompanyState = VerifiedSnapshot(stored, stored, emptyList(), original, keys, state)
-            return state
-        } finally { plaintext.fill(0) }
+        val androidKeys = keys as? AndroidLocalProvisionerKeys
+        val openAndValidate: () -> LocalCompanyAuthorityStateV1 = {
+            val envelope = LocalCompanyAuthorityWireV1.decodeEnvelope(stored.bytes)
+            val aad = LocalCompanyAuthorityWireV1.registryAad(original)
+            val plaintext = try { keys.openRegistry(aad, envelope) } finally { envelope.clear(); aad.fill(0) }
+            try {
+                val state = LocalCompanyAuthorityWireV1.decodeState(plaintext)
+                val canonical = LocalCompanyAuthorityWireV1.encodeState(state)
+                try { known(canonical.contentEquals(plaintext)) } finally { canonical.fill(0) }
+                validateCompanyState(state, original, keys)
+                assertContinuity()
+                verifiedCompanyState = VerifiedSnapshot(stored, stored, emptyList(), original, keys, state)
+                state
+            } finally { plaintext.fill(0) }
+        }
+        if (androidKeys != null) androidKeys.withCompanyKeysAlreadyVerifiedBracket(openAndValidate) else openAndValidate()
     }
 
     override fun retainCompanyState(next: LocalCompanyAuthorityStateV1, keys: LocalProvisionerNativeKeys): LocalCompanyAuthorityStateV1 {
@@ -402,23 +439,36 @@ internal class AndroidLocalProvisionerRegistry(
     /** Authenticate the current transition inputs at the registry boundary. Each replacement
      * still validates the full transition and rereads the committed envelope. */
     private fun retainObservedCompanyState(next: LocalCompanyAuthorityStateV1, keys: LocalProvisionerNativeKeys,
-        original: LocalCompanyAuthorityBootstrapV1, previous: LocalCompanyAuthorityStateV1?): LocalCompanyAuthorityStateV1 {
-        validateState(next.original, keys, original.original)
-        validateOriginalTransition(previous?.original, next.original)
-        validateCompanyExtensions(next, original, keys)
-        validateCompanyTransition(previous, next)
-        // Static return diagnostics are outside the lifecycle gate; the original watchdog stays armed.
-        try { Log.i("UkkeraNativeOwner", "Company retention phase: validation-returned") }
-        catch (_: Throwable) { /* diagnostics never replace validation or alter the original result */ }
-        // Every writer, including legacy P1 projections, preserves completion reservations.
-        val plaintext = encodeCompanyStateWithCompletionCapacity(next)
-        val aad = LocalCompanyAuthorityWireV1.registryAad(original)
-        val envelope = try { keys.sealRegistry(aad, plaintext) } finally { plaintext.fill(0); aad.fill(0) }
-        val bytes = try { LocalCompanyAuthorityWireV1.encodeEnvelope(envelope) } finally { envelope.clear() }
-        try { replaceFile(REGISTRY, bytes) } finally { bytes.fill(0) }
+        original: LocalCompanyAuthorityBootstrapV1, previous: LocalCompanyAuthorityStateV1?): LocalCompanyAuthorityStateV1 = withContinuityBracket {
+        val androidKeys = keys as? AndroidLocalProvisionerKeys
+        val validateAndSeal: () -> ByteArray = {
+            validateState(next.original, keys, original.original)
+            validateOriginalTransition(previous?.original, next.original)
+            validateCompanyExtensions(next, original, keys)
+            validateCompanyTransition(previous, next)
+            // Static return diagnostics are outside the lifecycle gate; the original watchdog stays armed.
+            try { Log.i("UkkeraNativeOwner", "Company retention phase: validation-returned") }
+            catch (_: Throwable) { /* diagnostics never replace validation or alter the original result */ }
+            // Every writer, including legacy P1 projections, preserves completion reservations.
+            val plaintext = encodeCompanyStateWithCompletionCapacity(next)
+            val aad = LocalCompanyAuthorityWireV1.registryAad(original)
+            val envelope = try { keys.sealRegistry(aad, plaintext) } finally { plaintext.fill(0); aad.fill(0) }
+            try { LocalCompanyAuthorityWireV1.encodeEnvelope(envelope) } finally { envelope.clear() }
+        }
+        val bytes = if (androidKeys != null) {
+            keys.assertAllCompanyKeys()
+            androidKeys.withCompanyKeysAlreadyVerifiedBracket(validateAndSeal)
+        } else {
+            validateAndSeal()
+        }
+        try {
+            assertContinuityUncached()
+            replaceFile(REGISTRY, bytes)
+            assertContinuityUncached()
+        } finally { bytes.fill(0) }
         try { Log.i("UkkeraNativeOwner", "Company retention phase: replacement-returned") }
         catch (_: Throwable) { /* diagnostics never replace authenticated readback or alter the original result */ }
-        return requireNotNull(readCompanyState(keys, diagnoseRetentionReadback = true))
+        requireNotNull(readCompanyState(keys, diagnoseRetentionReadback = true))
             .also { known(it.original.revision == next.original.revision) }
     }
 

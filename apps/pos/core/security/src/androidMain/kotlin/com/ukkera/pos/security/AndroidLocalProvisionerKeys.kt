@@ -110,16 +110,40 @@ internal class AndroidLocalProvisionerKeys(
         assertAllOriginalKeys()
     }
 
+    private val companyKeysVerifiedDepth = ThreadLocal.withInitial { 0 }
+
+    /**
+     * Synchronous same-thread bracket entered ONLY immediately after [assertAllCompanyKeys] has
+     * proved live TEE possession of all 7 company/original keys on this thread. Eliminates ~40
+     * redundant nested TEE ECDSA P-256 sign IPCs inside validation/point-reading helpers while
+     * every real Cipher/Signature/Mac operation still executes live in AndroidKeyStore.
+     */
+    internal fun <T> withCompanyKeysAlreadyVerifiedBracket(block: () -> T): T {
+        val depth = companyKeysVerifiedDepth.get() ?: 0
+        companyKeysVerifiedDepth.set(depth + 1)
+        return try {
+            block()
+        } finally {
+            companyKeysVerifiedDepth.set(depth)
+        }
+    }
+
     override fun assertAllOriginalKeys() {
-        assertOriginalNamespace()
-        if (!requireBootstrap().complete()) keyFailure()
-        for (role in SelfOwnedNativeKeyRoleV1.entries) checkedKey(role)
-        guard()
+        registry.withContinuityBracket {
+            assertOriginalNamespace()
+            if (!requireBootstrap().complete()) keyFailure()
+            for (role in SelfOwnedNativeKeyRoleV1.entries) checkedKeyUncached(role)
+            guard()
+        }
     }
 
     /** Public point still comes from the proved original native private key, not an import. */
     override fun originalPoint(role: SelfOwnedNativeKeyRoleV1): ByteArray {
         require(role == SelfOwnedNativeKeyRoleV1.ROOT || role == SelfOwnedNativeKeyRoleV1.ISSUER)
+        if ((companyKeysVerifiedDepth.get() ?: 0) > 0) {
+            work.requireActive()
+            return requireBootstrap().key(role).proof.copyBytes()
+        }
         checkedKey(role)
         val point = requireBootstrap().key(role).proof.copyBytes()
         try { checkedKey(role); return point } catch (failure: Throwable) { point.fill(0); throw failure }
@@ -267,14 +291,22 @@ internal class AndroidLocalProvisionerKeys(
     }
 
     override fun assertAllCompanyKeys() {
-        assertAllOriginalKeys()
-        if (!requireCompanyBootstrap().complete()) keyFailure()
-        for (role in LocalCompanyHeadKeyRoleV1.entries) checkedHeadKey(role)
-        guard()
+        registry.withContinuityBracket {
+            assertOriginalNamespace()
+            if (!requireBootstrap().complete()) keyFailure()
+            for (role in SelfOwnedNativeKeyRoleV1.entries) checkedKeyUncached(role)
+            if (!requireCompanyBootstrap().complete()) keyFailure()
+            for (role in LocalCompanyHeadKeyRoleV1.entries) checkedHeadKeyUncached(role)
+            guard()
+        }
     }
 
     override fun headPoint(role: LocalCompanyHeadKeyRoleV1): ByteArray {
         require(role != LocalCompanyHeadKeyRoleV1.PEPPER)
+        if ((companyKeysVerifiedDepth.get() ?: 0) > 0) {
+            work.requireActive()
+            return requireCompanyBootstrap().key(role).proof.copyBytes()
+        }
         checkedHeadKey(role)
         val bytes = requireCompanyBootstrap().key(role).proof.copyBytes()
         try { checkedHeadKey(role); return bytes } catch (failure: Throwable) { bytes.fill(0); throw failure }
@@ -640,9 +672,22 @@ internal class AndroidLocalProvisionerKeys(
         val original = requireCompanyBootstrap(); val intent = original.key(role)
         if (intent.phase != SelfOwnedKeyIntentPhaseV1.COMPLETE) keyFailure()
         val key = loadHead(original, intent)
+        if ((companyKeysVerifiedDepth.get() ?: 0) > 0) {
+            work.requireActive()
+            return key
+        }
         if (inspectHead(original, intent, key) != intent.security) keyFailure()
         verifyHeadProof(original, intent, key); guard()
         if (inspectHead(original, intent, loadHead(original, intent)) != intent.security) keyFailure()
+        return key
+    }
+
+    private fun checkedHeadKeyUncached(role: LocalCompanyHeadKeyRoleV1): Key {
+        val original = requireCompanyBootstrap(); val intent = original.key(role)
+        if (intent.phase != SelfOwnedKeyIntentPhaseV1.COMPLETE) keyFailure()
+        val key = loadHead(original, intent)
+        if (inspectHead(original, intent, key) != intent.security) keyFailure()
+        verifyHeadProof(original, intent, key); guard()
         return key
     }
 
@@ -733,11 +778,26 @@ internal class AndroidLocalProvisionerKeys(
         val intent = original.key(role)
         if (intent.phase != SelfOwnedKeyIntentPhaseV1.COMPLETE) keyFailure()
         val key = load(original, intent)
+        if ((companyKeysVerifiedDepth.get() ?: 0) > 0) {
+            work.requireActive()
+            return key
+        }
         if (inspect(original, intent, key) != intent.security) keyFailure()
         verifyProof(original, intent, key)
         guard()
         // Re-observe the alias's metadata after the actual possession operation as well.
         if (inspect(original, intent, load(original, intent)) != intent.security) keyFailure()
+        return key
+    }
+
+    private fun checkedKeyUncached(role: SelfOwnedNativeKeyRoleV1): Key {
+        val original = requireBootstrap()
+        val intent = original.key(role)
+        if (intent.phase != SelfOwnedKeyIntentPhaseV1.COMPLETE) keyFailure()
+        val key = load(original, intent)
+        if (inspect(original, intent, key) != intent.security) keyFailure()
+        verifyProof(original, intent, key)
+        guard()
         return key
     }
 

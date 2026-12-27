@@ -601,7 +601,11 @@ def run_master(
                     approval_ready = True
                     break
                 if poll_n % 12 == 0:
-                    print(f"[master:{ui.platform}] Waiting for GuidedPairing Head approval (poll={poll_n}): {ui.dump_tree_text(max_nodes=300)[:15]}", flush=True)
+                    body_lines = [
+                        x for x in ui.dump_tree_text(max_nodes=300)
+                        if not x.startswith(("frame |", "root pane", "panel", "layered pane", "unknown", "scroll pane"))
+                    ]
+                    print(f"[master:{ui.platform}] Waiting for GuidedPairing Head approval (poll={poll_n}): {body_lines[:25]}", flush=True)
                 time.sleep(1.5)
             assert approval_ready, f"[master:{ui.platform}] GuidedPairing did not reach Company Head / Accept Device approval card"
             ui.screenshot("cross_os_master", f"device_admission_review{sfx}", f"Master guided approval card (client {s})")
@@ -737,7 +741,7 @@ def run_client(
         ui.screenshot("cross_os_client", "client_entry_screen", f"Client entry screen ({ui.platform})")
         clicked_entry = safe_click_any(
             ui,
-            ["Pair this PC as a Client", "Branch Setup", "Set up or inspect the original local branch"],
+            ["Register Device", "Pair this PC as a Client", "Branch Setup", "Set up or inspect the original local branch"],
             timeout_ms=25000,
             scroll_attempts=6,
         )
@@ -808,14 +812,27 @@ def run_client(
         shared_info.update(approval_info)
         print(f"[client:{ui.platform}] Master approved! Waiting for GuidedPairing auto-connect ('Connected')...", flush=True)
 
-        # Give GuidedPairing up to 45s to auto-fetch Master approval + auto-discover via mDNS + auto-connect!
+        # Give GuidedPairing up to 150s on interpreted iOS x86sim (45s elsewhere) to auto-fetch Master
+        # approval + verify X.509/Ed25519 root + direct mTLS / mDNS auto-connect!
         guided_connected = False
-        connect_deadline = time.monotonic() + 45.0
+        wait_window = 150.0 if ui.platform == "ios" else 45.0
+        connect_deadline = time.monotonic() + wait_window
+        connect_poll = 0
         while time.monotonic() < connect_deadline:
+            connect_poll += 1
             if ui.find_node("Sign in as Employee", timeout_ms=1500, scroll_attempts=0) or \
-               ui.find_node("Connected ✓", timeout_ms=1000, scroll_attempts=0):
+               ui.find_node("Connected ✓", timeout_ms=1000, scroll_attempts=0) or \
+               ui.find_node("Connected", timeout_ms=600, scroll_attempts=0, exact_only=True):
                 guided_connected = True
                 break
+            if ui.platform == "ios" and ui.find_node("Allow local network access", timeout_ms=400, scroll_attempts=0):
+                safe_click_any(ui, ["Allow local network access"], timeout_ms=4000, scroll_attempts=0)
+            if connect_poll % 6 == 0:
+                body_lines = [
+                    x for x in ui.dump_tree_text(max_nodes=250)
+                    if not x.startswith(("frame |", "root pane", "panel", "layered pane", "unknown", "scroll pane"))
+                ]
+                print(f"[client:{ui.platform}] Waiting for GuidedPairing auto-connect (poll={connect_poll}): {body_lines[:20]}", flush=True)
             time.sleep(1.5)
 
         if guided_connected:
@@ -825,43 +842,57 @@ def run_client(
             # Deterministic fallback: open Advanced pairing -> numeric LAN attach using exact rpc_port
             rpc_host = str(shared_info["host"])
             rpc_port = str(shared_info.get("rpc_port") or "")
-            print(f"[client:{ui.platform}] mDNS auto-connect pending after 45s; using numeric LAN fallback to {rpc_host}:{rpc_port}...", flush=True)
+            print(f"[client:{ui.platform}] mDNS auto-connect pending after {int(wait_window)}s; tree={ui.dump_tree_text(max_nodes=250)[:25]}", flush=True)
+            print(f"[client:{ui.platform}] Using numeric LAN fallback to {rpc_host}:{rpc_port}...", flush=True)
             if ui.platform == "windows":
                 _windows_probe_and_ensure_single_nic(client_local_ip, "before_client_connect", rpc_host, rpc_port)
             elif ui.platform in ("macos", "ios"):
                 _macos_probe_and_ensure_single_nic(client_local_ip, "before_client_connect", rpc_host, rpc_port)
-            safe_click_any(ui, ["Advanced / Offline (.bin) Pairing"], timeout_ms=8000, scroll_attempts=8)
-            time.sleep(1.5)
-            # If Master approval is still being verified/fetched in manual view, finish verifying first
-            if ui.find_node("4. Fetch Master approval over LAN", timeout_ms=2500, scroll_attempts=10):
-                ui.click_text("4. Fetch Master approval over LAN", timeout_ms=10000, scroll_attempts=10)
-                time.sleep(3.0)
-            if ui.find_node("Verify and retain this original Master", timeout_ms=2500, scroll_attempts=14):
-                ui.click_text("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=10000, scroll_attempts=16)
-                ui.click_text("Verify and retain this original Master", timeout_ms=10000, scroll_attempts=10)
-                time.sleep(3.5)
-            iface_fallback = (
-                "eth0" if ui.platform == "linux"
-                else (os.environ.get("L3_IFNAME") or "en0") if ui.platform == "ios"
-                else ("en0" if ui.platform == "macos" else ("wlan0" if ui.platform == "android" else "Ethernet"))
+            opened_adv = safe_click_any(
+                ui,
+                ["Advanced / Offline (.bin) Pairing", "Open advanced pairing"],
+                timeout_ms=8000,
+                scroll_attempts=8,
             )
-            _scroll_to_lan_section_top(ui)
-            _select_lan_network_or_fill(ui, client_local_ip, iface_fallback)
-            ui.click_text("Use a numeric Master address instead", timeout_ms=10000, scroll_attempts=16)
-            ui.fill_field("Selected Host numeric address", rpc_host, scroll_attempts=16)
-            ui.fill_field("Selected Host port (1–65535)", rpc_port, scroll_attempts=12)
-            ui.click_text("Branch business operations", timeout_ms=10000, scroll_attempts=20)
-            ui.click_text("Initialize this new device's credential journal", timeout_ms=10000, scroll_attempts=20)
-            ui.click_text("Enroll an employee without an original allocation", timeout_ms=10000, scroll_attempts=20)
-            ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=16)
-            time.sleep(0.8)
-            ui.click_text("Connect and enable employee sign-in", timeout_ms=12000, scroll_attempts=16)
-            _dismiss_macos_local_network_prompt(ui)
-            connected = ui.find_node("The LAN Client is confirmed connected", timeout_ms=45000, scroll_attempts=20, direction="up")
-            if not connected and ui.platform == "ios":
-                connected = ui.find_node("The LAN Client is confirmed connected", timeout_ms=10000, scroll_attempts=16, direction="down")
-            assert connected, f"[client:{ui.platform}] LAN Client did not confirm connection to Master {rpc_host}:{rpc_port}"
-            ui.screenshot("cross_os_client", "client_lan_connected", f"Client attached to Master {rpc_host}:{rpc_port} over LAN")
+            if not opened_adv and (
+                ui.find_node("Sign in as Employee", timeout_ms=1500, scroll_attempts=0)
+                or ui.find_node("Connected ✓", timeout_ms=1000, scroll_attempts=0)
+                or ui.find_node("Connected", timeout_ms=600, scroll_attempts=0, exact_only=True)
+            ):
+                guided_connected = True
+                ui.screenshot("cross_os_client", "client_lan_connected", "Client auto-connected to Master via GuidedPairing")
+            else:
+                time.sleep(1.5)
+                # If Master approval is still being verified/fetched in manual view, finish verifying first
+                if ui.find_node("4. Fetch Master approval over LAN", timeout_ms=2500, scroll_attempts=10):
+                    ui.click_text("4. Fetch Master approval over LAN", timeout_ms=10000, scroll_attempts=10)
+                    time.sleep(3.0)
+                if ui.find_node("Verify and retain this original Master", timeout_ms=2500, scroll_attempts=14):
+                    ui.click_text("I reviewed this exact original Master, challenge and approval/root document", timeout_ms=10000, scroll_attempts=16)
+                    ui.click_text("Verify and retain this original Master", timeout_ms=10000, scroll_attempts=10)
+                    time.sleep(3.5)
+                iface_fallback = (
+                    "eth0" if ui.platform == "linux"
+                    else (os.environ.get("L3_IFNAME") or "en0") if ui.platform == "ios"
+                    else ("en0" if ui.platform == "macos" else ("wlan0" if ui.platform == "android" else "Ethernet"))
+                )
+                _scroll_to_lan_section_top(ui)
+                _select_lan_network_or_fill(ui, client_local_ip, iface_fallback)
+                ui.click_text("Use a numeric Master address instead", timeout_ms=10000, scroll_attempts=16)
+                ui.fill_field("Selected Host numeric address", rpc_host, scroll_attempts=16)
+                ui.fill_field("Selected Host port (1–65535)", rpc_port, scroll_attempts=12)
+                ui.click_text("Branch business operations", timeout_ms=10000, scroll_attempts=20)
+                ui.click_text("Initialize this new device's credential journal", timeout_ms=10000, scroll_attempts=20)
+                ui.click_text("Enroll an employee without an original allocation", timeout_ms=10000, scroll_attempts=20)
+                ui.click_text("Review these exact LAN inputs", timeout_ms=10000, scroll_attempts=16)
+                time.sleep(0.8)
+                ui.click_text("Connect and enable employee sign-in", timeout_ms=12000, scroll_attempts=16)
+                _dismiss_macos_local_network_prompt(ui)
+                connected = ui.find_node("The LAN Client is confirmed connected", timeout_ms=45000, scroll_attempts=20, direction="up")
+                if not connected and ui.platform == "ios":
+                    connected = ui.find_node("The LAN Client is confirmed connected", timeout_ms=10000, scroll_attempts=16, direction="down")
+                assert connected, f"[client:{ui.platform}] LAN Client did not confirm connection to Master {rpc_host}:{rpc_port}"
+                ui.screenshot("cross_os_client", "client_lan_connected", f"Client attached to Master {rpc_host}:{rpc_port} over LAN")
 
         relay.publish_phase(ph("client_connected"), {"connected": True})
 
@@ -950,7 +981,7 @@ def run_client(
 
         # Network drop & recovery check (also verifies #865 P1-2, P2-2, P2-3 live!)
         relay.publish_phase(ph("client_ready_for_fault_test"), {"ready": True})
-        relay.wait_phase("network_offline_active", timeout=120.0)
+        relay.wait_phase("network_offline_active", timeout=420.0 if client_count > 1 else 180.0)
         time.sleep(1.0)
         # Trigger a read-only refresh/tab read while LAN is offline so #865 remote disconnect copy & status pill surface cleanly
         safe_click_any(ui, ["Refresh", "Orders"], timeout_ms=2500, scroll_attempts=2)

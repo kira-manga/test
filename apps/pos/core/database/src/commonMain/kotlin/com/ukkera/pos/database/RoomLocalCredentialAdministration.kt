@@ -34,6 +34,9 @@ internal class RoomLocalCredentialAdministration(
         definition: LocalAccountProvisioning, password: CharArray?): LocalCredentialAdministrationResult =
         provisionAccountOwned(dispatch.request.requestId, definition, password, dispatch)
 
+    private suspend fun <T> withNativeCustodyLoan(block: suspend () -> T): T =
+        store.database.runtimeHistoryOwner?.serialPublicationLoan { block() } ?: block()
+
     private suspend fun provisionAccountOwned(requestId: DomainId, definition: LocalAccountProvisioning,
         password: CharArray?, nativeDispatch: NativeLocalEmployeeEnrollmentDispatch?): LocalCredentialAdministrationResult = bounded {
         if (definition.policy.scope != scope || (password != null && password.size !in 4..1024)) {
@@ -44,7 +47,7 @@ internal class RoomLocalCredentialAdministration(
         try {
             val configuration = LocalAuthConfiguration(scope, definition.actorId, Revision(0), definition.login, definition.tokenPolicy)
             val requested = accountProvisioningRequest(requestId, definition, owned != null)
-            val permit = (if (nativeDispatch != null) nativeDispatch.authorizeOriginal(requested)
+            val permit = (if (nativeDispatch != null) withNativeCustodyLoan { nativeDispatch.authorizeOriginal(requested) }
                 else provisioning.authorize(requested)) ?: run {
                 PosDiag.warn("db.cred_admin", "provision_denied", fields = mapOf("check" to "no_permit", "requestId" to requestId.value))
                 return@bounded denied()
@@ -135,7 +138,8 @@ internal class RoomLocalCredentialAdministration(
                 readmission.request.targetId != admission.deviceId) return@bounded denied()
             readmission.request
         }
-        val permit = (if (nativeDispatch == null) provisioning.authorize(request) else nativeDispatch.authorizeOriginal(request))
+        val permit = (if (nativeDispatch == null) provisioning.authorize(request)
+            else withNativeCustodyLoan { nativeDispatch.authorizeOriginal(request) })
             ?: return@bounded denied()
         if ((nativeDispatch != null) != (permit.nativeDeviceAdmission != null) || permit.nativeEmployee != null ||
             permit.nativePolicy != null || permit.request != request || !permit.isCurrent()) return@bounded denied()
@@ -370,7 +374,8 @@ internal class RoomLocalCredentialAdministration(
         currentCoroutineContext().ensureActive()
         if (!slots.tryAcquire()) return LocalProvisioningStatus.Busy
         return try {
-            val receipt = native.lookupOriginalDeviceAdmission(originalActionId) ?: return LocalProvisioningStatus.Unavailable
+            val receipt = withNativeCustodyLoan { native.lookupOriginalDeviceAdmission(originalActionId) }
+                ?: return LocalProvisioningStatus.Unavailable
             val requested = receipt.requested
             if (requested.request.scope != scope || requested.sdkIdentity == null ||
                 (requested.readmission == null && requested.admission.revision != Revision(0)) || !requested.admission.admitted ||
@@ -410,7 +415,7 @@ internal class RoomLocalCredentialAdministration(
         return try {
             // Even canonical encoding/digest allocation and provider access follow bounded admission.
             val request = requested() ?: return LocalProvisioningStatus.Denied
-            val receipt = nativeReceiptAuthority?.lookupOriginal(request)
+            val receipt = nativeReceiptAuthority?.let { withNativeCustodyLoan { it.lookupOriginal(request) } }
             if (nativeReceiptAuthority != null && (receipt == null || receipt.request != request || !receipt.isCurrent()))
                 return LocalProvisioningStatus.Unavailable
             val permit = if (nativeReceiptAuthority == null) provisioning.authorize(request) else null
@@ -464,7 +469,7 @@ internal class RoomLocalCredentialAdministration(
         nativeDispatch: NativeLocalEmployeePolicyActivationDispatch?): LocalCredentialAdministrationResult = bounded {
         if (nextPolicy.scope != scope || nextPolicy.revision.value == 0L) return@bounded denied()
         val request = policyActivationRequest(requestId, nextPolicy)
-        val permit = (if (nativeDispatch != null) nativeDispatch.authorizeOriginal(request)
+        val permit = (if (nativeDispatch != null) withNativeCustodyLoan { nativeDispatch.authorizeOriginal(request) }
             else provisioning.authorize(request)) ?: return@bounded denied()
         if ((nativeDispatch != null) != (permit.nativePolicy != null) || permit.nativeEmployee != null || permit.nativeDeviceAdmission != null ||
             permit.request != request || !permit.isCurrent()) return@bounded denied()
@@ -512,7 +517,8 @@ internal class RoomLocalCredentialAdministration(
         return try {
             if (nextPolicy.scope != scope || nextPolicy.revision.value == 0L) return LocalProvisioningStatus.Denied
             val request = policyActivationRequest(requestId, nextPolicy)
-            val receipt = authority.lookupOriginal(request) ?: return LocalProvisioningStatus.Unavailable
+            val receipt = withNativeCustodyLoan { authority.lookupOriginal(request) }
+                ?: return LocalProvisioningStatus.Unavailable
             if (receipt.request != request || !receipt.isCurrent()) return LocalProvisioningStatus.Unavailable
             writer {
                 var finalization: RoomLocalProvisioningFrame? = null

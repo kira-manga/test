@@ -30,14 +30,14 @@ internal class RoomSelfOwnedDeviceAdmissions(
             (approval.requested.readmission == null && approval.requested.admission.revision != Revision(0)))
             return LocalCredentialAdministrationResult.Denied
         // Recover the exact retained approval DATA, never a new signature/deadline/action.
-        val retained = native.recoverApproval(approval.originalActionId)
+        val retained = owner.serialPublicationLoan { native.recoverApproval(approval.originalActionId) }
         if (retained !is LocalCompanyAuthorityResult.Value) return LocalCredentialAdministrationResult.Unavailable
         if (retained.value.authorityDigest != approval.authorityDigest ||
             retained.value.requested.definitionDigest != approval.requested.definitionDigest)
             return LocalCredentialAdministrationResult.Denied
 
         // An already completed original is a read-only retry, not another dispatch.
-        val terminal = native.lookupOriginalDeviceAdmission(approval.originalActionId)
+        val terminal = owner.serialPublicationLoan { native.lookupOriginalDeviceAdmission(approval.originalActionId) }
         if (terminal != null) {
             if (terminal.requested.definitionDigest != retained.value.requested.definitionDigest)
                 return LocalCredentialAdministrationResult.Unavailable
@@ -58,15 +58,19 @@ internal class RoomSelfOwnedDeviceAdmissions(
             qualifyReadmissionBefore(retained.value)
             pairings.qualifyReadmissionForConsumption(retained.value.requested)
         }
-        check(owner.operational && owner.originalRecord.record.pending == null)
-        // This follows the actual no-child/outer/native settlement of the preceding read.
-        // Native independently requires its full original approval, head, cut and census.
-        val dispatch = native.beginDeviceAdmission(approval.originalActionId)
+        // Serialize native device-admission custody calls with Room loans (#887), keeping
+        // endpoint.admitOriginalDevice outside serialPublicationLoan so it acquires its own writer loan.
+        val dispatch = owner.serialPublicationLoan { loan ->
+            check(owner.operational && loan.original.record.pending == null)
+            native.beginDeviceAdmission(approval.originalActionId)
+        }
         check(dispatch.requested.definitionDigest == retained.value.requested.definitionDigest)
         val result = endpoint.admitOriginalDevice(this, dispatch, retained.value.requested.admission)
         // The endpoint waits for THIS worker's actual cleanup, not its watchdog reply.
         // Native alone classifies an unused/rollback no-effect; missing evidence stays held.
-        if (result !is LocalCredentialAdministrationResult.Applied) native.finishKnownNoEffect(dispatch)
+        if (result !is LocalCredentialAdministrationResult.Applied) {
+            owner.serialPublicationLoan { native.finishKnownNoEffect(dispatch) }
+        }
         return result
     }
 

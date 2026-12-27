@@ -125,8 +125,39 @@ public object PosDiagRedactor {
 }
 
 public fun interface PosDiagTransport {
-    /** Returns HTTP status code (e.g. 202) or <= 0 on transport failure. */
+    /** Returns HTTP status code (e.g. 202) or <= 0 on transport/validation failure. */
     public fun post(endpoint: String, token: String, payloadJson: ByteArray): Int
+}
+
+/**
+ * Validates HTTP responses from the centralized POS log ingest endpoint so upstream proxy
+ * error pages wrapped as HTTP 200 (e.g. Oblien `X-Oblien-Error-Status: 502` HTML pages) are
+ * never misclassified as successful deliveries and silently dropped.
+ */
+public object PosDiagDeliveryValidator {
+    private val validatorJson: Json = Json { ignoreUnknownKeys = true }
+
+    public fun validate(
+        statusCode: Int,
+        contentType: String?,
+        proxyErrorStatusHeader: String?,
+        bodyText: String?,
+    ): Int {
+        if (statusCode !in 200..299) return statusCode
+        if (!proxyErrorStatusHeader.isNullOrBlank()) return -502
+        val ct = contentType?.trim()?.lowercase().orEmpty()
+        if (!ct.startsWith("application/json")) return -502
+        val raw = bodyText?.trim().orEmpty()
+        if (raw.isEmpty()) return -502
+        val okFlag = runCatching {
+            val root = validatorJson.parseToJsonElement(raw) as? kotlinx.serialization.json.JsonObject
+            (root?.get("ok") as? kotlinx.serialization.json.JsonPrimitive)?.let { prim ->
+                !prim.isString && prim.content == "true"
+            } == true
+        }.getOrDefault(false)
+        if (!okFlag) return -502
+        return statusCode
+    }
 }
 
 /**
@@ -413,6 +444,8 @@ public object PosDiag {
         val cfg = curConfig ?: return 0
         val tx = curTransport ?: return 0
         var succeeded = false
+        var lastStatus = -1
+        var lastErrorText = ""
         try {
             val envelope = PosDiagBatchEnvelope(
                 deviceId = cfg.deviceId,
@@ -424,12 +457,17 @@ public object PosDiag {
             )
             val payload = json.encodeToString(envelope).encodeToByteArray()
             val status = tx.post(cfg.endpoint, cfg.ingestToken, payload)
+            lastStatus = status
             succeeded = status in 200..299
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            lastErrorText = PosDiagRedactor.redactText("${t::class.simpleName ?: "Throwable"}: ${t.message.orEmpty()}", 256)
             succeeded = false
         } finally {
+            var warnFailureCount = 0
+            var localConsole = false
             lock.withLock {
                 shippingInFlight = false
+                localConsole = config.localConsoleEnabled
                 if (succeeded) {
                     consecutiveFailures = 0
                     nextAllowedShipMs = 0L
@@ -446,6 +484,32 @@ public object PosDiag {
                     if (keep.size < batch.size) {
                         droppedCount += (batch.size - keep.size)
                     }
+                    if (consecutiveFailures == 1 || consecutiveFailures == 4 || consecutiveFailures == 8) {
+                        warnFailureCount = consecutiveFailures
+                    }
+                }
+            }
+            if (warnFailureCount > 0 && localConsole) {
+                runCatching {
+                    val diagEvent = PosDiagEvent(
+                        tsMs = posDiagNowMillis(),
+                        level = PosDiagLevel.WARN.name,
+                        platform = cfg.platform,
+                        appVersion = cfg.appVersion,
+                        deviceId = cfg.deviceId,
+                        sessionId = cfg.sessionId,
+                        role = cfg.role,
+                        component = "pos_diag",
+                        event = "ship_failed",
+                        message = "Remote log batch rejected or unreachable; retained in retry buffer",
+                        fields = mapOf(
+                            "status" to lastStatus.toString(),
+                            "failures" to warnFailureCount.toString(),
+                            "batchSize" to batch.size.toString(),
+                        ),
+                        error = lastErrorText,
+                    )
+                    posDiagEmitLocal(PosDiagLevel.WARN, diagEvent)
                 }
             }
         }

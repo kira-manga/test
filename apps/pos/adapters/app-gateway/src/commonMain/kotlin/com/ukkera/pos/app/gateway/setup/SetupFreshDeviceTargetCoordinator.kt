@@ -1,11 +1,13 @@
 package com.ukkera.pos.app.gateway.setup
 
+import com.ukkera.pos.app.setup.LocalSetupExistingRoleState
 import com.ukkera.pos.app.setup.LocalSetupFreshDevicePairingRole
 import com.ukkera.pos.app.setup.LocalSetupFreshDevicePairingStage
 import com.ukkera.pos.app.setup.LocalSetupFreshDeviceTargetInput
 import com.ukkera.pos.app.setup.LocalSetupLanStatus
 import com.ukkera.pos.app.setup.LocalSetupPhase
 import com.ukkera.pos.app.setup.LocalSetupProblem
+import com.ukkera.pos.app.setup.LocalSetupView
 import com.ukkera.pos.app.setup.LocalSetupWork
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.LocalCompositionSdkProfileV1
@@ -15,6 +17,7 @@ import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
 import com.ukkera.pos.types.DomainId
 import dev.p2pkit.core.AppId
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /**
  * Owns Target-side fresh device pairing ceremonies (target input/preparation, SDK identity
@@ -27,13 +30,22 @@ internal class SetupFreshDeviceTargetCoordinator(private val host: SetupCoordina
         host.start(LocalSetupWork.READING_FRESH_DEVICE_PAIRING, setOf(LocalSetupPhase.CHOOSE_ROUTE)) {
             requireOriginal(host.native == null)
             setupOperation {
+                val detectedRole = runCatching { host.services.inspectExistingLocalRoleState() }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .getOrDefault(com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE)
+                withSetupLock(host.gate) {
+                    host.existingLocalRoleEpoch += 1L
+                    host.existingLocalRoleState = detectedRole
+                }
                 val saved = requireFreshPairingJournal().target()
                 val original = LocalSetupFreshDeviceTargetOriginal()
                 saved?.let { original.retainRecord(it) }
                 host.freshTargetOriginal = original
+                val blockedByMaster = detectedRole == com.ukkera.pos.app.setup.LocalSetupExistingRoleState.INCOMPLETE_MASTER ||
+                    detectedRole == com.ukkera.pos.app.setup.LocalSetupExistingRoleState.ACTIVE_MASTER
                 presentFreshTarget(
                     original,
-                    if (saved == null) LocalSetupFreshDevicePairingStage.TARGET_INPUT
+                    if (saved == null && !blockedByMaster) LocalSetupFreshDevicePairingStage.TARGET_INPUT
                     else LocalSetupFreshDevicePairingStage.ORIGINAL_UNAVAILABLE,
                 )
             }
@@ -313,6 +325,137 @@ internal class SetupFreshDeviceTargetCoordinator(private val host: SetupCoordina
                 } else {
                     // Linked device or platform refused purge — preserve safety and return cleanly to route choice.
                     host.change { it.copy(phase = LocalSetupPhase.CHOOSE_ROUTE, freshDevicePairing = null, problem = null) }
+                }
+            }
+        }
+    }
+
+    fun refreshExistingLocalRoleState() {
+        val capturedEpoch = withSetupLock(host.gate) {
+            if (host.retiring ||
+                host.view.locked ||
+                host.view.phase == LocalSetupPhase.CLOSING ||
+                host.view.phase == LocalSetupPhase.CLOSED ||
+                (host.native as? FreshDeviceTarget)?.lanTransferEntered == true ||
+                host.lanAttachment != null
+            ) {
+                return@withSetupLock null
+            }
+            host.existingLocalRoleEpoch += 1L
+            host.existingLocalRoleEpoch
+        } ?: return
+        host.scope.launch {
+            val detected = runCatching { host.services.inspectExistingLocalRoleState() }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrDefault(com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE)
+            withSetupLock(host.gate) {
+                if (host.existingLocalRoleEpoch == capturedEpoch &&
+                    !host.retiring &&
+                    !host.view.locked &&
+                    host.view.phase != LocalSetupPhase.CLOSING &&
+                    host.view.phase != LocalSetupPhase.CLOSED &&
+                    (host.native as? FreshDeviceTarget)?.lanTransferEntered != true &&
+                    host.lanAttachment == null &&
+                    host.existingLocalRoleState != detected
+                ) {
+                    host.existingLocalRoleState = detected
+                    host.publishLocked()
+                }
+            }
+        }
+    }
+
+    fun resetLocalDeviceRole(allowActiveReset: Boolean, openClientAfter: Boolean) {
+        host.start(
+            LocalSetupWork.READING_FRESH_DEVICE_PAIRING,
+            LocalSetupPhase.entries.toSet(),
+        ) {
+            withSetupLock(host.gate) {
+                host.existingLocalRoleEpoch += 1L
+                host.lanPairing.stopLanPairingCourierLocked()
+            }
+            setupOperation {
+                val activeLan = withSetupLock(host.gate) { host.lanAttachment }
+                if (activeLan != null) {
+                    runCatching { host.lanAttachmentCoordinator.closeLanOwned(activeLan) }
+                        .onFailure { if (it is CancellationException) throw it }
+                }
+                val lanCloseUnconfirmed = withSetupLock(host.gate) {
+                    host.view.problem == LocalSetupProblem.CLOSE_UNCONFIRMED
+                }
+                if (!host.continueWork() || lanCloseUnconfirmed) {
+                    PosDiag.warn(
+                        component = "setup.role_reset",
+                        event = "aborted_lan_close_unconfirmed",
+                        fields = mapOf("allowActiveReset" to allowActiveReset.toString()),
+                    )
+                    return@setupOperation
+                }
+                val activeNative = withSetupLock(host.gate) { host.native }
+                if (activeNative != null) {
+                    host.ownership.closeNativeOwner(activeNative)
+                }
+                val hasUnobservedClose = withSetupLock(host.gate) {
+                    host.native != null || host.acquisitionCloseUnobserved || host.view.problem == LocalSetupProblem.CLOSE_UNCONFIRMED
+                }
+                if (!host.continueWork() || hasUnobservedClose) {
+                    PosDiag.warn(
+                        component = "setup.role_reset",
+                        event = "aborted_handle_open",
+                        fields = mapOf(
+                            "allowActiveReset" to allowActiveReset.toString(),
+                            "hasNative" to (host.native != null).toString(),
+                        ),
+                    )
+                    return@setupOperation
+                }
+                val resetOk = runCatching { host.services.resetLocalDeviceRole(allowActiveReset) }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .getOrDefault(false)
+                val postState = runCatching { host.services.inspectExistingLocalRoleState() }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .getOrDefault(com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE)
+                PosDiag.info(
+                    component = "setup.role_reset",
+                    event = if (resetOk) "completed" else "refused",
+                    fields = mapOf(
+                        "allowActiveReset" to allowActiveReset.toString(),
+                        "openClientAfter" to openClientAfter.toString(),
+                        "postState" to postState.name,
+                    ),
+                )
+                if (!host.continueWork()) return@setupOperation
+                if (resetOk) {
+                    runCatching { host.freshDevicePairingIntents?.clearUnlinkedTarget() }
+                    withSetupLock(host.gate) {
+                        host.existingLocalRoleEpoch += 1L
+                        host.existingLocalRoleState = postState
+                        host.foundingAction = null
+                        host.branchAction = null
+                        host.retainedPreparation = null
+                        host.freshTargetOriginal = null
+                        host.retainedReadmissionOriginal = null
+                        host.lanAttachment = null
+                        host.selfRegistration.clearClientStateLocked()
+                    }
+                    if (openClientAfter && host.services.compositionProfile != null) {
+                        val fresh = LocalSetupFreshDeviceTargetOriginal()
+                        host.freshTargetOriginal = fresh
+                        presentFreshTarget(fresh, LocalSetupFreshDevicePairingStage.TARGET_INPUT)
+                    } else {
+                        host.change {
+                            LocalSetupView(
+                                phase = LocalSetupPhase.CHOOSE_ROUTE,
+                                existingLocalRoleState = postState,
+                            )
+                        }
+                    }
+                } else {
+                    withSetupLock(host.gate) {
+                        host.existingLocalRoleEpoch += 1L
+                        host.existingLocalRoleState = postState
+                        host.problemLocked(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED)
+                    }
                 }
             }
         }

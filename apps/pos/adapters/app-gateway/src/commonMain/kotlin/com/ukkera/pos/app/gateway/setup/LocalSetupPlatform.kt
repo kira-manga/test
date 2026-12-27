@@ -79,6 +79,19 @@ public interface LocalSetupNativeServices {
      * journal custody, or active target handle exists.
      */
     public suspend fun purgeUnlinkedFreshDeviceTarget(): Boolean = false
+    /**
+     * Non-authoritative read-only inspection of existing local Master/Client directories on this
+     * composition slot (never crosses live/training boundary, grants no authority).
+     */
+    public suspend fun inspectExistingLocalRoleState(): com.ukkera.pos.app.setup.LocalSetupExistingRoleState =
+        com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE
+    /**
+     * Explicit slot-isolated local role reset after all native handles are confirmed closed.
+     * When [allowActiveReset] is false, MUST refuse (`false`) if an active Master or linked Client
+     * exists (only clears incomplete/aborted setup leftovers). When [allowActiveReset] is true,
+     * wipes this slot's local Master/Client directories, intents, and OS keystore/keychain aliases.
+     */
+    public suspend fun resetLocalDeviceRole(allowActiveReset: Boolean): Boolean = false
     public suspend fun openMaster(context: SelfOwnedLocalSecurityContext): LocalSetupMasterOpenResult
     /** Real installation-only native+Room owner for pre-start current-authority lifecycle work. */
     public suspend fun openInstalledLifecycle(context: SelfOwnedLocalSecurityContext): LocalSetupLifecycleOpenResult =

@@ -107,4 +107,107 @@ class PosDiagTest {
         PosDiag.info("PosDiagTest", "percent_format_buffered", "100% %@ %s %n safe", mapOf("rate" to "50%"))
         assertEquals(1, PosDiag.bufferedCount())
     }
+
+    @Test
+    fun deliveryValidatorRejectsProxyHtmlErrorWrappedAsHttp200AndRetainsBatch() {
+        // Real-world Oblien 502 regression: proxy returns HTTP 200 + text/html + X-Oblien-Error-Status: 502.
+        assertEquals(
+            -502,
+            PosDiagDeliveryValidator.validate(
+                statusCode = 200,
+                contentType = "text/html; charset=utf-8",
+                proxyErrorStatusHeader = "502",
+                bodyText = "<!DOCTYPE html><title>502 - Bad Gateway</title>",
+            ),
+        )
+        // Also reject HTTP 200 HTML even without proxy error header, and JSON without "ok":true.
+        assertEquals(
+            -502,
+            PosDiagDeliveryValidator.validate(
+                statusCode = 200,
+                contentType = "text/html",
+                proxyErrorStatusHeader = null,
+                bodyText = "<html>ok</html>",
+            ),
+        )
+        assertEquals(
+            -502,
+            PosDiagDeliveryValidator.validate(
+                statusCode = 200,
+                contentType = "application/json",
+                proxyErrorStatusHeader = null,
+                bodyText = "{\"ok\":false,\"error\":\"bad\"}",
+            ),
+        )
+        // Reject nested "ok":true inside a string value or stringified "ok":"true".
+        assertEquals(
+            -502,
+            PosDiagDeliveryValidator.validate(
+                statusCode = 200,
+                contentType = "application/json",
+                proxyErrorStatusHeader = null,
+                bodyText = "{\"error\":\"upstream returned {\\\"ok\\\":true}\"}",
+            ),
+        )
+        assertEquals(
+            -502,
+            PosDiagDeliveryValidator.validate(
+                statusCode = 200,
+                contentType = "application/json",
+                proxyErrorStatusHeader = null,
+                bodyText = "{\"ok\":\"true\"}",
+            ),
+        )
+        // Valid 202 JSON {"ok":true} is accepted.
+        assertEquals(
+            202,
+            PosDiagDeliveryValidator.validate(
+                statusCode = 202,
+                contentType = "application/json; charset=utf-8",
+                proxyErrorStatusHeader = null,
+                bodyText = "{\"ok\": true, \"accepted\": 3}",
+            ),
+        )
+
+        // End-to-end ring-buffer test: rejected proxy 200 retains batch for retry!
+        var proxyBroken = true
+        PosDiag.resetForTest(
+            testConfig = PosDiagConfig(
+                endpoint = "https://example.invalid/pos-logs/v1/ingest",
+                ingestToken = "test-token",
+                deviceId = "test-dev",
+                sessionId = "test-sess",
+                appVersion = "test-1.0",
+                platform = "JVM",
+                maxBatchSize = 5,
+                maxBufferSize = 10,
+                localConsoleEnabled = false,
+                remoteShippingEnabled = true,
+            ),
+            testTransport = PosDiagTransport { _, _, _ ->
+                if (proxyBroken) {
+                    PosDiagDeliveryValidator.validate(
+                        statusCode = 200,
+                        contentType = "text/html; charset=utf-8",
+                        proxyErrorStatusHeader = "502",
+                        bodyText = "<!DOCTYPE html><title>502 - Bad Gateway</title>",
+                    )
+                } else {
+                    PosDiagDeliveryValidator.validate(
+                        statusCode = 202,
+                        contentType = "application/json",
+                        proxyErrorStatusHeader = null,
+                        bodyText = "{\"ok\":true}",
+                    )
+                }
+            },
+        )
+        PosDiag.info("TestComp", "proxy_502_event", "must survive 200-wrapped 502")
+        assertEquals(0, PosDiag.flushBlockingForTest())
+        assertEquals(1, PosDiag.bufferedCount(), "Batch must NOT be dropped on HTTP 200 HTML proxy error")
+
+        proxyBroken = false
+        assertEquals(1, PosDiag.flushBlockingForTest())
+        assertEquals(0, PosDiag.bufferedCount())
+    }
 }

@@ -184,6 +184,16 @@ public interface LocalSetupController {
      * exists, and returns directly to the zero-QR Register Device LAN discovery screen.
      */
     public fun resetUnlinkedFreshDeviceTarget() { }
+    /**
+     * Explicit local role reset & Master <-> Client switch (#884).
+     * When [allowActiveReset] is false, ONLY incomplete/aborted setup state may be wiped (refuses
+     * active Master or linked Client). When [allowActiveReset] is true (after explicit user safety
+     * confirmation), cleanly closes active handles and wipes this slot's local role state.
+     * When [openClientAfter] is true, lands directly on zero-QR Register Device LAN discovery.
+     */
+    public fun resetLocalDeviceRole(allowActiveReset: Boolean = false, openClientAfter: Boolean = false) { }
+    /** Refreshes non-authoritative local on-disk role state (incomplete/active Master or Client). */
+    public fun refreshExistingLocalRoleState() { }
     /** Fast QR & Direct Over-LAN pairing courier (transport convenience only; preserves full native verification and head approval). */
     public fun startLanPairingCourier(bindAddress: String) { }
     public fun stopLanPairingCourier() { }
@@ -495,8 +505,19 @@ public data class LocalSetupView(
     public val clientRegistrationStatus: LocalSelfRegistrationStatus? = null,
     /** Human-readable error if employee registration submission failed. */
     public val clientRegistrationError: com.ukkera.pos.app.LocalText? = null,
+    /** Non-authoritative local on-disk role state for clear incomplete-setup recovery & role switching (#884). */
+    public val existingLocalRoleState: LocalSetupExistingRoleState = LocalSetupExistingRoleState.NONE,
 ) {
     override fun toString(): String = "LocalSetupViewV1([REDACTED])"
+}
+
+/** Non-authoritative local on-disk role inspection for recovery & explicit Master <-> Client switching (#884). */
+public enum class LocalSetupExistingRoleState {
+    NONE,
+    INCOMPLETE_MASTER,
+    ACTIVE_MASTER,
+    INCOMPLETE_CLIENT,
+    LINKED_CLIENT,
 }
 
 /** One retained encrypted archive (authenticated manifest facts only). */

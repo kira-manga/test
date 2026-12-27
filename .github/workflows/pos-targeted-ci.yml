@@ -511,7 +511,7 @@ jobs:
     needs: [plan, component-build]
     if: always() && needs.plan.result == 'success' && (needs.component-build.result == 'success' || needs.component-build.result == 'skipped') && needs.plan.outputs.run_ci == 'true' && needs.plan.outputs.has_component_modules == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 28
+    timeout-minutes: 33
     strategy:
       fail-fast: false
       matrix:

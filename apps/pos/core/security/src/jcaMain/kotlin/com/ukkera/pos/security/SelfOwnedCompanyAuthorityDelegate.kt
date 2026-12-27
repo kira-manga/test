@@ -252,13 +252,18 @@ internal class SelfOwnedCompanyAuthorityDelegate : SelfOwnedPurchasingPoliciesOw
         sameOriginalInstallationIssuerNative().inspectCompanyAuthority()
     }
 
-    internal suspend fun prepareOriginalInstallation(snapshot: LocalBranchInstallationSnapshotV2): LocalCompanyInstallationAction =
-        owner.historyOperation {
+    internal suspend fun prepareOriginalInstallation(snapshot: LocalBranchInstallationSnapshotV2): LocalCompanyInstallationAction {
+        val proposal = owner.historyOperation {
             val room = owner.roomAndRecovery
             check(room.roomDriver == null && room.roomFrame == null)
-            val proposal = requireNotNull(owner.historyAnchor).retainOriginalProposal(snapshot)
+            requireNotNull(owner.historyAnchor).retainOriginalProposal(snapshot)
+        }
+        return owner.historyOperation {
+            val room = owner.roomAndRecovery
+            check(room.roomDriver == null && room.roomFrame == null)
             sameOriginalInstallationIssuerNative().prepareOriginalInstallationDefinition(proposal)
         }
+    }
 
     internal suspend fun approveOriginalInstallation(
         action: LocalCompanyInstallationAction,
