@@ -1128,7 +1128,7 @@ class PosLiveUiSession:
                             cy = (b["y"] + b["height"] / 2.0) if b.get("height", 0) > 0 else 0
                             # Only pointer-click to move focus when retrying (attempt >= 1) and unobstructed,
                             # so attempt=0 doesn't trigger the iOS Select/Select All callout on an already-focused field.
-                            if attempt >= 1 and 124 <= cy <= 460:
+                            if attempt >= 1 and 124 <= cy <= 760:
                                 cx = int(b["x"] + b["width"] / 2.0)
                                 clicked_cy = cy
                                 self.cmd("pointer.click", {"x": cx, "y": int(cy)}, check=False)
@@ -1154,7 +1154,7 @@ class PosLiveUiSession:
                                 picked_y, ref = sec_y[0]
                         elif sec_y:
                             picked_y, ref = sec_y[min(secret_index, len(sec_y) - 1)]
-                        if attempt >= 1 and picked_y is not None and 124 <= picked_y <= 460:
+                        if attempt >= 1 and picked_y is not None and 124 <= picked_y <= 760:
                             self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(picked_y)}, check=False)
                             time.sleep(0.35)
                             sec_y2 = self._x86sim_find_secure_refs_with_y()
@@ -1193,15 +1193,17 @@ class PosLiveUiSession:
                         if not (isinstance(r_plain, dict) and r_plain.get("ok") is False) or "text_mismatch" in str(r_plain):
                             time.sleep(0.35)
                             return
-                        # Re-tap the password field to re-acquire UIKit firstResponder & keyboard
+                        # Re-tap the password field to re-acquire UIKit firstResponder & keyboard.
+                        # Note: when the form is already scrolled to the bottom and the keyboard
+                        # is closed, Password sits cleanly around y=560..660 (well inside 124..760).
                         sec_retry = self._x86sim_find_secure_refs_with_y()
                         if sec_retry:
                             if clicked_cy is not None:
                                 sec_retry.sort(key=lambda item: abs(item[0] - clicked_cy))
                             tap_y = sec_retry[0][0]
-                            if 124 <= tap_y <= 480:
+                            if 124 <= tap_y <= 760:
                                 self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(tap_y)}, check=False)
-                                time.sleep(0.5)
+                                time.sleep(0.55)
                                 if replace:
                                     self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
                                     time.sleep(0.1)
