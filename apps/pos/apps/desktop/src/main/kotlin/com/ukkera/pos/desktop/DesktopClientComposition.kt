@@ -99,12 +99,18 @@ internal class DesktopClientComposition private constructor(private val platform
         ): Boolean {
             if (!allowActiveReset) return purgeUnlinked(slot)
             val suffix = slot?.name?.lowercase()?.replace('_', '-').orEmpty()
+            val dotSuffix = if (suffix.isEmpty()) "" else ".$suffix"
             val dirName = if (suffix.isEmpty()) "ukkera-device-pairing-target-v1" else "ukkera-device-pairing-target-v1-$suffix"
+            val trainingTag = if (suffix.isEmpty()) "" else "-training"
             val targets = listOf(
                 root.resolve(dirName),
-                root.resolve(if (suffix.isEmpty()) "ukkera-local-client-journals-v1" else "ukkera-local-client-journals-training-v1"),
-                root.resolve("ukkera.fresh-device-target-setup-ui.v1"),
-                root.resolve("ukkera.local-lan-launch.v1"),
+                root.resolve("ukkera-local-client-journals$trainingTag-v1"),
+                root.resolve("ukkera-local-employee-intent-journals$trainingTag-v1"),
+                root.resolve("ukkera-local-paired-device-credential-journals$trainingTag-v1"),
+                root.resolve("ukkera-local-paired-device-actor-allocations$trainingTag-v1"),
+                root.resolve("ukkera-local-paired-device-actor-intent-journals$trainingTag-v1"),
+                root.resolve("ukkera.fresh-device-pairing-target-setup-ui.v1$dotSuffix"),
+                root.resolve("ukkera.local-lan-launch.v1$dotSuffix"),
             )
             var ok = true
             for (path in targets) {

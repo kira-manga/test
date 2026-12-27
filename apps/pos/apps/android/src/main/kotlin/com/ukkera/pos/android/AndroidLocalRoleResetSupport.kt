@@ -95,6 +95,7 @@ internal object AndroidLocalRoleResetSupport {
         val dashSuffix = slotSuffix(trainingSlot)
         val dotSuffix = if (dashSuffix.isEmpty()) "" else ".$dashSuffix"
         val intentSuffix = if (trainingSlot == null) "" else AndroidTrainingSetupNamespaces.intentStorageSuffix(trainingSlot)
+        val trainingTag = if (trainingSlot == null) "" else "-training"
 
         val dirsToDelete = buildList {
             add(File(nb, targetDirName(trainingSlot)))
@@ -102,6 +103,10 @@ internal object AndroidLocalRoleResetSupport {
             add(File(nb, pairingTargetDirName(trainingSlot)))
             add(File(nb, "ukkera.master-backups$dotSuffix.v1"))
             add(File(nb, if (trainingSlot == null) LIVE_CLIENT_JOURNALS_DIR else TRAINING_CLIENT_JOURNALS_DIR))
+            add(File(nb, "ukkera-local-employee-intent-journals$trainingTag-v1"))
+            add(File(nb, "ukkera-local-paired-device-credential-journals$trainingTag-v1"))
+            add(File(nb, "ukkera-local-paired-device-actor-allocations$trainingTag-v1"))
+            add(File(nb, "ukkera-local-paired-device-actor-intent-journals$trainingTag-v1"))
             if (trainingSlot == null) {
                 add(File(nb, LIVE_PHYSICAL_SPOOL_DIR))
                 add(File(nb, "ukkera.local-master-launch.v1"))
@@ -110,7 +115,7 @@ internal object AndroidLocalRoleResetSupport {
                 add(File(nb, AndroidLifecyclePrivateNamespace.STOP_BINDING.directoryName))
             } else {
                 add(File(nb, AndroidTrainingSetupNamespaces.launchDirectoryName(trainingSlot)))
-                add(File(nb, "ukkera.local-lan-launch.$dashSuffix.v1"))
+                add(File(nb, "ukkera.local-lan-launch.v1$intentSuffix"))
                 add(File(nb, AndroidLifecyclePrivateNamespace.training(trainingSlot, stopBinding = false).directoryName))
                 add(File(nb, AndroidLifecyclePrivateNamespace.training(trainingSlot, stopBinding = true).directoryName))
             }
@@ -153,6 +158,14 @@ internal object AndroidLocalRoleResetSupport {
     private fun deleteSlotKeystoreAliases(trainingSlot: LocalTrainingCompositionSlot?) {
         val dashSuffix = slotSuffix(trainingSlot)
         val dotSuffix = if (dashSuffix.isEmpty()) "" else ".$dashSuffix"
+        val intentSuffix = if (trainingSlot == null) "" else AndroidTrainingSetupNamespaces.intentStorageSuffix(trainingSlot)
+        // Match singleton aliases by EXACT equality only so LIVE reset never deletes
+        // training slots' `ukkera.android.master-head-custody.v2.<slot>.v1` keys (#884).
+        val exactAliases = setOf(
+            "ukkera.android.master-head-custody.v2$intentSuffix",
+            "ukkera.master-backup$dotSuffix.v1",
+        )
+        // Prefix matching is strictly reserved for namespace prefixes ending in '.' or '/'.
         val prefixes = if (trainingSlot == null) {
             listOf(
                 "ukkera.self-owned.p1.v1.",
@@ -162,8 +175,6 @@ internal object AndroidLocalRoleResetSupport {
                 "ukkera.device-pairing.target.v1.",
                 "com.ukkera.pos.client-journal.v1/",
                 "com.ukkera.pos.client-journal-head.v1/",
-                "ukkera.android.master-head-custody.v2",
-                "ukkera.master-backup.v1",
             )
         } else {
             listOf(
@@ -174,8 +185,6 @@ internal object AndroidLocalRoleResetSupport {
                 "ukkera.device-pairing.target.$dashSuffix.v1.",
                 "com.ukkera.pos.client-journal.training.v1/",
                 "com.ukkera.pos.client-journal-head.training.v1/",
-                "ukkera.android.master-head-custody.v2$dotSuffix",
-                "ukkera.master-backup$dotSuffix.v1",
             )
         }
         runCatching {
@@ -184,7 +193,7 @@ internal object AndroidLocalRoleResetSupport {
             val aliases = ks.aliases()
             while (aliases.hasMoreElements()) {
                 val alias = aliases.nextElement()
-                if (prefixes.any { alias == it || alias.startsWith(it) }) {
+                if (alias in exactAliases || prefixes.any { alias.startsWith(it) }) {
                     matching += alias
                 }
             }

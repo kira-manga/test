@@ -78,6 +78,14 @@ internal object PosDiagJvmRollingFileSink {
         }
     }
 
+    private val asyncWriter = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "ukkera-pos-diag-file").apply { isDaemon = true }
+    }
+
+    fun appendLineAsync(role: String, line: String) {
+        runCatching { asyncWriter.execute { runCatching { appendLine(role, line) } } }
+    }
+
     fun appendLine(role: String, line: String) {
         synchronized(writeLock) {
             val target = resolveLogFile(role) ?: return
@@ -86,13 +94,30 @@ internal object PosDiagJvmRollingFileSink {
                 parent.mkdirs()
                 applyOwnerOnlyPermissions(parent, isDir = true)
             }
+            var truncateTarget = false
             if (target.exists() && target.length() >= MAX_FILE_BYTES) {
                 val rotated = File(parent, "${target.name}.1")
-                runCatching { if (rotated.exists()) rotated.delete() }
-                runCatching { target.renameTo(rotated) }
+                val moved = runCatching {
+                    Files.move(
+                        target.toPath(),
+                        rotated.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                    )
+                    true
+                }.getOrDefault(false)
+                if (!moved && target.length() >= MAX_FILE_BYTES * 2L) {
+                    // Windows fallback when another process holds the log open during rotation.
+                    truncateTarget = true
+                }
             }
             val createdNew = !target.exists()
-            FileOutputStream(target, true).use { fos ->
+            if (createdNew) {
+                runCatching {
+                    val attrs = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------"))
+                    Files.createFile(target.toPath(), attrs)
+                }
+            }
+            FileOutputStream(target, !truncateTarget).use { fos ->
                 fos.write(line.toByteArray(StandardCharsets.UTF_8))
                 fos.write('\n'.code)
                 fos.flush()
@@ -121,7 +146,7 @@ internal actual fun posDiagEmitLocal(level: PosDiagLevel, event: PosDiagEvent) {
     System.err.println(line)
     runCatching {
         val ts = Instant.ofEpochMilli(event.tsMs).toString()
-        PosDiagJvmRollingFileSink.appendLine(event.role, "$ts $line")
+        PosDiagJvmRollingFileSink.appendLineAsync(event.role, "$ts $line")
     }
 }
 

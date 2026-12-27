@@ -430,6 +430,30 @@ public class AndroidSelfOwnedMasterService private constructor(
         employeeEnrollmentClient?.takeIf { it.original === original && ownsEmployeeEnrollmentClient(it) }
     }
 
+    private suspend fun acquireRpcTrustReadQueueBounded(timeoutMillis: Long = 3_000L): Boolean {
+        if (rpcTrustReadQueue.tryAcquire()) return true
+        var acquired = false
+        try {
+            val ok = withTimeoutOrNull(timeoutMillis) {
+                rpcTrustReadQueue.acquire()
+                acquired = true
+                true
+            }
+            if (ok == true) return true
+            if (acquired) {
+                acquired = false
+                rpcTrustReadQueue.release()
+            }
+            return false
+        } catch (cancelled: CancellationException) {
+            if (acquired) {
+                acquired = false
+                rpcTrustReadQueue.release()
+            }
+            throw cancelled
+        }
+    }
+
     private suspend fun acquireInstallationSlotBounded(timeoutMillis: Long = INTERACTIVE_SLOT_WAIT_MILLIS): Boolean {
         if (installationSlot.tryAcquire()) return true
         var acquired = false
@@ -805,11 +829,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         private suspend fun <T> readOwned(prepare: () -> DevicePairingWork<T>): T {
             currentCoroutineContext().ensureActive()
             requireCurrent()
-            val queued = withTimeoutOrNull(3_000L) {
-                rpcTrustReadQueue.acquire()
-                true
-            } == true
-            if (!queued) protectedLocalUnavailable()
+            if (!acquireRpcTrustReadQueueBounded(3_000L)) protectedLocalUnavailable()
             try {
                 // Bounded retry on transient native BUSY so concurrent device-admission writes
                 // never throw protectedLocalUnavailable() into P2pKit reloadTrustFromStore() (#882).

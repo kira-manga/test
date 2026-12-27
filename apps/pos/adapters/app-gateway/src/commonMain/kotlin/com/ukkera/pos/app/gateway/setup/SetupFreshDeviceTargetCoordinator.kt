@@ -360,11 +360,22 @@ internal class SetupFreshDeviceTargetCoordinator(private val host: SetupCoordina
                     runCatching { host.lanAttachmentCoordinator.closeLanOwned(activeLan) }
                         .onFailure { if (it is CancellationException) throw it }
                 }
+                if (!host.continueWork() || host.view.problem == LocalSetupProblem.CLOSE_UNCONFIRMED) {
+                    PosDiag.warn(
+                        component = "setup.role_reset",
+                        event = "aborted_lan_close_unconfirmed",
+                        fields = mapOf("allowActiveReset" to allowActiveReset.toString()),
+                    )
+                    return@setupOperation
+                }
                 val activeNative = withSetupLock(host.gate) { host.native }
                 if (activeNative != null) {
                     host.ownership.closeNativeOwner(activeNative)
                 }
-                if (!host.continueWork() || host.native != null || host.view.problem == LocalSetupProblem.CLOSE_UNCONFIRMED) {
+                val hasUnobservedClose = withSetupLock(host.gate) {
+                    host.native != null || host.acquisitionCloseUnobserved || host.view.problem == LocalSetupProblem.CLOSE_UNCONFIRMED
+                }
+                if (!host.continueWork() || hasUnobservedClose) {
                     PosDiag.warn(
                         component = "setup.role_reset",
                         event = "aborted_handle_open",
@@ -418,7 +429,7 @@ internal class SetupFreshDeviceTargetCoordinator(private val host: SetupCoordina
                 } else {
                     withSetupLock(host.gate) {
                         host.existingLocalRoleState = postState
-                        host.publishLocked()
+                        host.problemLocked(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED)
                     }
                 }
             }

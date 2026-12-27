@@ -478,6 +478,21 @@ def onboard_fresh_master(ui: PosLiveUiSession, creds: dict) -> None:
     ), "Master did not reach Store Ready operational state"
     ui.screenshot("01_onboarding", "master_operational", "Master operational (Store Ready with LAN Host active)")
 
+    # Verify #884 guarded Reset Device / Switch Role confirmation dialog opens and Cancel preserves Store Ready.
+    if safe_click_any(ui, ["Reset Device / Switch Role"], timeout_ms=3000, scroll_attempts=5):
+        time.sleep(0.8)
+        dialog_open = bool(
+            ui.find_node("Reset this device and switch role?", timeout_ms=5000, scroll_attempts=0)
+            or ui.find_node("Confirm Reset", timeout_ms=3000, scroll_attempts=0)
+        )
+        assert dialog_open, f"[{ui.platform}] Reset Device / Switch Role confirmation dialog did not open (#884)"
+        ui.screenshot("01_onboarding", "reset_role_confirm_dialog", "Guarded Reset Device / Switch Role confirmation dialog (#884)")
+        cancelled = safe_click_any(ui, ["Cancel"], timeout_ms=6000, scroll_attempts=0)
+        assert cancelled, f"[{ui.platform}] Could not dismiss Reset Device / Switch Role dialog with Cancel"
+        time.sleep(0.6)
+        ui.scroll_up(multiplier=5)
+        time.sleep(0.4)
+
 
 def _wait_signed_in_workspace(ui: PosLiveUiSession, timeout_s: float = 65.0) -> None:
     deadline = time.monotonic() + timeout_s

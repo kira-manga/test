@@ -110,34 +110,45 @@ open class PosApplication : Application() {
      * `noBackupFilesDir/ukkera-last-crash.log` and `Log.e("UkkeraPOS", ...)` before delegating to
      * the system default handler, so real-device crashes are never lost when logcat rotates.
      */
+    private val crashWriteLock = Any()
+
     private fun installUncaughtCrashCapture() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             runCatching {
+                val safeThreadName = com.ukkera.pos.diagnostics.PosDiagRedactor.redactText(thread.name, 128)
                 val redactedStack = com.ukkera.pos.diagnostics.PosDiagRedactor.redactStackTrace(throwable)
                 val summary = buildString {
                     append("tsMs=").append(System.currentTimeMillis()).append('\n')
                     append("sdkInt=").append(Build.VERSION.SDK_INT).append('\n')
                     append("model=").append(Build.MODEL.orEmpty()).append('\n')
-                    append("thread=").append(thread.name).append('\n')
+                    append("thread=").append(safeThreadName).append('\n')
                     append("stack=\n").append(redactedStack).append('\n')
                 }
-                android.util.Log.e("UkkeraPOS", "[android.crash.uncaught_exception] thread=${thread.name}\n$redactedStack")
+                android.util.Log.e("UkkeraPOS", "[android.crash.uncaught_exception] thread=$safeThreadName\n$redactedStack")
                 PosDiag.record(
                     level = com.ukkera.pos.diagnostics.PosDiagLevel.FATAL,
                     component = "android.crash",
                     event = "uncaught_exception",
-                    message = "Uncaught exception on thread ${thread.name}",
+                    message = "Uncaught exception on thread $safeThreadName",
                     fields = mapOf(
                         "sdkInt" to Build.VERSION.SDK_INT.toString(),
                         "model" to Build.MODEL.orEmpty(),
-                        "thread" to thread.name,
+                        "thread" to safeThreadName,
                     ),
                     throwable = throwable,
                 )
-                val crashFile = java.io.File(noBackupFilesDir, "ukkera-last-crash.log")
-                crashFile.writeText(summary, Charsets.UTF_8)
-                runCatching { android.system.Os.chmod(crashFile.absolutePath, 0b110_000_000) }
+                synchronized(crashWriteLock) {
+                    val tmpFile = java.io.File(noBackupFilesDir, "ukkera-last-crash.log.tmp")
+                    val crashFile = java.io.File(noBackupFilesDir, "ukkera-last-crash.log")
+                    tmpFile.writeText(summary, Charsets.UTF_8)
+                    runCatching { android.system.Os.chmod(tmpFile.absolutePath, 0b110_000_000) }
+                    if (!tmpFile.renameTo(crashFile)) {
+                        crashFile.writeText(summary, Charsets.UTF_8)
+                        runCatching { android.system.Os.chmod(crashFile.absolutePath, 0b110_000_000) }
+                        runCatching { tmpFile.delete() }
+                    }
+                }
             }
             previous?.uncaughtException(thread, throwable)
         }

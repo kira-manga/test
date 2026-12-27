@@ -57,13 +57,13 @@ public object DesktopSelfOwnedInstallationOwner {
         val targetExists = java.nio.file.Files.exists(targetDir, java.nio.file.LinkOption.NOFOLLOW_LINKS)
         val provExists = java.nio.file.Files.exists(provisionerDir, java.nio.file.LinkOption.NOFOLLOW_LINKS)
         if (!targetExists && !provExists) return LocalMasterDiskState.NONE
-        val stateFile = targetDir.resolve("state.v1")
-        val stateV2File = targetDir.resolve("state.v2")
-        val historyFile = targetDir.resolve("history.v2")
+        val stateFile = targetDir.resolve("native-state.v2")
+        val historyFile = targetDir.resolve("native-history.v2")
+        val dbFile = targetDir.resolve("database").resolve("master.db")
         val hasActiveMaster = targetExists && (
             java.nio.file.Files.exists(stateFile, java.nio.file.LinkOption.NOFOLLOW_LINKS) ||
-                java.nio.file.Files.exists(stateV2File, java.nio.file.LinkOption.NOFOLLOW_LINKS) ||
-                java.nio.file.Files.exists(historyFile, java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                java.nio.file.Files.exists(historyFile, java.nio.file.LinkOption.NOFOLLOW_LINKS) ||
+                java.nio.file.Files.exists(dbFile, java.nio.file.LinkOption.NOFOLLOW_LINKS)
             )
         return if (hasActiveMaster) LocalMasterDiskState.ACTIVE_MASTER else LocalMasterDiskState.INCOMPLETE_MASTER
     }

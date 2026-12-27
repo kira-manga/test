@@ -357,37 +357,37 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
     }
     var showRegisterAccount by remember(controller, connected) { mutableStateOf(false) }
     var showActiveRoleResetConfirm by remember(controller) { mutableStateOf<Pair<Boolean, Boolean>?>(null) } // (isMasterData, openClientAfter)
-    showActiveRoleResetConfirm?.let { (isMasterData, openClientAfter) ->
-        AlertDialog(
-            onDismissRequest = { showActiveRoleResetConfirm = null },
-            title = { Text(posText(Res.string.pos_setup_reset_role_confirm_title_en, Res.string.pos_setup_reset_role_confirm_title_ar)) },
-            text = {
-                Text(
-                    if (isMasterData) {
-                        posText(Res.string.pos_setup_reset_role_confirm_body_master_en, Res.string.pos_setup_reset_role_confirm_body_master_ar)
-                    } else {
-                        posText(Res.string.pos_setup_reset_role_confirm_body_client_en, Res.string.pos_setup_reset_role_confirm_body_client_ar)
-                    },
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showActiveRoleResetConfirm = null
-                    journey.reset()
-                    controller.resetLocalDeviceRole(allowActiveReset = true, openClientAfter = openClientAfter)
-                }) {
-                    Text(posText(Res.string.pos_setup_reset_role_confirm_action_en, Res.string.pos_setup_reset_role_confirm_action_ar))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showActiveRoleResetConfirm = null }) {
-                    Text(posText(Res.string.pos_setup_reset_role_cancel_en, Res.string.pos_setup_reset_role_cancel_ar))
-                }
-            },
-        )
-    }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
+            showActiveRoleResetConfirm?.let { (isMasterData, openClientAfter) ->
+                AlertDialog(
+                    onDismissRequest = { showActiveRoleResetConfirm = null },
+                    title = { Text(posText(Res.string.pos_setup_reset_role_confirm_title_en, Res.string.pos_setup_reset_role_confirm_title_ar)) },
+                    text = {
+                        Text(
+                            if (isMasterData) {
+                                posText(Res.string.pos_setup_reset_role_confirm_body_master_en, Res.string.pos_setup_reset_role_confirm_body_master_ar)
+                            } else {
+                                posText(Res.string.pos_setup_reset_role_confirm_body_client_en, Res.string.pos_setup_reset_role_confirm_body_client_ar)
+                            },
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showActiveRoleResetConfirm = null
+                            journey.reset()
+                            controller.resetLocalDeviceRole(allowActiveReset = true, openClientAfter = openClientAfter)
+                        }) {
+                            Text(posText(Res.string.pos_setup_reset_role_confirm_action_en, Res.string.pos_setup_reset_role_confirm_action_ar))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showActiveRoleResetConfirm = null }) {
+                            Text(posText(Res.string.pos_setup_reset_role_cancel_en, Res.string.pos_setup_reset_role_cancel_ar))
+                        }
+                    },
+                )
+            }
             Surface(modifier.fillMaxSize().testTag(PosTestTags.PAIRING_SCREEN), color = CanvasBg) {
                 Column(Modifier.fillMaxSize()) {
                     SetupToolbar(

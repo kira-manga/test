@@ -307,6 +307,8 @@ jobs:
                 sudo ip netns exec posapp sudo -u "$(id -un)" env \
                   HOME="$HOME" PATH="$PATH" X86SIM_DATA="$X86SIM_DATA" \
                   X86SIM_CACHE="$X86SIM_CACHE" X86SIM_APPLESIM="$X86SIM_APPLESIM" \
+                  X86SIM_NO_AUTO_AOT="${X86SIM_NO_AUTO_AOT:-1}" X86SIM_APP_AOT="${X86SIM_APP_AOT:-0}" \
+                  A64_BOOTWATCH="${A64_BOOTWATCH:-1}" A64_DROP="${A64_DROP:-com.apple.PosterBoard}" \
                   "$X86SIM_BIN" "$@"
               }
               run_x86sim_netns device create --model "iPhone 17 Pro" --ios "$IOS_BUILD" pos-sim
@@ -428,6 +430,8 @@ jobs:
               HOME="$HOME" PATH="$PATH" RUNNER_TEMP="$RUNNER_TEMP" \
               GITHUB_WORKSPACE="$GITHUB_WORKSPACE" XDG_RUNTIME_DIR="/tmp/pos-netns-runtime" \
               X86SIM_DATA="${X86SIM_DATA:-}" X86SIM_CACHE="${X86SIM_CACHE:-}" X86SIM_APPLESIM="${X86SIM_APPLESIM:-}" \
+              X86SIM_NO_AUTO_AOT="${X86SIM_NO_AUTO_AOT:-1}" X86SIM_APP_AOT="${X86SIM_APP_AOT:-0}" \
+              A64_BOOTWATCH="${A64_BOOTWATCH:-1}" A64_DROP="${A64_DROP:-com.apple.PosterBoard}" \
               "$PY_BIN" scripts/pos/live_e2e/scenarios_cross_os.py \
                 --role "$POS_ROLE" --platform "$POS_PLATFORM" --pair-label "$POS_PAIR_LABEL" \
                 --lan-ip "$POS_LAN_IP" --client-local-ip "$POS_CLIENT_LOCAL_IP" \

@@ -135,6 +135,8 @@ public fun interface PosDiagTransport {
  * never misclassified as successful deliveries and silently dropped.
  */
 public object PosDiagDeliveryValidator {
+    private val validatorJson: Json = Json { ignoreUnknownKeys = true }
+
     public fun validate(
         statusCode: Int,
         contentType: String?,
@@ -145,8 +147,15 @@ public object PosDiagDeliveryValidator {
         if (!proxyErrorStatusHeader.isNullOrBlank()) return -502
         val ct = contentType?.trim()?.lowercase().orEmpty()
         if (!ct.startsWith("application/json")) return -502
-        val compact = bodyText.orEmpty().replace(Regex("\\s+"), "")
-        if (!compact.contains("\"ok\":true")) return -502
+        val raw = bodyText?.trim().orEmpty()
+        if (raw.isEmpty()) return -502
+        val okFlag = runCatching {
+            val root = validatorJson.parseToJsonElement(raw) as? kotlinx.serialization.json.JsonObject
+            (root?.get("ok") as? kotlinx.serialization.json.JsonPrimitive)?.let { prim ->
+                !prim.isString && prim.content == "true"
+            } == true
+        }.getOrDefault(false)
+        if (!okFlag) return -502
         return statusCode
     }
 }

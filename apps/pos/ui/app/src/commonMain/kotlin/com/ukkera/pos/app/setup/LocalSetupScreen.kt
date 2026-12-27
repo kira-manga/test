@@ -146,37 +146,6 @@ public fun LocalSetupScreen(
             controller.refreshExistingLocalRoleState()
         }
     }
-    if (showMasterRoleResetConfirm) {
-        AlertDialog(
-            onDismissRequest = { showMasterRoleResetConfirm = false },
-            title = { Text(posText(Res.string.pos_setup_reset_role_confirm_title_en, Res.string.pos_setup_reset_role_confirm_title_ar)) },
-            text = {
-                Text(
-                    if (view.existingLocalRoleState == LocalSetupExistingRoleState.LINKED_CLIENT ||
-                        view.existingLocalRoleState == LocalSetupExistingRoleState.INCOMPLETE_CLIENT
-                    ) {
-                        posText(Res.string.pos_setup_reset_role_confirm_body_client_en, Res.string.pos_setup_reset_role_confirm_body_client_ar)
-                    } else {
-                        posText(Res.string.pos_setup_reset_role_confirm_body_master_en, Res.string.pos_setup_reset_role_confirm_body_master_ar)
-                    },
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showMasterRoleResetConfirm = false
-                    pairing.reset()
-                    controller.resetLocalDeviceRole(allowActiveReset = true, openClientAfter = false)
-                }) {
-                    Text(posText(Res.string.pos_setup_reset_role_confirm_action_en, Res.string.pos_setup_reset_role_confirm_action_ar))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showMasterRoleResetConfirm = false }) {
-                    Text(posText(Res.string.pos_setup_reset_role_cancel_en, Res.string.pos_setup_reset_role_cancel_ar))
-                }
-            },
-        )
-    }
     if (!view.locked) {
         when {
             view.phase == LocalSetupPhase.EMPLOYEE_ENROLLMENT -> {
@@ -206,6 +175,37 @@ public fun LocalSetupScreen(
     }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
+            if (showMasterRoleResetConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showMasterRoleResetConfirm = false },
+                    title = { Text(posText(Res.string.pos_setup_reset_role_confirm_title_en, Res.string.pos_setup_reset_role_confirm_title_ar)) },
+                    text = {
+                        Text(
+                            if (view.existingLocalRoleState == LocalSetupExistingRoleState.LINKED_CLIENT ||
+                                view.existingLocalRoleState == LocalSetupExistingRoleState.INCOMPLETE_CLIENT
+                            ) {
+                                posText(Res.string.pos_setup_reset_role_confirm_body_client_en, Res.string.pos_setup_reset_role_confirm_body_client_ar)
+                            } else {
+                                posText(Res.string.pos_setup_reset_role_confirm_body_master_en, Res.string.pos_setup_reset_role_confirm_body_master_ar)
+                            },
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showMasterRoleResetConfirm = false
+                            pairing.reset()
+                            controller.resetLocalDeviceRole(allowActiveReset = true, openClientAfter = false)
+                        }) {
+                            Text(posText(Res.string.pos_setup_reset_role_confirm_action_en, Res.string.pos_setup_reset_role_confirm_action_ar))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showMasterRoleResetConfirm = false }) {
+                            Text(posText(Res.string.pos_setup_reset_role_cancel_en, Res.string.pos_setup_reset_role_cancel_ar))
+                        }
+                    },
+                )
+            }
             Surface(modifier.fillMaxSize(), color = CanvasBg) {
                 Column(Modifier.fillMaxSize()) {
                     SetupToolbar(
@@ -281,7 +281,11 @@ public fun LocalSetupScreen(
                             ) {
                                 PosCard {
                                     SectionHeading(
-                                        posText(Res.string.pos_setup_incomplete_master_blocking_title_en, Res.string.pos_setup_incomplete_master_blocking_title_ar),
+                                        if (view.existingLocalRoleState == LocalSetupExistingRoleState.INCOMPLETE_MASTER) {
+                                            posText(Res.string.pos_setup_incomplete_master_blocking_title_en, Res.string.pos_setup_incomplete_master_blocking_title_ar)
+                                        } else {
+                                            posText(Res.string.pos_setup_reset_device_switch_role_en, Res.string.pos_setup_reset_device_switch_role_ar)
+                                        },
                                         posText(Res.string.pos_setup_incomplete_setup_banner_en, Res.string.pos_setup_incomplete_setup_banner_ar),
                                     )
                                     PosPrimaryButton(

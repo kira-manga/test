@@ -521,29 +521,39 @@ internal class DesktopMasterServiceHost private constructor(
                 DesktopMasterBackups.open(custody)
             },
             inspectRoleState = {
-                when (DesktopSelfOwnedInstallationOwner.inspectLocalMasterDiskState(service, slot)) {
-                    DesktopSelfOwnedInstallationOwner.LocalMasterDiskState.NONE ->
-                        com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE
-                    DesktopSelfOwnedInstallationOwner.LocalMasterDiskState.INCOMPLETE_MASTER ->
-                        com.ukkera.pos.app.setup.LocalSetupExistingRoleState.INCOMPLETE_MASTER
-                    DesktopSelfOwnedInstallationOwner.LocalMasterDiskState.ACTIVE_MASTER ->
+                val diskState = DesktopSelfOwnedInstallationOwner.inspectLocalMasterDiskState(service, slot)
+                when {
+                    diskState == DesktopSelfOwnedInstallationOwner.LocalMasterDiskState.ACTIVE_MASTER ||
+                        runCatching { headCustody.hasHeadCustody() }.getOrDefault(false) ->
                         com.ukkera.pos.app.setup.LocalSetupExistingRoleState.ACTIVE_MASTER
+                    diskState == DesktopSelfOwnedInstallationOwner.LocalMasterDiskState.INCOMPLETE_MASTER ->
+                        com.ukkera.pos.app.setup.LocalSetupExistingRoleState.INCOMPLETE_MASTER
+                    else -> com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE
                 }
             },
             resetRole = { allowActive ->
-                val diskReset = DesktopSelfOwnedInstallationOwner.resetLocalMasterDiskState(service, slot, allowActive)
-                if (diskReset) {
-                    runCatching { headCustody.clear() }
-                    listOf(
-                        "ukkera.local-master-launch.v1",
-                        "ukkera.local-lan-launch.v1",
-                        "ukkera.employee-setup-intents.v1",
-                        "master-head-custody.dat",
-                    ).forEach { name ->
-                        runCatching { root.resolve(name).toFile().deleteRecursively() }
+                if (!allowActive && runCatching { headCustody.hasHeadCustody() }.getOrDefault(false)) {
+                    false
+                } else {
+                    val diskReset = DesktopSelfOwnedInstallationOwner.resetLocalMasterDiskState(service, slot, allowActive)
+                    if (diskReset) {
+                        runCatching { headCustody.clear() }
+                        listOf(
+                            "ukkera.employee-enrollment-setup-ui.v1",
+                            "ukkera.original-device-admission-setup-ui.v1",
+                            "ukkera.fresh-device-pairing-target-setup-ui.v1",
+                            "ukkera.fresh-device-pairing-master-setup-ui.v1",
+                            "ukkera.local-master-launch.v1",
+                            "ukkera.local-lan-launch.v1",
+                            "ukkera.local-master-lifecycle-intent.v1",
+                            "ukkera.local-master-stop-binding.v1",
+                            "master-head-custody.dat",
+                        ).forEach { name ->
+                            runCatching { root.resolve(name).toFile().deleteRecursively() }
+                        }
                     }
+                    diskReset
                 }
-                diskReset
             },
         ), slot, headCustody)
         val launchRecord = LocalMasterLaunchRecord(storages.launch)

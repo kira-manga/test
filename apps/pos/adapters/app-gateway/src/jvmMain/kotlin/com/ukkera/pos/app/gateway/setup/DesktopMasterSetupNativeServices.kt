@@ -128,12 +128,18 @@ public class DesktopMasterSetupNativeServices(
     override suspend fun inspectExistingLocalRoleState(): com.ukkera.pos.app.setup.LocalSetupExistingRoleState =
         withContext(Dispatchers.IO) { platform.inspectRoleState() }
 
-    override suspend fun resetLocalDeviceRole(allowActiveReset: Boolean): Boolean =
-        withContext(Dispatchers.IO) {
+    override suspend fun resetLocalDeviceRole(allowActiveReset: Boolean): Boolean {
+        if (masterTransfer != null || lifecycleTransfer != null || clientTransfer != null) return false
+        return withContext(Dispatchers.IO) {
             val ok = platform.resetRole(allowActiveReset)
-            if (ok) runCatching { headCustody?.clear() }
+            if (ok) {
+                runCatching { headCustody?.clear() }
+                synchronized(backupGate) { backups = null }
+                serviceStorage = null
+            }
             ok
         }
+    }
 
     override val compositionProfile: LocalCompositionSdkProfileV1 =
         trainingSlot?.let { LocalTrainingSdkProfileV1(it) } ?: LocalMasterSdkProfileV1

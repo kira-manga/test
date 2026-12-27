@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.onTimeout
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -298,7 +300,11 @@ internal class LocalRpcOriginalHostOwner(
                 while (true) {
                     // Periodic liveness check prevents a zombie RpcHost listener from staying open
                     // if the underlying Master retires or enters an unoperational state (#882).
-                    val received = withTimeoutOrNull(2_000L) { wakeups.receiveCatching() }
+                    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+                    val received = select {
+                        wakeups.onReceiveCatching { it }
+                        onTimeout(2_000L) { null }
+                    }
                     if (received == null) {
                         val (stillReadyPhase, stillOperational) = gate.withLock {
                             val phaseReady = state.value == LocalRpcFactoryPhase.READY

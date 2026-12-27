@@ -139,6 +139,25 @@ class PosDiagTest {
                 bodyText = "{\"ok\":false,\"error\":\"bad\"}",
             ),
         )
+        // Reject nested "ok":true inside a string value or stringified "ok":"true".
+        assertEquals(
+            -502,
+            PosDiagDeliveryValidator.validate(
+                statusCode = 200,
+                contentType = "application/json",
+                proxyErrorStatusHeader = null,
+                bodyText = "{\"error\":\"upstream returned {\\\"ok\\\":true}\"}",
+            ),
+        )
+        assertEquals(
+            -502,
+            PosDiagDeliveryValidator.validate(
+                statusCode = 200,
+                contentType = "application/json",
+                proxyErrorStatusHeader = null,
+                bodyText = "{\"ok\":\"true\"}",
+            ),
+        )
         // Valid 202 JSON {"ok":true} is accepted.
         assertEquals(
             202,

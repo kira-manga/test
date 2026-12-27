@@ -281,7 +281,7 @@ public class IosLocalSetupNativeServices private constructor(
                     createPlatformMasterHeadCustody("ios-master-$slot").hasHeadCustody()
                 }.getOrDefault(false)
                 val hasDb = fm.fileExistsAtPath("$masterTargetDir/master.db") ||
-                    fm.fileExistsAtPath("$masterTargetDir/db/master.db") ||
+                    fm.fileExistsAtPath("$masterTargetDir/database/master.db") ||
                     fm.fileExistsAtPath("$rootCustody/master.db") ||
                     fm.fileExistsAtPath("$rootCustody/database/master.db")
                 return@withContext if (hasCustody || hasDb) {
@@ -302,13 +302,21 @@ public class IosLocalSetupNativeServices private constructor(
         }
 
     override suspend fun resetLocalDeviceRole(allowActiveReset: Boolean): Boolean {
-        if (masterTransfer != null || freshTargetTransfer != null) return false
+        if (masterTransfer != null || lifecycleTransfer != null || clientTransfer != null || freshTargetTransfer != null) {
+            return false
+        }
         val current = inspectExistingLocalRoleState()
         if (!allowActiveReset &&
             (current == com.ukkera.pos.app.setup.LocalSetupExistingRoleState.ACTIVE_MASTER ||
                 current == com.ukkera.pos.app.setup.LocalSetupExistingRoleState.LINKED_CLIENT)
         ) {
             return false
+        }
+        // When clearing an incomplete Client without explicit active-reset confirmation, delegate
+        // to fail-closed purgeUnlinkedFreshDeviceTarget() so an already-approved Master import
+        // (approvedMasterImported == true) can never be wiped without confirmation (#884).
+        if (!allowActiveReset && current == com.ukkera.pos.app.setup.LocalSetupExistingRoleState.INCOMPLETE_CLIENT) {
+            return purgeUnlinkedFreshDeviceTarget()
         }
         return withContext(Dispatchers.IO) {
             val fm = platform.Foundation.NSFileManager.defaultManager
@@ -321,6 +329,7 @@ public class IosLocalSetupNativeServices private constructor(
                 "$base/fresh-device-target-v1/UkkeraPosCustodyV1/$slot",
                 "$base/paired-client-journals-v1/UkkeraPosCustodyV1/$slot",
                 "$base/client-target-v1/UkkeraPosCustodyV1/$slot",
+                "$base/master-backups-$slot",
                 setupStateDir,
             )
             var ok = true
@@ -330,6 +339,8 @@ public class IosLocalSetupNativeServices private constructor(
                     if (!removed && fm.fileExistsAtPath(path)) ok = false
                 }
             }
+            backupLock.lock()
+            try { cachedMasterBackups = null } finally { backupLock.unlock() }
             runCatching { createPlatformMasterHeadCustody("ios-master-$slot").clear() }
             PosDiag.info(
                 component = "ios.setup.role_reset",
