@@ -33,6 +33,7 @@ class PosDiagJvmRollingFileSinkTest {
                 message = "Testing local rolling file with password=TopSecretValue99",
                 fields = mapOf("token" to "tok_secret_value", "device" to "dev-1"),
             )
+            PosDiagJvmRollingFileSink.flushForTest()
             val logFile = PosDiagJvmRollingFileSink.resolveLogFile("windows-master-service")
             assertNotNull(logFile)
             assertTrue(logFile.exists(), "Expected rolling log file at ${logFile.absolutePath}")
@@ -43,6 +44,7 @@ class PosDiagJvmRollingFileSinkTest {
             assertFalse(text.contains("tok_secret_value"), "Raw token leaked into rolling log file")
             assertTrue(text.contains("[REDACTED]"))
         } finally {
+            PosDiagJvmRollingFileSink.flushForTest()
             if (prevProp == null) System.clearProperty("ukkera.pos.diag.logDir")
             else System.setProperty("ukkera.pos.diag.logDir", prevProp)
             tempDir.deleteRecursively()

@@ -218,7 +218,11 @@ internal class AndroidLocalSetupNativeServices(
             return false
         }
         return withContext(Dispatchers.IO) {
-            AndroidLocalRoleResetSupport.resetLocalDeviceRole(application, trainingSlot, headCustody, allowActiveReset)
+            val ok = AndroidLocalRoleResetSupport.resetLocalDeviceRole(application, trainingSlot, headCustody, allowActiveReset)
+            if (ok) {
+                synchronized(backupGate) { backups = null }
+            }
+            ok
         }
     }
 

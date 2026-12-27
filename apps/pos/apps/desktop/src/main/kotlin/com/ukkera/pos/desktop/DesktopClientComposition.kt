@@ -102,13 +102,14 @@ internal class DesktopClientComposition private constructor(private val platform
             val dotSuffix = if (suffix.isEmpty()) "" else ".$suffix"
             val dirName = if (suffix.isEmpty()) "ukkera-device-pairing-target-v1" else "ukkera-device-pairing-target-v1-$suffix"
             val trainingTag = if (suffix.isEmpty()) "" else "-training"
+            val pairedSlotTag = if (suffix.isEmpty()) "" else "-$suffix"
             val targets = listOf(
                 root.resolve(dirName),
                 root.resolve("ukkera-local-client-journals$trainingTag-v1"),
                 root.resolve("ukkera-local-employee-intent-journals$trainingTag-v1"),
-                root.resolve("ukkera-local-paired-device-credential-journals$trainingTag-v1"),
-                root.resolve("ukkera-local-paired-device-actor-allocations$trainingTag-v1"),
-                root.resolve("ukkera-local-paired-device-actor-intent-journals$trainingTag-v1"),
+                root.resolve("ukkera-local-paired-device-credential-journals$pairedSlotTag-v1"),
+                root.resolve("ukkera-local-paired-device-actor-allocations$pairedSlotTag-v1"),
+                root.resolve("ukkera-local-paired-device-actor-intent-journals$pairedSlotTag-v1"),
                 root.resolve("ukkera.fresh-device-pairing-target-setup-ui.v1$dotSuffix"),
                 root.resolve("ukkera.local-lan-launch.v1$dotSuffix"),
             )

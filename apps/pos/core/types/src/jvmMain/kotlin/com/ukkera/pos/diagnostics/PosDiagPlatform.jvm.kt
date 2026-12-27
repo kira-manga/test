@@ -83,12 +83,23 @@ internal object PosDiagJvmRollingFileSink {
     }
 
     fun appendLineAsync(role: String, line: String) {
-        runCatching { asyncWriter.execute { runCatching { appendLine(role, line) } } }
+        // Resolve the target file synchronously on the calling thread so system-property
+        // overrides (e.g. test isolation) are captured before enqueueing onto the daemon writer.
+        val resolved = resolveLogFile(role) ?: return
+        runCatching { asyncWriter.execute { runCatching { appendLineToFile(resolved, line) } } }
+    }
+
+    internal fun flushForTest() {
+        runCatching { asyncWriter.submit {}.get(5, java.util.concurrent.TimeUnit.SECONDS) }
     }
 
     fun appendLine(role: String, line: String) {
+        val target = resolveLogFile(role) ?: return
+        appendLineToFile(target, line)
+    }
+
+    private fun appendLineToFile(target: File, line: String) {
         synchronized(writeLock) {
-            val target = resolveLogFile(role) ?: return
             val parent = target.parentFile ?: return
             if (!parent.exists()) {
                 parent.mkdirs()

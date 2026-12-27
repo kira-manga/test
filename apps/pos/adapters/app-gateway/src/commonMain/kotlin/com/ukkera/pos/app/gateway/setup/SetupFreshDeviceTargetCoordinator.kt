@@ -360,7 +360,10 @@ internal class SetupFreshDeviceTargetCoordinator(private val host: SetupCoordina
                     runCatching { host.lanAttachmentCoordinator.closeLanOwned(activeLan) }
                         .onFailure { if (it is CancellationException) throw it }
                 }
-                if (!host.continueWork() || host.view.problem == LocalSetupProblem.CLOSE_UNCONFIRMED) {
+                val lanCloseUnconfirmed = withSetupLock(host.gate) {
+                    host.view.problem == LocalSetupProblem.CLOSE_UNCONFIRMED
+                }
+                if (!host.continueWork() || lanCloseUnconfirmed) {
                     PosDiag.warn(
                         component = "setup.role_reset",
                         event = "aborted_lan_close_unconfirmed",

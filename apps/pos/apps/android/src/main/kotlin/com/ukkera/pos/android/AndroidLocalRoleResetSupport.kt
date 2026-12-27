@@ -96,6 +96,7 @@ internal object AndroidLocalRoleResetSupport {
         val dotSuffix = if (dashSuffix.isEmpty()) "" else ".$dashSuffix"
         val intentSuffix = if (trainingSlot == null) "" else AndroidTrainingSetupNamespaces.intentStorageSuffix(trainingSlot)
         val trainingTag = if (trainingSlot == null) "" else "-training"
+        val pairedSlotTag = if (dashSuffix.isEmpty()) "" else "-$dashSuffix"
 
         val dirsToDelete = buildList {
             add(File(nb, targetDirName(trainingSlot)))
@@ -104,9 +105,9 @@ internal object AndroidLocalRoleResetSupport {
             add(File(nb, "ukkera.master-backups$dotSuffix.v1"))
             add(File(nb, if (trainingSlot == null) LIVE_CLIENT_JOURNALS_DIR else TRAINING_CLIENT_JOURNALS_DIR))
             add(File(nb, "ukkera-local-employee-intent-journals$trainingTag-v1"))
-            add(File(nb, "ukkera-local-paired-device-credential-journals$trainingTag-v1"))
-            add(File(nb, "ukkera-local-paired-device-actor-allocations$trainingTag-v1"))
-            add(File(nb, "ukkera-local-paired-device-actor-intent-journals$trainingTag-v1"))
+            add(File(nb, "ukkera-local-paired-device-credential-journals$pairedSlotTag-v1"))
+            add(File(nb, "ukkera-local-paired-device-actor-allocations$pairedSlotTag-v1"))
+            add(File(nb, "ukkera-local-paired-device-actor-intent-journals$pairedSlotTag-v1"))
             if (trainingSlot == null) {
                 add(File(nb, LIVE_PHYSICAL_SPOOL_DIR))
                 add(File(nb, "ukkera.local-master-launch.v1"))

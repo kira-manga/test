@@ -83,11 +83,12 @@ public object DesktopSelfOwnedInstallationOwner {
         val os = runCatching { DesktopNativeOriginalOs.current(service) }.getOrNull() ?: return false
         val profile = slot?.let { SelfOwnedNativeProfileV1.training(it) } ?: SelfOwnedNativeProfileV1.LIVE
         val base = java.nio.file.Path.of(os.files.baseDirectory)
-        val suffix = slot?.name?.lowercase()?.replace('_', '-').let { if (it.isNullOrEmpty()) "" else "-$it" }
+        val dotSuffix = slot?.let { "." + it.name.lowercase().replace('_', '-') }.orEmpty()
         val dirs = listOf(
             base.resolve(profile.targetDirectoryName),
             base.resolve(profile.provisionerDirectoryName),
-            base.resolve("ukkera.desktop-master-client-journals$suffix.v2"),
+            base.resolve("ukkera.desktop-master-client-journals$dotSuffix.v2"),
+            base.resolve("ukkera.desktop-master-backups$dotSuffix.v1"),
         )
         var allOk = true
         for (dir in dirs) {
