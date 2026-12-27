@@ -943,23 +943,33 @@ public class AndroidSelfOwnedMasterService private constructor(
         override fun clearInput() { headSecret.fill('\u0000') }
     }
     private inner class DevicePairingReviewWork(original: AndroidOriginalLocalClient, val id: DomainId): DevicePairingWork<LocalDevicePairingAction>(original) {
-        override suspend fun perform(): LocalCompanyAuthorityResult<LocalDevicePairingAction> =
-            sameDevicePairingBridge(original).native.review(id).also { check(ownsOriginalClient(original)) }
+        override suspend fun perform(): LocalCompanyAuthorityResult<LocalDevicePairingAction> {
+            val bridge = sameDevicePairingBridge(original)
+            return employeeCustodyWork(original) { bridge.native.review(id) }
+        }
     }
     private inner class DevicePairingRecoveryWork(original: AndroidOriginalLocalClient, val id: DomainId): DevicePairingWork<LocalDevicePairingApproval>(original) {
-        override suspend fun perform(): LocalCompanyAuthorityResult<LocalDevicePairingApproval> =
-            sameDevicePairingBridge(original).native.recoverApproval(id).also { check(ownsOriginalClient(original)) }
+        override suspend fun perform(): LocalCompanyAuthorityResult<LocalDevicePairingApproval> {
+            val bridge = sameDevicePairingBridge(original)
+            return employeeCustodyWork(original) { bridge.native.recoverApproval(id) }
+        }
     }
     private inner class DevicePairingRetainedWork(original: AndroidOriginalLocalClient): DevicePairingWork<List<LocalDevicePairingReference>>(original) {
-        override suspend fun perform(): LocalCompanyAuthorityResult<List<LocalDevicePairingReference>> =
-            sameDevicePairingBridge(original).native.retained().also { check(ownsOriginalClient(original)) }
+        override suspend fun perform(): LocalCompanyAuthorityResult<List<LocalDevicePairingReference>> {
+            val bridge = sameDevicePairingBridge(original)
+            return employeeCustodyWork(original) { bridge.native.retained() }
+        }
     }
     private inner class DevicePairingUnsignedRetirementWork(original: AndroidOriginalLocalClient, val id: DomainId,
         val recovery: Boolean): DevicePairingWork<LocalDevicePairingUnsignedRetirement>(original) {
-        override suspend fun perform(): LocalCompanyAuthorityResult<LocalDevicePairingUnsignedRetirement> =
-            sameDevicePairingBridge(original).let { bridge ->
-                if (recovery) bridge.native.recoverUnsignedRetirement(id) else bridge.retireKnownUnsigned(id)
-            }.also { check(ownsOriginalClient(original)) }
+        override suspend fun perform(): LocalCompanyAuthorityResult<LocalDevicePairingUnsignedRetirement> {
+            val bridge = sameDevicePairingBridge(original)
+            return if (recovery) {
+                employeeCustodyWork(original) { bridge.native.recoverUnsignedRetirement(id) }
+            } else {
+                bridge.retireKnownUnsigned(id).also { check(ownsOriginalClient(original)) }
+            }
+        }
     }
     // END isolated device-pairing service work V1.
 
@@ -1189,8 +1199,10 @@ public class AndroidSelfOwnedMasterService private constructor(
     }
     private inner class EmployeePolicyReviewWork(original: AndroidOriginalLocalClient, val id: DomainId):
         EmployeeAuthorityWork<LocalEmployeePolicyActivationAction>(original) {
-        override suspend fun perform(): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAction> =
-            sameEmployeePolicyBridge(original).native.review(id).also { check(ownsOriginalClient(original)) }
+        override suspend fun perform(): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAction> {
+            val bridge = sameEmployeePolicyBridge(original)
+            return employeeCustodyWork(original) { bridge.native.review(id) }
+        }
     }
     private inner class EmployeePolicyRecoveryWork(original: AndroidOriginalLocalClient, val id: DomainId, val late: Boolean):
         EmployeeAuthorityWork<LocalEmployeePolicyActivationAuthorityReceipt>(original) {
@@ -1199,8 +1211,10 @@ public class AndroidSelfOwnedMasterService private constructor(
     }
     private inner class EmployeePolicyRetainedWork(original: AndroidOriginalLocalClient):
         EmployeeAuthorityWork<List<LocalEmployeePolicyActivationReference>>(original) {
-        override suspend fun perform(): LocalCompanyAuthorityResult<List<LocalEmployeePolicyActivationReference>> =
-            sameEmployeePolicyBridge(original).native.retained().also { check(ownsOriginalClient(original)) }
+        override suspend fun perform(): LocalCompanyAuthorityResult<List<LocalEmployeePolicyActivationReference>> {
+            val bridge = sameEmployeePolicyBridge(original)
+            return employeeCustodyWork(original) { bridge.native.retained() }
+        }
     }
     private inner class EmployeePolicyActivateWork(override val original: AndroidOriginalLocalClient,
         val approval: LocalEmployeePolicyActivationAuthorityReceipt, val nextPolicy: ActivatedLocalPolicy):
@@ -1246,7 +1260,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         val headLogin: String, val headSecret: CharArray): EmployeeAuthorityWork<AndroidLocalEmployeeEnrollmentConnection>(original) {
         override suspend fun perform(): LocalCompanyAuthorityResult<AndroidLocalEmployeeEnrollmentConnection> {
             val bridge = sameEmployeeBridge(original)
-            return when (val approved = bridge.native.approve(action, headLogin, headSecret)) {
+            return when (val approved = employeeCustodyWork(original) { bridge.native.approve(action, headLogin, headSecret) }) {
                 is LocalCompanyAuthorityResult.Value -> {
                     check(approved.value.originalActionId == action.originalActionId && approved.value.requested.definitionDigest == action.requested.definitionDigest)
                     publishEmployeeApproval(original, bridge, approved.value)
@@ -1260,7 +1274,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         EmployeeAuthorityWork<AndroidLocalEmployeeEnrollmentConnection>(original) {
         override suspend fun perform(): LocalCompanyAuthorityResult<AndroidLocalEmployeeEnrollmentConnection> {
             val bridge = sameEmployeeBridge(original)
-            return when (val retained = bridge.native.recoverApproval(originalActionId)) {
+            return when (val retained = employeeCustodyWork(original) { bridge.native.recoverApproval(originalActionId) }) {
                 is LocalCompanyAuthorityResult.Value -> publishEmployeeApproval(original, bridge, retained.value)
                 is LocalCompanyAuthorityResult.Unavailable -> retained
             }
@@ -1281,13 +1295,17 @@ public class AndroidSelfOwnedMasterService private constructor(
     }
     private inner class EmployeeReviewWork(original: AndroidOriginalLocalClient, val originalActionId: DomainId):
         EmployeeAuthorityWork<LocalEmployeeEnrollmentAction>(original) {
-        override suspend fun perform(): LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAction> =
-            sameEmployeeBridge(original).native.review(originalActionId)
+        override suspend fun perform(): LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAction> {
+            val bridge = sameEmployeeBridge(original)
+            return employeeCustodyWork(original) { bridge.native.review(originalActionId) }
+        }
     }
     private inner class EmployeeRetainedWork(original: AndroidOriginalLocalClient):
         EmployeeAuthorityWork<List<LocalEmployeeEnrollmentReference>>(original) {
-        override suspend fun perform(): LocalCompanyAuthorityResult<List<LocalEmployeeEnrollmentReference>> =
-            sameEmployeeBridge(original).native.retained()
+        override suspend fun perform(): LocalCompanyAuthorityResult<List<LocalEmployeeEnrollmentReference>> {
+            val bridge = sameEmployeeBridge(original)
+            return employeeCustodyWork(original) { bridge.native.retained() }
+        }
     }
     private inner class EmployeeAdmittedDevicesWork(override val original: AndroidOriginalLocalClient):
         EmployeeWork<Set<DomainId>?> {
@@ -1310,7 +1328,10 @@ public class AndroidSelfOwnedMasterService private constructor(
         override fun busy(): LocalAccountProvisioning? = null
         override suspend fun perform(): LocalAccountProvisioning? {
             check(ownsEmployeeEnrollment(value))
-            val retained = value.bridge.native.originalDefinition(requestId, login) ?: run {
+            val retained = employeeCustodyWork(original) {
+                check(ownsEmployeeEnrollment(value))
+                value.bridge.native.originalDefinition(requestId, login)
+            } ?: run {
                 PosDiag.warn("master.service", "original_employee_def_null", fields = mapOf("stage" to "native_ledger_null", "requestId" to requestId.value))
                 return null
             }
@@ -1331,14 +1352,20 @@ public class AndroidSelfOwnedMasterService private constructor(
                 return LocalCredentialAdministrationResult.Denied
             }
             // Irreversible native original dispatch is forced/read back BEFORE endpoint password/hash effects.
-            val dispatch = value.bridge.native.beginAccountProvisioning(value.requested.request)
+            val dispatch = employeeCustodyWork(original) {
+                check(ownsEmployeeEnrollment(value))
+                value.bridge.native.beginAccountProvisioning(value.requested.request)
+            }
             val endpoint = checkNotNull(composition?.endpoint)
             val result = endpoint.provisionOriginalEmployee(value.bridge, dispatch, definition, password)
             if (result !is LocalCredentialAdministrationResult.Applied) {
                 // The exact accepted endpoint work has REALLY finished and cleaned its native
                 // Room wait. Native still independently requires no bound frame/unchanged cut.
                 // A false/unknown result is retained for original-ID lookup, never redispatched.
-                value.bridge.native.finishKnownNoEffect(dispatch)
+                employeeCustodyWork(original) {
+                    check(ownsEmployeeEnrollment(value))
+                    value.bridge.native.finishKnownNoEffect(dispatch)
+                }
             }
             return result
         }
@@ -1359,7 +1386,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         EmployeeAuthorityWork<List<OriginalPhysicalEmployeeEnrollment>>(original) {
         override suspend fun perform(): LocalCompanyAuthorityResult<List<OriginalPhysicalEmployeeEnrollment>> {
             val bridge = sameEmployeeBridge(original)
-            val references = when (val retained = bridge.native.retained()) {
+            val references = when (val retained = employeeCustodyWork(original) { bridge.native.retained() }) {
                 is LocalCompanyAuthorityResult.Value -> retained.value
                 is LocalCompanyAuthorityResult.Unavailable -> return retained
             }
@@ -1370,7 +1397,7 @@ public class AndroidSelfOwnedMasterService private constructor(
             val witnesses = consumed.map { reference ->
                 // Selection by retained original ID is DATA. ONLY this native acquisition joins
                 // actual consumed dispatch/final observation or the cold full admitted sources.
-                val native = bridge.native.acquireConsumedEmployee(reference.originalRequestId)
+                val native = employeeCustodyWork(original) { bridge.native.acquireConsumedEmployee(reference.originalRequestId) }
                 check(native.originalActionId == reference.originalActionId && native.actorId == reference.actorId)
                 originalPhysicalEmployeeEnrollment(original, native)
             }

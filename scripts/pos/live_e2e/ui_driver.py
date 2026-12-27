@@ -1287,40 +1287,43 @@ class PosLiveUiSession:
                     return
                 fell_back_from_replace = True
                 print(f"[ios/x86sim] text.replace attempt={attempt} fallback -> clear+insert for {label_contains or 'focused'!r}: {err_str}", flush=True)
-                self.cmd("text.clear", cur_ref or {}, check=False)
-                time.sleep(0.15)
-                self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
-                time.sleep(0.1)
-                self.cmd("key.press", {"key": "BackSpace"}, check=False)
-                time.sleep(0.2)
+                if label_contains:
+                    self._ios_clear_field_verified(label_contains, cur_ref)
+                else:
+                    self.cmd("text.clear", cur_ref or {}, check=False)
+                    time.sleep(0.15)
+                    self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
+                    time.sleep(0.1)
+                    self.cmd("key.press", {"key": "BackSpace"}, check=False)
+                    time.sleep(0.2)
                 if label_contains and len(value.strip()) >= 8:
-                    if self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
-                        time.sleep(0.3)
-                        if self._ios_field_has_value(label_contains, value):
-                            return
+                    # Only attempt clipboard Paste first when field is verified empty (never splice into existing text).
+                    cur_before_paste = self._ios_field_text(label_contains)
+                    if not cur_before_paste:
+                        if self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
+                            if self._ios_wait_field_value(label_contains, value, timeout_s=2.0):
+                                return
+                            self._ios_clear_field_verified(label_contains, cur_ref)
 
             # 2) Append via text.insert (works for printable ASCII on x86sim).
             r = self.cmd("text.insert", {"text": value}, check=False)
             last_res = r if isinstance(r, dict) else {"ok": False, "error": str(r)}
             if not (isinstance(r, dict) and r.get("ok") is False):
-                time.sleep(0.3)
+                time.sleep(0.35)
                 if not (fell_back_from_replace and label_contains and value.strip()):
                     return
-                if self._ios_field_has_value(label_contains, value):
+                if self._ios_wait_field_value(label_contains, value, timeout_s=2.4):
                     return
                 print(
-                    f"[ios/x86sim] post-insert truncation detected for {label_contains!r}; "
-                    f"falling back to clipboard.set+Paste",
+                    f"[ios/x86sim] post-insert mismatch/truncation for {label_contains!r} "
+                    f"(observed={self._ios_field_text(label_contains)!r}); clearing and falling back to clipboard.set+Paste",
                     flush=True,
                 )
-                self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
-                time.sleep(0.1)
-                self.cmd("key.press", {"key": "BackSpace"}, check=False)
-                time.sleep(0.15)
+                self._ios_clear_field_verified(label_contains, cur_ref)
                 if self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
-                    time.sleep(0.3)
-                    if self._ios_field_has_value(label_contains, value):
+                    if self._ios_wait_field_value(label_contains, value, timeout_s=2.0):
                         return
+                    self._ios_clear_field_verified(label_contains, cur_ref)
                 continue
             err_str = str(r.get("error") or r)
             if "text_mismatch" in err_str:
@@ -1333,9 +1336,12 @@ class PosLiveUiSession:
         # 3) Last-resort fallback for non-ASCII (e.g. Arabic) or unsupported characters:
         #    use ui-test-actions clipboard.set (backed by x86sim pbcopy — zero xcrun!) + Paste callout.
         print(f"[ios/x86sim] text.insert fallback -> clipboard.set+Paste for {label_contains or 'focused'!r}: {last_res.get('error') or last_res}", flush=True)
-        if label_contains and self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
-            time.sleep(0.3)
-            return
+        if label_contains:
+            if replace:
+                self._ios_clear_field_verified(label_contains, cur_ref)
+            if self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
+                if self._ios_wait_field_value(label_contains, value, timeout_s=2.0):
+                    return
         raise RuntimeError(f"[ios/x86sim] text entry failed for {label_contains or 'focused'!r}: {last_res}")
 
     def _enter_focused_text(self, value: str, *, replace: bool = True, is_password: bool = False) -> None:
@@ -1382,8 +1388,23 @@ class PosLiveUiSession:
             self.cmd("text.insert", {"text": value})
         time.sleep(0.25)
 
+    def _ios_field_text(self, label_contains: str) -> str | None:
+        """Read current exact value/text of the editable iOS node matching label_contains."""
+        snap = self.cmd("tree.snapshot", {}, check=False) or {}
+        nodes = snap.get("nodes") or []
+        lbl = label_contains.strip()
+        for n in nodes:
+            if not self._is_editable_node(n):
+                continue
+            meta = " ".join(str(n.get(k) or "") for k in ("name", "label"))
+            val = str(n.get("value") or "").strip()
+            txt = str(n.get("text") or "").strip()
+            if lbl in meta or lbl in txt:
+                return val if val else ("" if (not txt or lbl in txt) else txt)
+        return None
+
     def _ios_field_has_value(self, label_contains: str, value: str) -> bool:
-        """Verify that the specific iOS textbox for label_contains contains value."""
+        """Verify that the specific iOS textbox for label_contains equals value (no doubling/splicing)."""
         snap = self.cmd("tree.snapshot", {}, check=False) or {}
         nodes = snap.get("nodes") or []
         probe = value.strip()
@@ -1391,15 +1412,57 @@ class PosLiveUiSession:
         for n in nodes:
             if not self._is_editable_node(n):
                 continue
-            combined = " ".join(str(n.get(k) or "") for k in ("name", "label", "text", "value"))
-            if lbl in combined and probe in combined:
+            val = str(n.get("value") or "").strip()
+            txt = str(n.get("text") or "").strip()
+            meta = " ".join(str(n.get(k) or "") for k in ("name", "label"))
+            if (lbl in meta or lbl in txt) and (val == probe or txt == probe):
                 return True
-            if len(probe) >= 4 and (
-                str(n.get("value") or "").strip() == probe
-                or str(n.get("text") or "").strip() == probe
-            ):
+            if len(probe) >= 4 and (val == probe or txt == probe):
                 return True
         return False
+
+    def _ios_wait_field_value(self, label_contains: str, value: str, *, timeout_s: float = 2.0) -> bool:
+        """Poll AX snapshot until x86sim flushes long text.insert / Paste values."""
+        deadline = time.monotonic() + timeout_s
+        while True:
+            if self._ios_field_has_value(label_contains, value):
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.4)
+
+    def _ios_clear_field_verified(self, label_contains: str, cur_ref: dict | None = None) -> bool:
+        """Clear an iOS x86sim text field and verify it is empty via AX snapshot."""
+        cur = self._ios_field_text(label_contains)
+        if cur == "":
+            return True
+        if cur_ref:
+            self.cmd("text.clear", cur_ref, check=False)
+            time.sleep(0.2)
+            cur = self._ios_field_text(label_contains)
+            if cur == "":
+                return True
+        self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
+        time.sleep(0.1)
+        self.cmd("key.press", {"key": "BackSpace"}, check=False)
+        time.sleep(0.2)
+        cur = self._ios_field_text(label_contains)
+        if cur == "":
+            return True
+        # Compose iOS on x86sim may ignore hardware Meta+a; tap right edge & backspace exact length.
+        found = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
+        if found:
+            fb = found["node"].get("bounds") or {}
+            if fb.get("width", 0) > 20 and fb.get("height", 0) > 10:
+                rx = int(fb["x"] + fb["width"] - 10)
+                ry = int(fb["y"] + fb["height"] / 2.0)
+                self.cmd("pointer.click", {"x": rx, "y": ry}, check=False)
+                time.sleep(0.15)
+        n_bs = min(max(len(cur or "") + 6, 16), 96)
+        for _ in range(n_bs):
+            self.cmd("key.press", {"key": "BackSpace"}, check=False)
+        time.sleep(0.25)
+        return self._ios_field_text(label_contains) == ""
 
     def _ios_tap_paste_callout(
         self,

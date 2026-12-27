@@ -439,10 +439,13 @@ class MasterGracefulRetirementChangefeedRaceTest {
             )
             reopenedOwner = reopened.owner
             reopenClaim.custody.denyDataUse()
-            val retiredFailure = assertFailsWith<NativeHistoryUnavailable> {
+            val retiredFailure = assertFailsWith<Throwable> {
                 reopenedOwner.readOnlyWriterLoan { 1 }
             }
-            assertEquals(SelfOwnedInstallationFailureV1.NATIVE_RETIRED, retiredFailure.reason)
+            assertTrue(
+                isNativeRetiredFailure(retiredFailure),
+                "Expected NATIVE_RETIRED failure after denyDataUse(), got $retiredFailure",
+            )
             assertTrue(
                 reopenedOwner.isCleanlyRetiredReadOnlyFailure(retiredFailure),
                 "Clean NATIVE_RETIRED on non-UNKNOWN owner must be recognized",

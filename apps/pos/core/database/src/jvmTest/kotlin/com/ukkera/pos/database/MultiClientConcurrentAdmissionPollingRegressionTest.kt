@@ -10,6 +10,8 @@ import com.ukkera.pos.rpc.LocalRpcSelectedMasterClientSource
 import com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler
 import com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusOutcome
 import com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusResponse
+import com.ukkera.pos.sales.store.LocalCashQueryV1
+import com.ukkera.pos.sales.store.LocalCashReadCodec
 import com.ukkera.pos.security.DesktopClientTargetHandle
 import com.ukkera.pos.security.DesktopDevicePairingTarget
 import com.ukkera.pos.security.LocalCompanyAuthorityResult
@@ -17,6 +19,7 @@ import com.ukkera.pos.security.LocalCredentialAdministrationResult
 import com.ukkera.pos.security.LocalDevicePairingAction
 import com.ukkera.pos.security.LocalDevicePairingApproval
 import com.ukkera.pos.security.LocalDevicePairingMasterTransfer
+import com.ukkera.pos.security.LocalDevicePairingReference
 import com.ukkera.pos.security.LocalMasterSdkOriginal
 import com.ukkera.pos.security.LocalOriginalPairingTargetResult
 import com.ukkera.pos.security.SecurityAction
@@ -37,6 +40,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -84,10 +88,16 @@ class MultiClientConcurrentAdmissionPollingRegressionTest {
             DesktopDevicePairingTarget.prepareNew(platform, master.coordinates.scope, setOf("POS_CLIENT")),
         )
         val sdk = target.acquireSdkIdentity(masterSdk.appId, deviceName)
+        assertIs<LocalCompanyAuthorityResult.Value<List<LocalDevicePairingReference>>>(
+            masterClient.retainedDevicePairings(),
+        )
         val actionId = DomainId.random()
         val action = assertIs<LocalCompanyAuthorityResult.Value<LocalDevicePairingAction>>(
             masterClient.prepareSdkBoundDevicePairing(actionId, sdk),
         ).value
+        assertIs<LocalCompanyAuthorityResult.Value<LocalDevicePairingAction>>(
+            masterClient.reviewDevicePairing(action.originalActionId),
+        )
         val proof = target.respond(action.challenge)
         val proved = assertIs<LocalCompanyAuthorityResult.Value<LocalDevicePairingAction>>(
             masterClient.proveDevicePairingTarget(action, proof),
@@ -298,21 +308,64 @@ class MultiClientConcurrentAdmissionPollingRegressionTest {
                         }
                     }
 
-                    // Pair, admit, trust-reload, and connect Client 2 CONCURRENTLY.
-                    val (c2Platform, c2Target, c2ActionId) = pairClient(
-                        master, masterClient, masterSdk, root.resolve("client2"), "Counter 2",
+                    // Drive continuous real Room business reads on Master while Client 2 pairs & admits
+                    // to prove serialized device-pairing custody never returns BUSY under live LAN load (#887).
+                    val roomReadCount = AtomicInteger(0)
+                    val roomReadActive = AtomicBoolean(true)
+                    val roomReadErrors = CopyOnWriteArrayList<String>()
+                    val roomReadJob = launch(Dispatchers.Default) {
+                        try {
+                            master.withOwner { ownerEndpoint, ownerCreds ->
+                                val req = LocalCashReadCodec.request(LocalCashQueryV1.OwnCash)
+                                while (roomReadActive.get()) {
+                                    when (val reply = ownerEndpoint.read(ownerCreds, req)) {
+                                        is ReadReply.Data -> roomReadCount.incrementAndGet()
+                                        is ReadReply.Unavailable -> roomReadErrors += "read_unavailable=${reply.reason}"
+                                    }
+                                    delay(2L)
+                                }
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (t: Throwable) {
+                            roomReadErrors += "${t::class.simpleName}:${t.message}"
+                        }
+                    }
+                    try {
+                        withTimeout(10_000L) {
+                            while (roomReadCount.get() < 5) {
+                                assertTrue(roomReadErrors.isEmpty(), "Room read load failed before Client 2 pairing: $roomReadErrors")
+                                delay(10L)
+                            }
+                        }
+
+                        // Pair, admit, trust-reload, and connect Client 2 CONCURRENTLY.
+                        val (c2Platform, c2Target, c2ActionId) = pairClient(
+                            master, masterClient, masterSdk, root.resolve("client2"), "Counter 2",
+                        )
+                        client2Target = c2Target
+                        retainedHost.syncTrustNow()
+
+                        val c2Rpc = openIsolatedRpcClient(scope, c2Target, c2ActionId, lan, c2Platform)
+                        client2Rpc = c2Rpc
+                        client2Target = null // ownership transferred to c2Rpc
+                        c2Rpc.acquire()
+                        c2Rpc.connect(endpoint)
+
+                        val c2Info = assertNotNull(c2Rpc.fetchSelfRegistrationBranchInfo())
+                        assertEquals("Multi-Client Cafe", c2Info.branchName)
+                    } finally {
+                        roomReadActive.set(false)
+                        roomReadJob.join()
+                    }
+                    assertTrue(
+                        roomReadErrors.isEmpty(),
+                        "Master Room reads failed during concurrent Client 2 pairing (#887): $roomReadErrors",
                     )
-                    client2Target = c2Target
-                    retainedHost.syncTrustNow()
-
-                    val c2Rpc = openIsolatedRpcClient(scope, c2Target, c2ActionId, lan, c2Platform)
-                    client2Rpc = c2Rpc
-                    client2Target = null // ownership transferred to c2Rpc
-                    c2Rpc.acquire()
-                    c2Rpc.connect(endpoint)
-
-                    val c2Info = assertNotNull(c2Rpc.fetchSelfRegistrationBranchInfo())
-                    assertEquals("Multi-Client Cafe", c2Info.branchName)
+                    assertTrue(
+                        roomReadCount.get() >= 10,
+                        "Expected >=10 concurrent Master Room reads during Client 2 pairing (#887), got ${roomReadCount.get()}",
+                    )
 
                     // Allow additional polls after Client 2 connects to catch any delayed revocation.
                     val pollsAfterC2 = pollCount.get()

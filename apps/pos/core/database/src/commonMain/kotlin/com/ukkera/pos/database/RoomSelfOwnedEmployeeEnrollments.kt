@@ -97,11 +97,12 @@ internal class RoomSelfOwnedEmployeeEnrollments(
                 throw e
             } finally { policy.fill(0); configuration.fill(0) }
         }
-        // This is the owner's ACTUAL settled native snapshot after the no-child outer read.
-        // If another writer moves the cut before native prepare, native refuses that stale cut.
-        val original = owner.originalRecord
-        check(owner.operational && original.record.pending == null)
-        return native.prepare(requested, original)
+        // Serialize native employee-enrollment prepare with Room business loans so enrolling
+        // while a LAN client is active never fails with BUSY (#887).
+        return owner.serialPublicationLoan { loan ->
+            check(owner.operational && loan.original.record.pending == null)
+            native.prepare(requested, loan.original)
+        }
     }
 
     suspend fun currentAdmittedDeviceIds(): Set<DomainId> {
