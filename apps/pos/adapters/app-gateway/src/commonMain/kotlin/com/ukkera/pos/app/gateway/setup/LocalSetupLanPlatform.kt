@@ -123,7 +123,7 @@ public interface LocalSetupLanClient {
     ): LocalRemoteSelfRegistrationPollOutcome {
         val status = queryRemoteEmployeeRegistrationStatus(requestId)
         return if (status != null) LocalRemoteSelfRegistrationPollOutcome.Status(status)
-        else LocalRemoteSelfRegistrationPollOutcome.NotFound
+        else LocalRemoteSelfRegistrationPollOutcome.TransientUnavailable
     }
     public suspend fun close()
 }

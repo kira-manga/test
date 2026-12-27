@@ -787,6 +787,19 @@ internal class LocalMasterRpcPeerRegistry(
         currentCoroutineContext().ensureActive()
         if (!ownsCurrent(token) || session.peer != physical.peer.fingerprint || !physical.isConnected ||
             physical.closure.value != RpcPhysicalSessionClosure.Open) return null
+        val existing = atom.value.byPhysicalSession[PhysicalSessionKey(physical)]
+        if (existing != null && existing.isCurrent()) {
+            val knownDevice = exchangeDevice(token, session, existing) ?: return null
+            if (!sessionFence.prepareAuthenticationExchangeSession(token, session, knownDevice)) return null
+            // Fresh complete Room/native census check still executes AFTER the device-scoped pre-fence,
+            // while unrelated concurrent device admissions never falsely revoke this known peer (#882).
+            if (!refreshRegisteredAssociation(token, existing)) return null
+            val refreshedDevice = exchangeDevice(token, session, existing) ?: return null
+            if (refreshedDevice != knownDevice) return null
+            if (!sessionFence.completeAuthenticationExchangeSession(token, session, knownDevice)) return null
+            currentCoroutineContext().ensureActive()
+            return existing.takeIf { ownsCurrent(token) && it.isCurrent() && session.isActive }
+        }
         if (!sessionFence.prepareNativeAuthenticationExchange(token, session, physical)) return null
         // New registration already performs the real complete census. A cached exact peer
         // explicitly rereads it once here. Both reads occur AFTER the pending denial cut.

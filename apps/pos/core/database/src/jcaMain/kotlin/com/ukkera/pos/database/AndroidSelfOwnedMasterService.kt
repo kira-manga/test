@@ -805,33 +805,52 @@ public class AndroidSelfOwnedMasterService private constructor(
         private suspend fun <T> readOwned(prepare: () -> DevicePairingWork<T>): T {
             currentCoroutineContext().ensureActive()
             requireCurrent()
-            if (!rpcTrustReadQueue.tryAcquire()) protectedLocalUnavailable()
-            var slotOwned = false
-            var submitted = false
+            val queued = withTimeoutOrNull(3_000L) {
+                rpcTrustReadQueue.acquire()
+                true
+            } == true
+            if (!queued) protectedLocalUnavailable()
             try {
-                // Read-only wait precedes native admission, owns no native work, and cannot
-                // extend a running worker's watchdog. Admission/admin work uses this SAME
-                // service slot; transient contention is not evidence of a withdrawn peer.
-                val admitted = acquireInstallationSlotBounded(30_000L)
-                if (!admitted) protectedLocalUnavailable()
-                slotOwned = true
-                currentCoroutineContext().ensureActive()
-                requireCurrent()
-                synchronized(lifecycleGate) { installation.get() }?.join()
-                currentCoroutineContext().ensureActive()
-                requireCurrent()
-                val task = prepare()
-                submitted = true
-                // Accepted work and its slot survive SDK cancellation until real settlement.
-                val result = launchEmployeeOwned(task, awaitActualWork = true)
-                currentCoroutineContext().ensureActive()
-                requireCurrent()
-                return when (result) {
-                    is LocalCompanyAuthorityResult.Value -> result.value
-                    is LocalCompanyAuthorityResult.Unavailable -> protectedLocalUnavailable()
+                // Bounded retry on transient native BUSY so concurrent device-admission writes
+                // never throw protectedLocalUnavailable() into P2pKit reloadTrustFromStore() (#882).
+                var busyAttempt = 0
+                while (true) {
+                    var slotOwned = false
+                    var submitted = false
+                    val result = try {
+                        // Read-only wait precedes native admission, owns no native work, and cannot
+                        // extend a running worker's watchdog. Admission/admin work uses this SAME
+                        // service slot; transient contention is not evidence of a withdrawn peer.
+                        val admitted = acquireInstallationSlotBounded(30_000L)
+                        if (!admitted) protectedLocalUnavailable()
+                        slotOwned = true
+                        currentCoroutineContext().ensureActive()
+                        requireCurrent()
+                        synchronized(lifecycleGate) { installation.get() }?.join()
+                        currentCoroutineContext().ensureActive()
+                        requireCurrent()
+                        val task = prepare()
+                        submitted = true
+                        // Accepted work and its slot survive SDK cancellation until real settlement.
+                        launchEmployeeOwned(task, awaitActualWork = true)
+                    } finally {
+                        if (slotOwned && !submitted) installationSlot.release()
+                    }
+                    currentCoroutineContext().ensureActive()
+                    requireCurrent()
+                    when (result) {
+                        is LocalCompanyAuthorityResult.Value -> return result.value
+                        is LocalCompanyAuthorityResult.Unavailable -> {
+                            if (result.nativeReason == SelfOwnedInstallationFailureV1.BUSY && busyAttempt < 10) {
+                                busyAttempt++
+                                kotlinx.coroutines.delay(25L)
+                                continue
+                            }
+                            protectedLocalUnavailable()
+                        }
+                    }
                 }
             } finally {
-                if (slotOwned && !submitted) installationSlot.release()
                 rpcTrustReadQueue.release()
             }
         }
