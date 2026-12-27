@@ -1272,6 +1272,7 @@ class PosLiveUiSession:
                     )
 
             # 1) Try native verified text.replace (x86sim type --into @ref --clear) when replace=True.
+            fell_back_from_replace = False
             if replace:
                 replace_params: dict = {"text": value}
                 if cur_ref:
@@ -1284,6 +1285,7 @@ class PosLiveUiSession:
                 if "text_mismatch" in err_str and label_contains and self._ios_field_has_value(label_contains, value):
                     time.sleep(0.3)
                     return
+                fell_back_from_replace = True
                 print(f"[ios/x86sim] text.replace attempt={attempt} fallback -> clear+insert for {label_contains or 'focused'!r}: {err_str}", flush=True)
                 self.cmd("text.clear", cur_ref or {}, check=False)
                 time.sleep(0.2)
@@ -1293,7 +1295,20 @@ class PosLiveUiSession:
             last_res = r if isinstance(r, dict) else {"ok": False, "error": str(r)}
             if not (isinstance(r, dict) and r.get("ok") is False):
                 time.sleep(0.3)
-                return
+                if not (fell_back_from_replace and label_contains and value.strip()):
+                    return
+                if self._ios_field_has_value(label_contains, value):
+                    return
+                print(
+                    f"[ios/x86sim] post-insert truncation detected for {label_contains!r}; "
+                    f"falling back to clipboard.set+Paste",
+                    flush=True,
+                )
+                if self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
+                    time.sleep(0.3)
+                    if self._ios_field_has_value(label_contains, value):
+                        return
+                continue
             err_str = str(r.get("error") or r)
             if "text_mismatch" in err_str:
                 time.sleep(0.3)
@@ -1365,6 +1380,11 @@ class PosLiveUiSession:
                 continue
             combined = " ".join(str(n.get(k) or "") for k in ("name", "label", "text", "value"))
             if lbl in combined and probe in combined:
+                return True
+            if len(probe) >= 4 and (
+                str(n.get("value") or "").strip() == probe
+                or str(n.get("text") or "").strip() == probe
+            ):
                 return True
         return False
 
@@ -1791,7 +1811,10 @@ class PosLiveUiSession:
                             time.sleep(0.25)
                             self._enter_focused_text(value, replace=replace, is_password=True)
                             return
-            if len(pw_nodes) >= secret_count and secret_index < len(pw_nodes):
+            if (
+                (len(pw_nodes) >= secret_count and secret_index < len(pw_nodes))
+                or (self.is_ios_x86sim() and secret_index == 0 and len(pw_nodes) == 1)
+            ):
                 if all((n.get("bounds") or {}).get("height", 0) > 0 for n in pw_nodes):
                     pw_nodes.sort(key=lambda n: (n["bounds"]["y"], n["bounds"]["x"]))
                 target = pw_nodes[secret_index]

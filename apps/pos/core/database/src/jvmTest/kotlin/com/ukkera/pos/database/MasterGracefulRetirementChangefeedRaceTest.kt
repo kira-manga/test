@@ -103,7 +103,7 @@ class MasterGracefulRetirementChangefeedRaceTest {
             prefix,
             PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")),
         )
-        val os = LinuxTestOs(base, N.binding(N.macIdentity)) {}
+        val os = LinuxTestOs(base, N.binding(N.macIdentity)) { System.err.println(it) }
         val profile = SelfOwnedNativeProfileV1.training(LocalTrainingCompositionSlot.TRAINING_1)
         val factory = DesktopSelfOwnedMasterServiceFactory(
             DesktopSelfOwnedMasterNativeOwner,

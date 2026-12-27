@@ -875,7 +875,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
                         // for THAT read after settling the native frame, rather than permanently
                         // bricking the live Master into Mode.UNKNOWN (#882).
                         val settled = try {
-                            withContext(NonCancellable) { custody.settleRoomFrameAfterOuter(native) }
+                            custody.settleRoomFrameAfterOuter(native)
                         } catch (_: Throwable) { null }
                         if (settled != null &&
                             settled.disposition != SelfOwnedNativeSqlDisposition.UNKNOWN &&
@@ -893,7 +893,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
                         }
                     } else if (isNativeRetiredFailure(failure)) {
                         val settled = try {
-                            withContext(NonCancellable) { custody.settleRoomFrameAfterOuter(native) }
+                            custody.settleRoomFrameAfterOuter(native)
                         } catch (_: Throwable) { null }
                         if (settled != null &&
                             settled.disposition != SelfOwnedNativeSqlDisposition.UNKNOWN &&

@@ -230,6 +230,7 @@ internal data class FloorReplayCompatibility(
     val legacyPr524CheckAssignment: Boolean = false,
     val legacyPr524AssignSeatOrderHydration: Boolean = false,
     val legacySkipOrderLockCheck: Boolean = false,
+    val legacySkipTableBindingCheck: Boolean = false,
     val legacyAllowActiveChecksOnRelease: Boolean = false,
 )
 
@@ -632,9 +633,11 @@ internal suspend fun planFloorTableOps(
             } else if (!replay.legacyPartialTableProjection) {
                 // Enforce one active table per check against BOTH authoritative floor table rows
                 // AND `sales.food.table.binding` so seating can never create split-brain dual state.
-                val boundTable = access.readAuthoritativeTableBinding(request.orderId)
-                if (boundTable != null && boundTable != request.tableId) {
-                    return refuse(LocalFloorTableOpsRefusalV1.CHECK_ALREADY_SEATED)
+                if (!replay.legacySkipTableBindingCheck) {
+                    val boundTable = access.readAuthoritativeTableBinding(request.orderId)
+                    if (boundTable != null && boundTable != request.tableId) {
+                        return refuse(LocalFloorTableOpsRefusalV1.CHECK_ALREADY_SEATED)
+                    }
                 }
                 if (access.findActiveTableHoldingCheck(request.orderId) != null) {
                     return refuse(LocalFloorTableOpsRefusalV1.CHECK_ALREADY_SEATED)
@@ -1695,6 +1698,7 @@ public class LocalFloorTableOpsCompositeVerifier : LocalStockRelationalComposite
         proof.load()
         var hasPr524AssignmentFrames = false
         var hasOrderSourceFrame = false
+        var hasTableBindingSourceFrame = false
         proof.sources.frames { frame ->
             when (frame) {
                 is RetainedCommandFrameV2.Write -> {
@@ -1715,14 +1719,17 @@ public class LocalFloorTableOpsCompositeVerifier : LocalStockRelationalComposite
                     is StreamedSourceObservationV2.Current -> {
                         if (s.key.kind == LocalFloorTableOpsCodec.LEGACY_PR524_CHECK_ASSIGNMENT_KIND) hasPr524AssignmentFrames = true
                         if (s.key.kind == LocalFoodProfileV1.ORDER) hasOrderSourceFrame = true
+                        if (s.key.kind == LocalFoodTableAssignmentProfileV1.BINDING) hasTableBindingSourceFrame = true
                     }
                     is StreamedSourceObservationV2.CurrentAbsent -> {
                         if (s.key.kind == LocalFloorTableOpsCodec.LEGACY_PR524_CHECK_ASSIGNMENT_KIND) hasPr524AssignmentFrames = true
                         if (s.key.kind == LocalFoodProfileV1.ORDER) hasOrderSourceFrame = true
+                        if (s.key.kind == LocalFoodTableAssignmentProfileV1.BINDING) hasTableBindingSourceFrame = true
                     }
                     is StreamedSourceObservationV2.Aggregate -> {
                         if (s.key.kind == LocalFloorTableOpsCodec.LEGACY_PR524_CHECK_ASSIGNMENT_KIND) hasPr524AssignmentFrames = true
                         if (s.key.kind == LocalFoodProfileV1.ORDER) hasOrderSourceFrame = true
+                        if (s.key.kind == LocalFoodTableAssignmentProfileV1.BINDING) hasTableBindingSourceFrame = true
                     }
                     is StreamedSourceObservationV2.Claim ->
                         if (s.key.namespace == LocalSalesStoreProfile.UNIQUE_NAMESPACE &&
@@ -1736,6 +1743,8 @@ public class LocalFloorTableOpsCompositeVerifier : LocalStockRelationalComposite
         val request = LocalFloorTableOpsCodec.decode(original.normalized)
         val skipOrderLockOnLegacyReplay = !hasOrderSourceFrame &&
             (request is LocalFloorTableOpsRequestV1.AssignSeat || request is LocalFloorTableOpsRequestV1.SetPaymentLock)
+        val skipTableBindingOnLegacyReplay = !hasPr524AssignmentFrames && !hasTableBindingSourceFrame &&
+            request is LocalFloorTableOpsRequestV1.SeatGuests
         val primaryPlan = planFloorTableOps(
             ProofFloorTableOpsAccess(proof),
             producer.originalActorId,
@@ -1746,6 +1755,7 @@ public class LocalFloorTableOpsCompositeVerifier : LocalStockRelationalComposite
                 legacyPr524CheckAssignment = hasPr524AssignmentFrames,
                 legacyPr524AssignSeatOrderHydration = request is LocalFloorTableOpsRequestV1.AssignSeat && hasOrderSourceFrame,
                 legacySkipOrderLockCheck = skipOrderLockOnLegacyReplay,
+                legacySkipTableBindingCheck = skipTableBindingOnLegacyReplay,
             ),
         )
         val plan = if (!hasPr524AssignmentFrames &&

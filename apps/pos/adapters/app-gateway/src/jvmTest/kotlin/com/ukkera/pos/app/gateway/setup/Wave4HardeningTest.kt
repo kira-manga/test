@@ -39,7 +39,7 @@ import kotlin.test.assertTrue
  * Unit tests for Wave 4 real-device hardening (#882 client-side typed self-registration polling
  * and #884 safe Master <-> Client role-switch & incomplete-setup reset).
  */
-class Wave4HardeningTests {
+class Wave4HardeningTest {
 
     private class InMemorySetupIntentStorage : LocalSetupIntentStorage {
         private val files = LinkedHashMap<String, ByteArray>()

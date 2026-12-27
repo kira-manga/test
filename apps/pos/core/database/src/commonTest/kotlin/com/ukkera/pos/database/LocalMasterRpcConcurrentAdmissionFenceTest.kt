@@ -26,7 +26,7 @@ class LocalMasterRpcConcurrentAdmissionFenceTest {
 
     private fun id(n: Int): DomainId = DomainId("00000000-0000-4000-8000-${n.toString().padStart(12, '0')}")
 
-    private fun fp(ch: Char): PeerFingerprint = PeerFingerprint("p2f1-" + ch.toString().repeat(52))
+    private fun fp(ch: Char): PeerFingerprint = PeerFingerprint("p2f1-" + ch.toString().repeat(51) + "a")
 
     private fun admittedDevice(scope: BranchScope, deviceId: DomainId, revision: Revision, ch: Char): LocalDeviceAdmission =
         LocalDeviceAdmission(
@@ -52,8 +52,8 @@ class LocalMasterRpcConcurrentAdmissionFenceTest {
 
     @Test
     fun unidentifiedPendingExchangeSurvivesAdditiveNewDeviceRevisionZeroAdmission() = runTest {
-        val fence = LocalMasterRpcSessionFence()
         val owner = Any()
+        val fence = LocalMasterRpcSessionFence().also { it.bind(owner) }
         val origin = Any()
         val scope = BranchScope(id(1), id(2), id(3))
         val client1Device = LocalMasterRpcExchangeDeviceIdentity(scope, id(10), Revision(0))
@@ -86,8 +86,8 @@ class LocalMasterRpcConcurrentAdmissionFenceTest {
             ),
         )
         for (cut in cuts) {
-            val fence = LocalMasterRpcSessionFence()
             val owner = Any()
+            val fence = LocalMasterRpcSessionFence().also { it.bind(owner) }
             val origin = Any()
             val session = RpcApplicationSession(fp('b'), "paired-device-self-registration", "status:2", 30.seconds)
             try {
@@ -103,8 +103,8 @@ class LocalMasterRpcConcurrentAdmissionFenceTest {
 
     @Test
     fun deviceScopedPendingExchangeForClient1SurvivesAnyUnrelatedClient2AdmissionOrRevocation() = runTest {
-        val fence = LocalMasterRpcSessionFence()
         val owner = Any()
+        val fence = LocalMasterRpcSessionFence().also { it.bind(owner) }
         val scope = BranchScope(id(1), id(2), id(3))
         val client1Device = LocalMasterRpcExchangeDeviceIdentity(scope, id(10), Revision(0))
         val session = RpcApplicationSession(fp('c'), "paired-device-self-registration", "status:3", 30.seconds)

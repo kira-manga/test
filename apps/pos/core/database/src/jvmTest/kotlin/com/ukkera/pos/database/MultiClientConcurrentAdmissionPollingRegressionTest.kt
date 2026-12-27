@@ -96,8 +96,8 @@ class MultiClientConcurrentAdmissionPollingRegressionTest {
             masterClient.approveDevicePairing(proved, "head.one", "synthetic-head-pass-2026".toCharArray()),
         ).value
         assertIs<LocalCredentialAdministrationResult.Applied>(masterClient.admitOriginalDevice(approval))
-        target.importApprovedMaster(LocalDevicePairingMasterTransfer.capture(approval))
-        return Triple(platform, target, actionId)
+        val imported = target.importApprovedMaster(LocalDevicePairingMasterTransfer.capture(approval))
+        return Triple(platform, target, imported.originalPairingActionId)
     }
 
     /**
