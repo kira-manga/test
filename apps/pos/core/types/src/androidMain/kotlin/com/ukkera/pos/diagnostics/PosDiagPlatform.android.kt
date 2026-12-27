@@ -56,9 +56,27 @@ internal actual fun posDiagPostBatch(endpoint: String, token: String, payloadJso
     return try {
         conn.outputStream.use { it.write(gzipped) }
         val code = conn.responseCode
-        runCatching { conn.inputStream?.close() }
-        runCatching { conn.errorStream?.close() }
-        code
+        val contentType = conn.contentType
+        val proxyErr = conn.getHeaderField("X-Oblien-Error-Status")
+            ?: conn.getHeaderField("x-oblien-error-status")
+        val body = if (code in 200..299) {
+            runCatching {
+                conn.inputStream?.use { input ->
+                    val buf = ByteArray(1024)
+                    var total = 0
+                    while (total < buf.size) {
+                        val n = input.read(buf, total, buf.size - total)
+                        if (n <= 0) break
+                        total += n
+                    }
+                    String(buf, 0, total, Charsets.UTF_8)
+                }.orEmpty()
+            }.getOrDefault("")
+        } else {
+            runCatching { conn.errorStream?.close() }
+            ""
+        }
+        PosDiagDeliveryValidator.validate(code, contentType, proxyErr, body)
     } finally {
         conn.disconnect()
     }

@@ -895,11 +895,29 @@ internal class IosSetupLanClientAdapter(
 
     override suspend fun queryRemoteEmployeeRegistrationStatus(
         requestId: DomainId,
-    ): com.ukkera.pos.app.setup.LocalSelfRegistrationStatus? {
+    ): com.ukkera.pos.app.setup.LocalSelfRegistrationStatus? =
+        (queryRemoteEmployeeRegistrationStatusOutcome(requestId) as? LocalRemoteSelfRegistrationPollOutcome.Status)?.status
+
+    override suspend fun queryRemoteEmployeeRegistrationStatusOutcome(
+        requestId: DomainId,
+    ): LocalRemoteSelfRegistrationPollOutcome {
         currentCoroutineContext().ensureActive()
-        if (!workCurrent() || !captured.isCompleted || captured.isCancelled) return null
-        val res = captured.await().querySelfRegistrationStatus(requestId) ?: return null
-        return runCatching { com.ukkera.pos.app.setup.LocalSelfRegistrationStatus.valueOf(res.status) }.getOrNull()
+        if (!workCurrent() || !captured.isCompleted || captured.isCancelled) {
+            return LocalRemoteSelfRegistrationPollOutcome.TransientUnavailable
+        }
+        return when (val outcome = captured.await().querySelfRegistrationStatusOutcome(requestId)) {
+            is com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusOutcome.Status -> {
+                val parsed = runCatching {
+                    com.ukkera.pos.app.setup.LocalSelfRegistrationStatus.valueOf(outcome.response.status)
+                }.getOrNull()
+                if (parsed != null) LocalRemoteSelfRegistrationPollOutcome.Status(parsed)
+                else LocalRemoteSelfRegistrationPollOutcome.TransientUnavailable
+            }
+            com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusOutcome.NotFound ->
+                LocalRemoteSelfRegistrationPollOutcome.NotFound
+            com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusOutcome.TransientUnavailable ->
+                LocalRemoteSelfRegistrationPollOutcome.TransientUnavailable
+        }
     }
 
     private inner class LanAuthentication(

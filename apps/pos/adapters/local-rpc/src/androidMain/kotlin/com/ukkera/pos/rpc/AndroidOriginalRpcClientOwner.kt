@@ -57,6 +57,8 @@ public class AndroidOriginalRpcClientOwner private constructor(private val share
     )
     public suspend fun querySelfRegistrationStatus(requestId: DomainId): LocalRpcSelfRegistrationStatusResponse? =
         shared.querySelfRegistrationStatus(requestId)
+    public suspend fun querySelfRegistrationStatusOutcome(requestId: DomainId): LocalRpcSelfRegistrationStatusOutcome =
+        shared.querySelfRegistrationStatusOutcome(requestId)
     public suspend fun close(): Unit = shared.close()
     override fun toString(): String = "AndroidOriginalRpcClientOwner([REDACTED])"
 

@@ -17,6 +17,7 @@ import com.ukkera.pos.app.setup.LocalSetupDeviceAdmissionStage
 import com.ukkera.pos.app.setup.LocalSetupEmployeeEnrollmentStage
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyStage
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
+import com.ukkera.pos.app.setup.LocalSetupExistingRoleState
 import com.ukkera.pos.app.setup.LocalSetupFirstAccountInput
 import com.ukkera.pos.app.setup.LocalSetupFreshDevicePairingRole
 import com.ukkera.pos.app.setup.LocalSetupFreshDevicePairingStage
@@ -113,6 +114,7 @@ internal class SetupCoordinatorHost(
     // SAME target existing-only; it never restarts the old connection or creates a target.
     var lanAttachment: LanAttachment? = null
     var lanNetworks: List<LocalSetupLanNetwork> = emptyList()
+    var existingLocalRoleState: LocalSetupExistingRoleState = LocalSetupExistingRoleState.NONE
     // Set before acquisition. A partial holder retains any returned actual owner even if the
     // handoff fails. With no returned handle, the factory's cleanup remains unacknowledged.
     var acquisitionCloseUnobserved: Boolean = false
@@ -510,6 +512,9 @@ public class LocalSetupCoordinator(
     override fun respondFreshDeviceChallenge(reviewId: DomainId): Unit = host.freshDeviceTarget.respondFreshDeviceChallenge(reviewId)
     override fun continueUnsignedDevicePairing(reviewId: DomainId): Unit = host.freshDeviceTarget.continueUnsignedDevicePairing(reviewId)
     override fun resetUnlinkedFreshDeviceTarget(): Unit = host.freshDeviceTarget.resetUnlinkedFreshDeviceTarget()
+    override fun resetLocalDeviceRole(allowActiveReset: Boolean, openClientAfter: Boolean): Unit =
+        host.freshDeviceTarget.resetLocalDeviceRole(allowActiveReset, openClientAfter)
+    override fun refreshExistingLocalRoleState(): Unit = host.freshDeviceTarget.refreshExistingLocalRoleState()
     override fun openFreshDevicePairing(): Unit = host.freshDevicePairing.openFreshDevicePairing()
     override fun beginDeviceReadmission(deviceId: DomainId, mode: LocalDeviceReadmissionModeV1): Unit = host.freshDevicePairing.beginDeviceReadmission(deviceId, mode)
     override fun beginFreshDevicePairing(): Unit = host.freshDevicePairing.beginFreshDevicePairing()
@@ -804,6 +809,7 @@ public class LocalSetupCoordinator(
             clientRegistrationBranchInfo = if (retiring || host.view.locked) null else branchInfo,
             clientRegistrationStatus = if (retiring || host.view.locked) null else selfRegistrationCoordinator.clientStatusLocked(),
             clientRegistrationError = if (retiring || host.view.locked) null else selfRegistrationCoordinator.clientErrorLocked(),
+            existingLocalRoleState = if (retiring || host.view.locked) LocalSetupExistingRoleState.NONE else host.existingLocalRoleState,
         )
         published.value = if (host.view.locked) host.view.copy(
             companyReview = null, company = null, branchReview = null, native = null, receipt = null,

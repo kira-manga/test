@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -319,6 +320,11 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
         journey.master && !selected.lanCourier.active && selected.stage != Stage.MASTER_IDENTITY_IMPORT &&
             (selected.stage != Stage.RETAINED_ADMISSION_HANDOFF || selected.blockedRequestId != null || journey.applied)))
     val ready = !expired && !needsRecovery && permission && idle && view.problem == null && !view.locked
+    LaunchedEffect(controller, journey.master, needsRecovery, view.problem, selected?.stage) {
+        if (!journey.master && (needsRecovery || view.problem != null)) {
+            controller.refreshExistingLocalRoleState()
+        }
+    }
     LaunchedEffect(controller, view, permission, journey.manual, journey.input, expired, connected) {
         if (ready && !connected && !journey.manual && !published && controller.state.value == view) journey.advance(controller, view)
     }
@@ -350,6 +356,36 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
         return
     }
     var showRegisterAccount by remember(controller, connected) { mutableStateOf(false) }
+    var showActiveRoleResetConfirm by remember(controller) { mutableStateOf<Pair<Boolean, Boolean>?>(null) } // (isMasterData, openClientAfter)
+    showActiveRoleResetConfirm?.let { (isMasterData, openClientAfter) ->
+        AlertDialog(
+            onDismissRequest = { showActiveRoleResetConfirm = null },
+            title = { Text(posText(Res.string.pos_setup_reset_role_confirm_title_en, Res.string.pos_setup_reset_role_confirm_title_ar)) },
+            text = {
+                Text(
+                    if (isMasterData) {
+                        posText(Res.string.pos_setup_reset_role_confirm_body_master_en, Res.string.pos_setup_reset_role_confirm_body_master_ar)
+                    } else {
+                        posText(Res.string.pos_setup_reset_role_confirm_body_client_en, Res.string.pos_setup_reset_role_confirm_body_client_ar)
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showActiveRoleResetConfirm = null
+                    journey.reset()
+                    controller.resetLocalDeviceRole(allowActiveReset = true, openClientAfter = openClientAfter)
+                }) {
+                    Text(posText(Res.string.pos_setup_reset_role_confirm_action_en, Res.string.pos_setup_reset_role_confirm_action_ar))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showActiveRoleResetConfirm = null }) {
+                    Text(posText(Res.string.pos_setup_reset_role_cancel_en, Res.string.pos_setup_reset_role_cancel_ar))
+                }
+            },
+        )
+    }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
             Surface(modifier.fillMaxSize().testTag(PosTestTags.PAIRING_SCREEN), color = CanvasBg) {
@@ -410,6 +446,13 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                         modifier = Modifier.fillMaxWidth(),
                                         enabled = idle,
                                     )
+                                    TextButton(
+                                        onClick = { showActiveRoleResetConfirm = false to false },
+                                        enabled = idle,
+                                        modifier = Modifier.fillMaxWidth().touchTarget(),
+                                    ) {
+                                        Text(posText(Res.string.pos_setup_reset_device_switch_role_en, Res.string.pos_setup_reset_device_switch_role_ar))
+                                    }
                                 }
                                 published -> PosCard {
                                     SectionHeading(posText(Res.string.pos_setup_device_approved_en, Res.string.pos_setup_device_approved_ar),
@@ -420,38 +463,73 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                     }
                                 }
                                 expired || needsRecovery -> PosCard {
-                                    SectionHeading(if (expired) posText(Res.string.pos_setup_session_expired_title_en, Res.string.pos_setup_session_expired_title_ar)
-                                        else posText(Res.string.pos_setup_continue_an_earlier_pairing_en, Res.string.pos_setup_continue_an_earlier_pairing_ar))
-                                    val canRetryUnlinkedClient = !journey.master &&
-                                        view.lan.status == LocalSetupLanStatus.NOT_ATTACHED &&
-                                        selected?.verifiedMaster == null &&
-                                        view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED
-                                    if (expired && selected?.stage == Stage.MASTER_IDENTITY_IMPORT && courier?.active == false) {
-                                        SetupAction(posText(Res.string.pos_setup_start_new_pairing_en, Res.string.pos_setup_start_new_pairing_ar), idle) { journey.openMaster() }
-                                    } else {
-                                        if (canRetryUnlinkedClient) {
+                                    val blockedByIncompleteMaster = !journey.master &&
+                                        view.existingLocalRoleState == LocalSetupExistingRoleState.INCOMPLETE_MASTER
+                                    val blockedByActiveMaster = !journey.master &&
+                                        view.existingLocalRoleState == LocalSetupExistingRoleState.ACTIVE_MASTER
+                                    when {
+                                        blockedByIncompleteMaster -> {
+                                            SectionHeading(
+                                                posText(Res.string.pos_setup_incomplete_master_blocking_title_en, Res.string.pos_setup_incomplete_master_blocking_title_ar),
+                                                posText(Res.string.pos_setup_incomplete_master_blocking_body_en, Res.string.pos_setup_incomplete_master_blocking_body_ar),
+                                            )
                                             PosPrimaryButton(
-                                                text = posText(Res.string.pos_setup_start_new_pairing_en, Res.string.pos_setup_start_new_pairing_ar),
+                                                text = posText(Res.string.pos_setup_reset_incomplete_and_pair_en, Res.string.pos_setup_reset_incomplete_and_pair_ar),
                                                 onClick = {
                                                     journey.reset()
-                                                    controller.resetUnlinkedFreshDeviceTarget()
+                                                    controller.resetLocalDeviceRole(allowActiveReset = false, openClientAfter = true)
                                                 },
                                                 modifier = Modifier.fillMaxWidth(),
                                                 enabled = idle,
                                             )
                                         }
-                                        Text(posText(Res.string.pos_setup_open_advanced_pairing_to_review_this_en, Res.string.pos_setup_open_advanced_pairing_to_review_this_ar))
-                                        PosSecondaryButton(
-                                            text = posText(Res.string.pos_setup_open_advanced_pairing_btn_en, Res.string.pos_setup_open_advanced_pairing_btn_ar),
-                                            onClick = { journey.manual = true },
-                                            modifier = Modifier.fillMaxWidth(),
-                                            enabled = idle,
-                                        )
-                                    }
-                                    if (canCloseIdlePairing) {
-                                        SetupAction(posText(Res.string.pos_setup_back_to_store_ready_en, Res.string.pos_setup_back_to_store_ready_ar), idle) {
-                                            journey.reset()
-                                            controller.closeFreshDevicePairing()
+                                        blockedByActiveMaster -> {
+                                            SectionHeading(
+                                                posText(Res.string.pos_setup_active_master_blocking_title_en, Res.string.pos_setup_active_master_blocking_title_ar),
+                                                posText(Res.string.pos_setup_active_master_blocking_body_en, Res.string.pos_setup_active_master_blocking_body_ar),
+                                            )
+                                            PosPrimaryButton(
+                                                text = posText(Res.string.pos_setup_reset_master_to_client_btn_en, Res.string.pos_setup_reset_master_to_client_btn_ar),
+                                                onClick = { showActiveRoleResetConfirm = true to true },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                enabled = idle,
+                                            )
+                                        }
+                                        else -> {
+                                            SectionHeading(if (expired) posText(Res.string.pos_setup_session_expired_title_en, Res.string.pos_setup_session_expired_title_ar)
+                                                else posText(Res.string.pos_setup_continue_an_earlier_pairing_en, Res.string.pos_setup_continue_an_earlier_pairing_ar))
+                                            val canRetryUnlinkedClient = !journey.master &&
+                                                view.lan.status == LocalSetupLanStatus.NOT_ATTACHED &&
+                                                selected?.verifiedMaster == null &&
+                                                view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED
+                                            if (expired && selected?.stage == Stage.MASTER_IDENTITY_IMPORT && courier?.active == false) {
+                                                SetupAction(posText(Res.string.pos_setup_start_new_pairing_en, Res.string.pos_setup_start_new_pairing_ar), idle) { journey.openMaster() }
+                                            } else {
+                                                if (canRetryUnlinkedClient) {
+                                                    PosPrimaryButton(
+                                                        text = posText(Res.string.pos_setup_start_new_pairing_en, Res.string.pos_setup_start_new_pairing_ar),
+                                                        onClick = {
+                                                            journey.reset()
+                                                            controller.resetUnlinkedFreshDeviceTarget()
+                                                        },
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        enabled = idle,
+                                                    )
+                                                }
+                                                Text(posText(Res.string.pos_setup_open_advanced_pairing_to_review_this_en, Res.string.pos_setup_open_advanced_pairing_to_review_this_ar))
+                                                PosSecondaryButton(
+                                                    text = posText(Res.string.pos_setup_open_advanced_pairing_btn_en, Res.string.pos_setup_open_advanced_pairing_btn_ar),
+                                                    onClick = { journey.manual = true },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    enabled = idle,
+                                                )
+                                            }
+                                            if (canCloseIdlePairing) {
+                                                SetupAction(posText(Res.string.pos_setup_back_to_store_ready_en, Res.string.pos_setup_back_to_store_ready_ar), idle) {
+                                                    journey.reset()
+                                                    controller.closeFreshDevicePairing()
+                                                }
+                                            }
                                         }
                                     }
                                 }

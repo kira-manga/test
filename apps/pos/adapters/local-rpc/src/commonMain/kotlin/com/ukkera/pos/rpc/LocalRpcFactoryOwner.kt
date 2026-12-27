@@ -576,7 +576,12 @@ public class LocalRpcFactoryOwner private constructor(
 
     internal suspend fun callSelectedClientSelfRegistrationStatus(
         request: LocalRpcSelfRegistrationStatusRequest,
-    ): LocalRpcSelfRegistrationStatusResponse? {
+    ): LocalRpcSelfRegistrationStatusResponse? =
+        (callSelectedClientSelfRegistrationStatusOutcome(request) as? LocalRpcSelfRegistrationStatusOutcome.Status)?.response
+
+    internal suspend fun callSelectedClientSelfRegistrationStatusOutcome(
+        request: LocalRpcSelfRegistrationStatusRequest,
+    ): LocalRpcSelfRegistrationStatusOutcome {
         var admitted = false
         try {
             currentCoroutineContext().ensureActive()
@@ -592,8 +597,12 @@ public class LocalRpcFactoryOwner private constructor(
                 check(role === retained) { "Selected original RPC Client differs" }
             }
             return when (reply) {
-                is RpcReply.Success -> reply.value
-                is RpcReply.ApplicationError -> null
+                is RpcReply.Success -> LocalRpcSelfRegistrationStatusOutcome.Status(reply.value)
+                is RpcReply.ApplicationError -> if (reply.error == LocalRpcSelfRegistrationError.NOT_FOUND) {
+                    LocalRpcSelfRegistrationStatusOutcome.NotFound
+                } else {
+                    LocalRpcSelfRegistrationStatusOutcome.TransientUnavailable
+                }
             }
         } finally {
             if (admitted) withContext(NonCancellable) { gate.withLock { releaseAuthenticationCall() } }

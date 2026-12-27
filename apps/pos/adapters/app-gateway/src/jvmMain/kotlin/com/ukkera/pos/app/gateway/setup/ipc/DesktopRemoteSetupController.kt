@@ -268,6 +268,16 @@ public class DesktopRemoteSetupController private constructor(
         call("refreshPendingEmployeeRegistrations")
     override fun clearClientEmployeeRegistration(): Unit =
         call("clearClientEmployeeRegistration")
+    override fun refreshExistingLocalRoleState(): Unit =
+        call("refreshExistingLocalRoleState")
+    override fun resetLocalDeviceRole(allowActiveReset: Boolean, openClientAfter: Boolean): Unit =
+        send(
+            IpcMessage.Command(
+                method = "resetLocalDeviceRole",
+                number = if (allowActiveReset) 1L else 0L,
+                text = if (openClientAfter) "client" else "choose",
+            ),
+        )
     override fun approvePendingEmployeeRegistration(
         requestId: DomainId,
         approvedActions: Set<com.ukkera.pos.security.SecurityAction>,

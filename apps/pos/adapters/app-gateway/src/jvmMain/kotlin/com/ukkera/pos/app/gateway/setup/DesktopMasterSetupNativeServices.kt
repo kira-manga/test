@@ -97,6 +97,12 @@ public class DesktopMasterSetupPlatform(
     internal val masterBackups: (() -> LocalSetupMasterBackups)? = null,
     /** Optional >90-day client archive pruner when a paired LAN client archive store is attached. */
     internal val clientArchivePruner: (() -> LocalClientArchivePruner?)? = null,
+    /** Non-authoritative local on-disk role inspection for Master <-> Client switching (#884). */
+    internal val inspectRoleState: () -> com.ukkera.pos.app.setup.LocalSetupExistingRoleState = {
+        com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE
+    },
+    /** Explicit slot-isolated local Master reset after all native handles are closed (#884). */
+    internal val resetRole: (allowActiveReset: Boolean) -> Boolean = { false },
 )
 
 /**
@@ -118,6 +124,16 @@ public class DesktopMasterSetupNativeServices(
 ) : LocalSetupNativeServices {
     override suspend fun observeLanNetworks(): List<com.ukkera.pos.app.setup.LocalSetupLanNetwork> =
         LocalSetupNativeLanNetworks.observe()
+
+    override suspend fun inspectExistingLocalRoleState(): com.ukkera.pos.app.setup.LocalSetupExistingRoleState =
+        withContext(Dispatchers.IO) { platform.inspectRoleState() }
+
+    override suspend fun resetLocalDeviceRole(allowActiveReset: Boolean): Boolean =
+        withContext(Dispatchers.IO) {
+            val ok = platform.resetRole(allowActiveReset)
+            if (ok) runCatching { headCustody?.clear() }
+            ok
+        }
 
     override val compositionProfile: LocalCompositionSdkProfileV1 =
         trainingSlot?.let { LocalTrainingSdkProfileV1(it) } ?: LocalMasterSdkProfileV1

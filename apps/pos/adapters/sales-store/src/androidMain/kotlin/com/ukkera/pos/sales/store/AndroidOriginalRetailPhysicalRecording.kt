@@ -211,7 +211,7 @@ private class OriginalAndroidPhysicalNamespace(
             check(enroll && absent(leaf) && leaf.parentFile == role)
             Os.mkdir(leaf.path, 0x1c0) // exclusive 0700; no mkdirs/repair/fallback
             val heldLeaf = holdDirect(leaf, OriginalPhysicalDirectoryRole.PRIVATE)
-            heldLeaf.force(uid)
+            heldLeaf.requireCurrent(uid)
         }
         heldParent.force(uid)
         requireCurrent()

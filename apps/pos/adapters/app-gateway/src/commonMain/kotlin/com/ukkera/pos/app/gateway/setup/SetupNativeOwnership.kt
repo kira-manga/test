@@ -474,6 +474,10 @@ internal class SetupNativeOwnership(private val host: SetupCoordinatorHost) {
                                 host.acquisitionCloseUnobserved = false
                             }
                         }
+                        val detectedRole = runCatching { host.services.inspectExistingLocalRoleState() }
+                            .onFailure { if (it is CancellationException) throw it }
+                            .getOrDefault(com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE)
+                        withSetupLock(host.gate) { host.existingLocalRoleState = detectedRole }
                         host.change {
                             it.copy(
                                 phase = LocalSetupPhase.FRESH_DEVICE_PAIRING,

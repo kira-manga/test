@@ -824,14 +824,18 @@ internal class LocalRpcOriginalClientOwner private constructor(
     }
 
     /** Paired-device mTLS employee self-registration status check scoped to this Client's peer cert. */
-    internal suspend fun querySelfRegistrationStatus(requestId: DomainId): LocalRpcSelfRegistrationStatusResponse? {
+    internal suspend fun querySelfRegistrationStatus(requestId: DomainId): LocalRpcSelfRegistrationStatusResponse? =
+        (querySelfRegistrationStatusOutcome(requestId) as? LocalRpcSelfRegistrationStatusOutcome.Status)?.response
+
+    /** Typed status check distinguishing Master-confirmed [NotFound] from transient disconnect/RPC errors. */
+    internal suspend fun querySelfRegistrationStatusOutcome(requestId: DomainId): LocalRpcSelfRegistrationStatusOutcome {
         currentCoroutineContext().ensureActive()
         val retainedFactory = gate.withLock {
             if (!parent.isActive || state.value != LocalRpcFactoryPhase.READY || closing != null) return@withLock null
             factory
-        } ?: return null
+        } ?: return LocalRpcSelfRegistrationStatusOutcome.TransientUnavailable
         return try {
-            retainedFactory.callSelectedClientSelfRegistrationStatus(
+            retainedFactory.callSelectedClientSelfRegistrationStatusOutcome(
                 LocalRpcSelfRegistrationStatusRequest(requestId.value),
             )
         } catch (cancelled: CancellationException) {
@@ -843,7 +847,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
                 correlationId = requestId.value,
                 error = failure,
             )
-            null
+            LocalRpcSelfRegistrationStatusOutcome.TransientUnavailable
         }
     }
 

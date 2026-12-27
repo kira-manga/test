@@ -117,7 +117,23 @@ public interface LocalSetupLanClient {
     public suspend fun queryRemoteEmployeeRegistrationStatus(
         requestId: DomainId,
     ): com.ukkera.pos.app.setup.LocalSelfRegistrationStatus? = null
+    /** Typed poll outcome distinguishing confirmed Master NOT_FOUND from transient disconnect/RPC failure. */
+    public suspend fun queryRemoteEmployeeRegistrationStatusOutcome(
+        requestId: DomainId,
+    ): LocalRemoteSelfRegistrationPollOutcome {
+        val status = queryRemoteEmployeeRegistrationStatus(requestId)
+        return if (status != null) LocalRemoteSelfRegistrationPollOutcome.Status(status)
+        else LocalRemoteSelfRegistrationPollOutcome.NotFound
+    }
     public suspend fun close()
+}
+
+public sealed interface LocalRemoteSelfRegistrationPollOutcome {
+    public data class Status(
+        public val status: com.ukkera.pos.app.setup.LocalSelfRegistrationStatus,
+    ) : LocalRemoteSelfRegistrationPollOutcome
+    public data object NotFound : LocalRemoteSelfRegistrationPollOutcome
+    public data object TransientUnavailable : LocalRemoteSelfRegistrationPollOutcome
 }
 
 /** The Master RPC workflow profile a selected business LAN workflow requests; null for authentication only. */

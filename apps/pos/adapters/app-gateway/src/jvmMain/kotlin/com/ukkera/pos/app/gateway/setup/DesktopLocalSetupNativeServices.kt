@@ -76,6 +76,12 @@ public class DesktopClientSetupPlatform(
     internal val journalStorage: () -> DesktopClientJournalStorage,
     internal val identityStore: () -> JvmSecureIdentityStore,
     internal val purgeUnlinked: (LocalTrainingCompositionSlot?) -> Boolean = { false },
+    internal val inspectRoleState: (LocalTrainingCompositionSlot?) -> com.ukkera.pos.app.setup.LocalSetupExistingRoleState = {
+        com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE
+    },
+    internal val resetRole: (LocalTrainingCompositionSlot?, Boolean) -> Boolean = { slot, allowActive ->
+        if (!allowActive) purgeUnlinked(slot) else false
+    },
 )
 
 /**
@@ -123,6 +129,14 @@ public class DesktopLocalSetupNativeServices(
     override suspend fun purgeUnlinkedFreshDeviceTarget(): Boolean {
         if (freshTargetTransfer != null) return false
         return withContext(Dispatchers.IO) { platform.purgeUnlinked(trainingSlot) }
+    }
+
+    override suspend fun inspectExistingLocalRoleState(): com.ukkera.pos.app.setup.LocalSetupExistingRoleState =
+        withContext(Dispatchers.IO) { platform.inspectRoleState(trainingSlot) }
+
+    override suspend fun resetLocalDeviceRole(allowActiveReset: Boolean): Boolean {
+        if (freshTargetTransfer != null) return false
+        return withContext(Dispatchers.IO) { platform.resetRole(trainingSlot, allowActiveReset) }
     }
 
     private suspend fun acquire(factory: () -> DesktopClientTargetHandle): LocalSetupFreshDeviceTargetOpenResult {
@@ -644,11 +658,29 @@ public class DesktopLocalSetupNativeServices(
 
         override suspend fun queryRemoteEmployeeRegistrationStatus(
             requestId: DomainId,
-        ): com.ukkera.pos.app.setup.LocalSelfRegistrationStatus? {
+        ): com.ukkera.pos.app.setup.LocalSelfRegistrationStatus? =
+            (queryRemoteEmployeeRegistrationStatusOutcome(requestId) as? LocalRemoteSelfRegistrationPollOutcome.Status)?.status
+
+        override suspend fun queryRemoteEmployeeRegistrationStatusOutcome(
+            requestId: DomainId,
+        ): LocalRemoteSelfRegistrationPollOutcome {
             currentCoroutineContext().ensureActive()
-            if (!workCurrent() || !captured.isCompleted || captured.isCancelled) return null
-            val res = captured.await().querySelfRegistrationStatus(requestId) ?: return null
-            return runCatching { com.ukkera.pos.app.setup.LocalSelfRegistrationStatus.valueOf(res.status) }.getOrNull()
+            if (!workCurrent() || !captured.isCompleted || captured.isCancelled) {
+                return LocalRemoteSelfRegistrationPollOutcome.TransientUnavailable
+            }
+            return when (val outcome = captured.await().querySelfRegistrationStatusOutcome(requestId)) {
+                is com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusOutcome.Status -> {
+                    val parsed = runCatching {
+                        com.ukkera.pos.app.setup.LocalSelfRegistrationStatus.valueOf(outcome.response.status)
+                    }.getOrNull()
+                    if (parsed != null) LocalRemoteSelfRegistrationPollOutcome.Status(parsed)
+                    else LocalRemoteSelfRegistrationPollOutcome.TransientUnavailable
+                }
+                com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusOutcome.NotFound ->
+                    LocalRemoteSelfRegistrationPollOutcome.NotFound
+                com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusOutcome.TransientUnavailable ->
+                    LocalRemoteSelfRegistrationPollOutcome.TransientUnavailable
+            }
         }
 
         private inner class LanAuthentication(

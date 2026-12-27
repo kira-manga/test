@@ -723,6 +723,15 @@ class PosLiveUiSession:
         if self.platform == "ios":
             # Keep text inputs well above the 350pt iOS software keyboard when for_input=True.
             bottom_margin = 390 if for_input else 110
+        elif self.platform == "android" and not for_input and any(
+            tab == node_text.strip()
+            for tab in (
+                "Sell", "Orders", "Drawer", "Dashboard", "More",
+                "البيع", "الطلبات", "الدرج", "لوحة التحكم", "المزيد",
+            )
+        ):
+            # Bottom NavigationBar tabs sit directly at the bottom edge on API 29 / compact screens.
+            bottom_margin = 4
         else:
             bottom_margin = 95 if self.platform in ("macos", "windows") else (65 if self.platform == "android" else 55)
         return top_margin <= cy <= max(top_margin + 50, self.height - bottom_margin)

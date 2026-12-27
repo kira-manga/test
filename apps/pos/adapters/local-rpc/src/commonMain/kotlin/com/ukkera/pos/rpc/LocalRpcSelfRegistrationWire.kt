@@ -222,6 +222,17 @@ public data class LocalRpcSelfRegistrationStatusResponse(
 )
 
 /**
+ * Typed status-poll outcome so clients distinguish a Master-confirmed [NotFound] from transient
+ * disconnect/reconnect/transport failures ([TransientUnavailable]) and never prematurely expire
+ * a pending self-registration during a brief LAN reconnect.
+ */
+public sealed interface LocalRpcSelfRegistrationStatusOutcome {
+    public data class Status(public val response: LocalRpcSelfRegistrationStatusResponse) : LocalRpcSelfRegistrationStatusOutcome
+    public data object NotFound : LocalRpcSelfRegistrationStatusOutcome
+    public data object TransientUnavailable : LocalRpcSelfRegistrationStatusOutcome
+}
+
+/**
  * Master-side business handler for paired-device employee self-registration.
  * [sourceDeviceId] is ALWAYS derived from the verified mTLS peer admission on the Master,
  * never from client-supplied request fields.

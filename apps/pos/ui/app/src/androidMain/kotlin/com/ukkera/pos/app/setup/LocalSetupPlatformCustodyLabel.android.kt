@@ -16,6 +16,10 @@ internal actual fun supportedKeyProtection(): List<SelfOwnedKeyProtectionV1> {
     return buildList {
         add(SelfOwnedKeyProtectionV1.OS_ISOLATED)
         if (hasHardwareKeystore) add(SelfOwnedKeyProtectionV1.SECURE_HARDWARE)
-        if (manager.hasSystemFeature("android.hardware.strongbox_keystore")) add(SelfOwnedKeyProtectionV1.STRONGBOX)
+        if (android.os.Build.VERSION.SDK_INT >= com.ukkera.pos.security.AndroidNativeKeyPolicy.MINIMUM_EXACT_STRONGBOX_API &&
+            manager.hasSystemFeature("android.hardware.strongbox_keystore")
+        ) {
+            add(SelfOwnedKeyProtectionV1.STRONGBOX)
+        }
     }
 }

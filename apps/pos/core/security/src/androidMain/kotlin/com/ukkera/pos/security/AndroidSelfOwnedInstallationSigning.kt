@@ -33,8 +33,8 @@ internal class AndroidSelfOwnedInstallationSigning(
     )
 
     /** Missing native intent cannot adopt any orphan target/storage/pepper alias as a new key. */
-    override fun assertAliasNamespace() {
-        work.requireActive(); environment.requireCurrent()
+    override fun assertAliasNamespace() = environment.withCurrentBracket {
+        work.requireActive()
         val original = journal.intentOrNull()
         val allowed = if (original == null) emptySet() else original.keys
             .filter { it.phase != SelfOwnedKeyIntentPhaseV1.NOT_STARTED }.map { aliasFor(original, it.role) }.toSet()
@@ -49,7 +49,7 @@ internal class AndroidSelfOwnedInstallationSigning(
         if (original != null) for (key in original.keys.filter { it.phase == SelfOwnedKeyIntentPhaseV1.COMPLETE }) {
             if (aliasFor(original, key.role) !in seen) keyFailure()
         }
-        environment.requireCurrent(); work.requireActive()
+        work.requireActive()
     }
 
     override fun prepareOriginalSigningKey() {
@@ -152,13 +152,13 @@ internal class AndroidSelfOwnedInstallationSigning(
         requireJournalFrame(aad, nonce, ciphertext)
         val message = SelfOwnedNativeInstallationWireV1.stateSignature(aad, nonce, ciphertext)
         val signature = try { AndroidP256Primitives.sign(checkedKey(), message) } finally { message.fill(0) }
-        try { checkedKey(); return signature } catch (failure: Throwable) { signature.fill(0); throw failure }
+        try { guard(); return signature } catch (failure: Throwable) { signature.fill(0); throw failure }
     }
 
     override fun signInterBranchTransferCommit(message: ByteArray): ByteArray {
         requireInterBranchCommitSigningMessage(message)
         val signature = AndroidP256Primitives.sign(checkedKey(), message)
-        return try { checkedKey(); signature } catch (failure: Throwable) { signature.fill(0); throw failure }
+        return try { guard(); signature } catch (failure: Throwable) { signature.fill(0); throw failure }
     }
 
     /**
@@ -194,10 +194,9 @@ internal class AndroidSelfOwnedInstallationSigning(
                 // the original source, current namespace and every native key are still checked.
                 val verifiedBinding = verifyOriginalBindingData(original, point, state.originalBinding)
                 // No caller, suspension or mutable observation can carry this proof forward.
-                // Re-prove the same original key after ALL verification before releasing DATA.
+                // Re-check active native custody after ALL verification before releasing DATA
+                // (TARGET_SIGNING, PEPPER, and STORAGE keys were each freshly proved in TEE above).
                 if (journal.intent() !== original) keyFailure()
-                checkedKey()
-                material.assertOriginalPepperKey()
                 guard()
                 verifiedOriginalBinding = verifiedBinding // Publish only after the fresh native checks.
                 return state
@@ -243,7 +242,7 @@ internal class AndroidSelfOwnedInstallationSigning(
             val signingKey = if (initial == null) originalKey else checkedKey(original)
             AndroidP256Primitives.sign(signingKey, message)
         } finally { message.fill(0) }
-        return try { checkedKey(original); signature } catch (failure: Throwable) { signature.fill(0); throw failure }
+        return try { if (guard() !== original) keyFailure(); signature } catch (failure: Throwable) { signature.fill(0); throw failure }
     }
     override fun verifyHistoryEnvelope(allocation: OriginalAllocationCommitmentV2, aad: ByteArray, envelope: NativeHistoryEnvelopeV2,
         initial: AndroidOriginalCompanionInitialization?) {
@@ -257,7 +256,6 @@ internal class AndroidSelfOwnedInstallationSigning(
             message = SelfOwnedNativeHistoryWireV2.envelopeSignatureMessage(aad,envelope.nonce,envelope.ciphertext)
             if (!AndroidP256Primitives.verify(point,message,envelope.signature)) keyFailure()
         } finally { point.fill(0); message.fill(0) }
-        checkedKey(original)
         if (guard() !== original) keyFailure()
     }
     private fun requireHistoryAcquisition(initial: AndroidOriginalCompanionInitialization?) {
@@ -450,9 +448,7 @@ internal class AndroidSelfOwnedInstallationSigning(
             if (!intent.proof.same(point)) keyFailure()
             prove(original, key, point)
         } finally { point.fill(0) }
-        val after = guard()
-        if (expected != null && after !== expected) keyFailure()
-        if (inspect(original, load(original)) != intent.security) keyFailure()
+        work.requireActive()
         return key
     }
 

@@ -72,41 +72,102 @@ internal class DesktopClientComposition private constructor(private val platform
             }
         }.getOrNull()
 
+        private fun inspectClientRole(root: Path, slot: com.ukkera.pos.security.LocalTrainingCompositionSlot?): com.ukkera.pos.app.setup.LocalSetupExistingRoleState {
+            val suffix = slot?.name?.lowercase()?.replace('_', '-').orEmpty()
+            val dirName = if (suffix.isEmpty()) "ukkera-device-pairing-target-v1" else "ukkera-device-pairing-target-v1-$suffix"
+            val dir = root.resolve(dirName)
+            if (!Files.exists(dir, LinkOption.NOFOLLOW_LINKS)) {
+                return com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE
+            }
+            val linked = Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS) && runCatching {
+                Files.list(dir).use { stream ->
+                    stream.anyMatch { entry ->
+                        val base = entry.fileName.toString().removeSuffix(".pending")
+                        base.contains("approved-master") || base.contains("credential") || base.contains("root-announcement")
+                    }
+                }
+            }.getOrDefault(false)
+            return if (linked) com.ukkera.pos.app.setup.LocalSetupExistingRoleState.LINKED_CLIENT
+            else com.ukkera.pos.app.setup.LocalSetupExistingRoleState.INCOMPLETE_CLIENT
+        }
+
+        private fun resetClientRole(
+            root: Path,
+            slot: com.ukkera.pos.security.LocalTrainingCompositionSlot?,
+            allowActiveReset: Boolean,
+            purgeUnlinked: (com.ukkera.pos.security.LocalTrainingCompositionSlot?) -> Boolean,
+        ): Boolean {
+            if (!allowActiveReset) return purgeUnlinked(slot)
+            val suffix = slot?.name?.lowercase()?.replace('_', '-').orEmpty()
+            val dirName = if (suffix.isEmpty()) "ukkera-device-pairing-target-v1" else "ukkera-device-pairing-target-v1-$suffix"
+            val targets = listOf(
+                root.resolve(dirName),
+                root.resolve(if (suffix.isEmpty()) "ukkera-local-client-journals-v1" else "ukkera-local-client-journals-training-v1"),
+                root.resolve("ukkera.fresh-device-target-setup-ui.v1"),
+                root.resolve("ukkera.local-lan-launch.v1"),
+            )
+            var ok = true
+            for (path in targets) {
+                if (Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
+                    val deleted = runCatching { path.toFile().deleteRecursively() }.getOrDefault(false)
+                    if (!deleted && Files.exists(path, LinkOption.NOFOLLOW_LINKS)) ok = false
+                }
+            }
+            return ok
+        }
+
         private fun windows(): DesktopClientComposition? {
             val expected = DesktopWindowsPackageIdentity.current().target()
             if (WindowsInstalledApplicationIdentity.captureUi(expected) !is SelfOwnedInstalledIdentityResultV2.Data) return null
             val local = System.getenv("LOCALAPPDATA") ?: return null
             val root = Paths.get(local, "Packages", expected.packageFamilyName, "LocalState")
             if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) return null
+            val purge: (com.ukkera.pos.security.LocalTrainingCompositionSlot?) -> Boolean = { slot ->
+                DesktopClientTargetHandle.purgeUnlinkedWindows(expected, slot)
+            }
             return DesktopClientComposition(DesktopClientSetupPlatform(
                 prepare = { slot, scope, capabilities -> DesktopClientTargetHandle.prepareNewWindows(expected, slot, scope, capabilities) },
                 openExisting = { slot -> DesktopClientTargetHandle.openExistingWindows(expected, slot) },
                 journalStorage = { DesktopClientJournalStorages.windows(expected) },
                 identityStore = { WindowsDpapiSecureIdentityStore.open() },
-                purgeUnlinked = { slot -> DesktopClientTargetHandle.purgeUnlinkedWindows(expected, slot) },
+                purgeUnlinked = purge,
+                inspectRoleState = { slot -> inspectClientRole(root, slot) },
+                resetRole = { slot, allowActive -> resetClientRole(root, slot, allowActive, purge) },
             ), root)
         }
 
         private fun mac(): DesktopClientComposition {
             val identity = MacDesktopFiles.observeOwnIdentity()
+            val root = MacDesktopFiles.applicationSupport()
+            val purge: (com.ukkera.pos.security.LocalTrainingCompositionSlot?) -> Boolean = { slot ->
+                DesktopClientTargetHandle.purgeUnlinkedMac(slot)
+            }
             return DesktopClientComposition(DesktopClientSetupPlatform(
                 prepare = { slot, scope, capabilities -> DesktopClientTargetHandle.prepareNewMac(slot, scope, capabilities) },
                 openExisting = { slot -> DesktopClientTargetHandle.openExistingMac(slot) },
                 journalStorage = { DesktopClientJournalStorages.mac(identity) },
                 identityStore = { MacLoginKeychainSecureIdentityStore.open() },
-                purgeUnlinked = { slot -> DesktopClientTargetHandle.purgeUnlinkedMac(slot) },
-            ), MacDesktopFiles.applicationSupport())
+                purgeUnlinked = purge,
+                inspectRoleState = { slot -> inspectClientRole(root, slot) },
+                resetRole = { slot, allowActive -> resetClientRole(root, slot, allowActive, purge) },
+            ), root)
         }
 
         private fun linux(): DesktopClientComposition {
             val identity = LinuxDesktopFiles.observeOwnUiIdentity()
+            val root = LinuxDesktopFiles.clientDataDirectory()
+            val purge: (com.ukkera.pos.security.LocalTrainingCompositionSlot?) -> Boolean = { slot ->
+                DesktopClientTargetHandle.purgeUnlinkedLinux(slot)
+            }
             return DesktopClientComposition(DesktopClientSetupPlatform(
                 prepare = { slot, scope, capabilities -> DesktopClientTargetHandle.prepareNewLinux(slot, scope, capabilities) },
                 openExisting = { slot -> DesktopClientTargetHandle.openExistingLinux(slot) },
                 journalStorage = { DesktopClientJournalStorages.linux(identity) },
                 identityStore = { LinuxSecureIdentityStore.openClient() },
-                purgeUnlinked = { slot -> DesktopClientTargetHandle.purgeUnlinkedLinux(slot) },
-            ), LinuxDesktopFiles.clientDataDirectory())
+                purgeUnlinked = purge,
+                inspectRoleState = { slot -> inspectClientRole(root, slot) },
+                resetRole = { slot, allowActive -> resetClientRole(root, slot, allowActive, purge) },
+            ), root)
         }
     }
 }

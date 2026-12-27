@@ -338,7 +338,7 @@ internal class AndroidSelfOwnedDataKeyMaterial(
         val output = ArrayList<AndroidSelfOwnedCiphertext>(items.size)
         try {
             for ((aad, plaintext) in items) output += SelfOwnedJcaStorageCipher.seal(key, aad, plaintext, contractFailure)
-            storageKey()
+            guard()
             return output
         } catch (failure: Throwable) {
             output.forEach { it.clear() }
@@ -353,7 +353,7 @@ internal class AndroidSelfOwnedDataKeyMaterial(
         val output = ArrayList<ByteArray>(items.size)
         try {
             for ((aad, nonce, ciphertext) in items) output += SelfOwnedJcaStorageCipher.open(key, aad, nonce, ciphertext)
-            storageKey()
+            guard()
             return output
         } catch (failure: Throwable) {
             output.forEach { it.fill(0) }
@@ -376,7 +376,7 @@ internal class AndroidSelfOwnedDataKeyMaterial(
             if (nonce == null || nonce.size != 12 || encrypted.size != plaintext.size + 16) keyFailure()
             val parameters = cipher.parameters?.getParameterSpec(javax.crypto.spec.GCMParameterSpec::class.java) ?: keyFailure()
             if (parameters.tLen != 128 || !parameters.iv.contentEquals(nonce)) keyFailure()
-            storageKey()
+            guard()
             return AndroidSelfOwnedCiphertext(nonce.copyOf(), encrypted.copyOf())
         } finally { nonce?.fill(0); encrypted.fill(0) }
     }
@@ -391,7 +391,7 @@ internal class AndroidSelfOwnedDataKeyMaterial(
         try {
             if (plaintext.size !in 1..SelfOwnedNativeInstallationFormatV1.MAXIMUM_STATE_PLAINTEXT_BYTES ||
                 plaintext.size + 16 != ciphertext.size) keyFailure()
-            storageKey()
+            guard()
             return plaintext
         } catch (failure: Throwable) { plaintext.fill(0); throw failure }
     }
@@ -409,8 +409,7 @@ internal class AndroidSelfOwnedDataKeyMaterial(
         val key = load(configuration, kind)
         if (inspect(configuration, kind, key, intent.security) != intent.security) keyFailure()
         verifyProof(original, intent, key)
-        guard()
-        if (inspect(configuration, kind, load(configuration, kind), intent.security) != intent.security) keyFailure()
+        work.requireActive()
         return key
     }
 

@@ -30,7 +30,7 @@ import com.ukkera.pos.app.ui.posText
 
 @Composable
 internal fun RecoveryActions(controller: LocalSetupController, view: LocalSetupView, enabled: Boolean,
-    clientOnly: Boolean, masterOnly: Boolean) {
+    clientOnly: Boolean, masterOnly: Boolean, onRequestResetRole: (() -> Unit)? = null) {
     when (view.phase) {
         LocalSetupPhase.CHOOSE_ROUTE -> {
             if (!clientOnly) {
@@ -75,6 +75,13 @@ internal fun RecoveryActions(controller: LocalSetupController, view: LocalSetupV
     if (view.lifecycleStopped) {
         LifecycleAuthorityForm(posText(Res.string.pos_setup_resume_master_en, Res.string.pos_setup_resume_master_ar), controller::authenticateAndResumeLocalMaster, enabled)
         MasterBackupSection(view, controller, enabled, restore = true)
+    }
+    if (onRequestResetRole != null && view.phase !in setOf(LocalSetupPhase.CLOSED, LocalSetupPhase.CLOSING)) {
+        SetupAction(
+            posText(Res.string.pos_setup_reset_device_switch_role_en, Res.string.pos_setup_reset_device_switch_role_ar),
+            enabled,
+            onRequestResetRole,
+        )
     }
 }
 

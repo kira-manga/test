@@ -1,0 +1,196 @@
+package com.ukkera.pos.android
+
+import android.app.Application
+import com.ukkera.pos.app.gateway.setup.LocalMasterHeadCustody
+import com.ukkera.pos.app.setup.LocalSetupExistingRoleState
+import com.ukkera.pos.diagnostics.PosDiag
+import com.ukkera.pos.security.AndroidTrainingSetupNamespaces
+import com.ukkera.pos.security.LocalTrainingCompositionSlot
+import java.io.File
+import java.security.KeyStore
+
+/**
+ * Slot-isolated local role inspection & guarded reset for Android (#884).
+ * Strictly respects the live vs training composition boundary — never touches the opposite slot.
+ * Refuses to wipe an active Master or linked Client unless [allowActiveReset] is explicitly true.
+ */
+internal object AndroidLocalRoleResetSupport {
+    private const val LIVE_TARGET_DIR = "ukkera-self-owned-target-v1"
+    private const val LIVE_PROVISIONER_DIR = "ukkera-self-owned-provisioner-v1"
+    private const val LIVE_PAIRING_TARGET_DIR = "ukkera-device-pairing-target-v1"
+    private const val LIVE_CLIENT_JOURNALS_DIR = "ukkera-local-client-journals-v1"
+    private const val TRAINING_CLIENT_JOURNALS_DIR = "ukkera-local-client-journals-training-v1"
+    private const val LIVE_PHYSICAL_SPOOL_DIR = "physical-spool-v1"
+
+    private fun slotSuffix(slot: LocalTrainingCompositionSlot?): String =
+        slot?.name?.lowercase()?.replace('_', '-').orEmpty()
+
+    private fun targetDirName(slot: LocalTrainingCompositionSlot?): String =
+        if (slot == null) LIVE_TARGET_DIR else "$LIVE_TARGET_DIR-${slotSuffix(slot)}"
+
+    private fun provisionerDirName(slot: LocalTrainingCompositionSlot?): String =
+        if (slot == null) LIVE_PROVISIONER_DIR else "$LIVE_PROVISIONER_DIR-${slotSuffix(slot)}"
+
+    private fun pairingTargetDirName(slot: LocalTrainingCompositionSlot?): String =
+        if (slot == null) LIVE_PAIRING_TARGET_DIR else "$LIVE_PAIRING_TARGET_DIR-${slotSuffix(slot)}"
+
+    fun inspectExistingRoleState(
+        application: Application,
+        trainingSlot: LocalTrainingCompositionSlot?,
+        headCustody: LocalMasterHeadCustody?,
+    ): LocalSetupExistingRoleState {
+        val nb = application.noBackupFilesDir
+        val targetDir = File(nb, targetDirName(trainingSlot))
+        val provDir = File(nb, provisionerDirName(trainingSlot))
+        if (targetDir.exists() || provDir.exists()) {
+            val hasCustody = runCatching { headCustody?.hasHeadCustody() == true }.getOrDefault(false)
+            val hasDb = targetDir.isDirectory && runCatching {
+                targetDir.walkTopDown().maxDepth(3).any { f ->
+                    f.isFile && f.length() > 0 && (f.name.endsWith(".db") || f.name.contains("sqlite") || f.name == "master.db")
+                }
+            }.getOrDefault(false)
+            return if (hasCustody || hasDb) {
+                LocalSetupExistingRoleState.ACTIVE_MASTER
+            } else {
+                LocalSetupExistingRoleState.INCOMPLETE_MASTER
+            }
+        }
+        val pairingDir = File(nb, pairingTargetDirName(trainingSlot))
+        if (pairingDir.exists()) {
+            val linked = pairingDir.isDirectory && runCatching {
+                pairingDir.list().orEmpty().any { name ->
+                    val base = name.removeSuffix(".pending")
+                    base.contains("approved-master") || base.contains("credential") || base.contains("root-announcement")
+                }
+            }.getOrDefault(false)
+            return if (linked) {
+                LocalSetupExistingRoleState.LINKED_CLIENT
+            } else {
+                LocalSetupExistingRoleState.INCOMPLETE_CLIENT
+            }
+        }
+        return LocalSetupExistingRoleState.NONE
+    }
+
+    fun resetLocalDeviceRole(
+        application: Application,
+        trainingSlot: LocalTrainingCompositionSlot?,
+        headCustody: LocalMasterHeadCustody?,
+        allowActiveReset: Boolean,
+    ): Boolean {
+        val currentState = inspectExistingRoleState(application, trainingSlot, headCustody)
+        if (!allowActiveReset &&
+            (currentState == LocalSetupExistingRoleState.ACTIVE_MASTER ||
+                currentState == LocalSetupExistingRoleState.LINKED_CLIENT)
+        ) {
+            PosDiag.warn(
+                component = "android.setup.role_reset",
+                event = "refused_active_role",
+                fields = mapOf("state" to currentState.name),
+            )
+            return false
+        }
+
+        val nb = application.noBackupFilesDir
+        val dashSuffix = slotSuffix(trainingSlot)
+        val dotSuffix = if (dashSuffix.isEmpty()) "" else ".$dashSuffix"
+        val intentSuffix = if (trainingSlot == null) "" else AndroidTrainingSetupNamespaces.intentStorageSuffix(trainingSlot)
+
+        val dirsToDelete = buildList {
+            add(File(nb, targetDirName(trainingSlot)))
+            add(File(nb, provisionerDirName(trainingSlot)))
+            add(File(nb, pairingTargetDirName(trainingSlot)))
+            add(File(nb, "ukkera.master-backups$dotSuffix.v1"))
+            add(File(nb, if (trainingSlot == null) LIVE_CLIENT_JOURNALS_DIR else TRAINING_CLIENT_JOURNALS_DIR))
+            if (trainingSlot == null) {
+                add(File(nb, LIVE_PHYSICAL_SPOOL_DIR))
+                add(File(nb, "ukkera.local-master-launch.v1"))
+                add(File(nb, "ukkera.local-lan-launch.v1"))
+                add(File(nb, AndroidLifecyclePrivateNamespace.INTENT.directoryName))
+                add(File(nb, AndroidLifecyclePrivateNamespace.STOP_BINDING.directoryName))
+            } else {
+                add(File(nb, AndroidTrainingSetupNamespaces.launchDirectoryName(trainingSlot)))
+                add(File(nb, "ukkera.local-lan-launch.$dashSuffix.v1"))
+                add(File(nb, AndroidLifecyclePrivateNamespace.training(trainingSlot, stopBinding = false).directoryName))
+                add(File(nb, AndroidLifecyclePrivateNamespace.training(trainingSlot, stopBinding = true).directoryName))
+            }
+            for (role in AndroidSetupIntentRole.entries) {
+                add(File(nb, role.directoryName + intentSuffix))
+            }
+        }
+
+        var allCleared = true
+        for (dir in dirsToDelete) {
+            if (dir.exists()) {
+                val ok = runCatching { dir.deleteRecursively() }.getOrDefault(false)
+                if (!ok && dir.exists()) {
+                    allCleared = false
+                    PosDiag.warn(
+                        component = "android.setup.role_reset",
+                        event = "delete_dir_failed",
+                        fields = mapOf("dir" to dir.name),
+                    )
+                }
+            }
+        }
+
+        runCatching { headCustody?.clear() }
+        deleteSlotKeystoreAliases(trainingSlot)
+
+        PosDiag.info(
+            component = "android.setup.role_reset",
+            event = "completed",
+            fields = mapOf(
+                "previousState" to currentState.name,
+                "allowActiveReset" to allowActiveReset.toString(),
+                "training" to (trainingSlot != null).toString(),
+                "allCleared" to allCleared.toString(),
+            ),
+        )
+        return allCleared && inspectExistingRoleState(application, trainingSlot, headCustody) == LocalSetupExistingRoleState.NONE
+    }
+
+    private fun deleteSlotKeystoreAliases(trainingSlot: LocalTrainingCompositionSlot?) {
+        val dashSuffix = slotSuffix(trainingSlot)
+        val dotSuffix = if (dashSuffix.isEmpty()) "" else ".$dashSuffix"
+        val prefixes = if (trainingSlot == null) {
+            listOf(
+                "ukkera.self-owned.p1.v1.",
+                "ukkera.self-owned.p2.v1.",
+                "ukkera.local.v1/",
+                "ukkera.local.v1.",
+                "ukkera.device-pairing.target.v1.",
+                "com.ukkera.pos.client-journal.v1/",
+                "com.ukkera.pos.client-journal-head.v1/",
+                "ukkera.android.master-head-custody.v2",
+                "ukkera.master-backup.v1",
+            )
+        } else {
+            listOf(
+                "ukkera.self-owned.p1.$dashSuffix.v1.",
+                "ukkera.self-owned.p2.$dashSuffix.v1.",
+                "ukkera.local.$dashSuffix.v1/",
+                "ukkera.local.$dashSuffix.v1.",
+                "ukkera.device-pairing.target.$dashSuffix.v1.",
+                "com.ukkera.pos.client-journal.training.v1/",
+                "com.ukkera.pos.client-journal-head.training.v1/",
+                "ukkera.android.master-head-custody.v2$dotSuffix",
+                "ukkera.master-backup$dotSuffix.v1",
+            )
+        }
+        runCatching {
+            val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            val matching = mutableListOf<String>()
+            val aliases = ks.aliases()
+            while (aliases.hasMoreElements()) {
+                val alias = aliases.nextElement()
+                if (prefixes.any { alias == it || alias.startsWith(it) }) {
+                    matching += alias
+                }
+            }
+            for (alias in matching) {
+                runCatching { ks.deleteEntry(alias) }
+            }
+        }
+    }
+}
