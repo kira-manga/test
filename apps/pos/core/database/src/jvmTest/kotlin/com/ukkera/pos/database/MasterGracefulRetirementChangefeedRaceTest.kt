@@ -453,12 +453,52 @@ class MasterGracefulRetirementChangefeedRaceTest {
     }
 
     @Test
-    fun emergencyRetirementImmediatelyDeniesBusinessAndCustodyDataUse(): Unit = runBlocking {
+    fun emergencyRetirementImmediatelyDeniesBusinessAndCustodyDataUse() {
+        // Run emergency STORAGE_UNCERTAIN retirement inside an isolated child JVM process so the
+        // fail-closed OS-level retirement requirement (quiesceAndClose() == false leaving Room open)
+        // never triggers native halt(70) inside the shared Gradle Test Executor JVM (#886).
+        val logFile = Files.createTempFile("emergency-retire-child-", ".log")
+        try {
+            val proc = ProcessBuilder(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-Xmx256m",
+                "-Djava.io.tmpdir=${System.getProperty("java.io.tmpdir")}",
+                "-cp",
+                System.getProperty("ukkera.test.runtime.classpath") ?: System.getProperty("java.class.path"),
+                MasterGracefulEmergencyRetirementChildProcess::class.java.name,
+            ).apply {
+                redirectErrorStream(true)
+                redirectOutput(logFile.toFile())
+            }.start()
+            val finished = proc.waitFor(90L, java.util.concurrent.TimeUnit.SECONDS)
+            if (!finished) {
+                proc.destroyForcibly()
+                throw AssertionError(
+                    "Emergency retirement child process timed out after 90s.\n" +
+                        runCatching { Files.readString(logFile) }.getOrDefault(""),
+                )
+            }
+            val code = proc.exitValue()
+            val output = runCatching { Files.readString(logFile) }.getOrDefault("")
+            assertEquals(
+                0,
+                code,
+                "Emergency retirement child process exited with code=$code.\n$output",
+            )
+            assertTrue(
+                output.contains("EMERGENCY_RETIREMENT_VERIFIED_OK"),
+                "Missing verification marker in child output:\n$output",
+            )
+        } finally {
+            runCatching { Files.deleteIfExists(logFile) }
+        }
+    }
+
+    internal suspend fun runEmergencyRetirementVerificationInProcess() {
         val store = provisionInstalledStore("emergency-retire-guard-")
         val readKey = ReadKey("test.retirement.race.read", 1)
         val recordingOwner = RecordingNativeOwner()
         val factory = DesktopSelfOwnedMasterServiceFactory(recordingOwner, DesktopSelfOwnedMasterDiagnostics)
-        var service: AndroidSelfOwnedMasterService? = null
         var capturedCustody: SelfOwnedNativeHistoryCustody? = null
         var tokens: LocalSessionTokens? = null
         try {
@@ -477,7 +517,6 @@ class MasterGracefulRetirementChangefeedRaceTest {
                     registry.historyProducer,
                 ),
             )
-            service = opened.service
             capturedCustody = assertNotNull(recordingOwner.lastClaimedCustody.get())
             val endpoint = assertIs<LocalMasterEndpoint>(opened.service.client)
             val connId = assertNotNull(opened.service.localConnectionId)
@@ -520,15 +559,22 @@ class MasterGracefulRetirementChangefeedRaceTest {
                 withTimeout(15_000L) { opened.service.quiesceAndClose() },
                 "Emergency-retired Master service must not report a clean quiesce",
             )
-            service = null
         } finally {
             tokens?.destroy()
-            withContext(NonCancellable) {
-                service?.quiesceAndClose()
-                // Release the test profile's process lease cleanly after asserting emergency quiesce refusal.
-                runCatching { capturedCustody?.close() }
-            }
+            // Do NOT force capturedCustody.close() while Room remains open after emergency
+            // quiesce refusal — the OS child process exit reclaims the lease cleanly (#886).
             store.base.toFile().deleteRecursively()
         }
+    }
+}
+
+internal object MasterGracefulEmergencyRetirementChildProcess {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        runBlocking {
+            MasterGracefulRetirementChangefeedRaceTest().runEmergencyRetirementVerificationInProcess()
+        }
+        println("EMERGENCY_RETIREMENT_VERIFIED_OK")
+        kotlin.system.exitProcess(0)
     }
 }

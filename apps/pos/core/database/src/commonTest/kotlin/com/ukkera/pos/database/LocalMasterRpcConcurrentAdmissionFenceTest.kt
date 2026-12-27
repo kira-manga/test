@@ -26,7 +26,29 @@ class LocalMasterRpcConcurrentAdmissionFenceTest {
 
     private fun id(n: Int): DomainId = DomainId("00000000-0000-4000-8000-${n.toString().padStart(12, '0')}")
 
-    private fun fp(ch: Char): PeerFingerprint = PeerFingerprint(ch.toString().repeat(64))
+    private fun fp(ch: Char): PeerFingerprint = PeerFingerprint("p2f1-" + ch.toString().repeat(52))
+
+    private fun admittedDevice(scope: BranchScope, deviceId: DomainId, revision: Revision, ch: Char): LocalDeviceAdmission =
+        LocalDeviceAdmission(
+            scope = scope,
+            deviceId = deviceId,
+            revision = revision,
+            admitted = true,
+            publicKeyIdentifier = null,
+            publicFingerprint = fp(ch).value,
+            capabilities = emptySet(),
+        )
+
+    private fun revokedDevice(scope: BranchScope, deviceId: DomainId, revision: Revision): LocalDeviceAdmission =
+        LocalDeviceAdmission(
+            scope = scope,
+            deviceId = deviceId,
+            revision = revision,
+            admitted = false,
+            publicKeyIdentifier = null,
+            publicFingerprint = null,
+            capabilities = emptySet(),
+        )
 
     @Test
     fun unidentifiedPendingExchangeSurvivesAdditiveNewDeviceRevisionZeroAdmission() = runTest {
@@ -40,7 +62,7 @@ class LocalMasterRpcConcurrentAdmissionFenceTest {
             assertTrue(fence.prepareNativeAuthenticationExchange(owner, session, origin))
             // Unrelated Device 2 initial additive admission (Revision(0), admitted = true).
             val additiveDevice2 = LocalMasterRpcSessionInvalidation.Admission(
-                LocalDeviceAdmission(scope, id(20), Revision(0), admitted = true, null, null, emptySet()),
+                admittedDevice(scope, id(20), Revision(0), 'd'),
             )
             fence.beforeProtectedWrite(additiveDevice2)
             assertTrue(session.isActive, "Additive Revision(0) admission for Device 2 must not kill Device 1's exchange")
@@ -57,10 +79,10 @@ class LocalMasterRpcConcurrentAdmissionFenceTest {
         val cuts = listOf(
             LocalMasterRpcSessionInvalidation.All,
             LocalMasterRpcSessionInvalidation.Admission(
-                LocalDeviceAdmission(scope, id(20), Revision(1), admitted = false, null, null, emptySet()),
+                revokedDevice(scope, id(20), Revision(1)),
             ),
             LocalMasterRpcSessionInvalidation.Admission(
-                LocalDeviceAdmission(scope, id(20), Revision(2), admitted = true, null, null, emptySet()),
+                admittedDevice(scope, id(20), Revision(2), 'd'),
             ),
         )
         for (cut in cuts) {
@@ -91,17 +113,17 @@ class LocalMasterRpcConcurrentAdmissionFenceTest {
             // Unrelated Device 2 additive admission, revocation, AND reinstatement must NOT touch Client 1.
             fence.beforeProtectedWrite(
                 LocalMasterRpcSessionInvalidation.Admission(
-                    LocalDeviceAdmission(scope, id(20), Revision(0), admitted = true, null, null, emptySet()),
+                    admittedDevice(scope, id(20), Revision(0), 'd'),
                 ),
             )
             fence.beforeProtectedWrite(
                 LocalMasterRpcSessionInvalidation.Admission(
-                    LocalDeviceAdmission(scope, id(20), Revision(1), admitted = false, null, null, emptySet()),
+                    revokedDevice(scope, id(20), Revision(1)),
                 ),
             )
             fence.beforeProtectedWrite(
                 LocalMasterRpcSessionInvalidation.Admission(
-                    LocalDeviceAdmission(scope, id(20), Revision(2), admitted = true, null, null, emptySet()),
+                    admittedDevice(scope, id(20), Revision(2), 'd'),
                 ),
             )
             assertTrue(session.isActive, "Unrelated Device 2 changes must never revoke Client 1")
@@ -110,7 +132,7 @@ class LocalMasterRpcConcurrentAdmissionFenceTest {
             // Revoking Client 1 itself MUST immediately cut Client 1's session.
             fence.beforeProtectedWrite(
                 LocalMasterRpcSessionInvalidation.Admission(
-                    LocalDeviceAdmission(scope, id(10), Revision(1), admitted = false, null, null, emptySet()),
+                    revokedDevice(scope, id(10), Revision(1)),
                 ),
             )
             assertFalse(session.isActive, "Revoking Client 1 must immediately revoke its active exchange session")

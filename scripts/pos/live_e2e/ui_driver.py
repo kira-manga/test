@@ -1179,17 +1179,18 @@ class PosLiveUiSession:
                     if "stale_snapshot" in err_str or "foreground_changed" in err_str:
                         time.sleep(0.35)
                         continue
-                    # On Compose iOS, scoped replace=True can return HTTP 422 while the field IS
-                    # focused with the software keyboard open. NEVER blindly scroll_down (which
-                    # dismisses the iOS keyboard!); instead try unscoped focused text.insert while
-                    # the keyboard is still open, and re-tap the field center if needed.
-                    if "element_not_actionable" in err_str:
+                    # On Compose iOS, scoped replace=True can return HTTP 422 (element_not_actionable)
+                    # OR HTTP 503 (backend_failed) while the field IS focused with the software keyboard
+                    # open. NEVER blindly scroll_down (which dismisses the iOS keyboard!); instead try
+                    # unscoped focused text.insert while the keyboard is still open, then re-tap the
+                    # field center, and finally fall back to clipboard.set + Paste.
+                    if "element_not_actionable" in err_str or "backend_failed" in err_str:
                         if replace:
                             self.cmd("key.combo", {"keys": ["Meta", "a"]}, check=False)
                             time.sleep(0.1)
                             self.cmd("key.press", {"key": "BackSpace"}, check=False)
                             time.sleep(0.1)
-                        r_plain = self.cmd("text.insert", {"text": value, "replace": False}, check=False)
+                        r_plain = self.cmd("text.insert", {"text": value}, check=False)
                         if not (isinstance(r_plain, dict) and r_plain.get("ok") is False) or "text_mismatch" in str(r_plain):
                             time.sleep(0.35)
                             return
@@ -1213,6 +1214,9 @@ class PosLiveUiSession:
                                 if not (isinstance(r_plain2, dict) and r_plain2.get("ok") is False) or "text_mismatch" in str(r_plain2):
                                     time.sleep(0.35)
                                     return
+                        if label_contains and self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
+                            time.sleep(0.35)
+                            return
                     elif "offscreen" in err_str:
                         self.scroll_down(multiplier=2)
                     time.sleep(0.4)

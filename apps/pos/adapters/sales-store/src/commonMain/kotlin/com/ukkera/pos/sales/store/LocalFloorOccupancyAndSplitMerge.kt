@@ -1360,7 +1360,7 @@ private class LiveFloorTableOpsAccess(
         }
     }
     override suspend fun readAuthoritativeTableBinding(orderId: DomainId): DomainId? {
-        val row = rawView.aggregate(foodTableAssignmentBindingKey(orderId)) ?: return null
+        val row = loan.aggregate(foodTableAssignmentBindingKey(orderId)) ?: return null
         return foodTableAssignmentRecord(scope, row).binding.tableId
     }
     override suspend fun readLegacyPr524CheckAssignment(orderId: DomainId): FloorCheckAssignmentBefore? {

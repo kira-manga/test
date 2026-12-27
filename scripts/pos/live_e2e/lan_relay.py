@@ -561,7 +561,7 @@ class RelayBridge:
                 ws_url = f"{scheme}://{parsed.netloc}/"
                 print(f"[client] Target relay WebSocket URL: {ws_url!r}", flush=True)
                 consecutive_failures = 0
-                while consecutive_failures < 120:
+                while consecutive_failures < 600:
                     raw_sock = None
                     try:
                         connect_kwargs: dict = {

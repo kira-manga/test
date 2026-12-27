@@ -469,6 +469,14 @@ jobs:
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || true
           fi
 
+      - name: Capture Android logcat logs
+        if: always() && matrix.os == 'android'
+        run: |
+          mkdir -p "$RUNNER_TEMP/pos-e2e/report/logs"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb -s "${POS_DEVICE:-emulator-5554}" logcat -d -v threadtime > "$RUNNER_TEMP/pos-e2e/report/logs/logcat-full.txt" 2>&1 || true
+          adb -s "${POS_DEVICE:-emulator-5554}" logcat -b crash -d -v threadtime > "$RUNNER_TEMP/pos-e2e/report/logs/logcat-crash.txt" 2>&1 || true
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
