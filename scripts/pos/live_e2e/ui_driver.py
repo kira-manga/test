@@ -1214,7 +1214,13 @@ class PosLiveUiSession:
                                 if not (isinstance(r_plain2, dict) and r_plain2.get("ok") is False) or "text_mismatch" in str(r_plain2):
                                     time.sleep(0.35)
                                     return
-                        if label_contains and self._ios_x86sim_clipboard_paste(value, label_contains, already_focused=True):
+                        if label_contains and self._ios_x86sim_clipboard_paste(
+                            value,
+                            label_contains,
+                            already_focused=True,
+                            is_password=True,
+                            target_y=clicked_cy,
+                        ):
                             time.sleep(0.35)
                             return
                     elif "offscreen" in err_str:
@@ -1362,8 +1368,39 @@ class PosLiveUiSession:
                 return True
         return False
 
-    def _ios_tap_paste_callout(self, label_contains: str, *, already_focused: bool = False) -> bool:
+    def _ios_tap_paste_callout(
+        self,
+        label_contains: str,
+        *,
+        already_focused: bool = False,
+        is_password: bool = False,
+        target_y: float | None = None,
+    ) -> bool:
         """Invoke native iOS Select All -> Paste callout on an already-copied pasteboard."""
+        def _tap_target_field() -> None:
+            if is_password:
+                sec_y = self._x86sim_find_secure_refs_with_y()
+                if sec_y:
+                    if target_y is not None:
+                        sec_y.sort(key=lambda item: abs(item[0] - target_y))
+                    ty = sec_y[0][0]
+                    if 124 <= ty <= 760:
+                        self.cmd("pointer.click", {"x": int(self.width // 2), "y": int(ty)}, check=False)
+                        return
+                found_sec = self.find_node("Secure field", timeout_ms=1500, scroll_attempts=0, prefer_editable=True)
+                if found_sec:
+                    self.cmd("element.click", self._click_params(found_sec["snapshot_id"], found_sec["node"]["id"]), check=False)
+                    return
+            found_lbl = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
+            if found_lbl:
+                fb = (found_lbl["node"].get("bounds") or {})
+                if not already_focused and fb.get("height", 0) > 0 and (fb["y"] + fb["height"] / 2.0) > 540:
+                    self.scroll_down(multiplier=1)
+                    time.sleep(0.55)
+                    found_lbl = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
+                if found_lbl:
+                    self.cmd("element.click", self._click_params(found_lbl["snapshot_id"], found_lbl["node"]["id"]), check=False)
+
         if not already_focused:
             self._bring_onscreen_and_click(
                 label_contains,
@@ -1376,15 +1413,7 @@ class PosLiveUiSession:
             if self.find_node("Paste", timeout_ms=600, scroll_attempts=0, exact_only=True) or \
                self.find_node("Select All", timeout_ms=400, scroll_attempts=0, exact_only=True):
                 break
-            found_lbl = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
-            if found_lbl:
-                fb = (found_lbl["node"].get("bounds") or {})
-                if not already_focused and fb.get("height", 0) > 0 and (fb["y"] + fb["height"] / 2.0) > 540:
-                    self.scroll_down(multiplier=1)
-                    time.sleep(0.55)
-                    found_lbl = self.find_node(label_contains, timeout_ms=2000, scroll_attempts=0, prefer_editable=True)
-                if found_lbl:
-                    self.cmd("element.click", self._click_params(found_lbl["snapshot_id"], found_lbl["node"]["id"]), check=False)
+            _tap_target_field()
             time.sleep(0.35)
         sel_all = self.find_node("Select All", timeout_ms=800, scroll_attempts=0, exact_only=True)
         if sel_all:
@@ -1392,9 +1421,7 @@ class PosLiveUiSession:
             time.sleep(0.35)
         paste = self.find_node("Paste", timeout_ms=1500, scroll_attempts=0, exact_only=True)
         if not paste:
-            found_lbl2 = self.find_node(label_contains, timeout_ms=2500, scroll_attempts=0, prefer_editable=True)
-            if found_lbl2:
-                self.cmd("element.click", self._click_params(found_lbl2["snapshot_id"], found_lbl2["node"]["id"]), check=False)
+            _tap_target_field()
             time.sleep(0.35)
             paste = self.find_node("Paste", timeout_ms=1500, scroll_attempts=0, exact_only=True)
         if paste:
@@ -1403,13 +1430,30 @@ class PosLiveUiSession:
             return True
         return False
 
-    def _ios_x86sim_clipboard_paste(self, value: str, label_contains: str, *, already_focused: bool = False) -> bool:
+    def _ios_x86sim_clipboard_paste(
+        self,
+        value: str,
+        label_contains: str,
+        *,
+        already_focused: bool = False,
+        is_password: bool = False,
+        target_y: float | None = None,
+    ) -> bool:
         """Set guest pasteboard through ui-test-actions clipboard.set (zero xcrun) and paste."""
         res = self.cmd("clipboard.set", {"text": value}, check=False)
         if isinstance(res, dict) and res.get("ok") is False:
             return False
         time.sleep(0.2)
-        return self._ios_tap_paste_callout(label_contains, already_focused=already_focused)
+        try:
+            return self._ios_tap_paste_callout(
+                label_contains,
+                already_focused=already_focused,
+                is_password=is_password,
+                target_y=target_y,
+            )
+        finally:
+            if is_password:
+                self.cmd("clipboard.set", {"text": ""}, check=False)
 
     def _ios_pbcopy_paste(self, value: str, label_contains: str, *, already_focused: bool = False) -> bool:
         """Copy exact text to macOS CoreSimulator pasteboard and paste via native iOS callout.

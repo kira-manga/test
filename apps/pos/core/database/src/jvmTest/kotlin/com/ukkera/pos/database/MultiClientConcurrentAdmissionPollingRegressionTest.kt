@@ -2,8 +2,11 @@ package com.ukkera.pos.database
 
 import com.ukkera.pos.database.independent.dra09officialrpc.Dra09TestRpcPlatform
 import com.ukkera.pos.rpc.DesktopOriginalRpcHostOwner
-import com.ukkera.pos.rpc.LocalOriginalRpcClientOwner
+import com.ukkera.pos.rpc.LocalOriginalRpcClientUnavailable
 import com.ukkera.pos.rpc.LocalRpcBranchInfoResponse
+import com.ukkera.pos.rpc.LocalRpcOriginalClientOwner
+import com.ukkera.pos.rpc.LocalRpcSelectedMasterClientReadback
+import com.ukkera.pos.rpc.LocalRpcSelectedMasterClientSource
 import com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler
 import com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusOutcome
 import com.ukkera.pos.rpc.LocalRpcSelfRegistrationStatusResponse
@@ -15,6 +18,7 @@ import com.ukkera.pos.security.LocalDevicePairingAction
 import com.ukkera.pos.security.LocalDevicePairingApproval
 import com.ukkera.pos.security.LocalDevicePairingMasterTransfer
 import com.ukkera.pos.security.LocalMasterSdkOriginal
+import com.ukkera.pos.security.LocalOriginalPairingTargetResult
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.security.SelfOwnedNativeProfileV1
 import com.ukkera.pos.types.DomainId
@@ -96,6 +100,57 @@ class MultiClientConcurrentAdmissionPollingRegressionTest {
         return Triple(platform, target, actionId)
     }
 
+    /**
+     * Constructs an isolated production [LocalRpcOriginalClientOwner] directly (using `:core:database`
+     * `jvmTest` friend access to `:adapters:local-rpc`) so two concurrent live-profile clients can
+     * run side by side in one JVM without colliding on the process-wide `OriginalTargetClientSlot`.
+     */
+    private fun openIsolatedRpcClient(
+        scope: CoroutineScope,
+        target: DesktopClientTargetHandle,
+        actionId: DomainId,
+        lan: OrganizationLan,
+        platform: LanLinuxClientTargetPlatform,
+    ): LocalRpcOriginalClientOwner {
+        val source = object : LocalRpcSelectedMasterClientSource {
+            override suspend fun recover(): LocalRpcSelectedMasterClientReadback {
+                try {
+                    val original = when (val res = target.recoverSdkOriginalData()) {
+                        is LocalOriginalPairingTargetResult.Value -> res.value
+                        is LocalOriginalPairingTargetResult.Unavailable ->
+                            throw LocalOriginalRpcClientUnavailable(res.reason)
+                    }
+                    val approvedMaster = when (val res = target.recoverApprovedMasterData(actionId)) {
+                        is LocalOriginalPairingTargetResult.Value -> res.value
+                        is LocalOriginalPairingTargetResult.Unavailable ->
+                            throw LocalOriginalRpcClientUnavailable(res.reason)
+                    }
+                    return LocalRpcSelectedMasterClientReadback(
+                        original = original,
+                        approvedMaster = approvedMaster,
+                        originalPairingActionId = actionId,
+                    )
+                } finally {
+                    target.denyNewWork()
+                }
+            }
+
+            override suspend fun close() {
+                target.close()
+            }
+        }
+        val lifetime = LocalRpcOriginalClientOwner.retentionLifetime(scope)
+        return LocalRpcOriginalClientOwner(
+            applicationScope = scope,
+            parent = lifetime,
+            source = source,
+            platform = { Dra09TestRpcPlatform.create(platform.identityStore()) },
+            lan = lan,
+            recoverableTransport = true,
+            onConfirmedClose = {},
+        )
+    }
+
     @Test
     fun client1ActiveSelfRegPollingSurvivesConcurrentClient2AdmissionAndConnect(): Unit = runBlocking {
         withTimeout(180_000L) {
@@ -145,8 +200,8 @@ class MultiClientConcurrentAdmissionPollingRegressionTest {
             }
 
             var host: DesktopOriginalRpcHostOwner? = null
-            var client1Rpc: LocalOriginalRpcClientOwner? = null
-            var client2Rpc: LocalOriginalRpcClientOwner? = null
+            var client1Rpc: LocalRpcOriginalClientOwner? = null
+            var client2Rpc: LocalRpcOriginalClientOwner? = null
             var client1Target: DesktopClientTargetHandle? = null
             var client2Target: DesktopClientTargetHandle? = null
             try {
@@ -182,15 +237,9 @@ class MultiClientConcurrentAdmissionPollingRegressionTest {
                 client1Target = c1Target
                 retainedHost.syncTrustNow()
 
-                val c1Rpc = LocalOriginalRpcClientOwner.retainRecoverableExisting(
-                    applicationScope = scope,
-                    target = c1Target,
-                    originalPairingActionId = c1ActionId,
-                    lan = lan,
-                    platform = { Dra09TestRpcPlatform.create(c1Platform.identityStore()) },
-                    requireNetwork = {},
-                )
+                val c1Rpc = openIsolatedRpcClient(scope, c1Target, c1ActionId, lan, c1Platform)
                 client1Rpc = c1Rpc
+                client1Target = null // ownership transferred to c1Rpc
                 c1Rpc.acquire()
                 c1Rpc.connect(endpoint)
 
@@ -238,9 +287,15 @@ class MultiClientConcurrentAdmissionPollingRegressionTest {
                 }
 
                 try {
-                    // Wait for at least 3 clean polls before starting Client 2 admission.
+                    // Wait for at least 3 clean polls (or fail fast if an anomaly occurred).
                     withTimeout(10_000L) {
-                        while (pollCount.get() < 3) delay(25L)
+                        while (pollCount.get() < 3) {
+                            assertTrue(
+                                anomalies.isEmpty(),
+                                "Client 1 polling failed before Client 2 admission: $anomalies",
+                            )
+                            delay(25L)
+                        }
                     }
 
                     // Pair, admit, trust-reload, and connect Client 2 CONCURRENTLY.
@@ -250,15 +305,9 @@ class MultiClientConcurrentAdmissionPollingRegressionTest {
                     client2Target = c2Target
                     retainedHost.syncTrustNow()
 
-                    val c2Rpc = LocalOriginalRpcClientOwner.retainRecoverableExisting(
-                        applicationScope = scope,
-                        target = c2Target,
-                        originalPairingActionId = c2ActionId,
-                        lan = lan,
-                        platform = { Dra09TestRpcPlatform.create(c2Platform.identityStore()) },
-                        requireNetwork = {},
-                    )
+                    val c2Rpc = openIsolatedRpcClient(scope, c2Target, c2ActionId, lan, c2Platform)
                     client2Rpc = c2Rpc
+                    client2Target = null // ownership transferred to c2Rpc
                     c2Rpc.acquire()
                     c2Rpc.connect(endpoint)
 
@@ -268,7 +317,13 @@ class MultiClientConcurrentAdmissionPollingRegressionTest {
                     // Allow additional polls after Client 2 connects to catch any delayed revocation.
                     val pollsAfterC2 = pollCount.get()
                     withTimeout(10_000L) {
-                        while (pollCount.get() < pollsAfterC2 + 5) delay(25L)
+                        while (pollCount.get() < pollsAfterC2 + 5) {
+                            assertTrue(
+                                anomalies.isEmpty(),
+                                "Client 1 polling failed during/after Client 2 admission: $anomalies",
+                            )
+                            delay(25L)
+                        }
                     }
                 } finally {
                     polling.set(false)

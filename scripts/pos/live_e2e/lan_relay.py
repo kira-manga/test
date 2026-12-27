@@ -594,7 +594,7 @@ class RelayBridge:
                         consecutive_failures += 1
                         print(f"[client] Connect attempt {consecutive_failures} failed: {exc}", flush=True)
                         await asyncio.sleep(3)
-                raise RuntimeError("Relay client failed to connect after 120 consecutive attempts")
+                raise RuntimeError("Relay client failed to connect after 600 consecutive attempts")
         finally:
             if self.l3_nic is not None:
                 self.l3_nic.close()

@@ -571,10 +571,18 @@ class MasterGracefulRetirementChangefeedRaceTest {
 internal object MasterGracefulEmergencyRetirementChildProcess {
     @JvmStatic
     fun main(args: Array<String>) {
-        runBlocking {
-            MasterGracefulRetirementChangefeedRaceTest().runEmergencyRetirementVerificationInProcess()
+        val status = try {
+            runBlocking {
+                MasterGracefulRetirementChangefeedRaceTest().runEmergencyRetirementVerificationInProcess()
+            }
+            println("EMERGENCY_RETIREMENT_VERIFIED_OK")
+            0
+        } catch (failure: Throwable) {
+            failure.printStackTrace(System.err)
+            1
         }
-        println("EMERGENCY_RETIREMENT_VERIFIED_OK")
-        kotlin.system.exitProcess(0)
+        System.out.flush()
+        System.err.flush()
+        Runtime.getRuntime().halt(status)
     }
 }
