@@ -132,21 +132,28 @@ jobs:
           cc -O2 ui-client/verification/mobile-lan/frame-port.c -o "$relay/frame-port"
           case "$POS_PLATFORM" in
             linux|ios)
+              GUEST_IF="eth0"
+              if [[ "$POS_PLATFORM" == "ios" ]]; then
+                GUEST_IF="en0"
+              fi
               sudo ip netns del posapp 2>/dev/null || true
               sudo ip link del veth_pos 2>/dev/null || true
               sudo ip netns add posapp
-              sudo ip link add veth_pos type veth peer name eth0 netns posapp
+              sudo ip link add veth_pos type veth peer name "$GUEST_IF" netns posapp
               sudo ip link set veth_pos up
               sudo ethtool -K veth_pos tx off rx off 2>/dev/null || true
               sudo ip netns exec posapp ip link set lo up
-              sudo ip netns exec posapp ip link set eth0 up
-              sudo ip netns exec posapp ethtool -K eth0 tx off rx off 2>/dev/null || true
-              sudo ip netns exec posapp ip addr replace "$POS_LOCAL_IP/24" broadcast 192.168.137.255 dev eth0
-              GUEST_MAC="$(sudo ip netns exec posapp cat /sys/class/net/eth0/address)"
+              sudo ip netns exec posapp ip link set "$GUEST_IF" up
+              sudo ip netns exec posapp ethtool -K "$GUEST_IF" tx off rx off 2>/dev/null || true
+              sudo ip netns exec posapp ip addr replace "$POS_LOCAL_IP/24" broadcast 192.168.137.255 dev "$GUEST_IF"
+              sudo ip netns exec posapp ip route replace default via 192.168.137.1 dev "$GUEST_IF"
+              GUEST_MAC="$(sudo ip netns exec posapp cat "/sys/class/net/$GUEST_IF/address")"
               echo "L3_NIC_MODE=frame-port" >> "$GITHUB_ENV"
               echo "L3_FRAME_PORT_BIN=$relay/frame-port" >> "$GITHUB_ENV"
               echo "L3_IFNAME=veth_pos" >> "$GITHUB_ENV"
               echo "L3_GUEST_MAC=$GUEST_MAC" >> "$GITHUB_ENV"
+              echo "X86SIM_PRIMARY_INTERFACE=$GUEST_IF" >> "$GITHUB_ENV"
+              echo "X86SIM_PRIMARY_ROUTER=192.168.137.1" >> "$GITHUB_ENV"
               ;;
             android)
               echo "L3_NIC_MODE=frame-port" >> "$GITHUB_ENV"
@@ -308,6 +315,8 @@ jobs:
                   HOME="$HOME" PATH="$PATH" X86SIM_DATA="$X86SIM_DATA" \
                   X86SIM_CACHE="$X86SIM_CACHE" X86SIM_APPLESIM="$X86SIM_APPLESIM" \
                   X86SIM_NO_AUTO_AOT="${X86SIM_NO_AUTO_AOT:-1}" X86SIM_APP_AOT="${X86SIM_APP_AOT:-0}" \
+                  X86SIM_PRIMARY_INTERFACE="${X86SIM_PRIMARY_INTERFACE:-en0}" \
+                  X86SIM_PRIMARY_ROUTER="${X86SIM_PRIMARY_ROUTER:-192.168.137.1}" \
                   A64_BOOTWATCH="${A64_BOOTWATCH:-1}" A64_DROP="${A64_DROP:-com.apple.PosterBoard}" \
                   "$X86SIM_BIN" "$@"
               }
