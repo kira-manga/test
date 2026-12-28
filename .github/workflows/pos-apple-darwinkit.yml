@@ -402,7 +402,7 @@ jobs:
       (inputs.mode == 'all' || inputs.mode == 'ios-compile' || inputs.mode == 'ios-framework')
     name: iOS KMP on Linux (${{ matrix.target }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 28
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -621,11 +621,17 @@ jobs:
             echo "XTOOL_SHIMS=$work/shims"
           } >> "$GITHUB_ENV"
 
-      - name: Provision 12 GiB runner-local swap on /mnt to prevent LLVM link OOM on 16 GiB ubuntu-24.04
+      - name: Provision 24 GiB runner-local swap on /mnt to prevent LLVM link OOM on 16 GiB ubuntu-24.04
         run: |
           set -euo pipefail
+          df -h /mnt
           if [[ ! -f /mnt/pos-swapfile ]]; then
-            sudo fallocate -l 12G /mnt/pos-swapfile
+            avail_gb="$(df -BG --output=avail /mnt | tail -n 1 | tr -dc '0-9')"
+            swap_gb=24
+            if [[ "${avail_gb:-0}" -lt 30 ]]; then
+              swap_gb=16
+            fi
+            sudo fallocate -l "${swap_gb}G" /mnt/pos-swapfile
             sudo chmod 600 /mnt/pos-swapfile
             sudo mkswap /mnt/pos-swapfile >/dev/null
             sudo swapon /mnt/pos-swapfile
@@ -633,6 +639,7 @@ jobs:
           free -h
 
       - name: Compile (and optionally link) POS iOS Kotlin/Native targets on Ubuntu 24.04
+        timeout-minutes: 38
         env:
           KOTLIN_VERSION: ${{ env.POS_KOTLIN_VERSION }}
           MODE: ${{ inputs.mode }}
@@ -713,8 +720,16 @@ jobs:
           echo "POS_DARWINKIT_IOS_COMPILE_ELAPSED_SECONDS=$compile_elapsed"
 
           if [[ "$MODE" == "all" || "$MODE" == "ios-framework" || "$MODE" == "ios-app" ]]; then
-            echo "Stage 2: Linking UkkeraPos.framework ($FRAMEWORK_TASK) with bounded JVM heap + /mnt swap headroom"
+            echo "Stage 2: Linking UkkeraPos.framework ($FRAMEWORK_TASK) with single-threaded Release LLVM + bounded JVM heaps"
             (
+              (
+                while true; do
+                  sleep 60
+                  echo "[mem $(date -u +%H:%M:%SZ)] $(free -m | awk '/Mem:/ {printf "RAM used=%s/%sMiB avail=%sMiB ", $3, $2, $7} /Swap:/ {printf "Swap used=%s/%sMiB", $3, $2}')"
+                done
+              ) &
+              mon_pid=$!
+              trap 'pkill -P "$mon_pid" 2>/dev/null || true; kill "$mon_pid" 2>/dev/null || true' EXIT
               cd apps/pos
               bash "$GITHUB_WORKSPACE/.darwinkit/integrations/kotlin-linux-apple/scripts/native-tool" \
                 gradle "$PWD/gradlew" \
@@ -726,9 +741,10 @@ jobs:
                 -Dorg.gradle.vfs.watch=false \
                 -Ppos.includeAndroid=false \
                 -Pkotlin.disableSwiftPMImport=true \
-                -Pkotlin.compiler.execution.strategy=in-process \
-                "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
-                "-Pkotlin.native.jvmArgs=-Xmx8g"
+                -Pkotlin.native.disableCompilerDaemon=true \
+                -Pukkera.ios.releaseBackendThreads=1 \
+                "-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" \
+                "-Pkotlin.native.jvmArgs=-Xmx5g"
             )
           fi
 
@@ -1347,9 +1363,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-home-cache-cleanup: true
+          cache-read-only: true
 
-      - name: Cache immutable Kotlin/Native Konan distributions
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+      - name: Restore immutable Kotlin/Native Konan distributions (no Post Cache hang risk)
+        id: konan_cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ~/.konan
           key: pos-konan-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/pos/gradle/libs.versions.toml') }}
@@ -1381,9 +1399,9 @@ jobs:
           fi
           echo "LLVM_HOME=/usr/lib/llvm-20" >> "$GITHUB_ENV"
 
-      - name: Cache patched Kotlin ${{ env.POS_KOTLIN_VERSION }} native-utils overlay
+      - name: Restore patched Kotlin ${{ env.POS_KOTLIN_VERSION }} native-utils overlay
         id: overlay_cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/kotlin-overlay-cache
           key: pos-kotlin-linux-apple-overlay-${{ env.POS_KOTLIN_VERSION }}-${{ env.DARWINKIT_REF }}
@@ -1399,8 +1417,16 @@ jobs:
           bash .darwinkit/integrations/kotlin-linux-apple/scripts/build-fast.sh
           cp "$XTOOL_WORK/patched-utils.jar" "$RUNNER_TEMP/kotlin-overlay-cache/patched-utils.jar"
 
-      - name: Cache Android compile SDK 37 metadata
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+      - name: Save patched Kotlin native-utils overlay inline (before heavy link)
+        if: steps.overlay_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ runner.temp }}/kotlin-overlay-cache
+          key: pos-kotlin-linux-apple-overlay-${{ env.POS_KOTLIN_VERSION }}-${{ env.DARWINKIT_REF }}
+
+      - name: Restore Android compile SDK 37 metadata
+        id: android_sdk_cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: |
             /usr/local/lib/android/sdk/platforms/android-37.0
@@ -1416,6 +1442,15 @@ jobs:
           if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
+
+      - name: Save Android compile SDK 37 metadata inline (before heavy link)
+        if: steps.android_sdk_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            /usr/local/lib/android/sdk/platforms/android-37.0
+            /usr/local/lib/android/sdk/build-tools/37.0.0
+          key: pos-android-sdk-37-min-${{ runner.os }}-${{ runner.arch }}
 
       - name: Stage private Xcode SDK on runner (ORAS + SHA-256 + umask 077, never cached)
         id: stage_sdk
@@ -1434,9 +1469,9 @@ jobs:
           umask 077
           bash scripts/pos/darwinkit/pull-private-sdk.sh "$SDK_REF" "/mnt/darwinkit"
 
-      - name: Cache Linux Swift toolchain matching Xcode 26 SDK
+      - name: Restore Linux Swift toolchain matching Xcode 26 SDK
         id: swift_cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/darwinkit-swift-cache
           key: pos-darwinkit-swift-linux-${{ runner.os }}-${{ runner.arch }}-${{ env.DARWINKIT_REF }}-xcode26
@@ -1457,6 +1492,13 @@ jobs:
               cp -a "$installed_dir" "$RUNNER_TEMP/darwinkit-swift-cache/"
             fi
           fi
+
+      - name: Save Linux Swift toolchain inline (before heavy link)
+        if: steps.swift_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ runner.temp }}/darwinkit-swift-cache
+          key: pos-darwinkit-swift-linux-${{ runner.os }}-${{ runner.arch }}-${{ env.DARWINKIT_REF }}-xcode26
 
       - name: Provision Apple iPhoneOS Device SDK & Darwin Swift SDK via DarwinKit
         uses: ios-linux/darwinkit/actions/setup-apple-sdk@d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
@@ -1559,6 +1601,7 @@ jobs:
           free -h
 
       - name: Link UkkeraPos.framework (iosArm64 Release) & aggregate Compose resources
+        timeout-minutes: 40
         env:
           KOTLIN_VERSION: ${{ env.POS_KOTLIN_VERSION }}
           IOS_ARM64_BUILD_TYPE: ${{ inputs.ios_arm64_build_type }}
@@ -1641,7 +1684,7 @@ jobs:
               done
             ) &
             mon_pid=$!
-            trap 'kill "$mon_pid" 2>/dev/null || true' EXIT
+            trap 'pkill -P "$mon_pid" 2>/dev/null || true; kill "$mon_pid" 2>/dev/null || true' EXIT
             cd apps/pos
             bash "$GITHUB_WORKSPACE/.darwinkit/integrations/kotlin-linux-apple/scripts/native-tool" \
               gradle "$PWD/gradlew" \
@@ -1654,8 +1697,9 @@ jobs:
               -Ppos.includeAndroid=false \
               -Pkotlin.disableSwiftPMImport=true \
               -Pkotlin.native.disableCompilerDaemon=true \
+              -Pukkera.ios.releaseBackendThreads=1 \
               "-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" \
-              "-Pkotlin.native.jvmArgs=-Xmx6g"
+              "-Pkotlin.native.jvmArgs=-Xmx5g"
           )
 
           (
@@ -1678,6 +1722,7 @@ jobs:
           echo "POS_IOS_DEVICE_FRAMEWORK_ELAPSED_SECONDS=$elapsed"
 
       - name: Compile Swift host, bundle Compose resources & package unsigned device .xcarchive
+        timeout-minutes: 10
         env:
           IOS_MIN: ${{ env.POS_IOS_MIN }}
           SOURCE_REV: ${{ inputs.source_revision }}

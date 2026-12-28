@@ -24,7 +24,16 @@ kotlin {
             // on 3-core / 7 GiB macOS runners), while keeping per-module LLVM -O3
             // (ModuleBitcodeOptimization) active.
             if (buildType == org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType.RELEASE) {
-                freeCompilerArgs += "-Xdisable-phases=BuildDFG,DevirtualizationAnalysis,RemoveRedundantCallsToStaticInitializersPhase,PreCodegenInliner,Devirtualization,DCEPhase,EscapeAnalysis,LTOBitcodeOptimization"
+                // Constrain Release LLVM backend codegen/optimization to 1 thread by default
+                // (overrideable via -Pukkera.ios.releaseBackendThreads=<N>) so full Release
+                // ModuleBitcodeOptimization (-O3) fits comfortably inside 16 GiB Linux/CI RAM
+                // without multi-threaded LLVM native RSS spikes or swap thrashing.
+                val releaseBackendThreads = providers.gradleProperty("ukkera.ios.releaseBackendThreads")
+                    .orNull?.trim()?.takeIf { it.isNotEmpty() } ?: "1"
+                freeCompilerArgs += listOf(
+                    "-Xdisable-phases=BuildDFG,DevirtualizationAnalysis,RemoveRedundantCallsToStaticInitializersPhase,PreCodegenInliner,Devirtualization,DCEPhase,EscapeAnalysis,LTOBitcodeOptimization",
+                    "-Xbackend-threads=$releaseBackendThreads",
+                )
             }
         }
     }
