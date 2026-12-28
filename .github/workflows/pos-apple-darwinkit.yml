@@ -1303,7 +1303,7 @@ jobs:
       inputs.mode == 'ios-device-xcarchive'
     name: Build iOS Release Device .xcarchive on Linux (ios_arm64)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - name: Check Xcode SDK availability
         env:
@@ -1540,11 +1540,18 @@ jobs:
             echo "XTOOL_SHIMS=$work/shims"
           } >> "$GITHUB_ENV"
 
-      - name: Provision 12 GiB runner-local swap on /mnt for LLVM Release link headroom
+      - name: Provision 24 GiB runner-local swap on /mnt for LLVM Release link headroom
         run: |
           set -euo pipefail
+          df -h /mnt
           if [[ ! -f /mnt/pos-swapfile ]]; then
-            sudo fallocate -l 12G /mnt/pos-swapfile
+            avail_gb="$(df -BG --output=avail /mnt | tail -n 1 | tr -dc '0-9')"
+            swap_gb=24
+            if [[ "${avail_gb:-0}" -lt 30 ]]; then
+              swap_gb=16
+            fi
+            echo "Allocating ${swap_gb}G swapfile on /mnt (avail=${avail_gb}G)..."
+            sudo fallocate -l "${swap_gb}G" /mnt/pos-swapfile
             sudo chmod 600 /mnt/pos-swapfile
             sudo mkswap /mnt/pos-swapfile >/dev/null
             sudo swapon /mnt/pos-swapfile
@@ -1626,6 +1633,15 @@ jobs:
           [[ "$stage1_rc" -eq 0 ]] || exit "$stage1_rc"
 
           (
+            # Periodic 60s RAM/swap telemetry during LLVM Release linking (stdout keepalive + OOM visibility)
+            (
+              while true; do
+                sleep 60
+                echo "[mem $(date -u +%H:%M:%SZ)] $(free -m | awk '/Mem:/ {printf "RAM used=%s/%sMiB avail=%sMiB ", $3, $2, $7} /Swap:/ {printf "Swap used=%s/%sMiB", $3, $2}')"
+              done
+            ) &
+            mon_pid=$!
+            trap 'kill "$mon_pid" 2>/dev/null || true' EXIT
             cd apps/pos
             bash "$GITHUB_WORKSPACE/.darwinkit/integrations/kotlin-linux-apple/scripts/native-tool" \
               gradle "$PWD/gradlew" \
@@ -1637,9 +1653,9 @@ jobs:
               -Dorg.gradle.vfs.watch=false \
               -Ppos.includeAndroid=false \
               -Pkotlin.disableSwiftPMImport=true \
-              -Pkotlin.compiler.execution.strategy=in-process \
-              "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
-              "-Pkotlin.native.jvmArgs=-Xmx8g"
+              -Pkotlin.native.disableCompilerDaemon=true \
+              "-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" \
+              "-Pkotlin.native.jvmArgs=-Xmx6g"
           )
 
           (
