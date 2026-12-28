@@ -1153,7 +1153,9 @@ public class LocalEndpointWorkflowGateway(
             val access = GatewayAccess(endpoint, lease, view, installed, actionApprovals != null,
                 ::retainForTransportReceipt, remotePhysicalInstallation = remotePhysicalInstallation,
                 branchCurrency = branchCurrency)
-            val result = try { block(access) } catch (failure: GatewayFailure) {
+            val result = try { block(access) } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: GatewayFailure) {
                 if (failure.problem in setOf(
                         LocalServiceProblem.DENIED,
                         LocalServiceProblem.SESSION_ENDED,
@@ -1171,6 +1173,22 @@ public class LocalEndpointWorkflowGateway(
                         LocalServiceProblem.READ_RESTART_REQUIRED,
                     )
                 ) {
+                    when (val fresh = lease.observeSession(endpoint)) {
+                        LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                        is LocalSessionViewResult.Current -> {
+                            if (fresh.view.policy.revision != view.policy.revision ||
+                                fresh.view.generation != view.generation
+                            ) {
+                                throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                            }
+                        }
+                        else -> Unit
+                    }
+                }
+                throw failure
+            } catch (failure: Exception) {
+                lease.invalidateCachedView()
+                if (acquired != null) {
                     when (val fresh = lease.observeSession(endpoint)) {
                         LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
                         is LocalSessionViewResult.Current -> {

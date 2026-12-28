@@ -890,6 +890,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
             val retainedFactory: LocalRpcFactoryOwner,
             val bridge: LocalMasterClientRpcBridgeV1,
         )
+        val callerTrace = currentCoroutineContext()[com.ukkera.pos.diagnostics.PosActionTrace.Key]
         return directoryQueue.execute(
             isCurrentLocked = { directoryClientCurrent(client) },
             prepareInputLocked = {
@@ -913,7 +914,10 @@ internal class LocalRpcOriginalClientOwner private constructor(
             busy = busy,
             onRetiredWaiterLocked = { failure -> factory?.reportSelectedClientFailure(failure) },
         ) { input, operation ->
-            directoryOwned(client, input.retainedFactory, input.bridge, input.ownedCredentials, access, call, operation)
+            val runWork: suspend () -> Unit = {
+                directoryOwned(client, input.retainedFactory, input.bridge, input.ownedCredentials, access, call, operation)
+            }
+            if (callerTrace != null) withContext(callerTrace) { runWork() } else runWork()
         }
     }
 
@@ -1022,6 +1026,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
             val request: LocalRpcAuthenticationRequest,
             val retainedFactory: LocalRpcFactoryOwner,
         )
+        val callerTrace = currentCoroutineContext()[com.ukkera.pos.diagnostics.PosActionTrace.Key]
         return authenticationQueue.execute(
             isCurrentLocked = { authenticationCurrent(service, connectionId) },
             prepareInputLocked = {
@@ -1046,7 +1051,10 @@ internal class LocalRpcOriginalClientOwner private constructor(
             busy = busy,
             missingResultMessage = "Authentication exchange is unavailable",
         ) { input, operation ->
-            authenticationOwned(service, connectionId, input.retainedFactory, input.request, consume, operation)
+            val runWork: suspend () -> Unit = {
+                authenticationOwned(service, connectionId, input.retainedFactory, input.request, consume, operation)
+            }
+            if (callerTrace != null) withContext(callerTrace) { runWork() } else runWork()
         }
     }
 
