@@ -1314,13 +1314,15 @@ internal class LocalRpcMasterSessionIngress(
                     // intervened) immediately before wire disclosure (#896, #901).
                     val current = if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
                         val scopeResource = context.authorizationScope?.resource
-                        if (scopeResource != null && historyGenBeforeCall >= 0L &&
+                        val verifiedProjection = scoped.projection
+                        if (scopeResource != null && verifiedProjection != null &&
+                            historyGenBeforeCall >= 0L &&
                             registration.currentHistoryGeneration() == historyGenBeforeCall
                         ) {
                             entry.lastVerifiedChangesCut.value = VerifiedChangesCut(
                                 procedure = procedure,
                                 resource = scopeResource,
-                                projection = scoped.projection,
+                                projection = verifiedProjection,
                                 historyGeneration = historyGenBeforeCall,
                                 observedAt = observedBeforeCall,
                             )

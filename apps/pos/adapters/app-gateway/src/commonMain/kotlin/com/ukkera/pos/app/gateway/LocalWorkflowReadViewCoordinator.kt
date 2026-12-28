@@ -77,6 +77,8 @@ internal class LocalWorkflowReadViewCoordinator(
         pollingAllowed: () -> Boolean): LocalWorkflowPage {
         access.checkCurrent()
         requirePolling(pollingAllowed)
+        val previous = stored()
+        if (previous != null && !bound(previous, access)) invalidate()
         val currentBinding = SelectorCacheBinding(
             connectionId = access.lease.credentials.connectionId,
             sessionId = access.view.sessionId,
@@ -87,8 +89,6 @@ internal class LocalWorkflowReadViewCoordinator(
             knownSelectorsByQuery.clear()
             selectorCacheBinding = currentBinding
         }
-        val previous = stored()
-        if (previous != null && !bound(previous, access)) invalidate()
         val currentBatch = previous?.takeIf { bound(it, access) }
         val expectedCut = if (query != query.rootReadSelection()) {
             if (retainedQuery?.rootReadSelection() != query.rootReadSelection() || currentBatch == null)
@@ -107,6 +107,9 @@ internal class LocalWorkflowReadViewCoordinator(
                         addSelection(selections, request)
                     }
                     seededFromKnownSelectors = selections.isNotEmpty()
+                } catch (_: ReadRefused) {
+                    knownSelectorsByQuery.remove(query)
+                    selections.clear()
                 } catch (_: GatewayFailure) {
                     knownSelectorsByQuery.remove(query)
                     selections.clear()
