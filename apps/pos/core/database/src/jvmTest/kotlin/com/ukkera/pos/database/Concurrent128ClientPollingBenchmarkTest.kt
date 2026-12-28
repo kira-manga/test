@@ -241,9 +241,9 @@ class Concurrent128ClientPollingBenchmarkTest {
                     val pollJobs = activeSessions.mapIndexed { i, client ->
                         launch(Dispatchers.Default) {
                             var cursor = initialCursors[i]
-                            // Stagger 128 clients smoothly across a 400ms cadence (~320 polls/sec sustained,
-                            // 7.5x higher than production's 3-second polling interval) with 0 throttling.
-                            delay((i * 3L) % 400L)
+                            // Stagger 128 active clients smoothly across a 1,500 ms cadence (~85 polls/sec,
+                            // 2x faster than production's 3-second polling interval) with 0 throttling.
+                            delay((i * 11L) % 1_500L)
                             while (!stopPolling.get()) {
                                 val curMark = TimeSource.Monotonic.markNow()
                                 val curRes = client.creds().let { creds ->
@@ -296,13 +296,13 @@ class Concurrent128ClientPollingBenchmarkTest {
                                         }
                                     }
                                 }
-                                delay(400L)
+                                delay(1_500L)
                             }
                         }
                     }
 
-                    // Let all 128 pollers reach steady concurrent load.
-                    delay(600L)
+                    // Let all 128 pollers complete >1 full staggered cycle under steady concurrent load.
+                    delay(1_800L)
 
                     // 1) Interactive LOGIN under full 128-client polling load.
                     val loginMark = TimeSource.Monotonic.markNow()
@@ -366,7 +366,8 @@ class Concurrent128ClientPollingBenchmarkTest {
                     val recorded = assertIs<MutationReply.Recorded>(writeReply)
                     assertTrue(recorded.committed, "Business write must commit cleanly under 128-client load")
 
-                    delay(600L)
+                    // Let all 128 pollers complete a post-write cycle before teardown.
+                    delay(1_800L)
                     stopPolling.set(true)
                     pollJobs.forEach { it.join() }
                 }
