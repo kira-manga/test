@@ -145,7 +145,7 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
 
     private fun sealWithKey(key: SecretKeySpec, aad: ByteArray, plaintext: ByteArray): Pair<ByteArray, ByteArray> {
         val nonce = ByteArray(12).also(random::nextBytes)
-        val cipher = threadAesGcm.get()
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, nonce))
         cipher.updateAAD(aad)
         return nonce to cipher.doFinal(plaintext)
@@ -159,7 +159,7 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         authFailure: SelfOwnedInstallationFailureV1,
     ): ByteArray {
         desktopKnown(nonce.size == 12 && ciphertext.size >= 16)
-        val cipher = threadAesGcm.get()
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, nonce))
         cipher.updateAAD(aad)
         return try { cipher.doFinal(ciphertext) } catch (_: java.security.GeneralSecurityException) {
@@ -174,7 +174,9 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         val label = DesktopKeyCustody.CHECK_LABEL.toByteArray(Charsets.US_ASCII)
         read(AES, alias)?.let { secret ->
             try {
-                val cipher = threadAesGcm.get()
+                // Must use a fresh Cipher instance: SunJCE GaloisCounterMode refuses re-initializing
+                // the same Cipher in ENCRYPT_MODE with the same (key, zero-IV) pair on the same thread.
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(secret, "AES"), GCMParameterSpec(128, ByteArray(12)))
                 cipher.updateAAD(label)
                 val tag = cipher.doFinal()
@@ -260,7 +262,6 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
     private companion object {
         const val AES = "aes"
         const val HMAC = "hmac"
-        val threadAesGcm: ThreadLocal<Cipher> = ThreadLocal.withInitial { Cipher.getInstance("AES/GCM/NoPadding") }
         val threadHmacSha256: ThreadLocal<Mac> = ThreadLocal.withInitial { Mac.getInstance("HmacSHA256") }
         val threadSha256: ThreadLocal<MessageDigest> = ThreadLocal.withInitial { MessageDigest.getInstance("SHA-256") }
     }
