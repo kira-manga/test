@@ -49,7 +49,7 @@ class LocalRpcLanDiagnosticsTest {
 
     @Test
     fun putRpcDiagnosticsRecordsDiagnosticCodesWhenPresent() {
-        val fields = mutableMapOf<String, String>()
+        val fields = mutableMapOf<String, Any?>()
         val failure = RpcFailure(
             kind = RpcFailureKind.NotConnected,
             phase = RpcFailurePhase.Negotiation,

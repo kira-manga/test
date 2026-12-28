@@ -65,7 +65,7 @@ internal object LocalRpcPosDiagP2pLogger : P2pLogger {
         raw.replace('\n', ' ').replace('\r', ' ').trim().take(MAX_MESSAGE_CHARS)
 }
 
-internal fun MutableMap<String, String>.putRpcDiagnostics(
+internal fun MutableMap<String, Any?>.putRpcDiagnostics(
     failure: Throwable? = null,
     diagnostics: RpcDiagnostics? = null,
 ) {
