@@ -36,6 +36,7 @@ import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.security.SelfOwnedNativeProfileV1
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
+import dev.p2pkit.rpc.RpcFailure
 import dev.p2pkit.transport.lan.OrganizationLan
 import java.net.Inet4Address
 import java.net.NetworkInterface
@@ -648,15 +649,21 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
                 }
                 assertEquals(LocalSessionViewResult.Denied, postLogoutCurrent, "Revoked session MUST fail CURRENT immediately")
 
-                val postLogoutPull = accessCreds().let { creds ->
-                    try { lanBusiness.pull(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, warehouseQuery, updatedSnapshot.cursor) }
-                    finally { creds.bearer.destroy() }
+                val postLogoutPullDenied = try {
+                    val reply = accessCreds().let { creds ->
+                        try { lanBusiness.pull(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, warehouseQuery, updatedSnapshot.cursor) }
+                        finally { creds.bearer.destroy() }
+                    }
+                    reply is LocalMasterChangesReplyV1.Unavailable &&
+                        reply.reason == LocalMasterChangesFailureV1.AUTHORIZATION_DENIED
+                } catch (failure: RpcFailure) {
+                    // Immediate fail-closed rejection at P2pKit RPC authentication/authorization layer
+                    // is the strongest revocation outcome: the revoked session never reaches the handler.
+                    failure.kind.name == "Unauthorized"
                 }
-                val deniedPull = assertIs<LocalMasterChangesReplyV1.Unavailable>(postLogoutPull)
-                assertEquals(
-                    LocalMasterChangesFailureV1.AUTHORIZATION_DENIED,
-                    deniedPull.reason,
-                    "Revoked session MUST fail changes.pull immediately",
+                assertTrue(
+                    postLogoutPullDenied,
+                    "Revoked session MUST fail changes.pull immediately with Unauthorized or AUTHORIZATION_DENIED",
                 )
             } finally {
                 runCatching { accessToken?.destroy() }
