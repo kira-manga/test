@@ -11,6 +11,8 @@ import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 // Internal rows/DAOs are never returned by the application gateway. In particular,
 // neither the UI nor a generic RPC route may invoke a Room write directly.
@@ -495,6 +497,30 @@ internal abstract class MasterRoomDatabase : RoomDatabase() {
             }
             field = value
         }
+
+    // Classic seqlock for non-runtimeHistoryOwner Masters (e.g. iOS WAL Master) so concurrent
+    // WAL readers never observe a stable generation while any SQLite writer loan is in flight (#901).
+    private val inFlightDirectWriters = MutableStateFlow(0)
+    private val directWriterGeneration = MutableStateFlow(0L)
+
+    internal suspend fun <T> withDirectWriterSeqlock(block: suspend () -> T): T {
+        inFlightDirectWriters.update { it + 1 }
+        directWriterGeneration.update { if (it == Long.MAX_VALUE) 0L else it + 1L }
+        return try {
+            block()
+        } finally {
+            directWriterGeneration.update { if (it == Long.MAX_VALUE) 0L else it + 1L }
+            inFlightDirectWriters.update { it - 1 }
+        }
+    }
+
+    internal fun currentStableDirectWriterGeneration(): Long {
+        val g1 = directWriterGeneration.value
+        val w = inFlightDirectWriters.value
+        val g2 = directWriterGeneration.value
+        return if (w > 0 || g1 != g2) -1L else g1
+    }
+
     abstract fun facts(): MasterDao
     abstract fun localSecurity(): LocalSecurityDao
     abstract fun localAccessIssuance(): LocalAccessIssuanceDao

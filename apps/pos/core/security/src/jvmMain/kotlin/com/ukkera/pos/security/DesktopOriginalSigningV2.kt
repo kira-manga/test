@@ -1,5 +1,7 @@
 package com.ukkera.pos.security
 
+import java.util.concurrent.atomic.AtomicLong
+
 /**
  * Key-intent lifecycle shared by the Windows/macOS original target keys (V2 journal). A key is
  * created only after its STARTED intent naming the CURRENT boot session is durably retained. A
@@ -94,12 +96,18 @@ internal class DesktopOriginalSigningV2(
         val envelopeDigest: PayloadDigest,
         val state: SelfOwnedNativeJournalStateV2,
     )
+    private val cacheGate = Any()
+    private val clearGeneration = AtomicLong(0L)
     @Volatile private var verifiedOriginalBinding: VerifiedOriginalBinding? = null
     @Volatile private var verifiedJournalObservation: VerifiedJournalObservation? = null
 
     override fun clearVerifiedObservations() {
-        verifiedJournalObservation = null
-        verifiedOriginalBinding = null
+        synchronized(cacheGate) {
+            clearGeneration.incrementAndGet()
+            verifiedJournalObservation = null
+            verifiedOriginalBinding?.point?.fill(0)
+            verifiedOriginalBinding = null
+        }
     }
 
     override fun assertAliasNamespace() {
@@ -175,14 +183,19 @@ internal class DesktopOriginalSigningV2(
     /** Reuse only this synchronous primitive's actual fresh preflight point. The public
      * primitive independently proves possession again after validation. No proof survives it. */
     private fun validateBindingAtPoint(binding: SelfOwnedNativeOriginalBinding,
-        original: SelfOwnedNativeIntentV2, point: ByteArray): VerifiedOriginalBinding {
+        original: SelfOwnedNativeIntentV2, point: ByteArray, retain: Boolean = false): VerifiedOriginalBinding? {
         val v2Binding = binding as? SelfOwnedNativeBindingV2 ?: keyFailure()
         val encoded = v2Binding.copyWireBytes()
         val digest = try { sha256(encoded) } finally { encoded.fill(0) }
-        val cached = verifiedOriginalBinding
-        if (cached != null && cached.original === original && cached.bindingDigest == digest && cached.point.contentEquals(point)) {
+        val cachedHit = synchronized(cacheGate) {
+            val cached = verifiedOriginalBinding
+            if (cached != null && cached.original === original && cached.bindingDigest == digest && cached.point.contentEquals(point)) {
+                cached
+            } else null
+        }
+        if (cachedHit != null) {
             if (guard() !== original) keyFailure()
-            return cached
+            return cachedHit
         }
         val actual = v2Binding.body()
         val signature = v2Binding.signature()
@@ -193,7 +206,7 @@ internal class DesktopOriginalSigningV2(
             val message = SelfOwnedNativeInstallationWireV2.bindingSigningMessage(actual)
             try { if (!JvmP256Primitives.verify(point, message, signature)) keyFailure() } finally { message.fill(0) }
             if (guard() !== original) keyFailure()
-            return VerifiedOriginalBinding(original, point.copyOf(), digest)
+            return if (retain) VerifiedOriginalBinding(original, point.copyOf(), digest) else null
         } finally { actual.fill(0); signature.fill(0) }
     }
 
@@ -224,6 +237,7 @@ internal class DesktopOriginalSigningV2(
             if (guard() !== original) keyFailure()
             return SelfOwnedOriginalJournalState.V2(cached.state)
         }
+        val genBefore = clearGeneration.get()
         val point = checkedPoint()
         try {
             val message = SelfOwnedNativeInstallationWireV2.stateSignature(aad, v2.nonce, v2.ciphertext)
@@ -234,14 +248,31 @@ internal class DesktopOriginalSigningV2(
                 val canonical = SelfOwnedNativeInstallationWireV2.encodeState(state)
                 try { if (!canonical.contentEquals(plaintext)) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN) }
                 finally { canonical.fill(0) }
-                val verifiedBinding = validateBindingAtPoint(state.originalBinding, original, point)
-                val afterPoint = custody.p256Point(alias(original, role)) ?: keyFailure()
-                try { if (!afterPoint.contentEquals(point)) keyFailure() } finally { afterPoint.fill(0) }
-                if (guard() !== original) keyFailure()
-                material.assertOriginalPepperKey()
-                verifiedOriginalBinding = verifiedBinding
-                verifiedJournalObservation = VerifiedJournalObservation(original, aadDigest, envelopeDigest, state)
-                return SelfOwnedOriginalJournalState.V2(state)
+                val verifiedBinding = checkNotNull(validateBindingAtPoint(state.originalBinding, original, point, retain = true))
+                var published = false
+                try {
+                    val afterPoint = custody.p256Point(alias(original, role)) ?: keyFailure()
+                    try { if (!afterPoint.contentEquals(point)) keyFailure() } finally { afterPoint.fill(0) }
+                    if (guard() !== original) keyFailure()
+                    material.assertOriginalPepperKey()
+                    synchronized(cacheGate) {
+                        if (clearGeneration.get() == genBefore) {
+                            if (verifiedOriginalBinding !== verifiedBinding) {
+                                verifiedOriginalBinding?.point?.fill(0)
+                                verifiedOriginalBinding = verifiedBinding
+                            }
+                            verifiedJournalObservation = VerifiedJournalObservation(original, aadDigest, envelopeDigest, state)
+                            published = true
+                        }
+                    }
+                    return SelfOwnedOriginalJournalState.V2(state)
+                } finally {
+                    if (!published) {
+                        synchronized(cacheGate) {
+                            if (verifiedOriginalBinding !== verifiedBinding) verifiedBinding.point.fill(0)
+                        }
+                    }
+                }
             } finally { plaintext.fill(0) }
         } finally { point.fill(0) }
     }

@@ -92,13 +92,23 @@ internal class RoomSelfOwnedEmployeePolicyActivations(
         if (retained.value.authorityDigest != approval.authorityDigest ||
             !matchesRetained(retained.value.requested, requestId, nextPolicy)) return LocalCredentialAdministrationResult.Denied
         requireCurrentOwner()
-        val dispatch = owner.serialPublicationLoan { native.beginPolicyActivation(retained.value.requested.request) }
-        check(dispatch.originalActionId == approval.originalActionId)
-        val result = endpoint.activateOriginalEmployeePolicy(this, dispatch, nextPolicy)
+        val dispatch = kotlinx.coroutines.flow.MutableStateFlow<NativeLocalEmployeePolicyActivationDispatch?>(null)
+        val result = endpoint.activateOriginalEmployeePolicy(this, retained.value, nextPolicy) { created ->
+            dispatch.value = created
+        }
         // Actual endpoint-worker cleanup precedes native proof of a known no-effect outcome.
-        if (result !is LocalCredentialAdministrationResult.Applied) owner.serialPublicationLoan { native.finishKnownNoEffect(dispatch) }
+        val createdDispatch = dispatch.value
+        if (result !is LocalCredentialAdministrationResult.Applied && createdDispatch != null) {
+            owner.serialPublicationLoan { native.finishKnownNoEffect(createdDispatch) }
+        }
         return result
     }
+
+    internal suspend fun beginOriginalDispatch(
+        retained: LocalEmployeePolicyActivationAuthorityReceipt,
+    ): NativeLocalEmployeePolicyActivationDispatch = owner.serialPublicationLoan {
+        native.beginPolicyActivation(retained.requested.request)
+    }.also { check(it.originalActionId == retained.originalActionId) }
 
     suspend fun lookup(approval: LocalEmployeePolicyActivationAuthorityReceipt, nextPolicy: ActivatedLocalPolicy):
         LocalProvisioningStatus {

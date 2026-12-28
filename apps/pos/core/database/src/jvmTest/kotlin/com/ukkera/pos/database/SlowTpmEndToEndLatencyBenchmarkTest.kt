@@ -106,11 +106,13 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
         }
 
         private fun recordCaller(target: java.util.concurrent.ConcurrentHashMap<String, AtomicInteger>) {
-            val frame = Throwable().stackTrace.firstOrNull { el ->
+            val frames = Throwable().stackTrace.filter { el ->
                 el.className.startsWith("com.ukkera.pos.") &&
                     !el.className.contains("SlowTpm")
+            }.take(6)
+            val key = if (frames.isEmpty()) "unknown" else frames.joinToString("<-") {
+                "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}"
             }
-            val key = frame?.let { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" } ?: "unknown"
             target.computeIfAbsent(key) { AtomicInteger(0) }.incrementAndGet()
         }
 
@@ -405,6 +407,7 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
                     login = "bench.cashier",
                     actions = setOf(SecurityAction.WAREHOUSE_CONFIGURE),
                     devices = setOf(master.coordinates.deviceId, clientDeviceId),
+                    administrativeActions = setOf(SecurityAction.WAREHOUSE_CONFIGURE),
                 )
                 val enrollReq = DomainId.random()
                 val preparedEnroll = assertIs<LocalCompanyAuthorityResult.Value<com.ukkera.pos.security.LocalEmployeeEnrollmentAction>>(

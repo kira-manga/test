@@ -1290,7 +1290,7 @@ internal class RoomOriginalHistoryAdmission private constructor(
 internal suspend fun <T> MasterRoomDatabase.runtimeWriterConnection(block: suspend (Transactor)->T): T {
     val owner = runtimeHistoryOwner
     // Nullable callback results still belong to the original settled loan.
-    return if (owner != null) owner.writerLoan(block) else useWriterConnection(block)
+    return if (owner != null) owner.writerLoan(block) else withDirectWriterSeqlock { useWriterConnection(block) }
 }
 
 internal suspend fun <T> MasterRoomDatabase.runtimeReadOnlyWriterConnection(block: suspend (Transactor) -> T): T {
@@ -1310,5 +1310,5 @@ internal suspend fun <T> MasterRoomDatabase.runtimeApprovedWriterConnection(oper
     block: suspend (Transactor)->T): T {
     if (operationId == null) return runtimeWriterConnection(block)
     val owner = runtimeHistoryOwner
-    return if (owner != null) owner.approvedCommandWriterLoan(operationId, block) else useWriterConnection(block)
+    return if (owner != null) owner.approvedCommandWriterLoan(operationId, block) else withDirectWriterSeqlock { useWriterConnection(block) }
 }

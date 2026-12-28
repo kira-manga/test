@@ -939,6 +939,7 @@ internal class LocalRpcMasterSessionIngress(
                     if (context.operation == RpcAuthorizationOperation.Success) false
                     else if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
                         !scope.noDataOnly &&
+                        registration.supportsFenceBackedOriginalReads() &&
                         registration.currentHistoryGeneration() >= 0L &&
                         entry.binding.isWithinAuthoritativeExpiry(registration.observeMonotonicMoment())
                     ) {
@@ -1079,6 +1080,7 @@ internal class LocalRpcMasterSessionIngress(
                 // status and duplicate release still requires its fresh complete proof.
                 val allowed = if (bodylessControl || operationAdmission) {
                     if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+                        registration.supportsFenceBackedOriginalReads() &&
                         registration.currentHistoryGeneration() >= 0L &&
                         entry.binding.isWithinAuthoritativeExpiry(registration.observeMonotonicMoment())
                     ) {

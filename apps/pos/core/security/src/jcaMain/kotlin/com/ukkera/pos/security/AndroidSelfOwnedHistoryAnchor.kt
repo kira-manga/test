@@ -1,5 +1,7 @@
 package com.ukkera.pos.security
 
+import java.util.concurrent.atomic.AtomicLong
+
 
 /**
  * Actual native V2 companion on the original P2 worker, keys, namespace and process lease.
@@ -32,11 +34,17 @@ internal class AndroidSelfOwnedHistoryAnchor(
         val snapshot: OriginalNativeHistorySnapshot,
     )
 
+    private val cacheGate = Any()
+    private val clearGeneration = AtomicLong(0L)
+
     /** Atomic immutable snapshot of the last fully verified settled read-only state (#901). */
     @Volatile private var lastVerifiedRead: VerifiedReadSnapshot? = null
 
     fun clearVerifiedReadCache() {
-        lastVerifiedRead = null
+        synchronized(cacheGate) {
+            clearGeneration.incrementAndGet()
+            lastVerifiedRead = null
+        }
     }
 
     /** First companion is possible only in the namespace actually created by this P2 run.
@@ -505,6 +513,7 @@ internal class AndroidSelfOwnedHistoryAnchor(
         // state before any result escapes. Its interior steps keep environment/work currentness
         // only. The initial-companion pathway keeps every full proof and is otherwise unchanged.
         val interior = initialization == null
+        val genBefore = clearGeneration.get()
         val before = guard()
         val binding = before.originalBinding
         var pendingEnvelopeDigest: PayloadDigest? = null
@@ -550,13 +559,16 @@ internal class AndroidSelfOwnedHistoryAnchor(
             requireSameJournalState(before, after)
             val anchorDigest = pendingEnvelopeDigest
             val journalDigest = pendingJournalDigest
-            if (anchorDigest != null && journalDigest != null &&
-                result.record.pending == null && result.record.parent != null &&
-                !owner.dataUseDeniedNoIo()
-            ) {
-                lastVerifiedRead = VerifiedReadSnapshot(anchorDigest, journalDigest, result)
-            } else {
-                lastVerifiedRead = null
+            synchronized(cacheGate) {
+                if (clearGeneration.get() == genBefore &&
+                    anchorDigest != null && journalDigest != null &&
+                    result.record.pending == null && result.record.parent != null &&
+                    !owner.dataUseDeniedNoIo()
+                ) {
+                    lastVerifiedRead = VerifiedReadSnapshot(anchorDigest, journalDigest, result)
+                } else if (clearGeneration.get() == genBefore) {
+                    lastVerifiedRead = null
+                }
             }
         }
         observeEnvelope?.invoke(checkNotNull(pendingEnvelopeDigest), after)
@@ -940,6 +952,7 @@ internal class AndroidSelfOwnedHistoryAnchor(
         // or issuer joins. Only closed lifecycle progress can consume the reserved tail.
         NativeHistoryLifecycleCapacityV2.requireTransition(current,next)
         val written = writeRecord(next, originalJournalBefore = originalJournalBefore)
+        val genAfterWrite = clearGeneration.get()
         if (current.parent != null && next.parent != null) {
             // Operational transition on an already-installed branch (excludes first installation
             // completion current.parent == null -> next.parent != null): writeRecord just sealed
@@ -962,10 +975,12 @@ internal class AndroidSelfOwnedHistoryAnchor(
             val actual = OriginalNativeHistorySnapshot(
                 ownerIdentity, Any(), lifetimeId, after.originalBinding, next, written.recordDigest, written.plaintextSize,
             )
-            if (!owner.dataUseDeniedNoIo()) {
-                lastVerifiedRead = VerifiedReadSnapshot(written.encodedDigest, stateDigest, actual)
-            } else {
-                lastVerifiedRead = null
+            synchronized(cacheGate) {
+                if (clearGeneration.get() == genAfterWrite && !owner.dataUseDeniedNoIo()) {
+                    lastVerifiedRead = VerifiedReadSnapshot(written.encodedDigest, stateDigest, actual)
+                } else {
+                    lastVerifiedRead = null
+                }
             }
             return actual
         }

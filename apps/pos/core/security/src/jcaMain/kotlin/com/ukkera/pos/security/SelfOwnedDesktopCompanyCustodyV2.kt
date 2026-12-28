@@ -37,6 +37,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
     private val head = SelfOwnedDesktopCompanyHeadV2(environment, registry, this.keys, work, issuance)
 
     override val format: SelfOwnedOriginalFormat get() = SelfOwnedOriginalFormat.V2
+    override fun <T> withOperationVerificationScope(block: () -> T): T = keys.withOperationVerificationScope(block)
     override fun assertContinuity() = registry.assertContinuity()
     override fun companyOriginal(): SelfOwnedCompanyBootstrapView? = registry.companyBootstrapRecordV2()?.let { SelfOwnedCompanyBootstrapView.of(it) }
     override fun companyState(): SelfOwnedCompanyStateView? = head.readState()?.let { SelfOwnedCompanyStateView.of(it) }

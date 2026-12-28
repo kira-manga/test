@@ -165,6 +165,7 @@ internal class AndroidLocalCompanyEmployeePolicyActivations(
             record.preparedHead.deadlineElapsedMillis)
         custody.requireEmployeePolicyActivationStillCurrent(approval, companyState(), record.originalActionId, actionDigest)
         requirePreparedHeadCurrent(record); requireNewIssuance()
+        requireTarget(record.target, anchor.snapshotOriginal(), requirePreparationParent = true)
         record = record.copy(phase = LocalEmployeePolicyActivationPhase.SIGNING_INTENT,
             approvedHead = NativeEmployeePolicyActivationApprovalV1(approval.accountRevision, approval.credentialRevision,
                 approval.retainedRevision, approval.boot, approval.expires))

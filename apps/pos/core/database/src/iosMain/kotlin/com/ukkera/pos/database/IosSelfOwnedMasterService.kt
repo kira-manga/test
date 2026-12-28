@@ -189,9 +189,9 @@ public class IosSelfOwnedMasterService private constructor(
         override val compositionProfile: LocalCompositionSdkProfileV1 get() = this@IosSelfOwnedMasterService.compositionProfile
         override val currentAdmissionGeneration: Long get() = rpcSessionFence.currentAdmissionFenceGeneration
         override val currentHistoryGeneration: Long
-            get() = activeComposition?.store?.let { store ->
-                (rpcSessionFence.currentWriteEpoch + store.currentCommitGeneration) and Long.MAX_VALUE
-            } ?: -1L
+            get() = if (activeComposition != null && isOperationalForRuntime()) {
+                room.database.currentStableDirectWriterGeneration()
+            } else -1L
     }
     private val rpcPeerRegistry: LocalMasterRpcPeerRegistry = LocalMasterRpcPeerRegistry(
         owner = rpcRuntimeOwner,

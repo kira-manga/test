@@ -1854,6 +1854,7 @@ internal class TcpFaultGate {
         val target = targetConnectionIndex
         if (target != null && connectionIndex != target) return false
         return synchronized(this) {
+            if (blockAllOutbound.get()) return@synchronized true
             val active = outboundPredicate ?: return@synchronized false
             val activeTarget = targetConnectionIndex
             if (activeTarget != null && connectionIndex != activeTarget) return@synchronized false

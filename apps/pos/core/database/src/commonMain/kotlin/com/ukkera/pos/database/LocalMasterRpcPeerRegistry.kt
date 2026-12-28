@@ -208,6 +208,9 @@ public class LocalMasterRpcPeerRegistration internal constructor(
     /** Monotonic native history generation of the backing Master, or -1 if untracked. */
     public fun currentHistoryGeneration(): Long = registry.currentHistoryGeneration(this)
 
+    /** True only when the backing endpoint carries genuine single-transaction original read access. */
+    public fun supportsFenceBackedOriginalReads(): Boolean = (client as? LocalMasterEndpoint)?.hasOriginalReadAccess == true
+
     /** Live native monotonic clock observation for exact expiry checks without a Room loan. */
     public fun observeMonotonicMoment(): LocalAuthenticationObservation? = registry.observeMonotonicMoment(this)
 

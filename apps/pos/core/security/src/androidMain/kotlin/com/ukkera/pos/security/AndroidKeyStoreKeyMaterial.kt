@@ -8,6 +8,7 @@ import android.security.keystore.KeyProperties
 import android.security.keystore.UserNotAuthenticatedException
 import java.security.KeyStore
 import java.security.UnrecoverableKeyException
+import java.util.concurrent.atomic.AtomicLong
 import javax.crypto.AEADBadTagException
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -268,6 +269,8 @@ internal class AndroidSelfOwnedDataKeyMaterial(
     private val work: AndroidOwnedInstallationWork,
 ): SelfOwnedOriginalDataKeys {
     private val store = androidKeyStore()
+    private val cacheGate = Any()
+    private val clearGeneration = AtomicLong(0L)
     private class VerifiedAndroidKey(
         val original: SelfOwnedNativeIntentV1,
         val key: SecretKey,
@@ -276,8 +279,11 @@ internal class AndroidSelfOwnedDataKeyMaterial(
     @Volatile private var verifiedPepperKey: VerifiedAndroidKey? = null
 
     override fun clearTransientSessionMaterial() {
-        verifiedStorageKey = null
-        verifiedPepperKey = null
+        synchronized(cacheGate) {
+            clearGeneration.incrementAndGet()
+            verifiedStorageKey = null
+            verifiedPepperKey = null
+        }
     }
 
     override fun prepareOriginalDataKey(role: SelfOwnedTargetKeyRoleV1) {
@@ -428,16 +434,23 @@ internal class AndroidSelfOwnedDataKeyMaterial(
                 return cached.key
             }
         }
+        val genBefore = clearGeneration.get()
         val configuration = configuration(original); val kind = kind(role)
         val key = load(configuration, kind)
         if (inspect(configuration, kind, key, intent.security) != intent.security) keyFailure()
         verifyProof(original, intent, key)
         work.requireActive()
-        val verified = VerifiedAndroidKey(original, key)
-        when (role) {
-            SelfOwnedTargetKeyRoleV1.STORAGE -> verifiedStorageKey = verified
-            SelfOwnedTargetKeyRoleV1.PEPPER -> verifiedPepperKey = verified
-            SelfOwnedTargetKeyRoleV1.TARGET_SIGNING -> Unit
+        if (allowCache) {
+            synchronized(cacheGate) {
+                if (clearGeneration.get() == genBefore) {
+                    val verified = VerifiedAndroidKey(original, key)
+                    when (role) {
+                        SelfOwnedTargetKeyRoleV1.STORAGE -> verifiedStorageKey = verified
+                        SelfOwnedTargetKeyRoleV1.PEPPER -> verifiedPepperKey = verified
+                        SelfOwnedTargetKeyRoleV1.TARGET_SIGNING -> Unit
+                    }
+                }
+            }
         }
         return key
     }

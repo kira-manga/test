@@ -138,6 +138,9 @@ public class LocalMasterEndpoint internal constructor(
         require(maximumRequestMillis in 1_000..300_000)
     }
 
+    /** True when this endpoint carries the genuine single-transaction original read verifier. */
+    internal val hasOriginalReadAccess: Boolean get() = originalReadAccess != null
+
     /** Only the actual native composition asks about a kernel-issued binding; no IO or grant. */
     internal fun ownsPhysicalInvocation(gate: PhysicalRecordingExecutionGate,
         binding: PhysicalRecordingInvocationBinding): Boolean =
@@ -736,11 +739,13 @@ public class LocalMasterEndpoint internal constructor(
         return try { submit(work) } finally { withContext(NonCancellable) { work.actualCleanup.await() } }
     }
     internal suspend fun activateOriginalEmployeePolicy(bridge: RoomSelfOwnedEmployeePolicyActivations,
-        dispatch: NativeLocalEmployeePolicyActivationDispatch, nextPolicy: ActivatedLocalPolicy): LocalCredentialAdministrationResult {
+        retained: com.ukkera.pos.security.LocalEmployeePolicyActivationAuthorityReceipt,
+        nextPolicy: ActivatedLocalPolicy,
+        onDispatchCreated: (NativeLocalEmployeePolicyActivationDispatch) -> Unit): LocalCredentialAdministrationResult {
         currentCoroutineContext().ensureActive()
         if (originalEmployeePolicyActivations.value !== bridge || credentials !== bridge.administration)
             return LocalCredentialAdministrationResult.Unavailable
-        val work = OriginalEmployeePolicyWork(bridge, dispatch, nextPolicy)
+        val work = OriginalEmployeePolicyWork(bridge, retained, nextPolicy, onDispatchCreated)
         return try { submit(work) } finally { withContext(NonCancellable) { work.actualCleanup.await() } }
     }
     internal suspend fun lookupOriginalEmployeePolicy(bridge: RoomSelfOwnedEmployeePolicyActivations, requestId: DomainId,
@@ -1611,12 +1616,32 @@ public class LocalMasterEndpoint internal constructor(
     private inner class ActivatePolicyWork(val requestId: DomainId, val nextPolicy: ActivatedLocalPolicy) : CredentialWork() {
         override suspend fun perform(): LocalCredentialAdministrationResult = credentials.activatePolicy(requestId, nextPolicy)
     }
-    private inner class OriginalEmployeePolicyWork(val bridge: RoomSelfOwnedEmployeePolicyActivations,
-        val dispatch: NativeLocalEmployeePolicyActivationDispatch, val nextPolicy: ActivatedLocalPolicy) : CredentialWork() {
+    private inner class OriginalEmployeePolicyWork(
+        val bridge: RoomSelfOwnedEmployeePolicyActivations,
+        val retained: com.ukkera.pos.security.LocalEmployeePolicyActivationAuthorityReceipt,
+        val nextPolicy: ActivatedLocalPolicy,
+        val onDispatchCreated: (NativeLocalEmployeePolicyActivationDispatch) -> Unit,
+    ) : CredentialWork() {
         val actualCleanup = CompletableDeferred<Unit>()
         override suspend fun perform(): LocalCredentialAdministrationResult = withContext(NonCancellable) {
-            if (originalEmployeePolicyActivations.value !== bridge || credentials !== bridge.administration) unavailable()
-            else bridge.administration.activateOriginalEmployeePolicy(dispatch, nextPolicy)
+            if (originalEmployeePolicyActivations.value !== bridge || credentials !== bridge.administration) {
+                return@withContext unavailable()
+            }
+            val dispatch = try {
+                bridge.beginOriginalDispatch(retained)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: com.ukkera.pos.security.NativeHistoryUnavailable) {
+                return@withContext if (failure.reason == com.ukkera.pos.security.SelfOwnedInstallationFailureV1.BUSY) {
+                    LocalCredentialAdministrationResult.Busy
+                } else {
+                    LocalCredentialAdministrationResult.Unavailable
+                }
+            } catch (_: Exception) {
+                return@withContext LocalCredentialAdministrationResult.Unavailable
+            }
+            onDispatchCreated(dispatch)
+            bridge.administration.activateOriginalEmployeePolicy(dispatch, nextPolicy)
         }
         override fun clearInput() { actualCleanup.complete(Unit) }
     }

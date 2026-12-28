@@ -9,6 +9,7 @@ import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
+import java.util.concurrent.atomic.AtomicLong
 
 /** Original P2 signing identity. Only fixed native-binding/journal purposes, never arbitrary signing. */
 internal class AndroidSelfOwnedInstallationSigning(
@@ -37,11 +38,16 @@ internal class AndroidSelfOwnedInstallationSigning(
         val envelopeDigest: PayloadDigest,
         val state: SelfOwnedNativeJournalStateV1,
     )
+    private val cacheGate = Any()
+    private val clearGeneration = AtomicLong(0L)
     @Volatile private var verifiedJournalObservation: VerifiedJournalObservation? = null
 
     override fun clearVerifiedObservations() {
-        verifiedJournalObservation = null
-        verifiedOriginalBinding = null
+        synchronized(cacheGate) {
+            clearGeneration.incrementAndGet()
+            verifiedJournalObservation = null
+            verifiedOriginalBinding = null
+        }
     }
 
     /** Missing native intent cannot adopt any orphan target/storage/pepper alias as a new key. */
@@ -200,6 +206,7 @@ internal class AndroidSelfOwnedInstallationSigning(
             guard()
             return cached.state
         }
+        val genBefore = clearGeneration.get()
         checkedKey() // Actual original private-key possession and native metadata, before read.
         material.assertOriginalPepperKey()
         val point = original.key(SelfOwnedTargetKeyRoleV1.TARGET_SIGNING).proof.copyBytes()
@@ -222,8 +229,12 @@ internal class AndroidSelfOwnedInstallationSigning(
                 // (TARGET_SIGNING, PEPPER, and STORAGE keys were each freshly proved in TEE above).
                 if (journal.intent() !== original) keyFailure()
                 guard()
-                verifiedOriginalBinding = verifiedBinding // Publish only after the fresh native checks.
-                verifiedJournalObservation = VerifiedJournalObservation(original, aadDigest, envelopeDigest, state)
+                synchronized(cacheGate) {
+                    if (clearGeneration.get() == genBefore) {
+                        verifiedOriginalBinding = verifiedBinding // Publish only after the fresh native checks.
+                        verifiedJournalObservation = VerifiedJournalObservation(original, aadDigest, envelopeDigest, state)
+                    }
+                }
                 return state
             } finally { plaintext.fill(0) }
         } finally { point.fill(0) }
@@ -250,6 +261,7 @@ internal class AndroidSelfOwnedInstallationSigning(
     override fun originalHistoryAllocation(binding: SelfOwnedNativeOriginalBinding,
         initial: AndroidOriginalCompanionInitialization?): OriginalAllocationCommitmentV2 {
         requireHistoryAcquisition(initial)
+        val genBefore = clearGeneration.get()
         val nativeBinding = binding as? SelfOwnedNativeBindingV1 ?: keyFailure()
         val original = guard()
         checkedKey(original)
@@ -265,7 +277,11 @@ internal class AndroidSelfOwnedInstallationSigning(
                 PayloadDigest(AndroidP256Primitives.documentDigest(source.preparation)), point)
             checkedKey(original)
             if (guard() !== original) keyFailure()
-            verifiedOriginalBinding = verifiedBinding
+            synchronized(cacheGate) {
+                if (clearGeneration.get() == genBefore) {
+                    verifiedOriginalBinding = verifiedBinding
+                }
+            }
             allocation
         } finally { point.fill(0); encoded.fill(0) }
     }
@@ -313,6 +329,7 @@ internal class AndroidSelfOwnedInstallationSigning(
             )
         }
         requireHistoryAcquisition(null)
+        val genBefore = clearGeneration.get()
         val nativeBinding = binding as? SelfOwnedNativeBindingV1 ?: keyFailure()
         val original = guard()
         val source = original.source
@@ -327,7 +344,11 @@ internal class AndroidSelfOwnedInstallationSigning(
                 PayloadDigest(AndroidP256Primitives.documentDigest(source.delegation)),
                 PayloadDigest(AndroidP256Primitives.documentDigest(source.preparation)), point.copyOf(),
             )
-            verifiedOriginalBinding = verifiedBinding
+            synchronized(cacheGate) {
+                if (clearGeneration.get() == genBefore) {
+                    verifiedOriginalBinding = verifiedBinding
+                }
+            }
             readOriginalHistoryEnvelope(allocation, captureEncodedDigest, readOriginalBytes) { aad, envelope ->
                 requireHistoryFrame(original, allocation, aad, envelope.nonce, envelope.ciphertext)
                 val message = SelfOwnedNativeHistoryWireV2.envelopeSignatureMessage(aad, envelope.nonce, envelope.ciphertext)

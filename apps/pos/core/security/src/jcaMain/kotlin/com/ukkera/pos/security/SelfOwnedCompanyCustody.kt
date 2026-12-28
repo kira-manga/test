@@ -96,6 +96,7 @@ internal sealed class SelfOwnedCompanyHeadApproval : NativeBusinessPublicationAp
 
 internal interface SelfOwnedCompanyCustody {
     val format: SelfOwnedOriginalFormat
+    fun <T> withOperationVerificationScope(block: () -> T): T = block()
     fun assertContinuity()
     /** Retained company bootstrap, or null (the caller refuses HEAD_ENROLLMENT_REQUIRED). */
     fun companyOriginal(): SelfOwnedCompanyBootstrapView?
