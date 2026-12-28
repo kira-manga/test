@@ -1682,7 +1682,7 @@ internal class LocalRpcMasterSessionIngress(
         private const val RESOURCE = "pos.session.current"
         private const val CHANGES_SESSION_RESOURCE = "pos.changes.read-only"
         private const val OPERATIONS_SESSION_RESOURCE = "pos.business.operations"
-        private const val MAXIMUM_LOGINS = 256
+        private const val MAXIMUM_LOGINS = 512
         private const val MAXIMUM_CALLBACKS = 256
         // Keep the existing SDK session cap. Refresh only pooled metadata before the
         // remaining window is too short for a 30s call plus authorization/writer tails.
