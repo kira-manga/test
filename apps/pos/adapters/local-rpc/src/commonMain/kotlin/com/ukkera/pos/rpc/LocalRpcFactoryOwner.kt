@@ -123,13 +123,20 @@ public class LocalRpcFactoryOwner private constructor(
 
     init {
         applicationScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            ensureLocalRpcPlatformDiagnosticsStarted()
             try {
                 retired.await()
             } finally {
                 // Parent cancellation is a request for actual close, not proof of native cleanup.
                 withContext(NonCancellable) {
                     try { closeOwned() }
-                    catch (_: Exception) { /* Phase/resources remain UNCERTAIN; this is not successful close. */ }
+                    catch (failure: Exception) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn(
+                            component = if (host) "rpc.host" else "rpc.client",
+                            event = "factory_close_uncertain",
+                            error = failure,
+                        )
+                    }
                 }
             }
         }
@@ -173,7 +180,26 @@ public class LocalRpcFactoryOwner private constructor(
                     // cannot enroll peers or repair a stale SDK cache before activation.
                     trustStore.replace(appId, RpcTrustPurpose.HostClients, retained.trustedFingerprints)
                     gate.withLock { requireReady(); requireServingHost() }
-                    retained.start()
+                    val startMark = kotlin.time.TimeSource.Monotonic.markNow()
+                    try {
+                        retained.start()
+                    } catch (startFailure: Throwable) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn(
+                            component = "rpc.host",
+                            event = "host_start_failed",
+                            latencyMs = startMark.elapsedNow().inWholeMilliseconds,
+                            fields = buildMap {
+                                put("hostFpPrefix", retained.identity.fingerprint.value.take(12))
+                                put("appId", appId.value)
+                                put("advertise", advertiseHost.toString())
+                                put("trustedCount", retained.trustedFingerprints.size.toString())
+                                put("sdkState", retained.state.toString())
+                                putAll(localRpcPlatformLanDiagSnapshot(lan))
+                            },
+                            error = startFailure,
+                        )
+                        throw startFailure
+                    }
                     gate.withLock {
                         requireReady()
                         requireServingHost()
@@ -287,7 +313,26 @@ public class LocalRpcFactoryOwner private constructor(
                 try {
                     acquire()
                     val retained = gate.withLock { requireReady(); checkNotNull(role as? OwnedRole.Client) }
-                    retained.startDiscovery()
+                    val startMark = kotlin.time.TimeSource.Monotonic.markNow()
+                    try {
+                        retained.startDiscovery()
+                    } catch (discoveryFailure: Throwable) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn(
+                            component = "rpc.client",
+                            event = "discovery_start_failed",
+                            latencyMs = startMark.elapsedNow().inWholeMilliseconds,
+                            fields = buildMap {
+                                put("clientFpPrefix", retained.identity.fingerprint.value.take(12))
+                                put("appId", appId.value)
+                                put("sdkState", retained.state.toString())
+                                put("connFailures", retained.diagnostics.connectionFailures.toString())
+                                put("protoFailures", retained.diagnostics.protocolFailures.toString())
+                                putAll(localRpcPlatformLanDiagSnapshot(lan))
+                            },
+                            error = discoveryFailure,
+                        )
+                        throw discoveryFailure
+                    }
                     gate.withLock { requireReady() }
                 } catch (failure: Throwable) {
                     retireFailedOperation()
@@ -319,7 +364,27 @@ public class LocalRpcFactoryOwner private constructor(
                     val retained = gate.withLock { requireReady(); checkNotNull(role as? OwnedRole.Client) }
                     trustStore.replace(appId, RpcTrustPurpose.SelectedHosts, setOf(expectedFingerprint))
                     gate.withLock { requireReady() }
-                    retained.connect(host)
+                    val startMark = kotlin.time.TimeSource.Monotonic.markNow()
+                    try {
+                        retained.connect(host)
+                    } catch (connectFailure: Throwable) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn(
+                            component = "rpc.client",
+                            event = "connect_discovered_failed",
+                            latencyMs = startMark.elapsedNow().inWholeMilliseconds,
+                            fields = buildMap {
+                                put("clientFpPrefix", retained.identity.fingerprint.value.take(12))
+                                put("targetFpPrefix", expectedFingerprint.value.take(12))
+                                put("appId", appId.value)
+                                put("sdkState", retained.state.toString())
+                                put("connFailures", retained.diagnostics.connectionFailures.toString())
+                                put("protoFailures", retained.diagnostics.protocolFailures.toString())
+                                putAll(localRpcPlatformLanDiagSnapshot(lan))
+                            },
+                            error = connectFailure,
+                        )
+                        throw connectFailure
+                    }
                     trustStore.replace(appId, RpcTrustPurpose.SelectedHosts, setOf(expectedFingerprint))
                     gate.withLock {
                         requireReady()
@@ -361,21 +426,24 @@ public class LocalRpcFactoryOwner private constructor(
                     }
                     trustStore.replace(appId, RpcTrustPurpose.SelectedHosts, setOf(selectedHost.fingerprint))
                     gate.withLock { requireReady() }
+                    val startMark = kotlin.time.TimeSource.Monotonic.markNow()
                     try {
                         retained.connect(selectedHost)
                     } catch (connectFailure: Throwable) {
                         com.ukkera.pos.diagnostics.PosDiag.warn(
                             component = "rpc.client",
                             event = "connect_selected_failed",
-                            fields = mapOf(
-                                "clientFpPrefix" to retained.identity.fingerprint.value.take(12),
-                                "targetFpPrefix" to selectedHost.fingerprint.value.take(12),
-                                "appId" to appId.value,
-                                "endpoint" to "${selectedHost.endpoint.address}:${selectedHost.endpoint.port}",
-                                "sdkState" to retained.state.toString(),
-                                "connFailures" to retained.diagnostics.connectionFailures.toString(),
-                                "protoFailures" to retained.diagnostics.protocolFailures.toString(),
-                            ),
+                            latencyMs = startMark.elapsedNow().inWholeMilliseconds,
+                            fields = buildMap {
+                                put("clientFpPrefix", retained.identity.fingerprint.value.take(12))
+                                put("targetFpPrefix", selectedHost.fingerprint.value.take(12))
+                                put("appId", appId.value)
+                                put("endpoint", "${selectedHost.endpoint.address}:${selectedHost.endpoint.port}")
+                                put("sdkState", retained.state.toString())
+                                put("connFailures", retained.diagnostics.connectionFailures.toString())
+                                put("protoFailures", retained.diagnostics.protocolFailures.toString())
+                                putAll(localRpcPlatformLanDiagSnapshot(lan))
+                            },
                             error = connectFailure,
                         )
                         throw connectFailure
@@ -930,6 +998,42 @@ private sealed interface OwnedRole {
                 delay(1_000)
             }
         }.distinctUntilChanged()
+        private suspend inline fun <T> timedClientCall(procedureName: String, block: () -> T): T {
+            val mark = kotlin.time.TimeSource.Monotonic.markNow()
+            return try {
+                val res = block()
+                val elapsed = mark.elapsedNow().inWholeMilliseconds
+                if (elapsed >= 200L) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn(
+                        component = "rpc.client.control",
+                        event = "slow_call",
+                        latencyMs = elapsed,
+                        fields = mapOf("procedure" to procedureName),
+                    )
+                }
+                res
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
+                val rpcFailure = failure as? dev.p2pkit.rpc.RpcFailure
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "rpc.client.control",
+                    event = "call_failed",
+                    latencyMs = mark.elapsedNow().inWholeMilliseconds,
+                    fields = buildMap {
+                        put("procedure", procedureName)
+                        put("sdkState", value.state.value.toString())
+                        if (rpcFailure != null) {
+                            put("rpcKind", rpcFailure.kind.name)
+                            put("rpcPhase", rpcFailure.phase.name)
+                            put("rpcEvidence", rpcFailure.executionEvidence.name)
+                        }
+                    },
+                    error = failure,
+                )
+                throw failure
+            }
+        }
         suspend fun authenticationCall(
             procedure: RpcProcedure<LocalRpcAuthenticationRequest, LocalRpcAuthenticationResponse, LocalRpcAuthenticationError>,
             request: LocalRpcAuthenticationRequest,
@@ -938,24 +1042,34 @@ private sealed interface OwnedRole {
             // Use the official SDK's supported 30-second maximum instead of its
             // 10-second default. This changes neither native deadlines nor retry identity:
             // there is still one original execution and a timeout stays uncertain.
-            value.call(procedure, request, timeout = 30.seconds, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
+            timedClientCall(procedure.name) {
+                value.call(procedure, request, timeout = 30.seconds, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
+            }
         suspend fun identityCall(
             procedure: RpcProcedure<LocalRpcCurrentIdentityRequest, LocalRpcCurrentIdentityResponse, LocalRpcSessionError>,
             request: LocalRpcCurrentIdentityRequest,
         ): RpcReply<LocalRpcCurrentIdentityResponse, LocalRpcSessionError> =
-            value.call(procedure, request, timeout = 30.seconds, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
+            timedClientCall(procedure.name) {
+                value.call(procedure, request, timeout = 30.seconds, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
+            }
         suspend fun branchInfoCall(
             request: LocalRpcBranchInfoRequest,
         ): RpcReply<LocalRpcBranchInfoResponse, LocalRpcSelfRegistrationError> =
-            value.call(selfRegistrationBranchInfoProcedure, request, timeout = 15.seconds, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
+            timedClientCall(selfRegistrationBranchInfoProcedure.name) {
+                value.call(selfRegistrationBranchInfoProcedure, request, timeout = 15.seconds, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
+            }
         suspend fun selfRegistrationSubmitCall(
             request: LocalRpcSelfRegistrationSubmitRequest,
         ): RpcReply<LocalRpcSelfRegistrationStatusResponse, LocalRpcSelfRegistrationError> =
-            value.call(selfRegistrationSubmitProcedure, request, timeout = 15.seconds, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
+            timedClientCall(selfRegistrationSubmitProcedure.name) {
+                value.call(selfRegistrationSubmitProcedure, request, timeout = 15.seconds, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
+            }
         suspend fun selfRegistrationStatusCall(
             request: LocalRpcSelfRegistrationStatusRequest,
         ): RpcReply<LocalRpcSelfRegistrationStatusResponse, LocalRpcSelfRegistrationError> =
-            value.call(selfRegistrationStatusProcedure, request, timeout = 15.seconds, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
+            timedClientCall(selfRegistrationStatusProcedure.name) {
+                value.call(selfRegistrationStatusProcedure, request, timeout = 15.seconds, retry = RpcRetry.RecoverOnly(maxAttempts = 1))
+            }
         fun directoryBridge(original: LocalDevicePairingSdkOriginal, approved: LocalDevicePairingApprovedMaster,
             lifetime: Job, connectionId: DomainId, profile: LocalMasterRpcWorkflowProfile): LocalMasterClientRpcBridgeV1 =
             LocalMasterClientRpcBridgeV1.bind(value, original, approved, lifetime, connectionId, profile)

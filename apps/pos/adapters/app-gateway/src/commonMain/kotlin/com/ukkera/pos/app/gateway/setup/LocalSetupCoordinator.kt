@@ -689,15 +689,39 @@ public class LocalSetupCoordinator(
             if (now > Long.MAX_VALUE - watchMillis) { problemLocked(LocalSetupProblem.STATE_UNCERTAIN); return }
             work = Work(kind, now + watchMillis, watchMillis); active = work
             operation = try { prepare() }
-            catch (_: SetupOriginalRequired) { active = null; problemLocked(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED); return }
-            catch (_: Exception) { active = null; problemLocked(LocalSetupProblem.INVALID_INPUT); return }
-            catch (_: Throwable) { active = null; problemLocked(LocalSetupProblem.STATE_UNCERTAIN); return }
+            catch (failure: SetupOriginalRequired) {
+                active = null
+                PosDiag.warn("setup.coordinator", "work_prepare_original_required",
+                    fields = mapOf("work" to kind.name, "phase" to host.view.phase.name), error = failure)
+                problemLocked(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED); return
+            }
+            catch (failure: Exception) {
+                active = null
+                PosDiag.warn("setup.coordinator", "work_prepare_invalid_input",
+                    fields = mapOf("work" to kind.name, "phase" to host.view.phase.name), error = failure)
+                problemLocked(LocalSetupProblem.INVALID_INPUT); return
+            }
+            catch (failure: Throwable) {
+                active = null
+                PosDiag.warn("setup.coordinator", "work_prepare_uncertain",
+                    fields = mapOf("work" to kind.name, "phase" to host.view.phase.name), error = failure)
+                problemLocked(LocalSetupProblem.STATE_UNCERTAIN); return
+            }
             host.view = host.view.copy(work = kind, problem = null, nativeProblem = null); publishLocked()
         }
         scope.launch {
+            val startedAt = elapsedOrNull()
             try { if (continueWork()) operation.execute() }
-            catch (_: SetupOriginalRequired) { fail(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED) }
-            catch (_: Throwable) {
+            catch (failure: SetupOriginalRequired) {
+                PosDiag.warn("setup.coordinator", "work_execute_original_required",
+                    latencyMs = startedAt?.let { s -> elapsedOrNull()?.let { e -> (e - s).coerceAtLeast(0L) } },
+                    fields = mapOf("work" to kind.name, "phase" to host.view.phase.name), error = failure)
+                fail(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED)
+            }
+            catch (failure: Throwable) {
+                PosDiag.warn("setup.coordinator", "work_execute_failed",
+                    latencyMs = startedAt?.let { s -> elapsedOrNull()?.let { e -> (e - s).coerceAtLeast(0L) } },
+                    fields = mapOf("work" to kind.name, "phase" to host.view.phase.name), error = failure)
                 if (withSetupLock(gate) { host.acquisitionCloseUnobserved }) acquisitionFailure(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
                 else fail(LocalSetupProblem.STATE_UNCERTAIN)
             } finally {

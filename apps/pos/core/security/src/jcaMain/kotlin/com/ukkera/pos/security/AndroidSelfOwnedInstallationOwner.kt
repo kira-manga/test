@@ -561,7 +561,7 @@ internal class AndroidSelfOwnedInstallationLifetime private constructor(
         requireNativeLifetime(); completed("alias-census")
         val ownedSigning = requireNotNull(signing); val ownedJournal = requireNotNull(journal)
         val state = ownedJournal.withContinuityBracketAlreadyChecked {
-            if (!ownedJournal.isCompleteV2()) ownedSigning.assertAliasNamespace()
+            if (!ownedJournal.isComplete()) ownedSigning.assertAliasNamespace()
             completed("authenticated-journal")
             ownedJournal.readState(ownedSigning, requireNotNull(material)) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         }

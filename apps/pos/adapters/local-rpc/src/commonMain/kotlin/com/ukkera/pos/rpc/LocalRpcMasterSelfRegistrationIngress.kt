@@ -378,6 +378,7 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         context: RpcCallContext,
         request: LocalRpcBranchInfoRequest,
     ): RpcReply<LocalRpcBranchInfoResponse, LocalRpcSelfRegistrationError> {
+        val mark = TimeSource.Monotonic.markNow()
         val entry = claimHandlerEntry(context, selfRegistrationBranchInfoProcedure.name)
             ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
         return try {
@@ -385,10 +386,14 @@ internal class LocalRpcMasterSelfRegistrationIngress(
             if (!request.validateShape()) return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
             val info = withContext(Dispatchers.IO) { handler.branchInfo(entry.peer.nativePeer.deviceId) }
             if (info == null) {
-                PosDiag.warn("LocalRpcSelfReg", "branch_info_unavailable", "handler.branchInfo returned null", mapOf("deviceId" to entry.peer.nativePeer.deviceId.value))
+                PosDiag.warn("LocalRpcSelfReg", "branch_info_unavailable", "handler.branchInfo returned null",
+                    fields = mapOf("deviceId" to entry.peer.nativePeer.deviceId.value),
+                    latencyMs = mark.elapsedNow().inWholeMilliseconds)
                 return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
             }
-            PosDiag.info("LocalRpcSelfReg", "branch_info_ok", "Served branch info to paired client", mapOf("deviceId" to entry.peer.nativePeer.deviceId.value, "branch" to info.branchName))
+            PosDiag.info("LocalRpcSelfReg", "branch_info_ok", "Served branch info to paired client",
+                fields = mapOf("deviceId" to entry.peer.nativePeer.deviceId.value, "branch" to info.branchName),
+                latencyMs = mark.elapsedNow().inWholeMilliseconds)
             RpcReply.Success(info)
         } finally {
             markHandlerCompleted(entry)
@@ -407,6 +412,7 @@ internal class LocalRpcMasterSelfRegistrationIngress(
             PosDiag.warn("LocalRpcSelfReg", "submit_claim_failed", "Failed to claim submit request in handler")
             return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
         }
+        val mark = TimeSource.Monotonic.markNow()
         var passwordCopy: CharArray? = null
         var claimedEntry: DeviceScopeEntry? = null
         try {
@@ -439,10 +445,14 @@ internal class LocalRpcMasterSelfRegistrationIngress(
                 )
             }
             if (response == null) {
-                PosDiag.warn("LocalRpcSelfReg", "submit_handler_null", "handler.submitRegistration returned null", mapOf("requestId" to request.requestId, "deviceId" to activeEntry.peer.nativePeer.deviceId.value))
+                PosDiag.warn("LocalRpcSelfReg", "submit_handler_null", "handler.submitRegistration returned null",
+                    fields = mapOf("requestId" to request.requestId, "deviceId" to activeEntry.peer.nativePeer.deviceId.value),
+                    latencyMs = mark.elapsedNow().inWholeMilliseconds)
                 return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
             }
-            PosDiag.info("LocalRpcSelfReg", "submit_ok", "Accepted client self-registration", mapOf("requestId" to request.requestId, "status" to response.status, "role" to request.requestedRole, "deviceId" to activeEntry.peer.nativePeer.deviceId.value))
+            PosDiag.info("LocalRpcSelfReg", "submit_ok", "Accepted client self-registration",
+                fields = mapOf("requestId" to request.requestId, "status" to response.status, "role" to request.requestedRole, "deviceId" to activeEntry.peer.nativePeer.deviceId.value),
+                latencyMs = mark.elapsedNow().inWholeMilliseconds)
             return RpcReply.Success(response)
         } finally {
             passwordCopy?.fill('\u0000')
@@ -459,6 +469,7 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         context: RpcCallContext,
         request: LocalRpcSelfRegistrationStatusRequest,
     ): RpcReply<LocalRpcSelfRegistrationStatusResponse, LocalRpcSelfRegistrationError> {
+        val mark = TimeSource.Monotonic.markNow()
         val entry = claimHandlerEntry(context, selfRegistrationStatusProcedure.name)
             ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
         return try {
@@ -467,6 +478,12 @@ internal class LocalRpcMasterSelfRegistrationIngress(
             val status = withContext(Dispatchers.IO) {
                 handler.queryRegistrationStatus(entry.peer.nativePeer.deviceId, DomainId(request.requestId))
             } ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.NOT_FOUND)
+            val elapsedMs = mark.elapsedNow().inWholeMilliseconds
+            if (elapsedMs >= 200L) {
+                PosDiag.warn("LocalRpcSelfReg", "status_slow", "Slow self-registration status query",
+                    fields = mapOf("requestId" to request.requestId, "status" to status.status, "deviceId" to entry.peer.nativePeer.deviceId.value),
+                    latencyMs = elapsedMs)
+            }
             RpcReply.Success(status)
         } finally {
             markHandlerCompleted(entry)

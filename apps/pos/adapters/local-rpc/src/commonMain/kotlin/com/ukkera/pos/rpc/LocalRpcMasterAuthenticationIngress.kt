@@ -8,6 +8,7 @@ import com.ukkera.pos.database.LocalMasterRpcAuthenticationStage
 import com.ukkera.pos.database.reportLocalMasterRpcAuthenticationStage
 import com.ukkera.pos.database.LocalMasterRpcReadStage
 import com.ukkera.pos.database.reportLocalMasterRpcReadFailure
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.AuthenticationPurpose
 import com.ukkera.pos.security.LocalAuthenticationResult
 import com.ukkera.pos.security.LocalEmployeePrincipal
@@ -421,9 +422,11 @@ internal class LocalRpcMasterAuthenticationIngress(
         RpcReply<LocalRpcAuthenticationResponse, LocalRpcAuthenticationError> {
         if (request.action != LocalRpcAuthenticationAction.CURRENT)
             reportLocalMasterRpcAuthenticationStage(LocalMasterRpcAuthenticationStage.HANDLER_ENTERED)
+        val startMark = TimeSource.Monotonic.markNow()
         val trace = LocalMasterRpcAuthenticationTrace(LocalMasterRpcAuthenticationTracePhase.HANDLER,
             LocalMasterRpcAuthenticationStage.HANDLER_ENTERED)
         var stage by trace
+        var caughtFailure: Exception? = null
         try {
             currentCoroutineContext().ensureActive()
             if (isRetired() || !request.validateShape()) return unavailable()
@@ -491,10 +494,31 @@ internal class LocalRpcMasterAuthenticationIngress(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            caughtFailure = failure
             currentCoroutineContext().ensureActive()
             return unavailable()
-        } finally { trace.finish() }
+        } finally {
+            trace.finish()
+            val elapsedMs = startMark.elapsedNow().inWholeMilliseconds
+            val failed = caughtFailure
+            if (failed != null) {
+                PosDiag.warn(
+                    component = "rpc.master.auth",
+                    event = "handler_failed",
+                    latencyMs = elapsedMs,
+                    fields = mapOf("action" to request.action.name, "stage" to stage.name),
+                    error = failed,
+                )
+            } else if (elapsedMs >= 200L) {
+                PosDiag.warn(
+                    component = "rpc.master.auth",
+                    event = "handler_slow",
+                    latencyMs = elapsedMs,
+                    fields = mapOf("action" to request.action.name, "stage" to stage.name),
+                )
+            }
+        }
     }
 
     private suspend fun authenticationResult(entry: Entry, request: LocalRpcAuthenticationRequest,

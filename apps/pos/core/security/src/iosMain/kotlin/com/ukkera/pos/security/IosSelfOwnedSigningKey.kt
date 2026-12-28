@@ -74,6 +74,7 @@ import platform.Security.kSecAccessControlPrivateKeyUsage
 import platform.Security.kSecAttrAccessControl
 import platform.Security.kSecAttrAccessGroup
 import platform.Security.kSecAttrAccessible
+import platform.Security.kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly
 import platform.Security.kSecAttrAccessibleWhenUnlockedThisDeviceOnly
 import platform.Security.kSecAttrApplicationTag
 import platform.Security.kSecAttrCanSign
@@ -151,6 +152,8 @@ internal data class IosObservedSigningKeyAttributes(
      * top-level `kSecAttrAccessible` from `SecItemCopyMatching`.
      */
     val itemAccessControlProtectsWhenUnlockedThisDeviceOnly: Boolean? = null,
+    /** Non-sensitive diagnostic representation of observed `kSecAttrAccessible` (never key material). */
+    val itemAccessibleRaw: String? = null,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -547,9 +550,10 @@ public class IosSelfOwnedSigningKey private constructor(
                         uncertain("Observed Secure Enclave key is missing valid SecAccessControl")
                     }
                     // On physical iPhones, Apple forbids combining kSecAttrAccessible with
-                    // kSecAttrAccessControl on Secure Enclave keys and omits top-level
-                    // kSecAttrAccessible from SecItemCopyMatching, carrying protection (`aku`)
-                    // inside SecAccessControlRef. Still refuse any explicitly downgraded
+                    // kSecAttrAccessControl on Secure Enclave keys and either omits top-level
+                    // kSecAttrAccessible or emits a non-weaker/synthetic attribute from
+                    // SecItemCopyMatching, carrying protection (`aku`/`akpu`) inside
+                    // SecAccessControlRef. Still refuse any explicitly downgraded
                     // kSecAttrAccessible (false) or unverified/downgraded SecAccessControl.
                     val accessibleVerified = when (observed.itemAccessibleMatchesWhenUnlockedThisDeviceOnly) {
                         true -> true
@@ -562,11 +566,22 @@ public class IosSelfOwnedSigningKey private constructor(
                             event = "se_accessibility_refused",
                             fields = mapOf(
                                 "itemAccessible" to observed.itemAccessibleMatchesWhenUnlockedThisDeviceOnly.toString(),
+                                "itemAccessibleRaw" to (observed.itemAccessibleRaw ?: "<none>"),
                                 "hasValidAc" to observed.itemHasValidAccessControl.toString(),
                                 "acProtAku" to observed.itemAccessControlProtectsWhenUnlockedThisDeviceOnly.toString(),
                             ),
                         )
                         uncertain("Observed Secure Enclave key missing or downgraded kSecAttrAccessibleWhenUnlockedThisDeviceOnly")
+                    }
+                    if (observed.itemAccessibleMatchesWhenUnlockedThisDeviceOnly == null) {
+                        PosDiag.info(
+                            component = "ios.signing_key",
+                            event = "se_accessibility_verified_via_ac",
+                            fields = mapOf(
+                                "itemAccessibleRaw" to (observed.itemAccessibleRaw ?: "<absent>"),
+                                "acProtAku" to observed.itemAccessControlProtectsWhenUnlockedThisDeviceOnly.toString(),
+                            ),
+                        )
                     }
                     if (observed.privateKeyExportable != false) {
                         uncertain("Observed Secure Enclave private key failed non-extractability verification")
@@ -696,6 +711,7 @@ public class IosSelfOwnedSigningKey private constructor(
             val tokenIsSecureEnclave: Boolean,
             val hasTokenIdAttribute: Boolean,
             val accessControlProtectsWhenUnlockedThisDeviceOnly: Boolean?,
+            val accessibleRaw: String?,
         )
 
         /**
@@ -953,6 +969,44 @@ public class IosSelfOwnedSigningKey private constructor(
             }
         }
 
+        /**
+         * Classifies a raw `kSecAttrAccessible` string observed from `SecItemCopyMatching` (#893):
+         * - `true`: exact `WhenUnlockedThisDeviceOnly` (`aku`) or stricter `WhenPasscodeSetThisDeviceOnly` (`akpu`).
+         * - `false`: known weaker protection class (`ak`, `ck`, `cku`, `dk`, `dku`) — always refused.
+         * - `null`: absent, non-string, or unrecognized non-weaker sentinel (for Secure Enclave keys,
+         *   authoritative verification falls through to `SecAccessControlRef`; software `OS_ISOLATED`
+         *   keys still fail closed on `null`).
+         */
+        internal fun classifyObservedAccessibleAttribute(
+            rawString: String?,
+            isExactOrStricterCfMatch: Boolean,
+        ): Boolean? {
+            if (isExactOrStricterCfMatch) return true
+            val normalized = rawString?.trim().orEmpty()
+            if (normalized.isEmpty()) return null
+            val strongClasses = setOf(
+                "aku",
+                "akpu",
+                "kSecAttrAccessibleWhenUnlockedThisDeviceOnly",
+                "kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly",
+            )
+            if (normalized in strongClasses) return true
+            val weakerClasses = setOf(
+                "ak",
+                "ck",
+                "cku",
+                "dk",
+                "dku",
+                "kSecAttrAccessibleWhenUnlocked",
+                "kSecAttrAccessibleAfterFirstUnlock",
+                "kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly",
+                "kSecAttrAccessibleAlways",
+                "kSecAttrAccessibleAlwaysThisDeviceOnly",
+            )
+            if (normalized in weakerClasses) return false
+            return null
+        }
+
         private fun extractItemAttrs(map: platform.CoreFoundation.CFDictionaryRef): ObservedItemAttrs {
             val tagVal = CFDictionaryGetValue(map, kSecAttrApplicationTag)
             val observedTag = if (tagVal != null && CFGetTypeID(tagVal) == CFDataGetTypeID()) {
@@ -967,15 +1021,20 @@ public class IosSelfOwnedSigningKey private constructor(
             val syncVal = CFDictionaryGetValue(map, kSecAttrSynchronizable)
             val synchronizable = syncVal?.let { parseCfBooleanOrNull(it) }
             val accessibleVal = CFDictionaryGetValue(map, kSecAttrAccessible)
-            val accessibleMatches = if (accessibleVal == null) {
-                null
+            val (accessibleMatches, accessibleRaw) = if (accessibleVal == null) {
+                null to "<absent>"
+            } else if (CFGetTypeID(accessibleVal) == CFStringGetTypeID()) {
+                val cfStr: CFStringRef = accessibleVal.reinterpret()
+                val exactOrStricter =
+                    CFStringCompare(cfStr, checkNotNull(kSecAttrAccessibleWhenUnlockedThisDeviceOnly), 0uL) == 0L ||
+                        CFStringCompare(cfStr, checkNotNull(kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly), 0uL) == 0L
+                val rawStr = cfStringToKotlinOrNull(accessibleVal)
+                classifyObservedAccessibleAttribute(rawStr, exactOrStricter) to (rawStr?.take(64) ?: "<unreadable-cfstring>")
             } else {
-                CFGetTypeID(accessibleVal) == CFStringGetTypeID() &&
-                    CFStringCompare(
-                        accessibleVal.reinterpret(),
-                        checkNotNull(kSecAttrAccessibleWhenUnlockedThisDeviceOnly),
-                        0uL,
-                    ) == 0L
+                // Non-string attribute value (e.g. CFNull/CFData sentinel on physical iOS 27 Secure Enclave);
+                // classify as null so Secure Enclave defers to SecAccessControlRef while software keys refuse.
+                val typeId = CFGetTypeID(accessibleVal)
+                null to "<non-string:typeId=$typeId>"
             }
             val groupVal = CFDictionaryGetValue(map, kSecAttrAccessGroup)
             val accessGroup = groupVal?.let { cfStringToKotlinOrNull(it) }
@@ -1014,6 +1073,7 @@ public class IosSelfOwnedSigningKey private constructor(
                 tokenIsSecureEnclave = tokenIsSecureEnclave,
                 hasTokenIdAttribute = hasTokenAttr,
                 accessControlProtectsWhenUnlockedThisDeviceOnly = acProtectsWhenUnlockedThisDeviceOnly,
+                accessibleRaw = accessibleRaw,
             )
         }
 
@@ -1136,6 +1196,7 @@ public class IosSelfOwnedSigningKey private constructor(
                 publicKeyCanVerify = pubCanVerify,
                 publicKeyVerifyAlgorithmSupported = verifySupported,
                 itemAccessControlProtectsWhenUnlockedThisDeviceOnly = itemAttrs.accessControlProtectsWhenUnlockedThisDeviceOnly,
+                itemAccessibleRaw = itemAttrs.accessibleRaw,
             )
         }
 

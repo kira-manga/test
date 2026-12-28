@@ -2,6 +2,7 @@
 
 package com.ukkera.pos.database
 
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.recovery.OperationIdentity
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.LocalDevicePairingApprovedMaster
@@ -1306,6 +1307,8 @@ public class LocalMasterClientRpcBridgeV1 private constructor(
         // This exact per-call sentinel cannot swallow another call's acceptance failure.
         val withheld = ReceiptWithheld()
         var selected: T? = null
+        val startMark = kotlin.time.TimeSource.Monotonic.markNow()
+        var replyFailed: Throwable? = null
         try {
             // This is the total ordinary business-call budget, not an authentication or
             // native deadline. Multiple bounded current checks and durable result acceptance
@@ -1337,7 +1340,47 @@ public class LocalMasterClientRpcBridgeV1 private constructor(
                 requireCurrentCaller()
             }
         } catch (failure: ReceiptWithheld) {
-            if (failure !== withheld) throw failure
+            if (failure !== withheld) {
+                replyFailed = failure
+                throw failure
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            replyFailed = failure
+            throw failure
+        } finally {
+            val elapsedMs = startMark.elapsedNow().inWholeMilliseconds
+            val failed = replyFailed
+            if (failed != null) {
+                val rpcFailure = failed as? dev.p2pkit.rpc.RpcFailure
+                PosDiag.warn(
+                    component = "rpc.client.business",
+                    event = "call_failed",
+                    latencyMs = elapsedMs,
+                    fields = buildMap {
+                        put("procedure", procedure.name)
+                        put("profile", profile.name)
+                        put("sdkState", client.state.value.toString())
+                        if (rpcFailure != null) {
+                            put("rpcKind", rpcFailure.kind.name)
+                            put("rpcPhase", rpcFailure.phase.name)
+                            put("rpcEvidence", rpcFailure.executionEvidence.name)
+                        }
+                    },
+                    error = failed,
+                )
+            } else if (elapsedMs >= 200L) {
+                PosDiag.warn(
+                    component = "rpc.client.business",
+                    event = "slow_call",
+                    latencyMs = elapsedMs,
+                    fields = mapOf(
+                        "procedure" to procedure.name,
+                        "profile" to profile.name,
+                    ),
+                )
+            }
         }
         requireCurrentCaller()
         return checkNotNull(selected) { "Master business reply unavailable" }

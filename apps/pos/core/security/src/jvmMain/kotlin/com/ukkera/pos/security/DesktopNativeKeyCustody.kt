@@ -211,6 +211,8 @@ internal class MacDesktopKeyCustody(store: JvmSecureIdentityStore, private val p
         MacSelfOwnedSigningKey.createAfterForcedIntent(MacDesktopAliasTag(alias), protection).use { it.copyPublicPoint() }
     override fun signP256(alias: String, message: ByteArray): ByteArray =
         MacSelfOwnedSigningKey.signDesktopOnce(MacDesktopAliasTag(alias), protection, message)
+    override fun signP256WithPoint(alias: String, message: ByteArray): Pair<ByteArray, ByteArray> =
+        MacSelfOwnedSigningKey.signDesktopWithPointOnce(MacDesktopAliasTag(alias), protection, message)
     override fun toString(): String = "MacDesktopKeyCustody([REDACTED])"
 }
 
@@ -247,7 +249,13 @@ internal class MacLoginDesktopKeyCustody(
         }
     }
 
-    override fun signP256(alias: String, message: ByteArray): ByteArray = withTag(alias) { tag ->
+    override fun signP256(alias: String, message: ByteArray): ByteArray {
+        val (point, signature) = signP256WithPoint(alias, message)
+        point.fill(0)
+        return signature
+    }
+
+    override fun signP256WithPoint(alias: String, message: ByteArray): Pair<ByteArray, ByteArray> = withTag(alias) { tag ->
         val key = MacLoginKeychain.keyFind(tag) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
         var point: ByteArray? = null
         try {
@@ -257,7 +265,7 @@ internal class MacLoginDesktopKeyCustody(
                 signature.fill(0)
                 selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
             }
-            signature
+            point.copyOf() to signature
         } finally {
             point?.fill(0)
             MacLoginKeychain.release(key)
@@ -289,5 +297,7 @@ internal class WindowsDesktopKeyCustody(store: JvmSecureIdentityStore, private v
         WindowsSelfOwnedSigningKey.createDesktop(target, alias, protection).use { it.publicPoint() }
     override fun signP256(alias: String, message: ByteArray): ByteArray =
         WindowsSelfOwnedSigningKey.signDesktopOnce(target, alias, protection, message)
+    override fun signP256WithPoint(alias: String, message: ByteArray): Pair<ByteArray, ByteArray> =
+        WindowsSelfOwnedSigningKey.signDesktopWithPointOnce(target, alias, protection, message)
     override fun toString(): String = "WindowsDesktopKeyCustody([REDACTED])"
 }

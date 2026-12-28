@@ -190,6 +190,22 @@ internal class WindowsSelfOwnedSigningKey private constructor(
             protection: SelfOwnedKeyProtectionV1,
             message: ByteArray,
         ): ByteArray {
+            val (point, signature) = signDesktopWithPointOnce(target, alias, protection, message)
+            point.fill(0)
+            return signature
+        }
+
+        /**
+         * Single-open ECDSA-P256 sign + public-point read for Windows desktop Master custody:
+         * returns `(publicPoint, signature)` from a single CNG key open instead of opening the
+         * CNG key twice per `checkedPoint()` (#896).
+         */
+        fun signDesktopWithPointOnce(
+            target: SelfOwnedInstalledIdentityTargetV2,
+            alias: String,
+            protection: SelfOwnedKeyProtectionV1,
+            message: ByteArray,
+        ): Pair<ByteArray, ByteArray> {
             check(Platform.isWindows() && Native.POINTER_SIZE == 8) { "A 64-bit Windows service is required" }
             require(protection != SelfOwnedKeyProtectionV1.STRONGBOX) { "StrongBox is not a Windows key policy" }
             require(message.size in 1..SelfOwnedInstallationProfileV1.MAXIMUM_REGISTRY_BYTES + 65_536)
@@ -227,7 +243,7 @@ internal class WindowsSelfOwnedSigningKey private constructor(
                         try {
                             check(JvmP256Primitives.verify(point, message, signature)) { "CNG key possession readback failed" }
                             requireService(target, serviceSid, accountSid)
-                            signature
+                            point.copyOf() to signature
                         } catch (failure: Throwable) { signature.fill(0); throw failure }
                     } finally { digest.fill(0) }
                 } finally {

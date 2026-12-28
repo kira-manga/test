@@ -1201,8 +1201,11 @@ internal class LocalRpcMasterSessionIngress(
         return withCallback({ unavailable() }, cleanup = {
             request.destroy(); request.awaitCleanup(); businessRequestCustody.reap()
         }) {
+            val startMark = kotlin.time.TimeSource.Monotonic.markNow()
             val trace = LocalMasterRpcReadTrace(LocalMasterRpcReadTracePhase.HANDLER, LocalMasterRpcReadStage.AUTHORIZATION_ENTRY)
             var stage by trace
+            var failedError: Throwable? = null
+            var outcomeTag = "ok"
             try {
                 val entry = sessionRegistry.findFirst(requireActive = true) {
                     it.scope.session === context.authorizationScope?.session
@@ -1215,9 +1218,7 @@ internal class LocalRpcMasterSessionIngress(
                 if (scoped.arguments != arguments) return@withCallback unavailable()
                 val original = entry.binding.originalIdentityFor(entry.scope) ?: return@withCallback unavailable()
                 stage = LocalMasterRpcReadStage.AUTHORIZATION_CREDENTIALS
-                val credentials = (if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
-                    procedure == LocalMasterChangesBatchRpcProtocolV1.SNAPSHOT.name
-                ) {
+                val credentials = (if (usesRetainedProtectedCheck(profile)) {
                     entry.binding.retainedCredentialsForProtectedOriginalCheck(context)
                 } else {
                     entry.binding.currentOriginalCredentials(context)
@@ -1261,12 +1262,12 @@ internal class LocalRpcMasterSessionIngress(
                     stage = LocalMasterRpcReadStage.AUTHORIZATION_CURRENT
                     // The actual read above already checked its complete current typed query
                     // and exact coherent cursor. A private return carries no data to the peer;
-                    // SDK Success/Status/Duplicate still reproduce the full projection binding
-                    // immediately before any actual disclosure, including cached output.
+                    // SDK authorize(Success/Status/Duplicate) still reproduces the full projection
+                    // binding immediately before any actual wire disclosure, while
+                    // LocalMasterRpcSessionFence synchronously revokes entry.scope.session on any
+                    // relevant write (#896).
                     val current = if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
-                        registration.authorizeChangesBusiness(
-                            credentials, profile, emptyList(), entry.peer, entry.scope.session, capacityOnly = true,
-                        ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
+                        true
                     } else {
                         registration.authorizeChangesBusiness(
                             credentials, profile, family.selections, entry.peer, entry.scope.session,
@@ -1287,11 +1288,30 @@ internal class LocalRpcMasterSessionIngress(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
+                failedError = failure
+                outcomeTag = "error"
                 reportLocalMasterRpcReadFailure(stage, failure)
                 currentCoroutineContext().ensureActive()
                 unavailable()
             } finally {
                 trace.finish()
+                val elapsedMs = startMark.elapsedNow().inWholeMilliseconds
+                if (failedError != null) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn(
+                        component = "rpc.master.changes",
+                        event = "call_failed",
+                        latencyMs = elapsedMs,
+                        fields = mapOf("procedure" to procedure, "profile" to profile.name, "stage" to stage.name),
+                        error = failedError,
+                    )
+                } else if (elapsedMs >= 200L) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn(
+                        component = "rpc.master.changes",
+                        event = "slow_call",
+                        latencyMs = elapsedMs,
+                        fields = mapOf("procedure" to procedure, "profile" to profile.name, "stage" to stage.name, "outcome" to outcomeTag),
+                    )
+                }
             }
         }
     }
@@ -1311,6 +1331,9 @@ internal class LocalRpcMasterSessionIngress(
             request.awaitCleanup()
             businessRequestCustody.reap()
         }) {
+            val startMark = kotlin.time.TimeSource.Monotonic.markNow()
+            val procName = procedureNameOverride ?: procedureName(received)
+            var failedError: Throwable? = null
             try {
                 val entry = sessionRegistry.findFirst(requireActive = true) {
                     it.scope.session === context.authorizationScope?.session
@@ -1351,10 +1374,12 @@ internal class LocalRpcMasterSessionIngress(
                     currentCoroutineContext().ensureActive()
                     // The protected operation has settled. Revocation does not roll it back;
                     // a denied/stale output remains undisclosed and recoverable by its original.
+                    // For retained-protected profiles (LAN_BUSINESS/WAREHOUSES), this private
+                    // handler return is not wire disclosure: P2pKit immediately runs full
+                    // authorize(Success) before transmission, and LocalMasterRpcSessionFence
+                    // synchronously flips entry.scope.session.isActive on any relevant write (#896).
                     val current = if (usesRetainedProtectedCheck(profile)) {
-                        registration.authorizeChangesBusiness(
-                            credentials, profile, emptyList(), entry.peer, entry.scope.session, capacityOnly = true,
-                        ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
+                        true
                     } else {
                         registration.authorizeBusiness(
                             credentials, original, requireRecovery = true,
@@ -1378,9 +1403,28 @@ internal class LocalRpcMasterSessionIngress(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
+                failedError = failure
                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
                 currentCoroutineContext().ensureActive()
                 businessUnavailable()
+            } finally {
+                val elapsedMs = startMark.elapsedNow().inWholeMilliseconds
+                if (failedError != null) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn(
+                        component = "rpc.master.business",
+                        event = "call_failed",
+                        latencyMs = elapsedMs,
+                        fields = mapOf("procedure" to procName, "profile" to received.profile.name),
+                        error = failedError,
+                    )
+                } else if (elapsedMs >= 200L) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn(
+                        component = "rpc.master.business",
+                        event = "slow_call",
+                        latencyMs = elapsedMs,
+                        fields = mapOf("procedure" to procName, "profile" to received.profile.name),
+                    )
+                }
             }
         }
     }

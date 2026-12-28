@@ -235,7 +235,10 @@ internal class SetupFreshDevicePairingCoordinator(private val host: SetupCoordin
         return try {
             requireOriginal(result.kind == expected && bytes.size in 1..expected.maximumBytes)
             retain(bytes); true
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            PosDiag.warn("setup.pairing", "imported_document_rejected",
+                fields = mapOf("expected" to expected.name, "actual" to result.kind.name, "bytes" to bytes.size.toString()),
+                error = failure)
             host.freshDeviceTarget.freshDocumentFailure(LocalSetupProblem.INVALID_INPUT); false
         } finally { bytes.fill(0) }
     }

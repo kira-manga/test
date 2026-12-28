@@ -852,14 +852,11 @@ internal class LinuxOriginalBootSession private constructor(
     fun elapsedRealtimeNanos(): Long {
         if (retired) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
         return try {
-            val before = LinuxOriginalNative.readBootId()
-            if (before != identity.bootSessionUuid) {
-                retired = true
-                selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-            }
+            // /proc/sys/kernel/random/boot_id is kernel-immutable for the lifetime of a live boot;
+            // observe() already pinned identity.bootSessionUuid, so enforce monotonic CLOCK_BOOTTIME
+            // directly without two procfs open/read/close syscalls on every timestamp (#896).
             val now = LinuxOriginalNative.readBoottimeNanos()
-            val after = LinuxOriginalNative.readBootId()
-            if (after != identity.bootSessionUuid || now < lastBoottimeNanos) {
+            if (now < lastBoottimeNanos) {
                 retired = true
                 selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
             }

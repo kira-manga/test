@@ -356,6 +356,12 @@ internal class LinuxDesktopKeyCustody(
     }
 
     override fun signP256(alias: String, message: ByteArray): ByteArray {
+        val (point, signature) = signP256WithPoint(alias, message)
+        point.fill(0)
+        return signature
+    }
+
+    override fun signP256WithPoint(alias: String, message: ByteArray): Pair<ByteArray, ByteArray> {
         val record = store.read(p256Namespace(alias))
             ?: selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
         var pkcs8: ByteArray? = null
@@ -370,7 +376,8 @@ internal class LinuxDesktopKeyCustody(
                 signature.fill(0)
                 selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
             }
-            signature
+            val resultPoint = point.copyOf()
+            resultPoint to signature
         } catch (failure: SelfOwnedFailureV1) {
             throw failure
         } catch (_: Exception) {

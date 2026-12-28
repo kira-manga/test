@@ -79,7 +79,7 @@ internal class RoomSelfOwnedDeviceAdmissions(
 
     private suspend fun qualifyAbsent(approval: LocalDevicePairingApproval) {
         val requested = approval.requested
-        store.transaction { transaction ->
+        store.readOnlyTransaction { transaction ->
             val scope = owner.originalScope; val admission = requested.admission
             val sdk = requested.sdkIdentity ?: transaction.refuse()
             if (!admission.admitted || admission.revision != Revision(0) || admission.deviceId == owner.originalAuthority.deviceId ||
@@ -118,7 +118,7 @@ internal class RoomSelfOwnedDeviceAdmissions(
         val requested = approval.requested
         val input = checkNotNull(requested.readmission)
         val sdk = checkNotNull(requested.sdkIdentity)
-        store.transaction { transaction ->
+        store.readOnlyTransaction { transaction ->
             val census = transaction.readAdmissions(owner.originalScope).sortedBy { it.deviceId.value }
             val before = census.singleOrNull { it.deviceId == input.retiredAdmission.deviceId } ?: transaction.refuse()
             val actual = LocalDevicePairingDefinition.captureReadmission(LocalDeviceReadmissionDefinitionV1.capture(

@@ -108,7 +108,7 @@ internal class RoomSelfOwnedEmployeeEnrollments(
     suspend fun currentAdmittedDeviceIds(): Set<DomainId> {
         currentCoroutineContext().ensureActive()
         check(owner.operational)
-        return store.transaction { transaction ->
+        return store.readOnlyTransaction { transaction ->
             transaction.ensureAuthorizationHealthy()
             transaction.admittedDeviceIds(owner.originalScope)
         }
@@ -117,7 +117,7 @@ internal class RoomSelfOwnedEmployeeEnrollments(
     suspend fun isLoginTaken(login: LocalLoginIdentifier): Boolean {
         currentCoroutineContext().ensureActive()
         check(owner.operational)
-        return store.transaction { transaction ->
+        return store.readOnlyTransaction { transaction ->
             transaction.ensureAuthorizationHealthy()
             transaction.resolveLogin(owner.originalScope, login) != null
         }

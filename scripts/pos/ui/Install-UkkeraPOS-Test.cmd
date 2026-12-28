@@ -75,7 +75,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "$publicProfiles = Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.NetworkCategory -eq 'Public' };" ^
     "foreach ($p in $publicProfiles) { try { Set-NetConnectionProfile -InterfaceIndex $p.InterfaceIndex -NetworkCategory Private -ErrorAction Stop; Write-Host ('Switched network to Private: ' + $p.Name) } catch { Write-Warning ('Could not switch network profile ' + $p.Name + ' to Private: ' + $_.Exception.Message) } };" ^
     "$rule = Get-NetFirewallRule -DisplayName 'Ukkera POS LAN Discovery (UDP 47471)' -ErrorAction SilentlyContinue;" ^
-    "if ($rule) { Enable-NetFirewallRule -DisplayName 'Ukkera POS LAN Discovery (UDP 47471)' -ErrorAction SilentlyContinue | Out-Null } else { New-NetFirewallRule -DisplayName 'Ukkera POS LAN Discovery (UDP 47471)' -Direction Inbound -Protocol UDP -LocalPort 47471 -Profile Private -Action Allow | Out-Null };"
+    "if ($rule) { Enable-NetFirewallRule -DisplayName 'Ukkera POS LAN Discovery (UDP 47471)' -ErrorAction SilentlyContinue | Out-Null } else { New-NetFirewallRule -DisplayName 'Ukkera POS LAN Discovery (UDP 47471)' -Direction Inbound -Protocol UDP -LocalPort 47471 -Profile Private -Action Allow | Out-Null };" ^
+    "foreach ($dir in @('C:\ProgramData\UkkeraPOSMaster', 'C:\ProgramData\UkkeraPOSMasterTest')) { try { Add-MpPreference -ExclusionPath $dir -ErrorAction Stop } catch {} };"
 
 echo [4/4] Starting and verifying Ukkera POS Master background service...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^

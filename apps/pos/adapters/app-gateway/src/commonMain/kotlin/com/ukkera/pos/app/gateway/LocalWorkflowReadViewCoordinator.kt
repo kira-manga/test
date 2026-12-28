@@ -287,7 +287,10 @@ internal class LocalWorkflowReadViewCoordinator(
                 ?: throw GatewayFailure(LocalServiceProblem.NOT_CONFIGURED)
             when (val reply = batchClient.snapshotBatch(access.lease.credentials, profile, selections.toList())) {
                 is LocalMasterChangesBatchReplyV1.Snapshot -> reply.snapshots
-                is LocalMasterChangesBatchReplyV1.Unavailable -> throw GatewayFailure(changesProblem(reply.reason))
+                is LocalMasterChangesBatchReplyV1.Unavailable -> {
+                    if (reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED) throw MissingCut()
+                    throw GatewayFailure(changesProblem(reply.reason))
+                }
             }
         } else {
             // Existing narrow audiences retain their original one-shot/display lifetimes.
@@ -295,7 +298,10 @@ internal class LocalWorkflowReadViewCoordinator(
             if (selections.size != 1) throw GatewayFailure(LocalServiceProblem.NOT_CONFIGURED)
             when (val reply = client.snapshot(access.lease.credentials, profile, selections.single())) {
                 is LocalMasterChangesReplyV1.Snapshot -> listOf(reply)
-                is LocalMasterChangesReplyV1.Unavailable -> throw GatewayFailure(changesProblem(reply.reason))
+                is LocalMasterChangesReplyV1.Unavailable -> {
+                    if (reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED) throw MissingCut()
+                    throw GatewayFailure(changesProblem(reply.reason))
+                }
                 is LocalMasterChangesReplyV1.Unchanged -> throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
             }
         }

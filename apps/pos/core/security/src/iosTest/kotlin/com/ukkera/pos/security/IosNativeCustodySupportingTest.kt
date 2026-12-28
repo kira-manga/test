@@ -1305,6 +1305,17 @@ class IosNativeCustodySupportingTest {
                     "<SecAccessControlRef: dku;prp(true);dacl(true)>",
                 ),
             )
+            // Physical iOS 27 Secure Enclave raw kSecAttrAccessible classification (#893).
+            assertEquals(true, IosSelfOwnedSigningKey.classifyObservedAccessibleAttribute("aku", isExactOrStricterCfMatch = true))
+            assertEquals(true, IosSelfOwnedSigningKey.classifyObservedAccessibleAttribute("akpu", isExactOrStricterCfMatch = false))
+            assertEquals(false, IosSelfOwnedSigningKey.classifyObservedAccessibleAttribute("ak", isExactOrStricterCfMatch = false))
+            assertEquals(false, IosSelfOwnedSigningKey.classifyObservedAccessibleAttribute("ck", isExactOrStricterCfMatch = false))
+            assertEquals(false, IosSelfOwnedSigningKey.classifyObservedAccessibleAttribute("cku", isExactOrStricterCfMatch = false))
+            assertEquals(false, IosSelfOwnedSigningKey.classifyObservedAccessibleAttribute("dk", isExactOrStricterCfMatch = false))
+            assertEquals(false, IosSelfOwnedSigningKey.classifyObservedAccessibleAttribute("dku", isExactOrStricterCfMatch = false))
+            assertEquals(null, IosSelfOwnedSigningKey.classifyObservedAccessibleAttribute(null, isExactOrStricterCfMatch = false))
+            assertEquals(null, IosSelfOwnedSigningKey.classifyObservedAccessibleAttribute("", isExactOrStricterCfMatch = false))
+            assertEquals(null, IosSelfOwnedSigningKey.classifyObservedAccessibleAttribute("custom_ios27_sentinel", isExactOrStricterCfMatch = false))
 
             val invalidCases = listOf(
                 // Software profile mismatches
