@@ -1274,14 +1274,16 @@ internal class LocalRpcMasterSessionIngress(
                     ) snapshot else null
                 } else {
                     val cursor = request.cursor
-                    if (cursor != null && samePrefetchedChangeBinding(cursor, snapshot.cursor)) {
-                        if (samePrefetchedChangeCut(cursor, snapshot.cursor) &&
-                            cursor.projectionDigest == snapshot.cursor.projectionDigest
-                        ) {
+                    if (cursor != null &&
+                        samePrefetchedChangeBinding(cursor, snapshot.cursor) &&
+                        cursor.selectorDigest == snapshot.cursor.selectorDigest &&
+                        samePrefetchedChangeCut(cursor, snapshot.cursor)
+                    ) {
+                        if (cursor.projectionDigest == snapshot.cursor.projectionDigest) {
                             LocalMasterChangesReplyV1.Unchanged(cursor, snapshot.data.observedAt)
-                        } else if (snapshot.cursor.sequence >= cursor.sequence) {
+                        } else {
                             snapshot
-                        } else null
+                        }
                     } else null
                 }
             },

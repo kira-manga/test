@@ -110,24 +110,49 @@ internal class RoomLocalAccessPrincipalVerifier(
     internal fun belongsTo(database: MasterRoomDatabase, source: TransactionAuthorizationSource): Boolean =
         store.database === database && authorization === source
 
+    internal sealed interface RamVerificationResult {
+        data class Hit(val identity: VerifiedLocalIdentity) : RamVerificationResult
+        data object Miss : RamVerificationResult
+        data object Denied : RamVerificationResult
+    }
+
     /** Generation-fenced RAM fast-path for Master-verified interactive tokens (Tier 2A).
-     * Never trusts unverified input: requires exact live `peer.isCurrent()`, exact unchanged
-     * `runtimeHistoryOwner.currentHistoryGeneration`, and live Master monotonic expiry check. */
-    internal suspend fun verifyLocalFromRamCache(credentials: LocalGatewayCredentials): VerifiedLocalIdentity? {
+     * Preserves F35 unborrowed-room fencing, exact exception sanitization, live peer key binding,
+     * monotonic clock continuity & issuedAt lower bound, and post-check generation stability. */
+    internal suspend fun verifyLocalFromRamCache(credentials: LocalGatewayCredentials): RamVerificationResult {
         val caller = currentCoroutineContext()
         caller.ensureActive()
-        val owner = store.database.runtimeHistoryOwner ?: return null
-        if (!owner.operational) return null
-        val digest = credentials.bearer.useBytes(::sha256)
-        val peer = peers.capture(credentials.connectionId) ?: return null
-        caller.ensureActive()
-        if (peer.connectionId != credentials.connectionId || peer.scope != scope || !peer.isCurrent()) return null
-        val observed = authorization.observeCurrent(caller)
-        val cached = store.lookupRamVerifiedSession(credentials.connectionId, digest, observed) ?: return null
-        if (cached.identity.scope != scope || cached.identity.deviceId != peer.deviceId) return null
-        caller.ensureActive()
-        if (!peer.isCurrent() || owner.currentHistoryGeneration != cached.historyGeneration) return null
-        return cached.identity
+        val owner = store.database.runtimeHistoryOwner
+        if (owner != null) {
+            if (!owner.operational) return RamVerificationResult.Miss
+            owner.originalCustody.requireUnborrowedRoomEntry()
+        }
+        return try {
+            if (store.currentRamSessionGeneration() < 0L) return RamVerificationResult.Miss
+            val digest = credentials.bearer.useBytes(::sha256)
+            val peer = peers.capture(credentials.connectionId) ?: return RamVerificationResult.Miss
+            caller.ensureActive()
+            if (peer.connectionId != credentials.connectionId || peer.scope != scope || !peer.isCurrent()) {
+                return RamVerificationResult.Miss
+            }
+            val observed = authorization.observeCurrent(caller)
+            val cached = store.lookupRamVerifiedSession(credentials.connectionId, digest, observed, peer)
+                ?: return RamVerificationResult.Miss
+            if (cached.identity.scope != scope || cached.identity.deviceId != peer.deviceId) {
+                return RamVerificationResult.Miss
+            }
+            caller.ensureActive()
+            if (!peer.isCurrent() || store.currentRamSessionGeneration() != cached.historyGeneration) {
+                return RamVerificationResult.Miss
+            }
+            RamVerificationResult.Hit(cached.identity)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: RoomCurrentLocalAuthorizationDenied) {
+            RamVerificationResult.Denied
+        } catch (_: Exception) {
+            localAccessVerificationUnavailable()
+        }
     }
 
     /** Native operational READ composition only: authenticate in the kernel's actual

@@ -153,22 +153,27 @@ internal class RoomLocalAuthenticationService(
     }
 
     override suspend fun current(credentials: LocalGatewayCredentials): LocalSessionViewResult = bounded(LocalSessionViewResult.Unavailable, LocalSessionViewResult.StorageUncertain, LocalSessionViewResult.Busy) {
-        val owner = store.database.runtimeHistoryOwner
-        if (owner != null && owner.operational) {
+        val genAtStart = store.currentRamSessionGeneration()
+        if (genAtStart >= 0L) {
             val digest = credentials.bearer.useBytes(::sha256)
             val peer = capturePeer(credentials.connectionId)
             if (peer != null && peer.isCurrent()) {
                 val observed = observe()
-                val cached = store.lookupRamVerifiedSession(credentials.connectionId, digest, observed)
-                if (cached != null && cached.view.scope == scope && cached.view.deviceId == peer.deviceId && peer.isCurrent()) {
+                val cached = store.lookupRamVerifiedSession(credentials.connectionId, digest, observed, peer)
+                if (cached != null &&
+                    cached.view.scope == scope &&
+                    cached.view.deviceId == peer.deviceId &&
+                    peer.isCurrent() &&
+                    store.currentRamSessionGeneration() == cached.historyGeneration
+                ) {
                     return@bounded LocalSessionViewResult.Current(cached.view)
                 }
             }
         }
-        val genBefore = owner?.currentHistoryGeneration ?: -1L
+        val genBefore = store.currentRamSessionGeneration()
         val current = readCurrentAuthentication(credentials, settledReadOnly = true) ?: return@bounded LocalSessionViewResult.Denied
         val view = current.issued.view()
-        if (owner != null && genBefore >= 0L && owner.currentHistoryGeneration == genBefore && current.peer.isCurrent()) {
+        if (genBefore >= 0L && store.currentRamSessionGeneration() == genBefore && current.peer.isCurrent()) {
             val access = current.issued.access
             val refresh = current.issued.refresh
             val digest = credentials.bearer.useBytes(::sha256)
@@ -183,10 +188,13 @@ internal class RoomLocalAuthenticationService(
                     historyGeneration = genBefore,
                     view = view,
                     identity = identity,
+                    issuedAtElapsedMillis = access.issuedAt.elapsedMillis,
                     accessExpiresAtElapsedMillis = access.expiresAtElapsedMillis,
                     workExpiresAtElapsedMillis = refresh.expiresAtElapsedMillis,
                     bootId = access.issuedAt.bootId,
                     issuerContextId = access.issuerContextId,
+                    peerPublicKeyIdentifier = current.peer.publicKeyIdentifier,
+                    peerPublicFingerprint = current.peer.publicFingerprint,
                 ),
             )
         }

@@ -70,7 +70,7 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                                     LocalSetupEmployeePolicyStage.APPLIED,
                                     LocalSetupEmployeePolicyStage.NOT_RECORDED,
                                 ) -> ({ controller.finishEmployeePolicy(selected.reviewId) })
-                                selected == null && view.work == null -> controller::closeEmployeePolicies
+                                selected == null && enabled -> controller::closeEmployeePolicies
                                 else -> onBack
                             }
                             SetupToolbar(

@@ -265,6 +265,7 @@ internal class SetupQuickStoreCoordinator(
                         },
                     ) {
                             val totalMark = TimeSource.Monotonic.markNow()
+                            try {
                             change { it.copy(quickStoreProgressStep = 0) }
                             // 1. Provision company root & internal head authority (real OS-custodied keys).
                             val owner = host.acquireProvisioner(originalOnly = false) ?: return@setupOperation
@@ -455,7 +456,8 @@ internal class SetupQuickStoreCoordinator(
                                         "totalMs" to totalMark.elapsedNow().inWholeMilliseconds.toString(),
                                     ),
                                 )
-                            } else {
+                            }
+                            } finally {
                                 change { it.copy(quickStoreProgressStep = null) }
                             }
                         }

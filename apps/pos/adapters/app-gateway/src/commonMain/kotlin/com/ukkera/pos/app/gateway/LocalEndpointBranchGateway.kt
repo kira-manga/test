@@ -679,7 +679,10 @@ public class LocalEndpointBranchGateway private constructor(
             currentCoroutineContext().ensureActive()
             if (closed.value || !admission.tryAcquire()) return unavailable()
             admitted = true
-            val job = work.launch {
+            val traceContext: kotlin.coroutines.CoroutineContext =
+                currentCoroutineContext()[com.ukkera.pos.diagnostics.PosActionTrace.Key]
+                    ?: kotlin.coroutines.EmptyCoroutineContext
+            val job = work.launch(traceContext) {
                 var result: T? = null
                 var hasResult = false
                 try {
@@ -803,29 +806,31 @@ public class LocalEndpointBranchGateway private constructor(
         private val business: BusinessAttachment?,
         initialView: LocalSessionView,
     ) : BranchUiSession {
-        private var lastConfirmedView: LocalSessionView? = initialView
-        private var lastConfirmedMark: kotlin.time.TimeMark? = kotlin.time.TimeSource.Monotonic.markNow()
+        private class ConfirmedViewSnapshot(
+            val view: LocalSessionView,
+            val mark: kotlin.time.TimeMark,
+        )
+        private val confirmedViewState = MutableStateFlow<ConfirmedViewSnapshot?>(
+            ConfirmedViewSnapshot(initialView, kotlin.time.TimeSource.Monotonic.markNow()),
+        )
         private val reuseConfirmedViewForRemoteBusiness: Boolean =
             composition == Composition.REMOTE_BUSINESS &&
                 connection.credentialBinding is LocalClientAuthenticationBinding.RemoteOriginalAttachment
 
         fun recordConfirmedView(view: LocalSessionView) {
-            lastConfirmedView = view
-            lastConfirmedMark = kotlin.time.TimeSource.Monotonic.markNow()
+            confirmedViewState.value = ConfirmedViewSnapshot(view, kotlin.time.TimeSource.Monotonic.markNow())
         }
 
         fun freshCachedView(row: StoredClientSessionV1): LocalSessionView? {
-            val view = lastConfirmedView ?: return null
-            val mark = lastConfirmedMark ?: return null
-            if (mark.elapsedNow().inWholeMilliseconds > 15_000L) return null
-            if (!sameSession(row, view)) return null
-            if (view.policy.revision != publishedAttachment.value.policyRevision) return null
-            return view
+            val snapshot = confirmedViewState.value ?: return null
+            if (snapshot.mark.elapsedNow().inWholeMilliseconds > 15_000L) return null
+            if (!sameSession(row, snapshot.view)) return null
+            if (snapshot.view.policy.revision != publishedAttachment.value.policyRevision) return null
+            return snapshot.view
         }
 
         fun clearCachedView() {
-            lastConfirmedView = null
-            lastConfirmedMark = null
+            confirmedViewState.value = null
         }
         // Preserve the full-business journal -> credential lock order. Authentication-only
         // checks serialize locally without inventing an actor financial-intent journal.

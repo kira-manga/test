@@ -73,29 +73,54 @@ internal class RoomLocalSecurityStore(
      * Cleared immediately on any security write transaction AND rejected automatically whenever
      * `database.runtimeHistoryOwner.currentHistoryGeneration` advances, `peer.isCurrent()` is false,
      * or the Master monotonic clock passes `min(accessExpiresAt, workExpiresAt)`. */
-    internal data class RamVerifiedSessionKey(
+    internal class RamVerifiedSessionKey(
         val connectionId: DomainId,
         val bearerDigest: PayloadDigest,
-    )
+    ) {
+        override fun equals(other: Any?): Boolean =
+            other is RamVerifiedSessionKey && connectionId == other.connectionId && bearerDigest == other.bearerDigest
+        override fun hashCode(): Int = 31 * connectionId.hashCode() + bearerDigest.hashCode()
+        override fun toString(): String = "RamVerifiedSessionKey([REDACTED])"
+    }
 
     internal class RamVerifiedSessionEntry(
         val historyGeneration: Long,
         val view: LocalSessionView,
         val identity: VerifiedLocalIdentity,
+        val issuedAtElapsedMillis: Long,
         val accessExpiresAtElapsedMillis: Long,
         val workExpiresAtElapsedMillis: Long,
         val bootId: DomainId,
         val issuerContextId: DomainId,
+        val peerPublicKeyIdentifier: String?,
+        val peerPublicFingerprint: String?,
     ) {
-        fun matchesObservation(observed: RoomLocalAuthorizationObservation, currentGeneration: Long): Boolean =
+        fun matchesObservation(
+            observed: RoomLocalAuthorizationObservation,
+            currentGeneration: Long,
+            peer: RoomLocalAccessPeerBinding,
+        ): Boolean =
             currentGeneration >= 0L &&
                 historyGeneration == currentGeneration &&
                 issuerContextId == observed.issuerContextId &&
                 bootId == observed.moment.bootId &&
-                observed.moment.elapsedMillis < minOf(accessExpiresAtElapsedMillis, workExpiresAtElapsedMillis)
+                observed.moment.elapsedMillis >= issuedAtElapsedMillis &&
+                observed.moment.elapsedMillis < minOf(accessExpiresAtElapsedMillis, workExpiresAtElapsedMillis) &&
+                peerPublicKeyIdentifier == peer.publicKeyIdentifier &&
+                peerPublicFingerprint == peer.publicFingerprint
+
+        override fun toString(): String = "RamVerifiedSessionEntry([REDACTED])"
     }
 
     private val ramVerifiedSessions = MutableStateFlow<Map<RamVerifiedSessionKey, RamVerifiedSessionEntry>>(emptyMap())
+
+    internal fun currentRamSessionGeneration(): Long {
+        val owner = database.runtimeHistoryOwner
+        if (owner != null) {
+            return if (owner.operational) owner.currentHistoryGeneration else -1L
+        }
+        return database.currentStableDirectWriterGeneration()
+    }
 
     internal fun invalidateRamVerifiedSessions() {
         if (ramVerifiedSessions.value.isNotEmpty()) {
@@ -107,13 +132,12 @@ internal class RoomLocalSecurityStore(
         connectionId: DomainId,
         bearerDigest: PayloadDigest,
         observed: RoomLocalAuthorizationObservation,
+        peer: RoomLocalAccessPeerBinding,
     ): RamVerifiedSessionEntry? {
-        val owner = database.runtimeHistoryOwner ?: return null
-        if (!owner.operational) return null
-        val gen = owner.currentHistoryGeneration
+        val gen = currentRamSessionGeneration()
         if (gen < 0L) return null
         val entry = ramVerifiedSessions.value[RamVerifiedSessionKey(connectionId, bearerDigest)] ?: return null
-        return entry.takeIf { it.matchesObservation(observed, gen) }
+        return entry.takeIf { it.matchesObservation(observed, gen, peer) }
     }
 
     internal fun putRamVerifiedSession(
@@ -121,9 +145,7 @@ internal class RoomLocalSecurityStore(
         bearerDigest: PayloadDigest,
         entry: RamVerifiedSessionEntry,
     ) {
-        val owner = database.runtimeHistoryOwner ?: return
-        if (!owner.operational || entry.historyGeneration < 0L ||
-            owner.currentHistoryGeneration != entry.historyGeneration) return
+        if (entry.historyGeneration < 0L || currentRamSessionGeneration() != entry.historyGeneration) return
         val key = RamVerifiedSessionKey(connectionId, bearerDigest)
         while (true) {
             val before = ramVerifiedSessions.value
@@ -142,7 +164,7 @@ internal class RoomLocalSecurityStore(
             if (ramVerifiedSessions.compareAndSet(before, next)) break
         }
         // Re-check generation after publish to close any concurrent write race cleanly.
-        if (owner.currentHistoryGeneration != entry.historyGeneration) {
+        if (currentRamSessionGeneration() != entry.historyGeneration) {
             invalidateRamVerifiedSessions()
         }
     }

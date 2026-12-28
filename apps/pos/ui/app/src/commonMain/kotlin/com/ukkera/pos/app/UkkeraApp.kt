@@ -362,6 +362,7 @@ fun UkkeraApp(
                         val isArabic = presentation.language == AppLanguage.ARABIC
                         val parsedPort = updateEndpointPort.trim().toIntOrNull()?.takeIf { it in 1..65535 }
                         val trimmedHost = updateEndpointHost.trim()
+                        val validPrivateIpv4 = isPrivateLanIpv4Address(trimmedHost)
                         AlertDialog(
                             onDismissRequest = { updateEndpointDialogOpen = false },
                             shape = RoundedCornerShape(20.dp),
@@ -383,13 +384,23 @@ fun UkkeraApp(
                                         value = updateEndpointHost,
                                         onValueChange = { updateEndpointHost = it },
                                         label = { Text(if (isArabic) "عنوان IP للجهاز الرئيسي" else "Master LAN IP") },
+                                        isError = trimmedHost.isNotEmpty() && !validPrivateIpv4,
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
+                                    if (trimmedHost.isNotEmpty() && !validPrivateIpv4) {
+                                        Text(
+                                            if (isArabic) "يرجى إدخال عنوان IPv4 محلي صالح (مثل 192.168.1.5)"
+                                            else "Enter a valid private LAN IPv4 address (e.g. 192.168.1.5)",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    }
                                     OutlinedTextField(
                                         value = updateEndpointPort,
                                         onValueChange = { updateEndpointPort = it.filter(Char::isDigit).take(5) },
                                         label = { Text(if (isArabic) "المنفذ (1-65535)" else "Port (1-65535)") },
+                                        isError = updateEndpointPort.isNotEmpty() && parsedPort == null,
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
@@ -399,12 +410,12 @@ fun UkkeraApp(
                                 Button(
                                     onClick = {
                                         val port = parsedPort
-                                        if (trimmedHost.isNotEmpty() && port != null) {
+                                        if (validPrivateIpv4 && port != null) {
                                             updateEndpointDialogOpen = false
                                             onUpdateMasterEndpoint(trimmedHost, port)
                                         }
                                     },
-                                    enabled = trimmedHost.isNotEmpty() && parsedPort != null,
+                                    enabled = validPrivateIpv4 && parsedPort != null,
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.touchTarget(),
                                 ) {
@@ -453,4 +464,16 @@ fun usesSidebar(widthDp: Float, fontScale: Float): Boolean = widthDp / fontScale
 fun usesNavigationRail(widthDp: Float, fontScale: Float): Boolean {
     val effective = widthDp / fontScale.coerceAtLeast(1f)
     return effective >= 600f && effective < 840f
+}
+
+private fun isPrivateLanIpv4Address(host: String): Boolean {
+    val parts = host.split('.')
+    if (parts.size != 4) return false
+    val octets = parts.map { part ->
+        if (part.isEmpty() || part.length > 3 || !part.all(Char::isDigit)) return false
+        part.toIntOrNull()?.takeIf { it in 0..255 } ?: return false
+    }
+    val a = octets[0]
+    val b = octets[1]
+    return a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168) || (a == 169 && b == 254)
 }

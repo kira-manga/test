@@ -6,6 +6,7 @@ import com.ukkera.pos.catalog.store.LocalConfigurationQueryV1
 import com.ukkera.pos.catalog.store.LocalConfigurationRequestV1
 import com.ukkera.pos.catalog.store.LocalNamesV1
 import com.ukkera.pos.catalog.store.LocalWarehouseV1
+import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.LocalAccountProvisioning
 import com.ukkera.pos.security.LocalAuthenticationResult
 import com.ukkera.pos.security.LocalCompanyAuthorityResult
@@ -17,9 +18,13 @@ import com.ukkera.pos.security.LocalSessionViewResult
 import com.ukkera.pos.security.LocalSignOutResult
 import com.ukkera.pos.security.OpaqueCredential
 import com.ukkera.pos.security.PasswordHashParameters
+import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.SecurityAction
+import com.ukkera.pos.security.ThrottlePolicy
+import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
+import com.ukkera.pos.types.Revision
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
@@ -47,13 +52,15 @@ import org.junit.Assume.assumeTrue
  * Proves that the production Master (`RoomSelfOwnedMasterComposition` + `AndroidSelfOwnedMasterService`
  * + Room SQLite WAL with `workers = 8`, `maximumQueuedRequests = 512`, `maximumConcurrentAuthentication = 64`,
  * `maxSessions = 512`, and Tier 2A generation-fenced RAM verified session cache) comfortably handles
- * **128 simultaneous active clients** continuously polling (`current()` + `changes.pull()`) while
+ * **128 simultaneous active client sessions** continuously polling (`current()` + `changes.pull()`) while
  * concurrently serving interactive `LOGIN`, screen `snapshotBatch` reads, committed business writes
- * (`ConfigureWarehouse`), and real-time revocation (`signOut`):
+ * (`ConfigureWarehouse`), real-time revocation (`logout`), concurrent policy activation, and forged/mismatched
+ * changefeed cursor rejection:
  *
  * - 0 dropped / failed requests across all 128 concurrent polling clients
  * - p95 latency for concurrent polls, interactive login, screen reads, and business writes ALL < 500 ms
- * - Immediate fail-closed `Denied` / `AUTHORIZATION_DENIED` on revoked session (zero security regression)
+ * - Immediate fail-closed `Denied` on revoked session & immediate fresh policy revision after activation
+ * - Strict `CURSOR_EXPIRED` / `MALFORMED_REQUEST` rejection for mismatched selector & forged `journalHash`
  */
 class Concurrent128ClientPollingBenchmarkTest {
 
@@ -101,11 +108,12 @@ class Concurrent128ClientPollingBenchmarkTest {
                     ),
                 )
                 val masterClient = master.service.originalLocalClient()
-                val endpoint = master.factory.owner.endpoint
+                val endpoint = checkNotNull(master.service.client)
+                val connectionId = checkNotNull(master.service.localConnectionId)
                 val deviceId = master.coordinates.deviceId
 
                 // Verify Tier 2B default PBKDF2 iterations is 100,000.
-                assertEquals(100_000, PasswordHashParameters.DEFAULT_ITERATIONS)
+                assertEquals(100_000, PasswordHashParameters().iterations)
 
                 // Enroll 8 employee accounts (each allowing 16 concurrent sessions -> 128 active sessions)
                 // plus 1 dedicated interactive-login employee account.
@@ -117,7 +125,7 @@ class Concurrent128ClientPollingBenchmarkTest {
                 val headPass = "synthetic-head-pass-2026"
                 val cashierPass = "BenchCashier#2026"
 
-                suspend fun enrollAccount(login: String, maxSessions: Int) {
+                suspend fun enrollAccount(login: String, maxSessions: Int): Pair<DomainId, ActivatedLocalPolicy> {
                     val actorId = DomainId.random()
                     val base = master.account(
                         actor = actorId,
@@ -130,12 +138,19 @@ class Concurrent128ClientPollingBenchmarkTest {
                         devices = setOf(deviceId),
                         administrativeActions = setOf(SecurityAction.WAREHOUSE_CONFIGURE),
                     )
+                    val upgradedPolicy = ActivatedLocalPolicy(
+                        scope = base.policy.scope,
+                        actorId = base.policy.actorId,
+                        revision = base.policy.revision,
+                        grants = base.policy.grants,
+                        sessionPolicy = LocalSessionPolicy(maximumConcurrentSessions = maxSessions),
+                        throttlePolicy = ThrottlePolicy(),
+                        approvalPolicy = null,
+                    )
                     val definition = LocalAccountProvisioning(
-                        scope = base.scope,
                         actorId = base.actorId,
                         login = base.login,
-                        policy = base.policy,
-                        sessionPolicy = LocalSessionPolicy(maximumConcurrentSessions = maxSessions),
+                        policy = upgradedPolicy,
                         tokenPolicy = base.tokenPolicy,
                         admittedDeviceIds = base.admittedDeviceIds,
                     )
@@ -149,19 +164,19 @@ class Concurrent128ClientPollingBenchmarkTest {
                     assertIs<LocalCredentialAdministrationResult.Applied>(
                         approved.provisionAccount(enrollReq, definition, cashierPass.toCharArray()),
                     )
+                    return actorId to upgradedPolicy
                 }
 
                 for (a in 0 until accountsCount) {
                     enrollAccount("cashier.pool.$a", sessionsPerAccount)
                 }
-                enrollAccount("cashier.interactive.login", 4)
+                val (interactiveActorId, interactivePolicyRev0) = enrollAccount("cashier.interactive.login", 4)
 
-                // Sign in 128 distinct concurrent sessions on 128 distinct connection IDs.
+                // Sign in 128 distinct concurrent sessions (each receives a unique bearer token).
                 var idx = 0
                 for (a in 0 until accountsCount) {
                     val login = LocalLoginIdentifier("cashier.pool.$a")
                     for (s in 0 until sessionsPerAccount) {
-                        val connectionId = DomainId.random()
                         val res = endpoint.signIn(
                             connectionId = connectionId,
                             login = login,
@@ -218,13 +233,11 @@ class Concurrent128ClientPollingBenchmarkTest {
                 val interactiveReadMs: Long
                 val interactiveWriteMs: Long
                 val interactiveLoginToken: OpaqueCredential
-                val interactiveLoginConnection = DomainId.random()
 
                 coroutineScope {
                     val pollJobs = activeSessions.mapIndexed { i, client ->
                         launch(Dispatchers.Default) {
                             var cursor = initialCursors[i]
-                            // Stagger initial start by 0..64ms to simulate real LAN arrival spread.
                             delay((i % 16) * 4L)
                             while (!stopPolling.get()) {
                                 val curMark = TimeSource.Monotonic.markNow()
@@ -283,13 +296,13 @@ class Concurrent128ClientPollingBenchmarkTest {
                         }
                     }
 
-                    // Let all 128 pollers warm up and reach steady concurrent load.
+                    // Let all 128 pollers reach steady concurrent load.
                     delay(200L)
 
                     // 1) Interactive LOGIN under full 128-client polling load.
                     val loginMark = TimeSource.Monotonic.markNow()
                     val loginRes = endpoint.signIn(
-                        connectionId = interactiveLoginConnection,
+                        connectionId = connectionId,
                         login = LocalLoginIdentifier("cashier.interactive.login"),
                         password = cashierPass.toCharArray(),
                         explicitDeviceMove = false,
@@ -302,7 +315,7 @@ class Concurrent128ClientPollingBenchmarkTest {
                     // 2) Interactive screen open (snapshotBatch) under full 128-client polling load.
                     val readMark = TimeSource.Monotonic.markNow()
                     val readReply = LocalGatewayCredentials(
-                        interactiveLoginConnection,
+                        connectionId,
                         interactiveLoginToken.useBytes(::OpaqueCredential),
                     ).let { creds ->
                         try {
@@ -329,7 +342,7 @@ class Concurrent128ClientPollingBenchmarkTest {
                         ),
                     )
                     val writeReply = LocalGatewayCredentials(
-                        interactiveLoginConnection,
+                        connectionId,
                         interactiveLoginToken.useBytes(::OpaqueCredential),
                     ).let { creds ->
                         try {
@@ -349,23 +362,113 @@ class Concurrent128ClientPollingBenchmarkTest {
                     val recorded = assertIs<MutationReply.Recorded>(writeReply)
                     assertTrue(recorded.committed, "Business write must commit cleanly under 128-client load")
 
-                    // Keep polling another 200ms after write so clients observe the new revision cleanly.
                     delay(200L)
                     stopPolling.set(true)
                     pollJobs.forEach { it.join() }
                 }
 
-                // 4) Real-time revocation check (zero security regression with RAM session cache).
-                val signOutRes = LocalGatewayCredentials(
-                    interactiveLoginConnection,
+                // 4) Policy activation cache invalidation check against Tier 2A RAM session cache:
+                // Warm RAM cache with rev 0, activate rev 1, and assert immediate fresh rev 1 observation!
+                val warmCurrent = LocalGatewayCredentials(
+                    connectionId,
                     interactiveLoginToken.useBytes(::OpaqueCredential),
                 ).let { creds ->
-                    try { endpoint.signOut(creds) } finally { creds.bearer.destroy() }
+                    try { endpoint.current(creds) } finally { creds.bearer.destroy() }
                 }
-                assertIs<LocalSignOutResult.Revoked>(signOutRes)
+                assertEquals(Revision(0), assertIs<LocalSessionViewResult.Current>(warmCurrent).view.policy.revision)
+
+                val nextPolicyRev1 = ActivatedLocalPolicy(
+                    scope = interactivePolicyRev0.scope,
+                    actorId = interactiveActorId,
+                    revision = Revision(1),
+                    grants = interactivePolicyRev0.grants,
+                    sessionPolicy = interactivePolicyRev0.sessionPolicy,
+                    throttlePolicy = interactivePolicyRev0.throttlePolicy,
+                    approvalPolicy = null,
+                )
+                val policyReqId = DomainId.random()
+                val prepPolicy = assertIs<LocalCompanyAuthorityResult.Value<com.ukkera.pos.security.LocalEmployeePolicyActivationAction>>(
+                    masterClient.prepareEmployeePolicy(policyReqId, nextPolicyRev1),
+                ).value
+                val approvedPolicy = assertIs<LocalCompanyAuthorityResult.Value<com.ukkera.pos.security.LocalEmployeePolicyActivationAuthorityReceipt>>(
+                    masterClient.approveEmployeePolicy(prepPolicy, "head.one", headPass.toCharArray()),
+                ).value
+                assertIs<LocalCredentialAdministrationResult.Applied>(
+                    masterClient.activateEmployeePolicy(approvedPolicy, nextPolicyRev1),
+                )
+                val postPolicyCurrent = LocalGatewayCredentials(
+                    connectionId,
+                    interactiveLoginToken.useBytes(::OpaqueCredential),
+                ).let { creds ->
+                    try { endpoint.current(creds) } finally { creds.bearer.destroy() }
+                }
+                assertEquals(
+                    Revision(1),
+                    assertIs<LocalSessionViewResult.Current>(postPolicyCurrent).view.policy.revision,
+                    "Tier 2A RAM session cache must invalidate immediately on policy activation",
+                )
+
+                // 5) Forged/mismatched pull cursor validation (P0-1 regression gate):
+                val freshSnap = LocalGatewayCredentials(
+                    connectionId,
+                    interactiveLoginToken.useBytes(::OpaqueCredential),
+                ).let { creds ->
+                    try {
+                        endpoint.snapshotBatch(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, listOf(warehouseQuery))
+                    } finally {
+                        creds.bearer.destroy()
+                    }
+                }
+                val validCursor = assertIs<LocalMasterChangesBatchReplyV1.Snapshot>(freshSnap).snapshots.single().cursor
+                val mismatchedSelectorCursor = validCursor.copy(
+                    selectorDigest = sha256("wrong-selector".encodeToByteArray()),
+                )
+                val mismatchedReply = LocalGatewayCredentials(
+                    connectionId,
+                    interactiveLoginToken.useBytes(::OpaqueCredential),
+                ).let { creds ->
+                    try {
+                        endpoint.pull(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, warehouseQuery, mismatchedSelectorCursor)
+                    } finally {
+                        creds.bearer.destroy()
+                    }
+                }
+                assertEquals(
+                    LocalMasterChangesFailureV1.CURSOR_EXPIRED,
+                    assertIs<LocalMasterChangesReplyV1.Unavailable>(mismatchedReply).reason,
+                    "Mismatched selectorDigest cursor must fail closed with CURSOR_EXPIRED",
+                )
+
+                val forgedHashCursor = validCursor.copy(
+                    journalHash = PayloadDigest("f".repeat(64)),
+                )
+                val forgedReply = LocalGatewayCredentials(
+                    connectionId,
+                    interactiveLoginToken.useBytes(::OpaqueCredential),
+                ).let { creds ->
+                    try {
+                        endpoint.pull(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, warehouseQuery, forgedHashCursor)
+                    } finally {
+                        creds.bearer.destroy()
+                    }
+                }
+                assertEquals(
+                    LocalMasterChangesFailureV1.MALFORMED_REQUEST,
+                    assertIs<LocalMasterChangesReplyV1.Unavailable>(forgedReply).reason,
+                    "Forged journalHash cursor must fail closed with MALFORMED_REQUEST",
+                )
+
+                // 6) Real-time revocation (logout) check against Tier 2A RAM session cache:
+                val logoutRes = LocalGatewayCredentials(
+                    connectionId,
+                    interactiveLoginToken.useBytes(::OpaqueCredential),
+                ).let { creds ->
+                    try { endpoint.logout(creds) } finally { creds.bearer.destroy() }
+                }
+                assertIs<LocalSignOutResult.Revoked>(logoutRes)
 
                 val postRevokeCurrent = LocalGatewayCredentials(
-                    interactiveLoginConnection,
+                    connectionId,
                     interactiveLoginToken.useBytes(::OpaqueCredential),
                 ).let { creds ->
                     try { endpoint.current(creds) } finally { creds.bearer.destroy() }

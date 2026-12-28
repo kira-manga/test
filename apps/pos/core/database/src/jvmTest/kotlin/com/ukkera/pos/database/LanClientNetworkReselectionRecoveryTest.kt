@@ -833,15 +833,21 @@ class LanClientNetworkReselectionRecoveryTest {
                     assertEquals(0, retireCalls.get())
                     assertEquals(listOf<LocalSetupLanSettings?>(null), recoverCalls)
 
-                    // Scenario 3B (Wave 7: Master IP/port change without re-pairing + foreground liveness probe):
+                    // Scenario 3B (Wave 7: Master IP/port change without re-pairing + foreground liveness probe,
+                    // specifically invoked while setup presentation is locked — matching UkkeraApp's real state!):
+                    coordinator.lockPresentation()
+                    assertTrue(coordinator.state.value.locked)
                     val updatedMasterEndpoint = LocalSetupLanEndpoint("192.168.10.99", 55443)
                     coordinator.recoverLanClientWithEndpoint(updatedMasterEndpoint)
                     val endpointUpdated = idle(coordinator)
                     assertEquals(LocalSetupLanStatus.CONNECTED, endpointUpdated.lan.status)
-                    assertEquals(updatedMasterEndpoint, endpointUpdated.lan.endpoint)
                     assertNull(endpointUpdated.problem)
                     assertEquals(approved.masterSdkOriginal.fingerprint, retainedPeerPin)
                     assertEquals(updatedMasterEndpoint, connectEndpoints.last())
+
+                    // Resume presentation to verify endpoint projection and test manual recoverLanClient while locked.
+                    coordinator.resumePresentation()
+                    assertEquals(updatedMasterEndpoint, coordinator.state.value.lan.endpoint)
 
                     // Simulate silent OS sleep drop and trigger foreground-resume liveness probe.
                     fakeClient.simulatedSilentDrop = true

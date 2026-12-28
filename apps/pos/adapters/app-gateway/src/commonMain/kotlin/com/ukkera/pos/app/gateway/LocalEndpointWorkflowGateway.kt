@@ -636,22 +636,24 @@ public class LocalEndpointWorkflowGateway(
                 pollDelayMs = 1_000L
                 continue
             }
-            val update = journal.requests.withLock {
-                if (!canPoll()) return@withLock null
-                try { withAccess { access -> views.poll(access, query, ::readPage, ::canPoll) } }
-                catch (cancelled: CancellationException) { invalidateAfterReadFailure(); throw cancelled }
-                catch (failure: GatewayFailure) {
-                    com.ukkera.pos.database.reportLocalMasterRpcReadFailure(
-                        com.ukkera.pos.database.LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
-                    invalidateAfterReadFailure()
-                    if (failure.problem == LocalServiceProblem.READ_RESTART_REQUIRED) LocalWorkflowReadUpdate.RestartRequired
-                    else LocalWorkflowReadUpdate.Unavailable(failure.problem)
-                }
-                catch (failure: Exception) {
-                    com.ukkera.pos.database.reportLocalMasterRpcReadFailure(
-                        com.ukkera.pos.database.LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
-                    invalidateAfterReadFailure()
-                    LocalWorkflowReadUpdate.Unavailable(LocalServiceProblem.UNAVAILABLE)
+            val update = com.ukkera.pos.diagnostics.PosActionTrace.trace("BACKGROUND_POLL", detail = query.workflow.name) {
+                journal.requests.withLock {
+                    if (!canPoll()) return@withLock null
+                    try { withAccess { access -> views.poll(access, query, ::readPage, ::canPoll) } }
+                    catch (cancelled: CancellationException) { invalidateAfterReadFailure(); throw cancelled }
+                    catch (failure: GatewayFailure) {
+                        com.ukkera.pos.database.reportLocalMasterRpcReadFailure(
+                            com.ukkera.pos.database.LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
+                        invalidateAfterReadFailure()
+                        if (failure.problem == LocalServiceProblem.READ_RESTART_REQUIRED) LocalWorkflowReadUpdate.RestartRequired
+                        else LocalWorkflowReadUpdate.Unavailable(failure.problem)
+                    }
+                    catch (failure: Exception) {
+                        com.ukkera.pos.database.reportLocalMasterRpcReadFailure(
+                            com.ukkera.pos.database.LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
+                        invalidateAfterReadFailure()
+                        LocalWorkflowReadUpdate.Unavailable(LocalServiceProblem.UNAVAILABLE)
+                    }
                 }
             }
             currentCoroutineContext().ensureActive()

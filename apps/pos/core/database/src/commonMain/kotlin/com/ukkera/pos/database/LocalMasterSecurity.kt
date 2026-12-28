@@ -75,13 +75,16 @@ public class LocalMasterSecurity internal constructor(
     private val accessVerifier = RoomLocalAccessPrincipalVerifier(
         scope, store, source, peers, dependencies.maximumConcurrentAuthentication)
     public val principalFactory: TrustedPrincipalFactory = TrustedPrincipalFactory(
-        database.runtimeHistoryOwner?.let { owner ->
-            object : PrincipalVerifier by accessVerifier {
-                override suspend fun verifyLocal(credentials: LocalGatewayCredentials): VerifiedLocalIdentity? =
-                    accessVerifier.verifyLocalFromRamCache(credentials)
-                        ?: owner.accessVerification { accessVerifier.verifyLocal(credentials) }
-            }
-        } ?: accessVerifier)
+        object : PrincipalVerifier by accessVerifier {
+            override suspend fun verifyLocal(credentials: LocalGatewayCredentials): VerifiedLocalIdentity? =
+                when (val fast = accessVerifier.verifyLocalFromRamCache(credentials)) {
+                    is RoomLocalAccessPrincipalVerifier.RamVerificationResult.Hit -> fast.identity
+                    RoomLocalAccessPrincipalVerifier.RamVerificationResult.Denied -> null
+                    RoomLocalAccessPrincipalVerifier.RamVerificationResult.Miss ->
+                        database.runtimeHistoryOwner?.accessVerification { accessVerifier.verifyLocal(credentials) }
+                            ?: accessVerifier.verifyLocal(credentials)
+                }
+        })
     public val authorization: TransactionAuthorizationSource = source
     public val transactionApprovals: TransactionApprovalSource = RoomTransactionApprovalSource(store, source, dependencies.entropy)
     private val operations = RoomLocalAuthenticationService(scope, store, source, peers,

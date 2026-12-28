@@ -346,10 +346,11 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         val elapsedMs = mark.elapsedNow().inWholeMilliseconds
         if (elapsedMs >= 200L) {
             PosDiag.warn(
-                component = "rpc.master.ingress.slow_stage",
-                event = "authorize_paired_device",
+                component = "rpc.master.ingress",
+                event = "slow_stage",
                 latencyMs = elapsedMs,
                 fields = mapOf(
+                    "stage" to "authorize_paired_device",
                     "procedure" to expectedProcedure,
                     "operation" to context.operation.name,
                     "valid" to valid.toString(),

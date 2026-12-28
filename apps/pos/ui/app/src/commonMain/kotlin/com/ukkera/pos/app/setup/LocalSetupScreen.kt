@@ -25,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -256,8 +257,10 @@ public fun LocalSetupScreen(
                             activeWizardProgress -> maxOf(highWaterWizardStep, rawWizardStep)
                             else -> rawWizardStep
                         }
-                        if (displayedWizardStep != highWaterWizardStep) {
-                            highWaterWizardStep = displayedWizardStep
+                        SideEffect {
+                            if (displayedWizardStep != highWaterWizardStep) {
+                                highWaterWizardStep = displayedWizardStep
+                            }
                         }
                         val showWizardStepper = !clientOnlyMode && !interrupted && (
                             (view.quickStoreProgressStep != null && (!view.localClientConnected || progressing)) ||

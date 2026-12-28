@@ -153,12 +153,14 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                 } else {
                     if (!automatic) host.lanLaunchRecord?.retainClient(actionId, settings, endpoint)
                     withSetupLock(host.gate) { attachment.selectedEndpoint = endpoint; attachment.discoveryActive = false }
-                    attachment.value.connect(endpoint)
-                    if (automatic && attachment.original.verifiedMaster != null) {
-                        host.lanLaunchRecord?.retainClient(actionId, settings, endpoint)
+                    com.ukkera.pos.diagnostics.PosActionTrace.trace("PAIRING_CONNECT", detail = "direct") {
+                        attachment.value.connect(endpoint)
+                        if (automatic && attachment.original.verifiedMaster != null) {
+                            host.lanLaunchRecord?.retainClient(actionId, settings, endpoint)
+                        }
+                        publishLanAuthentication(attachment)
+                        publishLanEndpoint(attachment, endpoint)
                     }
-                    publishLanAuthentication(attachment)
-                    publishLanEndpoint(attachment, endpoint)
                     PosDiag.info("setup.lan_client", "direct_connected",
                         fields = mapOf("address" to endpoint.address, "port" to endpoint.port.toString(), "automatic" to automatic.toString()))
                 }
@@ -376,7 +378,11 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
         replacementInput: LocalSetupLanInput?,
         replacementEndpoint: LocalSetupLanEndpoint? = null,
     ) {
-        host.start(LocalSetupWork.CONNECTING_LAN_CLIENT, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING), allowLocked = automatic) {
+        // Reconnecting an already-paired Client (or updating the Master's DHCP IP/port while keeping
+        // the existing approved Master fingerprint) never exposes setup forms or secrets, and MUST
+        // remain callable from UkkeraApp's Reconnecting banner where setup presentation is locked.
+        val allowLockedRecovery = automatic || replacementInput == null
+        host.start(LocalSetupWork.CONNECTING_LAN_CLIENT, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING), allowLocked = allowLockedRecovery) {
             val attachment = host.lanAttachment as? LanClient ?: throw SetupOriginalRequired()
             requireOriginal(lanClientRetainedLocked(attachment) && attachment.captured &&
                 attachment.status in setOf(LocalSetupLanStatus.CONNECTED, LocalSetupLanStatus.UNAVAILABLE) &&

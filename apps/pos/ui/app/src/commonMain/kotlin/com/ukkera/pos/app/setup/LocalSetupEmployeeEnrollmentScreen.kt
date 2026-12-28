@@ -80,12 +80,12 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
             Surface(modifier.fillMaxSize().testTag(PosTestTags.ENROLLMENT_SCREEN), color = CanvasBg) {
                 Column(Modifier.fillMaxSize()) {
                     val enrollmentBack: (() -> Unit)? = when {
-                        selected == null && view.work == null -> controller::closeEmployeeEnrollment
+                        selected == null && enabled -> controller::closeEmployeeEnrollment
                         selected != null && enabled && selected.stage in setOf(
                             LocalSetupEmployeeEnrollmentStage.JOURNAL_OPENED,
                             LocalSetupEmployeeEnrollmentStage.REJECTED,
                         ) -> ({ controller.finishEmployeeEnrollment(selected.reviewId) })
-                        selected != null && view.work == null -> controller::closeEmployeeEnrollment
+                        selected != null && enabled -> controller::closeEmployeeEnrollment
                         else -> onBack
                     }
                     val lockEnrollmentBack = enrollmentBack === onBack

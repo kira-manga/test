@@ -35,8 +35,12 @@ public class LocalClientPublication : BranchUiGateway {
 
     public fun publish(owner: Any, gateway: BranchUiGateway, role: LocalClientRole,
         isCurrent: () -> Boolean, denyNewWork: () -> Unit) {
-        check(isCurrent() && current.compareAndSet(null, Publication(owner, gateway, role, isCurrent, denyNewWork)))
-        configuredState.value = true
+        val wrappedDeny: () -> Unit = {
+            configuredState.value = false
+            denyNewWork()
+        }
+        check(isCurrent() && current.compareAndSet(null, Publication(owner, gateway, role, isCurrent, wrappedDeny)))
+        configuredState.value = gateway.configured
     }
 
     public fun withdraw(owner: Any) {
@@ -48,7 +52,7 @@ public class LocalClientPublication : BranchUiGateway {
     }
 
     override val configured: Boolean get() {
-        val active = current.value?.isCurrent?.invoke() == true
+        val active = current.value?.let { it.isCurrent() && it.gateway.configured } == true
         if (configuredState.value != active) configuredState.value = active
         return active
     }

@@ -444,10 +444,23 @@ private fun DesktopReadyShell(
     }.orEmpty()
     val computedTitle = if (trainingTitle.isNotEmpty()) "$title $trainingTitle" else title
     LaunchedEffect(computedTitle) { onWindowTitleChange(computedTitle) }
-    DisposableEffect(window, host) {
+    DisposableEffect(window, host, composition) {
         val binding = host.bind(window)
         val documents = composition?.pairingDocuments?.bind(window)
-        onDispose { binding.close(); documents?.close() }
+        val livenessListener = object : java.awt.event.WindowAdapter() {
+            override fun windowActivated(e: java.awt.event.WindowEvent?) {
+                composition?.setup()?.probeLanClientLiveness()
+            }
+            override fun windowDeiconified(e: java.awt.event.WindowEvent?) {
+                composition?.setup()?.probeLanClientLiveness()
+            }
+        }
+        window.addWindowListener(livenessListener)
+        onDispose {
+            window.removeWindowListener(livenessListener)
+            binding.close()
+            documents?.close()
+        }
     }
     val language = presentation.language
     val changeLanguage: (AppLanguage) -> Unit = { runtime.changeLanguage(it) }
