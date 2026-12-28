@@ -528,6 +528,7 @@ internal class AndroidSelfOwnedInstallationLifetime private constructor(
         companyAuthority.purchasingPolicyTrust.get()?.retireNoIo()
         nativeSecurity?.retireNoIo()
         work.retire() // Retire BEFORE clearing caches so no active worker can repopulate them (#901).
+        companyAuthority.clearVerifiedObservations()
         historyAnchor?.clearVerifiedReadCache()
         signing?.clearVerifiedObservations()
         material?.clearTransientSessionMaterial()

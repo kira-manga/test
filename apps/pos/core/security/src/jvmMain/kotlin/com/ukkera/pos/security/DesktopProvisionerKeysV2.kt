@@ -1,5 +1,7 @@
 package com.ukkera.pos.security
 
+import java.util.concurrent.atomic.AtomicLong
+
 /**
  * Windows/macOS seven-role provisioner and company key custody over [DesktopKeyCustody]. Each key
  * is created only after its STARTED intent (fresh key ID, current boot session) is durably retained,
@@ -16,8 +18,24 @@ internal class DesktopProvisionerKeysV2(
     private val custody: DesktopKeyCustody,
     private val security: SelfOwnedNativeSecurityV1,
 ) : SelfOwnedCompanyNativeKeysV2 {
+    private class VerifiedCompleteMaterial(
+        val proof: SelfOwnedOctetsV1,
+        val bytes: ByteArray,
+    )
+
     private val profile get() = environment.profile
     private val operationMaterialCache = ThreadLocal<MutableMap<String, ByteArray>>()
+    private val cacheGate = Any()
+    private val clearGeneration = AtomicLong(0L)
+    private val verifiedCompleteMaterials = HashMap<String, VerifiedCompleteMaterial>(8)
+
+    override fun clearVerifiedObservations() {
+        synchronized(cacheGate) {
+            clearGeneration.incrementAndGet()
+            verifiedCompleteMaterials.values.forEach { it.bytes.fill(0) }
+            verifiedCompleteMaterials.clear()
+        }
+    }
 
     override fun <T> withOperationVerificationScope(block: () -> T): T {
         if (operationMaterialCache.get() != null) return block()
@@ -42,10 +60,14 @@ internal class DesktopProvisionerKeysV2(
         val retained = store.bootstrapRecordV2() ?: return
         for (intent in retained.keys) {
             val material = originalMaterial(intent.role, intent)
-            when (intent.phase) {
-                SelfOwnedKeyIntentPhaseV1.COMPLETE -> if (material == null || proof(material) != intent.proof) uncertain()
-                SelfOwnedKeyIntentPhaseV1.NOT_STARTED -> if (material != null) uncertain()
-                SelfOwnedKeyIntentPhaseV1.STARTED -> Unit
+            try {
+                when (intent.phase) {
+                    SelfOwnedKeyIntentPhaseV1.COMPLETE -> if (material == null || proof(material) != intent.proof) uncertain()
+                    SelfOwnedKeyIntentPhaseV1.NOT_STARTED -> if (material != null) uncertain()
+                    SelfOwnedKeyIntentPhaseV1.STARTED -> Unit
+                }
+            } finally {
+                material?.fill(0)
             }
         }
     }
@@ -148,7 +170,11 @@ internal class DesktopProvisionerKeysV2(
         if (!c.complete()) uncertain()
         for (intent in c.headKeys) {
             val material = headMaterial(intent.role, intent) ?: uncertain()
-            if (proof(material) != intent.proof) uncertain()
+            try {
+                if (proof(material) != intent.proof) uncertain()
+            } finally {
+                material.fill(0)
+            }
         }
     }
 
@@ -265,6 +291,13 @@ internal class DesktopProvisionerKeysV2(
 
     private fun originalMaterial(role: SelfOwnedNativeKeyRoleV1, intent: SelfOwnedProvisionerKeyIntentV2): ByteArray? {
         val alias = DesktopKeyAliases.provisioner(profile, intent.keyId)
+        val isComplete = intent.phase == SelfOwnedKeyIntentPhaseV1.COMPLETE
+        val genBefore = if (isComplete) clearGeneration.get() else 0L
+        if (isComplete) {
+            synchronized(cacheGate) {
+                verifiedCompleteMaterials[alias]?.takeIf { it.proof == intent.proof }?.bytes?.copyOf()
+            }?.let { return it }
+        }
         val cache = operationMaterialCache.get()
         if (cache != null) {
             cache[alias]?.let { return it.copyOf() }
@@ -274,8 +307,20 @@ internal class DesktopProvisionerKeysV2(
             SelfOwnedNativeKeyRoleV1.REGISTRY -> custody.symmetricCheckAes(alias)
             SelfOwnedNativeKeyRoleV1.INSTALLER_PEPPER -> custody.symmetricCheckHmac(alias)
         }
-        if (cache != null && observed != null) {
-            cache[alias] = observed.copyOf()
+        if (observed != null) {
+            if (isComplete && proof(observed) == intent.proof) {
+                val copy = observed.copyOf()
+                synchronized(cacheGate) {
+                    if (clearGeneration.get() == genBefore) {
+                        verifiedCompleteMaterials.put(alias, VerifiedCompleteMaterial(intent.proof, copy))?.bytes?.fill(0)
+                    } else {
+                        copy.fill(0)
+                    }
+                }
+            }
+            if (cache != null) {
+                cache.put(alias, observed.copyOf())?.fill(0)
+            }
         }
         return observed
     }
@@ -291,13 +336,32 @@ internal class DesktopProvisionerKeysV2(
 
     private fun headMaterial(role: LocalCompanyHeadKeyRoleV1, intent: LocalCompanyHeadKeyIntentV2): ByteArray? {
         val alias = DesktopKeyAliases.head(profile, intent.keyId)
+        val isComplete = intent.phase == SelfOwnedKeyIntentPhaseV1.COMPLETE
+        val genBefore = if (isComplete) clearGeneration.get() else 0L
+        if (isComplete) {
+            synchronized(cacheGate) {
+                verifiedCompleteMaterials[alias]?.takeIf { it.proof == intent.proof }?.bytes?.copyOf()
+            }?.let { return it }
+        }
         val cache = operationMaterialCache.get()
         if (cache != null) {
             cache[alias]?.let { return it.copyOf() }
         }
         val observed = if (role == LocalCompanyHeadKeyRoleV1.PEPPER) custody.symmetricCheckHmac(alias) else custody.p256Point(alias)
-        if (cache != null && observed != null) {
-            cache[alias] = observed.copyOf()
+        if (observed != null) {
+            if (isComplete && proof(observed) == intent.proof) {
+                val copy = observed.copyOf()
+                synchronized(cacheGate) {
+                    if (clearGeneration.get() == genBefore) {
+                        verifiedCompleteMaterials.put(alias, VerifiedCompleteMaterial(intent.proof, copy))?.bytes?.fill(0)
+                    } else {
+                        copy.fill(0)
+                    }
+                }
+            }
+            if (cache != null) {
+                cache.put(alias, observed.copyOf())?.fill(0)
+            }
         }
         return observed
     }

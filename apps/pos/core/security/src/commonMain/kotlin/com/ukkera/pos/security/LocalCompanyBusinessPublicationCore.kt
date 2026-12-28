@@ -27,7 +27,7 @@ internal class LocalCompanyBusinessPublicationCore(
 
     private fun issuerHistory(): OriginalNativeHistorySnapshot = issuerHistoryCut ?: originalHistory()
 
-    fun readTrust(): NativeCompanyPublicationTrust {
+    fun readTrust(): NativeCompanyPublicationTrust = custody.withOperationVerificationScope {
         // A failed refresh must never leave an older completeness projection usable.
         trust?.invalidateCompletedSnapshot()
         val original = original()
@@ -62,7 +62,7 @@ internal class LocalCompanyBusinessPublicationCore(
             result.retainCompletedSnapshot(NativeCompanyBusinessPublicationSnapshot(
                 result.company, fingerprint, state?.generation ?: 0L, completed, nativeLedgerPresent = state != null))
         }
-        return result
+        result
     }
 
     /** Same native worker/registry/root, before the actual writer attach and BEGIN. */

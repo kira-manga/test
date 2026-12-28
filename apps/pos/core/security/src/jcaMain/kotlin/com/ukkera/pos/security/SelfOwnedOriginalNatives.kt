@@ -372,11 +372,13 @@ internal interface SelfOwnedProvisionerNativeKeysV2 : SelfOwnedOriginalProvision
      * zero cross-call caching and wiping all temporary public-point copies on exit.
      */
     fun <T> withOperationVerificationScope(block: () -> T): T = block()
+    fun clearVerifiedObservations() = Unit
 }
 
 /** Four legacy roles, or the explicit seven-role company profile; private keys NEVER export. */
 internal interface LocalProvisionerNativeKeys : SelfOwnedOriginalProvisionerKeys {
     override val originalKeysFormat: SelfOwnedOriginalFormat get() = SelfOwnedOriginalFormat.V1
+    fun clearVerifiedObservations() = Unit
     fun rootBody(): SelfOwnedRootBodyV1
     fun rootAnnouncement(): SelfOwnedSignedDocumentV1
     fun issuerDelegation(root: SelfOwnedSignedDocumentV1): SelfOwnedSignedDocumentV1

@@ -10,6 +10,7 @@ internal class JcaBusinessPublicationCustody(
     private val issuance: AndroidLocalCompanyIssuanceGate,
     private val custody: SelfOwnedCompanyCustody,
 ) : NativeBusinessPublicationCustody {
+    override fun <T> withOperationVerificationScope(block: () -> T): T = custody.withOperationVerificationScope(block)
     override fun requireOriginalObservation() {
         work.requireActive(); environment.requireExistingOriginalObservation(); custody.assertContinuity()
     }

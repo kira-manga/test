@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.gateway
 
 import com.ukkera.pos.database.LocalMasterEmployeeCreationClient
+import com.ukkera.pos.diagnostics.PosDiag
 
 import com.ukkera.pos.app.BranchUiGateway
 import com.ukkera.pos.app.BranchUiSession
@@ -289,6 +290,7 @@ public class LocalEndpointBranchGateway private constructor(
             // account identifiers or policy contents. Failure/result semantics are unchanged.
             if (it == SignInFailure.UNAVAILABLE || it == SignInFailure.AUTHENTICATION_UNRESOLVED)
                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.CLIENT_SESSION_AUTHORITY_UNAVAILABLE, IllegalStateException())
+            PosDiag.warn("gateway.auth", "sign_in_rejected", fields = mapOf("failure" to it.name))
             SignInResult.Rejected(it)
         }
         val login = try { LocalLoginIdentifier(account) } catch (_: IllegalArgumentException) { return rejected(SignInFailure.DENIED) }

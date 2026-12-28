@@ -405,7 +405,7 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
                 val definition = master.account(
                     actor = actorId,
                     login = "bench.cashier",
-                    actions = setOf(SecurityAction.WAREHOUSE_CONFIGURE),
+                    actions = setOf(SecurityAction.CATALOG_READ, SecurityAction.WAREHOUSE_CONFIGURE),
                     devices = setOf(master.coordinates.deviceId, clientDeviceId),
                     administrativeActions = setOf(SecurityAction.WAREHOUSE_CONFIGURE),
                 )
@@ -483,6 +483,7 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
                 val loginMs = loginMark.elapsedNow().inWholeMilliseconds
                 val loginSigns = slowTpm.p256SignCalls.get()
                 val loginPoints = slowTpm.p256PointCalls.get()
+                val loginSymChecks = slowTpm.symmetricCheckCalls.get()
                 val authed = assertIs<LocalAuthenticationResult.Authenticated>(loginRes)
                 accessToken = authed.tokens.access.useBytes(::OpaqueCredential)
                 refreshToken = authed.tokens.refresh.useBytes(::OpaqueCredential)
@@ -491,11 +492,13 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
                 val loginSymCallers = slowTpm.formatCallers(slowTpm.symCheckCallers)
                 println(
                     "[WAVE6_SLOW_TPM_BENCHMARK] LOGIN (35ms fTPM + 600k PBKDF2): elapsedMs=$loginMs " +
-                        "signs=$loginSigns points=$loginPoints symCheck=${slowTpm.symmetricCheckCalls.get()}" +
+                        "signs=$loginSigns points=$loginPoints symCheck=$loginSymChecks" +
                         (if (loginPoints > 0) " pointCallers=[$loginPointCallers]" else "") +
-                        (if (slowTpm.symmetricCheckCalls.get() > 0) " symCallers=[$loginSymCallers]" else ""),
+                        (if (loginSymChecks > 0) " symCallers=[$loginSymCallers]" else ""),
                 )
                 assertTrue(loginSigns <= 6, "LOGIN executed too many TPM signs (expected <= 6, got $loginSigns)")
+                assertEquals(0, loginPoints, "LOGIN must execute 0 redundant TPM point opens (got $loginPoints; callers=$loginPointCallers)")
+                assertEquals(0, loginSymChecks, "LOGIN must execute 0 redundant symmetric checks (got $loginSymChecks; callers=$loginSymCallers)")
 
                 fun accessCreds(): LocalGatewayCredentials = LocalGatewayCredentials(
                     authService.connectionId,
@@ -597,11 +600,13 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
                 val execMs = execMark.elapsedNow().inWholeMilliseconds
                 val execSigns = slowTpm.p256SignCalls.get()
                 val execPoints = slowTpm.p256PointCalls.get()
+                val execSymChecks = slowTpm.symmetricCheckCalls.get()
                 val recorded = assertIs<MutationReply.Recorded>(execReply)
                 assertTrue(recorded.committed, "ConfigureWarehouse mutation must commit")
-                println("[WAVE6_SLOW_TPM_BENCHMARK] execute ConfigureWarehouse (100ms TPM): elapsedMs=$execMs signs=$execSigns points=$execPoints")
+                println("[WAVE6_SLOW_TPM_BENCHMARK] execute ConfigureWarehouse (100ms TPM): elapsedMs=$execMs signs=$execSigns points=$execPoints symCheck=$execSymChecks")
                 assertTrue(execSigns <= 3, "Business execute ran too many TPM signs (expected <= 3, got $execSigns)")
                 assertEquals(0, execPoints, "Business execute must run 0 redundant TPM point opens (got $execPoints)")
+                assertEquals(0, execSymChecks, "Business execute must run 0 redundant symmetric checks (got $execSymChecks)")
                 assertTrue(execMs < 500L, "Business execute exceeded 500 ms budget under 100ms TPM: ${execMs}ms")
 
                 // -------------------------------------------------------------------------
@@ -649,7 +654,6 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
                     deniedPull.reason,
                     "Revoked session MUST fail changes.pull immediately",
                 )
-                assertEquals(0, loginPoints, "LOGIN must execute 0 redundant TPM point opens (got $loginPoints; callers=$loginPointCallers; symCallers=$loginSymCallers)")
             } finally {
                 runCatching { accessToken?.destroy() }
                 runCatching { refreshToken?.destroy() }
