@@ -122,22 +122,41 @@ internal class RoomLocalSecurityStore(
         return database.currentStableDirectWriterGeneration()
     }
 
+    internal fun isProtectionQualifiedForRamFastPath(): Boolean =
+        protection.protectionStatus == KeyProtectionStatus.QUALIFIED_SUPERVISED_SERVICE_CONTEXT
+
     internal fun invalidateRamVerifiedSessions() {
         if (ramVerifiedSessions.value.isNotEmpty()) {
             ramVerifiedSessions.value = emptyMap()
         }
     }
 
-    internal fun lookupRamVerifiedSession(
+    internal suspend fun lookupRamVerifiedSession(
         connectionId: DomainId,
         bearerDigest: PayloadDigest,
-        observed: RoomLocalAuthorizationObservation,
+        expectedScope: BranchScope,
         peer: RoomLocalAccessPeerBinding,
+        observe: suspend () -> RoomLocalAuthorizationObservation,
     ): RamVerifiedSessionEntry? {
+        if (!isProtectionQualifiedForRamFastPath()) return null
         val gen = currentRamSessionGeneration()
         if (gen < 0L) return null
         val entry = ramVerifiedSessions.value[RamVerifiedSessionKey(connectionId, bearerDigest)] ?: return null
-        return entry.takeIf { it.matchesObservation(observed, gen, peer) }
+        if (entry.historyGeneration != gen ||
+            entry.view.scope != expectedScope ||
+            entry.identity.scope != expectedScope ||
+            entry.view.deviceId != peer.deviceId ||
+            entry.identity.deviceId != peer.deviceId ||
+            entry.peerPublicKeyIdentifier != peer.publicKeyIdentifier ||
+            entry.peerPublicFingerprint != peer.publicFingerprint
+        ) {
+            return null
+        }
+        val observed = observe()
+        if (!isProtectionQualifiedForRamFastPath()) return null
+        val genAfter = currentRamSessionGeneration()
+        if (genAfter != gen) return null
+        return entry.takeIf { it.matchesObservation(observed, genAfter, peer) }
     }
 
     internal fun putRamVerifiedSession(
@@ -145,6 +164,7 @@ internal class RoomLocalSecurityStore(
         bearerDigest: PayloadDigest,
         entry: RamVerifiedSessionEntry,
     ) {
+        if (!isProtectionQualifiedForRamFastPath()) return
         if (entry.historyGeneration < 0L || currentRamSessionGeneration() != entry.historyGeneration) return
         val key = RamVerifiedSessionKey(connectionId, bearerDigest)
         while (true) {
@@ -163,8 +183,8 @@ internal class RoomLocalSecurityStore(
             }
             if (ramVerifiedSessions.compareAndSet(before, next)) break
         }
-        // Re-check generation after publish to close any concurrent write race cleanly.
-        if (currentRamSessionGeneration() != entry.historyGeneration) {
+        // Re-check generation and protection status after publish to close any concurrent write/revocation race cleanly.
+        if (!isProtectionQualifiedForRamFastPath() || currentRamSessionGeneration() != entry.historyGeneration) {
             invalidateRamVerifiedSessions()
         }
     }

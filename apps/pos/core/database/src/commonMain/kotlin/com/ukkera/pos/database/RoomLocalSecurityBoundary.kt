@@ -80,3 +80,10 @@ internal suspend fun <T> localSecurityLane(database: MasterRoomDatabase,block: s
     // A null result is a completed refusal. Select the lane by owner presence before execution.
     return if (owner != null) owner.securityLane(block) else localSecurityWriter(database) { block() }
 }
+
+/** Strictly read-only security lane; on direct-writer Masters (iOS, runtimeHistoryOwner == null)
+ * uses the read-only writer path so reads never bump directWriterGeneration or thrash Tier 2A caches. */
+internal suspend fun <T> localSecurityReadOnlyLane(database: MasterRoomDatabase, block: suspend () -> T): T {
+    val owner = database.runtimeHistoryOwner
+    return if (owner != null) owner.securityLane(block) else localSecurityReadOnlyWriter(database) { block() }
+}

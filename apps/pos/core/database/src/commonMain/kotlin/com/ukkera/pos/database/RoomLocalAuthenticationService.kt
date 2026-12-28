@@ -155,16 +155,20 @@ internal class RoomLocalAuthenticationService(
     override suspend fun current(credentials: LocalGatewayCredentials): LocalSessionViewResult = bounded(LocalSessionViewResult.Unavailable, LocalSessionViewResult.StorageUncertain, LocalSessionViewResult.Busy) {
         store.database.runtimeHistoryOwner?.originalCustody?.requireUnborrowedRoomEntry()
         val genAtStart = store.currentRamSessionGeneration()
-        if (genAtStart >= 0L) {
+        if (genAtStart >= 0L && store.isProtectionQualifiedForRamFastPath()) {
             val digest = credentials.bearer.useBytes(::sha256)
             val peer = capturePeer(credentials.connectionId)
             if (peer != null && peer.isCurrent()) {
-                val observed = observe()
-                val cached = store.lookupRamVerifiedSession(credentials.connectionId, digest, observed, peer)
+                val cached = store.lookupRamVerifiedSession(
+                    connectionId = credentials.connectionId,
+                    bearerDigest = digest,
+                    expectedScope = scope,
+                    peer = peer,
+                    observe = ::observe,
+                )
                 if (cached != null &&
-                    cached.view.scope == scope &&
-                    cached.view.deviceId == peer.deviceId &&
                     peer.isCurrent() &&
+                    store.isProtectionQualifiedForRamFastPath() &&
                     store.currentRamSessionGeneration() == cached.historyGeneration
                 ) {
                     return@bounded LocalSessionViewResult.Current(cached.view)
@@ -249,7 +253,7 @@ internal class RoomLocalAuthenticationService(
         try {
             if (bearer.refresh) return null
             val peer = capturePeer(credentials.connectionId) ?: return null
-            return writer {
+            return readOnlyWriter {
                 val value = store.readOnlyTransaction { transaction ->
                     val currentCut = if (settledReadOnly) transaction.settledCurrentAuthenticationCut() else null
                     val current = readSession(transaction, bearer, peer) ?: return@readOnlyTransaction null
@@ -260,8 +264,8 @@ internal class RoomLocalAuthenticationService(
                         RoomLocalAuthenticationFrame.session(authorization, peer, currentCoroutineContext(), issued, currentCut),
                     )
                     issued
-                } ?: return@writer null
-                if (!finish(peer, value)) return@writer null
+                } ?: return@readOnlyWriter null
+                if (!finish(peer, value)) return@readOnlyWriter null
                 CurrentAuthentication(value, peer)
             }
         } finally { bearer.close() }
@@ -386,6 +390,7 @@ internal class RoomLocalAuthenticationService(
         return peer.isCurrent() && issued.eligible(observe())
     }
     private suspend fun <T> writer(block: suspend () -> T): T = localSecurityLane(store.database) { block() }
+    private suspend fun <T> readOnlyWriter(block: suspend () -> T): T = localSecurityReadOnlyLane(store.database) { block() }
     private suspend fun publish(material: LocalAuthenticationTokenMaterial, issued: IssuedAuthentication): LocalAuthenticationResult {
         currentCoroutineContext().ensureActive()
         val tokens = material.publish(issued.view())

@@ -796,6 +796,11 @@ public class LocalEndpointBranchGateway private constructor(
             LocalEndpointBranchGateway(connections, credentials, null, Composition.AUTHENTICATION_ONLY, dispatcher)
     }
 
+    private class ConfirmedViewSnapshot(
+        val view: LocalSessionView,
+        val mark: kotlin.time.TimeMark,
+    )
+
     private inner class EndpointSession(
         val connection: LocalAuthenticationClientConnection,
         val localId: DomainId,
@@ -806,10 +811,6 @@ public class LocalEndpointBranchGateway private constructor(
         private val business: BusinessAttachment?,
         initialView: LocalSessionView,
     ) : BranchUiSession {
-        private class ConfirmedViewSnapshot(
-            val view: LocalSessionView,
-            val mark: kotlin.time.TimeMark,
-        )
         private val confirmedViewState = MutableStateFlow<ConfirmedViewSnapshot?>(
             ConfirmedViewSnapshot(initialView, kotlin.time.TimeSource.Monotonic.markNow()),
         )

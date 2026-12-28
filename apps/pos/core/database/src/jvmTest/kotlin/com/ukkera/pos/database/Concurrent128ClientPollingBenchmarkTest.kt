@@ -50,7 +50,7 @@ import org.junit.Assume.assumeTrue
  * Wave 7 128-Client Concurrent Polling + Active Operations Stress & Latency Benchmark.
  *
  * Proves that the production Master (`RoomSelfOwnedMasterComposition` + `AndroidSelfOwnedMasterService`
- * + Room SQLite WAL with `workers = 8`, `maximumQueuedRequests = 512`, `maximumConcurrentAuthentication = 64`,
+ * + Room SQLite WAL with `workers = 8`, `maximumQueuedRequests = 512`, `maximumConcurrentAuthentication = 256`,
  * `maxSessions = 512`, and Tier 2A generation-fenced RAM verified session cache) comfortably handles
  * **128 simultaneous active client sessions** continuously polling (`current()` + `changes.pull()`) while
  * concurrently serving interactive `LOGIN`, screen `snapshotBatch` reads, committed business writes

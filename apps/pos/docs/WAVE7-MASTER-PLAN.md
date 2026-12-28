@@ -25,7 +25,7 @@
 - [x] **1.3** Eliminated double `snapshot` + `snapshot-batch` RPCs on cold tab opens (`LocalWorkflowReadViewCoordinator` consumes coherent single-cut discovery snapshots directly).
 - [x] **1.4** Eliminated double Room query on `LAN_BUSINESS` reads/snapshots/pulls (`LocalMasterChangesBatch`, `AtomicMasterChangefeedReader`, `LocalRpcSessionRegistry`, `LocalRpcMasterSessionIngress` generation+clock-fenced prefetch handoff).
 - [x] **1.5** Switched Android API 26+ PBKDF2 to native C/ARMv8 Conscrypt/BoringSSL (`AndroidNativePasswordKeyDerivation.kt`).
-- [x] **1.6** 128-client concurrent polling scalability (`workers = 8`, `maximumQueuedRequests = 512`, `maximumConcurrentAuthentication = 64`, `maxSessions = 512`, `accessVerificationWaiters = 256`, ingress caps `256`/`512`).
+- [x] **1.6** 128-client concurrent polling scalability (`workers = 8`, `maximumQueuedRequests = 512`, `maximumConcurrentAuthentication = 256`, `maxSessions = 512`, `accessVerificationWaiters = 256`, ingress caps `256`/`512`).
 - [x] **1.7** **Tier 2A** generation-fenced, secret-free RAM verified session cache (`RoomLocalSecurityStore`, `RoomLocalAuthenticationService`, `RoomLocalAccessPrincipalVerifier`, `LocalMasterSecurity`) cleared before/after every security write and gated on `currentHistoryGeneration` + monotonic clock expiry.
 - [x] **1.8** **Tier 2B** interactive employee password KDF lowered to `100,000` PBKDF2 iterations (`Password.kt`) while preserving backwards compatibility with existing `600,000`-iteration hashes and updating boundary tests.
 

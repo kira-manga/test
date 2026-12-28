@@ -128,21 +128,27 @@ internal class RoomLocalAccessPrincipalVerifier(
             owner.originalCustody.requireUnborrowedRoomEntry()
         }
         return try {
-            if (store.currentRamSessionGeneration() < 0L) return RamVerificationResult.Miss
+            if (!store.isProtectionQualifiedForRamFastPath() || store.currentRamSessionGeneration() < 0L) {
+                return RamVerificationResult.Miss
+            }
             val digest = credentials.bearer.useBytes(::sha256)
             val peer = peers.capture(credentials.connectionId) ?: return RamVerificationResult.Miss
             caller.ensureActive()
             if (peer.connectionId != credentials.connectionId || peer.scope != scope || !peer.isCurrent()) {
                 return RamVerificationResult.Miss
             }
-            val observed = authorization.observeCurrent(caller)
-            val cached = store.lookupRamVerifiedSession(credentials.connectionId, digest, observed, peer)
+            val cached = store.lookupRamVerifiedSession(
+                connectionId = credentials.connectionId,
+                bearerDigest = digest,
+                expectedScope = scope,
+                peer = peer,
+            ) { authorization.observeCurrent(caller) }
                 ?: return RamVerificationResult.Miss
-            if (cached.identity.scope != scope || cached.identity.deviceId != peer.deviceId) {
-                return RamVerificationResult.Miss
-            }
             caller.ensureActive()
-            if (!peer.isCurrent() || store.currentRamSessionGeneration() != cached.historyGeneration) {
+            if (!peer.isCurrent() ||
+                !store.isProtectionQualifiedForRamFastPath() ||
+                store.currentRamSessionGeneration() != cached.historyGeneration
+            ) {
                 return RamVerificationResult.Miss
             }
             RamVerificationResult.Hit(cached.identity)
@@ -274,7 +280,7 @@ internal class RoomLocalAccessPrincipalVerifier(
             if (peer == null || peer.connectionId != credentials.connectionId || peer.scope != scope) return null
 
             stage = LocalAccessVerificationStage.NATIVE_FACTS
-            val result = localSecurityLane(store.database) {
+            val result = localSecurityReadOnlyLane(store.database) {
                 val facts = store.readOnlyTransaction { transaction ->
                     val current = transaction.readVerifiedLocalAccessFacts(scope, bearer.sessionId) ?: return@readOnlyTransaction null
                     stage = LocalAccessVerificationStage.BINDING
@@ -283,13 +289,13 @@ internal class RoomLocalAccessPrincipalVerifier(
                     stage = LocalAccessVerificationStage.AUTHORIZATION_HEALTH
                     transaction.ensureAuthorizationHealthy()
                     current // Never return a provisional identity from the inner transaction.
-                } ?: return@localSecurityLane null
+                } ?: return@localSecurityReadOnlyLane null
 
                 caller.ensureActive()
                 stage = LocalAccessVerificationStage.PEER_CURRENT
                 val peerCurrent = peer.isCurrent()
                 caller.ensureActive()
-                if (!peerCurrent) return@localSecurityLane null
+                if (!peerCurrent) return@localSecurityReadOnlyLane null
                 // Last security observation, not a promise that Room has no later cleanup.
                 stage = LocalAccessVerificationStage.QUALIFIED_ENVIRONMENT
                 val observation = authorization.observeCurrent(caller)
