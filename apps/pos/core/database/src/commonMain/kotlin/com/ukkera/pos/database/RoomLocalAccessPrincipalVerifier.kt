@@ -13,6 +13,7 @@ import com.ukkera.pos.security.NativeHistoryRecordedHeadV2
 import com.ukkera.pos.security.PrincipalVerifier
 import com.ukkera.pos.security.ProtectedLocalStorageFormat
 import com.ukkera.pos.security.VerifiedLocalIdentity
+import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.DomainId
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -108,6 +109,26 @@ internal class RoomLocalAccessPrincipalVerifier(
 
     internal fun belongsTo(database: MasterRoomDatabase, source: TransactionAuthorizationSource): Boolean =
         store.database === database && authorization === source
+
+    /** Generation-fenced RAM fast-path for Master-verified interactive tokens (Tier 2A).
+     * Never trusts unverified input: requires exact live `peer.isCurrent()`, exact unchanged
+     * `runtimeHistoryOwner.currentHistoryGeneration`, and live Master monotonic expiry check. */
+    internal suspend fun verifyLocalFromRamCache(credentials: LocalGatewayCredentials): VerifiedLocalIdentity? {
+        val caller = currentCoroutineContext()
+        caller.ensureActive()
+        val owner = store.database.runtimeHistoryOwner ?: return null
+        if (!owner.operational) return null
+        val digest = credentials.bearer.useBytes(::sha256)
+        val peer = peers.capture(credentials.connectionId) ?: return null
+        caller.ensureActive()
+        if (peer.connectionId != credentials.connectionId || peer.scope != scope || !peer.isCurrent()) return null
+        val observed = authorization.observeCurrent(caller)
+        val cached = store.lookupRamVerifiedSession(credentials.connectionId, digest, observed) ?: return null
+        if (cached.identity.scope != scope || cached.identity.deviceId != peer.deviceId) return null
+        caller.ensureActive()
+        if (!peer.isCurrent() || owner.currentHistoryGeneration != cached.historyGeneration) return null
+        return cached.identity
+    }
 
     /** Native operational READ composition only: authenticate in the kernel's actual
      * IMMEDIATE transaction, then run the unchanged query on that SAME writer. No

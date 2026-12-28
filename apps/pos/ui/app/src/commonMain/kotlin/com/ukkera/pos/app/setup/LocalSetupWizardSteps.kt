@@ -85,27 +85,41 @@ internal fun RecoveryActions(controller: LocalSetupController, view: LocalSetupV
     }
 }
 
-internal fun setupWizardStepIndex(view: LocalSetupView): Int = when (view.phase) {
-    LocalSetupPhase.CHOOSE_ROUTE,
-    LocalSetupPhase.NEW_COMPANY_DETAILS,
-    LocalSetupPhase.COMPANY_REVIEW,
-    LocalSetupPhase.ORIGINAL_COMPANY_PENDING -> 0
-    LocalSetupPhase.COMPANY_RETAINED,
-    LocalSetupPhase.BRANCH_REVIEW,
-    LocalSetupPhase.ORIGINAL_PREPARATION_RETAINED,
-    LocalSetupPhase.ORIGINAL_TARGET_RETAINED,
-    LocalSetupPhase.ORIGINAL_RECEIPT_FOUND -> 1
-    LocalSetupPhase.FIRST_ACCOUNT_DETAILS,
-    LocalSetupPhase.FIRST_ACCOUNT_REVIEW,
-    LocalSetupPhase.INSTALLATION_ACK_PENDING -> 2
-    LocalSetupPhase.EMPLOYEE_ENROLLMENT,
-    LocalSetupPhase.EMPLOYEE_POLICY,
-    LocalSetupPhase.DEVICE_ADMISSION,
-    LocalSetupPhase.FRESH_DEVICE_PAIRING -> 3
-    LocalSetupPhase.INSTALLATION_RETAINED -> if (view.localClientConnected) 4 else 3
-    LocalSetupPhase.ORIGINAL_UNRESOLVED,
-    LocalSetupPhase.CLOSING,
-    LocalSetupPhase.CLOSED -> 0
+internal fun setupWizardStepIndex(view: LocalSetupView): Int {
+    view.quickStoreProgressStep?.let { return it.coerceIn(0, 4) }
+    return when (view.phase) {
+        LocalSetupPhase.CHOOSE_ROUTE,
+        LocalSetupPhase.NEW_COMPANY_DETAILS,
+        LocalSetupPhase.COMPANY_REVIEW,
+        LocalSetupPhase.ORIGINAL_COMPANY_PENDING -> 0
+        LocalSetupPhase.COMPANY_RETAINED,
+        LocalSetupPhase.BRANCH_REVIEW,
+        LocalSetupPhase.ORIGINAL_PREPARATION_RETAINED,
+        LocalSetupPhase.ORIGINAL_TARGET_RETAINED,
+        LocalSetupPhase.ORIGINAL_RECEIPT_FOUND -> 1
+        LocalSetupPhase.FIRST_ACCOUNT_DETAILS,
+        LocalSetupPhase.FIRST_ACCOUNT_REVIEW,
+        LocalSetupPhase.INSTALLATION_ACK_PENDING -> 2
+        LocalSetupPhase.EMPLOYEE_ENROLLMENT,
+        LocalSetupPhase.EMPLOYEE_POLICY,
+        LocalSetupPhase.DEVICE_ADMISSION,
+        LocalSetupPhase.FRESH_DEVICE_PAIRING -> 3
+        LocalSetupPhase.INSTALLATION_RETAINED -> if (view.localClientConnected) 4 else 3
+        LocalSetupPhase.ORIGINAL_UNRESOLVED -> when (view.work) {
+            LocalSetupWork.INSTALLING_FIRST_ACCOUNT,
+            LocalSetupWork.REVIEWING_FIRST_ACCOUNT,
+            LocalSetupWork.ACKNOWLEDGING_ORIGINAL_INSTALLATION -> 2
+            LocalSetupWork.CONNECTING_ORIGINAL_LOCAL_CLIENT,
+            LocalSetupWork.STARTING_LAN_HOST -> 3
+            LocalSetupWork.PREPARING_BRANCH,
+            LocalSetupWork.RETAINING_PREPARATION,
+            LocalSetupWork.PREPARING_ORIGINAL_TARGET,
+            LocalSetupWork.OPENING_ORIGINAL_INSTALLATION -> 1
+            else -> 0
+        }
+        LocalSetupPhase.CLOSING,
+        LocalSetupPhase.CLOSED -> 0
+    }
 }
 
 @Composable

@@ -843,6 +843,10 @@ internal class LocalRpcMasterSessionIngress(
             )
         ) return@authenticateScopedPeer null
         auth.stage = LocalMasterRpcReadStage.QUERY_AUTHORIZATION
+        val prefetchHistoryGen = if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
+            registration.currentHistoryGeneration()
+        } else -1L
+        val prefetchObservedAt = if (prefetchHistoryGen >= 0L) registration.observeMonotonicMoment() else null
         val authorization = registration.authorizeChangesBusiness(
             auth.credentials, profile, selections, auth.peer, resolved.base.session,
         )
@@ -878,6 +882,22 @@ internal class LocalRpcMasterSessionIngress(
         // Only immutable correlation metadata changes here. Invoke, Execute and every
         // disclosure still run their own fresh original/query authorization below.
         val scope = RpcAuthorizationScope(resolved.base.session, captured.resource)
+        val prefetchedBatch = if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+            !captured.noDataOnly &&
+            captured.projection != null &&
+            prefetchHistoryGen >= 0L &&
+            authorization.prefetchedSnapshots != null &&
+            registration.currentHistoryGeneration() == prefetchHistoryGen
+        ) {
+            PrefetchedChangesBatch(
+                procedure = procedure,
+                resource = scope.resource,
+                projection = captured.projection,
+                historyGeneration = prefetchHistoryGen,
+                observedAt = prefetchObservedAt,
+                snapshots = authorization.prefetchedSnapshots!!,
+            )
+        } else null
         currentCoroutineContext().ensureActive()
         auth.stage = LocalMasterRpcReadStage.PUBLICATION
         if (resolved.existing == null) {
@@ -890,16 +910,19 @@ internal class LocalRpcMasterSessionIngress(
                     scope = scope,
                     businessBearerDigest = auth.bearerDigest,
                     changesProfile = profile,
-                )
+                ).also { it.prefetchedChangesBatch.value = prefetchedBatch }
             }
             if (!published) return@authenticateScopedPeer null
             auth.markPublished()
+        } else {
+            resolved.existing.prefetchedChangesBatch.value = prefetchedBatch
         }
         auth.stage = LocalMasterRpcReadStage.FINAL_STATE
         scope.takeIf { !isRetired() && auth.peer.isCurrent() && it.session.isActive }
     }
 
     internal suspend fun authorizeChanges(context: RpcAuthorizationContext): Boolean = withCallback({ false }) {
+        val authzMark = kotlin.time.TimeSource.Monotonic.markNow()
         val phase = when (context.operation) {
             RpcAuthorizationOperation.Invoke -> LocalMasterRpcReadTracePhase.AUTHORIZE_INVOKE
             RpcAuthorizationOperation.Execute -> LocalMasterRpcReadTracePhase.AUTHORIZE_EXECUTE
@@ -995,6 +1018,20 @@ internal class LocalRpcMasterSessionIngress(
             }
         } finally {
             trace.finish()
+            val authzMs = authzMark.elapsedNow().inWholeMilliseconds
+            if (authzMs >= 200L) {
+                PosDiag.warn(
+                    component = "rpc.master.ingress",
+                    event = "slow_stage",
+                    latencyMs = authzMs,
+                    fields = mapOf(
+                        "stage" to "authorize_changes",
+                        "procedure" to context.procedureName,
+                        "operation" to context.operation.name,
+                        "accepted" to accepted.toString(),
+                    ),
+                )
+            }
             if (!accepted) reportLocalMasterRpcReadFailure(stage, null)
         }
     }
@@ -1028,6 +1065,7 @@ internal class LocalRpcMasterSessionIngress(
         left.admissionRevision == right.admissionRevision && left.authenticationPurpose == right.authenticationPurpose
 
     internal suspend fun authorizeBusiness(context: RpcAuthorizationContext): Boolean = withCallback({ false }) {
+        val authzMark = kotlin.time.TimeSource.Monotonic.markNow()
         val phase = when (context.operation) {
             RpcAuthorizationOperation.Invoke -> LocalMasterRpcReadTracePhase.AUTHORIZE_INVOKE
             RpcAuthorizationOperation.Execute -> LocalMasterRpcReadTracePhase.AUTHORIZE_EXECUTE
@@ -1131,6 +1169,20 @@ internal class LocalRpcMasterSessionIngress(
             }
         } finally {
             trace.finish()
+            val authzMs = authzMark.elapsedNow().inWholeMilliseconds
+            if (authzMs >= 200L) {
+                PosDiag.warn(
+                    component = "rpc.master.ingress",
+                    event = "slow_stage",
+                    latencyMs = authzMs,
+                    fields = mapOf(
+                        "stage" to "authorize_business",
+                        "procedure" to context.procedureName,
+                        "operation" to context.operation.name,
+                        "accepted" to accepted.toString(),
+                    ),
+                )
+            }
             if (!accepted) reportLocalMasterRpcReadFailure(stage, null)
         }
     }
@@ -1153,6 +1205,7 @@ internal class LocalRpcMasterSessionIngress(
                 )
             },
             { LocalMasterClientRpcErrorV1.UNAVAILABLE },
+            consumePrefetched = { snapshots -> snapshots.singleOrNull() },
         )
 
     private suspend fun executeBusiness(
@@ -1210,8 +1263,45 @@ internal class LocalRpcMasterSessionIngress(
             },
             LocalMasterChangesRpcProtocolV1::capture,
             { it },
+            consumePrefetched = { snapshots ->
+                val snapshot = snapshots.singleOrNull()
+                if (snapshot == null) {
+                    null
+                } else if (!pull) {
+                    val expected = request.cursor
+                    if (expected == null || (samePrefetchedChangeBinding(expected, snapshot.cursor) &&
+                            samePrefetchedChangeCut(expected, snapshot.cursor))
+                    ) snapshot else null
+                } else {
+                    val cursor = request.cursor
+                    if (cursor != null && samePrefetchedChangeBinding(cursor, snapshot.cursor)) {
+                        if (samePrefetchedChangeCut(cursor, snapshot.cursor) &&
+                            cursor.projectionDigest == snapshot.cursor.projectionDigest
+                        ) {
+                            LocalMasterChangesReplyV1.Unchanged(cursor, snapshot.data.observedAt)
+                        } else if (snapshot.cursor.sequence >= cursor.sequence) {
+                            snapshot
+                        } else null
+                    } else null
+                }
+            },
         )
     }
+
+    private fun samePrefetchedChangeBinding(
+        left: com.ukkera.pos.database.LocalMasterChangeCursorV1,
+        right: com.ukkera.pos.database.LocalMasterChangeCursorV1,
+    ): Boolean = left.scope == right.scope && left.authority == right.authority &&
+        left.actorId == right.actorId && left.deviceId == right.deviceId &&
+        left.sessionId == right.sessionId && left.sessionGeneration == right.sessionGeneration &&
+        left.admissionRevision == right.admissionRevision && left.policyRevision == right.policyRevision &&
+        left.profile == right.profile
+
+    private fun samePrefetchedChangeCut(
+        left: com.ukkera.pos.database.LocalMasterChangeCursorV1,
+        right: com.ukkera.pos.database.LocalMasterChangeCursorV1,
+    ): Boolean = left.branchRevision == right.branchRevision &&
+        left.sequence == right.sequence && left.journalHash == right.journalHash
 
     private suspend fun snapshotBatchBusiness(
         context: RpcCallContext,
@@ -1229,6 +1319,9 @@ internal class LocalRpcMasterSessionIngress(
             { (it as? LocalMasterChangesBatchReplyV1.Snapshot)?.snapshots?.map { snapshot -> snapshot.cursor }.orEmpty() },
             LocalMasterChangesBatchRpcProtocolV1::capture,
             { it },
+            consumePrefetched = { snapshots ->
+                if (snapshots.size == request.selections.size) LocalMasterChangesBatchReplyV1.Snapshot(snapshots) else null
+            },
         )
 
     /** A plain READ contains no retained cursor. Cursor-returning procedures remain exact-cut
@@ -1252,6 +1345,7 @@ internal class LocalRpcMasterSessionIngress(
         cursors: (T) -> List<com.ukkera.pos.database.LocalMasterChangeCursorV1>,
         capture: (DomainId, T) -> R,
         error: (LocalMasterChangesFailureV1) -> E,
+        consumePrefetched: ((List<com.ukkera.pos.database.LocalMasterChangesReplyV1.Snapshot>) -> T?)? = null,
     ): RpcReply<R, E> {
         fun unavailable(reason: LocalMasterChangesFailureV1 = LocalMasterChangesFailureV1.STORAGE_UNCERTAIN):
             RpcReply<R, E> = RpcReply.ApplicationError(error(reason))
@@ -1311,7 +1405,26 @@ internal class LocalRpcMasterSessionIngress(
                     val observedBeforeCall = if (historyGenBeforeCall >= 0L) {
                         registration.observeMonotonicMoment()
                     } else null
-                    val result = call(credentials, entry.peer, entry.scope.session)
+                    val prefetchedResult: T? = if (consumePrefetched != null &&
+                        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+                        historyGenBeforeCall >= 0L
+                    ) {
+                        val candidate = entry.prefetchedChangesBatch.value
+                        val scopeResource = context.authorizationScope?.resource
+                        if (candidate != null &&
+                            candidate.procedure == procedure &&
+                            candidate.resource == scopeResource &&
+                            candidate.projection == scoped.projection &&
+                            candidate.historyGeneration == historyGenBeforeCall &&
+                            isSameFreshChangesClockWindow(candidate.observedAt, observedBeforeCall) &&
+                            entry.binding.isWithinAuthoritativeExpiry(observedBeforeCall) &&
+                            registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session) &&
+                            entry.prefetchedChangesBatch.compareAndSet(candidate, null)
+                        ) {
+                            consumePrefetched(candidate.snapshots)
+                        } else null
+                    } else null
+                    val result = prefetchedResult ?: call(credentials, entry.peer, entry.scope.session)
                     failure(result)?.let { return@withCallback unavailable(it) }
                     val observedCursors = cursors(result)
                     val observedBinding = if (procedure == readProcedureName(profile)) {
@@ -1567,8 +1680,8 @@ internal class LocalRpcMasterSessionIngress(
         private const val RESOURCE = "pos.session.current"
         private const val CHANGES_SESSION_RESOURCE = "pos.changes.read-only"
         private const val OPERATIONS_SESSION_RESOURCE = "pos.business.operations"
-        private const val MAXIMUM_LOGINS = 128
-        private const val MAXIMUM_CALLBACKS = 128
+        private const val MAXIMUM_LOGINS = 256
+        private const val MAXIMUM_CALLBACKS = 256
         // Keep the existing SDK session cap. Refresh only pooled metadata before the
         // remaining window is too short for a 30s call plus authorization/writer tails.
         private val RESOURCE_ADMISSION_BUDGET = 60.seconds

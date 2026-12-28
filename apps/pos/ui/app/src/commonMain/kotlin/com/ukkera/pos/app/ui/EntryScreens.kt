@@ -240,8 +240,10 @@ internal fun SignInScreen(
     onBackToEntry: (() -> Unit)? = null,
 ) {
     val presentation by runtime.presentation.collectAsState()
+    val branchConfiguredFlow = if (company) null else runtime.dependencies.branchGateway.configuredFlow
+    val reactiveBranchConfigured = branchConfiguredFlow?.collectAsState()?.value
     val configured = if (company) runtime.dependencies.centralServicesEnabled && runtime.dependencies.centralGateway.configured
-        else runtime.dependencies.branchGateway.configured
+        else (reactiveBranchConfigured ?: true) && runtime.dependencies.branchGateway.configured
     val secretMaxLength = if (company) LOCAL_CREDENTIAL_SECRET_MAX_LENGTH else runtime.dependencies.branchGateway.signInSecretMaxLength
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = PrimaryEmerald,
@@ -435,7 +437,7 @@ internal fun SignInScreen(
                         Text(copy(Copy.BACK), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                if (!company) LockedClientCleanup(runtime, token)
+                if (!company) LockedClientCleanup(runtime, token, configured)
             }
         }
     }
@@ -595,11 +597,16 @@ internal fun EnrollmentScreen(runtime: UkkeraRuntime, token: NavigationToken) {
 
 /** Locked-screen data is limited to availability/counts, never previous actors or credentials. */
 @Composable
-private fun LockedClientCleanup(runtime: UkkeraRuntime, token: NavigationToken) {
+private fun LockedClientCleanup(runtime: UkkeraRuntime, token: NavigationToken, configuredOverride: Boolean? = null) {
     val presentation by runtime.presentation.collectAsState()
+    val branchConfiguredFlow = runtime.dependencies.branchGateway.configuredFlow
+    val reactiveBranchConfigured = branchConfiguredFlow?.collectAsState()?.value
+    val configured = configuredOverride ?: ((reactiveBranchConfigured ?: true) && runtime.dependencies.branchGateway.configured)
     val scope = rememberCoroutineScope()
-    LaunchedEffect(runtime, token.rootGeneration, token.entryId) { runtime.loadCleanupStatus(token) }
-    if (!runtime.dependencies.branchGateway.configured) return
+    LaunchedEffect(runtime, token.rootGeneration, token.entryId, configured) {
+        if (configured) runtime.loadCleanupStatus(token)
+    }
+    if (!configured) return
     val status = presentation.cleanupStatus
     val needsAction = presentation.cleanupNeedsAttention ||
         status?.authenticationUnresolved == true ||

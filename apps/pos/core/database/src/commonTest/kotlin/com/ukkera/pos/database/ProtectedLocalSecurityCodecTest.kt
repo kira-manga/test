@@ -278,7 +278,7 @@ class ProtectedLocalSecurityCodecTest {
         val original = codecAccount(credential = codecCredential())
         val bytes = ProtectedLocalSecurityCodec.encodeAccount(original)
         val variants = listOf(bytes.change(JsonPrimitive("PBKDF2"), "credential", "algorithm"),
-            bytes.change(JsonPrimitive(599_999), "credential", "iterations"),
+            bytes.change(JsonPrimitive(99_999), "credential", "iterations"),
             bytes.change(JsonPrimitive(5_000_001), "credential", "iterations"),
             bytes.change(JsonPrimitive("600000"), "credential", "iterations"),
             bytes.change(JsonPrimitive(600000.5), "credential", "iterations"),

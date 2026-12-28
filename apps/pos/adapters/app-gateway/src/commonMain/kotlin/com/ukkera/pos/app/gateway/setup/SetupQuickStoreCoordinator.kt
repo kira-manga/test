@@ -265,6 +265,7 @@ internal class SetupQuickStoreCoordinator(
                         },
                     ) {
                             val totalMark = TimeSource.Monotonic.markNow()
+                            change { it.copy(quickStoreProgressStep = 0) }
                             // 1. Provision company root & internal head authority (real OS-custodied keys).
                             val owner = host.acquireProvisioner(originalOnly = false) ?: return@setupOperation
                             if (!continueWork()) return@setupOperation
@@ -310,6 +311,7 @@ internal class SetupQuickStoreCoordinator(
                                 ?: run { fail(LocalSetupProblem.STATE_UNCERTAIN); return@setupOperation }
 
                             // 2. Allocate branch and issue original native grant.
+                            change { it.copy(quickStoreProgressStep = 1) }
                             val branchMark = TimeSource.Monotonic.markNow()
                             val branchFacts = SelfOwnedBranchFactsV1(
                                 companyInspect.company.rootFingerprint,
@@ -351,6 +353,7 @@ internal class SetupQuickStoreCoordinator(
                             if (!continueWork()) return@setupOperation
 
                             // 4. Install the single Super-User Owner account (full permissions, epoch 0).
+                            change { it.copy(quickStoreProgressStep = 2) }
                             val installOwnerMark = TimeSource.Monotonic.markNow()
                             val target = withSetupLock(gate) { host.activeOperationalTargetLocked() }
                                 ?: run { fail(LocalSetupProblem.STATE_UNCERTAIN); return@setupOperation }
@@ -369,7 +372,7 @@ internal class SetupQuickStoreCoordinator(
                             if (!continueWork()) return@setupOperation
 
                             withSetupLock(gate) { target.markInstalledInThisLifetimeLocked() }
-                            change { it.copy(phase = LocalSetupPhase.ORIGINAL_UNRESOLVED, definitionReview = null) }
+                            change { it.copy(phase = LocalSetupPhase.ORIGINAL_UNRESOLVED, definitionReview = null, quickStoreProgressStep = 2) }
                             val installHeadCopy = activeHeadSecret.copyOf()
                             val installOwnerCopy = ownedPassword.copyOf()
                             val installOutcome = try {
@@ -409,6 +412,7 @@ internal class SetupQuickStoreCoordinator(
                                 var reopenMasterMs = 0L
                                 var connectClientMs = 0L
                                 if (master.mode.value == LocalMasterLifecycleMode.OPERATIONAL && continueWork()) {
+                                    change { it.copy(quickStoreProgressStep = 3) }
                                     // Transition from the fresh-install target (`installedInThisLifetime = true`)
                                     // into the operational existing-only target FIRST, then enroll the cohost
                                     // client & physical journals ONCE directly on that operational target.
@@ -436,6 +440,7 @@ internal class SetupQuickStoreCoordinator(
                                     }
                                 }
                                 val cohostReopenMs = cohostReopenMark.elapsedNow().inWholeMilliseconds
+                                change { it.copy(quickStoreProgressStep = 4) }
                                 PosDiag.info(
                                     component = "setup.quick_store",
                                     event = "store_created_timing",
@@ -450,6 +455,8 @@ internal class SetupQuickStoreCoordinator(
                                         "totalMs" to totalMark.elapsedNow().inWholeMilliseconds.toString(),
                                     ),
                                 )
+                            } else {
+                                change { it.copy(quickStoreProgressStep = null) }
                             }
                         }
                 } catch (failure: Throwable) {

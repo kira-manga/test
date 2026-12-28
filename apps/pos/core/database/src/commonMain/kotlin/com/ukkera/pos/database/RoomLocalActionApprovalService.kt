@@ -29,7 +29,7 @@ internal class RoomLocalActionApprovalService(
     maximumConcurrentAuthentication: Int,
 ) : LocalActionApprovalService {
     private val slots = Semaphore(maximumConcurrentAuthentication)
-    init { check(source.belongsTo(store)); require(maximumConcurrentAuthentication in 1..64) }
+    init { check(source.belongsTo(store)); require(maximumConcurrentAuthentication in 1..256) }
 
     override suspend fun preview(requestor: LocalGatewayCredentials, request: MutationRequest,
         retiredApprovalId: DomainId?): LocalActionApprovalPreviewResult =

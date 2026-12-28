@@ -86,6 +86,7 @@ public class LocalWorkflowCredentialLease internal constructor(
     private val retireOriginalSession: () -> Unit,
     private val originalSession: LocalWorkflowSessionAssociation?,
     acquiredCurrent: AcquiredLocalWorkflowCurrent? = null,
+    private val onInvalidateCachedView: () -> Unit = {},
 ) {
     public constructor(credentials: LocalGatewayCredentials, currentLifetime: () -> Boolean) :
         this(credentials, currentLifetime, {}, null)
@@ -93,6 +94,7 @@ public class LocalWorkflowCredentialLease internal constructor(
     private val terminalObserved = MutableStateFlow(false)
     private val acquired = MutableStateFlow(acquiredCurrent)
     public fun isCurrent(): Boolean = currentLifetime()
+    internal fun invalidateCachedView() { onInvalidateCachedView() }
     public fun destroy() {
         acquired.value = null
         credentials.bearer.destroy()
@@ -588,19 +590,22 @@ public class LocalEndpointWorkflowGateway(
         catch (_: Exception) { LocalBranchReportExportResult.Unavailable(serviceProblem = LocalServiceProblem.UNAVAILABLE, exportId = exportId) }
     }
 
-    override public suspend fun read(query: LocalWorkflowQuery): LocalReadResult = journal.requests.withLock {
-        try { withAccess { access ->
-            // Multi-source supervisor exceptions disclosure reads each optional source directly so
-            // partial authorization denial discloses restricted sources without failing the whole view
-            // or exceeding single-batch readView projection ceilings.
-            val page = if (query.workflow == LocalWorkflow.EXCEPTIONS) readPage(access, query)
-                else readViews?.read(access, query, ::readPage) ?: readPage(access, query)
-            LocalReadResult.Available(page)
-        } }
-        catch (cancelled: CancellationException) { invalidateAfterReadFailure(); throw cancelled }
-        catch (failure: GatewayFailure) { invalidateAfterReadFailure(); LocalReadResult.Unavailable(failure.problem) }
-        catch (_: Exception) { invalidateAfterReadFailure(); LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
-    }
+    override public suspend fun read(query: LocalWorkflowQuery): LocalReadResult =
+        com.ukkera.pos.diagnostics.PosActionTrace.trace("TAB_READ", detail = query.workflow.name) {
+            journal.requests.withLock {
+                try { withAccess { access ->
+                    // Multi-source supervisor exceptions disclosure reads each optional source directly so
+                    // partial authorization denial discloses restricted sources without failing the whole view
+                    // or exceeding single-batch readView projection ceilings.
+                    val page = if (query.workflow == LocalWorkflow.EXCEPTIONS) readPage(access, query)
+                        else readViews?.read(access, query, ::readPage) ?: readPage(access, query)
+                    LocalReadResult.Available(page)
+                } }
+                catch (cancelled: CancellationException) { invalidateAfterReadFailure(); throw cancelled }
+                catch (failure: GatewayFailure) { invalidateAfterReadFailure(); LocalReadResult.Unavailable(failure.problem) }
+                catch (_: Exception) { invalidateAfterReadFailure(); LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+            }
+        }
 
     private suspend fun readPage(access: GatewayAccess, query: LocalWorkflowQuery): LocalWorkflowPage =
         if (installed.isCustomerReceiptsOnly) {
@@ -798,8 +803,10 @@ public class LocalEndpointWorkflowGateway(
         } catch (_: Exception) { LocalStageResult.Uncertain(intent.operationId) }
     }
 
-    override public suspend fun submit(operationId: OperationId): LocalOperationResult = journal.requests.withLock {
-        operation(operationId, useAcquiredFinalizeCurrent = true) { access, entry ->
+    override public suspend fun submit(operationId: OperationId): LocalOperationResult =
+        com.ukkera.pos.diagnostics.PosActionTrace.trace("WRITE_SUBMIT") {
+            journal.requests.withLock {
+                operation(operationId, useAcquiredFinalizeCurrent = true) { access, entry ->
             // Dedicated native-payment entries are lookup-only here, even if their current result is
             // absent. In particular, generic submit can NEVER replay a physical Start.
             if (entry.localAction in physicalActions && !sqlFoodOriginalApply(entry)) return@operation recover(access, entry)
@@ -830,6 +837,7 @@ public class LocalEndpointWorkflowGateway(
                 is LookupReply.IdentityConflict -> unresolved(operationId)
             }
         }
+    }
     }
 
     private fun StoredClientIntentV1.isStagedFinalize(): Boolean =
@@ -1144,6 +1152,9 @@ public class LocalEndpointWorkflowGateway(
                 ::retainForTransportReceipt, remotePhysicalInstallation = remotePhysicalInstallation,
                 branchCurrency = branchCurrency)
             val result = try { block(access) } catch (failure: GatewayFailure) {
+                if (failure.problem in setOf(LocalServiceProblem.DENIED, LocalServiceProblem.SESSION_ENDED, LocalServiceProblem.UNAVAILABLE)) {
+                    lease.invalidateCachedView()
+                }
                 if (acquired != null && failure.problem == LocalServiceProblem.DENIED &&
                     lease.observeSession(endpoint) == LocalSessionViewResult.Denied) {
                     throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
@@ -1151,9 +1162,11 @@ public class LocalEndpointWorkflowGateway(
                 throw failure
             }
             if (acquired != null && result is LocalOperationResult.Unresolved &&
-                result.problem == LocalServiceProblem.DENIED &&
-                lease.observeSession(endpoint) == LocalSessionViewResult.Denied) {
-                throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                result.problem == LocalServiceProblem.DENIED) {
+                lease.invalidateCachedView()
+                if (lease.observeSession(endpoint) == LocalSessionViewResult.Denied) {
+                    throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                }
             }
             access.checkCurrent()
             return result
@@ -1209,9 +1222,15 @@ internal class GatewayAccess(
                 endpoint.executeAccepting(lease.credentials, request) { reply -> retention(this, entry, reply) }
             else endpoint.execute(lease.credentials, request)
         } catch (failure: dev.p2pkit.rpc.RpcFailure) {
+            val recoverableKinds = setOf(
+                dev.p2pkit.rpc.RpcFailureKind.DeadlineExceeded,
+                dev.p2pkit.rpc.RpcFailureKind.UnknownOutcome,
+                dev.p2pkit.rpc.RpcFailureKind.NotConnected,
+                dev.p2pkit.rpc.RpcFailureKind.Closed,
+            )
             if (failure.executionEvidence !in setOf(dev.p2pkit.rpc.RpcExecutionEvidence.MayHaveExecuted,
                     dev.p2pkit.rpc.RpcExecutionEvidence.HandlerFinished) ||
-                failure.kind !in setOf(dev.p2pkit.rpc.RpcFailureKind.DeadlineExceeded, dev.p2pkit.rpc.RpcFailureKind.UnknownOutcome))
+                failure.kind !in recoverableKinds)
                 throw failure
             // The saved request remains dispatched. A second current-authorized read may
             // recover its exact original; no retry, replacement operation or effect is made.
@@ -1233,6 +1252,12 @@ internal class GatewayAccess(
     /** Only reads retry: an accepted command is never submitted a second time here.
      * A currentness cut, concrete refusal or uncertain local persistence stops recovery. */
     private suspend fun recoverDispatchedOriginal(entry: StoredClientIntentV1): LookupReply {
+        val recoverableKinds = setOf(
+            dev.p2pkit.rpc.RpcFailureKind.DeadlineExceeded,
+            dev.p2pkit.rpc.RpcFailureKind.UnknownOutcome,
+            dev.p2pkit.rpc.RpcFailureKind.NotConnected,
+            dev.p2pkit.rpc.RpcFailureKind.Closed,
+        )
         for (attempt in 0 until 3) {
             checkCurrent()
             try { return lookup(entry) }
@@ -1240,8 +1265,7 @@ internal class GatewayAccess(
                 if (attempt == 2 || failure.executionEvidence !in setOf(
                         dev.p2pkit.rpc.RpcExecutionEvidence.MayHaveExecuted,
                         dev.p2pkit.rpc.RpcExecutionEvidence.HandlerFinished) ||
-                    failure.kind !in setOf(dev.p2pkit.rpc.RpcFailureKind.DeadlineExceeded,
-                        dev.p2pkit.rpc.RpcFailureKind.UnknownOutcome)) throw failure
+                    failure.kind !in recoverableKinds) throw failure
                 kotlinx.coroutines.delay(250)
             }
         }

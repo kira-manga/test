@@ -62,7 +62,7 @@ import com.ukkera.pos.app.ui.posText
 public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, view: LocalSetupView,
     language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null, lanPermissionGranted: Boolean = true,
-    onRequestLanPermission: (() -> Unit)? = null) {
+    onRequestLanPermission: (() -> Unit)? = null, lockOnBack: Boolean = true) {
     val profile = controller.compositionProfile
     val selected = view.freshDevicePairing
     val isMaster = selected?.role == LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER
@@ -88,12 +88,17 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
         PosTheme {
             Surface(modifier.fillMaxSize(), color = CanvasBg) {
                 Column(Modifier.fillMaxSize()) {
+                    val canCloseToSetup = lockOnBack && enabled && selected != null &&
+                        selected.readmission == null && selected.retirement == null &&
+                        (selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET ||
+                            (selected.role == LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER && freshMasterMayLeaveOriginal(selected)))
                     SetupToolbar(
                         controller = controller,
                         language = language,
                         change = onLanguageChange,
-                        back = onBack,
+                        back = if (canCloseToSetup) controller::closeFreshDevicePairing else onBack,
                         title = posText(Res.string.pos_setup_pair_device_en, Res.string.pos_setup_pair_device_ar),
+                        lockOnBack = if (canCloseToSetup) false else lockOnBack,
                     )
                     Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
                     LazyColumn(

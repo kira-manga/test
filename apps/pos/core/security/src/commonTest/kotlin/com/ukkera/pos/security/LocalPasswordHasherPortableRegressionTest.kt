@@ -119,7 +119,7 @@ class LocalPasswordHasherPortableRegressionTest {
 
     @Test
     fun boundsAndRedactionAreEnforcedBeforeCryptographicWork(): Unit = runTest {
-        assertFailsWith<IllegalArgumentException> { PasswordHashParameters(599_999) }
+        assertFailsWith<IllegalArgumentException> { PasswordHashParameters(99_999) }
         assertFailsWith<IllegalArgumentException> { PasswordHashParameters(5_000_001) }
         val pepper = SyntheticPepper()
         val hasher = localPasswordRegressionHasher(pepper)

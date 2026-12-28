@@ -557,13 +557,16 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             }
         }
         while (currentOwner()) {
+            // Sign-in just confirmed the session against Master; wait one cadence tick before
+            // the first periodic background check to avoid an immediate duplicate CURRENT RPC.
+            delay(15_000) // scheduling only, never expiry/monotonic authority or a cloud lease
+            if (!currentOwner()) break
             val requestedAttachment = session.attachmentKey
             val result = try { session.current() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { LocalSessionCheckResult.Unavailable(LocalServiceProblem.UNAVAILABLE, requestedAttachment) }
             if (!currentOwner()) break
             acceptLocalSessionCheck(session, result)
-            delay(15_000) // scheduling only, never expiry/monotonic authority or a cloud lease
         }
     }
 

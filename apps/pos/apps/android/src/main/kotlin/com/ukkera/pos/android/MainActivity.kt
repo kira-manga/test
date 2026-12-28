@@ -23,6 +23,8 @@ import androidx.compose.runtime.setValue
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.diagnostics.PosDiagAndroidBootstrap
 import com.ukkera.pos.app.AppDependencies
+import com.ukkera.pos.app.LocalLanConnectionBannerState
+import com.ukkera.pos.app.LocalLanConnectionBannerStatus
 import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.UkkeraApp
@@ -44,6 +46,7 @@ import com.ukkera.pos.app.setup.LocalMasterOperatingNotice
 import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
 import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
+import com.ukkera.pos.app.setup.LocalSetupLanEndpoint
 import com.ukkera.pos.app.setup.LocalSetupScreen
 import com.ukkera.pos.app.setup.LocalSetupLanRole
 import com.ukkera.pos.app.setup.LocalSetupLanStatus
@@ -412,12 +415,34 @@ class MainActivity : ComponentActivity() {
                         employeePolicyTarget = liveEmployeePolicyTarget,
                         onEmployeePolicyTargetCleared = { liveEmployeePolicyTarget = null },
                         lanPermissionGranted = lanPermissionGranted, onRequestLanPermission = ::requestLanPermission)
-                    BackHandler { choose(EntryRoute.CHOICE) }
+                    BackHandler {
+                        val currentView = actual?.state?.value
+                        when {
+                            actual != null && currentView != null && currentView.work == null &&
+                                currentView.phase == com.ukkera.pos.app.setup.LocalSetupPhase.DEVICE_ADMISSION &&
+                                currentView.deviceAdmissions?.unresolvedActionId == null -> actual.closeDeviceAdmissions()
+                            actual != null && currentView != null && currentView.work == null &&
+                                currentView.phase == com.ukkera.pos.app.setup.LocalSetupPhase.EMPLOYEE_ENROLLMENT ->
+                                actual.closeEmployeeEnrollment()
+                            actual != null && currentView != null && currentView.work == null &&
+                                currentView.phase == com.ukkera.pos.app.setup.LocalSetupPhase.EMPLOYEE_POLICY &&
+                                currentView.employeePolicy == null -> actual.closeEmployeePolicies()
+                            else -> choose(EntryRoute.CHOICE)
+                        }
+                    }
                 }
                 EntryRoute.EMPLOYEE -> {
                     val activePresentation by runtime.presentation.collectAsState()
                     LaunchedEffect(activePresentation.language) {
                         if (activePresentation.language != language) updateLanguage(activePresentation.language)
+                    }
+                    val clientBanner = when {
+                        lan?.role != LocalSetupLanRole.CLIENT -> LocalLanConnectionBannerState()
+                        lan.status == LocalSetupLanStatus.CONNECTING -> LocalLanConnectionBannerState(
+                            LocalLanConnectionBannerStatus.RECONNECTING, lan.endpoint?.address, lan.endpoint?.port)
+                        lan.status == LocalSetupLanStatus.UNAVAILABLE -> LocalLanConnectionBannerState(
+                            LocalLanConnectionBannerStatus.OFFLINE, lan.endpoint?.address, lan.endpoint?.port)
+                        else -> LocalLanConnectionBannerState()
                     }
                     UkkeraApp(runtime, onExitRequest = { choose(EntryRoute.CHOICE) },
                         onLocalSetupRequest = { choose(EntryRoute.SETUP) },
@@ -426,7 +451,12 @@ class MainActivity : ComponentActivity() {
                             liveEmployeePolicyTarget = target
                         }) else null,
                         preferredInitialArea = preferredLiveArea,
-                        onPreferredInitialAreaConsumed = { preferredLiveArea = null })
+                        onPreferredInitialAreaConsumed = { preferredLiveArea = null },
+                        lanConnectionBanner = clientBanner,
+                        onRetryLanReconnect = setupController?.let { ctrl -> { ctrl.recoverLanClient() } },
+                        onUpdateMasterEndpoint = setupController?.let { ctrl ->
+                            { host, port -> ctrl.recoverLanClientWithEndpoint(LocalSetupLanEndpoint(host, port)) }
+                        })
                 }
                 EntryRoute.TRAINING_EMPLOYEE -> {
                     val trainingRuntime = (application as PosApplication).trainingRuntime
@@ -507,6 +537,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         lanPermissionGranted = AndroidLocalNetworkPermission.isGranted(this)
+        setup.controller.value?.probeLanClientLiveness()
         documentFileHost?.onResume()
         trainingDocumentFileHost?.onResume()
         pairingDocumentHost?.onResume()

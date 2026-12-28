@@ -2042,6 +2042,7 @@ public class IosSelfOwnedMasterService private constructor(
                 )
                 val rpcSessionFence = LocalMasterRpcSessionFence(
                     onAdmissionInvalidation = { admissionInvalidations.tryEmit(Unit) },
+                    maxSessions = 512,
                 )
                 val securityDeps = LocalMasterSecurityDependencies(
                     protection = protection,
@@ -2051,7 +2052,7 @@ public class IosSelfOwnedMasterService private constructor(
                     entropy = IosLocalAuthenticationEntropy,
                     environment = authEnvironment,
                     peers = peerSource,
-                    maximumConcurrentAuthentication = 8,
+                    maximumConcurrentAuthentication = 64,
                 )
                 val bootstrapSecurity = LocalMasterSecurity(openedRoom.database, c.scope, securityDeps, rpcSessionFence)
                 val existingReceipt = bootstrapSecurity.originalStore.transaction { tx ->

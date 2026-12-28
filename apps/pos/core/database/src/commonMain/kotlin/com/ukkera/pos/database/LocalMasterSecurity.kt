@@ -16,7 +16,7 @@ public class LocalMasterSecurityDependencies(
     public val maximumConcurrentAuthentication: Int,
     public val provisioning: LocalProvisioningAuthority = UnavailableLocalProvisioningAuthority,
 ) {
-    init { require(maximumConcurrentAuthentication in 1..64) }
+    init { require(maximumConcurrentAuthentication in 1..256) }
     override fun toString(): String = "LocalMasterSecurityDependencies([REDACTED])"
 }
 
@@ -78,7 +78,8 @@ public class LocalMasterSecurity internal constructor(
         database.runtimeHistoryOwner?.let { owner ->
             object : PrincipalVerifier by accessVerifier {
                 override suspend fun verifyLocal(credentials: LocalGatewayCredentials): VerifiedLocalIdentity? =
-                    owner.accessVerification { accessVerifier.verifyLocal(credentials) }
+                    accessVerifier.verifyLocalFromRamCache(credentials)
+                        ?: owner.accessVerification { accessVerifier.verifyLocal(credentials) }
             }
         } ?: accessVerifier)
     public val authorization: TransactionAuthorizationSource = source

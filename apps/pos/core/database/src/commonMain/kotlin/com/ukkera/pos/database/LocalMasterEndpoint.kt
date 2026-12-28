@@ -134,7 +134,7 @@ public class LocalMasterEndpoint internal constructor(
     private val originalReadAccess: RoomLocalAccessPrincipalVerifier? = null,
 ) : LocalMasterClient, LocalMasterChangesClient, LocalMasterChangesBatchClient, LocalMasterEnrollmentClient, LocalMasterApprovalClient, LocalMasterAdministrationClient, LocalMasterSerialPublications {
     init {
-        require(workers in 1..16 && maximumQueuedRequests in 1..256)
+        require(workers in 1..32 && maximumQueuedRequests in 1..1024)
         require(maximumRequestMillis in 1_000..300_000)
     }
 

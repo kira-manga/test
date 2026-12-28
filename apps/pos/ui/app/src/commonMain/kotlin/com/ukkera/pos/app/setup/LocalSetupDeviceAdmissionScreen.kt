@@ -84,12 +84,14 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
         PosTheme {
             Surface(modifier.fillMaxSize(), color = CanvasBg) {
                 Column(Modifier.fillMaxSize()) {
+                    val backToSetup = canReturn && enabled
                     SetupToolbar(
                         controller = controller,
                         language = language,
                         change = onLanguageChange,
-                        back = onBack,
+                        back = if (backToSetup) controller::closeDeviceAdmissions else onBack,
                         title = posText(Res.string.pos_setup_manage_devices_en, Res.string.pos_setup_manage_devices_ar),
+                        lockOnBack = !backToSetup,
                     )
                     Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(Modifier.widthIn(max = 860.dp).fillMaxSize().padding(20.dp), state = listState,

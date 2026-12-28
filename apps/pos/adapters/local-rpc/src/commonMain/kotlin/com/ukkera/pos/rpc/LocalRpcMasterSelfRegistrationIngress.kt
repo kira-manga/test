@@ -229,6 +229,7 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         procedureName: String,
         callKey: String,
     ): RpcAuthorizationScope? {
+        val authMark = TimeSource.Monotonic.markNow()
         var unretained: RpcApplicationSession? = null
         try {
             currentCoroutineContext().ensureActive()
@@ -290,6 +291,15 @@ internal class LocalRpcMasterSelfRegistrationIngress(
             unretained = null
             return scope
         } finally {
+            val authMs = authMark.elapsedNow().inWholeMilliseconds
+            if (authMs >= 200L) {
+                PosDiag.warn(
+                    component = "rpc.master.ingress",
+                    event = "slow_stage",
+                    latencyMs = authMs,
+                    fields = mapOf("stage" to "authenticate_self_reg", "procedure" to procedureName),
+                )
+            }
             unretained?.let { session ->
                 withContext(NonCancellable) {
                     runCatching { registration.revokeApplicationSession(session) }
@@ -302,6 +312,7 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         context: RpcAuthorizationContext,
         expectedProcedure: String,
     ): Boolean {
+        val mark = kotlin.time.TimeSource.Monotonic.markNow()
         currentCoroutineContext().ensureActive()
         if (isRetired() ||
             context.procedureName != expectedProcedure ||
@@ -331,6 +342,19 @@ internal class LocalRpcMasterSelfRegistrationIngress(
             // Terminal SDK reply delivery/cancellation observed; once the handler has finished,
             // this one-shot scope can be reclaimed immediately instead of waiting 2s (#901).
             gate.withLock { entry.receiptObserved = true }
+        }
+        val elapsedMs = mark.elapsedNow().inWholeMilliseconds
+        if (elapsedMs >= 200L) {
+            PosDiag.warn(
+                component = "rpc.master.ingress.slow_stage",
+                event = "authorize_paired_device",
+                latencyMs = elapsedMs,
+                fields = mapOf(
+                    "procedure" to expectedProcedure,
+                    "operation" to context.operation.name,
+                    "valid" to valid.toString(),
+                ),
+            )
         }
         return valid
     }
@@ -502,8 +526,8 @@ internal class LocalRpcMasterSelfRegistrationIngress(
     private companion object {
         private const val PRINCIPAL = "paired-device-self-registration"
         private const val RESOURCE = "pos.registration"
-        private const val MAX_ACTIVE_SCOPES = 64
-        private const val MAX_CONCURRENT_CALLBACKS = 64
+        private const val MAX_ACTIVE_SCOPES = 256
+        private const val MAX_CONCURRENT_CALLBACKS = 256
         private const val SCOPE_LIFETIME_SECONDS = 15
         private val HANDLED_REPLY_GRACE = 2.seconds
     }

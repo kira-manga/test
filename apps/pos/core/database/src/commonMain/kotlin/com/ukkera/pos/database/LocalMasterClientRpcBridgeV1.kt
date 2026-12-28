@@ -1352,6 +1352,7 @@ public class LocalMasterClientRpcBridgeV1 private constructor(
         } finally {
             val elapsedMs = startMark.elapsedNow().inWholeMilliseconds
             val failed = replyFailed
+            com.ukkera.pos.diagnostics.PosActionTrace.recordRpc(procedure.name, elapsedMs, ok = failed == null)
             if (failed != null) {
                 val rpcFailure = failed as? dev.p2pkit.rpc.RpcFailure
                 PosDiag.warn(

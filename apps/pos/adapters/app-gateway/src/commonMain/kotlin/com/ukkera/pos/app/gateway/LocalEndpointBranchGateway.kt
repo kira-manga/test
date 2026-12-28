@@ -222,7 +222,12 @@ public class LocalEndpointBranchGateway private constructor(
     private val workJob = SupervisorJob()
     private val work = CoroutineScope(workJob + dispatcher)
     private val admission = Semaphore(16)
+    private val configuredState = MutableStateFlow(true)
+    private fun syncConfiguredState() {
+        configuredState.value = !closed.value && physicalDrains.value == 0 && failedPhysicalDenials.value.isEmpty()
+    }
     override public val configured: Boolean get() = !closed.value && physicalDrains.value == 0 && failedPhysicalDenials.value.isEmpty()
+    override public val configuredFlow: StateFlow<Boolean> = configuredState.asStateFlow()
     override public val signInSecretMaxLength: Int get() = when (composition) {
         Composition.FULL_BUSINESS -> 256
         Composition.DIRECTORY_ONLY, Composition.REMOTE_BUSINESS, Composition.AUTHENTICATION_ONLY -> 1024
@@ -255,34 +260,35 @@ public class LocalEndpointBranchGateway private constructor(
 
     override public suspend fun signIn(account: String, secret: CharArray): SignInResult<BranchUiSession> = signIn(account, secret, false)
 
-    override public suspend fun signIn(account: String, secret: CharArray, explicitDeviceMove: Boolean): SignInResult<BranchUiSession> {
-        if (!signingIn.compareAndSet(false, true)) {
-            secret.fill('\u0000')
-            return SignInResult.Rejected(SignInFailure.RETRY_LATER)
-        }
-        var owned: CharArray? = null
-        try {
-            if (secret.size !in 4..signInSecretMaxLength) return SignInResult.Rejected(SignInFailure.DENIED)
-            val password = secret.copyOf().also { owned = it }
-            val result = ownedWork(
-                unavailable = { SignInResult.Rejected(SignInFailure.UNAVAILABLE) },
-                dispose = { result: SignInResult<BranchUiSession> -> if (result is SignInResult.Authenticated) result.session.close() },
-                finished = { password.fill('\u0000'); signingIn.value = false },
-            ) { credentials.requests.withLock { signInOwned(account, password, explicitDeviceMove) } }
-            // The owned worker's result may have waited for this caller's dispatcher after its
-            // connection/session retired. Close only the local capability; durable cleanup stays.
-            if (result is SignInResult.Authenticated && !result.session.isCurrent()) {
-                reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.CLIENT_SESSION_AUTHORITY_UNAVAILABLE, IllegalStateException())
-                result.session.close()
-                return SignInResult.Rejected(SignInFailure.UNAVAILABLE)
+    override public suspend fun signIn(account: String, secret: CharArray, explicitDeviceMove: Boolean): SignInResult<BranchUiSession> =
+        com.ukkera.pos.diagnostics.PosActionTrace.trace("SIGN_IN", detail = composition.name) {
+            if (!signingIn.compareAndSet(false, true)) {
+                secret.fill('\u0000')
+                return@trace SignInResult.Rejected(SignInFailure.RETRY_LATER)
             }
-            return result
-        } finally {
-            secret.fill('\u0000')
-            // The worker owns its copy until its completion, NOT until this caller stops waiting.
-            if (owned == null) signingIn.value = false
+            var owned: CharArray? = null
+            try {
+                if (secret.size !in 4..signInSecretMaxLength) return@trace SignInResult.Rejected(SignInFailure.DENIED)
+                val password = secret.copyOf().also { owned = it }
+                val result = ownedWork(
+                    unavailable = { SignInResult.Rejected(SignInFailure.UNAVAILABLE) },
+                    dispose = { result: SignInResult<BranchUiSession> -> if (result is SignInResult.Authenticated) result.session.close() },
+                    finished = { password.fill('\u0000'); signingIn.value = false },
+                ) { credentials.requests.withLock { signInOwned(account, password, explicitDeviceMove) } }
+                // The owned worker's result may have waited for this caller's dispatcher after its
+                // connection/session retired. Close only the local capability; durable cleanup stays.
+                if (result is SignInResult.Authenticated && !result.session.isCurrent()) {
+                    reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.CLIENT_SESSION_AUTHORITY_UNAVAILABLE, IllegalStateException())
+                    result.session.close()
+                    return@trace SignInResult.Rejected(SignInFailure.UNAVAILABLE)
+                }
+                result
+            } finally {
+                secret.fill('\u0000')
+                // The worker owns its copy until its completion, NOT until this caller stops waiting.
+                if (owned == null) signingIn.value = false
+            }
         }
-    }
 
     private suspend fun signInOwned(account: String, password: CharArray, explicitMove: Boolean): SignInResult<BranchUiSession> {
         val rejected: (SignInFailure) -> SignInResult<BranchUiSession> = {
@@ -336,9 +342,16 @@ public class LocalEndpointBranchGateway private constructor(
                         if (!persisted) return@snapshot rejected(SignInFailure.STORAGE_UNCERTAIN)
                         currentCoroutineContext().ensureActive()
                         if (!connectionCurrent(connection)) return@snapshot rejected(SignInFailure.UNAVAILABLE)
-                        val verified = currentView(connection, tokens.access)
-                        if (verified !is LocalSessionViewResult.Current || !sameSession(row, verified.view))
-                            return@snapshot rejected(SignInFailure.UNAVAILABLE)
+                        val verifiedView = if (composition == Composition.REMOTE_BUSINESS) {
+                            // REMOTE_BUSINESS performs a post-attachment Current confirmation below after
+                            // acquiring the actor journal; skip the redundant pre-attachment LAN round-trip.
+                            tokens.view
+                        } else {
+                            val verified = currentView(connection, tokens.access)
+                            if (verified !is LocalSessionViewResult.Current || !sameSession(row, verified.view))
+                                return@snapshot rejected(SignInFailure.UNAVAILABLE)
+                            verified.view
+                        }
                         val business = if (composition == Composition.AUTHENTICATION_ONLY) null else
                             businessAttachment(connection, row.identity, tokens.access) ?: return@snapshot rejected(SignInFailure.UNAVAILABLE)
                         val finalView = if (composition == Composition.DIRECTORY_ONLY || composition == Composition.REMOTE_BUSINESS) {
@@ -348,14 +361,14 @@ public class LocalEndpointBranchGateway private constructor(
                             if (confirmed !is LocalSessionViewResult.Current || !sameSession(row, confirmed.view))
                                 return@snapshot rejected(SignInFailure.UNAVAILABLE)
                             confirmed.view
-                        } else verified.view
+                        } else verifiedView
                         if (!connectionCurrent(connection)) return@snapshot rejected(SignInFailure.UNAVAILABLE)
                         val display = display(finalView, connection.labels, business?.fullConnection?.administrationClient != null,
                             workspaceMode = workspaceMode(business), creationAvailable = creationComposed(connection, business))
                         // Master-confirmed authentication does not require an operational grant.
                         // An empty projection uses the session-only UI; every protected operation
                         // still requires the master's current authorization, including recovery.
-                        val session = EndpointSession(connection, row.localId, row.identity, row.login, finalView.policy, display, business)
+                        val session = EndpointSession(connection, row.localId, row.identity, row.login, finalView.policy, display, business, finalView)
                         unclaimed = session
                         if (!active.compareAndSet(null, session)) return@snapshot rejected(SignInFailure.RETRY_LATER)
                         currentCoroutineContext().ensureActive()
@@ -485,7 +498,8 @@ public class LocalEndpointBranchGateway private constructor(
     )
 
     private suspend fun acquire(session: EndpointSession, refreshRequestedFor: LocalSessionAttachmentKey? = null,
-        allowRefresh: Boolean = true, expectedAttachment: LocalSessionAttachmentKey? = null): CheckedCredential? =
+        allowRefresh: Boolean = true, expectedAttachment: LocalSessionAttachmentKey? = null,
+        preferCachedView: Boolean = false): CheckedCredential? =
         ownedWork(unavailable = {
             reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.CLIENT_CREDENTIAL_ADMISSION, null)
             null
@@ -507,6 +521,12 @@ public class LocalEndpointBranchGateway private constructor(
                         // Concurrent explicit refresh requests for one attachment coalesce. A
                         // queued request cannot rotate the successor merely by arriving later.
                         val forceRefresh = refreshRequestedFor != null && refreshRequestedFor == session.attachmentKey
+                        if (preferCachedView && !forceRefresh) {
+                            val cached = session.freshCachedView(row)
+                            if (cached != null) {
+                                return@snapshot lease(session, row, cached)
+                            }
+                        }
                         stage = LocalMasterRpcReadStage.CLIENT_CREDENTIAL_CURRENT
                         when (val view = if (forceRefresh) LocalSessionViewResult.Denied else currentView(session.connection, row.access)) {
                             is LocalSessionViewResult.Current -> {
@@ -514,7 +534,10 @@ public class LocalEndpointBranchGateway private constructor(
                                 if (!sameSession(row, view.view) || !session.acceptPolicy(view.view.policy)) {
                                     reportLocalMasterRpcReadFailure(stage, null)
                                     session.end(LocalSessionLifecycle.REAUTHENTICATION_REQUIRED); null
-                                } else lease(session, row, view.view)
+                                } else {
+                                    session.recordConfirmedView(view.view)
+                                    lease(session, row, view.view)
+                                }
                             }
                             LocalSessionViewResult.Denied -> {
                                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.CLIENT_CREDENTIAL_DENIED, null)
@@ -583,7 +606,10 @@ public class LocalEndpointBranchGateway private constructor(
             }
             when (val verified = currentView(session.connection, row.access)) {
                 is LocalSessionViewResult.Current -> if (sameSession(row, verified.view) &&
-                    session.acceptPolicy(verified.view.policy, renewed = true)) return lease(session, row, verified.view)
+                    session.acceptPolicy(verified.view.policy, renewed = true)) {
+                    session.recordConfirmedView(verified.view)
+                    return lease(session, row, verified.view)
+                }
                 else -> Unit
             }
             session.end(LocalSessionLifecycle.REAUTHENTICATION_REQUIRED)
@@ -607,7 +633,8 @@ public class LocalEndpointBranchGateway private constructor(
             currentLifetime = { session.attachmentCurrent(attachment) && session.leaseFence.value === fence },
             retireOriginalSession = { session.retireOriginalAttachment(attachment) },
             originalSession = LocalWorkflowSessionAssociation(row),
-            acquiredCurrent = observedEndpoint?.let { AcquiredLocalWorkflowCurrent(it, view) })
+            acquiredCurrent = observedEndpoint?.let { AcquiredLocalWorkflowCurrent(it, view) },
+            onInvalidateCachedView = { session.clearCachedView() })
         return CheckedCredential(lease, session.display, attachment, view)
     }
 
@@ -688,6 +715,7 @@ public class LocalEndpointBranchGateway private constructor(
         // Fence new delivery before draining; no racing authenticated reply may become
         // interactive while the terminal negative graph is still being traversed.
         closed.value = true
+        syncConfiguredState()
         var failure: Throwable? = null
         try { physicalLifetimes.deny() }
         catch (error: Throwable) { failure = error }
@@ -773,7 +801,32 @@ public class LocalEndpointBranchGateway private constructor(
         initialPolicy: ActivatedLocalPolicy,
         initialDisplay: SessionDisplayContext,
         private val business: BusinessAttachment?,
+        initialView: LocalSessionView,
     ) : BranchUiSession {
+        private var lastConfirmedView: LocalSessionView? = initialView
+        private var lastConfirmedMark: kotlin.time.TimeMark? = kotlin.time.TimeSource.Monotonic.markNow()
+        private val reuseConfirmedViewForRemoteBusiness: Boolean =
+            composition == Composition.REMOTE_BUSINESS &&
+                connection.credentialBinding is LocalClientAuthenticationBinding.RemoteOriginalAttachment
+
+        fun recordConfirmedView(view: LocalSessionView) {
+            lastConfirmedView = view
+            lastConfirmedMark = kotlin.time.TimeSource.Monotonic.markNow()
+        }
+
+        fun freshCachedView(row: StoredClientSessionV1): LocalSessionView? {
+            val view = lastConfirmedView ?: return null
+            val mark = lastConfirmedMark ?: return null
+            if (mark.elapsedNow().inWholeMilliseconds > 15_000L) return null
+            if (!sameSession(row, view)) return null
+            if (view.policy.revision != publishedAttachment.value.policyRevision) return null
+            return view
+        }
+
+        fun clearCachedView() {
+            lastConfirmedView = null
+            lastConfirmedMark = null
+        }
         // Preserve the full-business journal -> credential lock order. Authentication-only
         // checks serialize locally without inventing an actor financial-intent journal.
         private val checkRequests = business?.journal?.requests ?: Mutex()
@@ -807,7 +860,11 @@ public class LocalEndpointBranchGateway private constructor(
             val policy: LocalSessionPresentationPolicy, val display: SessionDisplayContext) {
             val retired = MutableStateFlow(false)
             private val source = LocalWorkflowCredentialSource {
-                acquire(this@EndpointSession, expectedAttachment = key)?.lease
+                acquire(
+                    this@EndpointSession,
+                    expectedAttachment = key,
+                    preferCachedView = reuseConfirmedViewForRemoteBusiness,
+                )?.lease
             }
             val workflows: LocalWorkflowGateway = business?.let { actual ->
                 LocalEndpointWorkflowGateway(actual.endpoint, actual.journal, source, actual.installed,
@@ -868,6 +925,7 @@ public class LocalEndpointBranchGateway private constructor(
         override fun isCurrent(): Boolean = attachmentState.value?.let(::attachmentCurrent) == true
         /** Original actions never follow an access refresh, even within this same UI session. */
         fun invalidateLeases() {
+            clearCachedView()
             publishedAttachment.value.retired.value = true
             leaseFence.value = Any()
             try {
@@ -925,7 +983,10 @@ public class LocalEndpointBranchGateway private constructor(
         private fun retainFailedDenial() {
             while (true) {
                 val before = failedPhysicalDenials.value
-                if (this in before || failedPhysicalDenials.compareAndSet(before, before + this)) return
+                if (this in before || failedPhysicalDenials.compareAndSet(before, before + this)) {
+                    syncConfiguredState()
+                    return
+                }
             }
         }
 
@@ -933,14 +994,20 @@ public class LocalEndpointBranchGateway private constructor(
             while (true) {
                 val before = physicalDrains.value
                 kotlin.check(before != Int.MAX_VALUE)
-                if (physicalDrains.compareAndSet(before, before + 1)) break
+                if (physicalDrains.compareAndSet(before, before + 1)) {
+                    syncConfiguredState()
+                    break
+                }
             }
             try { drainOriginals() }
             finally {
                 while (true) {
                     val before = physicalDrains.value
                     kotlin.check(before > 0)
-                    if (physicalDrains.compareAndSet(before, before - 1)) break
+                    if (physicalDrains.compareAndSet(before, before - 1)) {
+                        syncConfiguredState()
+                        break
+                    }
                 }
             }
         }

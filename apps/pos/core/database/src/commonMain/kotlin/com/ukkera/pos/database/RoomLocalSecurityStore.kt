@@ -52,6 +52,9 @@ import com.ukkera.pos.types.Revision
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.ukkera.pos.security.LocalSessionView
+import com.ukkera.pos.security.VerifiedLocalIdentity
 
 /**
  * Inert protected persistence only. There is no initializer, login/session issuance ceremony,
@@ -65,6 +68,85 @@ internal class RoomLocalSecurityStore(
     private val physicalRegistry: PhysicalInstructionPublicationRegistry? = null,
     private val rpcSessionFence: LocalMasterRpcSessionFence? = null,
 ) {
+    /** Generation-fenced, secret-free RAM cache of Master-verified interactive sessions (Tier 2A).
+     * Keyed only by (connectionId, SHA-256(bearerBytes)); never stores raw bearer tokens.
+     * Cleared immediately on any security write transaction AND rejected automatically whenever
+     * `database.runtimeHistoryOwner.currentHistoryGeneration` advances, `peer.isCurrent()` is false,
+     * or the Master monotonic clock passes `min(accessExpiresAt, workExpiresAt)`. */
+    internal data class RamVerifiedSessionKey(
+        val connectionId: DomainId,
+        val bearerDigest: PayloadDigest,
+    )
+
+    internal class RamVerifiedSessionEntry(
+        val historyGeneration: Long,
+        val view: LocalSessionView,
+        val identity: VerifiedLocalIdentity,
+        val accessExpiresAtElapsedMillis: Long,
+        val workExpiresAtElapsedMillis: Long,
+        val bootId: DomainId,
+        val issuerContextId: DomainId,
+    ) {
+        fun matchesObservation(observed: RoomLocalAuthorizationObservation, currentGeneration: Long): Boolean =
+            currentGeneration >= 0L &&
+                historyGeneration == currentGeneration &&
+                issuerContextId == observed.issuerContextId &&
+                bootId == observed.moment.bootId &&
+                observed.moment.elapsedMillis < minOf(accessExpiresAtElapsedMillis, workExpiresAtElapsedMillis)
+    }
+
+    private val ramVerifiedSessions = MutableStateFlow<Map<RamVerifiedSessionKey, RamVerifiedSessionEntry>>(emptyMap())
+
+    internal fun invalidateRamVerifiedSessions() {
+        if (ramVerifiedSessions.value.isNotEmpty()) {
+            ramVerifiedSessions.value = emptyMap()
+        }
+    }
+
+    internal fun lookupRamVerifiedSession(
+        connectionId: DomainId,
+        bearerDigest: PayloadDigest,
+        observed: RoomLocalAuthorizationObservation,
+    ): RamVerifiedSessionEntry? {
+        val owner = database.runtimeHistoryOwner ?: return null
+        if (!owner.operational) return null
+        val gen = owner.currentHistoryGeneration
+        if (gen < 0L) return null
+        val entry = ramVerifiedSessions.value[RamVerifiedSessionKey(connectionId, bearerDigest)] ?: return null
+        return entry.takeIf { it.matchesObservation(observed, gen) }
+    }
+
+    internal fun putRamVerifiedSession(
+        connectionId: DomainId,
+        bearerDigest: PayloadDigest,
+        entry: RamVerifiedSessionEntry,
+    ) {
+        val owner = database.runtimeHistoryOwner ?: return
+        if (!owner.operational || entry.historyGeneration < 0L ||
+            owner.currentHistoryGeneration != entry.historyGeneration) return
+        val key = RamVerifiedSessionKey(connectionId, bearerDigest)
+        while (true) {
+            val before = ramVerifiedSessions.value
+            val pruned = if (before.size >= 256 && key !in before) {
+                before.filterValues { it.historyGeneration == entry.historyGeneration }.let { live ->
+                    if (live.size >= 256) LinkedHashMap(live).apply {
+                        val it = entries.iterator()
+                        if (it.hasNext()) { it.next(); it.remove() }
+                    } else live
+                }
+            } else before
+            val next = LinkedHashMap<RamVerifiedSessionKey, RamVerifiedSessionEntry>(pruned.size + 1).apply {
+                putAll(pruned)
+                put(key, entry)
+            }
+            if (ramVerifiedSessions.compareAndSet(before, next)) break
+        }
+        // Re-check generation after publish to close any concurrent write race cleanly.
+        if (owner.currentHistoryGeneration != entry.historyGeneration) {
+            invalidateRamVerifiedSessions()
+        }
+    }
+
     /** Key selector equality only; actual protected operations and qualified custody remain mandatory. */
     internal fun usesInstallationKey(reference: ProtectedStorageKeyReference): Boolean = keyReference == reference
 
@@ -98,8 +180,13 @@ internal class RoomLocalSecurityStore(
 
     suspend fun <T> transaction(block: suspend (RoomLocalSecurityTransaction) -> T): T {
         currentCoroutineContext().ensureActive()
-        val value = localSecurityWriter(database) { connection ->
-            transactionAtWriter(connection, block)
+        invalidateRamVerifiedSessions()
+        val value = try {
+            localSecurityWriter(database) { connection ->
+                transactionAtWriter(connection, block)
+            }
+        } finally {
+            invalidateRamVerifiedSessions()
         }
         // Includes outer COMMIT/driver/invalidation errors; never return a provisional success.
         currentCoroutineContext().ensureActive()
@@ -110,7 +197,7 @@ internal class RoomLocalSecurityStore(
     internal suspend fun <T> readOnlyTransaction(block: suspend (RoomLocalSecurityTransaction) -> T): T {
         currentCoroutineContext().ensureActive()
         val value = localSecurityReadOnlyWriter(database) { connection ->
-            transactionAtWriter(connection) { transaction ->
+            transactionAtWriter(connection, readOnly = true) { transaction ->
                 val result = block(transaction)
                 transaction.requireAdministrationWriteCount(0)
                 result
@@ -122,12 +209,16 @@ internal class RoomLocalSecurityStore(
 
     /** Uses only the original owner's already acquired writer. Failure outcomes must cross
      * the full outer native settlement before they are unwrapped by the owning service. */
-    internal suspend fun <T> transactionAtWriter(connection: Transactor,
-        block: suspend (RoomLocalSecurityTransaction) -> T): RoomLocalSecurityOutcome<T> {
+    internal suspend fun <T> transactionAtWriter(
+        connection: Transactor,
+        readOnly: Boolean = false,
+        block: suspend (RoomLocalSecurityTransaction) -> T,
+    ): RoomLocalSecurityOutcome<T> {
         // Reject nested callers: the returned value must follow this transaction's COMMIT,
         // not escape while a caller can still roll back an enclosing writer transaction.
         requireDurableWriter(connection)
         currentCoroutineContext().ensureActive()
+        if (!readOnly) invalidateRamVerifiedSessions()
         return try { connection.withTransaction<RoomLocalSecurityOutcome<T>>(Transactor.SQLiteTransactionType.IMMEDIATE) {
             val history = database.runtimeHistoryOwner?.frameFor(connection)
             history?.enterTransaction(currentCoroutineContext())
@@ -159,6 +250,7 @@ internal class RoomLocalSecurityStore(
                 if (result !is RoomLocalSecurityOutcome.Value) rollback(result)
                 result
             } finally {
+                if (!readOnly) invalidateRamVerifiedSessions()
                 transaction.close()
             }
         } } catch (cancelled: CancellationException) { throw cancelled }

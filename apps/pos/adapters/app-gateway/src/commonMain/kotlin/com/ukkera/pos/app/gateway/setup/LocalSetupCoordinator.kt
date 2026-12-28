@@ -464,6 +464,9 @@ public class LocalSetupCoordinator(
     override fun connectDiscoveredLanClient(candidateId: DomainId): Unit = host.lanAttachmentCoordinator.connectDiscoveredLanClient(candidateId)
     override fun refreshLanAttachment(): Unit = host.lanAttachmentCoordinator.refreshLanAttachment()
     override fun recoverLanClient(): Unit = host.lanAttachmentCoordinator.recoverLanClient()
+    override fun recoverLanClientWithEndpoint(endpoint: LocalSetupLanEndpoint): Unit =
+        host.lanAttachmentCoordinator.recoverLanClientWithEndpoint(endpoint)
+    override fun probeLanClientLiveness(): Unit = host.lanAttachmentCoordinator.probeLanClientLiveness()
     override fun recoverLanClientWithNetwork(input: LocalSetupLanInput): Unit = host.lanAttachmentCoordinator.recoverLanClientWithNetwork(input)
     override fun closeLanAttachment(): Unit = host.lanAttachmentCoordinator.closeLanAttachment()
 

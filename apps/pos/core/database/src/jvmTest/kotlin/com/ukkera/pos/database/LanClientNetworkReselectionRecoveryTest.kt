@@ -636,7 +636,8 @@ class LanClientNetworkReselectionRecoveryTest {
                         currentAuth = auth
                         return auth
                     }
-                    override fun transportConnectedNow(): Boolean = connected
+                    var simulatedSilentDrop = false
+                    override fun transportConnectedNow(): Boolean = connected && !simulatedSilentDrop
                     override val discoveredMasters: Flow<List<LocalSetupLanDiscoveredMaster>> = discoveredFlow
                     override suspend fun startDiscovery() {
                         discoveryStarts.incrementAndGet()
@@ -658,6 +659,7 @@ class LanClientNetworkReselectionRecoveryTest {
                     override suspend fun connect(endpoint: LocalSetupLanEndpoint) {
                         connectEndpoints += endpoint
                         connected = true
+                        simulatedSilentDrop = false
                         transportReachable = true
                         issueAuth(directReplacement = false)
                     }
@@ -830,6 +832,28 @@ class LanClientNetworkReselectionRecoveryTest {
                     assertNull(remoteMoveRecovered.problem)
                     assertEquals(0, retireCalls.get())
                     assertEquals(listOf<LocalSetupLanSettings?>(null), recoverCalls)
+
+                    // Scenario 3B (Wave 7: Master IP/port change without re-pairing + foreground liveness probe):
+                    val updatedMasterEndpoint = LocalSetupLanEndpoint("192.168.10.99", 55443)
+                    coordinator.recoverLanClientWithEndpoint(updatedMasterEndpoint)
+                    val endpointUpdated = idle(coordinator)
+                    assertEquals(LocalSetupLanStatus.CONNECTED, endpointUpdated.lan.status)
+                    assertEquals(updatedMasterEndpoint, endpointUpdated.lan.endpoint)
+                    assertNull(endpointUpdated.problem)
+                    assertEquals(approved.masterSdkOriginal.fingerprint, retainedPeerPin)
+                    assertEquals(updatedMasterEndpoint, connectEndpoints.last())
+
+                    // Simulate silent OS sleep drop and trigger foreground-resume liveness probe.
+                    fakeClient.simulatedSilentDrop = true
+                    coordinator.probeLanClientLiveness()
+                    val probedBackConnected = coordinator.state.first { view ->
+                        view.work == null &&
+                            view.lan.status == LocalSetupLanStatus.CONNECTED &&
+                            recoverCalls.size >= 3
+                    }
+                    assertEquals(updatedMasterEndpoint, probedBackConnected.lan.endpoint)
+                    assertNull(probedBackConnected.problem)
+                    assertEquals(approved.masterSdkOriginal.fingerprint, retainedPeerPin)
 
                     // Scenario 1 (local Wi-Fi / DHCP address changes: wlan0/192.168.10.25 disappears -> wlan1/192.168.20.42):
                     observedNetworks.value = listOf(movedDhcpNetwork)

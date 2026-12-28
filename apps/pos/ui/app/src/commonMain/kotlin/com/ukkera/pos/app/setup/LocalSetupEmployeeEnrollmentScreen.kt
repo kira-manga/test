@@ -79,13 +79,23 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
         PosTheme {
             Surface(modifier.fillMaxSize().testTag(PosTestTags.ENROLLMENT_SCREEN), color = CanvasBg) {
                 Column(Modifier.fillMaxSize()) {
+                    val enrollmentBack: (() -> Unit)? = when {
+                        selected == null && view.work == null -> controller::closeEmployeeEnrollment
+                        selected != null && enabled && selected.stage in setOf(
+                            LocalSetupEmployeeEnrollmentStage.JOURNAL_OPENED,
+                            LocalSetupEmployeeEnrollmentStage.REJECTED,
+                        ) -> ({ controller.finishEmployeeEnrollment(selected.reviewId) })
+                        selected != null && view.work == null -> controller::closeEmployeeEnrollment
+                        else -> onBack
+                    }
+                    val lockEnrollmentBack = enrollmentBack === onBack
                     SetupToolbar(
                         controller = controller,
                         language = language,
                         change = onLanguageChange,
-                        back = if (selected == null && view.work == null) controller::closeEmployeeEnrollment else onBack,
+                        back = enrollmentBack,
                         title = posText(Res.string.pos_setup_add_employee_en, Res.string.pos_setup_add_employee_ar),
-                        lockOnBack = !(selected == null && view.work == null),
+                        lockOnBack = lockEnrollmentBack,
                     )
                     Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
                         LazyColumn(Modifier.widthIn(max = 680.dp).fillMaxSize().padding(16.dp),
