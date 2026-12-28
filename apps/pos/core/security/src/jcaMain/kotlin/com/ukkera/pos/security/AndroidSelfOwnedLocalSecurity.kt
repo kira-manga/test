@@ -56,7 +56,11 @@ internal class AndroidSelfOwnedLocalSecurity(
             var aad: ByteArray? = null
             try {
                 val originalAad = binding.aad(reference); aad = originalAad
-                ownedTask(clear = { input.fill(0); originalAad.fill(0) }, discard = { it: AndroidSelfOwnedCiphertext -> it.clear() }) {
+                ownedTask(
+                    clear = { input.fill(0); originalAad.fill(0) },
+                    discard = { it: AndroidSelfOwnedCiphertext -> it.clear() },
+                    insideRoomFrameFastPath = true,
+                ) {
                     sealNative(originalAad, input)
                 }
             } catch (failure: Throwable) { input.fill(0); aad?.fill(0); throw failure }
@@ -178,7 +182,11 @@ internal class AndroidSelfOwnedLocalSecurity(
                         inputs += BatchSealInput(originalAad, plaintext)
                     } catch (failure: Throwable) { plaintext.fill(0); aad?.fill(0); throw failure }
                 }
-                ownedTask(clear = ::clearInputs, discard = { values: List<AndroidSelfOwnedCiphertext> -> values.forEach { it.clear() } }) {
+                ownedTask(
+                    clear = ::clearInputs,
+                    discard = { values: List<AndroidSelfOwnedCiphertext> -> values.forEach { it.clear() } },
+                    insideRoomFrameFastPath = true,
+                ) {
                     material.sealStorageBatch(inputs.map { it.aad to it.plaintext }, SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
                 }
             } catch (failure: Throwable) { clearInputs(); throw failure }
@@ -236,7 +244,11 @@ internal class AndroidSelfOwnedLocalSecurity(
         if (message.size > MAXIMUM_PEPPER_MESSAGE_BYTES) return PepperMacResult.Unavailable(ProtectedKeyFailure.CORRUPT_PROTECTED_STATE)
         return when (val result = work.run {
             val input = message.copyOf()
-            ownedTask(clear = { input.fill(0) }, discard = { it: ByteArray -> it.fill(0) }) { pepperNative(input) }
+            ownedTask(
+                clear = { input.fill(0) },
+                discard = { it: ByteArray -> it.fill(0) },
+                insideRoomFrameFastPath = true,
+            ) { pepperNative(input) }
         }) {
             is AndroidOwnedResult.Value -> try {
                 currentCoroutineContext().ensureActive()

@@ -5,6 +5,7 @@ import com.ukkera.pos.security.LocalAuthenticatedPeer
 import com.ukkera.pos.security.AuthenticationPurpose
 import com.ukkera.pos.security.LocalAuthenticationEntropy
 import com.ukkera.pos.security.LocalAuthenticationEnvironment
+import com.ukkera.pos.security.LocalAuthenticationObservation
 import com.ukkera.pos.security.LocalEmployeePrincipal
 import com.ukkera.pos.security.LocalGatewayCredentials
 import com.ukkera.pos.security.LocalSessionView
@@ -204,6 +205,27 @@ public class LocalMasterRpcPeerRegistration internal constructor(
     /** Immediate, irreversible identity retirement; exact SDK cleanup remains owned. */
     public fun retireAll(): Unit = registry.retireAll()
 
+    /** Monotonic native history generation of the backing Master, or -1 if untracked. */
+    public fun currentHistoryGeneration(): Long = registry.currentHistoryGeneration(this)
+
+    /** True only when the backing endpoint carries genuine single-transaction original read access. */
+    public fun supportsFenceBackedOriginalReads(): Boolean = (client as? LocalMasterEndpoint)?.hasOriginalReadAccess == true
+
+    /** Live native monotonic clock observation for exact expiry checks without a Room loan. */
+    public fun observeMonotonicMoment(): LocalAuthenticationObservation? = registry.observeMonotonicMoment(this)
+
+    /** Fence-backed currentness check for an already-retained resource session (0 Room loans). */
+    public suspend fun isRetainedResourceSessionCurrent(
+        peer: LocalMasterRpcRegisteredPeer,
+        resourceSession: RpcApplicationSession,
+    ): Boolean = registry.isRetainedResourceSessionCurrent(this, peer, resourceSession)
+
+    /** Fence-backed currentness check for an attached authentication exchange result (0 Room loans). */
+    public suspend fun isAuthenticationExchangeResultCurrent(
+        peer: LocalMasterRpcRegisteredPeer,
+        session: RpcApplicationSession,
+    ): Boolean = registry.isAuthenticationExchangeResultCurrent(this, peer, session)
+
     override fun toString(): String = "LocalMasterRpcPeerRegistration([REDACTED])"
 }
 
@@ -213,8 +235,12 @@ public class LocalMasterRpcRegisteredPeer internal constructor(
     public val association: LocalMasterRpcPeerAssociation,
     public val physicalSession: RpcPhysicalSession,
     connectionId: DomainId,
+    verifiedOwnerAdmissionGen: Long = -1L,
+    verifiedFenceAdmissionGen: Long = -1L,
 ) {
     private val active = MutableStateFlow(true)
+    internal val verifiedOwnerAdmissionGeneration = MutableStateFlow(verifiedOwnerAdmissionGen)
+    internal val verifiedFenceAdmissionGeneration = MutableStateFlow(verifiedFenceAdmissionGen)
     internal lateinit var cleanup: Job
     public val nativePeer: LocalAuthenticatedPeer = association.admission.let { admission ->
         LocalAuthenticatedPeer(connectionId, admission.scope, admission.deviceId,
@@ -242,6 +268,8 @@ internal interface LocalMasterRpcRuntimeOwner {
     val originalScope: com.ukkera.pos.security.BranchScope
     val originalAuthority: com.ukkera.pos.recovery.AuthorityIdentity
     val compositionProfile: com.ukkera.pos.security.LocalCompositionSdkProfileV1
+    val currentAdmissionGeneration: Long get() = -1L
+    val currentHistoryGeneration: Long get() = -1L
 }
 
 /**
@@ -791,9 +819,16 @@ internal class LocalMasterRpcPeerRegistry(
         if (existing != null && existing.isCurrent()) {
             val knownDevice = exchangeDevice(token, session, existing) ?: return null
             if (!sessionFence.prepareAuthenticationExchangeSession(token, session, knownDevice)) return null
-            // Fresh complete Room/native census check still executes AFTER the device-scoped pre-fence,
-            // while unrelated concurrent device admissions never falsely revoke this known peer (#882).
-            if (!refreshRegisteredAssociation(token, existing)) return null
+            // Skip redundant full native/Room device-trust census ONLY when neither the pre-write
+            // admission fence generation nor the post-commit owner admission generation changed
+            // since this live peer was verified; any in-flight or committed admission/withdrawal
+            // bumps one or both counters and immediately triggers a full serialized census (#901).
+            val currentOwnerGen = owner.currentAdmissionGeneration
+            val currentFenceGen = sessionFence.currentAdmissionFenceGeneration
+            val needsCensus = currentOwnerGen < 0L ||
+                existing.verifiedOwnerAdmissionGeneration.value != currentOwnerGen ||
+                existing.verifiedFenceAdmissionGeneration.value != currentFenceGen
+            if (needsCensus && !refreshRegisteredAssociation(token, existing)) return null
             val refreshedDevice = exchangeDevice(token, session, existing) ?: return null
             if (refreshedDevice != knownDevice) return null
             if (!sessionFence.completeAuthenticationExchangeSession(token, session, knownDevice)) return null
@@ -816,6 +851,8 @@ internal class LocalMasterRpcPeerRegistry(
     private suspend fun refreshRegisteredAssociation(token: LocalMasterRpcPeerRegistration,
         peer: LocalMasterRpcRegisteredPeer): Boolean {
         if (!ownsCurrent(token) || !peer.isCurrent()) return false
+        val ownerGenBefore = owner.currentAdmissionGeneration
+        val fenceGenBefore = sessionFence.currentAdmissionFenceGeneration
         val fresh = token.trust.readPeerAssociation(token.appId, peer.physicalSession.peer) ?: return false
         currentCoroutineContext().ensureActive()
         if (!ownsCurrent(token) || !peer.isCurrent() || !fresh.belongsTo(owner) || !fresh.isCurrent()) return false
@@ -827,7 +864,12 @@ internal class LocalMasterRpcPeerRegistry(
         val observed = fresh.sdkIdentity.copyWireBytes()
         try { if (!expected.contentEquals(observed)) return false }
         finally { expected.fill(0); observed.fill(0) }
-        return ownsCurrent(token) && peer.isCurrent() && fresh.isCurrent()
+        val ok = ownsCurrent(token) && peer.isCurrent() && fresh.isCurrent()
+        if (ok && ownerGenBefore >= 0L) {
+            peer.verifiedOwnerAdmissionGeneration.value = ownerGenBefore
+            peer.verifiedFenceAdmissionGeneration.value = fenceGenBefore
+        }
+        return ok
     }
 
     private suspend fun registerPeer(token: LocalMasterRpcPeerRegistration,
@@ -856,12 +898,14 @@ internal class LocalMasterRpcPeerRegistry(
                 currentCoroutineContext().ensureActive()
                 return if (current && (!freshExisting || refreshRegisteredAssociation(token, it))) it else null
             }
+            val ownerGenBefore = owner.currentAdmissionGeneration
+            val fenceGenBefore = sessionFence.currentAdmissionFenceGeneration
             val association = token.trust.readPeerAssociation(token.appId, physical.peer) ?: return null
             currentCoroutineContext().ensureActive()
             if (!ownsCurrent(token) || !association.belongsTo(owner) || !association.isCurrent() ||
                 !physical.isConnected || physical.closure.value != RpcPhysicalSessionClosure.Open) return null
             val id = freshConnectionId() ?: return null
-            val entry = LocalMasterRpcRegisteredPeer(this, association, physical, id)
+            val entry = LocalMasterRpcRegisteredPeer(this, association, physical, id, ownerGenBefore, fenceGenBefore)
             // Retain the actual cleanup Job before publication, but start it only outside
             // native/service/Room work. Caller cancellation cannot cancel this service Job.
             entry.cleanup = token.lifetime.cleanupScope.launch(start = CoroutineStart.LAZY) { cleanup(entry) }
@@ -933,6 +977,43 @@ internal class LocalMasterRpcPeerRegistry(
             }
             check(atom.value.entries.isEmpty()) { "Original RPC physical cleanup is unresolved" }
         }
+    }
+
+    internal fun currentHistoryGeneration(token: LocalMasterRpcPeerRegistration): Long =
+        if (ownsCurrent(token)) owner.currentHistoryGeneration else -1L
+
+    internal fun observeMonotonicMoment(token: LocalMasterRpcPeerRegistration): LocalAuthenticationObservation? =
+        if (ownsCurrent(token)) environment.observe() else null
+
+    internal suspend fun isRetainedResourceSessionCurrent(
+        token: LocalMasterRpcPeerRegistration,
+        peer: LocalMasterRpcRegisteredPeer,
+        resourceSession: RpcApplicationSession,
+    ): Boolean {
+        currentCoroutineContext().ensureActive()
+        if (!ownsCurrent(token) || peer.registry !== this || !peer.isCurrent() || !resourceSession.isActive ||
+            resourceSession.peer != peer.physicalSession.peer.fingerprint) return false
+        val retained = sessionFence.captureResourceSession(token, resourceSession) ?: return false
+        val admission = peer.association.admission
+        val identity = retained.identity
+        if (!admission.admitted || identity.scope != owner.originalScope || identity.scope != admission.scope ||
+            identity.deviceId != admission.deviceId || identity.admissionRevision != admission.revision ||
+            resourceSession.principal != identity.actorId.value ||
+            resourceSession.sessionId != identity.sessionId.value) return false
+        currentCoroutineContext().ensureActive()
+        return ownsCurrent(token) && peer.isCurrent() && retained.current() && resourceSession.isActive
+    }
+
+    internal suspend fun isAuthenticationExchangeResultCurrent(
+        token: LocalMasterRpcPeerRegistration,
+        peer: LocalMasterRpcRegisteredPeer,
+        session: RpcApplicationSession,
+    ): Boolean {
+        currentCoroutineContext().ensureActive()
+        if (!ownsCurrent(token) || peer.registry !== this || !peer.isCurrent() || !session.isActive) return false
+        val device = exchangeDevice(token, session, peer) ?: return false
+        return sessionFence.isAuthenticationExchangeResultCurrent(token, session, device) &&
+            ownsCurrent(token) && peer.isCurrent() && session.isActive
     }
 
     private fun ownsCurrent(token: LocalMasterRpcPeerRegistration): Boolean =

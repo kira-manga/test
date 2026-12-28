@@ -10,6 +10,7 @@ import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
+import java.util.concurrent.atomic.AtomicLong
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.Mac
@@ -23,8 +24,23 @@ internal class AndroidLocalProvisionerKeys(
     private val registry: AndroidLocalProvisionerRegistry,
     private val work: AndroidOwnedInstallationWork,
 ): LocalProvisionerNativeKeys {
+    private class VerifiedCompanyKeysSnapshot(
+        val bootstrap: SelfOwnedBootstrapV1,
+        val company: LocalCompanyAuthorityBootstrapV1,
+    )
+
     private val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null, null) }
     private val aliasPrefix: String get() = environment.profile.p1AliasPrefix
+    private val cacheGate = Any()
+    private val clearGeneration = AtomicLong(0L)
+    private var verifiedCompanyKeysSnapshot: VerifiedCompanyKeysSnapshot? = null
+
+    override fun clearVerifiedObservations() {
+        synchronized(cacheGate) {
+            clearGeneration.incrementAndGet()
+            verifiedCompanyKeysSnapshot = null
+        }
+    }
 
     /** Reads only. An orphan prefixed alias forbids creating a new identity from empty files. */
     override fun assertOriginalNamespace() {
@@ -292,12 +308,31 @@ internal class AndroidLocalProvisionerKeys(
 
     override fun assertAllCompanyKeys() {
         registry.withContinuityBracket {
+            val genBefore = clearGeneration.get()
+            val cachedBootstrap = registry.bootstrapRecord()
+            val cachedCompany = registry.companyBootstrapRecord()
+            if (cachedBootstrap != null && cachedCompany != null &&
+                cachedBootstrap.complete() && cachedCompany.complete() &&
+                synchronized(cacheGate) {
+                    verifiedCompanyKeysSnapshot?.let { it.bootstrap == cachedBootstrap && it.company == cachedCompany } == true
+                }
+            ) {
+                guard()
+                return@withContinuityBracket
+            }
             assertOriginalNamespace()
-            if (!requireBootstrap().complete()) keyFailure()
+            val bootstrap = requireBootstrap()
+            if (!bootstrap.complete()) keyFailure()
             for (role in SelfOwnedNativeKeyRoleV1.entries) checkedKeyUncached(role)
-            if (!requireCompanyBootstrap().complete()) keyFailure()
+            val company = requireCompanyBootstrap()
+            if (!company.complete()) keyFailure()
             for (role in LocalCompanyHeadKeyRoleV1.entries) checkedHeadKeyUncached(role)
             guard()
+            synchronized(cacheGate) {
+                if (clearGeneration.get() == genBefore) {
+                    verifiedCompanyKeysSnapshot = VerifiedCompanyKeysSnapshot(bootstrap, company)
+                }
+            }
         }
     }
 

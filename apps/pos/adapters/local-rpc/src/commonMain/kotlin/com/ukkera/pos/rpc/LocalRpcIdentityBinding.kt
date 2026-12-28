@@ -2,8 +2,10 @@ package com.ukkera.pos.rpc
 
 import com.ukkera.pos.database.LocalMasterRpcPeerAssociation
 import com.ukkera.pos.database.LocalMasterRpcBindingAuthentication
+import com.ukkera.pos.database.LocalMasterRpcSessionExpiryWindow
 import com.ukkera.pos.security.AuthenticationPurpose
 import com.ukkera.pos.security.LocalAuthenticatedPeer
+import com.ukkera.pos.security.LocalAuthenticationObservation
 import com.ukkera.pos.security.LocalEmployeePrincipal
 import com.ukkera.pos.security.LocalGatewayCredentials
 import com.ukkera.pos.security.OpaqueCredential
@@ -102,9 +104,19 @@ public class LocalRpcIdentityBinding private constructor(
     private val resourceLifetime: Duration,
     private val resourceBegan: TimeMark,
     private var initialAssociatedContext: RpcAuthenticationContext? = null,
+    private val authoritativeExpiry: LocalMasterRpcSessionExpiryWindow? = null,
 ) {
     private val gate: Mutex = Mutex()
     private var retired: Boolean = false
+
+    /** Exact Master monotonic session-expiry check without a Room loan (#901). */
+    internal fun isWithinAuthoritativeExpiry(current: LocalAuthenticationObservation?): Boolean {
+        val expiry = authoritativeExpiry ?: return false
+        val now = current ?: return false
+        return now.issuerContextId == expiry.issuerContextId &&
+            now.moment.bootId == expiry.bootId &&
+            now.moment.elapsedMillis < expiry.expiresAtElapsedMillis
+    }
 
     /** SDK-owned cleanup outcome, not a business rollback or remote receipt. Null for legacy binding. */
     public val physicalClosure: StateFlow<RpcPhysicalSessionClosure>?
@@ -509,6 +521,7 @@ public class LocalRpcIdentityBinding private constructor(
                 val binding = LocalRpcIdentityBinding(
                     peer, physicalPeer, principal, bearer, principalFactory, provenance, session, rpcPhysicalSession,
                     association, actualLifetime, resourceBegan, initialAssociatedContext,
+                    authenticated?.authoritativeExpiry,
                 )
                 retainedBearer = null
                 unownedSession = null

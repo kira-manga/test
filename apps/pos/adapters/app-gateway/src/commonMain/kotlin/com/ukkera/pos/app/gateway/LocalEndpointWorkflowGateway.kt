@@ -622,10 +622,15 @@ public class LocalEndpointWorkflowGateway(
         fun canPoll(): Boolean = pollingAllowed()
         if (query.workflow == LocalWorkflow.EXCEPTIONS) return@flow
         val views = readViews ?: return@flow
-        // Bounded repair polling; hints are optional and no delivery-latency promise is inferred.
+        // Bounded adaptive repair polling: 1s while actively changing, gently backing off to 3s
+        // when idle so background tabs do not saturate Master locks (#901). Hints remain optional.
+        var pollDelayMs = 1_000L
         while (currentCoroutineContext().isActive) {
-            delay(1_000)
-            if (!canPoll()) continue
+            delay(pollDelayMs)
+            if (!canPoll()) {
+                pollDelayMs = 1_000L
+                continue
+            }
             val update = journal.requests.withLock {
                 if (!canPoll()) return@withLock null
                 try { withAccess { access -> views.poll(access, query, ::readPage, ::canPoll) } }
@@ -645,7 +650,12 @@ public class LocalEndpointWorkflowGateway(
                 }
             }
             currentCoroutineContext().ensureActive()
-            update?.let { emit(it) }
+            if (update != null) {
+                pollDelayMs = 1_000L
+                emit(update)
+            } else {
+                pollDelayMs = (pollDelayMs + 1_000L).coerceAtMost(3_000L)
+            }
             if (update is LocalWorkflowReadUpdate.Unavailable &&
                 (update.problem == LocalServiceProblem.DENIED || update.problem == LocalServiceProblem.SESSION_ENDED)) {
                 return@flow // A new selection must use current authority and its own read cut.
@@ -1117,7 +1127,7 @@ public class LocalEndpointWorkflowGateway(
         try {
             if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
             val acquired = useAcquiredCurrent?.invoke(lease)
-                ?: if (endpoint !is LocalMasterEndpoint) lease.takeAcquiredCurrent(endpoint) else null
+                ?: lease.takeAcquiredCurrent(endpoint)
             val current = acquired ?: lease.observeSession(endpoint)
             currentCoroutineContext().ensureActive()
             if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)

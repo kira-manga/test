@@ -7,6 +7,7 @@ import com.ukkera.pos.types.DomainId
 import dev.p2pkit.rpc.RpcApplicationSession
 import dev.p2pkit.rpc.RpcAuthenticationContext
 import dev.p2pkit.rpc.RpcAuthorizationContext
+import dev.p2pkit.rpc.RpcAuthorizationOperation
 import dev.p2pkit.rpc.RpcAuthorizationScope
 import dev.p2pkit.rpc.RpcCallContext
 import dev.p2pkit.rpc.RpcHostConfiguration
@@ -55,13 +56,14 @@ internal class LocalRpcMasterSelfRegistrationIngress(
         val scope: RpcAuthorizationScope,
         var handled: Boolean = false,
         var handledAt: TimeMark? = null,
+        var receiptObserved: Boolean = false,
     )
 
     private fun DeviceScopeEntry.isReclaimable(): Boolean =
         !scope.session.isActive ||
             !physical.isConnected ||
             !peer.isCurrent() ||
-            (handled && handledAt?.elapsedNow()?.let { it >= HANDLED_REPLY_GRACE } == true)
+            (handled && handledAt?.let { mark -> receiptObserved || mark.elapsedNow() >= HANDLED_REPLY_GRACE } == true)
 
     private val gate = Mutex()
     private val callbackSlots = Semaphore(MAX_CONCURRENT_CALLBACKS)
@@ -322,6 +324,13 @@ internal class LocalRpcMasterSelfRegistrationIngress(
             entry.scope.session.isActive
         if (!valid) {
             revokeMatchingScope(entry.scope.session)
+        } else if (context.operation == RpcAuthorizationOperation.Receipt ||
+            context.operation == RpcAuthorizationOperation.Cancel ||
+            context.operation == RpcAuthorizationOperation.Failure
+        ) {
+            // Terminal SDK reply delivery/cancellation observed; once the handler has finished,
+            // this one-shot scope can be reclaimed immediately instead of waiting 2s (#901).
+            gate.withLock { entry.receiptObserved = true }
         }
         return valid
     }
@@ -493,7 +502,7 @@ internal class LocalRpcMasterSelfRegistrationIngress(
     private companion object {
         private const val PRINCIPAL = "paired-device-self-registration"
         private const val RESOURCE = "pos.registration"
-        private const val MAX_ACTIVE_SCOPES = 32
+        private const val MAX_ACTIVE_SCOPES = 64
         private const val MAX_CONCURRENT_CALLBACKS = 64
         private const val SCOPE_LIFETIME_SECONDS = 15
         private val HANDLED_REPLY_GRACE = 2.seconds

@@ -159,6 +159,8 @@ internal interface SelfOwnedOriginalSigning {
     fun signOriginalTargetApproval(anchor: AndroidSelfOwnedHistoryAnchor, attempt: OriginalInstallationAttempt,
         human: LocalInstallationSignedApprovalV2): LocalInstallationSignedApprovalV2
     fun verifyOriginalAcknowledgement(value: LocalInstallationSignedAcknowledgementV2)
+    /** Clears any lifetime-scoped verified read/binding observations on denial or close. */
+    fun clearVerifiedObservations() = Unit
 }
 
 internal class OriginalHistoryEnvelopeRead(
@@ -255,6 +257,8 @@ internal interface SelfOwnedOriginalDataKeys {
     fun keyConfiguration(): SelfOwnedDataKeyConfiguration
     fun sealJournal(aad: ByteArray, plaintext: ByteArray): AndroidSelfOwnedCiphertext
     fun openJournal(aad: ByteArray, nonce: ByteArray, ciphertext: ByteArray): ByteArray
+    /** Clears any lifetime-scoped transient symmetric material on denial or close. */
+    fun clearTransientSessionMaterial() = Unit
 }
 
 /** The official P2pKit SDK identity owned by this Master installation. */
@@ -368,11 +372,13 @@ internal interface SelfOwnedProvisionerNativeKeysV2 : SelfOwnedOriginalProvision
      * zero cross-call caching and wiping all temporary public-point copies on exit.
      */
     fun <T> withOperationVerificationScope(block: () -> T): T = block()
+    fun clearVerifiedObservations() = Unit
 }
 
 /** Four legacy roles, or the explicit seven-role company profile; private keys NEVER export. */
 internal interface LocalProvisionerNativeKeys : SelfOwnedOriginalProvisionerKeys {
     override val originalKeysFormat: SelfOwnedOriginalFormat get() = SelfOwnedOriginalFormat.V1
+    fun clearVerifiedObservations() = Unit
     fun rootBody(): SelfOwnedRootBodyV1
     fun rootAnnouncement(): SelfOwnedSignedDocumentV1
     fun issuerDelegation(root: SelfOwnedSignedDocumentV1): SelfOwnedSignedDocumentV1

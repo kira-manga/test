@@ -10,6 +10,7 @@ import com.ukkera.pos.database.LocalMasterRpcReadStage
 import com.ukkera.pos.database.reportLocalMasterRpcReadFailure
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.AuthenticationPurpose
+import com.ukkera.pos.security.LocalAuthenticationObservation
 import com.ukkera.pos.security.LocalAuthenticationResult
 import com.ukkera.pos.security.LocalEmployeePrincipal
 import com.ukkera.pos.security.LocalGatewayCredentials
@@ -85,7 +86,13 @@ internal class LocalRpcMasterAuthenticationIngress(
     private val parent: Job,
     private val ownsRegistration: Boolean = true,
 ) {
-    private class ResultAuthority(val original: LocalEmployeePrincipal, val access: OpaqueCredential)
+    private class ResultAuthority(
+        val original: LocalEmployeePrincipal,
+        val access: OpaqueCredential,
+        val view: LocalSessionView,
+        val historyGeneration: Long,
+        val observedAt: LocalAuthenticationObservation?,
+    )
 
     private class DecodedRequest(val request: LocalRpcAuthenticationRequest,
         val procedureVersion: Int, val created: TimeMark)
@@ -373,11 +380,20 @@ internal class LocalRpcMasterAuthenticationIngress(
                 }
                 if (authority != null) {
                     stage = LocalMasterRpcAuthenticationStage.AUTHORIZATION_RESULT
-                    val bearer = disposable ?: return@withCallback false
-                    val current = authenticateDisposable(entry.peer, bearer)
-                    authoritySettled = true
-                    if (current == null) return@withCallback false
-                    if (!sameOriginal(authority.original, current)) return@withCallback false
+                    val fastEligible = authority.historyGeneration >= 0L &&
+                        registration.currentHistoryGeneration() == authority.historyGeneration &&
+                        isAttachedSessionEligible(authority.view, authority.observedAt, registration.observeMonotonicMoment()) &&
+                        registration.isAuthenticationExchangeResultCurrent(entry.peer, entry.scope.session) &&
+                        !isRetired() && entry.peer.isCurrent() && entry.scope.session.isActive
+                    if (fastEligible) {
+                        authoritySettled = true
+                    } else {
+                        val bearer = disposable ?: return@withCallback false
+                        val current = authenticateDisposable(entry.peer, bearer)
+                        authoritySettled = true
+                        if (current == null) return@withCallback false
+                        if (!sameOriginal(authority.original, current)) return@withCallback false
+                    }
                 }
                 currentCoroutineContext().ensureActive()
                 stage = LocalMasterRpcAuthenticationStage.AUTHORIZATION_FINAL
@@ -560,6 +576,8 @@ internal class LocalRpcMasterAuthenticationIngress(
             if (!registration.prepareAuthenticationExchangeResult(entry.scope.session, entry.peer, view)) return false
             val bearer = retained ?: return false
             stage = LocalMasterRpcAuthenticationStage.RESULT_PRINCIPAL
+            val historyGenBefore = registration.currentHistoryGeneration()
+            val observedBefore = if (historyGenBefore >= 0L) registration.observeMonotonicMoment() else null
             val principal = authenticateDisposable(entry.peer, bearer) ?: return false
             currentCoroutineContext().ensureActive()
             if (principal.authenticationPurpose != AuthenticationPurpose.INTERACTIVE || principal.scope != view.scope ||
@@ -572,7 +590,7 @@ internal class LocalRpcMasterAuthenticationIngress(
             val published = entry.gate.withLock {
                 if (isRetired() || entry.expired || !entry.scope.session.isActive || entry.authority != null || !entry.peer.isCurrent()) false
                 else {
-                    entry.authority = ResultAuthority(principal, bearer)
+                    entry.authority = ResultAuthority(principal, bearer, view, historyGenBefore, observedBefore)
                     retained = null
                     true
                 }
@@ -580,6 +598,19 @@ internal class LocalRpcMasterAuthenticationIngress(
             currentCoroutineContext().ensureActive()
             return published
         } finally { retained?.destroy(); trace.finish() }
+    }
+
+    private fun isAttachedSessionEligible(
+        view: LocalSessionView,
+        captured: LocalAuthenticationObservation?,
+        current: LocalAuthenticationObservation?,
+    ): Boolean {
+        if (captured == null || current == null) return false
+        if (captured.issuerContextId != current.issuerContextId) return false
+        if (view.accessExpiresAt.bootId != current.moment.bootId ||
+            view.workExpiresAt.bootId != current.moment.bootId) return false
+        if (current.moment.elapsedMillis < captured.moment.elapsedMillis) return false
+        return current.moment.elapsedMillis < minOf(view.accessExpiresAt.elapsedMillis, view.workExpiresAt.elapsedMillis)
     }
 
     private suspend fun authenticateDisposable(peer: LocalMasterRpcRegisteredPeer,

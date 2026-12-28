@@ -8,6 +8,7 @@ import android.security.keystore.KeyProperties
 import android.security.keystore.UserNotAuthenticatedException
 import java.security.KeyStore
 import java.security.UnrecoverableKeyException
+import java.util.concurrent.atomic.AtomicLong
 import javax.crypto.AEADBadTagException
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -268,12 +269,29 @@ internal class AndroidSelfOwnedDataKeyMaterial(
     private val work: AndroidOwnedInstallationWork,
 ): SelfOwnedOriginalDataKeys {
     private val store = androidKeyStore()
+    private val cacheGate = Any()
+    private val clearGeneration = AtomicLong(0L)
+    private class VerifiedAndroidKey(
+        val original: SelfOwnedNativeIntentV1,
+        val key: SecretKey,
+    )
+    @Volatile private var verifiedStorageKey: VerifiedAndroidKey? = null
+    @Volatile private var verifiedPepperKey: VerifiedAndroidKey? = null
+
+    override fun clearTransientSessionMaterial() {
+        synchronized(cacheGate) {
+            clearGeneration.incrementAndGet()
+            verifiedStorageKey = null
+            verifiedPepperKey = null
+        }
+    }
 
     override fun prepareOriginalDataKey(role: SelfOwnedTargetKeyRoleV1) {
+        clearTransientSessionMaterial()
         val kind = kind(role)
         var original = journal.intent()
         var intent = original.key(role)
-        if (intent.phase == SelfOwnedKeyIntentPhaseV1.COMPLETE) { checkedKey(role); return }
+        if (intent.phase == SelfOwnedKeyIntentPhaseV1.COMPLETE) { checkedKey(role, allowCache = false); return }
         if (intent.phase == SelfOwnedKeyIntentPhaseV1.STARTED && environment.bootCount <= requireNotNull(intent.startedBoot)) {
             // No same-boot replay/adoption of a possibly still completing service generation.
             keyFailure()
@@ -303,7 +321,7 @@ internal class AndroidSelfOwnedDataKeyMaterial(
             verifyProof(original, complete, after)
             journal.retainIntent(original.replaceKey(complete))
         } finally { proof.fill(0) }
-        checkedKey(role)
+        checkedKey(role, allowCache = false)
     }
 
     override fun assertOriginalDataKeys() {
@@ -402,14 +420,38 @@ internal class AndroidSelfOwnedDataKeyMaterial(
         guard()
     }
 
-    private fun checkedKey(role: SelfOwnedTargetKeyRoleV1): SecretKey {
+    private fun checkedKey(role: SelfOwnedTargetKeyRoleV1, allowCache: Boolean = true): SecretKey {
         val original = guard(); val intent = original.key(role)
         if (intent.phase != SelfOwnedKeyIntentPhaseV1.COMPLETE) keyFailure()
+        if (allowCache) {
+            val cached = when (role) {
+                SelfOwnedTargetKeyRoleV1.STORAGE -> verifiedStorageKey
+                SelfOwnedTargetKeyRoleV1.PEPPER -> verifiedPepperKey
+                SelfOwnedTargetKeyRoleV1.TARGET_SIGNING -> null
+            }
+            if (cached != null && cached.original === original) {
+                work.requireActive()
+                return cached.key
+            }
+        }
+        val genBefore = clearGeneration.get()
         val configuration = configuration(original); val kind = kind(role)
         val key = load(configuration, kind)
         if (inspect(configuration, kind, key, intent.security) != intent.security) keyFailure()
         verifyProof(original, intent, key)
         work.requireActive()
+        if (allowCache) {
+            synchronized(cacheGate) {
+                if (clearGeneration.get() == genBefore) {
+                    val verified = VerifiedAndroidKey(original, key)
+                    when (role) {
+                        SelfOwnedTargetKeyRoleV1.STORAGE -> verifiedStorageKey = verified
+                        SelfOwnedTargetKeyRoleV1.PEPPER -> verifiedPepperKey = verified
+                        SelfOwnedTargetKeyRoleV1.TARGET_SIGNING -> Unit
+                    }
+                }
+            }
+        }
         return key
     }
 

@@ -168,6 +168,8 @@ internal class LocalMasterRpcSessionFence(
     private val gate = Mutex()
     private val origin = MutableStateFlow<Any?>(null)
     private val denied = MutableStateFlow(false)
+    private val admissionFenceGeneration = MutableStateFlow(0L)
+    internal val currentAdmissionFenceGeneration: Long get() = admissionFenceGeneration.value
     private var epoch = 0L
     private data class Entry(
         val session: RpcApplicationSession,
@@ -658,6 +660,25 @@ internal class LocalMasterRpcSessionFence(
         return attached && session.isActive
     }
 
+    /** In-memory fence verification for an already-attached authentication exchange result (#901). */
+    internal suspend fun isAuthenticationExchangeResultCurrent(
+        token: Any,
+        session: RpcApplicationSession,
+        device: LocalMasterRpcExchangeDeviceIdentity,
+    ): Boolean {
+        currentCoroutineContext().ensureActive()
+        if (!session.isActive || denied.value) return false
+        val current = gate.withLock {
+            if (denied.value || origin.value !== token) false else {
+                val entry = sessions[SessionKey(session)]
+                entry != null && entry.active.value && entry.exchangeDevice == device &&
+                    !entry.resourceDisclosure && entry.identity != null
+            }
+        }
+        currentCoroutineContext().ensureActive()
+        return current && session.isActive && !denied.value
+    }
+
     /** Only actual successful SDK revocation releases an exact census entry. */
     internal suspend fun revokeApplicationSession(token: Any, session: RpcApplicationSession) {
         check(origin.value === token)
@@ -675,6 +696,14 @@ internal class LocalMasterRpcSessionFence(
                 error("Original RPC session epoch is exhausted")
             }
             epoch++
+            if (invalidation is LocalMasterRpcSessionInvalidation.Admission ||
+                invalidation === LocalMasterRpcSessionInvalidation.All
+            ) {
+                // Bump BEFORE releasing gate and BEFORE SQL write so any concurrent
+                // registerAuthenticationExchange immediately forces full census (#901).
+                val prior = admissionFenceGeneration.value
+                admissionFenceGeneration.value = if (prior == Long.MAX_VALUE) 0L else prior + 1L
+            }
             // A prior uncertain revoke cannot disappear behind a later empty/unrelated selection.
             sessions.values.filter {
                 denied.value || it.identity?.let { identity ->

@@ -47,6 +47,7 @@ import platform.CoreFoundation.kCFBooleanTrue
 import platform.CoreFoundation.kCFStringEncodingUTF8
 import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
 import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
+import platform.Foundation.NSLock
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.errSecSuccess
@@ -83,7 +84,46 @@ public class IosSelfOwnedStorageKey private constructor(
     private val account: String,
     private val appIdGroup: String?,
 ) : AutoCloseable {
+    private val lock: NSLock = NSLock()
     private var closed: Boolean = false
+    private var cachedRawKey: ByteArray? = null
+
+    private inline fun <T> withKeyBytes(block: (ByteArray) -> T): T {
+        val copy = acquireKeyBytesCopy()
+        return try {
+            block(copy)
+        } finally {
+            copy.fill(0)
+        }
+    }
+
+    private fun acquireKeyBytesCopy(): ByteArray {
+        lock.lock()
+        try {
+            check(!closed) { "iOS storage key is closed" }
+            val existing = cachedRawKey
+            if (existing != null) return existing.copyOf()
+        } finally {
+            lock.unlock()
+        }
+        val loaded = loadKeyBytes(service, account, appIdGroup)
+        lock.lock()
+        try {
+            if (closed) {
+                loaded.fill(0)
+                error("iOS storage key is closed")
+            }
+            val existing = cachedRawKey
+            if (existing != null) {
+                loaded.fill(0)
+                return existing.copyOf()
+            }
+            cachedRawKey = loaded.copyOf()
+            return loaded
+        } finally {
+            lock.unlock()
+        }
+    }
 
     /** Seals [plaintext] under this Keychain-resident AES-256-GCM key with explicit [aad]. */
     public fun seal(plaintext: ByteArray, aad: ByteArray): ByteArray =
@@ -156,12 +196,10 @@ public class IosSelfOwnedStorageKey private constructor(
     }
 
     private fun sealBounded(plaintext: ByteArray, aad: ByteArray, maximumPlaintextBytes: Int): ByteArray {
-        check(!closed) { "iOS storage key is closed" }
         require(plaintext.isNotEmpty() && plaintext.size <= maximumPlaintextBytes) {
             "iOS storage plaintext size out of bounds: ${plaintext.size} (max=$maximumPlaintextBytes)"
         }
-        val rawKey = loadKeyBytes(service, account, appIdGroup)
-        return try {
+        return withKeyBytes { rawKey ->
             val cipher = CryptographyProvider.CryptoKit.get(AES.GCM)
                 .keyDecoder()
                 .decodeFromByteArrayBlocking(AES.Key.Format.RAW, rawKey)
@@ -172,19 +210,15 @@ public class IosSelfOwnedStorageKey private constructor(
                 "Unexpected iOS AES-GCM envelope size"
             }
             sealed
-        } finally {
-            rawKey.fill(0)
         }
     }
 
     private fun openBounded(envelope: ByteArray, aad: ByteArray, maximumPlaintextBytes: Int): ByteArray {
-        check(!closed) { "iOS storage key is closed" }
         val overhead = SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
         require(envelope.size in (overhead + 1)..(maximumPlaintextBytes + overhead)) {
             "iOS storage envelope size out of bounds: ${envelope.size} (max=${maximumPlaintextBytes + overhead})"
         }
-        val rawKey = loadKeyBytes(service, account, appIdGroup)
-        return try {
+        return withKeyBytes { rawKey ->
             val cipher = CryptographyProvider.CryptoKit.get(AES.GCM)
                 .keyDecoder()
                 .decodeFromByteArrayBlocking(AES.Key.Format.RAW, rawKey)
@@ -194,17 +228,14 @@ public class IosSelfOwnedStorageKey private constructor(
                 "Decrypted iOS payload exceeds declared maximum: ${plain.size} (max=$maximumPlaintextBytes)"
             }
             plain
-        } finally {
-            rawKey.fill(0)
         }
     }
 
     /**
-     * Seals a bounded 1..4-item batch with a single Keychain XPC lookup and single CryptoKit key
-     * decode, zeroing the raw key in `finally` and clearing all partial envelopes on failure (#896).
+     * Seals a bounded 1..4-item batch with a single verified Keychain secret copy and single
+     * CryptoKit key decode, zeroing the copy in `finally` and clearing partial outputs on failure (#896, #901).
      */
     internal fun sealBatch(items: List<Triple<ByteArray, ByteArray, Int>>): List<ByteArray> {
-        check(!closed) { "iOS storage key is closed" }
         require(items.size in 1..4) { "iOS storage sealBatch size out of bounds: ${items.size}" }
         for ((plaintext, _, maxBytes) in items) {
             require(plaintext.isNotEmpty() && plaintext.size <= maxBytes &&
@@ -212,35 +243,33 @@ public class IosSelfOwnedStorageKey private constructor(
                 "iOS storage batch plaintext size out of bounds: ${plaintext.size} (max=$maxBytes)"
             }
         }
-        val rawKey = loadKeyBytes(service, account, appIdGroup)
         val outputs = ArrayList<ByteArray>(items.size)
-        return try {
-            val cipher = CryptographyProvider.CryptoKit.get(AES.GCM)
-                .keyDecoder()
-                .decodeFromByteArrayBlocking(AES.Key.Format.RAW, rawKey)
-                .cipher()
-            for ((plaintext, aad, _) in items) {
-                val sealed = cipher.encryptBlocking(plaintext, associatedData = aad)
-                check(sealed.size == plaintext.size + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES) {
-                    "Unexpected iOS AES-GCM batch envelope size"
+        return withKeyBytes { rawKey ->
+            try {
+                val cipher = CryptographyProvider.CryptoKit.get(AES.GCM)
+                    .keyDecoder()
+                    .decodeFromByteArrayBlocking(AES.Key.Format.RAW, rawKey)
+                    .cipher()
+                for ((plaintext, aad, _) in items) {
+                    val sealed = cipher.encryptBlocking(plaintext, associatedData = aad)
+                    check(sealed.size == plaintext.size + SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES) {
+                        "Unexpected iOS AES-GCM batch envelope size"
+                    }
+                    outputs += sealed
                 }
-                outputs += sealed
+                outputs
+            } catch (failure: Throwable) {
+                outputs.forEach { it.fill(0) }
+                throw failure
             }
-            outputs
-        } catch (failure: Throwable) {
-            outputs.forEach { it.fill(0) }
-            throw failure
-        } finally {
-            rawKey.fill(0)
         }
     }
 
     /**
-     * Opens and authenticates a bounded 1..4-item batch with a single Keychain XPC lookup and
-     * single CryptoKit key decode, zeroing the raw key and all partial plaintexts on failure (#896).
+     * Opens and authenticates a bounded 1..4-item batch with a single verified Keychain secret copy
+     * and single CryptoKit key decode, zeroing the copy and all partial plaintexts on failure (#896, #901).
      */
     internal fun openBatch(items: List<Triple<ByteArray, ByteArray, Int>>): List<ByteArray> {
-        check(!closed) { "iOS storage key is closed" }
         require(items.size in 1..4) { "iOS storage openBatch size out of bounds: ${items.size}" }
         val overhead = SelfOwnedIosNativeProfileV1.AES_GCM_ENVELOPE_OVERHEAD_BYTES
         for ((envelope, _, maxBytes) in items) {
@@ -249,43 +278,36 @@ public class IosSelfOwnedStorageKey private constructor(
                 "iOS storage batch envelope size out of bounds: ${envelope.size} (max=${maxBytes + overhead})"
             }
         }
-        val rawKey = loadKeyBytes(service, account, appIdGroup)
         val outputs = ArrayList<ByteArray>(items.size)
-        return try {
-            val cipher = CryptographyProvider.CryptoKit.get(AES.GCM)
-                .keyDecoder()
-                .decodeFromByteArrayBlocking(AES.Key.Format.RAW, rawKey)
-                .cipher()
-            for ((envelope, aad, maxBytes) in items) {
-                val plain = cipher.decryptBlocking(envelope, associatedData = aad)
-                if (plain.size !in 1..maxBytes) {
-                    plain.fill(0)
-                    error("Decrypted iOS batch payload exceeds declared maximum: ${plain.size} (max=$maxBytes)")
+        return withKeyBytes { rawKey ->
+            try {
+                val cipher = CryptographyProvider.CryptoKit.get(AES.GCM)
+                    .keyDecoder()
+                    .decodeFromByteArrayBlocking(AES.Key.Format.RAW, rawKey)
+                    .cipher()
+                for ((envelope, aad, maxBytes) in items) {
+                    val plain = cipher.decryptBlocking(envelope, associatedData = aad)
+                    if (plain.size !in 1..maxBytes) {
+                        plain.fill(0)
+                        error("Decrypted iOS batch payload exceeds declared maximum: ${plain.size} (max=$maxBytes)")
+                    }
+                    outputs += plain
                 }
-                outputs += plain
+                outputs
+            } catch (failure: Throwable) {
+                outputs.forEach { it.fill(0) }
+                throw failure
             }
-            outputs
-        } catch (failure: Throwable) {
-            outputs.forEach { it.fill(0) }
-            throw failure
-        } finally {
-            rawKey.fill(0)
         }
     }
 
     /** Synchronous CryptoKit HMAC-SHA256 using this Keychain-resident key; caller owns and clears result. */
-    internal fun hmacSha256Sync(message: ByteArray): ByteArray {
-        check(!closed) { "iOS storage key is closed" }
-        val rawKey = loadKeyBytes(service, account, appIdGroup)
-        return try {
-            CryptographyProvider.CryptoKit.get(HMAC)
-                .keyDecoder(SHA256)
-                .decodeFromByteArrayBlocking(HMAC.Key.Format.RAW, rawKey)
-                .signatureGenerator()
-                .generateSignatureBlocking(message)
-        } finally {
-            rawKey.fill(0)
-        }
+    internal fun hmacSha256Sync(message: ByteArray): ByteArray = withKeyBytes { rawKey ->
+        CryptographyProvider.CryptoKit.get(HMAC)
+            .keyDecoder(SHA256)
+            .decodeFromByteArrayBlocking(HMAC.Key.Format.RAW, rawKey)
+            .signatureGenerator()
+            .generateSignatureBlocking(message)
     }
 
     /** Exposes a bounded [DeviceProtectedPepper] adapter over this Keychain-resident secret. */
@@ -298,11 +320,11 @@ public class IosSelfOwnedStorageKey private constructor(
             reference: ProtectedPepperReference,
             message: ByteArray,
         ): PepperMacResult {
-            if (closed || reference != expectedReference) {
+            if (reference != expectedReference) {
                 return PepperMacResult.Unavailable(ProtectedKeyFailure.KEY_UNAVAILABLE)
             }
             val rawKey = try {
-                loadKeyBytes(service, account, appIdGroup)
+                acquireKeyBytesCopy()
             } catch (_: Throwable) {
                 return PepperMacResult.Unavailable(ProtectedKeyFailure.KEY_UNAVAILABLE)
             }
@@ -326,7 +348,14 @@ public class IosSelfOwnedStorageKey private constructor(
     }
 
     override fun close() {
-        closed = true
+        lock.lock()
+        try {
+            closed = true
+            cachedRawKey?.fill(0)
+            cachedRawKey = null
+        } finally {
+            lock.unlock()
+        }
     }
 
     override fun toString(): String = "IosSelfOwnedStorageKey([REDACTED])"

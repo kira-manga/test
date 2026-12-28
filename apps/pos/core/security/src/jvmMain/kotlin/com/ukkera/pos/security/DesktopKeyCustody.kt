@@ -150,6 +150,15 @@ internal interface DesktopKeyCustody {
      */
     fun symmetricCheck(alias: String): ByteArray?
 
+    /** Kind-specific symmetric check for known AES aliases (avoids probing HMAC). */
+    fun symmetricCheckAes(alias: String): ByteArray? = symmetricCheck(alias)
+
+    /** Kind-specific symmetric check for known HMAC aliases (avoids guaranteed-miss AES probe). */
+    fun symmetricCheckHmac(alias: String): ByteArray? = symmetricCheck(alias)
+
+    /** Wipes any transient verified symmetric key handles retained during this active lifetime. */
+    fun clearTransientSessionMaterial() = Unit
+
     companion object {
         const val CHECK_LABEL: String = "ukkera.desktop-key-check/v2"
     }

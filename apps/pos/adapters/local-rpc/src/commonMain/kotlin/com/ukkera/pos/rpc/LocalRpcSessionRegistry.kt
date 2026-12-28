@@ -4,6 +4,7 @@ import com.ukkera.pos.database.LocalMasterRpcPeerRegistration
 import com.ukkera.pos.database.LocalMasterRpcRegisteredPeer
 import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.diagnostics.PosDiag
+import com.ukkera.pos.security.LocalAuthenticationObservation
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.types.DomainId
 import dev.p2pkit.rpc.RpcApplicationSession
@@ -25,6 +26,15 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/** One-shot handler-verified projection cut for LAN_BUSINESS Success fast-path (#901). */
+internal class VerifiedChangesCut(
+    val procedure: String,
+    val resource: String,
+    val projection: PayloadDigest,
+    val historyGeneration: Long,
+    val observedAt: LocalAuthenticationObservation?,
+)
+
 /** Active session entry owned by [LocalRpcSessionRegistry]. */
 internal class LocalRpcSessionEntry(
     val physical: RpcPhysicalSession,
@@ -39,6 +49,7 @@ internal class LocalRpcSessionEntry(
     val operationProfile: LocalMasterRpcWorkflowProfile? = null,
     val physicalInteractive: Boolean = false,
 ) {
+    val lastVerifiedChangesCut = MutableStateFlow<VerifiedChangesCut?>(null)
     val scoped: Boolean
         get() = operationProfile != null || creation || changesProfile != null || physicalInteractive
 }

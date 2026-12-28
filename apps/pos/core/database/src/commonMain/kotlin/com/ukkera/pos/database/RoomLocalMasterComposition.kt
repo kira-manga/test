@@ -72,6 +72,7 @@ internal class RoomLocalMasterComposition(
         retirement, watchdogDispatcher, dispatcher, workers, maximumQueuedRequests, maximumRequestMillis,
         installationInitializer = initializer,
         administration = sameSecurity.administration,
+        originalReadAccess = sameSecurity.originalReadAccess.takeIf { installationContext == null },
     )
     val installationClient: LocalMasterInstallationClient? get() = endpoint.installationClient
 

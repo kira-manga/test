@@ -359,18 +359,19 @@ internal class AndroidLocalCompanyDeviceAdmissions(
     }
 
     /** Single freshly verified company-key and snapshot pass for all retained pairing references. */
-    fun readRetainedReceipts(): List<Pair<LocalDevicePairingReference, LocalDeviceAdmissionReceiptPermit?>> {
-        requireOriginal()
-        val (pairingState, admissionState) = custody.readDevicePairingsAndAdmissions()
-        val retained = pairingState?.records.orEmpty().map { it.reference() }
-        if (retained.isEmpty()) return emptyList()
-        val byAction = admissionState?.records.orEmpty().associateBy { it.pairing.body.originalActionId }
-        val snapshot = anchor.snapshotOriginal()
-        return retained.map { reference ->
-            val record = byAction[reference.originalActionId]
-            reference to if (record == null) null else resolveTerminalReceipt(record, snapshot)
+    fun readRetainedReceipts(): List<Pair<LocalDevicePairingReference, LocalDeviceAdmissionReceiptPermit?>> =
+        custody.withOperationVerificationScope {
+            requireOriginal()
+            val (pairingState, admissionState) = custody.readDevicePairingsAndAdmissions()
+            val retained = pairingState?.records.orEmpty().map { it.reference() }
+            if (retained.isEmpty()) return@withOperationVerificationScope emptyList()
+            val byAction = admissionState?.records.orEmpty().associateBy { it.pairing.body.originalActionId }
+            val snapshot = anchor.snapshotOriginal()
+            retained.map { reference ->
+                val record = byAction[reference.originalActionId]
+                reference to if (record == null) null else resolveTerminalReceipt(record, snapshot)
+            }
         }
-    }
 
     private fun resolveTerminalReceipt(record: NativeDeviceAdmissionRecordV1,
         snapshot: OriginalNativeHistorySnapshot): LocalDeviceAdmissionReceiptPermit? {

@@ -25,6 +25,11 @@ internal class SelfOwnedCompanyAuthorityDelegate : SelfOwnedPurchasingPoliciesOw
     internal val purchasingPolicyTrust: AtomicReference<NativePurchasingPolicyTrust?> = AtomicReference(null)
     private var purchasingPolicies: LocalCompanyPurchasingPolicies? = null
 
+    internal fun clearVerifiedObservations() {
+        desktopCompanyKeys?.clearVerifiedObservations()
+        companyKeys?.clearVerifiedObservations()
+    }
+
     /** Company/installer workflows are Android V1 registry only; other registries are UNSUPPORTED_PLATFORM. */
     internal fun sameOriginalIssuerRegistryNative(): LocalProvisionerRegistryStore {
         val actualEnvironment = requireNotNull(owner.environment)

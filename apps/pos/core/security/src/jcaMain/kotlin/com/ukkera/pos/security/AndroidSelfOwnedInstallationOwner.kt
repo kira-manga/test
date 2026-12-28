@@ -527,7 +527,11 @@ internal class AndroidSelfOwnedInstallationLifetime private constructor(
         }
         companyAuthority.purchasingPolicyTrust.get()?.retireNoIo()
         nativeSecurity?.retireNoIo()
-        work.retire() // Denial only: no descriptor close, lease release or proof of death.
+        work.retire() // Retire BEFORE clearing caches so no active worker can repopulate them (#901).
+        companyAuthority.clearVerifiedObservations()
+        historyAnchor?.clearVerifiedReadCache()
+        signing?.clearVerifiedObservations()
+        material?.clearTransientSessionMaterial()
     }
 
     /** Internal bounded denial observation. A false value is NOT native or Room custody proof. */

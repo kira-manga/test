@@ -369,6 +369,19 @@ internal class AtomicMasterChangefeedReader(
     ): LocalMasterChangesBatchReplyV1 =
         snapshotBatchInternal(principal, profile, selections, null)
 
+    /** Single-loan original-verified snapshot batch for LAN/warehouse RPC reads (#901). */
+    suspend fun snapshotBatchRpcOriginal(
+        credentials: LocalGatewayCredentials,
+        profile: LocalMasterRpcWorkflowProfile,
+        selections: List<ReadRequest>,
+        resource: LocalMasterRpcResourceSession,
+        verifier: RoomLocalAccessPrincipalVerifier,
+    ): LocalMasterChangesBatchReplyV1 {
+        if (!verifier.belongsTo(database, authorizationSource))
+            return LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        return snapshotBatchInternal(null, profile, selections, OriginalReadAuthentication(credentials, resource, verifier))
+    }
+
     private suspend fun snapshotBatchInternal(
         requestPrincipal: AuthenticatedPrincipal?,
         profile: LocalMasterRpcWorkflowProfile,

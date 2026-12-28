@@ -12,7 +12,9 @@ import com.ukkera.pos.database.LocalMasterRpcBusinessAccess
 import com.ukkera.pos.security.LocalGatewayCredentials
 import com.ukkera.pos.security.OpaqueCredential
 import com.ukkera.pos.security.BranchScope
+import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.SessionGeneration
+import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.Revision
 import dev.p2pkit.core.AppId
 import dev.p2pkit.core.PeerFingerprint
@@ -133,7 +135,12 @@ internal class LocalRpcOriginalClientOwner private constructor(
     private val observedTransport = MutableStateFlow<LocalRpcFactoryOwner?>(null)
     private var remoteAuthentication: LocalRpcRemoteAuthenticationService? = null
     private var remoteDirectory: LocalRpcRemoteDirectoryClient? = null
+    private class CachedDirectoryActor(
+        val bridge: LocalMasterClientRpcBridgeV1,
+        val actor: DomainId,
+    )
     private var directoryBridge: LocalMasterClientRpcBridgeV1? = null
+    private val directoryActorCache = LinkedHashMap<PayloadDigest, CachedDirectoryActor>(8)
     private class DirectoryLifetime(val client: LocalRpcRemoteDirectoryClient, val factory: LocalRpcFactoryOwner)
     private val directoryLifetime = MutableStateFlow<DirectoryLifetime?>(null)
     private val directoryQueue = RetainedRpcOperationQueue(gate, scope, MAXIMUM_DIRECTORY_EXCHANGES)
@@ -276,6 +283,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
             remoteAuthentication = null
             remoteDirectory = null
             directoryBridge = null
+            directoryActorCache.clear()
             directoryQueue.clearLocked()
             authenticationQueue.clearLocked()
             checkedFactoryIdentity = null
@@ -465,6 +473,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
         authenticationLifetime.value = null
         directoryLifetime.value = null
         directoryBridge?.deny()
+        directoryActorCache.clear()
         remoteDirectory?.deny()
         discoveryData.value = emptyList()
         directoryQueue.denyAllLocked()
@@ -686,6 +695,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
             check(factory === retainedFactory && authenticationCurrent(authentication, authentication.connectionId))
             remoteDirectory?.let { check(it.profile == profile) { "Selected directory profile differs" } }
             directoryBridge = bridge
+            directoryActorCache.clear()
             (remoteDirectory ?: LocalRpcRemoteDirectoryClient(this, authentication, profile).also { remoteDirectory = it }).also {
                 directoryLifetime.value = DirectoryLifetime(it, retainedFactory)
             }
@@ -903,21 +913,43 @@ internal class LocalRpcOriginalClientOwner private constructor(
     ) {
         var value: T? = null
         var failure: Throwable? = null
+        val bearerDigest = ownedCredentials.bearer.useBytes(::sha256)
+        var usedCachedActor = false
         try {
-            gate.withLock { check(directoryClientCurrent(client) && factory === retainedFactory && directoryBridge === bridge) }
-            // The existing identity-only route freshly checks this bearer on its exact
-            // physical binding. A read probe does not allocate an issuing-auth exchange.
-            val identityRequest = ownedCredentials.bearer.useBytes { LocalRpcCurrentIdentityRequest(it.copyOf()) }
-            val current = retainedFactory.callSelectedClientIdentity(identityRequest)
-                ?: error("Directory session is unavailable")
-            val approved = checkNotNull(approvedMasterData.value)
-            val scope = BranchScope(DomainId(current.organizationId), DomainId(current.companyId), DomainId(current.branchId))
-            val actor = DomainId(current.actorId)
-            val device = DomainId(current.deviceId)
-            DomainId(current.sessionId)
-            SessionGeneration(current.sessionGeneration)
-            Revision(current.admissionRevision)
-            check(scope == approved.scope && device == approved.targetDeviceId)
+            val cachedActor = gate.withLock {
+                check(directoryClientCurrent(client) && factory === retainedFactory && directoryBridge === bridge)
+                directoryActorCache[bearerDigest]?.takeIf { it.bridge === bridge }?.actor
+            }
+            val actor = if (cachedActor != null) {
+                usedCachedActor = true
+                cachedActor
+            } else {
+                // First business RPC for this exact (bridge, bearer) resolves the expected
+                // actor identity via the identity-only route; subsequent RPCs on the same live
+                // bridge skip the redundant pre-call round-trip because the Master still
+                // authoritatively verifies the bearer on the actual business RPC (#901).
+                val identityRequest = ownedCredentials.bearer.useBytes { LocalRpcCurrentIdentityRequest(it.copyOf()) }
+                val current = retainedFactory.callSelectedClientIdentity(identityRequest)
+                    ?: error("Directory session is unavailable")
+                val approved = checkNotNull(approvedMasterData.value)
+                val scope = BranchScope(DomainId(current.organizationId), DomainId(current.companyId), DomainId(current.branchId))
+                val resolvedActor = DomainId(current.actorId)
+                val device = DomainId(current.deviceId)
+                DomainId(current.sessionId)
+                SessionGeneration(current.sessionGeneration)
+                Revision(current.admissionRevision)
+                check(scope == approved.scope && device == approved.targetDeviceId)
+                gate.withLock {
+                    if (directoryClientCurrent(client) && factory === retainedFactory && directoryBridge === bridge) {
+                        if (directoryActorCache.size >= 8 && bearerDigest !in directoryActorCache) {
+                            val oldest = directoryActorCache.entries.iterator()
+                            if (oldest.hasNext()) { oldest.next(); oldest.remove() }
+                        }
+                        directoryActorCache[bearerDigest] = CachedDirectoryActor(bridge, resolvedActor)
+                    }
+                }
+                resolvedActor
+            }
             if (access is LocalMasterRpcBusinessAccess.Lookup) {
                 check(access.identity.originalActorId == actor)
             }
@@ -926,6 +958,11 @@ internal class LocalRpcOriginalClientOwner private constructor(
                 call(it, ownedCredentials, actor)
             }
         } catch (caught: Throwable) {
+            if (usedCachedActor) {
+                withContext(NonCancellable) {
+                    gate.withLock { directoryActorCache.remove(bearerDigest) }
+                }
+            }
             retainedFactory.reportSelectedClientFailure(caught)
             failure = caught
         } finally {
@@ -1225,6 +1262,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
                     remoteAuthentication = null
                     remoteDirectory = null
                     directoryBridge = null
+                    directoryActorCache.clear()
                     directoryQueue.clearLocked()
                     authenticationQueue.clearLocked()
                     discoveryEntries = emptyMap()

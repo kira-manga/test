@@ -20,7 +20,9 @@ import com.ukkera.pos.database.LocalMasterProjectionCacheV1
 import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.ReadReply
 import com.ukkera.pos.database.ReadRequest
+import com.ukkera.pos.security.SessionGeneration
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Revision
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -37,8 +39,19 @@ internal class LocalWorkflowReadViewCoordinator(
     private val profile: LocalMasterRpcWorkflowProfile,
     private val allowMasterLocalOnlyFallback: Boolean = false,
 ) {
+    private data class SelectorCacheBinding(
+        val connectionId: DomainId,
+        val sessionId: DomainId,
+        val sessionGeneration: SessionGeneration,
+        val policyRevision: Revision,
+    )
     private val lifetimeId = DomainId.random()
     private var retainedQuery: LocalWorkflowQuery? = null
+    private var selectorCacheBinding: SelectorCacheBinding? = null
+    /** Per-session selector template map (ReadRequest keys only, never private data/cursors),
+     * bound to exact (connectionId, sessionId, sessionGeneration, policyRevision). Avoids
+     * redundant K-selector discovery round-trips when revisiting tabs (#901). */
+    private val knownSelectorsByQuery = LinkedHashMap<LocalWorkflowQuery, List<ReadRequest>>(16)
 
     suspend fun read(access: GatewayAccess, query: LocalWorkflowQuery,
         render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage): LocalWorkflowPage =
@@ -66,6 +79,16 @@ internal class LocalWorkflowReadViewCoordinator(
         requirePolling(pollingAllowed)
         val previous = stored()
         if (previous != null && !bound(previous, access)) invalidate()
+        val currentBinding = SelectorCacheBinding(
+            connectionId = access.lease.credentials.connectionId,
+            sessionId = access.view.sessionId,
+            sessionGeneration = access.view.generation,
+            policyRevision = access.view.policy.revision,
+        )
+        if (selectorCacheBinding != currentBinding) {
+            knownSelectorsByQuery.clear()
+            selectorCacheBinding = currentBinding
+        }
         val currentBatch = previous?.takeIf { bound(it, access) }
         val expectedCut = if (query != query.rootReadSelection()) {
             if (retainedQuery?.rootReadSelection() != query.rootReadSelection() || currentBatch == null)
@@ -74,6 +97,25 @@ internal class LocalWorkflowReadViewCoordinator(
         } else null
         val selections = mutableListOf<ReadRequest>()
         if (retainedQuery == query) currentBatch?.pages?.forEach { selections += it.selection() }
+        var seededFromKnownSelectors = false
+        if (selections.isEmpty()) {
+            val cachedSelectors = knownSelectorsByQuery[query]
+            if (cachedSelectors != null) {
+                try {
+                    cachedSelectors.forEach { request ->
+                        requireInstalled(access, request)
+                        addSelection(selections, request)
+                    }
+                    seededFromKnownSelectors = selections.isNotEmpty()
+                } catch (_: ReadRefused) {
+                    knownSelectorsByQuery.remove(query)
+                    selections.clear()
+                } catch (_: GatewayFailure) {
+                    knownSelectorsByQuery.remove(query)
+                    selections.clear()
+                }
+            }
+        }
         if (selections.isEmpty()) {
             val fixed = fixedPaidSaleSelection(access, query) ?: fixedWarehouseSelection(access, query)
             if (fixed == null) {
@@ -98,7 +140,39 @@ internal class LocalWorkflowReadViewCoordinator(
         repeat(MAX_CLIENT_READ_VIEW_SELECTORS_V1 + 1) {
             access.checkCurrent()
             requirePolling(pollingAllowed)
-            val snapshots = snapshotBatch(access, selections)
+            val snapshots = try {
+                snapshotBatch(access, selections)
+            } catch (failure: GatewayFailure) {
+                val selectorAttributable = failure.problem in setOf(
+                    LocalServiceProblem.DENIED,
+                    LocalServiceProblem.INVALID_INPUT,
+                    LocalServiceProblem.NOT_IMPLEMENTED,
+                    LocalServiceProblem.READ_CAPACITY_REQUIRED,
+                )
+                if (seededFromKnownSelectors) {
+                    seededFromKnownSelectors = false
+                    knownSelectorsByQuery.remove(query)
+                    if (!selectorAttributable) throw failure
+                    // Cached dynamic selector may have been deleted or become unauthorized/stale;
+                    // evict and fall back cleanly to fresh discovery (#901).
+                    selections.clear()
+                    try {
+                        discover(access, query, expectedCut, selections, render, pollingAllowed)
+                    } catch (localOnly: MasterLocalOnlyRead) {
+                        if (!allowMasterLocalFallback) throw localOnly
+                        invalidate()
+                        return render(access, query)
+                    }
+                    if (selections.isEmpty()) {
+                        invalidate()
+                        return render(access, query)
+                    }
+                    snapshotBatch(access, selections)
+                } else {
+                    throw failure
+                }
+            }
+            seededFromKnownSelectors = false
             if (expectedCut != null && snapshots.any { !sameClientReadCut(expectedCut, it.cursor) })
                 throw GatewayFailure(LocalServiceProblem.READ_RESTART_REQUIRED)
             val previousCut = currentBatch?.pages?.firstOrNull()?.snapshot()?.cursor
@@ -130,6 +204,11 @@ internal class LocalWorkflowReadViewCoordinator(
                 currentCoroutineContext().ensureActive()
                 access.checkCurrent()
                 retainedQuery = query
+                if (knownSelectorsByQuery.size >= 16 && query !in knownSelectorsByQuery) {
+                    val oldest = knownSelectorsByQuery.entries.iterator()
+                    if (oldest.hasNext()) { oldest.next(); oldest.remove() }
+                }
+                knownSelectorsByQuery[query] = used.map { index -> selections[index] }
                 return page
             } catch (localOnly: MasterLocalOnlyRead) {
                 if (!allowMasterLocalFallback) throw localOnly
@@ -200,6 +279,8 @@ internal class LocalWorkflowReadViewCoordinator(
 
     suspend fun invalidate() {
         retainedQuery = null
+        selectorCacheBinding = null
+        knownSelectorsByQuery.clear()
         currentCoroutineContext().ensureActive()
         val written = withContext(NonCancellable) { store.replace(null) }
         if (written != JournalWrite.DURABLE)

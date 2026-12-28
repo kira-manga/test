@@ -285,7 +285,7 @@ internal class RoomPersistentThrottleStore private constructor(
             deviceId: DomainId,
             attemptId: DomainId,
             configuration: LocalAuthConfiguration? = null,
-        ): RoomPersistentThrottleStore? = store.transaction { transaction ->
+        ): RoomPersistentThrottleStore? = store.readOnlyTransaction { transaction ->
             transaction.withSettledAuthReads {
                 val snapshot = transaction.readThrottleDependencies(
                     scope, actorId, deviceId, includeConfiguration = configuration != null,
