@@ -457,7 +457,7 @@ class FrozenLanD03D08R04ThreeProcessNativeSupportingTest {
                         Files.list(logDir).use { stream ->
                             stream.filter { it.fileName.toString().endsWith(".log") }
                                 .sorted()
-                                .map { f -> "--- ${f.fileName} ---\n${Files.readString(f).takeLast(2000)}" }
+                                .map { f -> "--- ${f.fileName} ---\n${Files.readString(f).takeLast(12_000)}" }
                                 .toList()
                                 .joinToString("\n")
                         }
@@ -478,7 +478,7 @@ class FrozenLanD03D08R04ThreeProcessNativeSupportingTest {
                 val logs = Files.list(root).use { stream ->
                     stream.filter { it.fileName.toString().endsWith(".log") }
                         .sorted()
-                        .map { f -> "--- ${f.fileName} ---\n${Files.readString(f).takeLast(3000)}" }
+                        .map { f -> "--- ${f.fileName} ---\n${Files.readString(f).takeLast(12_000)}" }
                         .toList()
                         .joinToString("\n")
                 }
@@ -1802,6 +1802,11 @@ internal object FrozenLanD03D08R04ClientProcess {
                     else -> error("Unsupported caseId: $caseId")
                 }
             }
+        } catch (failure: Throwable) {
+            System.err.println("CLIENT_FATAL[$caseId/$role/$mode]: ${failure::class.qualifiedName}: ${failure.message}")
+            failure.printStackTrace(System.err)
+            System.err.flush()
+            throw failure
         } finally {
             runCatching { bundle?.closeAll() }
             runCatching { initialTarget?.close() }
