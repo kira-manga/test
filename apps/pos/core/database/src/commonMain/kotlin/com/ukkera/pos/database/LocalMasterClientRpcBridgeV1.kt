@@ -1366,6 +1366,13 @@ public class LocalMasterClientRpcBridgeV1 private constructor(
                             put("rpcKind", rpcFailure.kind.name)
                             put("rpcPhase", rpcFailure.phase.name)
                             put("rpcEvidence", rpcFailure.executionEvidence.name)
+                            if (rpcFailure.diagnosticCode != dev.p2pkit.rpc.RpcTransportFailureCode.None) {
+                                put("rpcDiagCode", rpcFailure.diagnosticCode.name)
+                            }
+                        }
+                        val lastDiag = client.diagnostics.value.lastTransportFailureCode
+                        if (lastDiag != dev.p2pkit.rpc.RpcTransportFailureCode.None) {
+                            put("lastTransportDiagCode", lastDiag.name)
                         }
                     },
                     error = failed,

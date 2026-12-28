@@ -194,6 +194,7 @@ public class LocalRpcFactoryOwner private constructor(
                                 put("advertise", advertiseHost.toString())
                                 put("trustedCount", retained.trustedFingerprints.size.toString())
                                 put("sdkState", retained.state.toString())
+                                putRpcDiagnostics(startFailure, retained.diagnostics)
                                 putAll(localRpcPlatformLanDiagSnapshot(lan))
                             },
                             error = startFailure,
@@ -327,6 +328,7 @@ public class LocalRpcFactoryOwner private constructor(
                                 put("sdkState", retained.state.toString())
                                 put("connFailures", retained.diagnostics.connectionFailures.toString())
                                 put("protoFailures", retained.diagnostics.protocolFailures.toString())
+                                putRpcDiagnostics(discoveryFailure, retained.diagnostics)
                                 putAll(localRpcPlatformLanDiagSnapshot(lan))
                             },
                             error = discoveryFailure,
@@ -379,6 +381,7 @@ public class LocalRpcFactoryOwner private constructor(
                                 put("sdkState", retained.state.toString())
                                 put("connFailures", retained.diagnostics.connectionFailures.toString())
                                 put("protoFailures", retained.diagnostics.protocolFailures.toString())
+                                putRpcDiagnostics(connectFailure, retained.diagnostics)
                                 putAll(localRpcPlatformLanDiagSnapshot(lan))
                             },
                             error = connectFailure,
@@ -442,6 +445,7 @@ public class LocalRpcFactoryOwner private constructor(
                                 put("sdkState", retained.state.toString())
                                 put("connFailures", retained.diagnostics.connectionFailures.toString())
                                 put("protoFailures", retained.diagnostics.protocolFailures.toString())
+                                putRpcDiagnostics(connectFailure, retained.diagnostics)
                                 putAll(localRpcPlatformLanDiagSnapshot(lan))
                             },
                             error = connectFailure,
@@ -746,6 +750,7 @@ public class LocalRpcFactoryOwner private constructor(
                     deviceName = exactDeviceName
                     lan = this@LocalRpcFactoryOwner.lan
                     trustStore = this@LocalRpcFactoryOwner.trustStore
+                    logger = LocalRpcPosDiagP2pLogger
                     advertise = advertiseHost
                     allowNearbyPairing = false
                     sessionIngress?.install(this)
@@ -756,6 +761,7 @@ public class LocalRpcFactoryOwner private constructor(
                     deviceName = exactDeviceName
                     lan = this@LocalRpcFactoryOwner.lan
                     trustStore = this@LocalRpcFactoryOwner.trustStore
+                    logger = LocalRpcPosDiagP2pLogger
                     transportReconnect = false
                 })
             }
@@ -959,6 +965,7 @@ private sealed interface OwnedRole {
     class Host(private val value: RpcHost): OwnedRole {
         override val identity: RpcLocalIdentity get() = value.localIdentity
         val state: RpcHostState get() = value.state.value
+        val diagnostics: dev.p2pkit.rpc.RpcDiagnostics get() = value.diagnostics.value
         val trustedFingerprints: Set<PeerFingerprint> get() = value.trust.fingerprints().toSet()
         suspend fun start() { value.start() }
         suspend fun reloadTrustFromStore() { value.reloadTrustFromStore() }
@@ -1015,7 +1022,6 @@ private sealed interface OwnedRole {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Throwable) {
-                val rpcFailure = failure as? dev.p2pkit.rpc.RpcFailure
                 com.ukkera.pos.diagnostics.PosDiag.warn(
                     component = "rpc.client.control",
                     event = "call_failed",
@@ -1023,11 +1029,7 @@ private sealed interface OwnedRole {
                     fields = buildMap {
                         put("procedure", procedureName)
                         put("sdkState", value.state.value.toString())
-                        if (rpcFailure != null) {
-                            put("rpcKind", rpcFailure.kind.name)
-                            put("rpcPhase", rpcFailure.phase.name)
-                            put("rpcEvidence", rpcFailure.executionEvidence.name)
-                        }
+                        putRpcDiagnostics(failure, value.diagnostics.value)
                     },
                     error = failure,
                 )
