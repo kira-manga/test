@@ -408,7 +408,7 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
                     actions = setOf(
                         SecurityAction.CATALOG_READ,
                         SecurityAction.WAREHOUSE_CONFIGURE,
-                        SecurityAction.RESULT_RECOVERY,
+                        SecurityAction.OPERATION_RESULT_RECOVERY,
                     ),
                     devices = setOf(master.coordinates.deviceId, clientDeviceId),
                     administrativeActions = setOf(SecurityAction.WAREHOUSE_CONFIGURE),
