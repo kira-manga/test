@@ -219,7 +219,7 @@ internal class RoomLocalSecurityStore(
     internal suspend fun <T> readOnlyTransaction(block: suspend (RoomLocalSecurityTransaction) -> T): T {
         currentCoroutineContext().ensureActive()
         val value = localSecurityReadOnlyWriter(database) { connection ->
-            transactionAtWriter(connection, readOnly = true) { transaction ->
+            executeAtWriter(connection, readOnly = true) { transaction ->
                 val result = block(transaction)
                 transaction.requireAdministrationWriteCount(0)
                 result
@@ -233,7 +233,12 @@ internal class RoomLocalSecurityStore(
      * the full outer native settlement before they are unwrapped by the owning service. */
     internal suspend fun <T> transactionAtWriter(
         connection: Transactor,
-        readOnly: Boolean = false,
+        block: suspend (RoomLocalSecurityTransaction) -> T,
+    ): RoomLocalSecurityOutcome<T> = executeAtWriter(connection, readOnly = false, block)
+
+    private suspend fun <T> executeAtWriter(
+        connection: Transactor,
+        readOnly: Boolean,
         block: suspend (RoomLocalSecurityTransaction) -> T,
     ): RoomLocalSecurityOutcome<T> {
         // Reject nested callers: the returned value must follow this transaction's COMMIT,

@@ -15,7 +15,7 @@ internal class RoomSelfOwnedMasterComposition(
     private val sameSecurity=LocalMasterSecurity(owner.database,owner.originalScope,LocalMasterSecurityDependencies(
         native.protection,native.storageKey,native.passwords,native.pepper,native.entropy,native.environment,
         LocalAuthenticatedPeerSource(rpcPeers::capture),
-        maximumConcurrentAuthentication=64), rpcSessionFence)
+        maximumConcurrentAuthentication=256), rpcSessionFence)
     internal val initializer: RoomSelfOwnedBranchInitializer = sameSecurity.originalBranchInitializer(owner)
     /** Same owner/security as the operational endpoint; no endpoint is created for this ingress. */
     internal val authentication: com.ukkera.pos.security.LocalAuthenticationService = sameSecurity.authentication

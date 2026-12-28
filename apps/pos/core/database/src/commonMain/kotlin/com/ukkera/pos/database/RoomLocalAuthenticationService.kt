@@ -153,6 +153,7 @@ internal class RoomLocalAuthenticationService(
     }
 
     override suspend fun current(credentials: LocalGatewayCredentials): LocalSessionViewResult = bounded(LocalSessionViewResult.Unavailable, LocalSessionViewResult.StorageUncertain, LocalSessionViewResult.Busy) {
+        store.database.runtimeHistoryOwner?.originalCustody?.requireUnborrowedRoomEntry()
         val genAtStart = store.currentRamSessionGeneration()
         if (genAtStart >= 0L) {
             val digest = credentials.bearer.useBytes(::sha256)

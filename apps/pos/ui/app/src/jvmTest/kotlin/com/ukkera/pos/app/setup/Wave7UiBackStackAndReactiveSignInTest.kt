@@ -98,7 +98,7 @@ class Wave7UiBackStackAndReactiveSignInTest {
                 onBack = { entryBackCalls++ },
             )
         }
-        compose.onNodeWithText("Back").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Back to Store Ready").assertIsDisplayed().performClick()
         assertEquals(1, controller.closeDeviceAdmissionsCalls, "Top Back on Manage Devices must return to Setup")
         assertEquals(0, entryBackCalls, "Top Back on Manage Devices must NOT kick back to Entry")
         assertEquals(0, controller.lockPresentationCalls, "Returning to Setup must NOT lock presentation")
@@ -124,7 +124,7 @@ class Wave7UiBackStackAndReactiveSignInTest {
                 onBack = { entryBackCalls++ },
             )
         }
-        compose.onNodeWithText("Back").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Back to Store Ready").assertIsDisplayed().performClick()
         assertEquals(1, controller.closeEmployeeEnrollmentCalls, "Top Back on Add Employee must return to Setup")
         assertEquals(0, entryBackCalls, "Top Back on Add Employee must NOT kick back to Entry")
         assertEquals(0, controller.lockPresentationCalls)
@@ -150,7 +150,7 @@ class Wave7UiBackStackAndReactiveSignInTest {
                 onBack = { entryBackCalls++ },
             )
         }
-        compose.onNodeWithText("Back").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Back to Store Ready").assertIsDisplayed().performClick()
         assertEquals(1, controller.closeEmployeePoliciesCalls, "Top Back on Staff Permissions must return to Setup")
         assertEquals(0, entryBackCalls, "Top Back on Staff Permissions must NOT kick back to Entry")
         assertEquals(0, controller.lockPresentationCalls)

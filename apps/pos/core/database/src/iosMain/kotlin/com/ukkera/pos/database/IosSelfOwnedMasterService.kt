@@ -2052,7 +2052,7 @@ public class IosSelfOwnedMasterService private constructor(
                     entropy = IosLocalAuthenticationEntropy,
                     environment = authEnvironment,
                     peers = peerSource,
-                    maximumConcurrentAuthentication = 64,
+                    maximumConcurrentAuthentication = 256,
                 )
                 val bootstrapSecurity = LocalMasterSecurity(openedRoom.database, c.scope, securityDeps, rpcSessionFence)
                 val existingReceipt = bootstrapSecurity.originalStore.transaction { tx ->
