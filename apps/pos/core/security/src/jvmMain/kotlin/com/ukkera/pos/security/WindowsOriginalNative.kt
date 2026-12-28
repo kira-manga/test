@@ -1031,15 +1031,21 @@ internal object WindowsOriginalNative {
         requireNoReparsePoint(handle, info)
         val identity = fileIdentity(handle)
         val directory = info.dwFileAttributes and FILE_ATTRIBUTE_DIRECTORY != 0
-        val owner = PointerByReference(); val descriptor = PointerByReference()
-        if (advapi.GetSecurityInfo(handle, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION, owner, null, null, null,
-                descriptor) != 0) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        val owner = PointerByReference(); val dacl = PointerByReference(); val descriptor = PointerByReference()
+        if (advapi.GetSecurityInfo(handle, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION or DACL_SECURITY_INFORMATION,
+                owner, null, dacl, null, descriptor) != 0) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
         val security = checkNotNull(descriptor.value)
-        val sid = try { sidText(checkNotNull(owner.value)) } finally { kernel.LocalFree(security) }
-        val ownerOnly = try {
-            requirePrivateFileSecurity(handle, accountSid, serviceSid, FILE_ALL_ACCESS, if (directory) DIRECTORY_ACL_FLAGS else 0)
-            true
-        } catch (_: SelfOwnedFailureV1) { false }
+        val (sid, ownerOnly) = try {
+            val observedSid = sidText(checkNotNull(owner.value))
+            val privateOk = try {
+                requireSecurityDescriptor(security, owner.value, dacl.value, accountSid, serviceSid,
+                    FILE_ALL_ACCESS, if (directory) DIRECTORY_ACL_FLAGS else 0)
+                true
+            } catch (_: SelfOwnedFailureV1) { false }
+            observedSid to privateOk
+        } finally { kernel.LocalFree(security) }
         val basic = Memory(40)
         try {
             if (kernel.GetFileInformationByHandleEx(handle, 0, basic, 40) == 0) {

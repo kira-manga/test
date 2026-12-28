@@ -28,6 +28,10 @@ internal class AndroidSelfOwnedInstallationJournal(
         it.complete() && it.bindingStarted
     } == true
 
+    internal fun isComplete(): Boolean = originalIntent?.let {
+        it.complete() && it.bindingStarted
+    } == true
+
     fun openNative() {
         environment.requireCurrent(); namespace.assertContinuity()
         val bytes = namespace.readIntent()

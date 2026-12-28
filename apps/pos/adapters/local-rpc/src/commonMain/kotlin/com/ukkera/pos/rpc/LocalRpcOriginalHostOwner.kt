@@ -90,7 +90,9 @@ internal class LocalRpcOriginalHostOwner(
             } finally {
                 withContext(NonCancellable) {
                     try { closeOwned() }
-                    catch (_: Throwable) { /* The service retains uncertain native ownership. */ }
+                    catch (failure: Throwable) {
+                        PosDiag.warn("rpc.host", "host_owner_close_uncertain", error = failure)
+                    }
                 }
             }
         }

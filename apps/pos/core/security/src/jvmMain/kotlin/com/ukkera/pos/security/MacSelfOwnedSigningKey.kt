@@ -498,7 +498,20 @@ internal class MacSelfOwnedSigningKey private constructor(
             alias: MacDesktopAliasTag,
             protection: SelfOwnedKeyProtectionV1,
             message: ByteArray,
-        ): ByteArray = guarded {
+        ): ByteArray {
+            val (point, signature) = signDesktopWithPointOnce(alias, protection, message)
+            point.fill(0)
+            return signature
+        }
+
+        /**
+         * Single-open verified signing + public-point read for a desktop-alias key (#896).
+         */
+        internal fun signDesktopWithPointOnce(
+            alias: MacDesktopAliasTag,
+            protection: SelfOwnedKeyProtectionV1,
+            message: ByteArray,
+        ): Pair<ByteArray, ByteArray> = guarded {
             requireMacPlatform()
             requireSupportedPolicy(protection)
             val tag = alias.applicationTag()
@@ -534,7 +547,7 @@ internal class MacSelfOwnedSigningKey private constructor(
                                 raw.fill(0)
                                 throw failure
                             }
-                            raw
+                            loaded.point.copyOf() to raw
                         } finally {
                             MacSecurityNative.cf.CFRelease(signatureData)
                         }

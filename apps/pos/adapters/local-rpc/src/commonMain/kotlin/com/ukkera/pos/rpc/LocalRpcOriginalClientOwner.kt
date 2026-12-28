@@ -158,8 +158,8 @@ internal class LocalRpcOriginalClientOwner private constructor(
             } finally {
                 withContext(NonCancellable) {
                     try { closeOwned() }
-                    catch (_: Throwable) {
-                        // The native holder retains this owner on unknown cleanup.
+                    catch (failure: Throwable) {
+                        PosDiag.warn("rpc.client", "client_owner_close_uncertain", error = failure)
                     }
                 }
             }

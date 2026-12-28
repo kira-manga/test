@@ -87,7 +87,11 @@ internal class AndroidSelfOwnedLocalSecurity(
             try {
                 val input = sealed.copyCiphertextAndTag(); ciphertext = input
                 val originalAad = expected.aad(reference); aad = originalAad
-                ownedTask(clear = { nonce.fill(0); input.fill(0); originalAad.fill(0) }, discard = { it: ByteArray -> it.fill(0) }) {
+                ownedTask(
+                    clear = { nonce.fill(0); input.fill(0); originalAad.fill(0) },
+                    discard = { it: ByteArray -> it.fill(0) },
+                    insideRoomFrameFastPath = true,
+                ) {
                     openNative(originalAad, nonce, input, expected.table.maximumPlaintextBytes)
                 }
             } catch (failure: Throwable) { nonce.fill(0); ciphertext?.fill(0); aad?.fill(0); throw failure }
@@ -133,7 +137,11 @@ internal class AndroidSelfOwnedLocalSecurity(
                             selection.expected.table.maximumPlaintextBytes)
                     } catch (failure: Throwable) { nonce.fill(0); ciphertext?.fill(0); throw failure }
                 }
-                ownedTask(clear = ::clearInputs, discard = { values: List<ByteArray> -> values.forEach { it.fill(0) } }) {
+                ownedTask(
+                    clear = ::clearInputs,
+                    discard = { values: List<ByteArray> -> values.forEach { it.fill(0) } },
+                    insideRoomFrameFastPath = true,
+                ) {
                     openBatchNative(inputs)
                 }
             } catch (failure: Throwable) { clearInputs(); throw failure }
@@ -307,10 +315,8 @@ internal class AndroidSelfOwnedLocalSecurity(
         } finally { password.fill('\u0000') }
     }
 
-    private fun sealNative(aad: ByteArray, plaintext: ByteArray): AndroidSelfOwnedCiphertext {
-        val sealed = material.sealStorage(aad, plaintext, SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
-        try { material.requireStorageKey(); return sealed } catch (failure: Throwable) { sealed.clear(); throw failure }
-    }
+    private fun sealNative(aad: ByteArray, plaintext: ByteArray): AndroidSelfOwnedCiphertext =
+        material.sealStorage(aad, plaintext, SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
 
     private fun openNative(aad: ByteArray, nonce: ByteArray, ciphertext: ByteArray, maximumPlaintext: Int): ByteArray {
         if (nonce.size != ProtectedLocalStorageFormat.NONCE_BYTES ||
@@ -322,7 +328,6 @@ internal class AndroidSelfOwnedLocalSecurity(
             if (plaintext.size !in 1..maximumPlaintext || plaintext.size + ProtectedLocalStorageFormat.TAG_BYTES != ciphertext.size) {
                 selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
             }
-            material.requireStorageKey()
             return plaintext
         } catch (failure: Throwable) { plaintext.fill(0); throw failure }
     }
@@ -332,7 +337,6 @@ internal class AndroidSelfOwnedLocalSecurity(
         val tag = material.pepperTag(message)
         try {
             if (tag.size != 32) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
-            material.requirePepperKey()
             return tag
         } catch (failure: Throwable) { tag.fill(0); throw failure }
     }
@@ -376,15 +380,35 @@ internal class AndroidSelfOwnedLocalSecurity(
     }
 
     /** Private authored operations only, never caller-supplied trust/custody/provider callbacks. */
-    private fun <T> ownedTask(clear: () -> Unit, discard: (T) -> Unit, body: () -> T): AndroidOwnedTask<T> {
+    private fun <T> ownedTask(
+        clear: () -> Unit,
+        discard: (T) -> Unit,
+        insideRoomFrameFastPath: Boolean = false,
+        body: () -> T,
+    ): AndroidOwnedTask<T> {
         val disposeOutput = discard
         return object : AndroidOwnedTask<T> {
             override fun execute(): T = try {
                 if (retired.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
-                owner.requireDataNative()
+                val fastBracket = insideRoomFrameFastPath && owner.roomAndRecovery.roomFrame != null
+                if (fastBracket) {
+                    work.requireActive()
+                    environment.requireCurrent()
+                    if (owner.dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                } else {
+                    owner.requireDataNative()
+                }
                 val output = body()
-                try { owner.requireDataNative(); output }
-                catch (failure: Throwable) { disposeOutput(output); throw failure }
+                try {
+                    if (fastBracket) {
+                        if (retired.get() || owner.dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                        work.requireActive()
+                        environment.requireCurrent()
+                    } else {
+                        owner.requireDataNative()
+                    }
+                    output
+                } catch (failure: Throwable) { disposeOutput(output); throw failure }
             } catch (failure: Throwable) { owner.denyDataUse(); throw failure }
             override fun discard(value: T) { disposeOutput(value) }
             override fun clearInputs() { clear() }

@@ -308,7 +308,11 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Throwable) { lanObservationFailed(attachment) }
+                } catch (failure: Throwable) {
+                    PosDiag.warn("setup.lan_client", "refresh_observation_failed",
+                        fields = mapOf("isHost" to (attachment is LanHost).toString()), error = failure)
+                    lanObservationFailed(attachment)
+                }
             }
         }
     }
@@ -395,7 +399,7 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                             "previousAddress" to endpoint?.address.orEmpty(),
                             "failures" to SetupCoordinatorConstants.DIRECT_RECOVERY_DISCOVERY_FALLBACK_THRESHOLD.toString()))
                     }
-                    if (replacementSettings != null || (automatic && fallbackToDiscovery && attachment.original.verifiedMaster != null)) {
+                    if (replacementSettings != null) {
                         host.lanLaunchRecord?.retainClient(attachment.actionId, activeSettings, reconnectEndpoint)
                     }
                     if (reconnectEndpoint != null) {
@@ -406,20 +410,38 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                         }
                         publishLanAuthentication(attachment)
                         publishLanEndpoint(attachment, reconnectEndpoint)
+                        PosDiag.info("setup.lan_client", "direct_recover_connected", fields = mapOf(
+                            "address" to reconnectEndpoint.address,
+                            "port" to reconnectEndpoint.port.toString(),
+                            "automatic" to automatic.toString(),
+                        ))
                     } else {
-                        withSetupLock(host.gate) {
-                            if (lanClientRetainedLocked(attachment)) { attachment.selectedEndpoint = null; attachment.consecutiveDirectRecoveryFailures = 0 }
-                        }
+                        // Start discovery BEFORE clearing the retained selectedEndpoint on disk or in memory.
+                        // If startDiscovery() fails (e.g. OS/P2pKit LAN refusal), keeping selectedEndpoint
+                        // intact prevents trapping the client permanently in UNAVAILABLE (#894).
                         observeDiscoveredMasters(attachment)
                         attachment.value.startDiscovery()
+                        if (automatic && fallbackToDiscovery && attachment.original.verifiedMaster != null) {
+                            host.lanLaunchRecord?.retainClient(attachment.actionId, activeSettings, null)
+                        }
                         withSetupLock(host.gate) {
                             if (!lanOwnerCurrentLocked(attachment)) return@withSetupLock
-                            attachment.discoveryActive = true; host.publishLocked()
+                            attachment.selectedEndpoint = null
+                            attachment.consecutiveDirectRecoveryFailures = 0
+                            attachment.discoveryActive = true
+                            host.publishLocked()
                         }
+                        PosDiag.info("setup.lan_client", "recovery_discovery_started", fields = mapOf(
+                            "fallbackFromDirect" to fallbackToDiscovery.toString(),
+                            "automatic" to automatic.toString(),
+                        ))
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: LocalSetupLanClientNetworkUnavailable) {
+                } catch (failure: LocalSetupLanClientNetworkUnavailable) {
+                    PosDiag.warn("setup.lan_client", "recover_network_unavailable",
+                        fields = mapOf("automatic" to automatic.toString(), "recovered" to recovered.toString()),
+                        error = failure)
                     val refreshed = runCatching { host.services.observeLanNetworks().take(64).toList() }
                         .onFailure { if (it is CancellationException) throw it }.getOrNull()
                     withSetupLock(host.gate) {
@@ -431,7 +453,14 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                         attachment.networkReselectionRequired = true; attachment.status = LocalSetupLanStatus.UNAVAILABLE
                         host.problemLocked(LocalSetupProblem.NATIVE_UNAVAILABLE)
                     }
-                } catch (_: Throwable) {
+                } catch (failure: Throwable) {
+                    PosDiag.warn("setup.lan_client", "recover_failed",
+                        fields = mapOf(
+                            "automatic" to automatic.toString(),
+                            "recovered" to recovered.toString(),
+                            "attemptedDirect" to attemptedDirectReconnect.toString(),
+                        ),
+                        error = failure)
                     if (recovered) {
                         if (attemptedDirectReconnect) {
                             withSetupLock(host.gate) { if (lanClientRetainedLocked(attachment)) attachment.consecutiveDirectRecoveryFailures += 1 }
@@ -567,7 +596,10 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
             setupOperation {
                 host.lanLaunchRecord?.retainStop() // Durable negative intent before explicit retirement.
                 try { closeLanOwned(attachment) }
-                catch (_: Throwable) { /* Unknown close stays retained; it is never Master stop. */ }
+                catch (failure: Throwable) {
+                    PosDiag.warn("setup.lan", "close_attachment_unconfirmed",
+                        fields = mapOf("isHost" to (attachment is LanHost).toString()), error = failure)
+                }
             }
         }
     }

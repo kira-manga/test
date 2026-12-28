@@ -148,7 +148,9 @@ internal class SetupLanPairingTransferCoordinator(private val host: SetupCoordin
                 val decoded = try {
                     requireOriginal(bytes.size in 1..LocalSetupPairingDocumentKind.POSSESSION.maximumBytes)
                     LocalDevicePairingPossession.decode(bytes)
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    PosDiag.warn("setup.lan_pairing", "possession_decode_failed",
+                        fields = mapOf("bytes" to bytes.size.toString()), error = failure)
                     host.freshDeviceTarget.freshDocumentFailure(LocalSetupProblem.INVALID_INPUT)
                     return@setupOperation
                 }
@@ -330,7 +332,9 @@ internal class SetupLanPairingTransferCoordinator(private val host: SetupCoordin
                                 )
                             }
                             host.freshDeviceTarget.presentFreshTarget(original, host.freshDeviceTarget.freshTargetStage(original))
-                        } catch (_: Exception) {
+                        } catch (failure: Exception) {
+                            PosDiag.warn("setup.lan_pairing", "challenge_decode_failed",
+                                fields = mapOf("bytes" to bytes.size.toString()), error = failure)
                             host.freshDeviceTarget.freshDocumentFailure(LocalSetupProblem.INVALID_INPUT)
                         } finally { bytes.fill(0) }
                     }
@@ -454,7 +458,9 @@ internal class SetupLanPairingTransferCoordinator(private val host: SetupCoordin
                                 )
                             }
                             host.freshDeviceTarget.presentFreshTarget(original, host.freshDeviceTarget.freshTargetStage(original))
-                        } catch (_: Exception) {
+                        } catch (failure: Exception) {
+                            PosDiag.warn("setup.lan_pairing", "approved_master_decode_failed",
+                                fields = mapOf("bytes" to bytes.size.toString()), error = failure)
                             host.freshDeviceTarget.freshDocumentFailure(LocalSetupProblem.INVALID_INPUT)
                         } finally { bytes.fill(0) }
                     }

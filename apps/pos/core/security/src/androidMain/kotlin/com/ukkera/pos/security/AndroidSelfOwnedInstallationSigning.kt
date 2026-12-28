@@ -244,6 +244,49 @@ internal class AndroidSelfOwnedInstallationSigning(
         } finally { message.fill(0) }
         return try { if (guard() !== original) keyFailure(); signature } catch (failure: Throwable) { signature.fill(0); throw failure }
     }
+    override fun readHistoryEnvelope(
+        binding: SelfOwnedNativeOriginalBinding,
+        initial: AndroidOriginalCompanionInitialization?,
+        ordinaryTransition: Boolean,
+        captureEncodedDigest: Boolean,
+        possessionBracketed: Boolean,
+        readOriginalBytes: () -> ByteArray,
+    ): OriginalHistoryEnvelopeRead {
+        if (initial != null || !possessionBracketed) {
+            return super<SelfOwnedOriginalSigning>.readHistoryEnvelope(
+                binding, initial, ordinaryTransition, captureEncodedDigest, possessionBracketed, readOriginalBytes,
+            )
+        }
+        requireHistoryAcquisition(null)
+        val nativeBinding = binding as? SelfOwnedNativeBindingV1 ?: keyFailure()
+        val original = guard()
+        val source = original.source
+        val point = original.key(SelfOwnedTargetKeyRoleV1.TARGET_SIGNING).proof.copyBytes()
+        var encodedBinding = ByteArray(0)
+        return try {
+            val verifiedBinding = verifyOriginalBindingData(original, point, nativeBinding)
+            encodedBinding = binding.copyWireBytes()
+            val allocation = OriginalAllocationCommitmentV2(
+                source.preparationBody.coordinates, sha256(encodedBinding),
+                PayloadDigest(AndroidP256Primitives.documentDigest(source.root)),
+                PayloadDigest(AndroidP256Primitives.documentDigest(source.delegation)),
+                PayloadDigest(AndroidP256Primitives.documentDigest(source.preparation)), point.copyOf(),
+            )
+            verifiedOriginalBinding = verifiedBinding
+            readOriginalHistoryEnvelope(allocation, captureEncodedDigest, readOriginalBytes) { aad, envelope ->
+                requireHistoryFrame(original, allocation, aad, envelope.nonce, envelope.ciphertext)
+                val message = SelfOwnedNativeHistoryWireV2.envelopeSignatureMessage(aad, envelope.nonce, envelope.ciphertext)
+                try {
+                    if (!AndroidP256Primitives.verify(point, message, envelope.signature)) keyFailure()
+                } finally { message.fill(0) }
+                if (guard() !== original) keyFailure()
+            }
+        } finally {
+            point.fill(0)
+            encodedBinding.fill(0)
+        }
+    }
+
     override fun verifyHistoryEnvelope(allocation: OriginalAllocationCommitmentV2, aad: ByteArray, envelope: NativeHistoryEnvelopeV2,
         initial: AndroidOriginalCompanionInitialization?) {
         requireHistoryAcquisition(initial)
