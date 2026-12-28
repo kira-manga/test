@@ -1,5 +1,6 @@
 package com.ukkera.pos.database
 
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.AuthenticationPurpose
 import com.ukkera.pos.security.LocalGatewayCredentials
 import com.ukkera.pos.security.OpaqueCredential
@@ -507,16 +508,23 @@ internal class LocalMasterRpcPhysicalRegistry(
 
     private suspend fun runStart(entry: Entry, credentials: LocalGatewayCredentials) {
         try {
-            if (!valid(entry.origin, credentials)) { denyEntry(entry); return }
+            if (!valid(entry.origin, credentials)) {
+                PosDiag.warn("rpc.master.physical", "start_not_retained", fields = mapOf("reason" to "origin_invalid_before_retain"))
+                denyEntry(entry); return
+            }
             // Retain the actual Host origin plus complete immutable native DATA on the SAME
             // installed gate before either domain prepare can derive its participant sources.
             val retained = checkNotNull(nativeGate).retainRemoteInvocation(entry.remote)
             if (retained == null) {
+                PosDiag.warn("rpc.master.physical", "start_not_retained", fields = mapOf("reason" to "retain_remote_null"))
                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.PHYSICAL_CLIENT_NATIVE_ACQUIRE, IllegalStateException())
                 denyEntry(entry); return
             }
             gate.withLock { entry.native = retained }
-            if (!valid(entry.origin, credentials)) { denyEntry(entry); return }
+            if (!valid(entry.origin, credentials)) {
+                PosDiag.warn("rpc.master.physical", "start_not_retained", fields = mapOf("reason" to "origin_invalid_after_retain"))
+                denyEntry(entry); return
+            }
             val physical = checkNotNull(actions)
             val reply = if (physical.remoteAction(entry.request) == PhysicalRecordingAction.RETAIN_RESOLUTION)
                 PhysicalFreshStartReply(physical.retainLinkedResolution(credentials, entry.request), null)
@@ -538,6 +546,7 @@ internal class LocalMasterRpcPhysicalRegistry(
                     LocalMasterRpcReadStage.QUERY_EXECUTION, IllegalStateException())
             }
             val current = entry.origin.current()
+            var finalPhase = LocalMasterRpcPhysicalPhase.DENIED
             gate.withLock {
                 entry.start = reply // Preserve a committed or uncertain original even after denial.
                 if (denied || entry.denied || !current || !entry.origin.stateCurrent()) entry.deny()
@@ -547,11 +556,29 @@ internal class LocalMasterRpcPhysicalRegistry(
                         LocalMasterRpcPhysicalPhase.START_UNCERTAIN
                     else -> LocalMasterRpcPhysicalPhase.START_HELD
                 }
+                finalPhase = entry.phase
+            }
+            if (finalPhase != LocalMasterRpcPhysicalPhase.START_RETAINED) {
+                val replyKind = when (val d = reply.recordedOrDeferred) {
+                    is MutationReply.Deferred -> "Deferred:${d.reason.name}"
+                    is MutationReply.IdentityConflict -> "IdentityConflict"
+                    is MutationReply.Recorded -> "Recorded:committed=${d.committed}:replayed=${d.replayed}:hasOffer=${reply.offer != null}"
+                }
+                PosDiag.warn(
+                    component = "rpc.master.physical",
+                    event = "start_not_retained",
+                    fields = mapOf(
+                        "phase" to finalPhase.name,
+                        "reply" to replyKind,
+                        "originCurrent" to current.toString(),
+                    ),
+                )
             }
         } catch (cancelled: CancellationException) {
             denyEntry(entry)
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            PosDiag.warn("rpc.master.physical", "start_exception", fields = mapOf("exception" to (failure::class.simpleName ?: "Exception")))
             gate.withLock {
                 entry.lifetime.deny()
                 if (denied || entry.denied) entry.deny()

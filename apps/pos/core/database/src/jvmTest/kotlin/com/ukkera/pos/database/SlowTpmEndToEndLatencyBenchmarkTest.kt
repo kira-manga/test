@@ -405,7 +405,11 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
                 val definition = master.account(
                     actor = actorId,
                     login = "bench.cashier",
-                    actions = setOf(SecurityAction.CATALOG_READ, SecurityAction.WAREHOUSE_CONFIGURE),
+                    actions = setOf(
+                        SecurityAction.CATALOG_READ,
+                        SecurityAction.WAREHOUSE_CONFIGURE,
+                        SecurityAction.RESULT_RECOVERY,
+                    ),
                     devices = setOf(master.coordinates.deviceId, clientDeviceId),
                     administrativeActions = setOf(SecurityAction.WAREHOUSE_CONFIGURE),
                 )

@@ -3,6 +3,7 @@ package com.ukkera.pos.app.gateway
 import com.ukkera.pos.app.*
 import com.ukkera.pos.catalog.store.*
 import com.ukkera.pos.database.*
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.sales.FoodCurrentUnpaidPayable
 import com.ukkera.pos.sales.FoodFulfillmentStatus
 import com.ukkera.pos.sales.FoodPreparationStatus
@@ -474,8 +475,10 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
                         actual.deny(); throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
                     }
                     var phase = owner.phase(actual)
+                    var pollCount = 0
                     for (poll in 0 until 128) {
                         if (phase !in setOf(DistributedPhysicalClientPhase.REQUESTED, DistributedPhysicalClientPhase.RESERVED)) break
+                        pollCount = poll + 1
                         val previous = phase
                         val startedPoll = TimeSource.Monotonic.markNow()
                         phase = owner.advance(actual, access.lease.credentials)
@@ -507,6 +510,15 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
                         candidate?.takeIf { it.deliverable() }?.let { LocalRetailPhysicalReply.Instruction(it) }
                             ?: LocalRetailPhysicalReply.Progress(progress)
                     } else {
+                        PosDiag.warn(
+                            component = "gateway.physical",
+                            event = "start_remote_uncertain",
+                            fields = mapOf(
+                                "phase" to (phase?.name ?: "null"),
+                                "polls" to pollCount.toString(),
+                                "hasRecorded" to (recorded != null).toString(),
+                            ),
+                        )
                         native?.deny()
                         // A missing response never changes DISPATCH_UNRESOLVED into STAGED.
                         LocalRetailPhysicalReply.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN, operationId)
