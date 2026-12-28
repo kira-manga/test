@@ -2,6 +2,7 @@ package com.ukkera.pos.diagnostics
 
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.TimeSource
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,8 +52,19 @@ public class PosActionTrace private constructor(
             val created = PosActionTrace(action, detail)
             val mark = TimeSource.Monotonic.markNow()
             var outcome = "ok"
+            var originalCancellation: CancellationException? = null
             try {
-                return withContext(created) { block(created) }
+                return withContext(created) {
+                    try {
+                        block(created)
+                    } catch (cancelled: CancellationException) {
+                        originalCancellation = cancelled
+                        throw cancelled
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                outcome = cancelled::class.simpleName ?: "cancelled"
+                throw originalCancellation ?: cancelled
             } catch (failure: Throwable) {
                 outcome = failure::class.simpleName ?: "error"
                 throw failure

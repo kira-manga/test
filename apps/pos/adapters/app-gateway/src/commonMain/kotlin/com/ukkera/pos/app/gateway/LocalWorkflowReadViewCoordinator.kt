@@ -123,7 +123,7 @@ internal class LocalWorkflowReadViewCoordinator(
                 try {
                     val collected = mutableListOf<LocalMasterChangesReplyV1.Snapshot>()
                     discover(access, query, expectedCut, selections, collected, render, pollingAllowed)
-                    if (collected.size == selections.size && collected.isNotEmpty() &&
+                    if (collected.size == 1 && selections.size == 1 &&
                         isCoherentSnapshotList(collected, access)
                     ) {
                         discoveredSnapshots = collected
@@ -177,7 +177,7 @@ internal class LocalWorkflowReadViewCoordinator(
                         invalidate()
                         return render(access, query)
                     }
-                    if (recovered.size == selections.size && isCoherentSnapshotList(recovered, access)) {
+                    if (recovered.size == 1 && selections.size == 1 && isCoherentSnapshotList(recovered, access)) {
                         recovered
                     } else {
                         snapshotBatch(access, selections)

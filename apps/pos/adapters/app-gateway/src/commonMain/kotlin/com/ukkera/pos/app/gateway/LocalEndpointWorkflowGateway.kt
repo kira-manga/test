@@ -1154,12 +1154,34 @@ public class LocalEndpointWorkflowGateway(
                 ::retainForTransportReceipt, remotePhysicalInstallation = remotePhysicalInstallation,
                 branchCurrency = branchCurrency)
             val result = try { block(access) } catch (failure: GatewayFailure) {
-                if (failure.problem in setOf(LocalServiceProblem.DENIED, LocalServiceProblem.SESSION_ENDED, LocalServiceProblem.UNAVAILABLE)) {
+                if (failure.problem in setOf(
+                        LocalServiceProblem.DENIED,
+                        LocalServiceProblem.SESSION_ENDED,
+                        LocalServiceProblem.UNAVAILABLE,
+                        LocalServiceProblem.STORAGE_UNCERTAIN,
+                        LocalServiceProblem.READ_RESTART_REQUIRED,
+                    )
+                ) {
                     lease.invalidateCachedView()
                 }
-                if (acquired != null && failure.problem == LocalServiceProblem.DENIED &&
-                    lease.observeSession(endpoint) == LocalSessionViewResult.Denied) {
-                    throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                if (acquired != null && failure.problem in setOf(
+                        LocalServiceProblem.DENIED,
+                        LocalServiceProblem.STORAGE_UNCERTAIN,
+                        LocalServiceProblem.UNAVAILABLE,
+                        LocalServiceProblem.READ_RESTART_REQUIRED,
+                    )
+                ) {
+                    when (val fresh = lease.observeSession(endpoint)) {
+                        LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                        is LocalSessionViewResult.Current -> {
+                            if (fresh.view.policy.revision != view.policy.revision ||
+                                fresh.view.generation != view.generation
+                            ) {
+                                throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                            }
+                        }
+                        else -> Unit
+                    }
                 }
                 throw failure
             }

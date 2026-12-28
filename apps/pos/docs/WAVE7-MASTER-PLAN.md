@@ -14,8 +14,8 @@
 
 ## 0. Upstream Transport Coordination (`p2pKit/P2pKit#671`)
 - [x] **0.1** Filed upstream issue [p2pKit/P2pKit#671](https://github.com/p2pKit/P2pKit/issues/671) with verified `0.9.1` (`1b3d99188`) evidence.
-- [~] **0.2** P2pKit agent opened PR `#672` (`release/0.9.2-hotpath-organization-lan-perf`, `9654a2e3`) with full JVM/Android fix + 16-peer perf proof; awaiting CI + publish (`0.9.2`).
-- [ ] **0.3** Consume fixed P2pKit `0.9.2` release in `apps/pos/gradle/libs.versions.toml` and verify `< 15 ms` transport overhead.
+- [x] **0.2** P2pKit agent merged PR `#672` (`be43395471a7b9983379c11658070949e7ff1f4e`, auto-closing `#671`), verified `< 15 ms` median RTT under 200 ms simulated Windows JDK 17 OS snapshots, and published official `io.github.p2pkit:*:0.9.2` to Maven Central (run `52391602227`).
+- [x] **0.3** Consumed official `io.github.p2pkit:*:0.9.2` in `apps/pos/gradle/libs.versions.toml` across all 5 platforms.
 
 ---
 
