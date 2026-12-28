@@ -936,18 +936,9 @@ internal class LocalRpcMasterSessionIngress(
                 val admission = retainedProtected &&
                     context.operation in setOf(RpcAuthorizationOperation.Invoke, RpcAuthorizationOperation.Execute)
                 val allowed = if (noData || scope.noDataOnly || admission) {
-                    if (context.operation == RpcAuthorizationOperation.Success) false
-                    else if (retainedProtected && !scope.noDataOnly) {
-                        // Bodyless control / admission stage for a fence-backed LAN/warehouse
-                        // resource session: LocalMasterRpcSessionFence synchronously revokes
-                        // entry.scope.session before any employee/session/device/policy commit,
-                        // and the handler still runs full Room auth (#901).
-                        registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session)
-                    } else {
-                        registration.authorizeChangesBusiness(
-                            credentials, profile, emptyList(), entry.peer, entry.scope.session, capacityOnly = true,
-                        ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
-                    }
+                    context.operation != RpcAuthorizationOperation.Success && registration.authorizeChangesBusiness(
+                        credentials, profile, emptyList(), entry.peer, entry.scope.session, capacityOnly = true,
+                    ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
                 } else {
                     val family = changesFamilies.capture(entry.scope.session, checkNotNull(scope.family))
                         ?: return@withCallback false
@@ -1073,9 +1064,9 @@ internal class LocalRpcMasterSessionIngress(
                 // complete typed check before entering the protected kernel. Every result,
                 // status and duplicate release still requires its fresh complete proof.
                 val allowed = if (bodylessControl || operationAdmission) {
-                    // Fence-backed in-memory check for bodyless controls / admission stages;
-                    // handler and Success still execute full typed Room authorization (#901).
-                    registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session)
+                    registration.authorizeChangesBusiness(
+                        credentials, profile, emptyList(), entry.peer, entry.scope.session, capacityOnly = true,
+                    ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
                 } else {
                     stage = LocalMasterRpcReadStage.QUERY_AUTHORIZATION
                     registration.authorizeBusiness(

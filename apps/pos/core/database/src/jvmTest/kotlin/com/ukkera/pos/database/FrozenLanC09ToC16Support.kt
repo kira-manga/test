@@ -497,15 +497,39 @@ internal object Batch11Support {
 
         suspend fun activatePolicy(policy: ActivatedLocalPolicy) {
             val originalClient = service.originalLocalClient()
-            val policyAction = retryOnBusyAuthority("prepare policy rev=${policy.revision.value}") {
-                originalClient.prepareEmployeePolicy(id(), policy)
+            var lastFailure: LocalCredentialAdministrationResult? = null
+            repeat(3) { attempt ->
+                val policyAction = retryOnBusyAuthority("prepare policy rev=${policy.revision.value}") {
+                    originalClient.prepareEmployeePolicy(id(), policy)
+                }
+                val approval = retryOnBusyAuthority("approve policy rev=${policy.revision.value}") {
+                    originalClient.approveEmployeePolicy(policyAction, HEAD_LOGIN, HEAD_PASSWORD.toCharArray())
+                }
+                val outcome = withTimeout(15_000L) {
+                    while (true) {
+                        when (val r = originalClient.activateEmployeePolicy(approval, policy)) {
+                            is LocalCredentialAdministrationResult.Applied -> return@withTimeout r
+                            LocalCredentialAdministrationResult.Busy -> {
+                                delay(25)
+                                continue
+                            }
+                            else -> return@withTimeout r
+                        }
+                    }
+                    @Suppress("UNREACHABLE_CODE")
+                    error("unreachable")
+                }
+                if (outcome is LocalCredentialAdministrationResult.Applied) return
+                lastFailure = outcome
+                // If an unrelated concurrent client write (e.g. LOGIN) advanced the native
+                // anchor head between prepare and activate, the ceremony intentionally rejects
+                // the stale preparationParent; re-prepare and re-approve against the new head.
+                if (outcome != LocalCredentialAdministrationResult.Unavailable || attempt == 2) {
+                    fail("activate policy rev=${policy.revision.value} failed: $outcome")
+                }
+                delay(50)
             }
-            val approval = retryOnBusyAuthority("approve policy rev=${policy.revision.value}") {
-                originalClient.approveEmployeePolicy(policyAction, HEAD_LOGIN, HEAD_PASSWORD.toCharArray())
-            }
-            retryOnBusyAdmin("activate policy rev=${policy.revision.value}") {
-                originalClient.activateEmployeePolicy(approval, policy)
-            }
+            fail("activate policy rev=${policy.revision.value} failed: $lastFailure")
         }
 
         suspend fun openExistingOperational() {

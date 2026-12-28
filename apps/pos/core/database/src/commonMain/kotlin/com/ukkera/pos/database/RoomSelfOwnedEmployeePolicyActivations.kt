@@ -82,7 +82,13 @@ internal class RoomSelfOwnedEmployeePolicyActivations(
         if (!matchesRetained(approval.requested, requestId, nextPolicy)) return LocalCredentialAdministrationResult.Denied
         // Only native APPROVED can dispatch. A late recovered receipt cannot renew it.
         val retained = owner.serialPublicationLoan { native.recoverApproval(approval.originalActionId) }
-        if (retained !is LocalCompanyAuthorityResult.Value) return LocalCredentialAdministrationResult.Unavailable
+        if (retained !is LocalCompanyAuthorityResult.Value) {
+            return if ((retained as? LocalCompanyAuthorityResult.Unavailable)?.nativeReason == SelfOwnedInstallationFailureV1.BUSY) {
+                LocalCredentialAdministrationResult.Busy
+            } else {
+                LocalCredentialAdministrationResult.Unavailable
+            }
+        }
         if (retained.value.authorityDigest != approval.authorityDigest ||
             !matchesRetained(retained.value.requested, requestId, nextPolicy)) return LocalCredentialAdministrationResult.Denied
         requireCurrentOwner()

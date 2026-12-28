@@ -384,7 +384,7 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
                     actor = actorId,
                     login = "bench.cashier",
                     actions = setOf(SecurityAction.WAREHOUSE_CONFIGURE),
-                    devices = setOf(clientDeviceId),
+                    devices = setOf(master.coordinates.deviceId, clientDeviceId),
                 )
                 val enrollReq = DomainId.random()
                 val preparedEnroll = assertIs<LocalCompanyAuthorityResult.Value<com.ukkera.pos.security.LocalEmployeeEnrollmentAction>>(
