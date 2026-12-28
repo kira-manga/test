@@ -170,6 +170,8 @@ internal class LocalMasterRpcSessionFence(
     private val denied = MutableStateFlow(false)
     private val admissionFenceGeneration = MutableStateFlow(0L)
     internal val currentAdmissionFenceGeneration: Long get() = admissionFenceGeneration.value
+    private val writeEpoch = MutableStateFlow(0L)
+    internal val currentWriteEpoch: Long get() = writeEpoch.value
     private var epoch = 0L
     private data class Entry(
         val session: RpcApplicationSession,
@@ -696,6 +698,7 @@ internal class LocalMasterRpcSessionFence(
                 error("Original RPC session epoch is exhausted")
             }
             epoch++
+            writeEpoch.value = epoch
             if (invalidation is LocalMasterRpcSessionInvalidation.Admission ||
                 invalidation === LocalMasterRpcSessionInvalidation.All
             ) {

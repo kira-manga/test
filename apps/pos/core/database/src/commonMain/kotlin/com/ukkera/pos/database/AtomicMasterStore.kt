@@ -102,6 +102,8 @@ public class AtomicMasterStore internal constructor(
     private val dao: MasterDao = database.facts()
     internal val retainedOriginalFrames = stockProjection?.let { RetainedOriginalReader.OwnerFrameMemo() }
     private val localDisplayDelivery = MutableStateFlow<RoomLocalDisplayDeliveryOwner?>(null)
+    private val commitGeneration = MutableStateFlow(0L)
+    internal val currentCommitGeneration: Long get() = commitGeneration.value
     private val physicalCoordinator: AtomicMasterPhysicalRecordingCoordinator
     // Retained directly on AtomicMasterStore for read-only admission-latch reflection fixtures.
     private val physicalService: PhysicalRecordingServiceLatch
@@ -497,6 +499,8 @@ public class AtomicMasterStore internal constructor(
             val stored = database.runtimeApprovedWriterConnection(request.actionApprovalId?.let { request.operationId }) { connection ->
                 requireDurableWriter(connection)
                 connection.withTransaction<KernelReply>(Transactor.SQLiteTransactionType.IMMEDIATE) {
+                    val priorCommitGen = commitGeneration.value
+                    commitGeneration.value = if (priorCommitGen == Long.MAX_VALUE) 0L else priorCommitGen + 1L
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val selected = when (caller) {
                         is CommandExecutionCaller.Existing -> caller

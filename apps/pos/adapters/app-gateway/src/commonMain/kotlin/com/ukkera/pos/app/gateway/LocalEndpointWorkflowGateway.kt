@@ -1127,7 +1127,7 @@ public class LocalEndpointWorkflowGateway(
         try {
             if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
             val acquired = useAcquiredCurrent?.invoke(lease)
-                ?: if (endpoint !is LocalMasterEndpoint) lease.takeAcquiredCurrent(endpoint) else null
+                ?: lease.takeAcquiredCurrent(endpoint)
             val current = acquired ?: lease.observeSession(endpoint)
             currentCoroutineContext().ensureActive()
             if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)

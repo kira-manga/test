@@ -936,9 +936,23 @@ internal class LocalRpcMasterSessionIngress(
                 val admission = retainedProtected &&
                     context.operation in setOf(RpcAuthorizationOperation.Invoke, RpcAuthorizationOperation.Execute)
                 val allowed = if (noData || scope.noDataOnly || admission) {
-                    context.operation != RpcAuthorizationOperation.Success && registration.authorizeChangesBusiness(
-                        credentials, profile, emptyList(), entry.peer, entry.scope.session, capacityOnly = true,
-                    ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
+                    if (context.operation == RpcAuthorizationOperation.Success) false
+                    else if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+                        !scope.noDataOnly &&
+                        registration.currentHistoryGeneration() >= 0L &&
+                        entry.binding.isWithinAuthoritativeExpiry(registration.observeMonotonicMoment())
+                    ) {
+                        // Bodyless control / admission stage for a production fence-backed
+                        // LAN_BUSINESS resource session: LocalMasterRpcSessionFence synchronously
+                        // revokes entry.scope.session before any employee/session/device/policy
+                        // commit, authoritative expiry is verified on the Master monotonic clock,
+                        // and the handler still runs full Room auth (#901).
+                        registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session)
+                    } else {
+                        registration.authorizeChangesBusiness(
+                            credentials, profile, emptyList(), entry.peer, entry.scope.session, capacityOnly = true,
+                        ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
+                    }
                 } else {
                     val family = changesFamilies.capture(entry.scope.session, checkNotNull(scope.family))
                         ?: return@withCallback false
@@ -1064,9 +1078,19 @@ internal class LocalRpcMasterSessionIngress(
                 // complete typed check before entering the protected kernel. Every result,
                 // status and duplicate release still requires its fresh complete proof.
                 val allowed = if (bodylessControl || operationAdmission) {
-                    registration.authorizeChangesBusiness(
-                        credentials, profile, emptyList(), entry.peer, entry.scope.session, capacityOnly = true,
-                    ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
+                    if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+                        registration.currentHistoryGeneration() >= 0L &&
+                        entry.binding.isWithinAuthoritativeExpiry(registration.observeMonotonicMoment())
+                    ) {
+                        // Fence-backed + authoritative-expiry check for production LAN_BUSINESS
+                        // bodyless controls/admission stages; handler and Success still run full
+                        // typed Room authorization (#901).
+                        registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session)
+                    } else {
+                        registration.authorizeChangesBusiness(
+                            credentials, profile, emptyList(), entry.peer, entry.scope.session, capacityOnly = true,
+                        ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
+                    }
                 } else {
                     stage = LocalMasterRpcReadStage.QUERY_AUTHORIZATION
                     registration.authorizeBusiness(

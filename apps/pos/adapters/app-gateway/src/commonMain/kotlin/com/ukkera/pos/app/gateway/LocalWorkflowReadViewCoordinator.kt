@@ -143,11 +143,18 @@ internal class LocalWorkflowReadViewCoordinator(
             val snapshots = try {
                 snapshotBatch(access, selections)
             } catch (failure: GatewayFailure) {
+                val selectorAttributable = failure.problem in setOf(
+                    LocalServiceProblem.DENIED,
+                    LocalServiceProblem.INVALID_INPUT,
+                    LocalServiceProblem.NOT_IMPLEMENTED,
+                    LocalServiceProblem.READ_CAPACITY_REQUIRED,
+                )
                 if (seededFromKnownSelectors) {
-                    // Cached dynamic selector may have been deleted or become unauthorized/stale;
-                    // evict and fall back cleanly to fresh discovery (#901).
                     seededFromKnownSelectors = false
                     knownSelectorsByQuery.remove(query)
+                    if (!selectorAttributable) throw failure
+                    // Cached dynamic selector may have been deleted or become unauthorized/stale;
+                    // evict and fall back cleanly to fresh discovery (#901).
                     selections.clear()
                     try {
                         discover(access, query, expectedCut, selections, render, pollingAllowed)

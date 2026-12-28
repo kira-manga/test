@@ -1364,6 +1364,32 @@ class IosNativeCustodySupportingTest {
                     itemAccessibleMatchesWhenUnlockedThisDeviceOnly = false,
                     itemAccessControlProtectsWhenUnlockedThisDeviceOnly = null,
                 ),
+                // Non-"dk" downgraded top-level kSecAttrAccessible MUST be refused even when acProtAku == true (#900).
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(
+                    itemAccessibleMatchesWhenUnlockedThisDeviceOnly = false,
+                    itemAccessibleRaw = "ak",
+                    itemAccessControlProtectsWhenUnlockedThisDeviceOnly = true,
+                ),
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(
+                    itemAccessibleMatchesWhenUnlockedThisDeviceOnly = false,
+                    itemAccessibleRaw = "ck",
+                    itemAccessControlProtectsWhenUnlockedThisDeviceOnly = true,
+                ),
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(
+                    itemAccessibleMatchesWhenUnlockedThisDeviceOnly = false,
+                    itemAccessibleRaw = "cku",
+                    itemAccessControlProtectsWhenUnlockedThisDeviceOnly = true,
+                ),
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(
+                    itemAccessibleMatchesWhenUnlockedThisDeviceOnly = false,
+                    itemAccessibleRaw = "dku",
+                    itemAccessControlProtectsWhenUnlockedThisDeviceOnly = true,
+                ),
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(
+                    itemAccessibleMatchesWhenUnlockedThisDeviceOnly = false,
+                    itemAccessibleRaw = null,
+                    itemAccessControlProtectsWhenUnlockedThisDeviceOnly = true,
+                ),
                 SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(privateKeyTokenIsSecureEnclave = false),
                 SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(privateKeyExportable = true),
                 SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(privateKeyExportable = null),

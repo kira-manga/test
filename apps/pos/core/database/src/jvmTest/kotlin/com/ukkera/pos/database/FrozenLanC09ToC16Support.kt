@@ -497,14 +497,35 @@ internal object Batch11Support {
 
         suspend fun activatePolicy(policy: ActivatedLocalPolicy) {
             val originalClient = service.originalLocalClient()
-            var lastFailure: LocalCredentialAdministrationResult? = null
-            repeat(3) { attempt ->
+            var lastFailure: String? = null
+            repeat(4) { attempt ->
                 val policyAction = retryOnBusyAuthority("prepare policy rev=${policy.revision.value}") {
                     originalClient.prepareEmployeePolicy(id(), policy)
                 }
-                val approval = retryOnBusyAuthority("approve policy rev=${policy.revision.value}") {
-                    originalClient.approveEmployeePolicy(policyAction, HEAD_LOGIN, HEAD_PASSWORD.toCharArray())
+                val approvalResult = withTimeout(15_000L) {
+                    while (true) {
+                        when (val r = originalClient.approveEmployeePolicy(policyAction, HEAD_LOGIN, HEAD_PASSWORD.toCharArray())) {
+                            is LocalCompanyAuthorityResult.Value -> return@withTimeout r
+                            is LocalCompanyAuthorityResult.Unavailable -> {
+                                if (r.nativeReason?.name == "BUSY") {
+                                    delay(25)
+                                    continue
+                                }
+                                return@withTimeout r
+                            }
+                        }
+                    }
+                    @Suppress("UNREACHABLE_CODE")
+                    error("unreachable")
                 }
+                if (approvalResult !is LocalCompanyAuthorityResult.Value) {
+                    lastFailure = "approve policy rev=${policy.revision.value} failed: $approvalResult"
+                    val conflict = (approvalResult as? LocalCompanyAuthorityResult.Unavailable)?.nativeReason?.name == "CONFLICT"
+                    if (!conflict || attempt == 3) fail(checkNotNull(lastFailure))
+                    delay(50)
+                    return@repeat
+                }
+                val approval = approvalResult.value
                 val outcome = withTimeout(15_000L) {
                     while (true) {
                         when (val r = originalClient.activateEmployeePolicy(approval, policy)) {
@@ -520,16 +541,16 @@ internal object Batch11Support {
                     error("unreachable")
                 }
                 if (outcome is LocalCredentialAdministrationResult.Applied) return
-                lastFailure = outcome
-                // If an unrelated concurrent client write (e.g. LOGIN) advanced the native
-                // anchor head between prepare and activate, the ceremony intentionally rejects
-                // the stale preparationParent; re-prepare and re-approve against the new head.
-                if (outcome != LocalCredentialAdministrationResult.Unavailable || attempt == 2) {
-                    fail("activate policy rev=${policy.revision.value} failed: $outcome")
+                lastFailure = "activate policy rev=${policy.revision.value} failed: $outcome"
+                // If an unrelated concurrent client write (e.g. LOGIN/LOGOUT) advanced the native
+                // anchor head between prepare and approve/activate, the ceremony intentionally
+                // rejects the stale preparationParent; re-prepare and re-approve against the new head.
+                if (outcome != LocalCredentialAdministrationResult.Unavailable || attempt == 3) {
+                    fail(checkNotNull(lastFailure))
                 }
                 delay(50)
             }
-            fail("activate policy rev=${policy.revision.value} failed: $lastFailure")
+            fail(lastFailure ?: "activate policy rev=${policy.revision.value} failed")
         }
 
         suspend fun openExistingOperational() {

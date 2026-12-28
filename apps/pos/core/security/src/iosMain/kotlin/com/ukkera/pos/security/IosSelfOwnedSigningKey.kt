@@ -551,14 +551,15 @@ public class IosSelfOwnedSigningKey private constructor(
                     }
                     // On physical iPhones (including iOS 27.0.1), Apple forbids combining
                     // kSecAttrAccessible with kSecAttrAccessControl on Secure Enclave keys and
-                    // SecItemCopyMatching either omits top-level kSecAttrAccessible or returns
-                    // the legacy placeholder "dk" while the authoritative hardware protection
-                    // (`aku`/`akpu`) lives inside SecAccessControlRef (#893, #900).
-                    // Trust verified SecAccessControlRef protection directly; refuse any weaker
-                    // SecAccessControlRef (false), and when SecAccessControlRef protection is
-                    // unparsed (null) require exact top-level kSecAttrAccessible == aku/akpu.
+                    // SecItemCopyMatching either omits top-level kSecAttrAccessible (null) or
+                    // returns the legacy placeholder "dk" while the authoritative hardware
+                    // protection (`aku`/`akpu`) lives inside SecAccessControlRef (#893, #900).
+                    // Accept top-level mismatch ONLY when SecAccessControlRef explicitly proves
+                    // `aku`/`akpu` AND top-level kSecAttrAccessible is absent/matching or Apple's
+                    // specific legacy "dk" placeholder; refuse all other downgraded classes.
                     val accessibleVerified = when (observed.itemAccessControlProtectsWhenUnlockedThisDeviceOnly) {
-                        true -> true
+                        true -> observed.itemAccessibleMatchesWhenUnlockedThisDeviceOnly != false ||
+                            observed.itemAccessibleRaw == "dk"
                         false -> false
                         null -> observed.itemAccessibleMatchesWhenUnlockedThisDeviceOnly == true
                     }

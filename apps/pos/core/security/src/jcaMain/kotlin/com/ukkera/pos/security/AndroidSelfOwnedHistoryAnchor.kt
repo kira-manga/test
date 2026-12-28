@@ -463,11 +463,12 @@ internal class AndroidSelfOwnedHistoryAnchor(
     ): OriginalNativeHistorySnapshot {
         initialization?.requireAnchor(this)
         known(!ordinaryTransition || initialization == null)
-        // Fast path for settled operational reads when both persisted journal and history-anchor
+        // Fast path for operational reads when both persisted journal and history-anchor
         // envelopes are byte-for-byte unchanged since the last fully verified snapshot in this
         // active lifetime: still enforces live OS identity/no-impersonation, active lifetime,
-        // non-denial, and live namespace continuity without re-signing or re-decrypting (#901).
-        if (initialization == null && !ordinaryTransition && observeEnvelope == null) {
+        // non-denial, and live namespace continuity without re-signing, re-opening TPM keys,
+        // or re-decrypting (#901).
+        if (initialization == null) {
             environment.requireExistingOriginalObservation()
             work.requireActive()
             if (owner.dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
@@ -475,7 +476,6 @@ internal class AndroidSelfOwnedHistoryAnchor(
             if (cached != null &&
                 cached.snapshot.ownerIdentity === ownerIdentity &&
                 cached.snapshot.lifetimeId == lifetimeId &&
-                cached.snapshot.record.pending == null &&
                 cached.snapshot.record.parent != null
             ) {
                 namespace.assertContinuity()
@@ -490,8 +490,12 @@ internal class AndroidSelfOwnedHistoryAnchor(
                     rawAnchor?.fill(0)
                 }
                 if (matched) {
+                    val observedJournal = if (observeEnvelope != null) guard() else null
                     work.requireActive()
                     if (owner.dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                    if (observeEnvelope != null) {
+                        observeEnvelope.invoke(cached.anchorEnvelopeDigest, checkNotNull(observedJournal))
+                    }
                     return cached.snapshot
                 }
             }
@@ -958,7 +962,7 @@ internal class AndroidSelfOwnedHistoryAnchor(
             val actual = OriginalNativeHistorySnapshot(
                 ownerIdentity, Any(), lifetimeId, after.originalBinding, next, written.recordDigest, written.plaintextSize,
             )
-            if (next.pending == null && !owner.dataUseDeniedNoIo()) {
+            if (!owner.dataUseDeniedNoIo()) {
                 lastVerifiedRead = VerifiedReadSnapshot(written.encodedDigest, stateDigest, actual)
             } else {
                 lastVerifiedRead = null

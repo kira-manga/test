@@ -93,13 +93,29 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
         val p256PointCalls = AtomicInteger(0)
         val symmetricCheckCalls = AtomicInteger(0)
         val symmetricOpsCalls = AtomicInteger(0)
+        val pointCallers = java.util.concurrent.ConcurrentHashMap<String, AtomicInteger>()
+        val symCheckCallers = java.util.concurrent.ConcurrentHashMap<String, AtomicInteger>()
 
         fun resetCounters() {
             p256SignCalls.set(0)
             p256PointCalls.set(0)
             symmetricCheckCalls.set(0)
             symmetricOpsCalls.set(0)
+            pointCallers.clear()
+            symCheckCallers.clear()
         }
+
+        private fun recordCaller(target: java.util.concurrent.ConcurrentHashMap<String, AtomicInteger>) {
+            val frame = Throwable().stackTrace.firstOrNull { el ->
+                el.className.startsWith("com.ukkera.pos.") &&
+                    !el.className.contains("SlowTpm")
+            }
+            val key = frame?.let { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" } ?: "unknown"
+            target.computeIfAbsent(key) { AtomicInteger(0) }.incrementAndGet()
+        }
+
+        fun formatCallers(target: java.util.concurrent.ConcurrentHashMap<String, AtomicInteger>): String =
+            target.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }
 
         fun setDelays(signMs: Long, pointMs: Long) {
             tpmSignDelayMs.set(signMs)
@@ -112,6 +128,7 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
 
         override fun p256Point(alias: String): ByteArray? {
             p256PointCalls.incrementAndGet()
+            recordCaller(pointCallers)
             sleepIfPositive(tpmPointDelayMs.get())
             return delegate.p256Point(alias)
         }
@@ -130,16 +147,19 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
 
         override fun symmetricCheck(alias: String): ByteArray? {
             symmetricCheckCalls.incrementAndGet()
+            recordCaller(symCheckCallers)
             return delegate.symmetricCheck(alias)
         }
 
         override fun symmetricCheckAes(alias: String): ByteArray? {
             symmetricCheckCalls.incrementAndGet()
+            recordCaller(symCheckCallers)
             return delegate.symmetricCheckAes(alias)
         }
 
         override fun symmetricCheckHmac(alias: String): ByteArray? {
             symmetricCheckCalls.incrementAndGet()
+            recordCaller(symCheckCallers)
             return delegate.symmetricCheckHmac(alias)
         }
 
@@ -464,9 +484,15 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
                 accessToken = authed.tokens.access.useBytes(::OpaqueCredential)
                 refreshToken = authed.tokens.refresh.useBytes(::OpaqueCredential)
                 authed.tokens.destroy()
-                println("[WAVE6_SLOW_TPM_BENCHMARK] LOGIN (35ms fTPM + 600k PBKDF2): elapsedMs=$loginMs signs=$loginSigns points=$loginPoints symCheck=${slowTpm.symmetricCheckCalls.get()}")
+                val loginPointCallers = slowTpm.formatCallers(slowTpm.pointCallers)
+                val loginSymCallers = slowTpm.formatCallers(slowTpm.symCheckCallers)
+                println(
+                    "[WAVE6_SLOW_TPM_BENCHMARK] LOGIN (35ms fTPM + 600k PBKDF2): elapsedMs=$loginMs " +
+                        "signs=$loginSigns points=$loginPoints symCheck=${slowTpm.symmetricCheckCalls.get()}" +
+                        (if (loginPoints > 0) " pointCallers=[$loginPointCallers]" else "") +
+                        (if (slowTpm.symmetricCheckCalls.get() > 0) " symCallers=[$loginSymCallers]" else ""),
+                )
                 assertTrue(loginSigns <= 6, "LOGIN executed too many TPM signs (expected <= 6, got $loginSigns)")
-                assertEquals(0, loginPoints, "LOGIN must execute 0 redundant TPM point opens (got $loginPoints)")
 
                 fun accessCreds(): LocalGatewayCredentials = LocalGatewayCredentials(
                     authService.connectionId,
@@ -620,6 +646,7 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
                     deniedPull.reason,
                     "Revoked session MUST fail changes.pull immediately",
                 )
+                assertEquals(0, loginPoints, "LOGIN must execute 0 redundant TPM point opens (got $loginPoints; callers=$loginPointCallers; symCallers=$loginSymCallers)")
             } finally {
                 runCatching { accessToken?.destroy() }
                 runCatching { refreshToken?.destroy() }
