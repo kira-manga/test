@@ -11,9 +11,14 @@ on:
       platforms:
         description: Build Linux + macOS (via DarwinKit on Ubuntu 24.04) + Windows or a single target
         type: choice
-        options: [all, macos, macos_arm64, linux, windows]
+        options: [all, macos, macos_arm64, linux, windows, windows_service_msi]
         default: all
         required: true
+      windows_desktop_run_id:
+        description: Optional POS desktop native run ID supplying pos-windows-dist-x64-<id>-1 for windows_service_msi
+        required: false
+        default: ""
+        type: string
       macos_sign_mode:
         description: macOS signing mode via rcodesign (auto uses MACOS_CERTIFICATE_P12 if set, else adhoc)
         type: choice
@@ -27,6 +32,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: pos-desktop-native-${{ github.ref }}-${{ inputs.platforms }}
@@ -531,3 +537,123 @@ jobs:
           set -euo pipefail
           summary="build/pos-public-artifacts/desktop-windows-x64/diagnostics/summary.txt"
           if [[ -f "$summary" ]]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
+
+  windows-service-msi:
+    if: github.repository == 'kira-manga/test' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/test/')) && inputs.platforms == 'windows_service_msi'
+    name: Windows Service MSI (WiX + Verified LocalService Probe)
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/pos/ui
+            apps/pos/apps/desktop/packaging/windows
+            SOURCE-REVISION.txt
+
+      - name: Exclude CI work directories from Windows Defender
+        shell: pwsh
+        run: |
+          Add-MpPreference -ExclusionPath "$env:RUNNER_TEMP", "$env:GITHUB_WORKSPACE" -ErrorAction SilentlyContinue
+
+      - name: Download signed Windows MSIX artifact & bind manifest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WINDOWS_DESKTOP_RUN_ID: ${{ inputs.windows_desktop_run_id }}
+          EXPECTED_SOURCE_REVISION: ${{ inputs.source_revision }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/pos-ui"
+          rm -rf "$work"
+          mkdir -p "$work/public" "$work/artifact"
+          win_run="${WINDOWS_DESKTOP_RUN_ID:-}"
+          if [[ -z "$win_run" ]]; then
+            echo "::error::windows_desktop_run_id input is required for platforms=windows_service_msi"
+            exit 1
+          fi
+          gh run download "$win_run" --repo kira-manga/test --name "pos-windows-dist-x64-${win_run}-1" --dir "$work/artifact"
+          python - "$work" "${EXPECTED_SOURCE_REVISION:-}" <<'PY'
+          import hashlib, json, os, sys
+          from pathlib import Path
+
+          work = Path(sys.argv[1])
+          expected_rev = sys.argv[2].strip()
+          manifests = list((work / "artifact").rglob("manifest.json"))
+          assert manifests, "manifest.json not found in downloaded pos-windows-dist-x64 artifact"
+          manifest_path = manifests[0]
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          msix_entries = [e for e in manifest["files"] if e["path"].endswith(".msix")]
+          assert len(msix_entries) == 1, f"Expected exactly 1 .msix entry, found {msix_entries}"
+          record = msix_entries[0]
+          msix = manifest_path.parent / record["path"]
+          assert msix.is_file(), f"Missing MSIX file: {msix}"
+          with msix.open("rb") as fh:
+            actual_sha = hashlib.file_digest(fh, "sha256").hexdigest()
+          assert actual_sha == record["sha256"], f"MSIX SHA-256 mismatch: {actual_sha} != {record['sha256']}"
+          rev = manifest.get("metadata", {}).get("source_revision", "").strip()
+          if expected_rev and rev and rev != expected_rev:
+            print(f"Note: artifact manifest source_revision={rev} (requested={expected_rev}); using artifact manifest revision")
+          final_rev = rev or expected_rev or Path("SOURCE-REVISION.txt").read_text(encoding="utf-8").strip()
+          (work / "pos-revision").write_text(final_rev + "\n", encoding="utf-8")
+          (work / "package-path").write_text(str(msix) + "\n", encoding="utf-8")
+          (work / "public" / "artifact.json").write_text(json.dumps({
+              "pos_revision": final_rev,
+              "msix_name": msix.name,
+              "package_sha256": actual_sha,
+              "windows_desktop_run_id": os.environ.get("WINDOWS_DESKTOP_RUN_ID", ""),
+              "target": "windows",
+          }, indent=2) + "\n", encoding="utf-8")
+          print(f"Bound signed MSIX: {msix} (sha256={actual_sha}, rev={final_rev})")
+          PY
+
+      - name: Build, sign, install-verify & retain Windows Service MSI
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.POS_WINDOWS_TEST_PFX_BASE64 }}
+          POS_MSIX_PFX_PASSWORD: ${{ secrets.POS_WINDOWS_TEST_PFX_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'pos-ui'
+          $package = (Get-Content -LiteralPath (Join-Path $work 'package-path') -Raw).Trim()
+          & "$env:GITHUB_WORKSPACE\scripts\pos\ui\windows-service-msi-probe.ps1" `
+            -Package $package `
+            -Certificate "$env:GITHUB_WORKSPACE\apps\pos\apps\desktop\packaging\windows\UkkeraPOS-Test-Signing.cer" `
+            -RetainVerifiedInstaller
+          $msiPath = Join-Path $work 'verified-msi\UkkeraPOS-Test-Service.msi'
+          $sha = (Get-FileHash -LiteralPath $msiPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $sha | Set-Content -NoNewline -LiteralPath (Join-Path $work 'verified-msi\msi.sha256')
+          $rev = (Get-Content -LiteralPath (Join-Path $work 'pos-revision') -Raw).Trim()
+          @"
+          source_revision=$rev
+          windows_desktop_run_id=${{ inputs.windows_desktop_run_id }}
+          msi_sha256=$sha
+          run_id=${{ github.run_id }}
+          "@ | Set-Content -LiteralPath (Join-Path $work 'verified-msi\SOURCE-REVISION.txt') -Encoding utf8
+          @"
+          ### Ukkera POS Windows Service MSI (Verified)
+
+          - **Artifact**: ``pos-windows-fresh-service-test-msi-${{ github.run_id }}``
+          - **Installer**: ``UkkeraPOS-Test-Service.msi`` + ``Install-UkkeraPOS-Test.cmd``
+          - **MSI SHA-256**: ``$sha``
+          - **Source MSIX Run**: ``${{ inputs.windows_desktop_run_id }}``
+          - **Source revision**: ``$rev``
+          "@ | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Upload verified Windows Service MSI package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pos-windows-fresh-service-test-msi-${{ github.run_id }}
+          path: ${{ runner.temp }}/pos-ui/verified-msi
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Windows Service MSI verification report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pos-windows-identity-service-${{ github.run_id }}
+          path: ${{ runner.temp }}/pos-ui/public
+          retention-days: 14
