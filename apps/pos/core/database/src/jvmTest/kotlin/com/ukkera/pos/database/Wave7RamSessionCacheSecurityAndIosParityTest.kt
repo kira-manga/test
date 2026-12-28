@@ -50,7 +50,7 @@ class Wave7RamSessionCacheSecurityAndIosParityTest {
 
             override suspend fun hmacSha256(reference: ProtectedPepperReference, message: ByteArray): PepperMacResult {
                 if (protectionStatus != KeyProtectionStatus.QUALIFIED_SUPERVISED_SERVICE_CONTEXT) {
-                    return PepperMacResult.Unavailable(ProtectedKeyFailure.UNQUALIFIED_CONTEXT)
+                    return PepperMacResult.Unavailable(ProtectedKeyFailure.CONTEXT_NOT_QUALIFIED)
                 }
                 val mac = Mac.getInstance("HmacSHA256")
                 mac.init(pepperKey)

@@ -5,9 +5,8 @@ import com.ukkera.pos.app.LocalWorkflow
 import com.ukkera.pos.app.LocalWorkflowQuery
 import com.ukkera.pos.app.SignInResult
 import com.ukkera.pos.catalog.store.LocalConfigurationCodec
-import com.ukkera.pos.catalog.store.LocalConfigurationDirectoryV1
+import com.ukkera.pos.catalog.store.LocalConfigurationPageV1
 import com.ukkera.pos.catalog.store.LocalConfigurationProfile
-import com.ukkera.pos.catalog.store.LocalConfigurationResultV1
 import com.ukkera.pos.database.DeferredReason
 import com.ukkera.pos.database.LocalMasterChangeCursorV1
 import com.ukkera.pos.database.LocalMasterChangesBatchClient
@@ -23,6 +22,7 @@ import com.ukkera.pos.database.MutationReply
 import com.ukkera.pos.database.MutationRequest
 import com.ukkera.pos.database.ReadReply
 import com.ukkera.pos.database.ReadRequest
+import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.diagnostics.PosActionTrace
 import com.ukkera.pos.recovery.AuthorityIdentity
 import com.ukkera.pos.recovery.OperationIdentity
@@ -61,11 +61,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
 
 /**
  * Full-stack UI-Gateway RPC Call-Count & < 500 ms Latency Budget Regression Test (Wave 7).
@@ -82,6 +84,46 @@ import kotlinx.coroutines.withTimeout
  * 5. `LocalEndpointBranchGateway.configuredFlow` updates reactively on `close()`.
  */
 class Wave7RpcCallCountAndLatencyBudgetTest {
+
+    private companion object {
+        val pageJson = Json { encodeDefaults = true }
+        val fixedUtc = UtcInstant(Instant.fromEpochMilliseconds(1_700_000_000_000L))
+
+        fun wireToken(prefix: String, sessionId: DomainId, fill: Byte): ByteArray {
+            val out = ByteArray(52) { fill }
+            for (i in 0 until 4) out[i] = prefix[i].code.toByte()
+            val hex = sessionId.value.replace("-", "")
+            for (i in 0 until 16) {
+                out[4 + i] = ((hex[i * 2].digitToInt(16) shl 4) or hex[i * 2 + 1].digitToInt(16)).toByte()
+            }
+            return out
+        }
+
+        fun cloneCredentials(src: StoredClientCredentials): StoredClientCredentials = StoredClientCredentials(
+            revision = src.revision,
+            attempts = src.attempts.toList(),
+            sessions = src.sessions.map { s ->
+                StoredClientSessionV1(
+                    localId = s.localId,
+                    identity = s.identity,
+                    login = s.login,
+                    binding = s.binding,
+                    sessionId = s.sessionId,
+                    generation = s.generation,
+                    accessExpiresAt = s.accessExpiresAt,
+                    workExpiresAt = s.workExpiresAt,
+                    phase = s.phase,
+                    originalRevoked = s.originalRevoked,
+                    access = s.access.useBytes(::OpaqueCredential),
+                    refresh = s.refresh.useBytes(::OpaqueCredential),
+                )
+            },
+            enrollments = src.enrollments.toList(),
+            administrations = src.administrations.toList(),
+            formatVersion = src.formatVersion,
+            employeeCreations = src.employeeCreations.toList(),
+        )
+    }
 
     private class CountingRemoteBusinessEndpoint(
         private val scope: BranchScope,
@@ -129,23 +171,23 @@ class Wave7RpcCallCountAndLatencyBudgetTest {
             accessExpiresAt = MonotonicMoment(bootId, 1_800_000L),
             workExpiresAt = MonotonicMoment(bootId, 28_800_000L),
         )
-        private val authority = AuthorityIdentity.localBranch(DomainId.random())
+        private val authority = AuthorityIdentity(DomainId.random(), deviceId, Revision(1))
         private val journalHash = sha256("wave7-journal-head".encodeToByteArray())
 
-        private fun emptyDirectorySnapshot(request: ReadRequest): LocalMasterChangesReplyV1.Snapshot {
-            val payload = LocalConfigurationCodec.encodeResult(
-                LocalConfigurationResultV1.Directory(
-                    LocalConfigurationDirectoryV1(
-                        kind = LocalConfigurationProfile.WAREHOUSE,
-                        branchRevision = Revision(1),
-                        items = emptyList(),
-                        nextCursor = null,
-                    ),
-                ),
-            )
-            val data = ReadReply.Data(payload, Revision(1), UtcInstant(1_700_000_000_000L))
-            val selectorDigest = sha256((request.query.name + ":" + request.query.version).encodeToByteArray() + request.payload)
-            val projectionDigest = sha256(payload)
+        private fun emptyPageSnapshot(request: ReadRequest): LocalMasterChangesReplyV1.Snapshot {
+            val kind = if (request.query == LocalConfigurationProfile.QUERY) {
+                LocalConfigurationCodec.decodeQuery(request.payload).kind
+            } else {
+                LocalConfigurationProfile.WAREHOUSE
+            }
+            val payloadBytes = pageJson.encodeToString(
+                LocalConfigurationPageV1.serializer(),
+                LocalConfigurationPageV1(kind = kind, items = emptyList(), nextAfter = null),
+            ).encodeToByteArray()
+            val payload = StoredBytes(payloadBytes)
+            val data = ReadReply.Data(payload, Revision(1), fixedUtc)
+            val selectorDigest = sha256((request.query.name + ":" + request.query.version).encodeToByteArray() + request.payload.copyBytes())
+            val projectionDigest = sha256(payloadBytes)
             val cursor = LocalMasterChangeCursorV1(
                 scope = scope,
                 authority = authority,
@@ -174,8 +216,8 @@ class Wave7RpcCallCountAndLatencyBudgetTest {
             password.fill('\u0000')
             signInCalls.incrementAndGet()
             PosActionTrace.recordRpc("pos.auth.sign-in", 5L, ok = true)
-            val access = OpaqueCredential(ByteArray(32) { 7 })
-            val refresh = OpaqueCredential(ByteArray(32) { 9 })
+            val access = OpaqueCredential(wireToken("ULA1", sessionId, 7))
+            val refresh = OpaqueCredential(wireToken("ULR1", sessionId, 9))
             return LocalAuthenticationResult.Authenticated(
                 LocalSessionTokens(sessionView, access, refresh),
             )
@@ -199,7 +241,7 @@ class Wave7RpcCallCountAndLatencyBudgetTest {
             LookupReply.AbsentAtCurrentWriter(identity.operationId)
 
         override suspend fun read(credentials: LocalGatewayCredentials, request: ReadRequest): ReadReply =
-            emptyDirectorySnapshot(request).data
+            emptyPageSnapshot(request).data
 
         override suspend fun snapshot(
             credentials: LocalGatewayCredentials,
@@ -210,7 +252,7 @@ class Wave7RpcCallCountAndLatencyBudgetTest {
             snapshotCalls.incrementAndGet()
             PosActionTrace.recordRpc("pos.changes.snapshot", 4L, ok = !denyNextRead)
             if (denyNextRead) return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-            return emptyDirectorySnapshot(request)
+            return emptyPageSnapshot(request)
         }
 
         override suspend fun snapshotBatch(
@@ -221,7 +263,7 @@ class Wave7RpcCallCountAndLatencyBudgetTest {
             snapshotBatchCalls.incrementAndGet()
             PosActionTrace.recordRpc("pos.changes.snapshot-batch", 4L, ok = !denyNextRead)
             if (denyNextRead) return LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-            return LocalMasterChangesBatchReplyV1.Snapshot(selections.map { emptyDirectorySnapshot(it) })
+            return LocalMasterChangesBatchReplyV1.Snapshot(selections.map { emptyPageSnapshot(it) })
         }
 
         override suspend fun pull(
@@ -233,62 +275,53 @@ class Wave7RpcCallCountAndLatencyBudgetTest {
             pullCalls.incrementAndGet()
             PosActionTrace.recordRpc("pos.changes.pull", 2L, ok = !denyNextRead)
             if (denyNextRead) return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-            return LocalMasterChangesReplyV1.Unchanged(after, UtcInstant(1_700_000_000_000L))
+            return LocalMasterChangesReplyV1.Unchanged(after, fixedUtc)
         }
     }
 
     private class InMemoryClientReadViews(
-        override val owner: LocalClientIdentity,
-    ) : LocalClientReadViewStore {
+        owner: LocalClientIdentity,
+    ) : LocalClientReadViewStore(owner) {
         private var current: StoredClientReadViewBatchV1? = null
         override suspend fun load(): JournalRead<StoredClientReadViewBatchV1?> = JournalRead.Value(current)
         override suspend fun replace(batch: StoredClientReadViewBatchV1?): JournalWrite {
             current = batch
             return JournalWrite.DURABLE
         }
+        override suspend fun close() = Unit
     }
 
     private class InMemoryIntentJournal(
-        override val owner: LocalClientIdentity,
-    ) : LocalClientIntentJournal {
-        override val requests = kotlinx.coroutines.sync.Mutex()
+        owner: LocalClientIdentity,
+    ) : LocalClientIntentJournal(owner) {
         override val readViews: LocalClientReadViewStore = InMemoryClientReadViews(owner)
         private val entries = mutableMapOf<OperationId, StoredClientIntentV1>()
         override suspend fun find(operationId: OperationId) = JournalRead.Value(entries[operationId])
         override suspend fun pending() = JournalRead.Value(entries.values.filter { !it.acknowledged })
-        override suspend fun stage(entry: StoredClientIntentV1): JournalWrite {
-            entries[entry.operationId] = entry
+        override suspend fun stage(intent: StoredClientIntentV1): JournalWrite {
+            entries[intent.operationId] = intent
             return JournalWrite.DURABLE
         }
         override suspend fun markDispatched(operationId: OperationId) = JournalWrite.DURABLE
         override suspend fun remember(operationId: OperationId, result: StoredKernelResultV1) = JournalWrite.DURABLE
         override suspend fun acknowledge(operationId: OperationId, result: StoredKernelResultV1) = JournalWrite.DURABLE
-        override suspend fun saveActionApproval(operationId: OperationId, approval: StoredActionApprovalV1) = JournalWrite.DURABLE
-        override suspend fun documentarySource(documentId: DomainId) = JournalRead.Value(null)
-        override suspend fun documentarySources() = JournalRead.Value(emptyList<StoredClientDocumentarySourceV1>())
-        override suspend fun prepareDocumentarySource(
-            beginOperationId: OperationId,
-            begin: com.ukkera.pos.catalog.store.LocalBeginPurchasingDocumentV1,
-            chunkOperationIds: List<OperationId>,
-            completeOperationId: OperationId,
-            complete: com.ukkera.pos.catalog.store.LocalCompletePurchasingDocumentV1,
-            originalBytes: ByteArray,
-        ): StoredClientDocumentarySourceV1 = error("unused")
-        override suspend fun saveDocumentarySource(source: StoredClientDocumentarySourceV1) = JournalWrite.DURABLE
-        override suspend fun appendDocumentaryCompletionRetry(source: StoredClientDocumentarySourceV1) = JournalWrite.DURABLE
+        override suspend fun close() = Unit
     }
 
     private class InMemoryCredentialJournal(
-        override val owner: LocalClientDeviceIdentity,
-    ) : LocalClientCredentialJournal {
-        override val requests = kotlinx.coroutines.sync.Mutex()
-        private var state = StoredClientCredentials(owner, Revision(0), emptyList(), emptyList())
-        override suspend fun read(): JournalRead<StoredClientCredentials> = JournalRead.Value(state.copySnapshot())
-        override suspend fun replace(expectedRevision: Revision, next: StoredClientCredentials): JournalWrite {
+        owner: LocalClientDeviceIdentity,
+    ) : LocalClientCredentialJournal(owner) {
+        private var state = StoredClientCredentials()
+        override suspend fun read(): JournalRead<StoredClientCredentials> = JournalRead.Value(cloneCredentials(state))
+        override suspend fun replace(expectedRevision: Long, next: StoredClientCredentials): JournalWrite {
             if (state.revision != expectedRevision) return JournalWrite.UNAVAILABLE
+            val copied = cloneCredentials(next)
             state.destroy()
-            state = next.copySnapshot()
+            state = copied
             return JournalWrite.DURABLE
+        }
+        override suspend fun close() {
+            state.destroy()
         }
     }
 
@@ -381,6 +414,8 @@ class Wave7RpcCallCountAndLatencyBudgetTest {
                 assertFalse(session.isCurrent(), "Denied session must retire fail-closed immediately")
             } finally {
                 gateway.closeAndAwait()
+                credJournal.close()
+                intentJournal.close()
                 assertFalse(gateway.configured)
                 assertFalse(gateway.configuredFlow.value)
             }

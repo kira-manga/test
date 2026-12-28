@@ -375,6 +375,8 @@ internal class DesktopMasterServiceHost private constructor(
         override fun refreshLanAttachment() = active.get().refreshLanAttachment()
         override fun recoverLanClient() = active.get().recoverLanClient()
         override fun recoverLanClientWithNetwork(input: LocalSetupLanInput) = active.get().recoverLanClientWithNetwork(input)
+        override fun recoverLanClientWithEndpoint(endpoint: LocalSetupLanEndpoint) = active.get().recoverLanClientWithEndpoint(endpoint)
+        override fun probeLanClientLiveness() = active.get().probeLanClientLiveness()
         override fun closeLanAttachment() = active.get().closeLanAttachment()
         override fun refreshOriginalStatus() = active.get().refreshOriginalStatus()
         override fun authenticateAndStopLocalMaster(login: String, password: CharArray) =

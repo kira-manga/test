@@ -203,13 +203,16 @@ class Concurrent128ClientPollingBenchmarkTest {
                     LocalConfigurationCodec.query(LocalConfigurationQueryV1(LocalConfigurationProfile.WAREHOUSE, limit = 25)),
                 )
 
+                val changesClient = assertIs<LocalMasterChangesClient>(endpoint)
+                val changesBatchClient = assertIs<LocalMasterChangesBatchClient>(endpoint)
+
                 // Seed initial cursors for all 128 clients in parallel.
                 val initialCursors = coroutineScope {
                     activeSessions.map { client ->
                         async(Dispatchers.Default) {
                             val reply = client.creds().let { creds ->
                                 try {
-                                    endpoint.snapshotBatch(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, listOf(warehouseQuery))
+                                    changesBatchClient.snapshotBatch(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, listOf(warehouseQuery))
                                 } finally {
                                     creds.bearer.destroy()
                                 }
@@ -253,7 +256,7 @@ class Concurrent128ClientPollingBenchmarkTest {
                                 val pullMark = TimeSource.Monotonic.markNow()
                                 val pullRes = client.creds().let { creds ->
                                     try {
-                                        endpoint.pull(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, warehouseQuery, cursor)
+                                        changesClient.pull(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, warehouseQuery, cursor)
                                     } finally {
                                         creds.bearer.destroy()
                                     }
@@ -271,7 +274,7 @@ class Concurrent128ClientPollingBenchmarkTest {
                                         if (pullRes.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED) {
                                             val refreshSnap = client.creds().let { creds ->
                                                 try {
-                                                    endpoint.snapshotBatch(
+                                                    changesBatchClient.snapshotBatch(
                                                         creds,
                                                         LocalMasterRpcWorkflowProfile.LAN_BUSINESS,
                                                         listOf(warehouseQuery),
@@ -319,7 +322,7 @@ class Concurrent128ClientPollingBenchmarkTest {
                         interactiveLoginToken.useBytes(::OpaqueCredential),
                     ).let { creds ->
                         try {
-                            endpoint.snapshotBatch(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, listOf(warehouseQuery))
+                            changesBatchClient.snapshotBatch(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, listOf(warehouseQuery))
                         } finally {
                             creds.bearer.destroy()
                         }
@@ -330,14 +333,13 @@ class Concurrent128ClientPollingBenchmarkTest {
                     // 3) Interactive business mutation (ConfigureWarehouse) under full 128-client polling load.
                     val writeMark = TimeSource.Monotonic.markNow()
                     val warehouse = LocalWarehouseV1(
-                        warehouseId = DomainId.random(),
-                        code = "WH-128",
+                        id = DomainId.random(),
                         names = LocalNamesV1("Stress Warehouse", "مستودع الاختبار"),
                         active = true,
                     )
                     val writePayload = LocalConfigurationCodec.encode(
                         LocalConfigurationRequestV1.ConfigureWarehouse(
-                            expectedBranchRevision = null,
+                            expectedStorageRevision = null,
                             warehouse = warehouse,
                         ),
                     )
@@ -350,7 +352,7 @@ class Concurrent128ClientPollingBenchmarkTest {
                                 creds,
                                 MutationRequest(
                                     operationId = OperationId.random(),
-                                    command = LocalConfigurationProfile.CONFIGURE_WAREHOUSE,
+                                    command = LocalConfigurationProfile.COMMAND,
                                     payload = writePayload,
                                 ),
                             )
@@ -414,7 +416,7 @@ class Concurrent128ClientPollingBenchmarkTest {
                     interactiveLoginToken.useBytes(::OpaqueCredential),
                 ).let { creds ->
                     try {
-                        endpoint.snapshotBatch(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, listOf(warehouseQuery))
+                        changesBatchClient.snapshotBatch(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, listOf(warehouseQuery))
                     } finally {
                         creds.bearer.destroy()
                     }
@@ -428,7 +430,7 @@ class Concurrent128ClientPollingBenchmarkTest {
                     interactiveLoginToken.useBytes(::OpaqueCredential),
                 ).let { creds ->
                     try {
-                        endpoint.pull(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, warehouseQuery, mismatchedSelectorCursor)
+                        changesClient.pull(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, warehouseQuery, mismatchedSelectorCursor)
                     } finally {
                         creds.bearer.destroy()
                     }
@@ -447,7 +449,7 @@ class Concurrent128ClientPollingBenchmarkTest {
                     interactiveLoginToken.useBytes(::OpaqueCredential),
                 ).let { creds ->
                     try {
-                        endpoint.pull(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, warehouseQuery, forgedHashCursor)
+                        changesClient.pull(creds, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, warehouseQuery, forgedHashCursor)
                     } finally {
                         creds.bearer.destroy()
                     }
