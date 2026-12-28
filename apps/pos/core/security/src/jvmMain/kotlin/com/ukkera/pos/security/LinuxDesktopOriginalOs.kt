@@ -38,6 +38,7 @@ internal class LinuxDesktopOriginalOs private constructor(
 
     override fun warn(message: String) {
         System.err.println("UkkeraNativeOwner W $message")
+        runCatching { com.ukkera.pos.diagnostics.PosDiag.warn("native.owner", "warning", message = message) }
     }
 
     override fun toString(): String = "LinuxDesktopOriginalOs([REDACTED])"

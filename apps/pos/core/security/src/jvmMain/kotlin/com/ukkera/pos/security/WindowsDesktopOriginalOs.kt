@@ -30,7 +30,10 @@ internal class WindowsDesktopOriginalOs private constructor(
     override fun elapsedMillis(): Long = boot.elapsedMillis()
     override fun elapsedRealtimeNanos(): Long = boot.elapsedMillis() * 1_000_000L
     override fun openSdkIdentityStore(profile: SelfOwnedNativeProfileV1): dev.p2pkit.core.security.JvmSecureIdentityStore = store
-    override fun warn(message: String) { System.err.println("UkkeraNativeOwner W $message") }
+    override fun warn(message: String) {
+        System.err.println("UkkeraNativeOwner W $message")
+        runCatching { com.ukkera.pos.diagnostics.PosDiag.warn("native.owner", "warning", message = message) }
+    }
     override fun toString(): String = "WindowsDesktopOriginalOs([REDACTED])"
 
     companion object {
