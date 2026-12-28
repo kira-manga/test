@@ -149,6 +149,29 @@ class CheckoutProjectionSchedulingSupportingTest {
         } finally { fixture.lease.destroy() }
     }
 
+    @Test fun rootReadRetriesWhenSnapshotBatchEncountersConcurrentCursorExpired(): Unit = runBlocking {
+        val fixture = Fixture()
+        try {
+            fixture.expireBatchCount = 1
+            val page = fixture.seed()
+            assertEquals(LocalWorkflow.ORDERS, page.workflow)
+            assertEquals(2, fixture.batches.size)
+            assertEquals(JournalSequence(1), checkNotNull(fixture.retained).pages.first().snapshot().cursor.sequence)
+        } finally { fixture.lease.destroy() }
+    }
+
+    @Test fun paginatedReadFailsClosedImmediatelyOnSnapshotBatchCursorExpired(): Unit = runBlocking {
+        val fixture = Fixture()
+        try {
+            fixture.seed()
+            val rootBatches = fixture.batches.size
+            fixture.expireBatchCount = 1
+            val failure = assertFailsWith<GatewayFailure> { fixture.readPaginated("page-2") }
+            assertEquals(LocalServiceProblem.READ_RESTART_REQUIRED, failure.problem)
+            assertEquals(rootBatches + 1, fixture.batches.size)
+        } finally { fixture.lease.destroy() }
+    }
+
     private class Fixture(
         allowMasterLocalOnlyFallback: Boolean = false,
         extraReads: Set<ReadKey> = emptySet(),
@@ -172,6 +195,7 @@ class CheckoutProjectionSchedulingSupportingTest {
         val paidSale = paidSaleReadRequest(saleId)
         val batches = mutableListOf<List<Pair<ReadKey, StoredBytes>>>()
         var denyBatch = false
+        var expireBatchCount = 0
         // The coordinator supplies its protected read override; direct endpoint.read is allowed only when directFallback is configured.
         private val endpoint = Proxy.newProxyInstance(LocalMasterClient::class.java.classLoader,
             arrayOf(LocalMasterClient::class.java)) { _, method, args ->
@@ -233,6 +257,7 @@ class CheckoutProjectionSchedulingSupportingTest {
             coordinator.poll(access, query.copy(search = "reassign:${saleId.value}"), render) { polling }
 
         suspend fun seed() = coordinator.read(access, query, ::render)
+        suspend fun readPaginated(cursor: String) = coordinator.read(access, query.copy(cursor = cursor), ::render)
         suspend fun poll() = coordinator.poll(access, query, ::render) { polling }
 
         override suspend fun snapshot(credentials: LocalGatewayCredentials, profile: LocalMasterRpcWorkflowProfile,
@@ -257,6 +282,10 @@ class CheckoutProjectionSchedulingSupportingTest {
             selections: List<ReadRequest>): LocalMasterChangesBatchReplyV1 {
             batches += selections.map { it.query to it.payload }
             if (denyBatch) return LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+            if (expireBatchCount > 0) {
+                expireBatchCount--
+                return LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.CURSOR_EXPIRED)
+            }
             return LocalMasterChangesBatchReplyV1.Snapshot(selections.map { snapshotFor(profile, it) })
         }
 
