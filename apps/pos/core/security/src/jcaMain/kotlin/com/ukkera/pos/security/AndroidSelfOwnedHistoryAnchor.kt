@@ -26,15 +26,17 @@ internal class AndroidSelfOwnedHistoryAnchor(
     // No D2-R reader, deserializer, supplied facts, close callback or Boolean can do so.
     private var originalCompletion: OriginalInstallationCompletion? = null
     private var originalRetirement: OriginalAttemptRetirement? = null
-    /** Exact envelope digests observed during the last fully verified read-only/current snapshot. */
-    private var lastVerifiedAnchorEnvelopeDigest: PayloadDigest? = null
-    private var lastVerifiedJournalEnvelopeDigest: PayloadDigest? = null
-    private var lastVerifiedAnchorSnapshot: OriginalNativeHistorySnapshot? = null
+    private class VerifiedReadSnapshot(
+        val anchorEnvelopeDigest: PayloadDigest,
+        val journalEnvelopeDigest: PayloadDigest,
+        val snapshot: OriginalNativeHistorySnapshot,
+    )
+
+    /** Atomic immutable snapshot of the last fully verified settled read-only state (#901). */
+    @Volatile private var lastVerifiedRead: VerifiedReadSnapshot? = null
 
     fun clearVerifiedReadCache() {
-        lastVerifiedAnchorEnvelopeDigest = null
-        lastVerifiedJournalEnvelopeDigest = null
-        lastVerifiedAnchorSnapshot = null
+        lastVerifiedRead = null
     }
 
     /** First companion is possible only in the namespace actually created by this P2 run.
@@ -241,21 +243,20 @@ internal class AndroidSelfOwnedHistoryAnchor(
             work.requireActive()
             if (owner.dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
             namespace.assertContinuity()
-            val expectedDigest = lastVerifiedAnchorEnvelopeDigest
-            val expectedSnapshot = lastVerifiedAnchorSnapshot
-            if (expectedDigest != null && expectedSnapshot != null &&
-                expectedSnapshot.ownerIdentity === ownerIdentity &&
-                expectedSnapshot.lifetimeId == lifetimeId &&
-                expectedSnapshot.recordDigest == frame.original.recordDigest &&
-                expectedSnapshot.record.generation == frame.original.record.generation &&
-                expectedSnapshot.record.denialGeneration == frame.original.record.denialGeneration &&
-                expectedSnapshot.record.pending == null &&
-                expectedSnapshot.record.parent == frame.original.record.parent
+            val cached = lastVerifiedRead
+            if (cached != null &&
+                cached.snapshot.ownerIdentity === ownerIdentity &&
+                cached.snapshot.lifetimeId == lifetimeId &&
+                cached.snapshot.recordDigest == frame.original.recordDigest &&
+                cached.snapshot.record.generation == frame.original.record.generation &&
+                cached.snapshot.record.denialGeneration == frame.original.record.denialGeneration &&
+                cached.snapshot.record.pending == null &&
+                cached.snapshot.record.parent == frame.original.record.parent
             ) {
                 val rawAnchor = namespace.readHistoryAnchorBytes()
                 if (rawAnchor != null) {
                     val actualDigest = try { sha256(rawAnchor) } finally { rawAnchor.fill(0) }
-                    if (actualDigest == expectedDigest) {
+                    if (actualDigest == cached.anchorEnvelopeDigest) {
                         work.requireActive()
                         if (owner.dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
                         frame.consumed = true
@@ -470,22 +471,20 @@ internal class AndroidSelfOwnedHistoryAnchor(
             environment.requireExistingOriginalObservation()
             work.requireActive()
             if (owner.dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
-            val expectedJournal = lastVerifiedJournalEnvelopeDigest
-            val expectedAnchor = lastVerifiedAnchorEnvelopeDigest
-            val expectedSnapshot = lastVerifiedAnchorSnapshot
-            if (expectedJournal != null && expectedAnchor != null && expectedSnapshot != null &&
-                expectedSnapshot.ownerIdentity === ownerIdentity &&
-                expectedSnapshot.lifetimeId == lifetimeId &&
-                expectedSnapshot.record.pending == null &&
-                expectedSnapshot.record.parent != null
+            val cached = lastVerifiedRead
+            if (cached != null &&
+                cached.snapshot.ownerIdentity === ownerIdentity &&
+                cached.snapshot.lifetimeId == lifetimeId &&
+                cached.snapshot.record.pending == null &&
+                cached.snapshot.record.parent != null
             ) {
                 namespace.assertContinuity()
                 val rawState = namespace.readStateInBracket()
                 val rawAnchor = namespace.readHistoryAnchorBytesInBracket()
                 val matched = try {
                     rawState != null && rawAnchor != null &&
-                        sha256(rawState) == expectedJournal &&
-                        sha256(rawAnchor) == expectedAnchor
+                        sha256(rawState) == cached.journalEnvelopeDigest &&
+                        sha256(rawAnchor) == cached.anchorEnvelopeDigest
                 } finally {
                     rawState?.fill(0)
                     rawAnchor?.fill(0)
@@ -493,7 +492,7 @@ internal class AndroidSelfOwnedHistoryAnchor(
                 if (matched) {
                     work.requireActive()
                     if (owner.dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
-                    return expectedSnapshot
+                    return cached.snapshot
                 }
             }
         }
@@ -545,9 +544,16 @@ internal class AndroidSelfOwnedHistoryAnchor(
         val after = guard()
         if (interior) {
             requireSameJournalState(before, after)
-            lastVerifiedAnchorEnvelopeDigest = pendingEnvelopeDigest
-            lastVerifiedJournalEnvelopeDigest = pendingJournalDigest
-            lastVerifiedAnchorSnapshot = result
+            val anchorDigest = pendingEnvelopeDigest
+            val journalDigest = pendingJournalDigest
+            if (anchorDigest != null && journalDigest != null &&
+                result.record.pending == null && result.record.parent != null &&
+                !owner.dataUseDeniedNoIo()
+            ) {
+                lastVerifiedRead = VerifiedReadSnapshot(anchorDigest, journalDigest, result)
+            } else {
+                lastVerifiedRead = null
+            }
         }
         observeEnvelope?.invoke(checkNotNull(pendingEnvelopeDigest), after)
         return result
@@ -917,7 +923,7 @@ internal class AndroidSelfOwnedHistoryAnchor(
         val recordDigest: PayloadDigest,
         val encodedDigest: PayloadDigest,
         val plaintextSize: Int,
-        val binding: SelfOwnedNativeOriginalBinding,
+        val journalBeforeSealing: SelfOwnedOriginalJournalState,
     )
 
     private fun forceTransition(
@@ -930,27 +936,33 @@ internal class AndroidSelfOwnedHistoryAnchor(
         // or issuer joins. Only closed lifecycle progress can consume the reserved tail.
         NativeHistoryLifecycleCapacityV2.requireTransition(current,next)
         val written = writeRecord(next, originalJournalBefore = originalJournalBefore)
-        if (next.parent != null) {
-            // writeRecord just authenticated the journal, sealed with the live AES key, signed
-            // with the live P-256 hardware key, and atomically replaced+fsynced the anchor file.
-            // Verify physical disk readback matches the exact signed envelope bytes instead of
-            // paying a redundant full re-decrypt/re-verify pass (#901).
+        if (current.parent != null && next.parent != null) {
+            // Operational transition on an already-installed branch (excludes first installation
+            // completion current.parent == null -> next.parent != null): writeRecord just sealed
+            // with live AES, signed with live hardware P-256, and atomically replaced+fsynced the
+            // anchor file. Verify physical readback bytes, namespace digest, and post-write journal
+            // continuity instead of paying a redundant full re-decrypt/re-verify pass (#901).
             environment.requireExistingOriginalObservation()
             work.requireActive()
             if (owner.dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
             val readback = namespace.readHistoryAnchorBytes() ?: uncertain()
             val readbackDigest = try { sha256(readback) } finally { readback.fill(0) }
             known(readbackDigest == written.encodedDigest)
-            val rawState = namespace.readStateInBracket()
-            val stateDigest = rawState?.let { try { sha256(it) } finally { it.fill(0) } }
+            next.nativeDatabase?.let { known(it.boundNamespaceDigest == namespace.historyNamespaceDigestInBracket()) }
+            val rawState = namespace.readStateInBracket() ?: uncertain()
+            val stateDigest = try { sha256(rawState) } finally { rawState.fill(0) }
+            val after = guard()
+            requireSameJournalState(written.journalBeforeSealing, after)
             work.requireActive()
             if (owner.dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
             val actual = OriginalNativeHistorySnapshot(
-                ownerIdentity, Any(), lifetimeId, written.binding, next, written.recordDigest, written.plaintextSize,
+                ownerIdentity, Any(), lifetimeId, after.originalBinding, next, written.recordDigest, written.plaintextSize,
             )
-            lastVerifiedAnchorEnvelopeDigest = written.encodedDigest
-            lastVerifiedJournalEnvelopeDigest = stateDigest
-            lastVerifiedAnchorSnapshot = actual
+            if (next.pending == null && !owner.dataUseDeniedNoIo()) {
+                lastVerifiedRead = VerifiedReadSnapshot(written.encodedDigest, stateDigest, actual)
+            } else {
+                lastVerifiedRead = null
+            }
             return actual
         }
         val actual = if (!ordinaryRoom) snapshotOriginal() else {
@@ -1005,7 +1017,7 @@ internal class AndroidSelfOwnedHistoryAnchor(
             val encodedDigest = sha256(encoded)
             namespace.retainHistoryAnchorBytes(encoded)
             if (initialization != null) requireOriginalMasterSdkAssociation(next, next.allocation, initialization)
-            return WrittenHistoryRecord(recordDigest, encodedDigest, plaintextSize, journalBeforeSealing.originalBinding)
+            return WrittenHistoryRecord(recordDigest, encodedDigest, plaintextSize, journalBeforeSealing)
         } finally { plaintext.fill(0); aad.fill(0); nonce?.fill(0); ciphertext?.fill(0); signature?.fill(0); envelope?.fill(0) }
     }
 

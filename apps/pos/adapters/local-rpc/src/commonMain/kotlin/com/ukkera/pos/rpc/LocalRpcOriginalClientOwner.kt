@@ -959,7 +959,9 @@ internal class LocalRpcOriginalClientOwner private constructor(
             }
         } catch (caught: Throwable) {
             if (usedCachedActor) {
-                gate.withLock { directoryActorCache.remove(bearerDigest) }
+                withContext(NonCancellable) {
+                    gate.withLock { directoryActorCache.remove(bearerDigest) }
+                }
             }
             retainedFactory.reportSelectedClientFailure(caught)
             failure = caught

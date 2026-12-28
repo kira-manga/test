@@ -540,9 +540,14 @@ internal class AndroidSelfOwnedInstallationSigning(
         val key = load(original)
         if (inspect(original, key) != intent.security) keyFailure()
         val point = nativePoint(original)
-        if (!intent.proof.same(point)) { point.fill(0); keyFailure() }
-        work.requireActive()
-        return key to point
+        try {
+            if (!intent.proof.same(point)) keyFailure()
+            work.requireActive()
+            return key to point
+        } catch (failure: Throwable) {
+            point.fill(0)
+            throw failure
+        }
     }
 
     private fun checkedKey(expected: SelfOwnedNativeIntentV1? = null): PrivateKey {

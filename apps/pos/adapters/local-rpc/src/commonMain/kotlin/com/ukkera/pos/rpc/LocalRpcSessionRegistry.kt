@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 /** One-shot handler-verified projection cut for LAN_BUSINESS Success fast-path (#901). */
 internal class VerifiedChangesCut(
     val procedure: String,
+    val resource: String,
     val projection: PayloadDigest,
     val historyGeneration: Long,
     val observedAt: LocalAuthenticationObservation?,

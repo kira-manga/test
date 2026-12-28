@@ -955,12 +955,15 @@ internal class LocalRpcMasterSessionIngress(
                         profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
                         entry.lastVerifiedChangesCut.value
                     } else null
+                    val observedNow = if (verifiedCut != null) registration.observeMonotonicMoment() else null
                     val fastSuccess = verifiedCut != null &&
                         verifiedCut.procedure == context.procedureName &&
+                        verifiedCut.resource == context.scope.resource &&
                         verifiedCut.projection == scope.projection &&
                         verifiedCut.historyGeneration >= 0L &&
                         registration.currentHistoryGeneration() == verifiedCut.historyGeneration &&
-                        isSameFreshChangesClockWindow(verifiedCut.observedAt, registration.observeMonotonicMoment()) &&
+                        entry.binding.isWithinAuthoritativeExpiry(observedNow) &&
+                        isSameFreshChangesClockWindow(verifiedCut.observedAt, observedNow) &&
                         registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session) &&
                         changesFamilies.current(entry.scope.session, family) &&
                         entry.lastVerifiedChangesCut.compareAndSet(verifiedCut, null)
@@ -1310,9 +1313,13 @@ internal class LocalRpcMasterSessionIngress(
                     // + live fence (or reproduces the full projection binding if any write
                     // intervened) immediately before wire disclosure (#896, #901).
                     val current = if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
-                        if (historyGenBeforeCall >= 0L && registration.currentHistoryGeneration() == historyGenBeforeCall) {
+                        val scopeResource = context.authorizationScope?.resource
+                        if (scopeResource != null && historyGenBeforeCall >= 0L &&
+                            registration.currentHistoryGeneration() == historyGenBeforeCall
+                        ) {
                             entry.lastVerifiedChangesCut.value = VerifiedChangesCut(
                                 procedure = procedure,
+                                resource = scopeResource,
                                 projection = scoped.projection,
                                 historyGeneration = historyGenBeforeCall,
                                 observedAt = observedBeforeCall,
@@ -1332,7 +1339,10 @@ internal class LocalRpcMasterSessionIngress(
                     currentCoroutineContext().ensureActive()
                     if (!current || !changesFamilies.current(entry.scope.session, family) ||
                         isRetired() || !entry.peer.isCurrent() || !entry.scope.session.isActive
-                    ) return@withCallback unavailable(LocalMasterChangesFailureV1.CURSOR_EXPIRED)
+                    ) {
+                        entry.lastVerifiedChangesCut.value = null
+                        return@withCallback unavailable(LocalMasterChangesFailureV1.CURSOR_EXPIRED)
+                    }
                     stage = LocalMasterRpcReadStage.FINAL_STATE
                     RpcReply.Success(capture(original.actorId, result))
                 } finally {

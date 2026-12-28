@@ -217,6 +217,12 @@ public class LocalMasterRpcPeerRegistration internal constructor(
         resourceSession: RpcApplicationSession,
     ): Boolean = registry.isRetainedResourceSessionCurrent(this, peer, resourceSession)
 
+    /** Fence-backed currentness check for an attached authentication exchange result (0 Room loans). */
+    public suspend fun isAuthenticationExchangeResultCurrent(
+        peer: LocalMasterRpcRegisteredPeer,
+        session: RpcApplicationSession,
+    ): Boolean = registry.isAuthenticationExchangeResultCurrent(this, peer, session)
+
     override fun toString(): String = "LocalMasterRpcPeerRegistration([REDACTED])"
 }
 
@@ -226,10 +232,12 @@ public class LocalMasterRpcRegisteredPeer internal constructor(
     public val association: LocalMasterRpcPeerAssociation,
     public val physicalSession: RpcPhysicalSession,
     connectionId: DomainId,
-    verifiedAdmissionGen: Long = -1L,
+    verifiedOwnerAdmissionGen: Long = -1L,
+    verifiedFenceAdmissionGen: Long = -1L,
 ) {
     private val active = MutableStateFlow(true)
-    internal val verifiedAdmissionGeneration = MutableStateFlow(verifiedAdmissionGen)
+    internal val verifiedOwnerAdmissionGeneration = MutableStateFlow(verifiedOwnerAdmissionGen)
+    internal val verifiedFenceAdmissionGeneration = MutableStateFlow(verifiedFenceAdmissionGen)
     internal lateinit var cleanup: Job
     public val nativePeer: LocalAuthenticatedPeer = association.admission.let { admission ->
         LocalAuthenticatedPeer(connectionId, admission.scope, admission.deviceId,
@@ -808,11 +816,15 @@ internal class LocalMasterRpcPeerRegistry(
         if (existing != null && existing.isCurrent()) {
             val knownDevice = exchangeDevice(token, session, existing) ?: return null
             if (!sessionFence.prepareAuthenticationExchangeSession(token, session, knownDevice)) return null
-            // Skip redundant full native/Room device-trust census when no admission or withdrawal
-            // has committed since this live fenced peer was verified; any admission mutation bumps
-            // currentAdmissionGeneration and immediately triggers a full census (#901).
-            val currentAdmissionGen = owner.currentAdmissionGeneration
-            val needsCensus = currentAdmissionGen < 0L || existing.verifiedAdmissionGeneration.value != currentAdmissionGen
+            // Skip redundant full native/Room device-trust census ONLY when neither the pre-write
+            // admission fence generation nor the post-commit owner admission generation changed
+            // since this live peer was verified; any in-flight or committed admission/withdrawal
+            // bumps one or both counters and immediately triggers a full serialized census (#901).
+            val currentOwnerGen = owner.currentAdmissionGeneration
+            val currentFenceGen = sessionFence.currentAdmissionFenceGeneration
+            val needsCensus = currentOwnerGen < 0L ||
+                existing.verifiedOwnerAdmissionGeneration.value != currentOwnerGen ||
+                existing.verifiedFenceAdmissionGeneration.value != currentFenceGen
             if (needsCensus && !refreshRegisteredAssociation(token, existing)) return null
             val refreshedDevice = exchangeDevice(token, session, existing) ?: return null
             if (refreshedDevice != knownDevice) return null
@@ -836,7 +848,8 @@ internal class LocalMasterRpcPeerRegistry(
     private suspend fun refreshRegisteredAssociation(token: LocalMasterRpcPeerRegistration,
         peer: LocalMasterRpcRegisteredPeer): Boolean {
         if (!ownsCurrent(token) || !peer.isCurrent()) return false
-        val admissionGenBefore = owner.currentAdmissionGeneration
+        val ownerGenBefore = owner.currentAdmissionGeneration
+        val fenceGenBefore = sessionFence.currentAdmissionFenceGeneration
         val fresh = token.trust.readPeerAssociation(token.appId, peer.physicalSession.peer) ?: return false
         currentCoroutineContext().ensureActive()
         if (!ownsCurrent(token) || !peer.isCurrent() || !fresh.belongsTo(owner) || !fresh.isCurrent()) return false
@@ -849,7 +862,10 @@ internal class LocalMasterRpcPeerRegistry(
         try { if (!expected.contentEquals(observed)) return false }
         finally { expected.fill(0); observed.fill(0) }
         val ok = ownsCurrent(token) && peer.isCurrent() && fresh.isCurrent()
-        if (ok && admissionGenBefore >= 0L) peer.verifiedAdmissionGeneration.value = admissionGenBefore
+        if (ok && ownerGenBefore >= 0L) {
+            peer.verifiedOwnerAdmissionGeneration.value = ownerGenBefore
+            peer.verifiedFenceAdmissionGeneration.value = fenceGenBefore
+        }
         return ok
     }
 
@@ -879,13 +895,14 @@ internal class LocalMasterRpcPeerRegistry(
                 currentCoroutineContext().ensureActive()
                 return if (current && (!freshExisting || refreshRegisteredAssociation(token, it))) it else null
             }
-            val admissionGenBefore = owner.currentAdmissionGeneration
+            val ownerGenBefore = owner.currentAdmissionGeneration
+            val fenceGenBefore = sessionFence.currentAdmissionFenceGeneration
             val association = token.trust.readPeerAssociation(token.appId, physical.peer) ?: return null
             currentCoroutineContext().ensureActive()
             if (!ownsCurrent(token) || !association.belongsTo(owner) || !association.isCurrent() ||
                 !physical.isConnected || physical.closure.value != RpcPhysicalSessionClosure.Open) return null
             val id = freshConnectionId() ?: return null
-            val entry = LocalMasterRpcRegisteredPeer(this, association, physical, id, admissionGenBefore)
+            val entry = LocalMasterRpcRegisteredPeer(this, association, physical, id, ownerGenBefore, fenceGenBefore)
             // Retain the actual cleanup Job before publication, but start it only outside
             // native/service/Room work. Caller cancellation cannot cancel this service Job.
             entry.cleanup = token.lifetime.cleanupScope.launch(start = CoroutineStart.LAZY) { cleanup(entry) }
@@ -982,6 +999,18 @@ internal class LocalMasterRpcPeerRegistry(
             resourceSession.sessionId != identity.sessionId.value) return false
         currentCoroutineContext().ensureActive()
         return ownsCurrent(token) && peer.isCurrent() && retained.current() && resourceSession.isActive
+    }
+
+    internal suspend fun isAuthenticationExchangeResultCurrent(
+        token: LocalMasterRpcPeerRegistration,
+        peer: LocalMasterRpcRegisteredPeer,
+        session: RpcApplicationSession,
+    ): Boolean {
+        currentCoroutineContext().ensureActive()
+        if (!ownsCurrent(token) || peer.registry !== this || !peer.isCurrent() || !session.isActive) return false
+        val device = exchangeDevice(token, session, peer) ?: return false
+        return sessionFence.isAuthenticationExchangeResultCurrent(token, session, device) &&
+            ownsCurrent(token) && peer.isCurrent() && session.isActive
     }
 
     private fun ownsCurrent(token: LocalMasterRpcPeerRegistration): Boolean =

@@ -56,6 +56,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assume.assumeTrue
 
 /**
  * End-to-End Slow-TPM / Hardware-Keystore Latency & Call-Count Regression Benchmark (#901).
@@ -229,7 +230,7 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
 
     private fun activePrivateLan(): OrganizationLan {
         val iface = NetworkInterface.getNetworkInterfaces().toList()
-            .first { it.isUp && !it.isLoopback }
+            .first { it.isUp && !it.isLoopback && it.inetAddresses.toList().any { addr -> addr is Inet4Address } }
         val addr = iface.inetAddresses.toList().filterIsInstance<Inet4Address>().first().hostAddress
         val octets = addr.split(".")
         val cidr = "${octets[0]}.${octets[1]}.${octets[2]}.0/24"
@@ -284,6 +285,7 @@ class SlowTpmEndToEndLatencyBenchmarkTest {
 
     @Test
     fun slowTpmEndToEndLatencyAndCallCountRegressionBenchmark(): Unit = runBlocking {
+        assumeTrue(System.getProperty("os.name") == "Linux")
         withTimeout(180_000L) {
             val root = Files.createTempDirectory(
                 Path.of(System.getProperty("user.home")),

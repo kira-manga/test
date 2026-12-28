@@ -4,6 +4,7 @@ import dev.p2pkit.core.security.JvmSecureIdentityStore
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
@@ -22,12 +23,17 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
      * this active lifetime (`openAesVerified`/`sealAesVerified`/`hmacVerified` only). Eliminates
      * repeated DPAPI/Keychain IPC + lock-file ACL checks on every Room row decrypt/encrypt (#901).
      */
+    private val cacheGate = Any()
+    private val clearGeneration = AtomicLong(0L)
     private val verifiedSecrets = ConcurrentHashMap<String, ByteArray>()
 
     override fun clearTransientSessionMaterial() {
-        val keys = verifiedSecrets.keys.toList()
-        for (k in keys) {
-            verifiedSecrets.remove(k)?.let { arr -> synchronized(arr) { arr.fill(0) } }
+        synchronized(cacheGate) {
+            clearGeneration.incrementAndGet()
+            val keys = verifiedSecrets.keys.toList()
+            for (k in keys) {
+                verifiedSecrets.remove(k)?.let { arr -> synchronized(arr) { arr.fill(0) } }
+            }
         }
     }
 
@@ -226,6 +232,7 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
 
     private inline fun <T> useVerified(kind: String, alias: String, block: (ByteArray) -> T): T {
         val cacheKey = namespace(kind, alias)
+        val genBefore = clearGeneration.get()
         val cached = verifiedSecrets[cacheKey]
         if (cached != null) {
             val copy = synchronized(cached) { cached.copyOf() }
@@ -237,10 +244,12 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         val secret = read(kind, alias) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
         try {
             val result = block(secret)
-            if (verifiedSecrets.size < 16) {
-                val retained = secret.copyOf()
-                val existing = verifiedSecrets.putIfAbsent(cacheKey, retained)
-                if (existing != null) retained.fill(0)
+            synchronized(cacheGate) {
+                if (clearGeneration.get() == genBefore && verifiedSecrets.size < 16) {
+                    val retained = secret.copyOf()
+                    val existing = verifiedSecrets.putIfAbsent(cacheKey, retained)
+                    if (existing != null) retained.fill(0)
+                }
             }
             return result
         } finally {

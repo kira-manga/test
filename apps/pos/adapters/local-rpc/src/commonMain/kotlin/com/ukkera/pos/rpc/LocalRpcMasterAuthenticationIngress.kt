@@ -383,6 +383,7 @@ internal class LocalRpcMasterAuthenticationIngress(
                     val fastEligible = authority.historyGeneration >= 0L &&
                         registration.currentHistoryGeneration() == authority.historyGeneration &&
                         isAttachedSessionEligible(authority.view, authority.observedAt, registration.observeMonotonicMoment()) &&
+                        registration.isAuthenticationExchangeResultCurrent(entry.peer, entry.scope.session) &&
                         !isRetired() && entry.peer.isCurrent() && entry.scope.session.isActive
                     if (fastEligible) {
                         authoritySettled = true

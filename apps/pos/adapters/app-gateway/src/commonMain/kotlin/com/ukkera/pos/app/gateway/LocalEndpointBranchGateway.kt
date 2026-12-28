@@ -334,24 +334,19 @@ public class LocalEndpointBranchGateway private constructor(
                         if (!persisted) return@snapshot rejected(SignInFailure.STORAGE_UNCERTAIN)
                         currentCoroutineContext().ensureActive()
                         if (!connectionCurrent(connection)) return@snapshot rejected(SignInFailure.UNAVAILABLE)
-                        val reconfirmsAfterAttachment =
-                            composition == Composition.DIRECTORY_ONLY || composition == Composition.REMOTE_BUSINESS
-                        val verified = if (reconfirmsAfterAttachment) null else {
-                            val check = currentView(connection, tokens.access)
-                            if (check !is LocalSessionViewResult.Current || !sameSession(row, check.view))
-                                return@snapshot rejected(SignInFailure.UNAVAILABLE)
-                            check.view
-                        }
+                        val verified = currentView(connection, tokens.access)
+                        if (verified !is LocalSessionViewResult.Current || !sameSession(row, verified.view))
+                            return@snapshot rejected(SignInFailure.UNAVAILABLE)
                         val business = if (composition == Composition.AUTHENTICATION_ONLY) null else
                             businessAttachment(connection, row.identity, tokens.access) ?: return@snapshot rejected(SignInFailure.UNAVAILABLE)
-                        val finalView = if (reconfirmsAfterAttachment) {
-                            // Native acquisition may suspend and already runs Master CURRENT; always
-                            // confirm fresh currentView after attachment before publishing (#901).
+                        val finalView = if (composition == Composition.DIRECTORY_ONLY || composition == Composition.REMOTE_BUSINESS) {
+                            // Native acquisition may suspend. Do not publish its preceding Current
+                            // or stale policy projection as a newly acquired interactive attachment.
                             val confirmed = currentView(connection, tokens.access)
                             if (confirmed !is LocalSessionViewResult.Current || !sameSession(row, confirmed.view))
                                 return@snapshot rejected(SignInFailure.UNAVAILABLE)
                             confirmed.view
-                        } else checkNotNull(verified)
+                        } else verified.view
                         if (!connectionCurrent(connection)) return@snapshot rejected(SignInFailure.UNAVAILABLE)
                         val display = display(finalView, connection.labels, business?.fullConnection?.administrationClient != null,
                             workspaceMode = workspaceMode(business), creationAvailable = creationComposed(connection, business))

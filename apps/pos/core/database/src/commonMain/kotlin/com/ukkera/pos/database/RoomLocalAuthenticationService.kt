@@ -185,9 +185,17 @@ internal class RoomLocalAuthenticationService(
             val refresh = current.issued.refresh
             if (access.issuedAt.bootId != observed.moment.bootId || refresh.workStartedAt.bootId != observed.moment.bootId)
                 return@bounded RoomRpcBindingResult.Denied
-            val remaining = minOf(access.expiresAtElapsedMillis, refresh.expiresAtElapsedMillis) - observed.moment.elapsedMillis
+            val expiresAt = minOf(access.expiresAtElapsedMillis, refresh.expiresAtElapsedMillis)
+            val remaining = expiresAt - observed.moment.elapsedMillis
             if (remaining <= 0) RoomRpcBindingResult.Denied
-            else RoomRpcBindingResult.Authenticated(RoomRpcBindingIdentity(principal, remaining, began))
+            else RoomRpcBindingResult.Authenticated(
+                RoomRpcBindingIdentity(
+                    principal,
+                    remaining,
+                    began,
+                    LocalMasterRpcSessionExpiryWindow(observed.issuerContextId, observed.moment.bootId, expiresAt),
+                ),
+            )
         }
 
     private suspend fun readCurrentAuthentication(credentials: LocalGatewayCredentials,
