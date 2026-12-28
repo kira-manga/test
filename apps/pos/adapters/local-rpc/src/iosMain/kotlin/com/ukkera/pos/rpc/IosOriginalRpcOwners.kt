@@ -360,6 +360,7 @@ public class IosOriginalRpcHostOwner(
                 this.deviceName = this@IosOriginalRpcHostOwner.deviceName
                 this.lan = this@IosOriginalRpcHostOwner.lan
                 this.trustStore = trustStore
+                this.logger = LocalRpcPosDiagP2pLogger
                 this.advertise = this@IosOriginalRpcHostOwner.advertise
                 this.allowNearbyPairing = false
                 ingress.install(this)
@@ -375,6 +376,7 @@ public class IosOriginalRpcHostOwner(
             this.deviceName = this@IosOriginalRpcHostOwner.deviceName
             this.lan = this@IosOriginalRpcHostOwner.lan
             this.trustStore = trust
+            this.logger = LocalRpcPosDiagP2pLogger
             this.advertise = this@IosOriginalRpcHostOwner.advertise
             this.allowNearbyPairing = false
             val regHandler = this@IosOriginalRpcHostOwner.selfRegistrationHandler
@@ -647,7 +649,7 @@ public class IosOriginalRpcClientOwner(
         }
         check(!closed) { "iOS RPC Client owner is closed" }
         check(active.state.value == RpcConnectionState.Ready) {
-            "iOS RPC Client connection did not reach Ready state (state=${active.state.value})"
+            "iOS RPC Client connection did not reach Ready state (state=${active.state.value}, diag=${active.diagnostics.value.lastTransportFailureCode.name})"
         }
     }
 
@@ -678,6 +680,7 @@ public class IosOriginalRpcClientOwner(
             this.deviceName = this@IosOriginalRpcClientOwner.deviceName
             this.lan = this@IosOriginalRpcClientOwner.lan
             this.trustStore = trust
+            this.logger = LocalRpcPosDiagP2pLogger
             this.transportReconnect = false
         }.also { client = it }
     }

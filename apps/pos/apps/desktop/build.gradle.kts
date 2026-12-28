@@ -53,7 +53,7 @@ compose.desktop {
         // Optional explicit JDK home for the bundled jpackage runtime (e.g. JDK 17 on Windows so
         // NetworkInterface does not report unbound NDIS L2 LightWeight Filter pseudo-interfaces as
         // up under JDK 21's GetIfTable2, which P2pKit's strict OrganizationLan policy rejects as
-        // CompetingActiveInterfaces). All POS modules and P2pKit 0.8.0-rc16 target JVM 17 bytecode.
+        // CompetingActiveInterfaces). All POS modules and P2pKit 0.9.1 target JVM 17 bytecode.
         val runtimeProp = providers.gradleProperty("ukkera.desktop.runtimeJavaHome").orNull
         val runtimeJavaHome = (runtimeProp ?: providers.environmentVariable("UKKERA_DESKTOP_RUNTIME_JAVA_HOME").orNull)
             ?.trim()?.takeIf { it.isNotEmpty() }
