@@ -31,6 +31,18 @@ internal class AndroidSelfOwnedInstallationSigning(
         val body: SelfOwnedOctetsV1,
         val signature: SelfOwnedOctetsV1,
     )
+    private class VerifiedJournalObservation(
+        val original: SelfOwnedNativeIntentV1,
+        val aadDigest: PayloadDigest,
+        val envelopeDigest: PayloadDigest,
+        val state: SelfOwnedNativeJournalStateV1,
+    )
+    @Volatile private var verifiedJournalObservation: VerifiedJournalObservation? = null
+
+    override fun clearVerifiedObservations() {
+        verifiedJournalObservation = null
+        verifiedOriginalBinding = null
+    }
 
     /** Missing native intent cannot adopt any orphan target/storage/pepper alias as a new key. */
     override fun assertAliasNamespace() = environment.withCurrentBracket {
@@ -176,6 +188,18 @@ internal class AndroidSelfOwnedInstallationSigning(
         material: SelfOwnedOriginalDataKeys): SelfOwnedNativeJournalStateV1 {
         requireJournalFrame(aad, envelope.nonce, envelope.ciphertext)
         val original = journal.intent()
+        val aadDigest = sha256(aad)
+        val envelopeDigest = journalEnvelopeDigest(envelope.nonce, envelope.ciphertext, envelope.signature)
+        val cached = verifiedJournalObservation
+        if (cached != null && cached.original === original && cached.aadDigest == aadDigest &&
+            cached.envelopeDigest == envelopeDigest) {
+            // Exact immutable journal envelope already authenticated with full live AndroidKeyStore
+            // private-key possession in this active lifetime; re-check active environment/work (#901).
+            environment.requireCurrent()
+            if (journal.intent() !== original) keyFailure()
+            guard()
+            return cached.state
+        }
         checkedKey() // Actual original private-key possession and native metadata, before read.
         material.assertOriginalPepperKey()
         val point = original.key(SelfOwnedTargetKeyRoleV1.TARGET_SIGNING).proof.copyBytes()
@@ -199,9 +223,27 @@ internal class AndroidSelfOwnedInstallationSigning(
                 if (journal.intent() !== original) keyFailure()
                 guard()
                 verifiedOriginalBinding = verifiedBinding // Publish only after the fresh native checks.
+                verifiedJournalObservation = VerifiedJournalObservation(original, aadDigest, envelopeDigest, state)
                 return state
             } finally { plaintext.fill(0) }
         } finally { point.fill(0) }
+    }
+
+    private fun journalEnvelopeDigest(nonce: ByteArray, ciphertext: ByteArray, signature: ByteArray): PayloadDigest {
+        val buf = ByteArray(12 + nonce.size + ciphertext.size + signature.size)
+        return try {
+            var pos = 0
+            fun putInt(v: Int) {
+                buf[pos++] = (v ushr 24).toByte()
+                buf[pos++] = (v ushr 16).toByte()
+                buf[pos++] = (v ushr 8).toByte()
+                buf[pos++] = v.toByte()
+            }
+            putInt(nonce.size); nonce.copyInto(buf, pos); pos += nonce.size
+            putInt(ciphertext.size); ciphertext.copyInto(buf, pos); pos += ciphertext.size
+            putInt(signature.size); signature.copyInto(buf, pos)
+            sha256(buf)
+        } finally { buf.fill(0) }
     }
 
     /** Actual original allocation, not hashes supplied by a caller or imported signature chain. */
@@ -233,16 +275,29 @@ internal class AndroidSelfOwnedInstallationSigning(
         initial: AndroidOriginalCompanionInitialization?): ByteArray {
         requireHistoryAcquisition(initial)
         val original = guard()
-        val originalKey = checkedKey(original)
         requireHistoryFrame(original, allocation, aad, nonce, ciphertext)
-        val message = SelfOwnedNativeHistoryWireV2.envelopeSignatureMessage(aad,nonce,ciphertext)
-        // The existing reader stays in the same synchronous native call. The frame
-        // check reobserves this intent, and the post-signing check reloads its key.
+        // Load + inspect + verify hardware public point, then sign the actual envelope directly
+        // and verify against the retained proof point — proves live private-key possession in
+        // 1 TEE/StrongBox sign instead of 2-3 (#901).
+        val (signingKey, point) = loadVerifiedSigningKey(original)
+        val message = SelfOwnedNativeHistoryWireV2.envelopeSignatureMessage(aad, nonce, ciphertext)
         val signature = try {
-            val signingKey = if (initial == null) originalKey else checkedKey(original)
             AndroidP256Primitives.sign(signingKey, message)
-        } finally { message.fill(0) }
-        return try { if (guard() !== original) keyFailure(); signature } catch (failure: Throwable) { signature.fill(0); throw failure }
+        } catch (failure: Throwable) {
+            point.fill(0)
+            message.fill(0)
+            throw failure
+        }
+        return try {
+            if (!AndroidP256Primitives.verify(point, message, signature) || guard() !== original) keyFailure()
+            signature
+        } catch (failure: Throwable) {
+            signature.fill(0)
+            throw failure
+        } finally {
+            point.fill(0)
+            message.fill(0)
+        }
     }
     override fun readHistoryEnvelope(
         binding: SelfOwnedNativeOriginalBinding,
@@ -477,6 +532,17 @@ internal class AndroidSelfOwnedInstallationSigning(
             AndroidP256Primitives.documentDigest(original.source.preparation), intentDigest, SelfOwnedOctetsV1(point),
             original.source.preparationBody.protection, requireNotNull(original.key(SelfOwnedTargetKeyRoleV1.TARGET_SIGNING).security),
             requireNotNull(original.key(SelfOwnedTargetKeyRoleV1.STORAGE).security), requireNotNull(original.key(SelfOwnedTargetKeyRoleV1.PEPPER).security))
+    }
+
+    private fun loadVerifiedSigningKey(original: SelfOwnedNativeIntentV1): Pair<PrivateKey, ByteArray> {
+        val intent = original.key(SelfOwnedTargetKeyRoleV1.TARGET_SIGNING)
+        if (intent.phase != SelfOwnedKeyIntentPhaseV1.COMPLETE) keyFailure()
+        val key = load(original)
+        if (inspect(original, key) != intent.security) keyFailure()
+        val point = nativePoint(original)
+        if (!intent.proof.same(point)) { point.fill(0); keyFailure() }
+        work.requireActive()
+        return key to point
     }
 
     private fun checkedKey(expected: SelfOwnedNativeIntentV1? = null): PrivateKey {

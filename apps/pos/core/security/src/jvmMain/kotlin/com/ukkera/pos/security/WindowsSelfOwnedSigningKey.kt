@@ -46,12 +46,12 @@ internal class WindowsSelfOwnedSigningKey private constructor(
         val digest = MessageDigest.getInstance("SHA-256").digest(message)
         try {
             val used = IntByReference()
-            WindowsOriginalCng.api.NCryptSignHash(handle, null, digest, digest.size, null, 0, used, WindowsOriginalCng.SILENT).checkCng()
-            check(used.value == 64) { "CNG returned an unexpected P-256 signature size" }
             val raw = ByteArray(64)
             val signature = try {
+                // ECDSA P-256 raw signature (r || s) is always 64 bytes; sign directly in one
+                // CNG/TPM call instead of paying an extra size-probe NCryptSignHash round-trip (#901).
                 WindowsOriginalCng.api.NCryptSignHash(handle, null, digest, digest.size, raw, raw.size, used, WindowsOriginalCng.SILENT).checkCng()
-                check(used.value == raw.size)
+                check(used.value == raw.size) { "CNG returned an unexpected P-256 signature size" }
                 JvmP256Primitives.canonicalize(raw)
             } finally { raw.fill(0) }
             try {
@@ -232,12 +232,11 @@ internal class WindowsSelfOwnedSigningKey private constructor(
                     val digest = MessageDigest.getInstance("SHA-256").digest(message)
                     try {
                         val used = IntByReference()
-                        WindowsOriginalCng.api.NCryptSignHash(keyHandle, null, digest, digest.size, null, 0, used, WindowsOriginalCng.SILENT).checkCng()
-                        check(used.value == 64) { "CNG returned an unexpected P-256 signature size" }
                         val raw = ByteArray(64)
                         val signature = try {
+                            // Single-call P-256 NCryptSignHash (always 64 bytes raw r || s) (#901).
                             WindowsOriginalCng.api.NCryptSignHash(keyHandle, null, digest, digest.size, raw, raw.size, used, WindowsOriginalCng.SILENT).checkCng()
-                            check(used.value == raw.size)
+                            check(used.value == raw.size) { "CNG returned an unexpected P-256 signature size" }
                             JvmP256Primitives.canonicalize(raw)
                         } finally { raw.fill(0) }
                         try {

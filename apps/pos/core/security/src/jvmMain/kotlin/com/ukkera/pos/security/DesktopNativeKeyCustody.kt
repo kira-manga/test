@@ -3,6 +3,7 @@ package com.ukkera.pos.security
 import dev.p2pkit.core.security.JvmSecureIdentityStore
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
@@ -16,6 +17,19 @@ import javax.crypto.spec.SecretKeySpec
  */
 internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureIdentityStore) : DesktopKeyCustody {
     private val random = SecureRandom()
+    /**
+     * Bounded, wipe-on-deny/close cache of already proof-verified immutable symmetric secrets for
+     * this active lifetime (`openAesVerified`/`sealAesVerified`/`hmacVerified` only). Eliminates
+     * repeated DPAPI/Keychain IPC + lock-file ACL checks on every Room row decrypt/encrypt (#901).
+     */
+    private val verifiedSecrets = ConcurrentHashMap<String, ByteArray>()
+
+    override fun clearTransientSessionMaterial() {
+        val keys = verifiedSecrets.keys.toList()
+        for (k in keys) {
+            verifiedSecrets.remove(k)?.let { arr -> synchronized(arr) { arr.fill(0) } }
+        }
+    }
 
     override fun createAes(alias: String) = create(AES, alias)
     override fun createHmac(alias: String) = create(HMAC, alias)
@@ -36,7 +50,7 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         expectedProofPlaintext: ByteArray,
         aad: ByteArray,
         plaintext: ByteArray,
-    ): Pair<ByteArray, ByteArray> = use(AES, alias) { secret ->
+    ): Pair<ByteArray, ByteArray> = useVerified(AES, alias) { secret ->
         val key = SecretKeySpec(secret, "AES")
         val actual = openWithKey(key, proofAad, proofNonce, proofCiphertext, SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
         try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
@@ -53,7 +67,7 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         aad: ByteArray,
         nonce: ByteArray,
         ciphertext: ByteArray,
-    ): ByteArray = use(AES, alias) { secret ->
+    ): ByteArray = useVerified(AES, alias) { secret ->
         val key = SecretKeySpec(secret, "AES")
         val actual = openWithKey(key, proofAad, proofNonce, proofCiphertext, SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
         try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
@@ -68,7 +82,7 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         proofCiphertext: ByteArray,
         expectedProofPlaintext: ByteArray,
         items: List<Pair<ByteArray, ByteArray>>,
-    ): List<Pair<ByteArray, ByteArray>> = use(AES, alias) { secret ->
+    ): List<Pair<ByteArray, ByteArray>> = useVerified(AES, alias) { secret ->
         val key = SecretKeySpec(secret, "AES")
         val actual = openWithKey(key, proofAad, proofNonce, proofCiphertext, SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
         try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
@@ -90,7 +104,7 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         proofCiphertext: ByteArray,
         expectedProofPlaintext: ByteArray,
         items: List<Triple<ByteArray, ByteArray, ByteArray>>,
-    ): List<ByteArray> = use(AES, alias) { secret ->
+    ): List<ByteArray> = useVerified(AES, alias) { secret ->
         val key = SecretKeySpec(secret, "AES")
         val actual = openWithKey(key, proofAad, proofNonce, proofCiphertext, SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
         try { if (!JvmP256Primitives.same(expectedProofPlaintext, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
@@ -114,7 +128,7 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         proofMessage: ByteArray,
         expectedProof: ByteArray,
         message: ByteArray,
-    ): ByteArray = use(HMAC, alias) { secret ->
+    ): ByteArray = useVerified(HMAC, alias) { secret ->
         val mac = threadHmacSha256.get()
         mac.init(SecretKeySpec(secret, "HmacSHA256"))
         val actual = mac.doFinal(proofMessage)
@@ -147,17 +161,25 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         }
     }
 
-    override fun symmetricCheck(alias: String): ByteArray? {
+    override fun symmetricCheck(alias: String): ByteArray? =
+        symmetricCheckAes(alias) ?: symmetricCheckHmac(alias)
+
+    override fun symmetricCheckAes(alias: String): ByteArray? {
         val label = DesktopKeyCustody.CHECK_LABEL.toByteArray(Charsets.US_ASCII)
         read(AES, alias)?.let { secret ->
             try {
-                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                val cipher = threadAesGcm.get()
                 cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(secret, "AES"), GCMParameterSpec(128, ByteArray(12)))
                 cipher.updateAAD(label)
                 val tag = cipher.doFinal()
                 return try { threadSha256.get().apply { reset() }.digest(tag) } finally { tag.fill(0) }
             } finally { secret.fill(0) }
         }
+        return null
+    }
+
+    override fun symmetricCheckHmac(alias: String): ByteArray? {
+        val label = DesktopKeyCustody.CHECK_LABEL.toByteArray(Charsets.US_ASCII)
         read(HMAC, alias)?.let { secret -> try { return mac(secret, label) } finally { secret.fill(0) } }
         return null
     }
@@ -189,8 +211,41 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
     }
 
     private inline fun <T> use(kind: String, alias: String, block: (ByteArray) -> T): T {
+        val cacheKey = namespace(kind, alias)
+        val cached = verifiedSecrets[cacheKey]
+        if (cached != null) {
+            val copy = synchronized(cached) { cached.copyOf() }
+            if (copy.size == 32 && copy.any { it != 0.toByte() }) {
+                return try { block(copy) } finally { copy.fill(0) }
+            }
+            copy.fill(0)
+        }
         val secret = read(kind, alias) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
         try { return block(secret) } finally { secret.fill(0) }
+    }
+
+    private inline fun <T> useVerified(kind: String, alias: String, block: (ByteArray) -> T): T {
+        val cacheKey = namespace(kind, alias)
+        val cached = verifiedSecrets[cacheKey]
+        if (cached != null) {
+            val copy = synchronized(cached) { cached.copyOf() }
+            if (copy.size == 32 && copy.any { it != 0.toByte() }) {
+                return try { block(copy) } finally { copy.fill(0) }
+            }
+            copy.fill(0)
+        }
+        val secret = read(kind, alias) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
+        try {
+            val result = block(secret)
+            if (verifiedSecrets.size < 16) {
+                val retained = secret.copyOf()
+                val existing = verifiedSecrets.putIfAbsent(cacheKey, retained)
+                if (existing != null) retained.fill(0)
+            }
+            return result
+        } finally {
+            secret.fill(0)
+        }
     }
 
     private companion object {

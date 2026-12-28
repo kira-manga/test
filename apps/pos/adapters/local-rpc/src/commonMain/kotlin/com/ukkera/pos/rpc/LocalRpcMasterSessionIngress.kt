@@ -936,20 +936,47 @@ internal class LocalRpcMasterSessionIngress(
                 val admission = retainedProtected &&
                     context.operation in setOf(RpcAuthorizationOperation.Invoke, RpcAuthorizationOperation.Execute)
                 val allowed = if (noData || scope.noDataOnly || admission) {
-                    context.operation != RpcAuthorizationOperation.Success && registration.authorizeChangesBusiness(
-                        credentials, profile, emptyList(), entry.peer, entry.scope.session, capacityOnly = true,
-                    ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
+                    if (context.operation == RpcAuthorizationOperation.Success) false
+                    else if (retainedProtected && !scope.noDataOnly) {
+                        // Bodyless control / admission stage for a fence-backed LAN/warehouse
+                        // resource session: LocalMasterRpcSessionFence synchronously revokes
+                        // entry.scope.session before any employee/session/device/policy commit,
+                        // and the handler still runs full Room auth (#901).
+                        registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session)
+                    } else {
+                        registration.authorizeChangesBusiness(
+                            credentials, profile, emptyList(), entry.peer, entry.scope.session, capacityOnly = true,
+                        ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
+                    }
                 } else {
                     val family = changesFamilies.capture(entry.scope.session, checkNotNull(scope.family))
                         ?: return@withCallback false
-                    val current = registration.authorizeChangesBusiness(
-                        credentials, profile, family.selections, entry.peer, entry.scope.session,
-                    )
-                    stage = LocalMasterRpcReadStage.AUTHORIZATION_BINDING
-                    current.result == LocalMasterChangesRpcAccessResultV1.ALLOWED &&
-                        (context.operation != RpcAuthorizationOperation.Success ||
-                            projectionBinding(current, context.procedureName, profile) == scope.projection) &&
-                        changesFamilies.current(entry.scope.session, family)
+                    val verifiedCut = if (context.operation == RpcAuthorizationOperation.Success &&
+                        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
+                        entry.lastVerifiedChangesCut.value
+                    } else null
+                    val fastSuccess = verifiedCut != null &&
+                        verifiedCut.procedure == context.procedureName &&
+                        verifiedCut.projection == scope.projection &&
+                        verifiedCut.historyGeneration >= 0L &&
+                        registration.currentHistoryGeneration() == verifiedCut.historyGeneration &&
+                        isSameFreshChangesClockWindow(verifiedCut.observedAt, registration.observeMonotonicMoment()) &&
+                        registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session) &&
+                        changesFamilies.current(entry.scope.session, family) &&
+                        entry.lastVerifiedChangesCut.compareAndSet(verifiedCut, null)
+                    if (fastSuccess) {
+                        stage = LocalMasterRpcReadStage.AUTHORIZATION_BINDING
+                        true
+                    } else {
+                        val current = registration.authorizeChangesBusiness(
+                            credentials, profile, family.selections, entry.peer, entry.scope.session,
+                        )
+                        stage = LocalMasterRpcReadStage.AUTHORIZATION_BINDING
+                        current.result == LocalMasterChangesRpcAccessResultV1.ALLOWED &&
+                            (context.operation != RpcAuthorizationOperation.Success ||
+                                projectionBinding(current, context.procedureName, profile) == scope.projection) &&
+                            changesFamilies.current(entry.scope.session, family)
+                    }
                 }
                 currentCoroutineContext().ensureActive()
                 accepted = allowed && !isRetired() && entry.peer.isCurrent() && entry.scope.session.isActive
@@ -961,6 +988,17 @@ internal class LocalRpcMasterSessionIngress(
             trace.finish()
             if (!accepted) reportLocalMasterRpcReadFailure(stage, null)
         }
+    }
+
+    private fun isSameFreshChangesClockWindow(
+        captured: com.ukkera.pos.security.LocalAuthenticationObservation?,
+        current: com.ukkera.pos.security.LocalAuthenticationObservation?,
+    ): Boolean {
+        if (captured == null || current == null) return false
+        if (captured.issuerContextId != current.issuerContextId ||
+            captured.moment.bootId != current.moment.bootId) return false
+        val delta = current.moment.elapsedMillis - captured.moment.elapsedMillis
+        return delta in 0L..1_000L
     }
 
     private fun changesProcedure(profile: LocalMasterRpcWorkflowProfile, name: String): Boolean =
@@ -1032,9 +1070,9 @@ internal class LocalRpcMasterSessionIngress(
                 // complete typed check before entering the protected kernel. Every result,
                 // status and duplicate release still requires its fresh complete proof.
                 val allowed = if (bodylessControl || operationAdmission) {
-                    registration.authorizeChangesBusiness(
-                        credentials, profile, emptyList(), entry.peer, entry.scope.session, capacityOnly = true,
-                    ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
+                    // Fence-backed in-memory check for bodyless controls / admission stages;
+                    // handler and Success still execute full typed Room authorization (#901).
+                    registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session)
                 } else {
                     stage = LocalMasterRpcReadStage.QUERY_AUTHORIZATION
                     registration.authorizeBusiness(
@@ -1247,6 +1285,12 @@ internal class LocalRpcMasterSessionIngress(
                     // scope below, then freshly authorize disclosure; a separate preview
                     // projection before this same read adds no authority or usable result.
                     stage = LocalMasterRpcReadStage.QUERY_EXECUTION
+                    val historyGenBeforeCall = if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
+                        registration.currentHistoryGeneration()
+                    } else -1L
+                    val observedBeforeCall = if (historyGenBeforeCall >= 0L) {
+                        registration.observeMonotonicMoment()
+                    } else null
                     val result = call(credentials, entry.peer, entry.scope.session)
                     failure(result)?.let { return@withCallback unavailable(it) }
                     val observedCursors = cursors(result)
@@ -1262,11 +1306,20 @@ internal class LocalRpcMasterSessionIngress(
                     stage = LocalMasterRpcReadStage.AUTHORIZATION_CURRENT
                     // The actual read above already checked its complete current typed query
                     // and exact coherent cursor. A private return carries no data to the peer;
-                    // SDK authorize(Success/Status/Duplicate) still reproduces the full projection
-                    // binding immediately before any actual wire disclosure, while
-                    // LocalMasterRpcSessionFence synchronously revokes entry.scope.session on any
-                    // relevant write (#896).
+                    // SDK authorize(Success/Status/Duplicate) verifies the same history generation
+                    // + live fence (or reproduces the full projection binding if any write
+                    // intervened) immediately before wire disclosure (#896, #901).
                     val current = if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
+                        if (historyGenBeforeCall >= 0L && registration.currentHistoryGeneration() == historyGenBeforeCall) {
+                            entry.lastVerifiedChangesCut.value = VerifiedChangesCut(
+                                procedure = procedure,
+                                projection = scoped.projection,
+                                historyGeneration = historyGenBeforeCall,
+                                observedAt = observedBeforeCall,
+                            )
+                        } else {
+                            entry.lastVerifiedChangesCut.value = null
+                        }
                         true
                     } else {
                         registration.authorizeChangesBusiness(

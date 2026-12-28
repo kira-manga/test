@@ -309,6 +309,9 @@ public class AtomicMasterStore internal constructor(
     public suspend fun snapshotBatch(principal: AuthenticatedPrincipal?, profile: LocalMasterRpcWorkflowProfile, selections: List<ReadRequest>): LocalMasterChangesBatchReplyV1 =
         changefeedReader.snapshotBatch(principal, profile, selections)
 
+    internal suspend fun snapshotBatchRpcOriginal(credentials: LocalGatewayCredentials, profile: LocalMasterRpcWorkflowProfile, selections: List<ReadRequest>, resource: LocalMasterRpcResourceSession, verifier: RoomLocalAccessPrincipalVerifier): LocalMasterChangesBatchReplyV1 =
+        changefeedReader.snapshotBatchRpcOriginal(credentials, profile, selections, resource, verifier)
+
     internal suspend fun authorizeChangesBusiness(principal: AuthenticatedPrincipal?, profile: LocalMasterRpcWorkflowProfile, selections: List<ReadRequest>): LocalMasterChangesRpcAuthorizationV1 =
         changefeedReader.authorizeChangesBusiness(principal, profile, selections)
 

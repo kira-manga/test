@@ -549,16 +549,18 @@ public class IosSelfOwnedSigningKey private constructor(
                     if (!observed.itemHasValidAccessControl) {
                         uncertain("Observed Secure Enclave key is missing valid SecAccessControl")
                     }
-                    // On physical iPhones, Apple forbids combining kSecAttrAccessible with
-                    // kSecAttrAccessControl on Secure Enclave keys and either omits top-level
-                    // kSecAttrAccessible or emits a non-weaker/synthetic attribute from
-                    // SecItemCopyMatching, carrying protection (`aku`/`akpu`) inside
-                    // SecAccessControlRef. Still refuse any explicitly downgraded
-                    // kSecAttrAccessible (false) or unverified/downgraded SecAccessControl.
-                    val accessibleVerified = when (observed.itemAccessibleMatchesWhenUnlockedThisDeviceOnly) {
+                    // On physical iPhones (including iOS 27.0.1), Apple forbids combining
+                    // kSecAttrAccessible with kSecAttrAccessControl on Secure Enclave keys and
+                    // SecItemCopyMatching either omits top-level kSecAttrAccessible or returns
+                    // the legacy placeholder "dk" while the authoritative hardware protection
+                    // (`aku`/`akpu`) lives inside SecAccessControlRef (#893, #900).
+                    // Trust verified SecAccessControlRef protection directly; refuse any weaker
+                    // SecAccessControlRef (false), and when SecAccessControlRef protection is
+                    // unparsed (null) require exact top-level kSecAttrAccessible == aku/akpu.
+                    val accessibleVerified = when (observed.itemAccessControlProtectsWhenUnlockedThisDeviceOnly) {
                         true -> true
                         false -> false
-                        null -> observed.itemAccessControlProtectsWhenUnlockedThisDeviceOnly == true
+                        null -> observed.itemAccessibleMatchesWhenUnlockedThisDeviceOnly == true
                     }
                     if (!accessibleVerified) {
                         PosDiag.warn(
@@ -573,11 +575,12 @@ public class IosSelfOwnedSigningKey private constructor(
                         )
                         uncertain("Observed Secure Enclave key missing or downgraded kSecAttrAccessibleWhenUnlockedThisDeviceOnly")
                     }
-                    if (observed.itemAccessibleMatchesWhenUnlockedThisDeviceOnly == null) {
+                    if (observed.itemAccessibleMatchesWhenUnlockedThisDeviceOnly != true) {
                         PosDiag.info(
                             component = "ios.signing_key",
                             event = "se_accessibility_verified_via_ac",
                             fields = mapOf(
+                                "itemAccessible" to observed.itemAccessibleMatchesWhenUnlockedThisDeviceOnly.toString(),
                                 "itemAccessibleRaw" to (observed.itemAccessibleRaw ?: "<absent>"),
                                 "acProtAku" to observed.itemAccessControlProtectsWhenUnlockedThisDeviceOnly.toString(),
                             ),

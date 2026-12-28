@@ -1459,6 +1459,13 @@ public class LocalMasterEndpoint internal constructor(
             LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         override suspend fun perform(): LocalMasterChangesBatchReplyV1 {
             if (resource != null && !resource.current()) return denied()
+            val readAccess = originalReadAccess
+            if (readAccess != null && resource != null &&
+                (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS || profile == LocalMasterRpcWorkflowProfile.WAREHOUSES)) {
+                val result = store.snapshotBatchRpcOriginal(credentials, profile, selections, resource, readAccess)
+                currentCoroutineContext().ensureActive()
+                return if (resource.current()) result else denied()
+            }
             val principal = principals.authenticateLocal(credentials) ?: return denied()
             if (resource != null && !resource.matchesOriginal(principal)) return denied()
             val result = store.snapshotBatch(principal, profile, selections)

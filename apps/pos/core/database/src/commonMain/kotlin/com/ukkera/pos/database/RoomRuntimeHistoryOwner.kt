@@ -105,6 +105,8 @@ internal class RoomRuntimeHistoryOwner private constructor(
     internal val originalRecord: OriginalNativeHistorySnapshot get() = original
     internal val originalCustody: SelfOwnedNativeHistoryCustody get() = custody
     override val operational: Boolean get() = mode == Mode.OPERATIONAL
+    override val currentAdmissionGeneration: Long get() = admissionGeneration.value
+    override val currentHistoryGeneration: Long get() = original.record.generation
     internal fun isCleanlyRetiredReadOnlyFailure(failure: Throwable): Boolean =
         isNativeRetiredFailure(failure) && mode != Mode.UNKNOWN
     /**

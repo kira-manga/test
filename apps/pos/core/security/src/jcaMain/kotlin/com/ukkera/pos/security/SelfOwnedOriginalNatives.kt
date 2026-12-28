@@ -159,6 +159,8 @@ internal interface SelfOwnedOriginalSigning {
     fun signOriginalTargetApproval(anchor: AndroidSelfOwnedHistoryAnchor, attempt: OriginalInstallationAttempt,
         human: LocalInstallationSignedApprovalV2): LocalInstallationSignedApprovalV2
     fun verifyOriginalAcknowledgement(value: LocalInstallationSignedAcknowledgementV2)
+    /** Clears any lifetime-scoped verified read/binding observations on denial or close. */
+    fun clearVerifiedObservations() = Unit
 }
 
 internal class OriginalHistoryEnvelopeRead(
@@ -255,6 +257,8 @@ internal interface SelfOwnedOriginalDataKeys {
     fun keyConfiguration(): SelfOwnedDataKeyConfiguration
     fun sealJournal(aad: ByteArray, plaintext: ByteArray): AndroidSelfOwnedCiphertext
     fun openJournal(aad: ByteArray, nonce: ByteArray, ciphertext: ByteArray): ByteArray
+    /** Clears any lifetime-scoped transient symmetric material on denial or close. */
+    fun clearTransientSessionMaterial() = Unit
 }
 
 /** The official P2pKit SDK identity owned by this Master installation. */

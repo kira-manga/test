@@ -527,6 +527,9 @@ internal class AndroidSelfOwnedInstallationLifetime private constructor(
         }
         companyAuthority.purchasingPolicyTrust.get()?.retireNoIo()
         nativeSecurity?.retireNoIo()
+        historyAnchor?.clearVerifiedReadCache()
+        signing?.clearVerifiedObservations()
+        material?.clearTransientSessionMaterial()
         work.retire() // Denial only: no descriptor close, lease release or proof of death.
     }
 

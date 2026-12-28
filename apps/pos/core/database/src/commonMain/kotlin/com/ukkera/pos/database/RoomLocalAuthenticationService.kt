@@ -39,7 +39,7 @@ internal class RoomLocalAuthenticationService(
             val peer = capturePeer(connectionId) ?: return@bounded refused()
             val attemptId = freshAuthenticationId(entropy)
             val captured = writer {
-                val (configuration, throttle) = store.transaction { transaction ->
+                val (configuration, throttle) = store.readOnlyTransaction { transaction ->
                     transaction.withSettledAuthReads {
                         val snapshot = transaction.resolveSignInDependencies(scope, peer.deviceId, login)
                             ?: return@withSettledAuthReads null

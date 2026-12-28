@@ -39,6 +39,9 @@ internal class LocalWorkflowReadViewCoordinator(
 ) {
     private val lifetimeId = DomainId.random()
     private var retainedQuery: LocalWorkflowQuery? = null
+    /** Per-session selector template map (ReadRequest keys only, never private data/cursors).
+     * Avoids redundant K-selector discovery round-trips when revisiting tabs (#901). */
+    private val knownSelectorsByQuery = LinkedHashMap<LocalWorkflowQuery, List<ReadRequest>>(16)
 
     suspend fun read(access: GatewayAccess, query: LocalWorkflowQuery,
         render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage): LocalWorkflowPage =
@@ -74,6 +77,12 @@ internal class LocalWorkflowReadViewCoordinator(
         } else null
         val selections = mutableListOf<ReadRequest>()
         if (retainedQuery == query) currentBatch?.pages?.forEach { selections += it.selection() }
+        if (selections.isEmpty()) {
+            knownSelectorsByQuery[query]?.forEach { request ->
+                requireInstalled(access, request)
+                addSelection(selections, request)
+            }
+        }
         if (selections.isEmpty()) {
             val fixed = fixedPaidSaleSelection(access, query) ?: fixedWarehouseSelection(access, query)
             if (fixed == null) {
@@ -130,6 +139,11 @@ internal class LocalWorkflowReadViewCoordinator(
                 currentCoroutineContext().ensureActive()
                 access.checkCurrent()
                 retainedQuery = query
+                if (knownSelectorsByQuery.size >= 16 && query !in knownSelectorsByQuery) {
+                    val oldest = knownSelectorsByQuery.entries.iterator()
+                    if (oldest.hasNext()) { oldest.next(); oldest.remove() }
+                }
+                knownSelectorsByQuery[query] = used.map { index -> selections[index] }
                 return page
             } catch (localOnly: MasterLocalOnlyRead) {
                 if (!allowMasterLocalFallback) throw localOnly
@@ -200,6 +214,7 @@ internal class LocalWorkflowReadViewCoordinator(
 
     suspend fun invalidate() {
         retainedQuery = null
+        knownSelectorsByQuery.clear()
         currentCoroutineContext().ensureActive()
         val written = withContext(NonCancellable) { store.replace(null) }
         if (written != JournalWrite.DURABLE)

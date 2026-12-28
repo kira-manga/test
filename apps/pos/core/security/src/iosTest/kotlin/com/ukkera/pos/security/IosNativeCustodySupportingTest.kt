@@ -1280,6 +1280,23 @@ class IosNativeCustodySupportingTest {
                     observed = realPhysicalIphoneHardwareAttrs,
                 ),
             )
+            // Physical iOS 27.0.1 Secure Enclave keys return legacy placeholder "dk" in top-level
+            // kSecAttrAccessible while SecAccessControlRef proves hardware `aku`/`akpu` (#900).
+            val realPhysicalIphoneIos27HardwareAttrs = validHardwareAttrs.copy(
+                itemAccessibleMatchesWhenUnlockedThisDeviceOnly = false,
+                itemAccessibleRaw = "dk",
+                itemHasValidAccessControl = true,
+                itemAccessControlProtectsWhenUnlockedThisDeviceOnly = true,
+            )
+            assertEquals(
+                SelfOwnedIosSigningKeySecurityV1.SECURE_ENCLAVE,
+                IosSelfOwnedSigningKey.qualifyObservedProtection(
+                    requested = SelfOwnedKeyProtectionV1.SECURE_HARDWARE,
+                    expectedTag = tag,
+                    expectedAppIdGroup = "TEAM123456.com.ukkera.pos.local",
+                    observed = realPhysicalIphoneIos27HardwareAttrs,
+                ),
+            )
             assertTrue(
                 IosSelfOwnedSigningKey.isAccessControlDescriptionWhenUnlockedThisDeviceOnly(
                     "<SecAccessControlRef: aku;prp(true);dacl(true)>",
@@ -1340,10 +1357,13 @@ class IosNativeCustodySupportingTest {
                     itemAccessControlProtectsWhenUnlockedThisDeviceOnly = false,
                 ),
                 SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(
-                    itemAccessibleMatchesWhenUnlockedThisDeviceOnly = false,
-                    itemAccessControlProtectsWhenUnlockedThisDeviceOnly = true,
+                    itemAccessibleMatchesWhenUnlockedThisDeviceOnly = true,
+                    itemAccessControlProtectsWhenUnlockedThisDeviceOnly = false,
                 ),
-                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(itemAccessibleMatchesWhenUnlockedThisDeviceOnly = false),
+                SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(
+                    itemAccessibleMatchesWhenUnlockedThisDeviceOnly = false,
+                    itemAccessControlProtectsWhenUnlockedThisDeviceOnly = null,
+                ),
                 SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(privateKeyTokenIsSecureEnclave = false),
                 SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(privateKeyExportable = true),
                 SelfOwnedKeyProtectionV1.SECURE_HARDWARE to validHardwareAttrs.copy(privateKeyExportable = null),

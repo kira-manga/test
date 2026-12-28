@@ -271,7 +271,8 @@ internal class DesktopProvisionerKeysV2(
         }
         val observed = when (role) {
             SelfOwnedNativeKeyRoleV1.ROOT, SelfOwnedNativeKeyRoleV1.ISSUER -> custody.p256Point(alias)
-            SelfOwnedNativeKeyRoleV1.REGISTRY, SelfOwnedNativeKeyRoleV1.INSTALLER_PEPPER -> custody.symmetricCheck(alias)
+            SelfOwnedNativeKeyRoleV1.REGISTRY -> custody.symmetricCheckAes(alias)
+            SelfOwnedNativeKeyRoleV1.INSTALLER_PEPPER -> custody.symmetricCheckHmac(alias)
         }
         if (cache != null && observed != null) {
             cache[alias] = observed.copyOf()
@@ -283,8 +284,8 @@ internal class DesktopProvisionerKeysV2(
         val alias = DesktopKeyAliases.provisioner(profile, intent.keyId)
         return when (role) {
             SelfOwnedNativeKeyRoleV1.ROOT, SelfOwnedNativeKeyRoleV1.ISSUER -> custody.createP256(alias)
-            SelfOwnedNativeKeyRoleV1.REGISTRY -> { custody.createAes(alias); custody.symmetricCheck(alias) ?: uncertain() }
-            SelfOwnedNativeKeyRoleV1.INSTALLER_PEPPER -> { custody.createHmac(alias); custody.symmetricCheck(alias) ?: uncertain() }
+            SelfOwnedNativeKeyRoleV1.REGISTRY -> { custody.createAes(alias); custody.symmetricCheckAes(alias) ?: uncertain() }
+            SelfOwnedNativeKeyRoleV1.INSTALLER_PEPPER -> { custody.createHmac(alias); custody.symmetricCheckHmac(alias) ?: uncertain() }
         }
     }
 
@@ -294,7 +295,7 @@ internal class DesktopProvisionerKeysV2(
         if (cache != null) {
             cache[alias]?.let { return it.copyOf() }
         }
-        val observed = if (role == LocalCompanyHeadKeyRoleV1.PEPPER) custody.symmetricCheck(alias) else custody.p256Point(alias)
+        val observed = if (role == LocalCompanyHeadKeyRoleV1.PEPPER) custody.symmetricCheckHmac(alias) else custody.p256Point(alias)
         if (cache != null && observed != null) {
             cache[alias] = observed.copyOf()
         }
@@ -303,7 +304,7 @@ internal class DesktopProvisionerKeysV2(
 
     private fun createHead(role: LocalCompanyHeadKeyRoleV1, intent: LocalCompanyHeadKeyIntentV2): ByteArray {
         val alias = DesktopKeyAliases.head(profile, intent.keyId)
-        return if (role == LocalCompanyHeadKeyRoleV1.PEPPER) { custody.createHmac(alias); custody.symmetricCheck(alias) ?: uncertain() }
+        return if (role == LocalCompanyHeadKeyRoleV1.PEPPER) { custody.createHmac(alias); custody.symmetricCheckHmac(alias) ?: uncertain() }
             else custody.createP256(alias)
     }
 
