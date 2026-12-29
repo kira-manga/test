@@ -481,6 +481,18 @@ internal fun LocalCompanyCatalogPublicationCard(
                 CompanyCheck(posResolvedText(language, Res.string.pos_admin_i_approve_this_product_price_and_tax_en, Res.string.pos_admin_i_approve_this_product_price_and_tax_ar), approvedExact, ready) { approvedExact = it }
                 val approveEnabled = ready && approvedExact && headSecret.length in 4..256 && headLogin.isNotBlank()
                 if (!approveEnabled && ready) {
+                    LaunchedEffect(approvedExact, headLogin.isBlank(), headSecret.length in 4..256) {
+                        PosUiNoticeCodes.logDisabledBlocker(
+                            screen = "catalog.full_form",
+                            action = "approve_product",
+                            codes = listOf(PosUiNoticeCodes.CAT_APPROVE_INCOMPLETE),
+                            details = mapOf(
+                                "approvedChecked" to approvedExact.toString(),
+                                "hasLogin" to headLogin.isNotBlank().toString(),
+                                "passwordValid" to (headSecret.length in 4..256).toString(),
+                            ),
+                        )
+                    }
                     Notice(
                         posText(Res.string.pos_workflow_full_form_approve_hint_en, Res.string.pos_workflow_full_form_approve_hint_ar),
                         info = true,
@@ -704,9 +716,16 @@ internal data class CompanySkuEditor(
 
     fun missingReasons(): List<CompanySkuValidationIssue> = buildList {
         if (englishName.isBlank() && arabicName.isBlank()) add(CompanySkuValidationIssue.NAME)
-        if (code.isBlank()) add(CompanySkuValidationIssue.SKU_CODE)
-        if (price.isBlank()) add(CompanySkuValidationIssue.PRICE)
-        if (taxCategory.isBlank() || taxPercent.isBlank() || inclusion == null) add(CompanySkuValidationIssue.TAX)
+        val cleanCode = normalizeLocalDigits(code).trim()
+        if (cleanCode.isEmpty() || !isValidQuickSkuCode(cleanCode)) add(CompanySkuValidationIssue.SKU_CODE)
+        val cleanPrice = normalizeLocalNumber(price).trim()
+        val zeroDecimal = ExactDecimal.parse("0")
+        val priceOk = cleanPrice.isNotEmpty() && runCatching { ExactDecimal.parse(cleanPrice, maxFractionDigits = 4) }.getOrNull()?.let { it > zeroDecimal } == true
+        if (!priceOk) add(CompanySkuValidationIssue.PRICE)
+        val cleanTax = normalizeLocalNumber(taxPercent).trim()
+        val taxOk = taxCategory.isNotBlank() && inclusion != null && cleanTax.isNotEmpty() &&
+            runCatching { ExactDecimal.parse(cleanTax, maxFractionDigits = 4) }.getOrNull()?.let { it >= zeroDecimal } == true
+        if (!taxOk) add(CompanySkuValidationIssue.TAX)
         if (!taxConfirmed) add(CompanySkuValidationIssue.TAX_CONFIRM)
         val unitOk = productIdentity.length == 36 &&
             quantityScale in 0..6 &&

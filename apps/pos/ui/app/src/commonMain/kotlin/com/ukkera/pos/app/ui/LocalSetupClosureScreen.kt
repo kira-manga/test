@@ -490,7 +490,7 @@ private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 StatusPill(if (completed.explicitNoImport) posText(Res.string.pos_setup_explicit_no_import_recorded_en, Res.string.pos_setup_explicit_no_import_recorded_ar)
                 else posText(Res.string.pos_setup_declared_catalog_manifest_settled_en, Res.string.pos_setup_declared_catalog_manifest_settled_ar),
-                    caution = completed.explicitNoImport)
+                    info = completed.explicitNoImport)
                 ReviewField(posText(Res.string.pos_setup_rows_en, Res.string.pos_setup_rows_ar), completed.rowCount.toString())
                 ReviewField(posText(Res.string.pos_setup_manifest_digest_en, Res.string.pos_setup_manifest_digest_ar), completed.manifestDigest ?: posText(Res.string.pos_setup_none_explicit_no_import_en, Res.string.pos_setup_none_explicit_no_import_ar))
                 ReviewField(posText(Res.string.pos_setup_input_manifest_digest_en, Res.string.pos_setup_input_manifest_digest_ar), completed.inputManifestDigest ?: posText(Res.string.pos_setup_none_en, Res.string.pos_setup_none_ar))

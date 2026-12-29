@@ -364,8 +364,8 @@
     <string name="local_unavailable_ar">تعذّر الاتصال بالجهاز الرئيسي الآن. انتظر لحظة وحاول مرة أخرى دون تكرار الدفع.</string>
     <string name="local_invalid_input_en">Please check the highlighted fields and try again.</string>
     <string name="local_invalid_input_ar">يرجى مراجعة الحقول المحددة والمحاولة مرة أخرى.</string>
-    <string name="credential_entry_invalid_en">Check your account entry (up to 128 characters), password (up to 256 characters), and optional note (up to 120 characters when supported, otherwise leave empty). No request was sent.</string>
-    <string name="credential_entry_invalid_ar">راجع بيانات الحساب (حتى 128 حرفًا)، وكلمة المرور (حتى 256 حرفًا)، والملاحظة الاختيارية (حتى 120 حرفًا عند دعمها، وإلا اتركها فارغة). لم يُرسل أي طلب.</string>
+    <string name="credential_entry_invalid_en">Check your account entry (up to 128 characters), password (up to 256 characters), and display name (up to 120 characters when supported, otherwise leave empty). No request was sent.</string>
+    <string name="credential_entry_invalid_ar">راجع بيانات الحساب (حتى 128 حرفًا)، وكلمة المرور (حتى 256 حرفًا)، والاسم المعروض (حتى 120 حرفًا عند دعمه، وإلا اتركه فارغًا). لم يُرسل أي طلب.</string>
     <string name="remote_sign_in_entry_invalid_en">Enter a valid username and password.</string>
     <string name="remote_sign_in_entry_invalid_ar">أدخل اسم مستخدم وكلمة مرور صالحين.</string>
     <string name="local_retry_later_en">The branch Master is busy right now. Wait a second and tap Retry.</string>

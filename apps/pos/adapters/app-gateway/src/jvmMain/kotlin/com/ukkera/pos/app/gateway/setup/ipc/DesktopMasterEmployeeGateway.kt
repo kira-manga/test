@@ -204,7 +204,10 @@ public class DesktopMasterEmployeeGateway internal constructor(
                 val reply = request(correlation, "logout", emptyList())
                 DesktopMasterEmployeeData.decode(checkNotNull(reply.payload)) as LocalSessionEndResult
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { LocalSessionEndResult.UNRESOLVED }
+            catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "logout_failed", error = failure)
+                LocalSessionEndResult.UNRESOLVED
+            }
         }
         private val roleTemplatesPort: LocalRoleTemplatesAndPoliciesUiGateway = object : LocalRoleTemplatesAndPoliciesUiGateway {
             override val configured: Boolean get() = isCurrent() && data.getOrNull(10) == true

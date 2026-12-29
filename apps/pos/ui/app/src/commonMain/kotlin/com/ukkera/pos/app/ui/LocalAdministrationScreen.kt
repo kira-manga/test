@@ -100,6 +100,8 @@ internal fun LocalAdministrationScreen(
     val detail = view?.accountDetail
     val grants = remember(detail) { detail?.policy?.grants.orEmpty() }
     var showGrants by remember(view?.snapshot) { mutableStateOf(false) }
+    var devicesTab by remember(controller, directory) { mutableStateOf(DevicesAdminTab.BRANCH_DEVICES) }
+    var peopleTab by remember(controller, directory) { mutableStateOf(PeopleAdminTab.STAFF_ACCOUNTS) }
     val expandPending = state.displayedOriginal != null ||
         state.pendingProblem != null ||
         state.operationProblem != null ||
@@ -196,8 +198,6 @@ internal fun LocalAdministrationScreen(
             }
 
             // --- CLEAN DEDICATED SUB-TABS FOR DEVICES AND PEOPLE ---
-            var devicesTab by remember(controller, directory) { mutableStateOf(DevicesAdminTab.BRANCH_DEVICES) }
-            var peopleTab by remember(controller, directory) { mutableStateOf(PeopleAdminTab.STAFF_ACCOUNTS) }
             if (directory == LocalAdministrationDirectory.DEVICES) {
                 item(key = "devices-admin-tabs") {
                     FlowRow(

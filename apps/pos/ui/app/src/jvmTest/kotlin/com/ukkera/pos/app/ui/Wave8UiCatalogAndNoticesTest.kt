@@ -70,6 +70,7 @@ class Wave8UiCatalogAndNoticesTest {
         assertFalse(isValidQuickPrice("0"))
         assertFalse(isValidQuickPrice("0.00"))
         assertFalse(isValidQuickPrice("-5"))
+        assertFalse(isValidQuickPrice("01.50"))
         assertFalse(isValidQuickPrice("1e3"))
         assertFalse(isValidQuickPrice("1.23456"))
         assertFalse(isValidQuickPrice("abc"))

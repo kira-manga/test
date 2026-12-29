@@ -845,7 +845,11 @@ internal class LocalCashierRegisterController(
                             component = "CashierRegister",
                             event = "acknowledge_recorded_unresolved",
                             message = "Acknowledge unresolved for $contextLabel (attempt ${attempt + 1})",
-                            fields = mapOf("operationId" to operationId.value, "problem" to ack.problem.name),
+                            fields = mapOf(
+                                "code" to PosUiNoticeCodes.CSH_PAYMENT_RECOVERY,
+                                "operationId" to operationId.value,
+                                "problem" to ack.problem.name,
+                            ),
                         )
                     }
                 }
@@ -857,7 +861,10 @@ internal class LocalCashierRegisterController(
                     component = "CashierRegister",
                     event = "acknowledge_recorded_failed",
                     message = "Failed to acknowledge $contextLabel (attempt ${attempt + 1})",
-                    fields = mapOf("operationId" to operationId.value),
+                    fields = mapOf(
+                        "code" to PosUiNoticeCodes.CSH_PAYMENT_RECOVERY,
+                        "operationId" to operationId.value,
+                    ),
                     error = ackError,
                 )
             }
@@ -2009,7 +2016,7 @@ internal class LocalCashierRegisterController(
                     event = if (retained != null) "payment_finalize_recovery_entered" else "payment_finalize_failed",
                     fields = mapOf(
                         "code" to PosUiNoticeCodes.CSH_PAYMENT_RECOVERY,
-                        "method" to effectiveMethod.name,
+                        "method" to effectiveMethod,
                         "hasRetainedOp" to (retained != null).toString(),
                         "opPrefix" to (retained?.value?.take(8) ?: "none"),
                     ),
@@ -2234,11 +2241,16 @@ internal class LocalCashierRegisterController(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
+                    val lookupCode = when (recovery.action) {
+                        LocalAction.ORDER_CANCEL -> PosUiNoticeCodes.CSH_CANCEL_RECOVERY
+                        LocalAction.SALE_FINALIZE -> PosUiNoticeCodes.CSH_PAYMENT_RECOVERY
+                        else -> PosUiNoticeCodes.CSH_ORDER_RECOVERY
+                    }
                     com.ukkera.pos.diagnostics.PosDiag.error(
                         component = "cashier.register",
                         event = "recovery_lookup_failed",
                         fields = mapOf(
-                            "code" to PosUiNoticeCodes.CSH_PAYMENT_RECOVERY,
+                            "code" to lookupCode,
                             "action" to recovery.action.name,
                             "opPrefix" to recovery.operationId.value.take(8),
                         ),
