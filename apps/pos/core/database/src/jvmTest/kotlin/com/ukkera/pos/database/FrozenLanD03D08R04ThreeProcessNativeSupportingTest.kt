@@ -789,7 +789,14 @@ class FrozenLanD03D08R04ThreeProcessNativeSupportingTest {
             }
             withTimeout(60_000L) { masterInitial.await() }
 
-            // Wait for BOTH C1 and C2 to open drawers, observe initial 12, capture cash, and stage SALE_FINALIZE.
+            // Wait for BOTH C1 and C2 to open drawers, observe initial 12, and reserve their own 1 SKU-A
+            // via BeginCollection before entering Payment (whose two-phase prepare->commit intentionally
+            // pins SKU-A storageRevision against concurrent stock reservations).
+            awaitKeyCheckingProcesses(exchange, "client1.d03-collection-begun", "client1" to c.procC1, "client2" to c.procC2)
+            awaitKeyCheckingProcesses(exchange, "client2.d03-collection-begun", "client1" to c.procC1, "client2" to c.procC2)
+            exchange.putText("d03.payment-go", "go")
+
+            // Wait for BOTH C1 and C2 to capture cash and stage SALE_FINALIZE.
             awaitKeyCheckingProcesses(exchange, "client1.d03-staged", "client1" to c.procC1, "client2" to c.procC2)
             awaitKeyCheckingProcesses(exchange, "client2.d03-staged", "client1" to c.procC1, "client2" to c.procC2)
 
@@ -1558,7 +1565,15 @@ internal object FrozenLanD03D08R04ClientProcess {
                         withTimeout(60_000L) { liveInitial.await() }
 
                         // Prepare 1 SKU-A sale (11,400 cash) through staging SALE_FINALIZE, then wait on barrier!
-                        val staged = stageRetailSaleFinalize(ui, listOf(skuA to "1"), expectedCashMinor = 11_400L)
+                        val staged = stageRetailSaleFinalize(
+                            ui,
+                            listOf(skuA to "1"),
+                            expectedCashMinor = 11_400L,
+                            afterBeginCollection = {
+                                exchange.putText("$role.d03-collection-begun", "begun")
+                                exchange.await("d03.payment-go")
+                            },
+                        )
                         exchange.putText("$role.d03-staged", staged.finalizeOpId.value)
                         exchange.await("d03.finalize-go")
 
@@ -1825,6 +1840,7 @@ internal object FrozenLanD03D08R04ClientProcess {
         session: BranchUiSession,
         skuQuantities: List<Pair<DomainId, String>>,
         expectedCashMinor: Long,
+        afterBeginCollection: (suspend () -> Unit)? = null,
     ): StagedSaleFinalize {
         suspend fun stagePhysical(request: LocalRetailPhysicalRequest): OperationId {
             val prepared = assertIs<LocalRetailPhysicalReply.Prepared>(session.retailPhysical.prepare(request)).value
@@ -1875,6 +1891,7 @@ internal object FrozenLanD03D08R04ClientProcess {
         val beginOp = stagePhysical(LocalRetailPhysicalRequest.BeginCollection(orderId))
         assertIs<LocalRetailPhysicalReply.Progress>(session.retailPhysical.continueSql(beginOp))
         assertIs<LocalAcknowledgementResult.Acknowledged>(session.workflows.acknowledgeRecorded(beginOp))
+        afterBeginCollection?.invoke()
 
         val orderDetail = assertIs<LocalReadResult.Available>(
             session.workflows.read(LocalWorkflowQuery(LocalWorkflow.ORDERS, reference = LocalRecordReference(LocalRecordKind.ORDER, orderId))),
