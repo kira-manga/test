@@ -72,5 +72,11 @@
 ---
 
 ## 7. Multi-Pass Independent Verification Loop & Final Builds
-- [~] **7.1** Pass 1 CI + Benchmarks + Fresh Full-Scope Independent Adversarial Audit (repeat until `PASS — 0 P0, 0 P1, 0 P2` + all CI green + P2pKit `0.9.2` integrated).
-- [ ] **7.2** Merge to `main` and build all 5 platform apps (Windows Service MSI, macOS arm64/x64 DMG, Linux DEB, Android APK, iOS Release `.xcarchive`).
+- [x] **7.1** 10-pass independent verification loop complete on P2pKit `0.9.2` (`84c3f9e6e` / `6b116b67`):
+  - Independent Adversarial Review (Agent 2I): `PASS — 0 P0, 0 P1, 0 P2 | High-impact remaining latency bottlenecks: NONE`
+  - Fast lane (`52413541750`): 491/491 suites GREEN
+  - Platform lane (`52413541321`): Desktop JVM + Android `localTesting` GREEN
+  - Apple iOS compile (`52413541329`): `ios_arm64` + `ios_simulator_arm64` GREEN
+  - Full 27-shard Component lane (`52416203930` attempt 2): 27/27 shards GREEN (including `FrozenLanD03D08R04ThreeProcessNativeSupportingTest` 3/3 & `LocalMasterRpcPhysicalRegistryClassificationTest` 2/2)
+  - 128-Client Concurrent Benchmark (`52392257352`): `clients=128 totalPolls=314 failures=0 currentP50=6ms currentP95=49ms pullP50=6ms pullP95=180ms interactiveLogin=100ms interactiveRead=83ms interactiveWrite=75ms`
+- [~] **7.2** Merge to `main` and build all 5 platform apps (Windows Service MSI, macOS arm64/x64 DMG, Linux DEB, Android APK, iOS Release `.xcarchive`).
