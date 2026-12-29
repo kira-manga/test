@@ -137,10 +137,9 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                                     Notice(
                                         problemText(it),
                                         caution = true,
-                                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                                    )
+                                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-PAIR-013", screen = "setup.fresh.device.pairing.screen")
                                 }
-                                view.nativeProblem?.let { Notice(problemText(it), caution = true) }
+                                view.nativeProblem?.let { Notice(problemText(it), caution = true, code = "POS-PAIR-012", screen = "setup.fresh.device.pairing.screen") }
                                 ExpandableDetailsSection(posText(Res.string.pos_setup_advanced_network_settings_en, Res.string.pos_setup_advanced_network_settings_ar)) {
                                     LocalSetupLanSection(controller, view, lanPermissionGranted, onRequestLanPermission)
                                 }
@@ -157,15 +156,13 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                                 if (lanClientOwnsTarget) {
                                     Notice(
                                         posText(Res.string.pos_setup_the_retained_lan_client_owns_this_ta_en, Res.string.pos_setup_the_retained_lan_client_owns_this_ta_ar),
-                                        caution = true,
-                                    )
+                                        caution = true, code = "POS-PAIR-011", screen = "setup.fresh.device.pairing.screen")
                                 }
                                 if (selected == null && !lanClientOwnsTarget) {
                                     PosCard {
                                         Notice(
                                             posText(Res.string.pos_setup_the_original_pairing_context_is_unav_en, Res.string.pos_setup_the_original_pairing_context_is_unav_ar),
-                                            caution = true,
-                                        )
+                                            caution = true, code = "POS-PAIR-010", screen = "setup.fresh.device.pairing.screen")
                                         OutlinedButton(
                                             onClick = controller::openFreshDevicePairing,
                                             enabled = enabled,
@@ -203,7 +200,7 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                                                 posText(Res.string.pos_setup_import_the_same_original_identity_to_en, Res.string.pos_setup_import_the_same_original_identity_to_ar),
                                             )
                                         }
-                                        if (!isMaster) Notice(freshPairingStageText(selected.stage), caution = selected.stage in FRESH_PAIRING_UNRESOLVED_STAGES)
+                                        if (!isMaster) Notice(freshPairingStageText(selected.stage), caution = selected.stage in FRESH_PAIRING_UNRESOLVED_STAGES, code = "POS-PAIR-009", screen = "setup.fresh.device.pairing.screen")
                                         selected.nativePhase?.let {
                                             ReviewField(
                                                 posText(Res.string.pos_setup_native_original_master_phase_en, Res.string.pos_setup_native_original_master_phase_ar),
@@ -252,8 +249,7 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                                             if (profile == null || !input.matchesRpcNamespace(profile)) {
                                                 Notice(
                                                     posText(Res.string.pos_setup_this_retained_appid_is_not_the_branc_en, Res.string.pos_setup_this_retained_appid_is_not_the_branc_ar),
-                                                    caution = true,
-                                                )
+                                                    caution = true, code = "POS-PAIR-008", screen = "setup.fresh.device.pairing.screen")
                                             }
                                             ExpandableDetailsSection(
                                                 title = posText(Res.string.pos_setup_target_scope_capabilities_en, Res.string.pos_setup_target_scope_capabilities_ar),
@@ -269,8 +265,7 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                                     if (selected.role == LocalSetupFreshDevicePairingRole.FRESH_TARGET && selected.preparationAttempted && selected.targetInput == null) {
                                         Notice(
                                             posText(Res.string.pos_setup_the_original_private_acquisition_nam_en, Res.string.pos_setup_the_original_private_acquisition_nam_ar),
-                                            caution = true,
-                                        )
+                                            caution = true, code = "POS-PAIR-007", screen = "setup.fresh.device.pairing.screen")
                                     }
                                     selected.targetReference?.let { original ->
                                         PosCard {
@@ -299,8 +294,7 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                                         if (it.appId != profile?.appId(it.target.admission.scope)) {
                                             Notice(
                                                 posText(Res.string.pos_setup_this_historical_sdk_identity_is_not_en, Res.string.pos_setup_this_historical_sdk_identity_is_not_ar),
-                                                caution = true,
-                                            )
+                                                caution = true, code = "POS-PAIR-006", screen = "setup.fresh.device.pairing.screen")
                                         }
                                     }
                                 }
@@ -321,8 +315,7 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                                         Notice(
                                             freshPairingStageText(selected.stage),
                                             caution = selected.stage in FRESH_PAIRING_UNRESOLVED_STAGES,
-                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                        )
+                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, code = "POS-PAIR-005", screen = "setup.fresh.device.pairing.screen")
                                         selected.document?.let { FreshPairingDocumentStatus(it) }
                                         FreshMasterDocumentActions(controller, selected, enabled, profile) {
                                             requestedChallenge = selected.originalRequestId
@@ -342,8 +335,7 @@ public fun LocalSetupFreshDevicePairingScreen(controller: LocalSetupController, 
                                             ReviewField(posText(Res.string.pos_setup_complete_transfer_digest_en, Res.string.pos_setup_complete_transfer_digest_ar), transfer.transferDigest.value)
                                             Notice(
                                                 posText(Res.string.pos_setup_this_imported_document_is_review_dat_en, Res.string.pos_setup_this_imported_document_is_review_dat_ar),
-                                                caution = true,
-                                            )
+                                                caution = true, code = "POS-PAIR-004", screen = "setup.fresh.device.pairing.screen")
                                         }
                                     }
                                     selected.verifiedMaster?.let { master ->

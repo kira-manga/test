@@ -105,7 +105,7 @@ internal fun LocalCompanyCatalogPublicationCard(
     val gateway = remember(session, attachmentKey) { session.companyCatalog }
     val language = LocalAppLanguage.current
     if (!gateway.configured) {
-        Notice(posText(Res.string.pos_admin_native_local_company_publication_is_en, Res.string.pos_admin_native_local_company_publication_is_ar), caution = true)
+        Notice(posText(Res.string.pos_admin_native_local_company_publication_is_en, Res.string.pos_admin_native_local_company_publication_is_ar), info = true)
         return
     }
     val fallbackScope = rememberCoroutineScope()
@@ -187,7 +187,7 @@ internal fun LocalCompanyCatalogPublicationCard(
         }
     }
     fun runAction(requireParentReady: Boolean = true, isRead: Boolean = false, secret: CharArray? = null, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
-        if (!callbackCurrent() || working || requireParentReady && !latestParentReady) { secret?.fill('\u0000'); return false }
+        if (!(if (isRead) owns() && runtime.navigator.isStructurallyCurrent(latestToken) else callbackCurrent()) || working || requireParentReady && !latestParentReady) { secret?.fill('\u0000'); return false }
         workingIsRead = isRead
         localWorking = true; problem = null; nativeProblem = null
         val ticket = ++generation
@@ -264,9 +264,14 @@ internal fun LocalCompanyCatalogPublicationCard(
             }
         }
     }
-    LaunchedEffect(session, token.entryId, attachmentKey, presentationIdentity, parentReady) {
-        if (parentReady && !initialStatusRequested && !working) readStatus()
+    val statusPhase = effectiveWorkHost.LoadPublicationStatus(
+        runtime, token, presentationIdentity, cardWorkKey, parentReady, drafts.lifetime.accessDenied,
+        initialStatusRequested, status != null, working,
+    ) { readStatus() }
+    if (statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading) {
+        PosLoadingState()
     }
+
     val ready = parentReady && !working && owns()
     Surface(shape = RoundedCornerShape(16.dp), color = SurfaceWhite, border = BorderStroke(1.dp, Outline), shadowElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -285,7 +290,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                     style = MaterialTheme.typography.bodySmall, color = Muted,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
-            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.full_form") }
+            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.full_form", code = "POS-CAT-010") }
             nativeProblem?.let {
                 com.ukkera.pos.diagnostics.PosDiag.warn(
                     component = "catalog.full_form",
@@ -295,13 +300,13 @@ internal fun LocalCompanyCatalogPublicationCard(
                 Notice(
                     posResolvedText(language, Res.string.pos_admin_native_result_read_the_original_reta_en, Res.string.pos_admin_native_result_read_the_original_reta_ar, it.name),
                     caution = true,
-                    code = PosUiNoticeCodes.STR_VERIFY_NEEDED,
+                    code = "POS-CAT-009",
                     screen = "catalog.full_form",
                 )
             }
             notice?.let { Notice(language.text(it), info = true, screen = "catalog.full_form") }
             val addNewEnabled = ready && mayStartNew && status?.mayPrepareNewItem == true && editor == null && review == null
-            if (!addNewEnabled && editor == null && review == null && !working) {
+            if (statusPhase == PublicationStatusState.Ready && !addNewEnabled && editor == null && review == null && !working) {
                 LaunchedEffect(ready, mayStartNew, status?.mayPrepareNewItem) {
                     PosUiNoticeCodes.logDisabledBlocker(
                         screen = "catalog.full_form",
@@ -1157,8 +1162,8 @@ private fun CompanySkuPreview(value: LocalCompanySkuPreview) {
             Text("${attribute.key.original}: $exact")
         }
         value.variantValues.orEmpty().forEach { choice -> IdentifierText(posResolvedText(language, Res.string.pos_admin_selected_variant_en, Res.string.pos_admin_selected_variant_ar), "${choice.axisId.value} / ${choice.value.original}") }
-    } ?: Notice(posText(Res.string.pos_admin_legacy_original_no_signed_product_ve_en, Res.string.pos_admin_legacy_original_no_signed_product_ve_ar), caution = true)
-    if (value.unitDefinitions == null) Notice(posText(Res.string.pos_admin_legacy_original_unit_definitions_wer_en, Res.string.pos_admin_legacy_original_unit_definitions_wer_ar), caution = true)
+    } ?: Notice(posText(Res.string.pos_admin_legacy_original_no_signed_product_ve_en, Res.string.pos_admin_legacy_original_no_signed_product_ve_ar), info = true)
+    if (value.unitDefinitions == null) Notice(posText(Res.string.pos_admin_legacy_original_unit_definitions_wer_en, Res.string.pos_admin_legacy_original_unit_definitions_wer_ar), info = true)
     value.unitDefinitions.orEmpty().forEach { unit ->
         IdentifierText(posResolvedText(language, Res.string.pos_admin_signed_unit_identity_exact_code_en, Res.string.pos_admin_signed_unit_identity_exact_code_ar), "${unit.id.value} / ${unit.code.original}")
         Text(posResolvedText(language, Res.string.pos_admin_dimension_maximum_precision_en, Res.string.pos_admin_dimension_maximum_precision_ar, unitDimensionText(unit.dimension, language), unit.maximumScale))

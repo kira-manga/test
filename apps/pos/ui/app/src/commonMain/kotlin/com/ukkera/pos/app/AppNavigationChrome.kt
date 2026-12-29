@@ -97,7 +97,7 @@ internal fun Header(
     exit: () -> Unit,
     trainingSurface: Boolean,
     onOpenStationHardware: (() -> Unit)? = null,
-    directBackToEntry: Boolean = false,
+    onBack: () -> Unit,
 ) {
     val branchLabel = if (presentation.training) {
         copy(if (state.root == SecurityRoot.COMPANY_WORKSPACE) Copy.TRAINING_COMPANY_NAME else Copy.TRAINING_BRANCH_NAME)
@@ -131,16 +131,7 @@ internal fun Header(
                 PosTopBarIconButton(
                     glyph = Glyph.BACK,
                     contentDescription = copy(Copy.BACK),
-                    onClick = {
-                        if (directBackToEntry) {
-                            if (!runtime.closed && runtime.navigator.isCurrent(token)) {
-                                runtime.navigate(NavigationAction.Back, token)
-                                exit()
-                            }
-                        } else {
-                            runtime.navigate(NavigationAction.Back, token, exit)
-                        }
-                    },
+                    onClick = onBack,
                     modifier = Modifier.testTag("header-back"),
                 )
             }

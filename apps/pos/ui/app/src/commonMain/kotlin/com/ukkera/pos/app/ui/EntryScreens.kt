@@ -215,8 +215,8 @@ private fun WorkspaceChoices(
         }
 
         if (presentation.locallyLocked) Notice(copy(Copy.LOCK_NOTICE))
-        if (presentation.revocationPending) Notice(copy(Copy.REVOCATION_PENDING), caution = true)
-        presentation.sessionProblem?.let { Notice(localReadProblem(it, presentation.remoteMasterClient), caution = true) }
+        if (presentation.revocationPending) Notice(copy(Copy.REVOCATION_PENDING), caution = true, code = "POS-ENT-014", screen = "entry.screens")
+        presentation.sessionProblem?.let { Notice(localReadProblem(it, presentation.remoteMasterClient), caution = true, code = "POS-ENT-013", screen = "entry.screens") }
         LockedClientCleanup(runtime, token)
 
         ExpandableDetailsSection(
@@ -297,7 +297,7 @@ internal fun SignInScreen(
                     copy(if (company) Copy.COMPANY_SIGN_IN else Copy.BRANCH_SIGN_IN),
                     copy(if (company) Copy.COMPANY_AUTH_HELP else Copy.BRANCH_AUTH_HELP),
                 )
-                if (!configured) Notice(copy(Copy.AUTH_UNAVAILABLE), caution = true)
+                if (!configured) Notice(copy(Copy.AUTH_UNAVAILABLE), caution = true, code = "POS-ENT-012", screen = "entry.screens")
                 OutlinedTextField(
                     value = account,
                     onValueChange = { if (it != account) { account = it; explicitDeviceMove = false } },
@@ -326,7 +326,7 @@ internal fun SignInScreen(
                     modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SIGN_IN_PASSWORD_INPUT),
                 )
                 if (account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH || secret.length > secretMaxLength) {
-                    Notice(copy(if (secretMaxLength == 1024) Copy.REMOTE_SIGN_IN_ENTRY_INVALID else Copy.CREDENTIAL_ENTRY_INVALID), caution = true)
+                    Notice(copy(if (secretMaxLength == 1024) Copy.REMOTE_SIGN_IN_ENTRY_INVALID else Copy.CREDENTIAL_ENTRY_INVALID), caution = true, code = "POS-ENT-011", screen = "entry.screens")
                 }
                 presentation.signInFailure?.let { failure ->
                     Notice(
@@ -344,8 +344,7 @@ internal fun SignInScreen(
                         ),
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                         error = failure == SignInFailure.DENIED,
-                        caution = failure != SignInFailure.DENIED,
-                    )
+                        caution = failure != SignInFailure.DENIED, code = "POS-ENT-010", screen = "entry.screens")
                 }
                 if (!company && configured) {
                     ConfirmRow(copy(Copy.EXPLICIT_DEVICE_MOVE), explicitDeviceMove, !presentation.signingIn) {
@@ -490,7 +489,7 @@ internal fun EnrollmentScreen(runtime: UkkeraRuntime, token: NavigationToken) {
                     }
                 }
                 if (state.statusUnavailable) {
-                    Notice(copy(Copy.AUTH_NETWORK), caution = true)
+                    Notice(copy(Copy.AUTH_NETWORK), caution = true, code = "POS-ENT-009", screen = "entry.screens")
                     OutlinedButton(
                         onClick = { scope.launch { runtime.loadEnrollmentStatus(token) } },
                         enabled = !state.busy,
@@ -507,10 +506,9 @@ internal fun EnrollmentScreen(runtime: UkkeraRuntime, token: NavigationToken) {
                                 LocalEnrollmentMode.OWNER_AUTHORIZED_LOCAL -> Copy.ENROLLMENT_OWNER_AUTHORIZED
                             },
                         ),
-                        caution = true,
-                    )
+                        caution = true, code = "POS-ENT-008", screen = "entry.screens")
                     status.context?.let { Text(language.text(it), style = MaterialTheme.typography.bodyMedium, color = Muted) }
-                    if (!available && status.mode != LocalEnrollmentMode.DISABLED) Notice(copy(Copy.ENROLLMENT_DISABLED), caution = true)
+                    if (!available && status.mode != LocalEnrollmentMode.DISABLED) Notice(copy(Copy.ENROLLMENT_DISABLED), info = true)
                 }
                 state.requestId?.let { IdentifierText(copy(Copy.ENROLLMENT_REQUEST_ID), it.value) }
                 when (val result = state.result) {
@@ -523,7 +521,7 @@ internal fun EnrollmentScreen(runtime: UkkeraRuntime, token: NavigationToken) {
                         )
                     }
                     LocalEnrollmentResult.Unresolved -> {
-                        Notice(copy(Copy.ENROLLMENT_UNKNOWN), caution = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+                        Notice(copy(Copy.ENROLLMENT_UNKNOWN), caution = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-ENT-006", screen = "entry.screens")
                         PosPrimaryButton(
                             text = copy(Copy.ENROLLMENT_RECOVER),
                             onClick = { scope.launch { runtime.recoverEnrollment(token) } },
@@ -531,7 +529,7 @@ internal fun EnrollmentScreen(runtime: UkkeraRuntime, token: NavigationToken) {
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    is LocalEnrollmentResult.Rejected -> Notice(localProblem(result.problem), caution = true)
+                    is LocalEnrollmentResult.Rejected -> Notice(localProblem(result.problem), caution = true, code = "POS-ENT-005", screen = "entry.screens")
                     null -> Unit
                 }
                 if (available && state.requestId == null && state.result != LocalEnrollmentResult.Created) {
@@ -579,7 +577,7 @@ internal fun EnrollmentScreen(runtime: UkkeraRuntime, token: NavigationToken) {
                     if (account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH || secret.length > LOCAL_CREDENTIAL_SECRET_MAX_LENGTH ||
                         displayName.length > LOCAL_CREDENTIAL_DISPLAY_NAME_MAX_LENGTH || !supportsDisplayName && displayName.isNotEmpty()
                     ) {
-                        Notice(copy(Copy.CREDENTIAL_ENTRY_INVALID), caution = true)
+                        Notice(copy(Copy.CREDENTIAL_ENTRY_INVALID), caution = true, code = "POS-ENT-004", screen = "entry.screens")
                     }
                     ConfirmRow(copy(Copy.ENROLLMENT_CONSENT), approved, editable) { approved = it }
                     PosPrimaryButton(
@@ -612,8 +610,8 @@ private fun LockedClientCleanup(runtime: UkkeraRuntime, token: NavigationToken, 
         status?.authenticationUnresolved == true ||
         (status != null && !status.clear)
     if (!needsAction && !presentation.checkingCleanup) return
-    if (presentation.cleanupNeedsAttention) Notice(copy(Copy.CLEANUP_ATTENTION), caution = true)
-    if (status?.authenticationUnresolved == true) Notice(copy(Copy.AUTH_CLEANUP_UNRESOLVED), caution = true)
+    if (presentation.cleanupNeedsAttention) Notice(copy(Copy.CLEANUP_ATTENTION), caution = true, code = "POS-ENT-003", screen = "entry.screens")
+    if (status?.authenticationUnresolved == true) Notice(copy(Copy.AUTH_CLEANUP_UNRESOLVED), caution = true, code = "POS-ENT-002", screen = "entry.screens")
     if (needsAction) {
         OutlinedButton(
             onClick = { scope.launch { runtime.loadCleanupStatus(token, retry = true) } },

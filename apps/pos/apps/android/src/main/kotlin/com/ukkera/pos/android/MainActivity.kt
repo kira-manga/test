@@ -9,7 +9,6 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -394,12 +393,13 @@ class MainActivity : ComponentActivity() {
                             employeePolicyTarget = trainingEmployeePolicyTarget,
                             onEmployeePolicyTargetCleared = { trainingEmployeePolicyTarget = null },
                             lanPermissionGranted = lanPermissionGranted, onRequestLanPermission = ::requestLanPermission)
-                        BackHandler { owner.lockPresentation(); choose(EntryRoute.CHOICE) }
                     }
                 }
                 EntryRoute.SETUP -> {
                     val phase by setup.phase.collectAsState()
                     val actual = setupController
+                    // System Back is owned by the shared setup screens (PosBackHandler), exactly as
+                    // their visible Back control. A second handler here would compete with it.
                     if (actual == null) LocalSetupConnectionScreen(phase, language, ::updateLanguage,
                         onRetry = { if (visible) { setup.disconnect(); setup.connect() } },
                         onBack = { choose(EntryRoute.CHOICE) })
@@ -416,63 +416,6 @@ class MainActivity : ComponentActivity() {
                         employeePolicyTarget = liveEmployeePolicyTarget,
                         onEmployeePolicyTargetCleared = { liveEmployeePolicyTarget = null },
                         lanPermissionGranted = lanPermissionGranted, onRequestLanPermission = ::requestLanPermission)
-                    BackHandler {
-                        val currentView = actual?.state?.value
-                        val enabled = currentView != null && !currentView.locked &&
-                            currentView.work == null && currentView.localClientConnected
-                        when {
-                            actual != null && enabled &&
-                                currentView.phase == com.ukkera.pos.app.setup.LocalSetupPhase.DEVICE_ADMISSION -> {
-                                val selected = currentView.deviceAdmission
-                                val canReturn = currentView.deviceAdmissions?.unresolvedActionId == null &&
-                                    (selected == null ||
-                                        (!selected.headAttempted && !selected.admissionAttempted) ||
-                                        (selected.stage == com.ukkera.pos.app.setup.LocalSetupDeviceAdmissionStage.APPROVED && !selected.admissionAttempted) ||
-                                        selected.stage in setOf(
-                                            com.ukkera.pos.app.setup.LocalSetupDeviceAdmissionStage.APPLIED,
-                                            com.ukkera.pos.app.setup.LocalSetupDeviceAdmissionStage.KNOWN_NO_EFFECT,
-                                        ))
-                                if (canReturn) actual.closeDeviceAdmissions() else choose(EntryRoute.CHOICE)
-                            }
-                            actual != null && enabled &&
-                                currentView.phase == com.ukkera.pos.app.setup.LocalSetupPhase.EMPLOYEE_ENROLLMENT -> {
-                                val selected = currentView.employeeEnrollment
-                                if (selected != null && selected.stage in setOf(
-                                        com.ukkera.pos.app.setup.LocalSetupEmployeeEnrollmentStage.JOURNAL_OPENED,
-                                        com.ukkera.pos.app.setup.LocalSetupEmployeeEnrollmentStage.REJECTED,
-                                    )
-                                ) {
-                                    actual.finishEmployeeEnrollment(selected.reviewId)
-                                } else {
-                                    actual.closeEmployeeEnrollment()
-                                }
-                            }
-                            actual != null && enabled &&
-                                currentView.phase == com.ukkera.pos.app.setup.LocalSetupPhase.EMPLOYEE_POLICY -> {
-                                val selected = currentView.employeePolicy
-                                when {
-                                    selected == null -> actual.closeEmployeePolicies()
-                                    selected.stage in setOf(
-                                        com.ukkera.pos.app.setup.LocalSetupEmployeePolicyStage.DEFINITION,
-                                        com.ukkera.pos.app.setup.LocalSetupEmployeePolicyStage.APPLIED,
-                                        com.ukkera.pos.app.setup.LocalSetupEmployeePolicyStage.NOT_RECORDED,
-                                    ) -> actual.finishEmployeePolicy(selected.reviewId)
-                                    else -> choose(EntryRoute.CHOICE)
-                                }
-                            }
-                            actual != null && currentView != null && !currentView.locked && currentView.work == null &&
-                                currentView.phase == com.ukkera.pos.app.setup.LocalSetupPhase.FRESH_DEVICE_PAIRING &&
-                                currentView.lan.role != LocalSetupLanRole.CLIENT &&
-                                currentView.freshDevicePairing != null &&
-                                currentView.freshDevicePairing?.readmission == null &&
-                                currentView.freshDevicePairing?.retirement == null &&
-                                currentView.freshDevicePairing?.stage in setOf(
-                                    com.ukkera.pos.app.setup.LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_IMPORT,
-                                    com.ukkera.pos.app.setup.LocalSetupFreshDevicePairingStage.TARGET_INPUT,
-                                ) -> actual.closeFreshDevicePairing()
-                            else -> choose(EntryRoute.CHOICE)
-                        }
-                    }
                 }
                 EntryRoute.EMPLOYEE -> {
                     val activePresentation by runtime.presentation.collectAsState()

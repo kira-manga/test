@@ -40,15 +40,14 @@ internal fun ReportExportResult(result: LocalBranchReportExportResult, enabled: 
                 ReportScalar(posText(Res.string.pos_reports_recovered_original_operation_id_en, Res.string.pos_reports_recovered_original_operation_id_ar), original.operationId.value)
                 Text(reportAuditStage(original.acknowledgement.stage), style = MaterialTheme.typography.bodySmall, color = Muted)
             }
-            Notice(localProblem(result.serviceProblem), caution = true)
+            Notice(localProblem(result.serviceProblem), caution = true, code = "POS-RPT-010", screen = "report.export.components")
         }
         is LocalBranchReportExportResult.Unavailable -> PosCard {
-            result.serviceProblem?.let { Notice(localProblem(it), caution = true) }
-            result.fileProblem?.let { Notice(reportFileProblem(it), caution = true) }
+            result.serviceProblem?.let { Notice(localProblem(it), caution = true, code = "POS-RPT-009", screen = "report.export.components") }
+            result.fileProblem?.let { Notice(reportFileProblem(it), caution = true, code = "POS-RPT-008", screen = "report.export.components") }
             Notice(
                 posText(Res.string.pos_reports_a_stopped_or_unavailable_operation_i_en, Res.string.pos_reports_a_stopped_or_unavailable_operation_i_ar),
-                caution = true,
-            )
+                caution = true, code = "POS-RPT-007", screen = "report.export.components")
             result.exportId?.let { id ->
                 ReportScalar(posText(Res.string.pos_reports_original_export_id_en, Res.string.pos_reports_original_export_id_ar), id.value)
                 OutlinedButton(
@@ -73,8 +72,7 @@ internal fun ReportExportRecord(record: LocalBranchReportExportRecord, enabled: 
         Notice(
             reportExportOutcome(record),
             caution = !record.verifiedLocally || !record.auditAcknowledged,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, code = "POS-RPT-006", screen = "report.export.components")
         ReportScalar(posText(Res.string.pos_reports_chosen_local_csv_name_en, Res.string.pos_reports_chosen_local_csv_name_ar), receipt.fileName)
         ReportScalar(posText(Res.string.pos_reports_original_export_id_en, Res.string.pos_reports_original_export_id_ar), receipt.exportId.value)
         Text(
@@ -112,7 +110,7 @@ internal fun ReportExportRecord(record: LocalBranchReportExportRecord, enabled: 
                     language.digits(it.value.toString()),
                 )
             }
-            record.serviceProblem?.let { Notice(localProblem(it), caution = true) }
+            record.serviceProblem?.let { Notice(localProblem(it), caution = true, code = "POS-RPT-005", screen = "report.export.components") }
         }
         OutlinedButton(
             onClick = { recover(receipt.exportId) },

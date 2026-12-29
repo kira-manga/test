@@ -31,7 +31,7 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
         foodTableAssignmentsOnly = controller.foodTableAssignmentsOnly,
         browse = browse,
         assignment = assignment,
-        onSelectFood = { controller.selectFood(it, token) },
+        onSelectFood = { controller.browseFood(it, token) },
     )
 
 @OptIn(ExperimentalLayoutApi::class)

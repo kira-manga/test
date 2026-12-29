@@ -103,14 +103,14 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                             item {
                                 LocalSetupCompositionNotice(controller)
                     if (view.work != null) CircularProgressIndicator()
-                    view.problem?.let { Notice(problemText(it), caution = true) }
+                    view.problem?.let { Notice(problemText(it), caution = true, code = "POS-SET-016", screen = "setup.employee.enrollment.screen") }
                     if (selected == null) {
                         val originals = view.employeeEnrollments
                         if (originals?.newDefinitionAvailable == true) Button(onClick = controller::beginEmployeeEnrollment,
                             enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget().testTag(PosTestTags.ENROLLMENT_SUBMIT_BUTTON)) {
                             Text(posText(Res.string.pos_setup_add_employee_b39b51_en, Res.string.pos_setup_add_employee_b39b51_ar))
                         }
-                        else Notice(posText(Res.string.pos_setup_inspect_the_unfinished_original_befo_en, Res.string.pos_setup_inspect_the_unfinished_original_befo_ar), caution = true)
+                        else Notice(posText(Res.string.pos_setup_inspect_the_unfinished_original_befo_en, Res.string.pos_setup_inspect_the_unfinished_original_befo_ar), caution = true, code = "POS-SET-015", screen = "setup.employee.enrollment.screen")
                         SectionHeading(posText(Res.string.pos_setup_previous_requests_en, Res.string.pos_setup_previous_requests_ar))
                     } else {
                         ExpandableDetailsSection(posText(Res.string.pos_setup_request_details_en, Res.string.pos_setup_request_details_ar)) {
@@ -126,8 +126,8 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                             LocalSetupEmployeeEnrollmentStage.ENROLLMENT_UNRESOLVED,
                             LocalSetupEmployeeEnrollmentStage.JOURNAL_UNRESOLVED,
                             LocalSetupEmployeeEnrollmentStage.ORIGINAL_UNRESOLVED,
-                            LocalSetupEmployeeEnrollmentStage.REJECTED))
-                        selected.serviceProblem?.let { Notice(localProblem(it), caution = true) }
+                            LocalSetupEmployeeEnrollmentStage.REJECTED), code = "POS-SET-014", screen = "setup.employee.enrollment.screen")
+                        selected.serviceProblem?.let { Notice(localProblem(it), caution = true, code = "POS-SET-013", screen = "setup.employee.enrollment.screen") }
                         if (selected.stage == LocalSetupEmployeeEnrollmentStage.DEFINITION) {
                             Notice(posText(Res.string.pos_setup_no_grants_are_preselected_choose_thi_en, Res.string.pos_setup_no_grants_are_preselected_choose_thi_ar))
                             LocalSetupAccountDefinitionInputs(

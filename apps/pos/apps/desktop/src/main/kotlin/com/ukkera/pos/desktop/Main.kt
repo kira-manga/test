@@ -28,7 +28,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -264,6 +269,7 @@ private fun runUkkeraDesktopShell(
             availableWidthDp = workArea?.width,
             availableHeightDp = workArea?.height,
         )
+        val escapeGuard = remember { DesktopEscapeRepeatGuard() }
         Window(
             title = windowTitle,
             state = rememberWindowState(
@@ -272,7 +278,10 @@ private fun runUkkeraDesktopShell(
                 position = WindowPosition.Aligned(Alignment.Center),
             ),
             onCloseRequest = { callbacks.onCloseRequest() },
+            onPreviewKeyEvent = { escapeGuard.consumes(it.key == Key.Escape, it.type == KeyEventType.KeyDown) },
         ) {
+            val focused = LocalWindowInfo.current.isWindowFocused
+            LaunchedEffect(focused) { if (!focused) escapeGuard.reset() }
             val ready = bootstrap
             if (ready == null) {
                 DesktopColdStartLoadingFrame()

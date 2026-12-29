@@ -123,7 +123,7 @@ internal fun OrdersScreen(open: (DomainId) -> Unit) {
                 }
             }
         }
-        Notice(copy(Copy.RECOVER_BEFORE_RETRY), caution = true)
+        Notice(copy(Copy.RECOVER_BEFORE_RETRY), info = true)
     }
 }
 
@@ -144,7 +144,7 @@ internal fun OrderDetailScreen(id: DomainId) {
             HorizontalDivider(color = Outline)
             TotalRow(copy(Copy.TOTAL), language.money(Money(Currency.EGP, 12050)), prominent = true)
         }
-        Notice(copy(Copy.RECOVER_BEFORE_RETRY), caution = true)
+        Notice(copy(Copy.RECOVER_BEFORE_RETRY), info = true)
         PosPrimaryButton(text = copy(Copy.CHECK_OUTCOME), onClick = {}, enabled = false)
     }
 }

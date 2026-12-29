@@ -95,39 +95,6 @@ internal class CatalogPublicationGuardState(
         controller.catalogReleaseGuard(catalogReleaseHasDraft, catalogRelease.working)
         controller.serialRegistrationGuard(serialRegistrationHasDraft, serialRegistration.working)
     }
-
-    fun showQuickAdd(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (step == CatalogPublicationStep.QUICK_ADD || (step == CatalogPublicationStep.NONE && quickAddBusy))
-
-    fun showCompanyCatalog(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (step == CatalogPublicationStep.PRODUCT_SKU || step == CatalogPublicationStep.ALL || (step == CatalogPublicationStep.NONE && companyCatalogCardBusy))
-
-    fun showFoodConfig(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (step == CatalogPublicationStep.FOOD_CONFIG || step == CatalogPublicationStep.ALL || (step == CatalogPublicationStep.NONE && foodConfigurationBusy))
-
-    fun showReturnRights(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (step == CatalogPublicationStep.RETURN_RIGHTS || step == CatalogPublicationStep.ALL || (step == CatalogPublicationStep.NONE && returnRightsBusy))
-
-    fun showPricePolicy(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (step == CatalogPublicationStep.PRICE_POLICY || step == CatalogPublicationStep.ALL || (step == CatalogPublicationStep.NONE && pricePolicyBusy))
-
-    fun showCatalogRelease(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (step == CatalogPublicationStep.CATALOG_RELEASE || step == CatalogPublicationStep.ALL || (step == CatalogPublicationStep.NONE && catalogReleaseBusy))
-
-    fun showSerialRegistration(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (step == CatalogPublicationStep.SERIAL_REGISTRATION || step == CatalogPublicationStep.ALL || (step == CatalogPublicationStep.NONE && serialRegistrationBusy))
-
-    fun visibleCardsCount(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Int =
-        (if (showCatalogPublicationCards) 1 else 0) +
-            listOf(
-                showQuickAdd(showCatalogPublicationCards, step),
-                showCompanyCatalog(showCatalogPublicationCards, step),
-                showFoodConfig(showCatalogPublicationCards, step),
-                showReturnRights(showCatalogPublicationCards, step),
-                showPricePolicy(showCatalogPublicationCards, step),
-                showCatalogRelease(showCatalogPublicationCards, step),
-                showSerialRegistration(showCatalogPublicationCards, step),
-            ).count { it }
 }
 
 @Composable
@@ -193,6 +160,10 @@ internal fun LazyListScope.catalogPublicationItems(
     employeeAccessDenied: () -> Unit,
 ) {
     if (!showCatalogPublicationCards) return
+    fun invalidateParent(activeToken: NavigationToken) {
+        if (runtime.navigator.isActiveEntry(activeToken) && activeToken.entryId == token.entryId)
+            runtime.rootScope.pausedCatalogParent(runtime.navigator.state.value.activeStack)?.invalidateCatalogPage()
+    }
     val baseParentReady = !state.attachmentReviewRequired && !otherBusy && state.form == null && !state.formFrozen
     val catalogGw = runtime.localSessionFor(token)?.companyCatalog
     val canAuthorCatalog = catalogGw?.configured == true
@@ -211,16 +182,15 @@ internal fun LazyListScope.catalogPublicationItems(
         !state.attachmentReviewRequired && !state.recoveryRequired && state.form == null &&
         state.formInput == null && !state.purchasingDocuments.hasDraft
 
-    if (showCatalogPublicationCards) item(key = "catalog-quick-guide-stepper") {
+    if (catalogStep == CatalogPublicationStep.NONE) item(key = "catalog-quick-guide-stepper") {
         LocalCatalogQuickGuideCard(
-            selectedStep = catalogStep,
-            onSelectStep = onSelectStep,
+            onOpen = onSelectStep,
             enabled = !state.working && state.form == null && !state.formFrozen,
             canAuthorCatalog = canAuthorCatalog,
             available = availableSections,
         )
     }
-    if (guards.showQuickAdd(showCatalogPublicationCards, catalogStep)) item(key = "quick-add-product-card") {
+    if (catalogStep == CatalogPublicationStep.QUICK_ADD) item(key = "quick-add-product-card") {
         LocalQuickAddProductCard(
             runtime = runtime,
             token = token,
@@ -236,8 +206,8 @@ internal fun LazyListScope.catalogPublicationItems(
                 controller.companyCatalogGuard(guards.companyHasDraft, guards.quickAdd.working || guards.companyCatalog.working)
             },
             employeeAccessDenied = employeeAccessDenied,
-            onPublished = { activeToken -> controller.refresh(activeToken) },
-            onPendingRecovery = { activeToken -> controller.refreshConfigurationPending(activeToken) },
+            onPublished = { activeToken -> invalidateParent(activeToken); controller.refresh(activeToken) },
+            onPendingRecovery = { activeToken -> invalidateParent(activeToken); controller.refreshConfigurationPending(activeToken) },
             onClose = {
                 guards.quickAdd.draft = false
                 controller.companyCatalogGuard(guards.companyHasDraft, guards.quickAdd.working || guards.companyCatalog.working)
@@ -246,7 +216,7 @@ internal fun LazyListScope.catalogPublicationItems(
             workHost = model.publicationWorkHost,
         )
     }
-    if (guards.showCompanyCatalog(showCatalogPublicationCards, catalogStep)) item(key = "native-company-catalog-publication") {
+    if (catalogStep == CatalogPublicationStep.PRODUCT_SKU) item(key = "native-company-catalog-publication") {
         LocalCompanyCatalogPublicationCard(
             runtime, token, model.companyCatalogDrafts,
             parentReady = baseParentReady && !guards.otherCardsBusy(ConfigurationCardKind.COMPANY_CATALOG),
@@ -257,11 +227,11 @@ internal fun LazyListScope.catalogPublicationItems(
                 guards.companyCatalog.working = working
                 controller.companyCatalogGuard(guards.companyHasDraft, guards.quickAdd.working || guards.companyCatalog.working)
             },
-            activationStaged = { controller.refreshConfigurationPending(it) },
+            activationStaged = { invalidateParent(it); controller.refreshConfigurationPending(it) },
             workHost = model.publicationWorkHost,
         )
     }
-    if (guards.showFoodConfig(showCatalogPublicationCards, catalogStep)) item(key = "native-company-food-configuration") {
+    if (catalogStep == CatalogPublicationStep.FOOD_CONFIG) item(key = "native-company-food-configuration") {
         LocalFoodConfigurationCard(
             runtime, token, model.foodConfigurationDrafts,
             parentReady = baseParentReady && !guards.otherCardsBusy(ConfigurationCardKind.FOOD_CONFIGURATION),
@@ -272,11 +242,11 @@ internal fun LazyListScope.catalogPublicationItems(
                 guards.foodConfiguration.working = working
                 controller.foodConfigurationGuard(draft || model.foodConfigurationDrafts.hasDraft, working)
             },
-            activationStaged = { controller.refreshConfigurationPending(it) },
+            activationStaged = { invalidateParent(it); controller.refreshConfigurationPending(it) },
             workHost = model.publicationWorkHost,
         )
     }
-    if (guards.showReturnRights(showCatalogPublicationCards, catalogStep)) item(key = "native-company-return-rights") {
+    if (catalogStep == CatalogPublicationStep.RETURN_RIGHTS) item(key = "native-company-return-rights") {
         LocalReturnRightsPublicationCard(
             runtime, token, model.returnRightsDrafts,
             parentReady = baseParentReady && !guards.otherCardsBusy(ConfigurationCardKind.RETURN_RIGHTS),
@@ -287,11 +257,11 @@ internal fun LazyListScope.catalogPublicationItems(
                 guards.returnRights.working = working
                 controller.returnRightsGuard(draft || model.returnRightsDrafts.hasDraft, working)
             },
-            activationStaged = { controller.refreshConfigurationPending(it) },
+            activationStaged = { invalidateParent(it); controller.refreshConfigurationPending(it) },
             workHost = model.publicationWorkHost,
         )
     }
-    if (guards.showPricePolicy(showCatalogPublicationCards, catalogStep)) item(key = "native-company-price-policy") {
+    if (catalogStep == CatalogPublicationStep.PRICE_POLICY) item(key = "native-company-price-policy") {
         LocalPricePolicyPublicationCard(
             runtime, token, model.pricePolicyDrafts,
             parentReady = baseParentReady && !guards.otherCardsBusy(ConfigurationCardKind.PRICE_POLICY),
@@ -306,7 +276,7 @@ internal fun LazyListScope.catalogPublicationItems(
             workHost = model.publicationWorkHost,
         )
     }
-    if (guards.showCatalogRelease(showCatalogPublicationCards, catalogStep)) item(key = "native-company-catalog-release") {
+    if (catalogStep == CatalogPublicationStep.CATALOG_RELEASE) item(key = "native-company-catalog-release") {
         LocalCatalogReleasePublicationCard(
             runtime, token, model.catalogReleaseDrafts,
             parentReady = baseParentReady && !guards.otherCardsBusy(ConfigurationCardKind.CATALOG_RELEASE),
@@ -317,11 +287,11 @@ internal fun LazyListScope.catalogPublicationItems(
                 guards.catalogRelease.working = working
                 controller.catalogReleaseGuard(draft || model.catalogReleaseDrafts.hasDraft, working)
             },
-            activationStaged = { controller.refreshConfigurationPending(it) },
+            activationStaged = { invalidateParent(it); controller.refreshConfigurationPending(it) },
             workHost = model.publicationWorkHost,
         )
     }
-    if (guards.showSerialRegistration(showCatalogPublicationCards, catalogStep)) item(key = "native-company-serial-registration") {
+    if (catalogStep == CatalogPublicationStep.SERIAL_REGISTRATION) item(key = "native-company-serial-registration") {
         LocalSerialRegistrationPublicationCard(
             runtime, token, model.serialRegistrationDrafts,
             parentReady = baseParentReady && !guards.otherCardsBusy(ConfigurationCardKind.SERIAL_REGISTRATION),
@@ -332,7 +302,7 @@ internal fun LazyListScope.catalogPublicationItems(
                 guards.serialRegistration.working = working
                 controller.serialRegistrationGuard(draft || model.serialRegistrationDrafts.hasDraft, working)
             },
-            activationStaged = { controller.refreshConfigurationPending(it) },
+            activationStaged = { invalidateParent(it); controller.refreshConfigurationPending(it) },
             workHost = model.publicationWorkHost,
         )
     }

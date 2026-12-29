@@ -105,7 +105,7 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                                     Text(workText(it), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                                 }
                                 view.problem?.let { Notice(problemText(it), caution = true,
-                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-SET-011", screen = "setup.device.admission.screen") }
                             }
                         }
                     }
@@ -132,7 +132,7 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                         blockedId?.let { id ->
                             PosCard {
                                 ReviewField(posText(Res.string.pos_setup_original_requiring_read_only_recover_en, Res.string.pos_setup_original_requiring_read_only_recover_ar), id.value)
-                                Notice(posText(Res.string.pos_setup_resolve_only_this_original_another_s_en, Res.string.pos_setup_resolve_only_this_original_another_s_ar), caution = true)
+                                Notice(posText(Res.string.pos_setup_resolve_only_this_original_another_s_en, Res.string.pos_setup_resolve_only_this_original_another_s_ar), info = true)
                             }
                         }
                         OutlinedButton(onClick = controller::openDeviceAdmissions, enabled = enabled,
@@ -173,13 +173,12 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                         selected.nativePhase?.let { ReviewField(posText(Res.string.pos_setup_retained_native_phase_en, Res.string.pos_setup_retained_native_phase_ar), deviceAdmissionNativePhaseText(it), code = false) }
                         Notice(deviceAdmissionStageText(selected.stage), caution = selected.stage in setOf(
                             LocalSetupDeviceAdmissionStage.ORIGINAL_UNAVAILABLE, LocalSetupDeviceAdmissionStage.TARGET_NOT_READY,
-                            LocalSetupDeviceAdmissionStage.APPROVAL_UNRESOLVED, LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED))
+                            LocalSetupDeviceAdmissionStage.APPROVAL_UNRESOLVED, LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED), code = "POS-SET-009", screen = "setup.device.admission.screen")
                         selected.outcome?.let { outcome ->
                             Notice(
                                 deviceAdmissionOutcomeText(outcome),
                                 caution = outcome != LocalSetupDeviceAdmissionOutcome.APPLIED &&
-                                    outcome != LocalSetupDeviceAdmissionOutcome.KNOWN_NO_EFFECT,
-                            )
+                                    outcome != LocalSetupDeviceAdmissionOutcome.KNOWN_NO_EFFECT, code = "POS-SET-008", screen = "setup.device.admission.screen")
                         }
                         selected.eventId?.let { ReviewField(posText(Res.string.pos_setup_recorded_original_admission_event_en, Res.string.pos_setup_recorded_original_admission_event_ar), it.value) }
                         ReviewField(posText(Res.string.pos_setup_application_head_attempt_marker_en, Res.string.pos_setup_application_head_attempt_marker_ar),
@@ -211,7 +210,7 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                             ReviewField(posText(Res.string.pos_setup_native_target_descriptor_digest_en, Res.string.pos_setup_native_target_descriptor_digest_ar), requested.target.descriptorDigest.value)
                             ReviewField(posText(Res.string.pos_setup_native_p_256_public_point_en, Res.string.pos_setup_native_p_256_public_point_ar), deviceAdmissionPublicHex(requested.target.copyPublicPoint()))
                             val sdk = requested.sdkIdentity
-                            if (sdk == null) Notice(posText(Res.string.pos_setup_this_original_has_no_sdk_bound_v2_id_en, Res.string.pos_setup_this_original_has_no_sdk_bound_v2_id_ar), caution = true)
+                            if (sdk == null) Notice(posText(Res.string.pos_setup_this_original_has_no_sdk_bound_v2_id_en, Res.string.pos_setup_this_original_has_no_sdk_bound_v2_id_ar), caution = true, code = "POS-SET-007", screen = "setup.device.admission.screen")
                             else {
                                 SectionHeading(posText(Res.string.pos_setup_original_native_sdk_association_data_en, Res.string.pos_setup_original_native_sdk_association_data_ar))
                                 Notice(posText(Res.string.pos_setup_native_p_256_admission_identity_and_en, Res.string.pos_setup_native_p_256_admission_identity_and_ar))
@@ -247,7 +246,7 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                 item {
                     OutlinedButton(onClick = controller::closeDeviceAdmissions, enabled = enabled && canReturn,
                         shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_retain_original_history_and_return_t_en, Res.string.pos_setup_retain_original_history_and_return_t_ar)) }
-                    if (!canReturn) Notice(posText(Res.string.pos_setup_uncertain_work_stays_on_its_original_en, Res.string.pos_setup_uncertain_work_stays_on_its_original_ar), caution = true)
+                    if (!canReturn) Notice(posText(Res.string.pos_setup_uncertain_work_stays_on_its_original_en, Res.string.pos_setup_uncertain_work_stays_on_its_original_ar), info = true)
                 }
             }
                     }

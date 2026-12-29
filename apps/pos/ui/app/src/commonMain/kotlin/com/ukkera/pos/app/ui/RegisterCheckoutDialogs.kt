@@ -119,8 +119,7 @@ internal fun RegisterPaymentConfirmationDialog(
                     Notice(
                         language.text(errorBanner),
                         error = true,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                    )
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-REG-005", screen = "register.checkout.dialogs")
                 }
                 val beforeDiscountVal = remember(confirm.orderRecord) {
                     confirm.orderRecord?.values?.firstOrNull {
@@ -524,7 +523,7 @@ internal fun RegisterCompletedReceiptCard(
                     is LocalReceiptDispatchStatus.HardwareFault,
                     -> language.text(hw.message)
                 }
-                Notice(noticeText, caution = hw.caution)
+                Notice(noticeText, caution = hw.caution, code = "POS-REG-004", screen = "register.checkout.dialogs")
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosPrimaryButton(

@@ -64,8 +64,10 @@ internal fun LocalBranchReportScreen(
     cancelExport: () -> Unit,
     selectReportPeriod: (UtcInstant?, UtcInstant?) -> Unit = { _, _ -> },
     dashboardContext: ManagerDashboardContext? = null,
+    openDashboard: (() -> Unit)? = null,
     remoteMasterClient: Boolean = false,
     sessionProblem: LocalServiceProblem? = null,
+    showSections: Boolean = true,
 ) {
     val language = LocalAppLanguage.current
     val selectedReport = state.branchReportQuery.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS
@@ -133,6 +135,9 @@ internal fun LocalBranchReportScreen(
             modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(if (compact) 12.dp else 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (openDashboard != null && capabilityCurrent) item {
+                PosDestinationRow(posText(Res.string.pos_dashboard_title_en, Res.string.pos_dashboard_title_ar), onClick = openDashboard)
+            }
             if (dashboardContext != null && capabilityCurrent) {
                 item(key = "manager-dashboard-overview") {
                     LocalManagerDashboardCard(
@@ -141,6 +146,7 @@ internal fun LocalBranchReportScreen(
                         capabilityCurrent = capabilityCurrent,
                     )
                 }
+                if (page != null && problem == null) return@LazyColumn
             }
 
             item {
@@ -153,6 +159,8 @@ internal fun LocalBranchReportScreen(
                     SectionHeading(
                         title = if (dashboardContext != null) {
                             posText(Res.string.pos_dashboard_reports_detail_en, Res.string.pos_dashboard_reports_detail_ar)
+                        } else if (!showSections) {
+                            reportSectionTitle(currentSection)
                         } else {
                             posText(Res.string.pos_reports_branch_reports_totals_en, Res.string.pos_reports_branch_reports_totals_ar)
                         },
@@ -168,9 +176,9 @@ internal fun LocalBranchReportScreen(
                 }
             }
 
-            item {
+            if (showSections || wholePeriodReport || selectedReport) item {
                 PosCard(padding = PaddingValues(14.dp)) {
-                    FlowRow(
+                    if (showSections) FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -196,7 +204,7 @@ internal fun LocalBranchReportScreen(
                             )
                         }
                     }
-                    if (showAllReportSections && secondarySections.isNotEmpty()) {
+                    if (showSections && showAllReportSections && secondarySections.isNotEmpty()) {
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -214,7 +222,7 @@ internal fun LocalBranchReportScreen(
                     }
 
                     if (wholePeriodReport) {
-                        HorizontalDivider(color = Outline)
+                        if (showSections) HorizontalDivider(color = Outline)
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -250,7 +258,7 @@ internal fun LocalBranchReportScreen(
                     }
 
                     if (selectedReport) {
-                        HorizontalDivider(color = Outline)
+                        if (showSections) HorizontalDivider(color = Outline)
                         OutlinedTextField(
                             value = saleIdInput,
                             onValueChange = { if (it.length <= 36) saleIdInput = it },
@@ -315,8 +323,7 @@ internal fun LocalBranchReportScreen(
                         Notice(
                             localReadProblem(value, remoteMasterClient),
                             caution = true,
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                        )
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-RPT-004", screen = "branch.report.screen")
                         if (value != LocalServiceProblem.REPORT_RESTART_REQUIRED) {
                             Text(
                                 posText(Res.string.pos_reports_no_retained_report_amounts_are_shown_en, Res.string.pos_reports_no_retained_report_amounts_are_shown_ar),
@@ -513,8 +520,7 @@ internal fun LocalBranchReportScreen(
                     if (!filesBound) {
                         Notice(
                             posText(Res.string.pos_reports_native_local_file_delivery_is_not_bo_en, Res.string.pos_reports_native_local_file_delivery_is_not_bo_ar),
-                            caution = true,
-                        )
+                            info = true)
                     }
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -585,8 +591,8 @@ internal fun LocalBranchReportScreen(
                 when (val history = state.branchReportExport.history) {
                     is LocalBranchReportExportHistory.Unavailable -> item {
                         PosCard {
-                            history.serviceProblem?.let { Notice(localProblem(it), caution = true) }
-                            history.fileProblem?.let { Notice(reportFileProblem(it), caution = true) }
+                            history.serviceProblem?.let { Notice(localProblem(it), caution = true, code = "POS-RPT-002", screen = "branch.report.screen") }
+                            history.fileProblem?.let { Notice(reportFileProblem(it), caution = true, code = "POS-RPT-001", screen = "branch.report.screen") }
                         }
                     }
                     is LocalBranchReportExportHistory.Available -> {

@@ -72,6 +72,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
@@ -206,7 +207,7 @@ public class LocalEndpointBranchGateway private constructor(
 
     private class BusinessAttachment(val endpoint: LocalMasterClient, val installed: LocalWorkflowInstallation,
         val journal: LocalClientIntentJournal, val fullConnection: LocalMasterClientConnection? = null,
-        val remotePhysical: LocalRemoteRetailPhysicalActor? = null,
+        val remotePhysicalDeferred: kotlinx.coroutines.Deferred<LocalRemoteRetailPhysicalActor?>? = null,
         val remotePhysicalInstallation: LocalWorkflowInstallation? = null)
 
     private val closed = MutableStateFlow(false)
@@ -417,13 +418,43 @@ public class LocalEndpointBranchGateway private constructor(
                 BusinessAttachment(it.endpoint, it.installed, journal)
             }
             Composition.REMOTE_BUSINESS -> (connection as? LocalRemoteBusinessClientConnection)?.let {
-                // Native enrollment/reopen is retained by the credential root and consumes
-                // only its SAME successful actor journal. A failed physical child does not
-                // invent capability or erase otherwise valid nonphysical business custody.
-                val physical = it.retailPhysicalBinding?.attach(journal)
-                if (!connectionCurrent(connection)) return null
-                BusinessAttachment(it.endpoint, it.installed, journal, remotePhysical = physical,
-                    remotePhysicalInstallation = it.retailPhysicalBinding?.installed)
+                // Launch native physical enrollment/reopen off the blocking SIGN_IN path so
+                // first-time mobile sign-in stays interactive (< 1.5s on Kirin 710A). Any
+                // physical payment/refund operation awaits this exact deferred and fails closed
+                // if enrollment fails or the connection retires.
+                val binding = it.retailPhysicalBinding
+                val physicalDeferred = binding?.let { remoteBinding ->
+                    work.async {
+                        val attachMark = kotlin.time.TimeSource.Monotonic.markNow()
+                        val actor = try {
+                            if (!connectionCurrent(connection)) null else remoteBinding.attach(journal)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            com.ukkera.pos.diagnostics.PosDiag.warn(
+                                component = "gateway.branch",
+                                event = "remote_physical_attach_failed",
+                                error = failure,
+                            )
+                            null
+                        }
+                        com.ukkera.pos.diagnostics.PosDiag.info(
+                            component = "gateway.branch",
+                            event = "remote_physical_attach_completed",
+                            fields = mapOf(
+                                "attached" to (actor != null && connectionCurrent(connection)).toString(),
+                                "durationMs" to attachMark.elapsedNow().inWholeMilliseconds.toString(),
+                            ),
+                        )
+                        actor?.takeIf { connectionCurrent(connection) }
+                    }
+                }
+                if (!connectionCurrent(connection)) {
+                    physicalDeferred?.cancel()
+                    return null
+                }
+                BusinessAttachment(it.endpoint, it.installed, journal, remotePhysicalDeferred = physicalDeferred,
+                    remotePhysicalInstallation = binding?.installed)
             }
             Composition.AUTHENTICATION_ONLY -> null
         }
@@ -505,6 +536,7 @@ public class LocalEndpointBranchGateway private constructor(
             null
         }, dispose = { value: CheckedCredential? -> value?.lease?.destroy() }) {
             credentials.requests.withLock {
+                session.lastAcquireBusy.value = false
                 var stage = LocalMasterRpcReadStage.CLIENT_CREDENTIAL_ATTACHMENT
                 try {
                     if (!session.interactive() || expectedAttachment != null && !session.attachmentCurrent(expectedAttachment)) {
@@ -549,10 +581,14 @@ public class LocalEndpointBranchGateway private constructor(
                                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.CLIENT_CREDENTIAL_STORAGE, null)
                                 session.end(LocalSessionLifecycle.STORAGE_UNCERTAIN); null
                             }
-                            LocalSessionViewResult.Unavailable, LocalSessionViewResult.Busy -> {
-                                reportLocalMasterRpcReadFailure(if (view == LocalSessionViewResult.Busy)
-                                    LocalMasterRpcReadStage.CLIENT_CREDENTIAL_BUSY
-                                    else LocalMasterRpcReadStage.CLIENT_CREDENTIAL_UNAVAILABLE, null)
+                            LocalSessionViewResult.Busy -> {
+                                reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.CLIENT_CREDENTIAL_BUSY, null)
+                                // Transient busy contention must not terminate the employee's session or wipe drafts.
+                                session.lastAcquireBusy.value = true
+                                null
+                            }
+                            LocalSessionViewResult.Unavailable -> {
+                                reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.CLIENT_CREDENTIAL_UNAVAILABLE, null)
                                 session.end(LocalSessionLifecycle.AUTHORITY_UNAVAILABLE); null
                             }
                         }
@@ -837,6 +873,7 @@ public class LocalEndpointBranchGateway private constructor(
         // checks serialize locally without inventing an actor financial-intent journal.
         private val checkRequests = business?.journal?.requests ?: Mutex()
         private val state = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
+        val lastAcquireBusy = MutableStateFlow(false)
         val leaseFence = MutableStateFlow(Any())
         private val physicalSession = LocalRetailPhysicalLifetime()
         private val physicalEpoch = MutableStateFlow(LocalRetailPhysicalLifetime())
@@ -874,7 +911,7 @@ public class LocalEndpointBranchGateway private constructor(
             }
             val workflows: LocalWorkflowGateway = business?.let { actual ->
                 LocalEndpointWorkflowGateway(actual.endpoint, actual.journal, source, actual.installed,
-                    remotePhysicalInstallation = if (actual.remotePhysical != null) actual.remotePhysicalInstallation else null,
+                    remotePhysicalInstallation = if (actual.remotePhysicalDeferred != null) actual.remotePhysicalInstallation else null,
                     branchCurrency = connection.labels.branchCurrency)
             } ?: UnavailableLocalWorkflows
             val administration: LocalAdministrationUiGateway = business?.fullConnection?.let { full ->
@@ -913,10 +950,20 @@ public class LocalEndpointBranchGateway private constructor(
                 actual.fullConnection?.retailPhysicalBinding?.let { binding ->
                     LocalEndpointRetailPhysicalGateway(binding, actual.journal, source,
                         LocalRetailOriginalCredentialSource { captureOriginal(key) }, actual.installed)
-                } ?: actual.remotePhysical?.let { physical ->
-                    LocalEndpointRetailPhysicalGateway(actual.endpoint, physical, actual.journal, source,
-                        LocalRetailOriginalCredentialSource { captureOriginal(key) },
-                        checkNotNull(actual.remotePhysicalInstallation))
+                } ?: actual.remotePhysicalDeferred?.let { deferred ->
+                    LocalEndpointRetailPhysicalGateway(
+                        endpoint = actual.endpoint,
+                        remoteProvider = {
+                            if (!connectionCurrent(connection)) null
+                            else try { deferred.await()?.takeIf { connectionCurrent(connection) } }
+                            catch (cancelled: CancellationException) { throw cancelled }
+                            catch (_: Exception) { null }
+                        },
+                        journal = actual.journal,
+                        credentials = source,
+                        originals = LocalRetailOriginalCredentialSource { captureOriginal(key) },
+                        installed = checkNotNull(actual.remotePhysicalInstallation),
+                    )
                 }
             } ?: UnavailableLocalRetailPhysical
         }
@@ -1049,6 +1096,7 @@ public class LocalEndpointBranchGateway private constructor(
             }
             attachmentOwner.value = null
             publishedAttachment.value.retired.value = true
+            business?.remotePhysicalDeferred?.cancel()
             // The gateway retains this exact original if denial fails. Pointer retirement
             // alone is not confirmed native close and cannot lose its retry custody.
             try { gatewayPhysicalAttachment.close() }
@@ -1085,9 +1133,10 @@ public class LocalEndpointBranchGateway private constructor(
             val requested = attachmentKey
             return checkRequests.withLock {
                 val checked = acquire(this, refreshRequestedFor = requested.takeIf { force })
-                if (checked == null) LocalSessionCheckResult.Unavailable(when (state.value) {
-                    LocalSessionLifecycle.STORAGE_UNCERTAIN -> LocalServiceProblem.STORAGE_UNCERTAIN
-                    LocalSessionLifecycle.AUTHORITY_UNAVAILABLE -> LocalServiceProblem.UNAVAILABLE
+                if (checked == null) LocalSessionCheckResult.Unavailable(when {
+                    lastAcquireBusy.value && state.value == LocalSessionLifecycle.ACTIVE -> LocalServiceProblem.RETRY_LATER
+                    state.value == LocalSessionLifecycle.STORAGE_UNCERTAIN -> LocalServiceProblem.STORAGE_UNCERTAIN
+                    state.value == LocalSessionLifecycle.AUTHORITY_UNAVAILABLE -> LocalServiceProblem.UNAVAILABLE
                     else -> LocalServiceProblem.SESSION_ENDED
                 }, requested) else try {
                     if (checked.lease.isCurrent()) LocalSessionCheckResult.Current(checked.display, checked.attachment)
@@ -1243,16 +1292,16 @@ private fun display(policy: ActivatedLocalPolicy, login: LocalLoginIdentifier, l
             hint(SecurityAction.PURCHASING_INVOICE_MATCH_RECOGNIZE) || hint(SecurityAction.OPERATION_RESULT_RECOVERY))
             setOf(AppArea.PURCHASING) else emptySet()
         LocalSessionWorkspaceMode.POLICY_FILTERED -> buildSet {
-        if (listOf(SecurityAction.CATALOG_READ, SecurityAction.ORDER_CREATE, SecurityAction.COLLECTION_BEGIN,
+        if (listOf(SecurityAction.ORDER_CREATE, SecurityAction.COLLECTION_BEGIN,
                 SecurityAction.COLLECTION_RESOLVE, SecurityAction.REFUND_RESOLVE,
                 SecurityAction.OPERATION_RESULT_RECOVERY).any { hint(it) }) add(AppArea.CASHIER)
         if (listOf(SecurityAction.ORDER_READ, SecurityAction.ORDER_HANDOFF, SecurityAction.ORDER_REASSIGN, SecurityAction.KITCHEN_TASK,
-                SecurityAction.ORDER_CREATE, SecurityAction.CATALOG_READ, SecurityAction.RETURN_CLAIM,
+                SecurityAction.ORDER_CREATE, SecurityAction.RETURN_CLAIM,
                 SecurityAction.RETURN_RECEIPT_LOOKUP, SecurityAction.RETURN_ACCEPT, SecurityAction.FLOOR_READ,
                 SecurityAction.CUSTOMER_RECEIPT_RECORD, SecurityAction.COLLECTION_RESOLVE,
                 SecurityAction.REFUND_RESOLVE).any { hint(it) } ||
             hint(SecurityAction.FLOOR_CONFIGURE, PermissionVerb.ADMINISTER)) add(AppArea.ORDERS)
-        if (listOf(SecurityAction.CASH_READ, SecurityAction.CASH_OPEN, SecurityAction.CASH_REVIEW, SecurityAction.CASH_CONFIGURE).any { hint(it) }) add(AppArea.DRAWER)
+        if (listOf(SecurityAction.CASH_READ, SecurityAction.CASH_OPEN, SecurityAction.CASH_REVIEW).any { hint(it) }) add(AppArea.DRAWER)
         if (hint(SecurityAction.INVENTORY_QUANTITY_READ)) add(AppArea.STOCK)
         if (hint(SecurityAction.CATALOG_READ)) add(AppArea.CATALOG)
         if (hint(SecurityAction.PURCHASING_READ) || hint(SecurityAction.PURCHASING_DOCUMENT_READ) ||

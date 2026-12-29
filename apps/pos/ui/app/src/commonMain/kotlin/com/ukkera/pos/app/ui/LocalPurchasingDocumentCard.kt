@@ -54,7 +54,7 @@ internal fun LocalPurchasingDocumentCard(
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionHeading(posText(Res.string.pos_workflow_original_supplier_document_intake_en, Res.string.pos_workflow_original_supplier_document_intake_ar))
             Notice(posText(Res.string.pos_workflow_save_the_original_file_privately_the_en, Res.string.pos_workflow_save_the_original_file_privately_the_ar))
-            if (!fileBound) Notice(documentaryFileProblem(LocalPurchasingDocumentFileProblem.NOT_BOUND), caution = true)
+            if (!fileBound) Notice(documentaryFileProblem(LocalPurchasingDocumentFileProblem.NOT_BOUND), caution = true, code = "POS-PUR-008", screen = "purchasing.document.card")
             if (documents.draft == null && documents.completionRetry == null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     LocalPurchasingDocumentKind.entries.forEach { kind ->
@@ -74,7 +74,7 @@ internal fun LocalPurchasingDocumentCard(
                     error = documents.inputIssue?.field == LocalPurchasingDocumentField.PARENT_ATTACHMENTS_REVISION) {
                     controller.editPurchasingDocumentCompletionRevision(it, token)
                 }
-                documents.inputIssue?.let { Notice(LocalAppLanguage.current.text(it.message), caution = true) }
+                documents.inputIssue?.let { Notice(LocalAppLanguage.current.text(it.message), caution = true, code = "POS-PUR-007", screen = "purchasing.document.card") }
                 if (retry.saveAttempted) Notice(posText(Res.string.pos_workflow_the_reviewed_revision_and_original_r_en, Res.string.pos_workflow_the_reviewed_revision_and_original_r_ar))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { controller.savePurchasingDocumentCompletionRetry(token) }, enabled = ready,
@@ -93,7 +93,7 @@ internal fun LocalPurchasingDocumentCard(
             val sources = documents.sources
             when (sources) {
                 null -> Text(posText(Res.string.pos_workflow_saved_private_sources_have_not_been_en, Res.string.pos_workflow_saved_private_sources_have_not_been_ar), style = MaterialTheme.typography.bodySmall)
-                is LocalPurchasingDocumentSourcesResult.Unavailable -> Notice(localReadProblem(sources.problem, remoteMasterClient), caution = true)
+                is LocalPurchasingDocumentSourcesResult.Unavailable -> Notice(localReadProblem(sources.problem, remoteMasterClient), caution = true, code = "POS-PUR-006", screen = "purchasing.document.card")
                 is LocalPurchasingDocumentSourcesResult.Available -> {
                     if (sources.sources.isEmpty()) Text(posText(Res.string.pos_workflow_no_private_sources_are_available_und_en, Res.string.pos_workflow_no_private_sources_are_available_und_ar), style = MaterialTheme.typography.bodySmall)
                     sources.sources.forEach { source -> key(source.documentId.value) {
@@ -176,7 +176,7 @@ internal fun LocalPurchasingDocumentCard(
                             }
                             is LocalPurchasingDocumentMediaPreviewResult.Unavailable -> {
                                 IdentifierText(posText(Res.string.pos_reports_document_id_en, Res.string.pos_reports_document_id_ar), preview.documentId.value)
-                                Notice(posText(Res.string.pos_workflow_scoped_media_preview_is_unavailable_en, Res.string.pos_workflow_scoped_media_preview_is_unavailable_ar), caution = true)
+                                Notice(posText(Res.string.pos_workflow_scoped_media_preview_is_unavailable_en, Res.string.pos_workflow_scoped_media_preview_is_unavailable_ar), caution = true, code = "POS-PUR-005", screen = "purchasing.document.card")
                             }
                         }
                     }
@@ -192,7 +192,7 @@ internal fun LocalPurchasingDocumentCard(
                         is LocalPurchasingDocumentDownloadResult.Cancelled -> Text(posText(Res.string.pos_workflow_destination_choice_cancelled_en, Res.string.pos_workflow_destination_choice_cancelled_ar))
                         is LocalPurchasingDocumentDownloadResult.Unavailable -> {
                             IdentifierText(posText(Res.string.pos_reports_document_id_en, Res.string.pos_reports_document_id_ar), result.documentId.value)
-                            Notice(posText(Res.string.pos_workflow_original_download_was_not_confirmed_en, Res.string.pos_workflow_original_download_was_not_confirmed_ar), caution = true)
+                            Notice(posText(Res.string.pos_workflow_original_download_was_not_confirmed_en, Res.string.pos_workflow_original_download_was_not_confirmed_ar), caution = true, code = "POS-PUR-004", screen = "purchasing.document.card")
                             Text(localProblem(result.problem), style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -247,9 +247,9 @@ private fun DocumentaryForm(draft: LocalPurchasingDocumentDraft, documents: Loca
             style = MaterialTheme.typography.bodySmall)
     }
     Text((if (draft.kind == LocalPurchasingDocumentKind.ATTACHMENT) posText(Res.string.pos_workflow_attachment_limit_256_kib_the_origina_en, Res.string.pos_workflow_attachment_limit_256_kib_the_origina_ar) else posText(Res.string.pos_workflow_original_file_limit_512_kib_the_orig_en, Res.string.pos_workflow_original_file_limit_512_kib_the_orig_ar)), style = MaterialTheme.typography.bodySmall)
-    documents.fileProblem?.let { Notice(documentaryFileProblem(it), caution = true) }
+    documents.fileProblem?.let { Notice(documentaryFileProblem(it), caution = true, code = "POS-PUR-003", screen = "purchasing.document.card") }
     if (documents.importCancelled) Text(posText(Res.string.pos_workflow_file_choice_cancelled_no_transfer_wa_en, Res.string.pos_workflow_file_choice_cancelled_no_transfer_wa_ar), style = MaterialTheme.typography.bodySmall)
-    documents.inputIssue?.let { Notice(LocalAppLanguage.current.text(it.message), caution = true) }
+    documents.inputIssue?.let { Notice(LocalAppLanguage.current.text(it.message), caution = true, code = "POS-PUR-002", screen = "purchasing.document.card") }
     if (draft.saveAttempted) Notice(posText(Res.string.pos_workflow_this_save_attempt_fixes_the_metadata_en, Res.string.pos_workflow_this_save_attempt_fixes_the_metadata_ar))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { controller.savePurchasingDocument(token) }, enabled = ready && documents.selectedFile != null,
@@ -287,7 +287,7 @@ private fun DocumentaryPrivateSaveStatus(result: LocalPurchasingDocumentSourceRe
             }
             is LocalPurchasingDocumentSourceResult.Unavailable -> {
                 IdentifierText(posText(Res.string.pos_workflow_original_document_id_en, Res.string.pos_workflow_original_document_id_ar), result.documentId.value)
-                Notice(posText(Res.string.pos_workflow_private_saving_was_not_confirmed_ret_en, Res.string.pos_workflow_private_saving_was_not_confirmed_ret_ar), caution = true)
+                Notice(posText(Res.string.pos_workflow_private_saving_was_not_confirmed_ret_en, Res.string.pos_workflow_private_saving_was_not_confirmed_ret_ar), caution = true, code = "POS-PUR-001", screen = "purchasing.document.card")
                 Text(localProblem(result.problem), style = MaterialTheme.typography.bodySmall)
             }
         }

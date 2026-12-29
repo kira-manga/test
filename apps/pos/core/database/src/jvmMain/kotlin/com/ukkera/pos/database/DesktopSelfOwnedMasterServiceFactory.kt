@@ -1,6 +1,7 @@
 package com.ukkera.pos.database
 
 import androidx.room3.Room
+import com.ukkera.pos.security.SelfOwnedColdStartPrewarmer
 import com.ukkera.pos.security.SelfOwnedLocalSecurityContext
 
 /**
@@ -51,6 +52,7 @@ public class DesktopSelfOwnedMasterServiceFactory(
     ): AndroidSelfOwnedMasterOpenResult {
         warmDesktopCheckoutClasses(handlers + reads + nativeOriginalImports + listOf(physical, stockProjection, historyProducer))
         warmDesktopMasterRoomDaos()
+        prewarmDesktopCryptoAsync()
         return AndroidSelfOwnedMasterService.fromOriginalContext(owner, context, handlers, reads, physical,
             nativeOriginalImports, stockProjection, historyProducer)
     }
@@ -68,6 +70,7 @@ public class DesktopSelfOwnedMasterServiceFactory(
     ): AndroidSelfOwnedMasterOpenResult {
         warmDesktopCheckoutClasses(handlers + reads + nativeOriginalImports + listOf(physical, stockProjection, historyProducer))
         warmDesktopMasterRoomDaos()
+        prewarmDesktopCryptoAsync()
         return AndroidSelfOwnedMasterService.fromSettledCheckpointOperational(owner, context, handlers, reads, physical,
             nativeOriginalImports, stockProjection, historyProducer)
     }
@@ -131,4 +134,13 @@ public class DesktopSelfOwnedMasterServiceFactory(
         OriginalInstallationReceiptOwnerCore.attachOriginal(owner.platform.nativeOwner, context)
 
     override fun toString(): String = "DesktopSelfOwnedMasterServiceFactory([REDACTED])"
+
+    private fun prewarmDesktopCryptoAsync() {
+        Thread({
+            try { SelfOwnedColdStartPrewarmer.prewarmOnce() } catch (_: Throwable) { /* best effort */ }
+        }, "ukkera-desktop-prewarm").apply {
+            isDaemon = true
+            start()
+        }
+    }
 }

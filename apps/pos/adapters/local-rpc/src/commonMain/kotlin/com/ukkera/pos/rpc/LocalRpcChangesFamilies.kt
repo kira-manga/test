@@ -154,6 +154,7 @@ internal class LocalRpcChangesScope private constructor(
     val resource: String = when (refusal) {
         LocalMasterChangesFailureV1.CAPACITY_EXCEEDED -> "$procedure#capacity#${arguments.value}"
         LocalMasterChangesFailureV1.MALFORMED_REQUEST -> "$procedure#malformed#${arguments.value}"
+        LocalMasterChangesFailureV1.SERVICE_BUSY -> "$procedure#unavailable#${arguments.value}"
         null -> "$procedure#${family!!.value}#${arguments.value}#${projection!!.value}"
         else -> error("Unsupported changes refusal scope")
     }
@@ -170,12 +171,15 @@ internal class LocalRpcChangesScope private constructor(
             LocalRpcChangesScope(procedure, null, arguments, null, LocalMasterChangesFailureV1.CAPACITY_EXCEEDED)
         fun malformed(procedure: String, arguments: PayloadDigest): LocalRpcChangesScope =
             LocalRpcChangesScope(procedure, null, arguments, null, LocalMasterChangesFailureV1.MALFORMED_REQUEST)
+        fun unavailable(procedure: String, arguments: PayloadDigest): LocalRpcChangesScope =
+            LocalRpcChangesScope(procedure, null, arguments, null, LocalMasterChangesFailureV1.SERVICE_BUSY)
         fun parse(resource: String, procedure: String): LocalRpcChangesScope? = try {
             if (resource.length > 256) null else {
                 val parts = resource.split('#')
                 if (parts.firstOrNull() != procedure) null
                 else if (parts.size == 3 && parts[1] == "capacity") capacity(procedure, PayloadDigest(parts[2]))
                 else if (parts.size == 3 && parts[1] == "malformed") malformed(procedure, PayloadDigest(parts[2]))
+                else if (parts.size == 3 && parts[1] == "unavailable") unavailable(procedure, PayloadDigest(parts[2]))
                 else if (parts.size == 4) data(procedure, PayloadDigest(parts[1]), PayloadDigest(parts[2]), PayloadDigest(parts[3]))
                 else null
             }

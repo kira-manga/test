@@ -28,7 +28,7 @@ internal fun LocalFoodPricePreviewPanel(preview: LocalFoodPricePreview?, problem
         }
         Text(posText(Res.string.pos_food_read_only_current_prices_for_the_new_en, Res.string.pos_food_read_only_current_prices_for_the_new_ar),
             style = MaterialTheme.typography.bodySmall)
-        problem?.let { Notice(localReadProblem(it, remoteMasterClient), caution = true) }
+        problem?.let { Notice(localReadProblem(it, remoteMasterClient), caution = true, code = "POS-FOD-013", screen = "food.price.preview.panel") }
         preview?.let { result ->
             Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 result.lines.forEach { line ->

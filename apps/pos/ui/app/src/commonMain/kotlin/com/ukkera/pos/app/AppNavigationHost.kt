@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.Scene
@@ -52,16 +53,9 @@ internal fun NavigationHost(
     androidx.compose.runtime.LaunchedEffect(Unit) {
         PosUiNoticeCodes.installNoticeTelemetry()
     }
-    androidx.compose.runtime.LaunchedEffect(state.root, state.selectedArea, state.activeEntry.route) {
-        com.ukkera.pos.diagnostics.PosDiag.info(
-            component = "ui.nav",
-            event = "route_changed",
-            fields = mapOf(
-                "root" to state.root.name,
-                "area" to state.selectedArea.name,
-                "route" to (state.activeEntry.route::class.simpleName ?: "unknown"),
-            ),
-        )
+    androidx.compose.runtime.DisposableEffect(state.rootGeneration, state.activeEntry.id) {
+        PosUiDiagnostics.emit(PosUiDiagnostics.Event.SCREEN_OPEN, state.activeEntry.route)
+        onDispose { PosUiDiagnostics.emit(PosUiDiagnostics.Event.SCREEN_CLOSE, state.activeEntry.route) }
     }
     // All stacks remain decorated while only one is displayed: tab switches retain intended VMs.
     val decorated = state.stacks.mapValues { (area, entries) ->
@@ -72,8 +66,8 @@ internal fun NavigationHost(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator(viewModelStoreOwner = rootScope, removeViewModelStoreOnPop = { true }),
                 ),
-                entryProvider = { entry ->
-                    NavEntry(entry, contentKey = "${state.rootGeneration}:${entry.id}") { current ->
+                entryProvider = entryProvider<NavigationEntry> {
+                    entry<NavigationEntry>(clazzContentKey = { "${state.rootGeneration}:${it.id}" }) { current ->
                         val title = areaTitle(RouteRegistry.area(current.route))
                         Box(Modifier.fillMaxSize().semantics { paneTitle = title }) {
                             val model = koinViewModel<EntryViewModel>(key = "entry-${current.id}", scope = rootScope.koinScope, parameters = { parametersOf(current.id) })
@@ -119,12 +113,7 @@ internal fun NavigationHost(
             runtime.navigate(NavigationAction.Back, token, exit)
         }
     }
-    NavDisplay(
-        entries = decorated.getValue(state.selectedArea),
-        modifier = Modifier.fillMaxSize(),
-        sceneStrategies = sceneStrategies,
-        onBack = handleBack,
-    )
+    // Registered before the destinations: what a screen has open closes before the screen itself.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = !preview && state.attached,
@@ -132,6 +121,12 @@ internal fun NavigationHost(
             state.confirmation?.let { runtime.cancelLeave(it.id) }
                 ?: handleBack()
         },
+    )
+    NavDisplay(
+        entries = decorated.getValue(state.selectedArea),
+        modifier = Modifier.fillMaxSize(),
+        sceneStrategies = sceneStrategies,
+        onBack = handleBack,
     )
 }
 
@@ -163,19 +158,28 @@ private fun EntryAdapter(
 ) {
     val entryState by model.state.collectAsState()
     val training = runtime.rootScope.session.training
+    if (route is AppRoute.StationUtility) {
+        if (runtime.navigator.isActiveEntry(token)) when (route) {
+            is AppRoute.ConnectionSettings -> ConnectionSettingsScreen(runtime, token)
+            is AppRoute.StationSettings -> StationSettingsScreen(runtime, token)
+        }
+        return
+    }
     if (route == AppRoute.SessionAccess) {
         LocalSessionAccessScreen(runtime, token)
         return
     }
     if (training == null && runtime.navigator.state.value.root == SecurityRoot.BRANCH_WORKSPACE) {
-        if (route == AppRoute.SetupClosure) {
-            LocalSetupClosureScreen(runtime, token, model)
+        if (route == AppRoute.SetupClosure || route is AppRoute.Task && RouteRegistry.area(route) == AppArea.SETUP) {
+            LocalSetupClosureScreen(runtime, token, model, route)
             return
         }
         LocalWorkflowScreen(runtime, route, model, token, onEmployeePolicyRequest, registerSearchShortcut = registerCashierSearch)
         return
     }
     when (route) {
+        is AppRoute.StationUtility -> Unit
+        is AppRoute.Task -> LiveUnavailableScreen(RouteRegistry.area(route))
         AppRoute.Start -> WelcomeScreen(runtime, token, onLocalSetupRequest)
         AppRoute.BranchSignIn -> SignInScreen(
             runtime,

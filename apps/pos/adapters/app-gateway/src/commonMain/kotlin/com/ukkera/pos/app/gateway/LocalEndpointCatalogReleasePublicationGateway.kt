@@ -146,12 +146,16 @@ public class LocalEndpointCatalogReleasePublicationGateway(
 
     override suspend fun stageActivation(originalActionId: DomainId): LocalStageResult = actions.withLock {
         val operationId = OperationId(originalActionId.value)
+        var snapshotObservedAbsent = false
+        var enteredStageLock = false
         try { withAccess { access ->
             // Recover saved original identity before reading any fresh CAS or branch source.
             val snapshot = journal.requests.withLock { originalEntry(operationId) }
+            snapshotObservedAbsent = snapshot == null
             access.checkCurrent()
             val output = native(publications.recover(originalActionId))
             val signed = completedOutput(output, originalActionId)
+            enteredStageLock = true
             journal.requests.withLock stage@{
                 val existing = originalEntry(operationId)
                 if (existing != null) {
@@ -167,6 +171,13 @@ public class LocalEndpointCatalogReleasePublicationGateway(
                 stageFresh(access, operationId, signed)
             }
         } } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: GatewayFailure) {
+            val definiteNotStaged = snapshotObservedAbsent && !enteredStageLock
+            com.ukkera.pos.diagnostics.PosDiag.warn("gateway.catalog_release",
+                if (definiteNotStaged) "stage_activation_not_staged" else "stage_activation_uncertain",
+                fields = mapOf("problem" to failure.problem.name))
+            if (definiteNotStaged) LocalStageResult.NotStaged(failure.problem) else LocalStageResult.Uncertain(operationId)
+        }
         catch (failure: Exception) { logGatewayException("gateway.catalog_release", "stageActivation", failure); LocalStageResult.Uncertain(operationId) }
     }
 

@@ -151,7 +151,7 @@ internal fun FoodCurrentUnpaid(amount: Money?) {
 internal fun FoodQuote(total: Money, chargeDecision: Boolean) {
     Text("${foodCopy(FoodCopy.QUOTE)}: ${LocalAppLanguage.current.foodMoney(total)}", style = MaterialTheme.typography.titleMedium)
     Text(foodCopy(FoodCopy.QUOTE_WARNING), style = MaterialTheme.typography.bodySmall)
-    if (chargeDecision) Notice(foodCopy(FoodCopy.CHARGE_REQUIRED), caution = true)
+    if (chargeDecision) Notice(foodCopy(FoodCopy.CHARGE_REQUIRED), caution = true, code = "POS-FOD-003", screen = "food.check.components")
 }
 
 @Composable
@@ -163,7 +163,7 @@ internal fun FoodFinancialResponsibility(value: LocalFoodUiFinancial) {
     Text("${foodCopy(FoodCopy.REMAINING)}: ${language.foodMoney(value.remaining)}")
     value.refundDue?.let { Text("${foodCopy(FoodCopy.REFUND_DUE)}: ${language.foodMoney(it)}") }
     if (value.pendingClaimCount > 0) Text("${foodCopy(FoodCopy.CLAIM_COUNT)}: ${language.digits(value.pendingClaimCount.toString())}")
-    if (value.paymentUnresolved) Notice(language.text(foodUnavailableText(LocalFoodUnavailable.PAYMENT_UNRESOLVED)), caution = true)
+    if (value.paymentUnresolved) Notice(language.text(foodUnavailableText(LocalFoodUnavailable.PAYMENT_UNRESOLVED)), caution = true, code = "POS-FOD-002", screen = "food.check.components")
     FoodDisclosure {
         FoodIdentifier(foodCopy(FoodCopy.COLLECTION_ID), value.collectionId.value)
         Text("${foodCopy(FoodCopy.COLLECTION_REVISION)}: ${language.digits(value.collectionDomainRevision.value.toString())}")
@@ -313,6 +313,6 @@ internal fun FoodRecordedDetails(details: LocalFoodOperationDetails) {
 internal fun FoodUnavailableTraining() {
     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SectionHeading(foodCopy(FoodCopy.TITLE))
-        Notice(foodCopy(FoodCopy.TRAINING_UNAVAILABLE), caution = true)
+        Notice(foodCopy(FoodCopy.TRAINING_UNAVAILABLE), caution = true, code = "POS-FOD-001", screen = "food.check.components")
     }
 }

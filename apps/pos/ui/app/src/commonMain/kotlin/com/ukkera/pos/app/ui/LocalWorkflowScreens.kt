@@ -38,6 +38,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryViewModel
+import com.ukkera.pos.app.backTarget
+import com.ukkera.pos.app.defaultFoodQuery
 import com.ukkera.pos.app.LocalFoodUiQuery
 import com.ukkera.pos.app.LocalPendingOperation
 import com.ukkera.pos.app.LocalPurchasingSection
@@ -49,6 +51,8 @@ import com.ukkera.pos.app.LocalWorkflow
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.AppRoute
+import com.ukkera.pos.app.navigation.NavigationAction
+import com.ukkera.pos.app.navigation.RouteAccessPolicy
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.navigation.RouteRegistry
 import com.ukkera.pos.app.policy
@@ -69,18 +73,15 @@ internal fun LocalWorkflowScreen(
     val runtimePresentation by runtime.presentation.collectAsState()
     val workspaceMode = runtimePresentation.display?.workspaceMode ?: LocalSessionWorkspaceMode.POLICY_FILTERED
     val modePolicy = workspaceMode.policy
-    if (!modePolicy.routeAllowed(area, route)) { LiveUnavailableScreen(area); return }
+    if (!RouteAccessPolicy.allows(workspaceMode, route)) { LiveUnavailableScreen(area); return }
     // Administration has its own protected endpoint/control journal, never generic business DTOs.
     if (area == AppArea.PEOPLE || area == AppArea.DEVICES) {
-        LocalAdministrationScreen(runtime, area, model, token, onEmployeePolicyRequest)
+        LocalAdministrationScreen(runtime, area, model, token, onEmployeePolicyRequest, route)
         return
     }
     val workflows = localWorkflows(area, workspaceMode)
     val active = runtime.navigator.isActiveEntry(token)
-    DisposableEffect(runtime, model, active) {
-        if (!active) model.clearLocalConfigurationDrafts()
-        onDispose { if (!runtime.navigator.isActiveEntry(token)) model.clearLocalConfigurationDrafts() }
-    }
+    // Only destructive departure, attachment retirement and denial clear entry-owned drafts.
     val controller = model.localWorkflows(runtime, token, runtimePresentation.localAttachment)
     if (controller == null) { LiveUnavailableScreen(area); return }
     val state by controller.state.collectAsState()
@@ -95,8 +96,13 @@ internal fun LocalWorkflowScreen(
         supplier.working || supplier.instruction != null || supplier.preview != null
     val localBusy = otherBusy || catalogGuards.anyBusy || state.attachmentReviewRequired ||
         state.purchasingDocuments.hasDraft || state.actionApproval != null
+    val owner = remember(route) { WorkflowPresentationOwner(route) }
+    val catalogStep = owner.catalogStep
     val initialFood = when (route) {
         AppRoute.Food -> LocalFoodUiQuery.MyChecks()
+        AppRoute.FoodFloorDirectory -> LocalFoodUiQuery.FloorDirectory()
+        is AppRoute.FoodFloorTables -> LocalFoodUiQuery.FloorTables(route.floorId)
+        is AppRoute.FoodTable -> LocalFoodUiQuery.TableDefinition(route.tableId)
         is AppRoute.FoodOrder -> LocalFoodUiQuery.Check(route.orderId)
         is AppRoute.FoodStation -> LocalFoodUiQuery.StationLabel(route.stationId)
         is AppRoute.FoodHandoff -> LocalFoodUiQuery.IncomingKnownOrder(route.orderId)
@@ -104,24 +110,19 @@ internal fun LocalWorkflowScreen(
     }
     DisposableEffect(controller, active) {
         if (active) {
-            val requestedWorkflow = runtime.consumePendingWorkflowFor(area)?.takeIf { it in workflows }
             controller.activate(
                 if (workspaceMode == LocalSessionWorkspaceMode.KITCHEN_ONLY) LocalWorkflow.KITCHEN
                 else if (initialFood != null) LocalWorkflow.FOOD
-                else requestedWorkflow ?: workflows.first(),
+                else owner.workflow ?: workflows.first(),
                 (route as? AppRoute.Order)?.let { LocalRecordReference(LocalRecordKind.ORDER, it.orderId) },
                 food = initialFood,
+                destination = route,
+                publicationOnly = catalogStep != CatalogPublicationStep.NONE,
+                catalogParent = if (catalogStep != CatalogPublicationStep.NONE)
+                    runtime.rootScope.pausedCatalogParent(runtime.navigator.state.value.activeStack) else null,
             )
         } else catalogGuards.clearAll()
-        onDispose { controller.deactivate() }
-    }
-    LaunchedEffect(controller, active, area) {
-        if (active && workspaceMode != LocalSessionWorkspaceMode.KITCHEN_ONLY && initialFood == null) {
-            val requestedWorkflow = runtime.consumePendingWorkflowFor(area)?.takeIf { it in workflows }
-            if (requestedWorkflow != null && state.workflow != requestedWorkflow) {
-                controller.selectWorkflow(requestedWorkflow, token)
-            }
-        }
+        onDispose { if (!runtime.navigator.isActiveEntry(token)) controller.pauseForBackground() }
     }
     // Reattach dirty guards even when the editor's lazy-list item is currently offscreen.
     SideEffect { if (active) catalogGuards.syncGuardsTo(controller) }
@@ -135,16 +136,17 @@ internal fun LocalWorkflowScreen(
         ReportsAreaWorkflowScreen(runtime, runtimePresentation, controller, state, token)
         return
     }
-    var advancedCheckoutMode by rememberSaveable(area, token.entryId) { mutableStateOf(false) }
+    val recovery = route == AppRoute.RegisterRecovery
+    val areaRoot = RouteRegistry.isAreaRoot(route)
     val fastRegisterEligible = area == AppArea.CASHIER && state.workflow == LocalWorkflow.CHECKOUT &&
         runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
-        !advancedCheckoutMode && state.reference == null && state.form == null && state.operation == null &&
+        !recovery && state.reference == null && state.form == null && state.operation == null &&
         state.operationId == null && !state.attachmentReviewRequired && state.actionApproval == null
     if (fastRegisterEligible) {
         val registerController = model.cashierRegister(runtime, controller)
         LocalCashierRegisterScreen(
             runtime = runtime, controller = controller, registerController = registerController,
-            state = state, token = token, onOpenAdvanced = { advancedCheckoutMode = true },
+            state = state, token = token, onOpenAdvanced = { runtime.navigate(NavigationAction.Push(AppRoute.RegisterRecovery), token) },
             registerSearchShortcut = registerSearchShortcut,
         )
         return
@@ -155,9 +157,9 @@ internal fun LocalWorkflowScreen(
     CashDrawerKickEffect(runtime, controller, state)
     val showCatalogPublicationCards = area == AppArea.CATALOG && state.reference?.kind !in setOf(
         LocalRecordKind.RETURN_RIGHTS_CURRENT, LocalRecordKind.RETURN_RIGHTS_PUBLICATION)
-    var catalogStep by remember(controller, area) { mutableStateOf(CatalogPublicationStep.NONE) }
     val catalogDedicatedSubViewOpen = showCatalogPublicationCards && catalogStep != CatalogPublicationStep.NONE
-    val searchItemIndex = 1 + catalogGuards.visibleCardsCount(showCatalogPublicationCards, catalogStep) + (if (state.working) 1 else 0)
+    // Header, then the catalog actions card, then the live-region progress row.
+    val searchItemIndex = 1 + (if (showCatalogPublicationCards) 1 else 0) + (if (state.working) 1 else 0)
     val focusSearch: () -> Unit = {
         if (state.form == null && !localBusy && !state.workflow.usesFoodQueries && !catalogDedicatedSubViewOpen) {
             if (listState.layoutInfo.visibleItemsInfo.any { it.key == "local-workflow-search" }) {
@@ -178,6 +180,23 @@ internal fun LocalWorkflowScreen(
     val searchUiState = rememberWorkflowSearchUiState(runtime, controller, area, state)
     var discardForm by remember(controller, catalogGuards.presentationIdentityKey) { mutableStateOf(false) }
     var review by remember(controller, catalogGuards.presentationIdentityKey) { mutableStateOf<LocalPendingOperation?>(null) }
+    // Back closes what is open in this destination first: the form, then the selected record or food page.
+    val formOpen = state.form != null && !state.formFrozen && !state.working
+    val recordOpen = state.reference != null && route !is AppRoute.Order && !state.workflow.usesFoodQueries &&
+        state.form == null && !state.formFrozen && (state.working || !localBusy) &&
+        (state.operationId == null || state.recordedAcknowledged)
+    val foodBack = if (state.workflow.usesFoodQueries && state.form == null && !state.formFrozen &&
+        (state.working || !localBusy) && workspaceMode in setOf(
+            LocalSessionWorkspaceMode.POLICY_FILTERED, LocalSessionWorkspaceMode.KITCHEN_ONLY)
+    ) state.foodQuery.backTarget(initialFood ?: state.workflow.defaultFoodQuery(), state.workflow) else null
+    WorkspaceBackHandler(runtime, enabled = formOpen || recordOpen || foodBack != null) {
+        when {
+            foodBack != null -> controller.selectFood(foodBack, token)
+            formOpen && state.form?.dirty == true -> discardForm = true
+            formOpen -> controller.discardForm(token)
+            else -> controller.selectRecord(null, token)
+        }
+    }
     fun employeeConfigurationAccessDenied() {
         if (!model.denyLocalConfigurationAccess(controller)) return
         catalogGuards.clearAndSyncDenied(controller)
@@ -205,16 +224,20 @@ internal fun LocalWorkflowScreen(
             contentPadding = PaddingValues(horizontal = if (compact) 12.dp else 20.dp, vertical = if (compact) 8.dp else 10.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
         ) {
-            workflowHeaderItem(
+            if (!catalogDedicatedSubViewOpen) workflowHeaderItem(
                 runtime, runtimePresentation, controller, state, token, area, modePolicy, workflows,
-                compact, localBusy, advancedCheckoutMode,
-                onExitAdvancedCheckout = { advancedCheckoutMode = false },
+                compact, localBusy, registerRecovery = recovery,
+                onExitRegisterRecovery = { runtime.navigate(NavigationAction.Back, token) },
                 onRequestDiscardForm = { discardForm = true },
                 searchUiState = searchUiState,
+                areaRoot = areaRoot,
             )
             catalogPublicationItems(
                 runtime, model, controller, state, token, catalogGuards, otherBusy,
-                showCatalogPublicationCards, catalogStep, onSelectStep = { catalogStep = it },
+                showCatalogPublicationCards, catalogStep, onSelectStep = { step ->
+                    if (step != CatalogPublicationStep.NONE) runtime.navigate(NavigationAction.Push(owner.destination(step)), token)
+                    else if (catalogDedicatedSubViewOpen) runtime.navigate(NavigationAction.Back, token)
+                },
                 employeeAccessDenied = ::employeeConfigurationAccessDenied,
             )
             if (state.working) item {
@@ -231,10 +254,10 @@ internal fun LocalWorkflowScreen(
             if (!catalogDedicatedSubViewOpen) {
                 workflowSearchAndFiltersItem(
                     runtime, runtimePresentation, controller, state, token, modePolicy,
-                    compact, localBusy, searchFocus, searchUiState,
+                    compact, localBusy, searchFocus, searchUiState, areaRoot,
                 )
             }
-            workflowStatusBannerItems(
+            if (!catalogDedicatedSubViewOpen || state.readProblem != null) workflowStatusBannerItems(
                 controller,
                 state,
                 token,
@@ -262,7 +285,7 @@ internal fun LocalWorkflowScreen(
                     changeQuantity = { controller.changePriceQuantity(it, token) },
                     changeChannel = { controller.changePriceChannel(it, token) }, preview = { controller.previewPrice(token) })
             } }
-            workflowSavedAndOperationItems(
+            if (!catalogDedicatedSubViewOpen || hasActiveSavedOperations) workflowSavedAndOperationItems(
                 runtime, runtimePresentation, controller, state, token, modePolicy.isInvoiceOnly,
                 localBusy, hasActiveSavedOperations, onReviewOperation = { review = it },
             )

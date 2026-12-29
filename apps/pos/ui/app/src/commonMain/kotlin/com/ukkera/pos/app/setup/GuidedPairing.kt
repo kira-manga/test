@@ -342,27 +342,25 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
         if (view.phase == LocalSetupPhase.DEVICE_ADMISSION) {
             LocalSetupDeviceAdmissionScreen(controller, view, language, change, modifier, back)
         } else {
-            Column(modifier.fillMaxSize()) {
-                if (idle && selected?.stage in setOf(Stage.TARGET_INPUT, Stage.MASTER_IDENTITY_IMPORT) &&
-                    selected?.readmission == null && journey.input == null) {
-                    TextButton(onClick = {
-                        if (selected?.stage == Stage.MASTER_IDENTITY_IMPORT) journey.openMaster() else journey.reset()
-                    }, modifier = Modifier.fillMaxWidth().touchTarget()) {
-                        Text(posText(Res.string.pos_setup_return_to_guided_pairing_en, Res.string.pos_setup_return_to_guided_pairing_ar))
-                    }
-                }
-                LocalSetupFreshDevicePairingScreen(
-                    controller = controller,
-                    view = view,
-                    language = language,
-                    onLanguageChange = change,
-                    modifier = Modifier.weight(1f),
-                    onBack = if (idle) ({ journey.manual = false }) else back,
-                    lanPermissionGranted = permission,
-                    onRequestLanPermission = requestPermission,
-                    lockOnBack = !idle,
-                )
-            }
+            val restartable = idle && selected?.stage in setOf(Stage.TARGET_INPUT, Stage.MASTER_IDENTITY_IMPORT) &&
+                selected?.readmission == null && journey.input == null
+            LocalSetupFreshDevicePairingScreen(
+                controller = controller,
+                view = view,
+                language = language,
+                onLanguageChange = change,
+                modifier = modifier,
+                onBack = when {
+                    // Nothing was entered yet, so Back restarts the guided path cleanly.
+                    restartable && selected?.stage == Stage.MASTER_IDENTITY_IMPORT -> ({ journey.openMaster() })
+                    restartable -> ({ journey.reset() })
+                    idle -> ({ journey.manual = false })
+                    else -> back
+                },
+                lanPermissionGranted = permission,
+                onRequestLanPermission = requestPermission,
+                lockOnBack = !idle,
+            )
         }
         return
     }
@@ -666,10 +664,10 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                     }
                                 }
                             }
-                            view.problem?.let { Notice(problemText(it), caution = true) }
-                            view.nativeProblem?.takeIf { it != view.problem }?.let { Notice(problemText(it), caution = true) }
+                            view.problem?.let { Notice(problemText(it), caution = true, code = "POS-PAIR-003", screen = "guided.pairing") }
+                            view.nativeProblem?.takeIf { it != view.problem }?.let { Notice(problemText(it), caution = true, code = "POS-PAIR-002", screen = "guided.pairing") }
                             if (journey.stalled || courier?.statusCaution == true || view.lan.status == LocalSetupLanStatus.UNAVAILABLE) {
-                                Notice(posText(Res.string.pos_setup_check_your_network_or_continue_in_ad_en, Res.string.pos_setup_check_your_network_or_continue_in_ad_ar), caution = true)
+                                Notice(posText(Res.string.pos_setup_check_your_network_or_continue_in_ad_en, Res.string.pos_setup_check_your_network_or_continue_in_ad_ar), caution = true, code = "POS-PAIR-001", screen = "guided.pairing")
                                 PosSecondaryButton(
                                     text = posText(Res.string.pos_setup_open_advanced_pairing_btn_en, Res.string.pos_setup_open_advanced_pairing_btn_ar),
                                     onClick = { journey.manual = true },

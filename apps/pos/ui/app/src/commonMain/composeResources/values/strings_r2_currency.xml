@@ -16,6 +16,6 @@
     <string name="pos_r2_currency_role_no_ceiling_ar">بدون حد نقدي صراحة (%1$s)</string>
     <string name="pos_r2_currency_role_max_minor_en">Max amount minor (%1$s)</string>
     <string name="pos_r2_currency_role_max_minor_ar">أقصى مبلغ بالوحدة الصغرى (%1$s)</string>
-    <string name="pos_r2_currency_closure_invalid_en">Select a currency and enter a valid time zone, cutoff minute, legal name, and tax registration choice.</string>
-    <string name="pos_r2_currency_closure_invalid_ar">اختر العملة وأدخل المنطقة الزمنية ودقيقة إغلاق اليوم والاسم القانوني وخيار التسجيل الضريبي بشكل صحيح.</string>
+    <string name="pos_r2_currency_closure_invalid_en">Choose a currency, then check the time zone, end of day, business name and tax choice.</string>
+    <string name="pos_r2_currency_closure_invalid_ar">اختر عملة ثم راجع المنطقة الزمنية ونهاية اليوم واسم النشاط واختيار الضريبة.</string>
 </resources>

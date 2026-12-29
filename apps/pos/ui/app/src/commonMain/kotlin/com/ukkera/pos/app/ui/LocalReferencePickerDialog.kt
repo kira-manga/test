@@ -67,7 +67,7 @@ internal fun LocalReferencePickerDialog(picker: LocalReferencePickerState, worki
                         modifier = Modifier.fillMaxWidth())
                 }
                 if (working) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                picker.problem?.let { problem -> item { Notice(localReadProblem(problem, remoteMasterClient), caution = true) } }
+                picker.problem?.let { problem -> item { Notice(localReadProblem(problem, remoteMasterClient), caution = true, code = "POS-OPS-006", screen = "reference.picker.dialog") } }
                 if (!working && picker.page != null && choices.isEmpty()) item {
                     Text(posText(Res.string.pos_workflow_no_active_matching_records_on_this_p_en, Res.string.pos_workflow_no_active_matching_records_on_this_p_ar),
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

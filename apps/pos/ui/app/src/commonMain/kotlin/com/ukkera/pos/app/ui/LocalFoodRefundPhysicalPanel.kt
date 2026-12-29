@@ -33,8 +33,8 @@ internal fun FoodRefundPhysicalReadPanel(state: LocalRetailWorkspace, controller
         context.dues.forEach { due -> key(due.originalPaymentId.value) {
             IdentifierText(posText(Res.string.pos_food_authentic_original_payment_en, Res.string.pos_food_authentic_original_payment_ar), due.originalPaymentId.value)
             Text("\u2066${retailMoney(due.amount)} · ${due.tender}\u2069", style = MaterialTheme.typography.titleMedium)
-            if (due.unresolved) Notice(posText(Res.string.pos_food_an_earlier_payout_attempt_is_unresol_en, Res.string.pos_food_an_earlier_payout_attempt_is_unresol_ar), caution = true)
-            if (due.tender != "CASH") Notice(posText(Res.string.pos_food_this_first_lane_supports_authentic_o_en, Res.string.pos_food_this_first_lane_supports_authentic_o_ar), caution = true)
+            if (due.unresolved) Notice(posText(Res.string.pos_food_an_earlier_payout_attempt_is_unresol_en, Res.string.pos_food_an_earlier_payout_attempt_is_unresol_ar), caution = true, code = "POS-FOD-015", screen = "food.refund.physical.panel")
+            if (due.tender != "CASH") Notice(posText(Res.string.pos_food_this_first_lane_supports_authentic_o_en, Res.string.pos_food_this_first_lane_supports_authentic_o_ar), info = true)
             OutlinedButton(onClick = { controller.prepareFoodRefund(due.originalPaymentId, token) },
                 enabled = enabled && !due.unresolved && due.tender == "CASH", modifier = Modifier.touchTarget()) {
                 Text(posText(Res.string.pos_food_prepare_one_refund_of_this_actual_du_en, Res.string.pos_food_prepare_one_refund_of_this_actual_du_ar))
@@ -50,7 +50,7 @@ internal fun FoodRefundPhysicalReadPanel(state: LocalRetailWorkspace, controller
                 Text(posText(Res.string.pos_food_read_this_exact_attempt_never_repeat_en, Res.string.pos_food_read_this_exact_attempt_never_repeat_ar))
             }
         } }
-        if (context.dues.any { it.unresolved } && context.ownRecoveries.isEmpty()) Notice(posText(Res.string.pos_food_no_genuine_own_native_slot_selector_en, Res.string.pos_food_no_genuine_own_native_slot_selector_ar), caution = true)
+        if (context.dues.any { it.unresolved } && context.ownRecoveries.isEmpty()) Notice(posText(Res.string.pos_food_no_genuine_own_native_slot_selector_en, Res.string.pos_food_no_genuine_own_native_slot_selector_ar), caution = true, code = "POS-FOD-014", screen = "food.refund.physical.panel")
     }
     SectionHeading(posText(Res.string.pos_food_own_food_payout_pending_separate_rep_en, Res.string.pos_food_own_food_payout_pending_separate_rep_ar))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -103,7 +103,7 @@ internal fun FoodRefundPhysicalReadPanel(state: LocalRetailWorkspace, controller
             RetailApplicationAction(resolution, controller, token, enabled)
         }
         if (selected.original.originalUnknown && selected.resolution == null) {
-            Notice(posText(Res.string.pos_food_retain_actual_evidence_about_the_old_en, Res.string.pos_food_retain_actual_evidence_about_the_old_ar), caution = true)
+            Notice(posText(Res.string.pos_food_retain_actual_evidence_about_the_old_en, Res.string.pos_food_retain_actual_evidence_about_the_old_ar), info = true)
             RetailObservationEditor(selected.display, state.observation, enabled, resolution = true,
                 choose = { controller.chooseObservation(it, token) }, change = { field, value -> controller.changeInput(field, value, token) },
                 confirm = { controller.confirmObservation(it, token) })

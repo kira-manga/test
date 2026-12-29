@@ -81,12 +81,12 @@ internal fun LazyListScope.workflowFormEditorItems(
             Text(posText(Res.string.pos_workflow_unsaved_counts_stay_only_in_this_scr_en, Res.string.pos_workflow_unsaved_counts_stay_only_in_this_scr_ar), style = MaterialTheme.typography.bodySmall)
             state.openingCountProgress?.let { progress ->
                 Text(posResolvedText(language, Res.string.pos_workflow_counts_reviewed_actual_zero_positive_en, Res.string.pos_workflow_counts_reviewed_actual_zero_positive_ar, progress.totalAllocations - progress.unfinishedAllocations, progress.totalAllocations, progress.zeroAllocations, progress.positiveSlices))
-                if (progress.positiveSlices > LocalOpeningAllocationPage.MAX_POSITIVE_LINES) Notice(posResolvedText(language, Res.string.pos_workflow_this_count_has_more_than_16_positive_en, Res.string.pos_workflow_this_count_has_more_than_16_positive_ar), caution = true)
+                if (progress.positiveSlices > LocalOpeningAllocationPage.MAX_POSITIVE_LINES) Notice(posResolvedText(language, Res.string.pos_workflow_this_count_has_more_than_16_positive_en, Res.string.pos_workflow_this_count_has_more_than_16_positive_ar), caution = true, code = "POS-OPS-029", screen = "workflow.form.editor.section")
                 else if (progress.unfinishedAllocations > 0) Text(posResolvedText(language, Res.string.pos_workflow_allocations_still_need_all_actual_co_en, Res.string.pos_workflow_allocations_still_need_all_actual_co_ar, progress.unfinishedAllocations))
-                else if (progress.positiveSlices == 0) Notice(posResolvedText(language, Res.string.pos_workflow_every_allocation_was_counted_zero_th_en, Res.string.pos_workflow_every_allocation_was_counted_zero_th_ar), caution = true)
+                else if (progress.positiveSlices == 0) Notice(posResolvedText(language, Res.string.pos_workflow_every_allocation_was_counted_zero_th_en, Res.string.pos_workflow_every_allocation_was_counted_zero_th_ar), info = true)
             }
             openingCounts?.sourceProblem?.let { problem ->
-                Notice(localReadProblem(problem, remoteMasterClient), caution = true)
+                Notice(localReadProblem(problem, remoteMasterClient), caution = true, code = "POS-OPS-027", screen = "workflow.form.editor.section")
                 Text(posResolvedText(language, Res.string.pos_workflow_your_counts_are_kept_read_the_alloca_en, Res.string.pos_workflow_your_counts_are_kept_read_the_alloca_ar))
             }
             Text(posText(Res.string.pos_workflow_approved_quantities_and_values_below_en, Res.string.pos_workflow_approved_quantities_and_values_below_ar))
@@ -192,7 +192,7 @@ internal fun LazyListScope.workflowFormEditorItems(
                     modifier = Modifier.touchTarget(),
                 ) { Text(posText(Res.string.pos_workflow_next_counted_slices_en, Res.string.pos_workflow_next_counted_slices_ar)) }
             }
-            if (form.lines.size >= group.maximumLines) Notice(posText(Res.string.pos_workflow_this_draft_has_reached_its_entry_lim_en, Res.string.pos_workflow_this_draft_has_reached_its_entry_lim_ar), caution = true)
+            if (form.lines.size >= group.maximumLines) Notice(posText(Res.string.pos_workflow_this_draft_has_reached_its_entry_lim_en, Res.string.pos_workflow_this_draft_has_reached_its_entry_lim_ar), caution = true, code = "POS-OPS-026", screen = "workflow.form.editor.section")
         }
         if (group.allowBlankLines) item {
             OutlinedButton(
@@ -231,10 +231,9 @@ internal fun LazyListScope.workflowFormEditorItems(
                         else -> Copy.INPUT_INVALID
                     }),
                     caution = true,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                )
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-OPS-025", screen = "workflow.form.editor.section")
             }
-            state.stageProblem?.let { Notice(localProblem(it), caution = true) }
+            state.stageProblem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-024", screen = "workflow.form.editor.section") }
             if (!state.formFrozen) FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = { controller.stage(token) },

@@ -147,7 +147,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
     val gateway = remember(session, attachment) { session.companyCatalog.pricePolicies }
     val language = LocalAppLanguage.current
     if (!gateway.configured) {
-        Notice(posResolvedText(language, Res.string.pos_admin_native_company_price_policy_authorin_en, Res.string.pos_admin_native_company_price_policy_authorin_ar), caution = true)
+        Notice(posResolvedText(language, Res.string.pos_admin_native_company_price_policy_authorin_en, Res.string.pos_admin_native_company_price_policy_authorin_ar), info = true)
         return
     }
     val fallbackScope = rememberCoroutineScope()
@@ -240,8 +240,8 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
             is LocalPricePolicyPublicationResult.Unavailable -> unavailable(result.problem, result.nativeReason)
         }
     }
-    fun runAction(secret: CharArray? = null, critical: Boolean = true, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
-        if (!ready()) { secret?.fill('\u0000'); return false }
+    fun runAction(secret: CharArray? = null, statusRead: Boolean = false, critical: Boolean = true, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
+        if (!(if (statusRead) owns() && runtime.navigator.isStructurallyCurrent(latestToken) && !working && latestParent else ready())) { secret?.fill('\u0000'); return false }
         val ticket = ++generation
         var stagedCompleted = false
         problem = null; localWorking = true; criticalWorking = critical; syncGuard()
@@ -273,7 +273,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
         return true
     }
     fun readStatus() {
-        if (runAction(critical = false) {
+        if (runAction(critical = false, statusRead = true) {
             val result = gateway.status()
             currentCoroutineContext().ensureActive()
             if (owns()) when (result) {
@@ -320,16 +320,21 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
             }
         }
     }
-    LaunchedEffect(session, token.entryId, attachment, identity, parentReady) {
-        if (parentReady && !statusRequested && !working) readStatus()
+    val statusPhase = effectiveWorkHost.LoadPublicationStatus(
+        runtime, token, identity, cardWorkKey, parentReady, drafts.lifetime.accessDenied,
+        statusRequested, status != null, working,
+    ) { readStatus() }
+    if (statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading) {
+        PosLoadingState()
     }
+
 
     Surface(shape = MaterialTheme.shapes.medium, tonalElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(posText(Res.string.pos_admin_company_price_policy_publication_en, Res.string.pos_admin_company_price_policy_publication_ar), style = MaterialTheme.typography.titleMedium)
             Notice(posText(Res.string.pos_admin_proposing_and_signing_a_company_pric_en, Res.string.pos_admin_proposing_and_signing_a_company_pric_ar), info = true, screen = "catalog.price_policy")
             if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
-            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.price_policy") }
+            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.price_policy", code = "POS-CAT-013") }
             notice?.let { Notice(language.text(it), info = true, screen = "catalog.price_policy") }
             OutlinedButton(onClick = ::readStatus, enabled = ready(), modifier = Modifier.touchTarget()) {
                 Text(posText(Res.string.pos_admin_refresh_current_access_retained_publ_en, Res.string.pos_admin_refresh_current_access_retained_publ_ar))
@@ -384,7 +389,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                 Text(posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName))
                 Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, exact.displayAction.rootFingerprint))
                 Text(posResolvedText(language, Res.string.pos_admin_exact_content_digest_en, Res.string.pos_admin_exact_content_digest_ar, exact.displayAction.proposal.contentDigest.value))
-                if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_an_approval_was_attempted_recover_or_en, Res.string.pos_admin_an_approval_was_attempted_recover_or_ar), caution = true)
+                if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_an_approval_was_attempted_recover_or_en, Res.string.pos_admin_an_approval_was_attempted_recover_or_ar), caution = true, code = "POS-CAT-012", screen = "price.policy.publication.card")
                 OutlinedTextField(headLogin, { if (ready() && !approvalHeld) headLogin = it }, enabled = ready() && !approvalHeld,
                     singleLine = true, label = { Text(posText(Res.string.pos_admin_original_company_head_login_en, Res.string.pos_admin_original_company_head_login_ar)) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(headSecret, { if (ready() && !approvalHeld) headSecret = it }, enabled = ready() && !approvalHeld,

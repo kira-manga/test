@@ -277,19 +277,17 @@ internal fun FastMasterLanPairingCard(
             posText(Res.string.pos_setup_pair_a_new_tablet_phone_or_register_en, Res.string.pos_setup_pair_a_new_tablet_phone_or_register_ar),
         )
         courier.statusMessage?.let { msg ->
-            Notice(LocalAppLanguage.current.text(msg), caution = courier.statusCaution)
+            Notice(LocalAppLanguage.current.text(msg), caution = courier.statusCaution, code = "POS-PAIR-017", screen = "setup.fresh.pairing.actions")
         }
         if (courier.invite == null) {
             if (trimmedBind.isEmpty()) {
                 Notice(
                     posText(Res.string.pos_setup_select_a_detected_branch_wi_fi_lan_i_en, Res.string.pos_setup_select_a_detected_branch_wi_fi_lan_i_ar),
-                    caution = true,
-                )
+                    info = true)
             } else if (isLoopbackAddress) {
                 Notice(
                     posText(Res.string.pos_setup_s_127_x_loopback_addresses_only_work_en, Res.string.pos_setup_s_127_x_loopback_addresses_only_work_ar),
-                    caution = true,
-                )
+                    caution = true, code = "POS-PAIR-015", screen = "setup.fresh.pairing.actions")
             }
             OutlinedTextField(
                 value = bindAddress,
@@ -391,7 +389,7 @@ internal fun FastClientLanPairingCard(
             posText(Res.string.pos_setup_scan_the_master_s_qr_code_or_paste_i_en, Res.string.pos_setup_scan_the_master_s_qr_code_or_paste_i_ar),
         )
         courier.statusMessage?.let { msg ->
-            Notice(LocalAppLanguage.current.text(msg), caution = courier.statusCaution)
+            Notice(LocalAppLanguage.current.text(msg), caution = courier.statusCaution, code = "POS-PAIR-014", screen = "setup.fresh.pairing.actions")
         }
         courier.invite?.let { inv ->
             ReviewField(posText(Res.string.pos_setup_paired_master_lan_courier_en, Res.string.pos_setup_paired_master_lan_courier_ar), "${inv.hostAddress}:${inv.hostPort}")

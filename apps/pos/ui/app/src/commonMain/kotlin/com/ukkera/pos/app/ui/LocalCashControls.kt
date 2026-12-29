@@ -45,6 +45,7 @@ internal fun LocalCashControls(
     canKickDrawer: Boolean = false,
     verifySessionCurrent: () -> Boolean = { true },
     compact: Boolean = false,
+    showSections: Boolean = true,
 ) {
     val language = LocalAppLanguage.current
     val scope = rememberCoroutineScope()
@@ -68,13 +69,6 @@ internal fun LocalCashControls(
         LocalCashSection.MY_CASH,
         LocalCashSection.OWN_SESSION,
     )
-    val activeSectionLabel = when (query.section) {
-        LocalCashSection.MY_CASH -> posLocalText(Res.string.pos_workflow_my_cash_en, Res.string.pos_workflow_my_cash_ar)
-        LocalCashSection.CLOSED_REVIEW -> posLocalText(Res.string.pos_workflow_closed_review_en, Res.string.pos_workflow_closed_review_ar)
-        LocalCashSection.OWN_SESSION -> posLocalText(Res.string.pos_workflow_my_session_by_id_en, Res.string.pos_workflow_my_session_by_id_ar)
-        LocalCashSection.TRANSFER -> posLocalText(Res.string.pos_workflow_transfer_by_id_en, Res.string.pos_workflow_transfer_by_id_ar)
-        LocalCashSection.SAFE_BALANCE -> posLocalText(Res.string.pos_workflow_my_safe_by_id_en, Res.string.pos_workflow_my_safe_by_id_ar)
-    }
     val drawerKickButton: @Composable (LocalPeripheralHardwareGateway) -> Unit = { gateway ->
         OutlinedButton(
             onClick = {
@@ -120,12 +114,12 @@ internal fun LocalCashControls(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                if (!showCompactControls) {
+                if (showSections && !showCompactControls) {
                     PosChip(
                         selected = true,
                         enabled = enabled,
                         onClick = { showCompactControls = true },
-                        label = language.text(activeSectionLabel),
+                        label = cashSectionTitle(query.section),
                     )
                 }
                 PosChip(
@@ -145,7 +139,7 @@ internal fun LocalCashControls(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    PosChip(
+                    if (showSections) PosChip(
                         selected = query.section == LocalCashSection.MY_CASH,
                         enabled = enabled,
                         onClick = {
@@ -154,7 +148,7 @@ internal fun LocalCashControls(
                         },
                         label = posText(Res.string.pos_workflow_my_cash_en, Res.string.pos_workflow_my_cash_ar),
                     )
-                    PosChip(
+                    if (showSections) PosChip(
                         selected = query.section == LocalCashSection.CLOSED_REVIEW,
                         enabled = enabled,
                         onClick = {
@@ -187,7 +181,7 @@ internal fun LocalCashControls(
                             Text(posText(Res.string.pos_workflow_safe_destinations_en, Res.string.pos_workflow_safe_destinations_ar))
                         }
                     }
-                    PosChip(
+                    if (showSections) PosChip(
                         selected = showIdLookups || query.section in idLookupSections,
                         enabled = enabled,
                         onClick = { showIdLookups = !showIdLookups },
@@ -203,13 +197,13 @@ internal fun LocalCashControls(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                PosChip(
+                if (showSections) PosChip(
                     selected = query.section == LocalCashSection.MY_CASH,
                     enabled = enabled,
                     onClick = { select(query.copy(section = LocalCashSection.MY_CASH, showCounts = false)) },
                     label = posText(Res.string.pos_workflow_my_cash_en, Res.string.pos_workflow_my_cash_ar),
                 )
-                PosChip(
+                if (showSections) PosChip(
                     selected = query.section == LocalCashSection.CLOSED_REVIEW,
                     enabled = enabled,
                     onClick = { select(query.copy(section = LocalCashSection.CLOSED_REVIEW, showCounts = false)) },
@@ -242,7 +236,7 @@ internal fun LocalCashControls(
                         drawerKickButton(peripherals)
                     }
                 }
-                PosChip(
+                if (showSections) PosChip(
                     selected = showIdLookups || query.section in idLookupSections,
                     enabled = enabled,
                     onClick = { showIdLookups = !showIdLookups },
@@ -252,7 +246,7 @@ internal fun LocalCashControls(
             }
         }
 
-        if (showIdLookups && (!compact || showCompactControls)) {
+        if (showSections && showIdLookups && (!compact || showCompactControls)) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
@@ -277,7 +271,7 @@ internal fun LocalCashControls(
         }
 
         drawerFeedback?.let { fb ->
-            Notice(language.text(fb.message), caution = fb.caution)
+            Notice(language.text(fb.message), caution = fb.caution, code = "POS-CSH-001", screen = "cash.controls")
         }
 
         val helperCaption = when {

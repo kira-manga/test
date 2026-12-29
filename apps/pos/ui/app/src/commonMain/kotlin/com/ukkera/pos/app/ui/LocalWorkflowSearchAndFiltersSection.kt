@@ -116,26 +116,41 @@ internal fun LazyListScope.workflowHeaderItem(
     workflows: List<LocalWorkflow>,
     compact: Boolean,
     localBusy: Boolean,
-    advancedCheckoutMode: Boolean,
-    onExitAdvancedCheckout: () -> Unit,
+    registerRecovery: Boolean,
+    onExitRegisterRecovery: () -> Unit,
     onRequestDiscardForm: () -> Unit,
     searchUiState: WorkflowSearchUiState,
+    areaRoot: Boolean,
 ) {
+    fun openWorkflow(workflow: LocalWorkflow) {
+        val target = when (workflow) {
+            LocalWorkflow.FOOD -> AppRoute.Food
+            LocalWorkflow.KITCHEN -> AppRoute.Kitchen
+            LocalWorkflow.FULFILLMENT -> AppRoute.Fulfillment
+            LocalWorkflow.EXCEPTIONS -> AppRoute.OrderExceptions
+            LocalWorkflow.RETURNS -> AppRoute.Returns
+            LocalWorkflow.RECEIVING -> if (area == AppArea.STOCK) AppRoute.StockReceiving else AppRoute.PurchasingReceiving
+            else -> null
+        }
+        if (modePolicy.mode != LocalSessionWorkspaceMode.POLICY_FILTERED) controller.selectWorkflow(workflow, token)
+        else if (target == null) runtime.navigate(NavigationAction.SelectArea(area), token)
+        else runtime.openDestination(target, token)
+    }
     val warehouseOnly = modePolicy.mode == LocalSessionWorkspaceMode.WAREHOUSE_ONLY
+    val policyFiltered = modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED
     item {
         val language = LocalAppLanguage.current
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionHeading(
-                modePolicy.headerTitle?.let { posText(it) } ?: workflowTitle(state.workflow),
+                modePolicy.headerTitle?.let { posText(it) }
+                    ?: (if (areaRoot) null else destinationSectionTitle(state)) ?: workflowTitle(state.workflow),
                 modePolicy.headerSubtitle?.let { posText(it) },
             )
-            if (area == AppArea.CASHIER && advancedCheckoutMode &&
-                runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED
-            ) {
+            if (area == AppArea.CASHIER && registerRecovery && policyFiltered) {
                 OutlinedButton(
                     onClick = {
                         if (state.reference != null) controller.selectRecord(null, token)
-                        onExitAdvancedCheckout()
+                        onExitRegisterRecovery()
                     },
                     enabled = !localBusy && state.form == null,
                     shape = RoundedCornerShape(10.dp),
@@ -159,8 +174,7 @@ internal fun LazyListScope.workflowHeaderItem(
                             posLocalText(Res.string.pos_workflow_session_renewed_private_unsaved_docu_en, Res.string.pos_workflow_session_renewed_private_unsaved_docu_ar)
                         else posLocalText(Res.string.pos_workflow_session_renewed_your_draft_and_origi_en, Res.string.pos_workflow_session_renewed_your_draft_and_origi_ar),
                     ),
-                    caution = true,
-                )
+                    caution = true, code = "POS-OPS-042", screen = "workflow.search.and.filters.section")
                 OutlinedButton(
                     onClick = { controller.reviewAttachment(token) },
                     enabled = !state.working,
@@ -172,8 +186,7 @@ internal fun LazyListScope.workflowHeaderItem(
                 state.formInput?.let { input ->
                     if (state.readProblem == LocalServiceProblem.INVALID_INPUT) Notice(
                         posResolvedText(language, Res.string.pos_workflow_the_current_form_or_its_source_rows_en, Res.string.pos_workflow_the_current_form_or_its_source_rows_ar),
-                        caution = true,
-                    )
+                        caution = true, code = "POS-OPS-041", screen = "workflow.search.and.filters.section")
                     OutlinedButton(
                         onClick = {
                             if (input.dirty) onRequestDiscardForm() else controller.discardForm(token)
@@ -186,76 +199,38 @@ internal fun LazyListScope.workflowHeaderItem(
                     }
                 }
             }
-            if (workflows.size > 1) {
-                if (compact) {
-                    val activeCompactBadge = if (state.workflow == LocalWorkflow.ORDERS &&
-                        runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED
-                    ) {
-                        language.text(when {
-                            state.search.startsWith("handoff:") -> posLocalText(Res.string.pos_workflow_incoming_handoff_en, Res.string.pos_workflow_incoming_handoff_ar)
-                            state.search.startsWith("manager:") -> posLocalText(Res.string.pos_workflow_manager_review_en, Res.string.pos_workflow_manager_review_ar)
-                            state.search.startsWith("reassign:") -> posLocalText(Res.string.pos_workflow_reassign_order_en, Res.string.pos_workflow_reassign_order_ar)
-                            state.search.startsWith("payment-correction:") -> posLocalText(Res.string.pos_workflow_payment_correction_en, Res.string.pos_workflow_payment_correction_ar)
-                            state.search.startsWith("customer-receipt:") -> posLocalText(Res.string.pos_workflow_goods_receipt_en, Res.string.pos_workflow_goods_receipt_ar)
-                            else -> posLocalText(Res.string.pos_workflow_my_open_orders_en, Res.string.pos_workflow_my_open_orders_ar)
-                        })
-                    } else {
-                        workflowTitle(state.workflow)
-                    }
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        if (!searchUiState.showCompactSections) {
-                            PosChip(
-                                selected = true,
-                                enabled = !localBusy && state.form == null && !state.formFrozen,
-                                onClick = { searchUiState.showCompactSections = true },
-                                label = activeCompactBadge,
-                            )
+            // Links to the area's other screens, never tabs: the heading already names this one and
+            // Back returns to the first. Restricted modes keep their in-place selection.
+            val destinations = when {
+                !policyFiltered -> if (workflows.size > 1) workflows else emptyList()
+                else -> workflows.filter { it != state.workflow && (areaRoot || it != workflows.first()) }
+            }
+            if (destinations.isNotEmpty() || policyFiltered && compact && state.workflow == LocalWorkflow.ORDERS) {
+                if (compact) PosChip(
+                    selected = searchUiState.showCompactSections,
+                    enabled = !localBusy && state.form == null && !state.formFrozen,
+                    onClick = { searchUiState.showCompactSections = !searchUiState.showCompactSections },
+                    label = posText(Res.string.pos_workflow_more_filters_sections_en, Res.string.pos_workflow_more_filters_sections_ar),
+                    leadingGlyph = if (searchUiState.showCompactSections) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
+                )
+                if (destinations.isNotEmpty() && (!compact || searchUiState.showCompactSections)) FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    destinations.forEach { workflow ->
+                        val enabled = !localBusy && state.form == null && !state.formFrozen
+                        val open = {
+                            searchUiState.showCompactSections = false
+                            openWorkflow(workflow)
                         }
-                        PosChip(
-                            selected = searchUiState.showCompactSections,
-                            enabled = !localBusy && state.form == null && !state.formFrozen,
-                            onClick = { searchUiState.showCompactSections = !searchUiState.showCompactSections },
-                            label = posText(Res.string.pos_workflow_more_filters_sections_en, Res.string.pos_workflow_more_filters_sections_ar),
-                            leadingGlyph = if (searchUiState.showCompactSections) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
+                        if (policyFiltered) PosSecondaryButton(text = workflowTitle(workflow), onClick = open, enabled = enabled)
+                        else PosChip(
+                            selected = state.workflow == workflow,
+                            enabled = enabled,
+                            onClick = open,
+                            label = workflowTitle(workflow),
                         )
-                    }
-                    if (searchUiState.showCompactSections) {
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            workflows.forEach { workflow ->
-                                PosChip(
-                                    selected = state.workflow == workflow,
-                                    enabled = !localBusy && state.form == null && !state.formFrozen,
-                                    onClick = {
-                                        searchUiState.showCompactSections = false
-                                        controller.selectWorkflow(workflow, token)
-                                    },
-                                    label = workflowTitle(workflow),
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        workflows.forEach { workflow ->
-                            PosChip(
-                                selected = state.workflow == workflow,
-                                enabled = !localBusy && state.form == null && !state.formFrozen,
-                                onClick = { controller.selectWorkflow(workflow, token) },
-                                label = workflowTitle(workflow),
-                            )
-                        }
                     }
                 }
             }
@@ -274,6 +249,7 @@ internal fun LazyListScope.workflowSearchAndFiltersItem(
     localBusy: Boolean,
     searchFocus: FocusRequester,
     searchUiState: WorkflowSearchUiState,
+    areaRoot: Boolean,
 ) {
     if (state.form == null && !state.workflow.usesFoodQueries) item(key = "local-workflow-search") {
         WorkflowSearchAndFiltersSection(
@@ -287,6 +263,7 @@ internal fun LazyListScope.workflowSearchAndFiltersItem(
             localBusy = localBusy,
             searchFocus = searchFocus,
             searchUiState = searchUiState,
+            areaRoot = areaRoot,
         )
     }
 }
@@ -304,6 +281,7 @@ private fun WorkflowSearchAndFiltersSection(
     localBusy: Boolean,
     searchFocus: FocusRequester,
     searchUiState: WorkflowSearchUiState,
+    areaRoot: Boolean,
 ) {
     val language = LocalAppLanguage.current
     val peripheralConfig by runtime.dependencies.peripherals.config.collectAsState()
@@ -314,6 +292,7 @@ private fun WorkflowSearchAndFiltersSection(
     val stockTransfersOnly = modePolicy.mode == LocalSessionWorkspaceMode.STOCK_TRANSFERS_ONLY
     val paymentCorrectionsOnly = modePolicy.mode == LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY
     val customerReceiptsOnly = modePolicy.mode == LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY
+    val showSections = modePolicy.mode != LocalSessionWorkspaceMode.POLICY_FILTERED || areaRoot
 
     val requiresSaleUuidLookup =
         (state.workflow == LocalWorkflow.RETURNS && state.returnQuery.section == LocalReturnSection.RECEIPTS) ||
@@ -427,12 +406,17 @@ private fun WorkflowSearchAndFiltersSection(
             LocalCashControls(
                 query = state.cashQuery,
                 enabled = !localBusy && !state.formFrozen,
-                select = { controller.selectCash(it, token) },
+                select = {
+                    if (modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED && it.section != state.cashQuery.section)
+                        runtime.navigate(NavigationAction.Push(AppRoute.CashSection(it.section, it.closeToSafe, it.showCounts)), token)
+                    else controller.selectCash(it, token)
+                },
                 destinations = { controller.browseCashSafes(token) },
                 peripherals = runtime.dependencies.peripherals,
                 canKickDrawer = hasOpenCashSession,
                 verifySessionCurrent = { runtime.localSessionFor(token)?.isCurrent() == true },
                 compact = compact,
+                showSections = showSections,
             )
         }
         if (state.workflow == LocalWorkflow.RETURNS) {
@@ -502,11 +486,23 @@ private fun WorkflowSearchAndFiltersSection(
                 stockTransfersOnly = stockTransfersOnly,
                 currentSearch = state.search,
                 enabled = !localBusy && !state.formFrozen,
-                onSelectSection = { controller.selectInventory(it, token) },
+                onSelectSection = {
+                    if (modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED && state.reference == null) {
+                        if (it != state.inventorySection) runtime.navigate(NavigationAction.Push(AppRoute.StockSection(it)), token)
+                    }
+                    else controller.selectInventory(it, token)
+                },
                 onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
+                showSections = showSections,
             )
         }
         if (state.workflow == LocalWorkflow.PURCHASING) {
+            fun openPurchasing(section: LocalPurchasingSection) {
+                if (section == state.purchasingQuery.section) return
+                if (modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED)
+                    runtime.navigate(NavigationAction.Push(AppRoute.PurchaseSection(section, state.purchasingQuery.includeCosts)), token)
+                else controller.selectPurchasing(state.purchasingQuery.copy(section = section), token)
+            }
             val purchasingSections = when {
                 invoiceOnly -> invoiceUiSections
                 supplierOnly -> listOf(LocalPurchasingSection.SUPPLIERS)
@@ -525,25 +521,16 @@ private fun WorkflowSearchAndFiltersSection(
                 }
             }
             val secondaryPurchasingSections = purchasingSections.filter { it !in primaryPurchasingSections }
-            val purchasingSectionLabel: (LocalPurchasingSection) -> String = { section ->
-                language.text(when (section) {
-                    LocalPurchasingSection.SUPPLIERS -> posLocalText(Res.string.pos_workflow_suppliers_en, Res.string.pos_workflow_suppliers_ar)
-                    LocalPurchasingSection.RECEIVING_ALLOWANCES -> posLocalText(Res.string.pos_workflow_allowances_en, Res.string.pos_workflow_allowances_ar)
-                    LocalPurchasingSection.REQUISITIONS -> posLocalText(Res.string.pos_workflow_requisitions_en, Res.string.pos_workflow_requisitions_ar)
-                    LocalPurchasingSection.ORDERS -> if (invoiceCaptureOnly)
-                        posLocalText(Res.string.pos_workflow_existing_po_context_en, Res.string.pos_workflow_existing_po_context_ar)
-                    else if (invoiceMatchingOnly) posLocalText(Res.string.pos_workflow_purchase_orders_read_only_en, Res.string.pos_workflow_purchase_orders_read_only_ar)
-                    else posLocalText(Res.string.pos_workflow_purchase_orders_en, Res.string.pos_workflow_purchase_orders_ar)
-                    LocalPurchasingSection.INVOICES -> posLocalText(Res.string.pos_workflow_supplier_invoices_en, Res.string.pos_workflow_supplier_invoices_ar)
-                    LocalPurchasingSection.PAYABLES -> posLocalText(Res.string.pos_workflow_payables_en, Res.string.pos_workflow_payables_ar)
-                    LocalPurchasingSection.NON_CASH_SETTLEMENTS -> posLocalText(Res.string.pos_workflow_bank_cheques_en, Res.string.pos_workflow_bank_cheques_ar)
-                    LocalPurchasingSection.ADVANCES -> posLocalText(Res.string.pos_workflow_advances_en, Res.string.pos_workflow_advances_ar)
-                    LocalPurchasingSection.OPENING_OBLIGATIONS -> posLocalText(Res.string.pos_workflow_opening_debt_en, Res.string.pos_workflow_opening_debt_ar)
-                    LocalPurchasingSection.SUPPLIER_RETURNS -> posLocalText(Res.string.pos_workflow_supplier_returns_en, Res.string.pos_workflow_supplier_returns_ar)
-                    LocalPurchasingSection.DOCUMENTS -> posLocalText(Res.string.pos_workflow_original_supplier_documents_en, Res.string.pos_workflow_original_supplier_documents_ar)
-                })
+            val purchasingSectionLabel: @Composable (LocalPurchasingSection) -> String = { section ->
+                when {
+                    section == LocalPurchasingSection.ORDERS && invoiceCaptureOnly ->
+                        posText(Res.string.pos_workflow_existing_po_context_en, Res.string.pos_workflow_existing_po_context_ar)
+                    section == LocalPurchasingSection.ORDERS && invoiceMatchingOnly ->
+                        posText(Res.string.pos_workflow_purchase_orders_read_only_en, Res.string.pos_workflow_purchase_orders_read_only_ar)
+                    else -> purchasingSectionTitle(section)
+                }
             }
-            FlowRow(
+            if (showSections) FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -552,7 +539,7 @@ private fun WorkflowSearchAndFiltersSection(
                     PosChip(
                         selected = state.purchasingQuery.section == section,
                         enabled = !localBusy && !state.formFrozen,
-                        onClick = { controller.selectPurchasing(state.purchasingQuery.copy(section = section), token) },
+                        onClick = { openPurchasing(section) },
                         label = purchasingSectionLabel(section),
                     )
                 }
@@ -571,7 +558,7 @@ private fun WorkflowSearchAndFiltersSection(
                     )
                 }
             }
-            if (searchUiState.showAllPurchasingSections && secondaryPurchasingSections.isNotEmpty()) {
+            if (showSections && searchUiState.showAllPurchasingSections && secondaryPurchasingSections.isNotEmpty()) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -581,7 +568,7 @@ private fun WorkflowSearchAndFiltersSection(
                         PosChip(
                             selected = state.purchasingQuery.section == section,
                             enabled = !localBusy && !state.formFrozen,
-                            onClick = { controller.selectPurchasing(state.purchasingQuery.copy(section = section), token) },
+                            onClick = { openPurchasing(section) },
                             label = purchasingSectionLabel(section),
                         )
                     }
@@ -803,8 +790,7 @@ private fun WorkflowSearchAndFiltersSection(
                 caution = caution,
                 modifier = Modifier.semantics {
                     liveRegion = if (caution) LiveRegionMode.Assertive else LiveRegionMode.Polite
-                },
-            )
+                }, code = "POS-OPS-040", screen = "workflow.search.and.filters.section")
         }
     }
 }

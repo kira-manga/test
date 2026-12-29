@@ -14,8 +14,8 @@
     <string name="pos_platform_cutter_fault_ar">عطل القاطع</string>
     <string name="pos_platform_device_disconnected_en">Device disconnected</string>
     <string name="pos_platform_device_disconnected_ar">انقطع اتصال الجهاز</string>
-    <string name="pos_platform_no_confirmation_after_dispatch_en">No confirmation after dispatch</string>
-    <string name="pos_platform_no_confirmation_after_dispatch_ar">لم يصل تأكيد بعد الإرسال</string>
+    <string name="pos_platform_no_confirmation_after_dispatch_en">The device did not confirm</string>
+    <string name="pos_platform_no_confirmation_after_dispatch_ar">لم يؤكد الجهاز</string>
     <string name="pos_platform_empty_scale_frame_en">Empty scale frame</string>
     <string name="pos_platform_empty_scale_frame_ar">إطار ميزان فارغ</string>
     <string name="pos_platform_scale_frame_too_long_en">Scale frame too long</string>
@@ -338,10 +338,4 @@
     <string name="pos_platform_val_scale_serial_required_ar">أدخل مسار المنفذ التسلسلي للميزان.</string>
     <string name="pos_platform_val_scale_baud_range_en">Scale baud rate must be a standard value (1200–115200).</string>
     <string name="pos_platform_val_scale_baud_range_ar">يجب أن تكون سرعة الاتصال للميزان ضمن النطاق القياسي (1200–115200).</string>
-    <string name="pos_platform_discard_hardware_title_en">Discard unsaved hardware changes?</string>
-    <string name="pos_platform_discard_hardware_title_ar">تجاهل التغييرات غير المحفوظة للأجهزة؟</string>
-    <string name="pos_platform_discard_hardware_body_en">You have unsaved peripheral settings. Close without saving?</string>
-    <string name="pos_platform_discard_hardware_body_ar">لديك تعديلات غير محفوظة في إعدادات الأجهزة الطرفية. هل تريد الإغلاق دون حفظ؟</string>
-    <string name="pos_platform_discard_close_en">Discard &amp; close</string>
-    <string name="pos_platform_discard_close_ar">تجاهل وإغلاق</string>
 </resources>

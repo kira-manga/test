@@ -1406,18 +1406,23 @@ private fun initializeCatalogue(
 ): PhysicalCatalogueRoot {
     val header = catalogueHeader(owner, anchor.native, catalogue.native)
     val digest = sha256(header)
-    val first = journalSeal(catalogue.cipher, "catalogue", digest, 0, LocalPhysicalJournalFormatV1.MAX_HEADER_BYTES, null, header)
-    val root = PhysicalCatalogueRoot(owner, anchor.native, catalogue.native, sha256(first), generation, predecessor, maxGenerations)
     val all = ByteArray(LocalPhysicalJournalFormatV1.CATALOGUE_BYTES)
+    var first: ByteArray? = null
     try {
-        first.copyInto(all)
-        val nonces = mutableSetOf(physicalSpoolNonceIdentity(first))
-        for (index in 1..LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES) {
-            journalSeal(catalogue.cipher, "catalogue", digest, index, LocalPhysicalJournalFormatV1.MAX_CATALOGUE_ENTRY_BYTES,
-                root.headerDigest, null).withSpoolBytes { encrypted ->
-                check(nonces.add(physicalSpoolNonceIdentity(encrypted)))
-                encrypted.copyInto(all, index * LocalPhysicalJournalFormatV1.CELL_BYTES)
+        val (root, nonces) = catalogue.cipher.withVerifiedKeyBatch {
+            val sealedHeader = journalSeal(catalogue.cipher, "catalogue", digest, 0, LocalPhysicalJournalFormatV1.MAX_HEADER_BYTES, null, header)
+            first = sealedHeader
+            val createdRoot = PhysicalCatalogueRoot(owner, anchor.native, catalogue.native, sha256(sealedHeader), generation, predecessor, maxGenerations)
+            sealedHeader.copyInto(all)
+            val seen = mutableSetOf(physicalSpoolNonceIdentity(sealedHeader))
+            for (index in 1..LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES) {
+                journalSeal(catalogue.cipher, "catalogue", digest, index, LocalPhysicalJournalFormatV1.MAX_CATALOGUE_ENTRY_BYTES,
+                    createdRoot.headerDigest, null).withSpoolBytes { encrypted ->
+                    check(seen.add(physicalSpoolNonceIdentity(encrypted)))
+                    encrypted.copyInto(all, index * LocalPhysicalJournalFormatV1.CELL_BYTES)
+                }
             }
+            createdRoot to seen
         }
         check(catalogue.file.access { catalogue.file.initialize(all) } is PhysicalSpoolAccess.Value)
         journalSeal(anchor.cipher, "catalogue-anchor", root.anchorBinding, 0,
@@ -1426,7 +1431,7 @@ private fun initializeCatalogue(
             check(anchor.file.access { anchor.file.initialize(bytes) } is PhysicalSpoolAccess.Value)
         }
         return root
-    } finally { header.fill(0); first.fill(0); all.fill(0) }
+    } finally { header.fill(0); first?.fill(0); all.fill(0) }
 }
 
 private fun catalogueHeader(owner: LocalPhysicalCatalogueBinding, anchor: LocalPhysicalSpoolNativeIdentity,

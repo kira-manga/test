@@ -65,7 +65,7 @@ internal fun LazyListScope.localFoodContent(
     }
     if (controller.foodTableAssignmentsOnly && state.foodQuery is LocalFoodUiQuery.Check &&
         state.readProblem in setOf(LocalServiceProblem.UNAVAILABLE, LocalServiceProblem.FOOD_TARGET_UNAVAILABLE))
-        item("food-table-check-unavailable") { Notice(posText(Res.string.pos_food_this_check_s_detail_is_unavailable_t_en, Res.string.pos_food_this_check_s_detail_is_unavailable_t_ar), caution = true) }
+        item("food-table-check-unavailable") { Notice(posText(Res.string.pos_food_this_check_s_detail_is_unavailable_t_en, Res.string.pos_food_this_check_s_detail_is_unavailable_t_ar), caution = true, code = "POS-FOD-020", screen = "food.workflow.screen") }
     val page = state.page?.food ?: return
     val forms = state.page?.forms.orEmpty()
     val browse = !state.working && state.form == null && !state.formFrozen
@@ -90,8 +90,8 @@ internal fun LazyListScope.localFoodContent(
                     }
                 }
                 Notice(posResolvedText(language, Res.string.pos_food_assignment_changes_only_the_typed_ta_en, Res.string.pos_food_assignment_changes_only_the_typed_ta_ar), info = true, screen = "food.table_assignment")
-                if (!body.eligible) Notice(posResolvedText(language, Res.string.pos_food_closed_work_or_a_pending_ownership_h_en, Res.string.pos_food_closed_work_or_a_pending_ownership_h_ar), caution = true)
-                else if (!body.assignmentAllowed) Notice(posResolvedText(language, Res.string.pos_food_table_assignment_is_not_currently_av_en, Res.string.pos_food_table_assignment_is_not_currently_av_ar), caution = true)
+                if (!body.eligible) Notice(posResolvedText(language, Res.string.pos_food_closed_work_or_a_pending_ownership_h_en, Res.string.pos_food_closed_work_or_a_pending_ownership_h_ar), info = true)
+                else if (!body.assignmentAllowed) Notice(posResolvedText(language, Res.string.pos_food_table_assignment_is_not_currently_av_en, Res.string.pos_food_table_assignment_is_not_currently_av_ar), info = true)
                 else if (body.assignmentAllowed) OutlinedButton(onClick = {
                     controller.selectFood(LocalFoodUiQuery.FloorDirectory(assignment = body.target), token)
                 }, enabled = browse, modifier = Modifier.touchTarget()) {
@@ -176,7 +176,7 @@ internal fun LazyListScope.localFoodContent(
                                                 ) {
                                                     PosPrimaryButton(
                                                         text = posResolvedText(language, Res.string.pos_food_open_check_decfcf_en, Res.string.pos_food_open_check_decfcf_ar),
-                                                        onClick = { controller.selectFood(LocalFoodUiQuery.Check(check.orderId), token) },
+                                                        onClick = { controller.browseFood(LocalFoodUiQuery.Check(check.orderId), token) },
                                                         enabled = browse,
                                                     )
                                                 }
@@ -311,7 +311,7 @@ internal fun LazyListScope.localFoodContent(
                     FoodDisclosure { FoodIdentifier(posResolvedText(language, Res.string.pos_food_original_line_id_en, Res.string.pos_food_original_line_id_ar), line.lineId.value) }
                 }
             } else if (body.check.portionCount > 0) item("food-incomplete-commercial-quantity") {
-                Notice(posText(Res.string.pos_food_this_page_is_not_a_complete_commerci_en, Res.string.pos_food_this_page_is_not_a_complete_commerci_ar), caution = true)
+                Notice(posText(Res.string.pos_food_this_page_is_not_a_complete_commerci_en, Res.string.pos_food_this_page_is_not_a_complete_commerci_ar), info = true)
             }
             if (body.portions.isEmpty() && state.readProblem == null) item("food-empty") {
                 PosEmptyState(glyph = Glyph.ORDER, title = foodCopy(FoodCopy.EMPTY_PAGE))
@@ -632,8 +632,7 @@ internal fun LazyListScope.localFoodContent(
                                                     if (task.preparation == LocalFoodPreparation.CANCEL_PENDING) {
                                                         Notice(
                                                             posResolvedText(language, Res.string.pos_food_cancellation_pending_verify_whether_en, Res.string.pos_food_cancellation_pending_verify_whether_ar),
-                                                            caution = true,
-                                                        )
+                                                            caution = true, code = "POS-FOD-017", screen = "food.workflow.screen")
                                                     }
                                                     Spacer(Modifier.weight(1f))
                                                     FlowRow(
@@ -744,7 +743,7 @@ internal fun LazyListScope.localFoodContent(
             item("food-incoming-help") {
                 FoodPanel {
                     CardHeading(foodCopy(FoodCopy.INBOX))
-                    Notice(foodCopy(if (body.cursorExpired) FoodCopy.INBOX_CURSOR_EXPIRED else FoodCopy.INBOX_HELP), caution = body.cursorExpired)
+                    Notice(foodCopy(if (body.cursorExpired) FoodCopy.INBOX_CURSOR_EXPIRED else FoodCopy.INBOX_HELP), caution = body.cursorExpired, code = "POS-FOD-016", screen = "food.workflow.screen")
                     if (!body.cursorExpired && page.next != null) Notice(foodCopy(FoodCopy.INBOX_PROGRESS))
                     if (!body.cursorExpired && body.offers.isEmpty()) Text(foodCopy(
                         if (page.next == null) FoodCopy.INBOX_PAGE_EMPTY else FoodCopy.INBOX_SCANNING_EMPTY),

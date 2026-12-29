@@ -48,6 +48,8 @@ import com.ukkera.pos.app.LocalAdministrationBusy
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.navigation.AppRoute
+import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
 import com.ukkera.pos.security.LocalAdministrationAction
 import com.ukkera.pos.security.LocalAdministrationDirectory
@@ -62,6 +64,7 @@ internal fun LocalAdministrationScreen(
     model: EntryViewModel,
     token: NavigationToken,
     onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)? = null,
+    route: AppRoute = if (area == AppArea.PEOPLE) AppRoute.People else AppRoute.Devices,
 ) {
     val runtimePresentation by runtime.presentation.collectAsState()
     val controller = model.localAdministration(runtime, token, runtimePresentation.localAttachment)
@@ -100,12 +103,21 @@ internal fun LocalAdministrationScreen(
     val detail = view?.accountDetail
     val grants = remember(detail) { detail?.policy?.grants.orEmpty() }
     var showGrants by remember(view?.snapshot) { mutableStateOf(false) }
-    var devicesTab by remember(controller, directory) { mutableStateOf(DevicesAdminTab.BRANCH_DEVICES) }
-    var peopleTab by remember(controller, directory) { mutableStateOf(PeopleAdminTab.STAFF_ACCOUNTS) }
     val expandPending = state.displayedOriginal != null ||
         state.pendingProblem != null ||
         state.operationProblem != null ||
         state.originalDetailsRestricted
+
+    // One thing at a time: an open employee, device or new-employee form replaces the directory,
+    // and every Back returns to the directory instead of leaving the workspace.
+    val detailOpen = state.query.targetId != null
+    val creating = state.creation.target != null && state.creation.original == null
+    var discardCreation by remember(controller, state.creation.target) { mutableStateOf(false) }
+    val creationClosable = creating && !state.working && !state.creation.passwordEntryOpen
+    val detailClosable = detailOpen && !state.passwordEntryOpen && !state.creationOwnsInput
+    WorkspaceBackHandler(runtime, enabled = active && (creationClosable || detailClosable)) {
+        if (creationClosable) discardCreation = true else controller.refresh(token, firstPage = true)
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize().testTag(PosTestTags.ADMIN_SCREEN), contentAlignment = Alignment.TopCenter) {
         val compact = maxWidth < 600.dp
@@ -142,6 +154,19 @@ internal fun LocalAdministrationScreen(
                 }
             }
 
+            if (detailOpen) item(key = "back-to-directory") {
+                PosSecondaryButton(
+                    text = if (directory == LocalAdministrationDirectory.ACCOUNTS) {
+                        posText(Res.string.pos_admin_back_to_employees_en, Res.string.pos_admin_back_to_employees_ar)
+                    } else {
+                        posText(Res.string.pos_admin_back_to_devices_en, Res.string.pos_admin_back_to_devices_ar)
+                    },
+                    glyph = Glyph.BACK,
+                    onClick = { controller.refresh(token, firstPage = true) },
+                    enabled = !state.working && detailClosable,
+                )
+            }
+
             if (state.working) item {
                 PosCard(subtle = true) {
                     Column(
@@ -168,7 +193,7 @@ internal fun LocalAdministrationScreen(
             state.readProblem?.let { problem ->
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Notice(localReadProblem(problem, runtimePresentation.remoteMasterClient), caution = true)
+                        Notice(localReadProblem(problem, runtimePresentation.remoteMasterClient), caution = true, code = "POS-ADM-009", screen = "administration.screen")
                         OutlinedButton(
                             onClick = { controller.refresh(token) },
                             enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
@@ -184,8 +209,7 @@ internal fun LocalAdministrationScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Notice(
                         posText(Res.string.pos_admin_the_directory_or_your_authorization_en, Res.string.pos_admin_the_directory_or_your_authorization_ar),
-                        caution = true,
-                    )
+                        caution = true, code = "POS-ADM-008", screen = "administration.screen")
                     OutlinedButton(
                         onClick = { controller.refresh(token) },
                         enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
@@ -197,48 +221,19 @@ internal fun LocalAdministrationScreen(
                 }
             }
 
-            // --- CLEAN DEDICATED SUB-TABS FOR DEVICES AND PEOPLE ---
-            if (directory == LocalAdministrationDirectory.DEVICES) {
-                item(key = "devices-admin-tabs") {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        PosChip(
-                            selected = devicesTab == DevicesAdminTab.BRANCH_DEVICES,
-                            onClick = { devicesTab = DevicesAdminTab.BRANCH_DEVICES },
-                            label = posText(Res.string.pos_workflow_devices_tab_paired_en, Res.string.pos_workflow_devices_tab_paired_ar),
-                        )
-                        PosChip(
-                            selected = devicesTab == DevicesAdminTab.HARDWARE,
-                            onClick = { devicesTab = DevicesAdminTab.HARDWARE },
-                            label = posText(Res.string.pos_workflow_devices_tab_hardware_en, Res.string.pos_workflow_devices_tab_hardware_ar),
-                        )
-                    }
+            if (route == AppRoute.Devices && !detailOpen) item {
+                PosDestinationRow(posText(Res.string.pos_workflow_devices_tab_hardware_en, Res.string.pos_workflow_devices_tab_hardware_ar)) {
+                    runtime.navigate(NavigationAction.Push(AppRoute.StationHardware), token)
                 }
             }
-            if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.roleTemplatesConfigured) {
-                item(key = "people-admin-tabs") {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        PosChip(
-                            selected = peopleTab == PeopleAdminTab.STAFF_ACCOUNTS,
-                            onClick = { peopleTab = PeopleAdminTab.STAFF_ACCOUNTS },
-                            label = posText(Res.string.pos_workflow_people_tab_staff_en, Res.string.pos_workflow_people_tab_staff_ar),
-                        )
-                        PosChip(
-                            selected = peopleTab == PeopleAdminTab.ROLE_TEMPLATES,
-                            onClick = { peopleTab = PeopleAdminTab.ROLE_TEMPLATES },
-                            label = posText(Res.string.pos_workflow_people_tab_roles_en, Res.string.pos_workflow_people_tab_roles_ar),
-                        )
-                    }
+            if (route == AppRoute.People && !detailOpen && !creating && controller.roleTemplatesConfigured) item {
+                PosDestinationRow(posText(Res.string.pos_workflow_people_tab_roles_en, Res.string.pos_workflow_people_tab_roles_ar)) {
+                    runtime.navigate(NavigationAction.Push(AppRoute.RoleTemplates), token)
                 }
             }
 
             // --- PRIMARY WORK FIRST (ABOVE THE FOLD) ---
-            if (directory == LocalAdministrationDirectory.DEVICES && devicesTab == DevicesAdminTab.HARDWARE) {
+            if (directory == LocalAdministrationDirectory.DEVICES && route == AppRoute.StationHardware) {
                 val trainingSurface = runtimePresentation.training ||
                     runtime.dependencies.compositionMode == LocalSetupCompositionMode.TRAINING
                 item(key = "station-peripherals-settings") {
@@ -267,10 +262,10 @@ internal fun LocalAdministrationScreen(
                 state.creation.problem != null ||
                 state.creation.observation != null
 
-            val showStaffSection = directory == LocalAdministrationDirectory.ACCOUNTS && peopleTab == PeopleAdminTab.STAFF_ACCOUNTS
-            val showDevicesListSection = directory == LocalAdministrationDirectory.DEVICES && devicesTab == DevicesAdminTab.BRANCH_DEVICES
+            val showStaffSection = directory == LocalAdministrationDirectory.ACCOUNTS && route == AppRoute.People
+            val showDevicesListSection = directory == LocalAdministrationDirectory.DEVICES && route == AppRoute.Devices
 
-            if (showStaffSection && controller.employeeCreationConfigured) {
+            if (showStaffSection && controller.employeeCreationConfigured && (!detailOpen || creationHasActiveWork || creating)) {
                 item(key = "employee-creation-primary") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         LocalEmployeeCreationInputs(controller, state, token)
@@ -282,7 +277,7 @@ internal fun LocalAdministrationScreen(
             }
 
             // Directory entries (Employees or Devices) — shown immediately above the fold!
-            if (view != null && (showStaffSection || showDevicesListSection)) {
+            if (view != null && !creating && (showStaffSection || showDevicesListSection)) {
                 if (view.accounts.isEmpty() && view.devices.isEmpty()) {
                     item {
                         PosEmptyState(
@@ -332,7 +327,7 @@ internal fun LocalAdministrationScreen(
                     }
                 }
 
-                if (view.next != null || state.query.targetId != null) {
+                if (!detailOpen && (view.next != null || state.query.cursor != null)) {
                     item {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -506,7 +501,7 @@ internal fun LocalAdministrationScreen(
             }
 
             // --- DEDICATED ROLE TEMPLATES TAB ---
-            if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.roleTemplatesConfigured && peopleTab == PeopleAdminTab.ROLE_TEMPLATES) {
+            if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.roleTemplatesConfigured && route == AppRoute.RoleTemplates) {
                 item(key = "staff-roles") {
                     LocalRoleTemplatesSection(controller, state, token)
                 }
@@ -616,7 +611,8 @@ internal fun LocalAdministrationScreen(
         }
     }
     LocalEmployeeCreationPassword(controller, state, token)
+    if (discardCreation) DiscardFormDialog(
+        onConfirm = { discardCreation = false; controller.discardCreationInputs(token) },
+        onDismiss = { discardCreation = false },
+    )
 }
-
-private enum class DevicesAdminTab { BRANCH_DEVICES, HARDWARE }
-private enum class PeopleAdminTab { STAFF_ACCOUNTS, ROLE_TEMPLATES }

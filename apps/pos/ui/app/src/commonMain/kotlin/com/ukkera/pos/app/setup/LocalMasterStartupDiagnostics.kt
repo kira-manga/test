@@ -140,6 +140,8 @@ public fun MasterStartupDiagnosticsCard(
             diagnostics.checks.forEach { check ->
                 val isOk = check.severity == MasterDiagnosticSeverity.OK
                 val isBlock = check.severity == MasterDiagnosticSeverity.BLOCKING
+                val problem = if (isOk) null else diagnosticProblem(check, diagnosticTitle(check.category))
+                problem?.let { PosProblemTelemetry(it) }
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = when {
@@ -202,13 +204,16 @@ public fun MasterStartupDiagnosticsCard(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Muted,
                             )
+                            problem?.let {
+                                Text("[${it.code}]", style = MaterialTheme.typography.labelSmall, color = Muted)
+                            }
                         }
                     }
                 }
             }
 
             if (!diagnostics.lastFixMessage.isNullOrBlank()) {
-                Notice(diagnostics.lastFixMessage, caution = true)
+                Notice(diagnostics.lastFixMessage, caution = true, code = "POS-SET-001", screen = "master.startup.diagnostics")
             }
 
             if (onRunAutoFix != null && diagnostics.primaryFix != MasterDiagnosticFixKind.NONE) {
@@ -301,4 +306,24 @@ private fun diagnosticDetail(category: MasterDiagnosticCategory): String = when 
     MasterDiagnosticCategory.APP_LOCATION_RESTRICTED -> posText(Res.string.pos_diag_app_location_detail_en, Res.string.pos_diag_app_location_detail_ar)
     MasterDiagnosticCategory.PORT_CONFLICT -> posText(Res.string.pos_diag_port_conflict_detail_en, Res.string.pos_diag_port_conflict_detail_ar)
     MasterDiagnosticCategory.SOCKET_UNREACHABLE -> posText(Res.string.pos_diag_socket_detail_en, Res.string.pos_diag_socket_detail_ar)
+}
+
+/** A support code per failing check. A healthy check has no problem and is never reported. */
+private fun diagnosticProblem(check: MasterDiagnosticCheck, title: String): PosProblem? {
+    val severity = if (check.severity == MasterDiagnosticSeverity.BLOCKING) ProblemSeverity.ERROR else ProblemSeverity.WARNING
+    return when (check.category) {
+        MasterDiagnosticCategory.SERVICE_RUNNING, MasterDiagnosticCategory.FIREWALL_OK -> null
+        MasterDiagnosticCategory.SERVICE_STOPPED ->
+            PosProblem(code = "POS-DIA-001", screen = "master.startup.diagnostics", severity = severity, message = title)
+        MasterDiagnosticCategory.SERVICE_NOT_INSTALLED ->
+            PosProblem(code = "POS-DIA-002", screen = "master.startup.diagnostics", severity = severity, message = title)
+        MasterDiagnosticCategory.FIREWALL_PUBLIC_NETWORK ->
+            PosProblem(code = "POS-DIA-003", screen = "master.startup.diagnostics", severity = severity, message = title)
+        MasterDiagnosticCategory.APP_LOCATION_RESTRICTED ->
+            PosProblem(code = "POS-DIA-004", screen = "master.startup.diagnostics", severity = severity, message = title)
+        MasterDiagnosticCategory.PORT_CONFLICT ->
+            PosProblem(code = "POS-DIA-005", screen = "master.startup.diagnostics", severity = severity, message = title)
+        MasterDiagnosticCategory.SOCKET_UNREACHABLE ->
+            PosProblem(code = "POS-DIA-006", screen = "master.startup.diagnostics", severity = severity, message = title)
+    }
 }

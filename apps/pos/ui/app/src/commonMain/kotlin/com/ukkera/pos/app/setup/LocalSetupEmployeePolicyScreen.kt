@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.ui.PosBackHandler
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.CanvasBg
 import com.ukkera.pos.app.ui.GrantDetails
@@ -55,24 +56,28 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
     val selected = view.employeePolicy
     val policy = selected?.requested?.nextPolicy ?: selected?.submittedPolicy
     val enabled = view.work == null && view.localClientConnected
+    val policyBack: (() -> Unit)? = when {
+        selected != null && enabled && selected.stage in setOf(
+            LocalSetupEmployeePolicyStage.DEFINITION,
+            LocalSetupEmployeePolicyStage.APPLIED,
+            LocalSetupEmployeePolicyStage.NOT_RECORDED,
+        ) -> ({ controller.finishEmployeePolicy(selected.reviewId) })
+        selected == null && enabled -> controller::closeEmployeePolicies
+        else -> onBack
+    }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
             Surface(modifier.fillMaxSize(), color = CanvasBg) {
+                // The toolbar scrolls with the list; platform Back must keep working when it is off screen.
+                PosBackHandler(policyBack?.let { action ->
+                    { if (action === onBack) controller.lockPresentation(); action() }
+                })
                 Box(Modifier.fillMaxSize().navigationBarsPadding().imePadding(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
                     LazyColumn(
                         Modifier.widthIn(max = 680.dp).fillMaxSize().padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item {
-                            val policyBack: (() -> Unit)? = when {
-                                selected != null && enabled && selected.stage in setOf(
-                                    LocalSetupEmployeePolicyStage.DEFINITION,
-                                    LocalSetupEmployeePolicyStage.APPLIED,
-                                    LocalSetupEmployeePolicyStage.NOT_RECORDED,
-                                ) -> ({ controller.finishEmployeePolicy(selected.reviewId) })
-                                selected == null && enabled -> controller::closeEmployeePolicies
-                                else -> onBack
-                            }
                             SetupToolbar(
                                 controller = controller,
                                 language = language,
@@ -87,14 +92,14 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                         Text(workText(it), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     }
                     view.problem?.let { Notice(problemText(it), caution = true,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-SET-023", screen = "setup.employee.policy.screen") }
                     if (selected == null) LocalSetupEmployeePolicySelection(employeePolicyTarget, enabled, controller,
                         onEmployeePolicyTargetCleared)
                     if (selected == null) {
                         if (view.employeePolicies?.newDefinitionAvailable == true) Button(onClick = controller::beginEmployeePolicy,
                             enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
                             Text(posText(Res.string.pos_setup_change_permissions_en, Res.string.pos_setup_change_permissions_ar))
-                        } else Notice(posText(Res.string.pos_setup_inspect_the_retained_unfinished_orig_en, Res.string.pos_setup_inspect_the_retained_unfinished_orig_ar), caution = true)
+                        } else Notice(posText(Res.string.pos_setup_inspect_the_retained_unfinished_orig_en, Res.string.pos_setup_inspect_the_retained_unfinished_orig_ar), caution = true, code = "POS-SET-022", screen = "setup.employee.policy.screen")
                         SectionHeading(posText(Res.string.pos_setup_previous_requests_en, Res.string.pos_setup_previous_requests_ar))
                     } else {
                         ScopeDetails(selected.scope)
@@ -104,9 +109,9 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                         selected.nativePhase?.let { ReviewField(posText(Res.string.pos_setup_retained_original_phase_en, Res.string.pos_setup_retained_original_phase_ar), policyNativePhaseText(it), code = false) }
                         Notice(policyStageText(selected.stage), caution = selected.stage in setOf(
                             LocalSetupEmployeePolicyStage.PREPARATION_UNRESOLVED, LocalSetupEmployeePolicyStage.APPROVAL_UNRESOLVED,
-                            LocalSetupEmployeePolicyStage.ACTIVATION_UNRESOLVED, LocalSetupEmployeePolicyStage.ORIGINAL_UNRESOLVED))
+                            LocalSetupEmployeePolicyStage.ACTIVATION_UNRESOLVED, LocalSetupEmployeePolicyStage.ORIGINAL_UNRESOLVED), code = "POS-SET-021", screen = "setup.employee.policy.screen")
                         selected.outcome?.takeIf { it != LocalSetupEmployeePolicyOutcome.APPLIED }?.let {
-                            Notice(policyOutcomeText(it), caution = true)
+                            Notice(policyOutcomeText(it), caution = true, code = "POS-SET-020", screen = "setup.employee.policy.screen")
                         }
                         selected.eventId?.let { ReviewField(posText(Res.string.pos_setup_recorded_original_activation_event_en, Res.string.pos_setup_recorded_original_activation_event_ar), it.value) }
                         if (selected.stage == LocalSetupEmployeePolicyStage.DEFINITION) {
@@ -133,7 +138,7 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                             ReviewField(posText(Res.string.pos_setup_expected_predecessor_revision_en, Res.string.pos_setup_expected_predecessor_revision_ar), (policy.revision.value - 1L).toString())
                             ReviewField(posText(Res.string.pos_setup_requested_replacement_revision_en, Res.string.pos_setup_requested_replacement_revision_ar), policy.revision.value.toString())
                             ReviewField(posText(Res.string.pos_admin_complete_grant_count_en, Res.string.pos_admin_complete_grant_count_ar), policy.grants.size.toString())
-                            if (policy.grants.isEmpty()) Notice(posText(Res.string.pos_setup_no_grants_are_included_no_current_gr_en, Res.string.pos_setup_no_grants_are_included_no_current_gr_ar), caution = true)
+                            if (policy.grants.isEmpty()) Notice(posText(Res.string.pos_setup_no_grants_are_included_no_current_gr_en, Res.string.pos_setup_no_grants_are_included_no_current_gr_ar), caution = true, code = "POS-SET-019", screen = "setup.employee.policy.screen")
                         }
                     }
                 }

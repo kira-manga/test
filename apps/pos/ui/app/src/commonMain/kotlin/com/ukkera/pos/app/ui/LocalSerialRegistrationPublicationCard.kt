@@ -197,8 +197,8 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
             is LocalSerialPublicationResult.Unavailable -> failure(result.problem, result.nativeReason)
         }
     }
-    fun run(body: suspend (markStaged: () -> Unit) -> Unit) {
-        if (!ready()) return
+    fun run(statusRead: Boolean = false, body: suspend (markStaged: () -> Unit) -> Unit) {
+        if (!statusRead && !ready()) return
         var stagedCompleted = false
         localWorking = true
         latestGuard(drafts.hasDraft || review != null, true)
@@ -250,19 +250,32 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
         }
     }
     SideEffect { if (owns()) latestGuard(drafts.hasDraft || review != null, working) }
+    var statusRequested by remember(identity) { mutableStateOf(false) }
+    fun readStatus() {
+        if (!owns() || !runtime.navigator.isStructurallyCurrent(latestToken) || working || !latestParent) return
+        run(statusRead = true) {
+                val result = gateway.status(); currentCoroutineContext().ensureActive()
+                if (owns()) when (result) {
+                    is LocalSerialPublicationStatusResult.Available -> { status = result.status; page = 0; drafts.lifetime.accessObserved() }
+                    is LocalSerialPublicationStatusResult.Unavailable -> failure(result.problem)
+                }
+            }
+        statusRequested = work != null || status != null
+    }
+    val statusPhase = effectiveWorkHost.LoadPublicationStatus(
+        runtime, token, identity, cardWorkKey, parentReady, drafts.lifetime.accessDenied,
+        statusRequested, status != null, working,
+    ) { readStatus() }
+    if (statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading) {
+        PosLoadingState()
+    }
     PosCard {
         Text(posText(Res.string.pos_admin_original_local_serial_registration_en, Res.string.pos_admin_original_local_serial_registration_ar), style = MaterialTheme.typography.titleMedium)
         Text(posText(Res.string.pos_admin_signing_does_not_activate_or_receive_en, Res.string.pos_admin_signing_does_not_activate_or_receive_ar))
         notice?.let { Text(language.text(it)) }
         if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (review == null && completed == null && original == null) {
-            OutlinedButton(onClick = { run {
-                val result = gateway.status(); currentCoroutineContext().ensureActive()
-                if (owns()) when (result) {
-                    is LocalSerialPublicationStatusResult.Available -> { status = result.status; page = 0; drafts.lifetime.accessObserved() }
-                    is LocalSerialPublicationStatusResult.Unavailable -> failure(result.problem)
-                }
-            } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_read_retained_originals_en, Res.string.pos_admin_read_retained_originals_ar)) }
+            OutlinedButton(onClick = { readStatus() }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_read_retained_originals_en, Res.string.pos_admin_read_retained_originals_ar)) }
             OutlinedButton(onClick = { run { val result = gateway.prepareAuthority(); if (owns()) adopt(result) } }, enabled = ready() && latestStart && !drafts.lifetime.accessDenied && !editor.dirty, modifier = Modifier.touchTarget()) {
                 Text(posText(Res.string.pos_admin_review_the_sole_original_company_aut_en, Res.string.pos_admin_review_the_sole_original_company_aut_ar))
             }

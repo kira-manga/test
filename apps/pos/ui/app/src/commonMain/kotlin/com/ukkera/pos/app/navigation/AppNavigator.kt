@@ -6,13 +6,6 @@ import com.ukkera.pos.app.LocalRetailPhysicalDenial
 import com.ukkera.pos.app.LocalRetailPhysicalLifetime
 import com.ukkera.pos.app.LocalSessionCleanup
 import com.ukkera.pos.app.LocalSessionWorkspaceMode
-import com.ukkera.pos.app.invoiceCaptureUiRoute
-import com.ukkera.pos.app.invoiceMatchingUiRoute
-import com.ukkera.pos.app.paymentCorrectionUiRoute
-import com.ukkera.pos.app.customerReceiptUiRoute
-import com.ukkera.pos.app.foodCheckUiRoute
-import com.ukkera.pos.app.foodCashFinancialUiRoute
-import com.ukkera.pos.app.foodTableAssignmentUiRoute
 import com.ukkera.pos.security.InteractiveSessionFence
 import com.ukkera.pos.security.SessionFenceTicket
 import com.ukkera.pos.types.DomainId
@@ -40,6 +33,7 @@ data class NavigationState(
     val guard: LeaveGuard = LeaveGuard.CLEAN,
     val rootHasDraft: Boolean = false,
     val confirmation: LeaveConfirmation? = null,
+    val structuralRevision: Long = revision,
 ) {
     val activeStack: List<NavigationEntry> get() = stacks.getValue(selectedArea)
     val activeEntry: NavigationEntry get() = activeStack.last()
@@ -53,6 +47,7 @@ data class NavigationToken internal constructor(
     val area: AppArea,
     val entryId: Long,
     val revision: Long,
+    val structuralRevision: Long = revision,
 )
 
 enum class LeaveGuard { CLEAN, DIRTY, CRITICAL, HANDLED_LOCALLY }
@@ -95,14 +90,24 @@ object BackCoordinator {
  * This is a UI fence, not backend authorization. Every gateway action still checks live policy.
  */
 class AppNavigator(
-    /** Negative UI cleanup only; may retire guards, never navigate or grant access. */
+    /**
+     * Non-destructive pause when an entry stays in a stack (tab switch or child push).
+     * Without one, a pause runs the same cleanup as a departure.
+     */
+    beforeEntryPause: ((Long) -> Unit)? = null,
+    /**
+     * Negative UI cleanup only; may retire guards, never navigate or grant access.
+     * Kept last so `AppNavigator { … }` always registers the departure cleanup.
+     */
     private val beforeEntryDeparture: (Long) -> Unit = {},
 ) {
+    private val beforeEntryPause: (Long) -> Unit = beforeEntryPause ?: beforeEntryDeparture
     /** Post-mutation hook for route-only checkpoint sync; never mutates navigation or grants access. */
     internal var onWorkspaceStateChanged: (() -> Unit)? = null
     private val fence = InteractiveSessionFence()
     private var nextIdentity = 0L
-    private val guards = mutableMapOf<Long, Pair<GuardHandle, LeaveGuard>>()
+    private data class Guard(val handle: GuardHandle, val kind: LeaveGuard, val survivesPause: Boolean)
+    private val guards = mutableMapOf<Long, Guard>()
     private val retailOriginals = mutableMapOf<Long, LocalRetailPhysicalLifetime>()
     private var restoreContext: RestoreContext? = null
     /** Current presentation subset only; never encoded into a checkpoint or used as authority. */
@@ -124,7 +129,7 @@ class AppNavigator(
     }
 
     private fun presentationAreas(root: SecurityRoot, display: SessionDisplayContext?): List<AppArea> {
-        val areas = RouteRegistry.areas(root).filter { display == null || it in display.allowedAreas }
+        val areas = RouteAccessPolicy.areas(root, display)
         // This fallback is not part of allowedAreas or the operational registry. It supplies
         // no business controller and cannot be restored as an authenticated route checkpoint.
         return if (root == SecurityRoot.BRANCH_WORKSPACE && display != null && areas.isEmpty())
@@ -171,13 +176,7 @@ class AppNavigator(
         val profileChanged = workspaceMode != display.workspaceMode
         val stacks = areas.associateWith { area ->
             before.stacks[area]?.takeWhile { it.id in retainedEntries &&
-                (display.workspaceMode != LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY || paymentCorrectionUiRoute(it.route)) &&
-                (display.workspaceMode != LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY || customerReceiptUiRoute(it.route)) &&
-                (display.workspaceMode != LocalSessionWorkspaceMode.FOOD_CHECKS_ONLY || foodCheckUiRoute(it.route)) &&
-                (display.workspaceMode != LocalSessionWorkspaceMode.FOOD_CASH_FINANCIAL_ONLY || foodCashFinancialUiRoute(it.route)) &&
-                (display.workspaceMode != LocalSessionWorkspaceMode.FOOD_TABLE_ASSIGNMENTS_ONLY || foodTableAssignmentUiRoute(it.route)) &&
-                (display.workspaceMode != LocalSessionWorkspaceMode.INVOICE_CAPTURE_ONLY || invoiceCaptureUiRoute(it.route)) &&
-                (display.workspaceMode != LocalSessionWorkspaceMode.INVOICE_MATCHING_ONLY || invoiceMatchingUiRoute(it.route)) }
+                RouteAccessPolicy.presents(display.workspaceMode, it.route) }
                 ?.takeIf { it.isNotEmpty() }
                 ?: listOf(NavigationEntry(identity(), RouteRegistry.rootRoute(area, before.root)))
         }
@@ -197,10 +196,12 @@ class AppNavigator(
         cleanup.throwIfFailed()
         workspaceMode = display.workspaceMode
         mutableState.update {
+            val nextRevision = identity()
             it.copy(
                 stacks = stacks,
                 selectedArea = before.selectedArea.takeIf { area -> area in areas } ?: areas.first(),
-                revision = identity(),
+                revision = nextRevision,
+                structuralRevision = nextRevision,
                 confirmation = null,
                 rootHasDraft = before.rootHasDraft && removed.isEmpty(),
             )
@@ -215,16 +216,31 @@ class AppNavigator(
     }
 
     fun attachHost() {
-        mutableState.update { if (!it.attached) it.copy(attached = true, revision = identity()) else it }
+        mutableState.update {
+            if (!it.attached) {
+                val nextRevision = identity()
+                it.copy(attached = true, revision = nextRevision, structuralRevision = nextRevision)
+            } else it
+        }
     }
 
     fun token(): NavigationToken = state.value.let {
-        NavigationToken(fence.capture(), it.rootGeneration, it.selectedArea, it.activeEntry.id, it.revision)
+        NavigationToken(fence.capture(), it.rootGeneration, it.selectedArea, it.activeEntry.id, it.revision, it.structuralRevision)
     }
 
     fun isCurrent(token: NavigationToken): Boolean = state.value.let {
         it.attached && fence.isCurrent(token.fence) && token.rootGeneration == it.rootGeneration &&
             token.area == it.selectedArea && token.entryId == it.activeEntry.id && token.revision == it.revision
+    }
+
+    /**
+     * Structural navigation check for controller work tickets. Unlike [isCurrent], guard/draft
+     * registration on the same active entry does not invalidate in-flight reads or erase forms.
+     */
+    internal fun isStructurallyCurrent(token: NavigationToken): Boolean = state.value.let {
+        it.attached && fence.isCurrent(token.fence) && token.rootGeneration == it.rootGeneration &&
+            token.area == it.selectedArea && token.entryId == it.activeEntry.id &&
+            token.structuralRevision == it.structuralRevision
     }
 
     /**
@@ -260,13 +276,17 @@ class AppNavigator(
         retailOriginals.remove(current.activeEntry.id)
     }
 
-    internal fun hasNonCleanGuard(): Boolean = guards.values.any { it.second != LeaveGuard.CLEAN }
+    internal fun hasNonCleanGuard(): Boolean = guards.values.any { it.kind != LeaveGuard.CLEAN }
 
-    fun registerGuard(entryId: Long, kind: LeaveGuard): GuardHandle? {
+    /**
+     * @param survivesPause true only when the owner keeps this DIRTY draft while its entry stays in
+     * the stack, so a device utility may open above it without asking the person to discard it.
+     */
+    fun registerGuard(entryId: Long, kind: LeaveGuard, survivesPause: Boolean = false): GuardHandle? {
         val current = state.value
         if (current.stacks.values.none { entries -> entries.any { it.id == entryId } }) return null
         val handle = GuardHandle(entryId, identity(), current.rootGeneration)
-        guards[entryId] = handle to kind
+        guards[entryId] = Guard(handle, kind, survivesPause)
         // Guard ownership changes are navigation-policy changes even when the visible enum is
         // unchanged. They must fence a delayed restoration and any previous discard consent.
         mutableState.update { it.copy(revision = identity(), confirmation = null) }
@@ -276,7 +296,7 @@ class AppNavigator(
     }
 
     fun removeGuard(handle: GuardHandle) {
-        if (guards[handle.entryId]?.first != handle) return
+        if (guards[handle.entryId]?.handle != handle) return
         guards.remove(handle.entryId)
         mutableState.update { it.copy(revision = identity(), confirmation = null) }
         refreshGuard()
@@ -291,7 +311,7 @@ class AppNavigator(
 
     private fun refreshGuard() {
         mutableState.update { current ->
-            val next = guards[current.activeEntry.id]?.second ?: LeaveGuard.CLEAN
+            val next = guards[current.activeEntry.id]?.kind ?: LeaveGuard.CLEAN
             if (current.guard != next) current.copy(guard = next, confirmation = null) else current
         }
     }
@@ -312,11 +332,13 @@ class AppNavigator(
         when (current.guard) {
             LeaveGuard.CRITICAL -> return NavigationResult.BLOCKED
             LeaveGuard.HANDLED_LOCALLY -> return NavigationResult.HANDLED_LOCALLY
-            LeaveGuard.DIRTY -> return confirm(action, token)
+            LeaveGuard.DIRTY -> if (action !is NavigationAction.Push || action.route !is AppRoute.StationUtility ||
+                guards[current.activeEntry.id]?.survivesPause != true) return confirm(action, token)
             LeaveGuard.CLEAN -> Unit
         }
         if (leavesRoot(action, current)) {
-            if (current.rootHasDraft) return confirm(action, token)
+            // Includes a draft waiting below a device utility or in another tab.
+            if (current.rootHasDraft || hasNonCleanGuard()) return confirm(action, token)
         }
         return apply(action)
     }
@@ -335,6 +357,10 @@ class AppNavigator(
         if (pending.id != confirmationId || !isCurrent(pending.token)) return NavigationResult.IGNORED
         val current = state.value
         if (leavesRoot(pending.action, current)) denyRetailPhysical() else denyOutgoingRetail(current)
+        // An explicit discard overrides the normal non-destructive pause on push or tab change.
+        if (pending.action is NavigationAction.Push ||
+            pending.action is NavigationAction.SelectArea && pending.action.area != current.selectedArea
+        ) beforeEntryDeparture(current.activeEntry.id)
         guards.remove(current.activeEntry.id)
         // Discarding entry-local edits cannot acknowledge a retained workspace basket. Only a
         // confirmed context exit transfers responsibility for clearing the root-owned draft.
@@ -354,13 +380,7 @@ class AppNavigator(
             action == NavigationAction.Back && state.activeStack.size == 1
 
     private fun presentationAllows(route: AppRoute): Boolean =
-        (workspaceMode != LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY || paymentCorrectionUiRoute(route)) &&
-            (workspaceMode != LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY || customerReceiptUiRoute(route)) &&
-            (workspaceMode != LocalSessionWorkspaceMode.FOOD_CHECKS_ONLY || foodCheckUiRoute(route)) &&
-            (workspaceMode != LocalSessionWorkspaceMode.FOOD_CASH_FINANCIAL_ONLY || foodCashFinancialUiRoute(route)) &&
-            (workspaceMode != LocalSessionWorkspaceMode.FOOD_TABLE_ASSIGNMENTS_ONLY || foodTableAssignmentUiRoute(route)) &&
-            (workspaceMode != LocalSessionWorkspaceMode.INVOICE_CAPTURE_ONLY || invoiceCaptureUiRoute(route)) &&
-            (workspaceMode != LocalSessionWorkspaceMode.INVOICE_MATCHING_ONLY || invoiceMatchingUiRoute(route))
+        RouteAccessPolicy.presents(workspaceMode, route)
 
     private fun apply(action: NavigationAction): NavigationResult {
         val current = state.value
@@ -379,8 +399,11 @@ class AppNavigator(
                     updateStack(current.activeStack.take(1))
                 } else {
                     denyOutgoingRetail(current)
-                    beforeEntryDeparture(current.activeEntry.id)
-                    mutableState.update { it.copy(selectedArea = action.area, revision = identity()) }
+                    beforeEntryPause(current.activeEntry.id)
+                    mutableState.update {
+                        val nextRevision = identity()
+                        it.copy(selectedArea = action.area, revision = nextRevision, structuralRevision = nextRevision)
+                    }
                     refreshGuard()
                 }
             }
@@ -392,7 +415,10 @@ class AppNavigator(
             NavigationAction.CloseHost -> {
                 denyRetailPhysical()
                 beforeEntryDeparture(current.activeEntry.id)
-                mutableState.update { it.copy(revision = identity()) }
+                mutableState.update {
+                    val nextRevision = identity()
+                    it.copy(revision = nextRevision, structuralRevision = nextRevision)
+                }
                 return NavigationResult.EXIT_PLATFORM
             }
         }
@@ -403,7 +429,10 @@ class AppNavigator(
     private fun exitResult(current: NavigationState): NavigationResult {
         denyRetailPhysical()
         beforeEntryDeparture(current.activeEntry.id)
-        mutableState.update { it.copy(revision = identity()) }
+        mutableState.update {
+            val nextRevision = identity()
+            it.copy(revision = nextRevision, structuralRevision = nextRevision)
+        }
         return when {
             current.isWorkspace -> NavigationResult.LEAVE_WORKSPACE
             current.root != SecurityRoot.BOOTSTRAP -> NavigationResult.LEAVE_AUTHENTICATION
@@ -413,13 +442,24 @@ class AppNavigator(
 
     private fun updateStack(entries: List<NavigationEntry>) {
         val current = state.value
+        val nextIds = entries.map { it.id }.toSet()
+        val removed = current.activeStack.map { it.id }.toSet() - nextIds
         if (entries.last().id != current.activeEntry.id) {
             denyOutgoingRetail(current)
-            beforeEntryDeparture(current.activeEntry.id)
+            if (current.activeEntry.id in removed) {
+                beforeEntryDeparture(current.activeEntry.id)
+            } else {
+                beforeEntryPause(current.activeEntry.id)
+            }
         }
-        val removed = current.activeStack.map { it.id }.toSet() - entries.map { it.id }.toSet()
-        removed.forEach { guards.remove(it) }
-        mutableState.update { it.copy(stacks = it.stacks + (current.selectedArea to entries), revision = identity()) }
+        removed.forEach { entryId ->
+            if (entryId != current.activeEntry.id) beforeEntryDeparture(entryId)
+            guards.remove(entryId)
+        }
+        mutableState.update {
+            val nextRevision = identity()
+            it.copy(stacks = it.stacks + (current.selectedArea to entries), revision = nextRevision, structuralRevision = nextRevision)
+        }
         refreshGuard()
     }
 
@@ -448,7 +488,7 @@ class AppNavigator(
         val current = state.value
         // Restoration is not a leave-guard bypass. A user may already have begun working while
         // authentication settled; never replace that guarded/draft state with historical routes.
-        if (current.rootHasDraft || current.confirmation != null || guards.values.any { it.second != LeaveGuard.CLEAN }) return false
+        if (current.rootHasDraft || current.confirmation != null || guards.values.any { it.kind != LeaveGuard.CLEAN }) return false
         if (candidate.context != restoreContext || candidate.root != current.root || candidate.stacks.any { it.area !in current.stacks }) return false
         try {
             for (stack in candidate.stacks) for (route in stack.routes) {
@@ -466,8 +506,10 @@ class AppNavigator(
         beforeEntryDeparture(current.activeEntry.id)
         guards.clear()
         mutableState.update {
+            val nextRevision = identity()
             it.copy(
-                revision = identity(),
+                revision = nextRevision,
+                structuralRevision = nextRevision,
                 selectedArea = candidate.selectedArea,
                 stacks = it.stacks + candidate.stacks.associate { stack -> stack.area to stack.routes.map { route -> NavigationEntry(identity(), route) } },
                 guard = LeaveGuard.CLEAN,

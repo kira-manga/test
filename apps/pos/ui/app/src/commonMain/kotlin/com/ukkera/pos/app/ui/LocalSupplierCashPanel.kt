@@ -75,20 +75,20 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
             LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(posText(Res.string.pos_workflow_waiting_for_the_original_supplier_re_en, Res.string.pos_workflow_waiting_for_the_original_supplier_re_ar), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
-        state.problem?.let { Notice(localProblem(it), caution = true) }
+        state.problem?.let { Notice(localProblem(it), caution = true, code = "POS-PUR-017", screen = "supplier.cash.panel") }
         if (!parent.purchasingQuery.includeCosts) Text(
             posText(Res.string.pos_workflow_enable_include_costs_above_to_prepar_en, Res.string.pos_workflow_enable_include_costs_above_to_prepar_ar),
             style = MaterialTheme.typography.bodySmall,
             color = Muted,
         )
-        if (state.inputProblem) Notice(posText(Res.string.pos_workflow_complete_the_exact_selector_reason_o_en, Res.string.pos_workflow_complete_the_exact_selector_reason_o_ar), caution = true)
-        state.notice?.let { Notice(language.text(it), caution = true) }
+        if (state.inputProblem) Notice(posText(Res.string.pos_workflow_complete_the_exact_selector_reason_o_en, Res.string.pos_workflow_complete_the_exact_selector_reason_o_ar), caution = true, code = "POS-PUR-016", screen = "supplier.cash.panel")
+        state.notice?.let { Notice(language.text(it), caution = true, code = "POS-PUR-015", screen = "supplier.cash.panel") }
         if (live != null || state.busy == LocalSupplierBusy.STARTING) {
             if (live != null && controller.instructionCurrent(token)) {
                 Text(posText(Res.string.pos_workflow_one_live_supplier_cash_out_instructi_en, Res.string.pos_workflow_one_live_supplier_cash_out_instructi_ar),
                     style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
                 SupplierInstructionDetails(live, live = true)
-                Notice(posText(Res.string.pos_workflow_pay_only_this_exact_instruction_once_en, Res.string.pos_workflow_pay_only_this_exact_instruction_once_ar), caution = true)
+                Notice(posText(Res.string.pos_workflow_pay_only_this_exact_instruction_once_en, Res.string.pos_workflow_pay_only_this_exact_instruction_once_ar), caution = true, code = "POS-PUR-014", screen = "supplier.cash.panel")
                 SupplierObservationEditor(state.observation, parentReady && !state.working, resolution = false,
                     choose = { controller.chooseObservation(it, token) },
                     change = { field, value -> controller.changeInput(field, value, token) },
@@ -96,7 +96,7 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
                 Button(onClick = { controller.capture(token) }, enabled = parentReady && !state.working && state.observation.confirmed,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_capture_this_actual_original_now_en, Res.string.pos_workflow_capture_this_actual_original_now_ar)) }
-            } else Notice(posText(Res.string.pos_workflow_no_live_supplier_instruction_is_avai_en, Res.string.pos_workflow_no_live_supplier_instruction_is_avai_ar), caution = true)
+            } else Notice(posText(Res.string.pos_workflow_no_live_supplier_instruction_is_avai_en, Res.string.pos_workflow_no_live_supplier_instruction_is_avai_ar), caution = true, code = "POS-PUR-013", screen = "supplier.cash.panel")
             OutlinedButton(onClick = { controller.endInstruction(token) }, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                 Text(posText(Res.string.pos_workflow_end_instruction_stop_waiting_keep_ev_en, Res.string.pos_workflow_end_instruction_stop_waiting_keep_ev_ar))
             }
@@ -107,7 +107,7 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
                     LocalRetailPhysicalCapture.InvalidInput -> posText(Res.string.pos_workflow_no_valid_capture_body_was_accepted_t_en, Res.string.pos_workflow_no_valid_capture_body_was_accepted_t_ar)
                     LocalRetailPhysicalCapture.Rejected -> posText(Res.string.pos_workflow_original_capture_was_not_granted_pre_en, Res.string.pos_workflow_original_capture_was_not_granted_pre_ar)
                     LocalRetailPhysicalCapture.Uncertain -> posText(Res.string.pos_workflow_capture_disposition_is_uncertain_the_en, Res.string.pos_workflow_capture_disposition_is_uncertain_the_ar)
-                }, caution = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+                }, caution = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-PUR-012", screen = "supplier.cash.panel")
             }
             state.preview?.let { preview ->
                 Text(language.text(preview.title), style = MaterialTheme.typography.titleMedium)
@@ -145,7 +145,7 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
                 if (controller.canResolve(value)) {
                     CardHeading(posText(Res.string.pos_workflow_applied_unknown_fixed_resolution_old_en, Res.string.pos_workflow_applied_unknown_fixed_resolution_old_ar))
                     value.reviewDisplay?.let { SupplierInstructionDetails(it, live = false) }
-                    Notice(posText(Res.string.pos_workflow_this_historical_review_is_not_a_payo_en, Res.string.pos_workflow_this_historical_review_is_not_a_payo_ar), caution = true)
+                    Notice(posText(Res.string.pos_workflow_this_historical_review_is_not_a_payo_en, Res.string.pos_workflow_this_historical_review_is_not_a_payo_ar), caution = true, code = "POS-PUR-011", screen = "supplier.cash.panel")
                     SupplierObservationEditor(state.observation, ready, resolution = true,
                         choose = { controller.chooseObservation(it, token) },
                         change = { field, amount -> controller.changeInput(field, amount, token) },
@@ -264,8 +264,8 @@ private fun SupplierSavedCard(value: LocalRetailSavedOperation, enabled: Boolean
         value.recorded -> posText(Res.string.pos_workflow_sql_result_recorded_recover_the_exac_en, Res.string.pos_workflow_sql_result_recorded_recover_the_exac_ar)
         value.dispatched -> posText(Res.string.pos_workflow_previously_dispatched_and_unresolved_en, Res.string.pos_workflow_previously_dispatched_and_unresolved_ar)
         else -> posText(Res.string.pos_workflow_durably_saved_not_dispatched_review_en, Res.string.pos_workflow_durably_saved_not_dispatched_review_ar)
-    }, caution = value.dispatched && !value.recorded)
-    if (value.requiresNativeRetention && !value.recorded) Notice(posText(Res.string.pos_workflow_saved_linked_evidence_is_not_native_en, Res.string.pos_workflow_saved_linked_evidence_is_not_native_ar), caution = true)
+    }, caution = value.dispatched && !value.recorded, code = "POS-PUR-010", screen = "supplier.cash.panel")
+    if (value.requiresNativeRetention && !value.recorded) Notice(posText(Res.string.pos_workflow_saved_linked_evidence_is_not_native_en, Res.string.pos_workflow_saved_linked_evidence_is_not_native_ar), caution = true, code = "POS-PUR-009", screen = "supplier.cash.panel")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton(onClick = recover, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_recover_same_id_only_en, Res.string.pos_workflow_recover_same_id_only_ar)) }
         if (value.isPhysicalStart && !value.dispatched && !value.recorded) Button(onClick = { confirmation = true }, enabled = enabled && value.summary.isNotEmpty(),

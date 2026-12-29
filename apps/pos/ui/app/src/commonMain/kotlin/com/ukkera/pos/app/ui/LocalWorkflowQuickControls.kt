@@ -51,7 +51,6 @@ internal enum class CatalogPublicationStep {
     FOOD_CONFIG,
     RETURN_RIGHTS,
     SERIAL_REGISTRATION,
-    ALL,
 }
 
 internal data class CatalogAvailableSections(
@@ -67,8 +66,7 @@ internal data class CatalogAvailableSections(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalCatalogQuickGuideCard(
-    selectedStep: CatalogPublicationStep,
-    onSelectStep: (CatalogPublicationStep) -> Unit,
+    onOpen: (CatalogPublicationStep) -> Unit,
     enabled: Boolean,
     canAuthorCatalog: Boolean = true,
     available: CatalogAvailableSections = CatalogAvailableSections(canAuthorCatalog = canAuthorCatalog),
@@ -84,21 +82,12 @@ internal fun LocalCatalogQuickGuideCard(
                 subtitle = posText(Res.string.pos_workflow_catalog_header_subtitle_en, Res.string.pos_workflow_catalog_header_subtitle_ar),
                 modifier = Modifier.weight(1f),
             )
-            if (canAuthorCatalog && selectedStep != CatalogPublicationStep.QUICK_ADD) {
-                PosPrimaryButton(
-                    text = posText(Res.string.pos_workflow_add_product_en, Res.string.pos_workflow_add_product_ar),
-                    onClick = { onSelectStep(CatalogPublicationStep.QUICK_ADD) },
-                    enabled = enabled,
-                    glyph = Glyph.PLUS,
-                )
-            } else if (canAuthorCatalog && selectedStep != CatalogPublicationStep.NONE) {
-                PosSecondaryButton(
-                    text = posText(Res.string.pos_workflow_catalog_back_to_products_en, Res.string.pos_workflow_catalog_back_to_products_ar),
-                    onClick = { onSelectStep(CatalogPublicationStep.NONE) },
-                    enabled = enabled,
-                    glyph = Glyph.BACK,
-                )
-            }
+            if (canAuthorCatalog) PosPrimaryButton(
+                text = posText(Res.string.pos_workflow_add_product_en, Res.string.pos_workflow_add_product_ar),
+                onClick = { onOpen(CatalogPublicationStep.QUICK_ADD) },
+                enabled = enabled,
+                glyph = Glyph.PLUS,
+            )
         }
         if (!canAuthorCatalog) {
             Notice(
@@ -112,89 +101,29 @@ internal fun LocalCatalogQuickGuideCard(
             )
             return@PosCard
         }
+        val destinations = listOf(
+            Triple(CatalogPublicationStep.PRODUCT_SKU, available.showDetailedForm,
+                posText(Res.string.pos_workflow_quick_add_full_form_en, Res.string.pos_workflow_quick_add_full_form_ar)),
+            Triple(CatalogPublicationStep.PRICE_POLICY, available.showPricePolicy,
+                posText(Res.string.pos_workflow_quick_add_price_policy_en, Res.string.pos_workflow_quick_add_price_policy_ar)),
+            Triple(CatalogPublicationStep.FOOD_CONFIG, available.showFoodConfig,
+                posText(Res.string.pos_workflow_food_kitchen_setup_en, Res.string.pos_workflow_food_kitchen_setup_ar)),
+            Triple(CatalogPublicationStep.RETURN_RIGHTS, available.showReturnRights,
+                posText(Res.string.pos_workflow_return_rights_policy_en, Res.string.pos_workflow_return_rights_policy_ar)),
+            Triple(CatalogPublicationStep.CATALOG_RELEASE, available.showCatalogRelease,
+                posText(Res.string.pos_workflow_quick_add_catalog_release_en, Res.string.pos_workflow_quick_add_catalog_release_ar)),
+            Triple(CatalogPublicationStep.SERIAL_REGISTRATION, available.showSerialRegistration,
+                posText(Res.string.pos_workflow_serial_registration_en, Res.string.pos_workflow_serial_registration_ar)),
+        ).filter { it.second }
+        if (destinations.isEmpty()) return@PosCard
         HorizontalDivider(color = Outline)
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            PosChip(
-                selected = selectedStep == CatalogPublicationStep.NONE,
-                enabled = enabled,
-                onClick = { onSelectStep(CatalogPublicationStep.NONE) },
-                label = posText(Res.string.pos_workflow_catalog_tab_products_en, Res.string.pos_workflow_catalog_tab_products_ar),
-            )
-            PosChip(
-                selected = selectedStep == CatalogPublicationStep.QUICK_ADD,
-                enabled = enabled,
-                onClick = { onSelectStep(CatalogPublicationStep.QUICK_ADD) },
-                label = posText(Res.string.pos_workflow_add_product_en, Res.string.pos_workflow_add_product_ar),
-            )
-            if (available.showDetailedForm) {
-                PosChip(
-                    selected = selectedStep == CatalogPublicationStep.PRODUCT_SKU,
-                    enabled = enabled,
-                    onClick = { onSelectStep(CatalogPublicationStep.PRODUCT_SKU) },
-                    label = posText(
-                        Res.string.pos_workflow_quick_add_full_form_en,
-                        Res.string.pos_workflow_quick_add_full_form_ar,
-                    ),
-                )
-            }
-            if (available.showPricePolicy) {
-                PosChip(
-                    selected = selectedStep == CatalogPublicationStep.PRICE_POLICY,
-                    enabled = enabled,
-                    onClick = { onSelectStep(CatalogPublicationStep.PRICE_POLICY) },
-                    label = posText(
-                        Res.string.pos_workflow_quick_add_price_policy_en,
-                        Res.string.pos_workflow_quick_add_price_policy_ar,
-                    ),
-                )
-            }
-            if (available.showFoodConfig) {
-                PosChip(
-                    selected = selectedStep == CatalogPublicationStep.FOOD_CONFIG,
-                    enabled = enabled,
-                    onClick = { onSelectStep(CatalogPublicationStep.FOOD_CONFIG) },
-                    label = posText(
-                        Res.string.pos_workflow_food_kitchen_setup_en,
-                        Res.string.pos_workflow_food_kitchen_setup_ar,
-                    ),
-                )
-            }
-            if (available.showReturnRights) {
-                PosChip(
-                    selected = selectedStep == CatalogPublicationStep.RETURN_RIGHTS,
-                    enabled = enabled,
-                    onClick = { onSelectStep(CatalogPublicationStep.RETURN_RIGHTS) },
-                    label = posText(
-                        Res.string.pos_workflow_return_rights_policy_en,
-                        Res.string.pos_workflow_return_rights_policy_ar,
-                    ),
-                )
-            }
-            if (available.showCatalogRelease) {
-                PosChip(
-                    selected = selectedStep == CatalogPublicationStep.CATALOG_RELEASE,
-                    enabled = enabled,
-                    onClick = { onSelectStep(CatalogPublicationStep.CATALOG_RELEASE) },
-                    label = posText(
-                        Res.string.pos_workflow_quick_add_catalog_release_en,
-                        Res.string.pos_workflow_quick_add_catalog_release_ar,
-                    ),
-                )
-            }
-            if (available.showSerialRegistration) {
-                PosChip(
-                    selected = selectedStep == CatalogPublicationStep.SERIAL_REGISTRATION,
-                    enabled = enabled,
-                    onClick = { onSelectStep(CatalogPublicationStep.SERIAL_REGISTRATION) },
-                    label = posText(
-                        Res.string.pos_workflow_serial_registration_en,
-                        Res.string.pos_workflow_serial_registration_ar,
-                    ),
-                )
+            destinations.forEach { (step, _, label) ->
+                PosSecondaryButton(text = label, onClick = { onOpen(step) }, enabled = enabled)
             }
         }
     }
@@ -567,6 +496,7 @@ internal fun LocalInventoryQuickControls(
     enabled: Boolean,
     onSelectSection: (LocalInventorySection) -> Unit,
     onApplySelector: (String) -> Unit,
+    showSections: Boolean = true,
 ) {
     val language = LocalAppLanguage.current
     var mode by remember(currentSearch) {
@@ -594,7 +524,7 @@ internal fun LocalInventoryQuickControls(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            sections.forEach { target ->
+            if (showSections) sections.forEach { target ->
                 val isSelected = section == target && (!supportsLookup || mode == InventoryLookupMode.BROWSE)
                 PosChip(
                     selected = isSelected,
@@ -607,12 +537,7 @@ internal fun LocalInventoryQuickControls(
                             onApplySelector("")
                         }
                     },
-                    label = language.text(when (target) {
-                        LocalInventorySection.QUANTITIES -> posLocalText(Res.string.pos_workflow_quantities_en, Res.string.pos_workflow_quantities_ar)
-                        LocalInventorySection.COSTS -> posLocalText(Res.string.pos_workflow_costs_en, Res.string.pos_workflow_costs_ar)
-                        LocalInventorySection.SETUP -> posLocalText(Res.string.pos_workflow_setup_en, Res.string.pos_workflow_setup_ar)
-                        LocalInventorySection.OPENING -> posLocalText(Res.string.pos_workflow_opening_count_en, Res.string.pos_workflow_opening_count_ar)
-                    }),
+                    label = inventorySectionTitle(target),
                 )
             }
             if (supportsLookup) {

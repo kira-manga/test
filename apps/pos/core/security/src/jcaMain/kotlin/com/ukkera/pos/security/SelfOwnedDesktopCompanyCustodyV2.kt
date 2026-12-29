@@ -924,8 +924,11 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
         preReadLedger: NativeDevicePairingStateV1?,
         preReadSnapshot: OriginalNativeHistorySnapshot?): ByteArray {
         val original = requireOriginalForKey()
-        fun retainedSame() = readDevicePairings()?.records?.singleOrNull { it.body.originalActionId == record.body.originalActionId } == record
-        if (!retainedSame() || record.phase != LocalDevicePairingPhase.SIGNING_INTENT) keyFailure()
+        fun retainedSame(cached: NativeDevicePairingStateV1? = null): Boolean =
+            (cached ?: readDevicePairings())?.records?.singleOrNull {
+                it.body.originalActionId == record.body.originalActionId
+            } == record
+        if (!retainedSame(preReadLedger) || record.phase != LocalDevicePairingPhase.SIGNING_INTENT) keyFailure()
         val actual = approval as? SelfOwnedCompanyHeadApproval.DesktopPairingV2 ?: keyFailure()
         val approved = record.approvedHead ?: keyFailure(); val origin = record.body.origin
         if (origin.rootId != original.original.rootId || origin.rootKeyId != original.original.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId ||
@@ -934,7 +937,13 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
             approved.accountRevision != actual.accountRevision || approved.credentialRevision != actual.credentialRevision ||
             approved.retainedRevision != actual.retainedRevision || approved.osBootCount != actual.boot ||
             approved.deadlineElapsedMillis != actual.expires) keyFailure()
-        actualPairingsOwner.requireSigningCurrentNeutral(record, approval, this)
+        // Honor caller's pre-read snapshot/ledger/company before signing; keep fresh post-sign check intact.
+        actualPairingsOwner.requireSigningCurrentNeutral(
+            record, approval, this,
+            preReadCompany = preReadCompany,
+            preReadLedger = preReadLedger,
+            preReadSnapshot = preReadSnapshot,
+        )
         return signRoot(NativeDevicePairingWireV1.endorsementMessage(record)) {
             actualPairingsOwner.requireSigningCurrentNeutral(record, approval, this)
             if (!retainedSame()) keyFailure()

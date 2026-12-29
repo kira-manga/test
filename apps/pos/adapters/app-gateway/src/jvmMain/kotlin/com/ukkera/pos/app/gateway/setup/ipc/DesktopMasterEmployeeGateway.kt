@@ -151,8 +151,15 @@ public class DesktopMasterEmployeeGateway internal constructor(
             return@withLock try {
                 val result = call(method) as LocalSessionCheckResult
                 if (result !is LocalSessionCheckResult.Current) {
+                    val problem = (result as? LocalSessionCheckResult.Unavailable)?.problem
+                    if (problem == LocalServiceProblem.RETRY_LATER) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "check_current_busy_retry_later",
+                            fields = mapOf("method" to method))
+                        return@withLock result
+                    }
                     com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "check_current_non_current",
-                        fields = mapOf("method" to method, "result" to result::class.simpleName.orEmpty()))
+                        fields = mapOf("method" to method, "result" to result::class.simpleName.orEmpty(),
+                            "problem" to (problem?.name ?: "none")))
                     deny()
                 } else if (method == "refresh") {
                     val next = result.attachmentKey
@@ -185,6 +192,11 @@ public class DesktopMasterEmployeeGateway internal constructor(
                 }
                 result
             } catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: OperationUnavailable) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "check_current_operation_unavailable",
+                    fields = mapOf("method" to method), error = failure)
+                LocalSessionCheckResult.Unavailable(LocalServiceProblem.RETRY_LATER, attempted)
+            }
             catch (failure: Exception) {
                 com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "check_current_failed",
                     fields = mapOf("method" to method), error = failure)
@@ -347,7 +359,11 @@ public class DesktopMasterEmployeeGateway internal constructor(
             override suspend fun stageActivation(originalActionId: DomainId): LocalStageResult =
                 try { call("catalog.stageActivation", listOf(originalActionId)) as LocalStageResult }
                 catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { LocalStageResult.Uncertain(OperationId(originalActionId.value)) }
+                catch (failure: Exception) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "stage_activation_fallback_uncertain",
+                        fields = mapOf("method" to "catalog.stageActivation"), error = failure)
+                    LocalStageResult.Uncertain(OperationId(originalActionId.value))
+                }
         }
         private val foodPort: LocalFoodConfigurationGateway = object : LocalFoodConfigurationGateway {
             override val configured: Boolean get() = isCurrent() && data[4] == true
@@ -379,7 +395,11 @@ public class DesktopMasterEmployeeGateway internal constructor(
             override suspend fun stageActivation(originalActionId: DomainId): LocalStageResult =
                 try { call("food.stageActivation", listOf(originalActionId)) as LocalStageResult }
                 catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { LocalStageResult.Uncertain(OperationId(originalActionId.value)) }
+                catch (failure: Exception) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "stage_activation_fallback_uncertain",
+                        fields = mapOf("method" to "food.stageActivation"), error = failure)
+                    LocalStageResult.Uncertain(OperationId(originalActionId.value))
+                }
             override suspend fun stageStation(draft: LocalFoodStationDraft): LocalStageResult =
                 try { call("food.stageStation", listOf(draft)) as LocalStageResult }
                 catch (cancelled: CancellationException) { throw cancelled }
@@ -415,7 +435,11 @@ public class DesktopMasterEmployeeGateway internal constructor(
             override suspend fun stageActivation(originalActionId: DomainId): LocalStageResult =
                 try { call("rights.stageActivation", listOf(originalActionId)) as LocalStageResult }
                 catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { LocalStageResult.Uncertain(OperationId(originalActionId.value)) }
+                catch (failure: Exception) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "stage_activation_fallback_uncertain",
+                        fields = mapOf("method" to "rights.stageActivation"), error = failure)
+                    LocalStageResult.Uncertain(OperationId(originalActionId.value))
+                }
         }
         private val pricesPort: LocalPricePolicyPublicationGateway = object : LocalPricePolicyPublicationGateway {
             override val configured: Boolean get() = isCurrent() && data[6] == true
@@ -443,7 +467,11 @@ public class DesktopMasterEmployeeGateway internal constructor(
             override suspend fun stageReceipt(originalActionId: DomainId): LocalStageResult =
                 try { call("prices.stageReceipt", listOf(originalActionId)) as LocalStageResult }
                 catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { LocalStageResult.Uncertain(OperationId(originalActionId.value)) }
+                catch (failure: Exception) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "stage_receipt_fallback_uncertain",
+                        fields = mapOf("method" to "prices.stageReceipt"), error = failure)
+                    LocalStageResult.Uncertain(OperationId(originalActionId.value))
+                }
         }
         private val releasesPort: LocalCatalogReleasePublicationGateway = object : LocalCatalogReleasePublicationGateway {
             override val configured: Boolean get() = isCurrent() && data[7] == true
@@ -471,7 +499,11 @@ public class DesktopMasterEmployeeGateway internal constructor(
             override suspend fun stageActivation(originalActionId: DomainId): LocalStageResult =
                 try { call("releases.stageActivation", listOf(originalActionId)) as LocalStageResult }
                 catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { LocalStageResult.Uncertain(OperationId(originalActionId.value)) }
+                catch (failure: Exception) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "stage_activation_fallback_uncertain",
+                        fields = mapOf("method" to "releases.stageActivation"), error = failure)
+                    LocalStageResult.Uncertain(OperationId(originalActionId.value))
+                }
         }
         private val serialsPort: LocalSerialRegistrationPublicationGateway = object : LocalSerialRegistrationPublicationGateway {
             override val configured: Boolean get() = isCurrent() && data[8] == true
@@ -503,7 +535,11 @@ public class DesktopMasterEmployeeGateway internal constructor(
             override suspend fun stageActivation(originalActionId: DomainId): LocalStageResult =
                 try { call("serials.stageActivation", listOf(originalActionId)) as LocalStageResult }
                 catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { LocalStageResult.Uncertain(OperationId(originalActionId.value)) }
+                catch (failure: Exception) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "stage_activation_fallback_uncertain",
+                        fields = mapOf("method" to "serials.stageActivation"), error = failure)
+                    LocalStageResult.Uncertain(OperationId(originalActionId.value))
+                }
         }
         private val setupPort: LocalSetupClosureUiGateway = object : LocalSetupClosureUiGateway {
             override fun availability(): LocalSetupClosureAvailability =

@@ -270,7 +270,67 @@ public class LocalCompanyBusinessPublications internal constructor(
     ): LocalCompanyAuthorityResult<CompanyCatalogBatchOutput> =
         (controller as? LocalCompanyCatalogBatchController)?.publishCatalogBatch(proposal, headLogin, headSecret)
             ?: LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+
+    /**
+     * Wraps every suspending publication custody call in [serializer] so Master-side Room
+     * transactions never overlap native publication custody (`room.roomFrame != null`).
+     */
+    public fun serialized(serializer: CompanyBusinessPublicationSerializer): LocalCompanyBusinessPublications {
+        val delegate = controller
+        val wrapped: LocalCompanyBusinessPublicationController = object :
+            LocalCompanyBusinessPublicationController,
+            LocalCompanySerialRegistrationController,
+            LocalCompanyCatalogBatchController {
+            override suspend fun prepare(proposal: CompanyBusinessPublicationProposal): LocalCompanyAuthorityResult<CompanyBusinessPublicationAction> =
+                serializer.serialize { delegate.prepare(proposal) }
+            override suspend fun approve(action: CompanyBusinessPublicationAction, headLogin: String, headSecret: CharArray):
+                LocalCompanyAuthorityResult<CompanyBusinessPublicationOutput> = try {
+                serializer.serialize { delegate.approve(action, headLogin, headSecret) }
+            } finally { headSecret.fill('\u0000') }
+            override suspend fun recover(originalActionId: DomainId): LocalCompanyAuthorityResult<CompanyBusinessPublicationOutput> =
+                serializer.serialize { delegate.recover(originalActionId) }
+            override suspend fun review(originalActionId: DomainId): LocalCompanyAuthorityResult<CompanyBusinessPublicationAction> =
+                serializer.serialize { delegate.review(originalActionId) }
+            override suspend fun retained(): LocalCompanyAuthorityResult<List<CompanyBusinessPublicationReference>> =
+                serializer.serialize { delegate.retained() }
+            override suspend fun prepareOriginalSerialAuthority(): LocalCompanyAuthorityResult<CompanyBusinessPublicationAction> =
+                (delegate as? LocalCompanySerialRegistrationController)?.let { serial ->
+                    serializer.serialize { serial.prepareOriginalSerialAuthority() }
+                } ?: LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+            override suspend fun readOriginalSerialAuthority(): LocalCompanyAuthorityResult<NativeOriginalLocalSerialAuthority> =
+                (delegate as? LocalCompanySerialRegistrationController)?.let { serial ->
+                    serializer.serialize { serial.readOriginalSerialAuthority() }
+                } ?: LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+            override suspend fun readOriginalSerialCustody(): LocalCompanyAuthorityResult<OriginalLocalSerialCustodyReferenceV1> =
+                (delegate as? LocalCompanySerialRegistrationController)?.let { serial ->
+                    serializer.serialize { serial.readOriginalSerialCustody() }
+                } ?: LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+            override suspend fun recoverOriginalSerialCustody(originalActionId: DomainId): LocalCompanyAuthorityResult<OriginalLocalSerialCustodyReferenceV1> =
+                (delegate as? LocalCompanySerialRegistrationController)?.let { serial ->
+                    serializer.serialize { serial.recoverOriginalSerialCustody(originalActionId) }
+                } ?: LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+            override suspend fun originalSerialRegistrationAllocation(): LocalCompanyAuthorityResult<NativeLocalSerialRegistrationAllocation> =
+                (delegate as? LocalCompanySerialRegistrationController)?.let { serial ->
+                    serializer.serialize { serial.originalSerialRegistrationAllocation() }
+                } ?: LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+            override suspend fun publishCatalogBatch(
+                proposal: CompanyCatalogBatchProposal,
+                headLogin: String,
+                headSecret: CharArray,
+            ): LocalCompanyAuthorityResult<CompanyCatalogBatchOutput> = try {
+                (delegate as? LocalCompanyCatalogBatchController)?.let { batch ->
+                    serializer.serialize { batch.publishCatalogBatch(proposal, headLogin, headSecret) }
+                } ?: LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+            } finally { headSecret.fill('\u0000') }
+        }
+        return LocalCompanyBusinessPublications(wrapped, trust)
+    }
+
     override fun toString(): String = "LocalCompanyBusinessPublications([REDACTED])"
+}
+
+public interface CompanyBusinessPublicationSerializer {
+    public suspend fun <T> serialize(block: suspend () -> T): T
 }
 
 internal interface LocalCompanyBusinessPublicationController {

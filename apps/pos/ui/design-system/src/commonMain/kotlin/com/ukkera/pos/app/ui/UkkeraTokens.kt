@@ -117,46 +117,46 @@ public data class UkkeraTokens(
 public val UkkeraLightTokens: UkkeraTokens = UkkeraTokens(
     brand = UkBrandTokens(
         primary = Color(0xFF00A699),         // --u-brand-primary (Ukkera Teal)
-        primaryDark = Color(0xFF215968),     // --u-brand-primary-dark (Ukkera Deep Teal)
+        primaryDark = Color(0xFF00695C),
         primaryDeep = Color(0xFF0891B2),     // --u-brand-primary-deep
         secondary = Color(0xFF4F46E5),       // --u-brand-secondary
-        action = Color(0xFF215968),          // --u-brand-action (governed WCAG AA 7.73:1 vs #FFF)
+        action = Color(0xFF00695C),
         actionOn = Color(0xFFFFFFFF),        // --u-brand-action-on
-        container = Color(0xFFE0F4F3),       // composite of rgba(0,166,153,0.12) over #FFFFFF
+        container = Color(0xFFD8F3EC),
         containerBorder = Color(0xFF99DAD4), // composite of rgba(0,166,153,0.38) over #FFFFFF
         onContainer = Color(0xFF15434F),     // >= 9.9:1 on container
         ink = Color(0xFF0F172A),             // --u-brand-ink
     ),
     surface = UkSurfaceTokens(
-        page = Color(0xFFF8FAFC),            // --u-surface-sunken (crisp workspace backdrop)
+        page = Color(0xFFF5F7FA),
         card = Color(0xFFFFFFFF),            // --u-surface-card
         raised = Color(0xFFFFFFFF),          // --u-surface-raised
-        sunken = Color(0xFFF4F6F8),          // subtle sunken control / chip track
+        sunken = Color(0xFFEEF3F7),
         hover = Color(0xFFF4F4F5),           // --u-surface-hover
         input = Color(0xFFFDFDFD),           // --u-surface-input
         scrim = Color(0x4D090C12),           // --u-scrim (rgba(9,12,18,0.30))
         disabled = Color(0xFFE2E8F0),
     ),
     text = UkTextTokens(
-        primary = Color(0xFF1A1A1A),         // --u-text-primary (17.4:1 on #FFFFFF)
-        secondary = Color(0xFF555555),       // --u-text-secondary (7.46:1 on #FFFFFF)
-        muted = Color(0xFF64748B),           // WCAG AA 4.76:1 on #FFFFFF / 4.55:1 on #F8FAFC
-        disabled = Color(0xFF64748B),
+        primary = Color(0xFF142536),
+        secondary = Color(0xFF415568),
+        muted = Color(0xFF526579),
+        disabled = Color(0xFF526579),
         onBrand = Color(0xFFFFFFFF),         // --u-text-on-brand
-        link = Color(0xFF215968),            // governed AA link ink
+        link = Color(0xFF00695C),
         inverse = Color(0xFFFFFFFF),         // --u-text-inverse
     ),
     border = UkBorderTokens(
         subtle = Color(0xFFEEEEEE),          // --u-border-subtle
         default = Color(0xFFDDDDDD),         // --u-border-default
         strong = Color(0xFFD2D2D2),          // --u-border-strong
-        focus = Color(0xFF00665E),           // --u-border-focus (WCAG 2.2 AA 6.86:1 vs #FFF, 5.27:1 vs #D0E6E6)
-        input = Color(0xFF7C8B9A),           // >= 3.4:1 UI component boundary on #FFFFFF
+        focus = Color(0xFF1259B2),
+        input = Color(0xFF788998),
     ),
     status = UkStatusTokens(
         success = UkStatusTone(
-            main = Color(0xFF215968),
-            action = Color(0xFF215968),
+            main = Color(0xFF00695C),
+            action = Color(0xFF00695C),
             on = Color(0xFFFFFFFF),
             surface = Color(0xFFE6F7F5),
             text = Color(0xFF046C4E),        // >= 5.8:1 on surface
@@ -165,14 +165,14 @@ public val UkkeraLightTokens: UkkeraTokens = UkkeraTokens(
         warning = UkStatusTone(
             main = Color(0xFFFFB800),
             action = Color(0xFFB45309),
-            on = Color(0xFF1A1A1A),
+            on = Color(0xFF142536),
             surface = Color(0xFFFEF6D8),
             text = Color(0xFF92400E),        // >= 6.7:1 on surface
             border = Color(0xFFF5D576),
         ),
         danger = UkStatusTone(
             main = Color(0xFFD94848),
-            action = Color(0xFFBB3E3E),      // --u-danger-action (5.4:1 vs #FFFFFF)
+            action = Color(0xFFB4232B),
             on = Color(0xFFFFFFFF),
             surface = Color(0xFFFEECEC),
             text = Color(0xFFB91C1C),        // >= 5.7:1 on surface
@@ -187,7 +187,7 @@ public val UkkeraLightTokens: UkkeraTokens = UkkeraTokens(
             border = Color(0xFFB6DCF2),
         ),
         neutral = UkStatusTone(
-            main = Color(0xFF64748B),
+            main = Color(0xFF526579),
             action = Color(0xFF475569),
             on = Color(0xFFFFFFFF),
             surface = Color(0xFFF1F5F9),

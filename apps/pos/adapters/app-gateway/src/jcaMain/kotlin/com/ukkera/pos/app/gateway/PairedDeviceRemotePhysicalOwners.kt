@@ -345,7 +345,14 @@ internal class PairedDeviceRemotePhysicalOwners(
             }
             return actor
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { return null }
+        catch (failure: Exception) {
+            com.ukkera.pos.diagnostics.PosDiag.warn(
+                component = "physical.remote.owner",
+                event = "acquire_actor_failed",
+                error = failure,
+            )
+            return null
+        }
     }
 
     /** Before employee login, enumerate only genuine existing device allocations. Recovery

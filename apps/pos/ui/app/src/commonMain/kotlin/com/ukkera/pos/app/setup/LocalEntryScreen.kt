@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.ui.PosBackHandler
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.CanvasBg
 import com.ukkera.pos.app.ui.CardHeading
@@ -147,6 +148,7 @@ public fun LocalSetupConnectionScreen(
     diagnostics: LocalMasterStartupDiagnostics? = null,
     onRunAutoFix: (() -> Unit)? = null,
 ) {
+    PosBackHandler(onBack)
     EntryLayout(language, onLanguageChange) {
         PosCard {
             Row(
@@ -191,8 +193,7 @@ public fun LocalSetupConnectionScreen(
                 } else {
                     Notice(
                         posText(Res.string.pos_setup_the_original_setup_controller_is_not_en, Res.string.pos_setup_the_original_setup_controller_is_not_ar),
-                        caution = true,
-                    )
+                        caution = true, code = "POS-ENT-001", screen = "entry.screen")
                 }
                 if (onRetry != null) {
                     PosPrimaryButton(

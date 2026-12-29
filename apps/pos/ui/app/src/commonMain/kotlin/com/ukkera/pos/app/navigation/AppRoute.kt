@@ -1,6 +1,10 @@
 package com.ukkera.pos.app.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.ukkera.pos.app.LocalInventorySection
+import com.ukkera.pos.app.LocalCashSection
+import com.ukkera.pos.app.LocalPurchasingSection
+import com.ukkera.pos.app.LocalBranchReportSection
 import com.ukkera.pos.types.DomainId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -14,6 +18,41 @@ enum class AppArea { START, SIGN_IN, CASHIER, ORDERS, DRAWER, STOCK, REPORTS, SE
 /** Stable, minimal Nav3 keys. No session, token, price, cart or mutable business object is saved. */
 @Serializable
 sealed interface AppRoute : NavKey {
+    /**
+     * Device-only utility opened from the shell above the current screen of any area. It reads no
+     * branch data and grants nothing, so it is available in every workspace mode.
+     */
+    @Serializable sealed interface StationUtility : AppRoute { val origin: AppArea }
+    @Serializable @SerialName("connection-settings.v1") data class ConnectionSettings(override val origin: AppArea) : StationUtility
+    @Serializable @SerialName("station-settings.v1") data class StationSettings(override val origin: AppArea) : StationUtility
+    @Serializable sealed interface Task : AppRoute
+    @Serializable @SerialName("quick-add-product.v1") data object QuickAddProduct : Task
+    @Serializable @SerialName("detailed-product.v1") data object DetailedProduct : Task
+    @Serializable @SerialName("price-policy.v1") data object PricePolicy : Task
+    @Serializable @SerialName("food-configuration.v1") data object FoodConfiguration : Task
+    @Serializable @SerialName("return-rights.v1") data object ReturnRights : Task
+    @Serializable @SerialName("catalog-release.v1") data object CatalogRelease : Task
+    @Serializable @SerialName("serial-registration.v1") data object SerialRegistration : Task
+    @Serializable @SerialName("register-recovery.v1") data object RegisterRecovery : Task
+    @Serializable @SerialName("setup-configuration.v1") data object SetupConfiguration : Task
+    @Serializable @SerialName("setup-catalog-import.v1") data object SetupCatalogImport : Task
+    @Serializable @SerialName("setup-opening.v1") data object SetupOpening : Task
+    @Serializable @SerialName("role-templates.v1") data object RoleTemplates : Task
+    @Serializable @SerialName("station-hardware.v1") data object StationHardware : Task
+    @Serializable @SerialName("kitchen.v1") data object Kitchen : Task
+    @Serializable @SerialName("returns.v1") data object Returns : Task
+    @Serializable @SerialName("fulfillment.v1") data object Fulfillment : Task
+    @Serializable @SerialName("order-exceptions.v1") data object OrderExceptions : Task
+    @Serializable @SerialName("food-floor-directory.v1") data object FoodFloorDirectory : Task
+    @Serializable @SerialName("food-floor-tables.v1") data class FoodFloorTables(val floorId: DomainId) : Task
+    @Serializable @SerialName("food-table.v1") data class FoodTable(val tableId: DomainId) : Task
+    @Serializable @SerialName("stock-receiving.v1") data object StockReceiving : Task
+    @Serializable @SerialName("stock-section.v1") data class StockSection(val section: LocalInventorySection) : Task
+    @Serializable @SerialName("purchasing-receiving.v1") data object PurchasingReceiving : Task
+    @Serializable @SerialName("purchase-section.v1") data class PurchaseSection(val section: LocalPurchasingSection, val includeCosts: Boolean) : Task
+    @Serializable @SerialName("cash-section.v1") data class CashSection(val section: LocalCashSection, val closeToSafe: Boolean, val showCounts: Boolean) : Task
+    @Serializable @SerialName("manager-dashboard.v1") data object ManagerDashboard : Task
+    @Serializable @SerialName("report-section.v1") data class ReportSection(val section: LocalBranchReportSection) : Task
     @Serializable @SerialName("start.v1") data object Start : AppRoute
     @Serializable @SerialName("branch-sign-in.v1") data object BranchSignIn : AppRoute
     @Serializable @SerialName("local-enrollment.v1") data object LocalEnrollment : AppRoute
@@ -47,6 +86,17 @@ sealed interface AppRoute : NavKey {
 /** Route registry is exhaustive at compile time and shared by navigation, restore and adapters. */
 object RouteRegistry {
     fun area(route: AppRoute): AppArea = when (route) {
+        is AppRoute.StationUtility -> route.origin
+        AppRoute.ManagerDashboard, is AppRoute.ReportSection -> AppArea.REPORTS
+        is AppRoute.CashSection -> AppArea.DRAWER
+        AppRoute.PurchasingReceiving, is AppRoute.PurchaseSection -> AppArea.PURCHASING
+        AppRoute.StockReceiving, is AppRoute.StockSection -> AppArea.STOCK
+        AppRoute.Kitchen, AppRoute.Returns, AppRoute.Fulfillment, AppRoute.OrderExceptions, AppRoute.FoodFloorDirectory, is AppRoute.FoodFloorTables, is AppRoute.FoodTable -> AppArea.ORDERS
+        AppRoute.StationHardware -> AppArea.DEVICES
+        AppRoute.RoleTemplates -> AppArea.PEOPLE
+        AppRoute.SetupConfiguration, AppRoute.SetupCatalogImport, AppRoute.SetupOpening -> AppArea.SETUP
+        AppRoute.RegisterRecovery -> AppArea.CASHIER
+        AppRoute.QuickAddProduct, AppRoute.DetailedProduct, AppRoute.PricePolicy, AppRoute.FoodConfiguration, AppRoute.ReturnRights, AppRoute.CatalogRelease, AppRoute.SerialRegistration -> AppArea.CATALOG
         AppRoute.Start -> AppArea.START
         AppRoute.BranchSignIn, AppRoute.LocalEnrollment, AppRoute.CompanySignIn -> AppArea.SIGN_IN
         AppRoute.SessionAccess -> AppArea.SESSION
@@ -62,6 +112,9 @@ object RouteRegistry {
         AppRoute.Devices -> AppArea.DEVICES
         AppRoute.CompanySettings -> AppArea.COMPANY_SETTINGS
     }
+
+    /** True for the first screen of an area, the only place that lists its sibling destinations. */
+    fun isAreaRoot(route: AppRoute): Boolean = route == rootRoute(area(route), SecurityRoot.BRANCH_WORKSPACE)
 
     fun rootRoute(area: AppArea, root: SecurityRoot): AppRoute = when (area) {
         AppArea.START -> AppRoute.Start
@@ -96,6 +149,8 @@ object RouteRegistry {
     fun allows(root: SecurityRoot, route: AppRoute): Boolean =
         if (route == AppRoute.SessionAccess) root == SecurityRoot.BRANCH_WORKSPACE
         else area(route) in areas(root) && when (route) {
+            is AppRoute.ConnectionSettings -> root == SecurityRoot.BRANCH_SIGN_IN || root == SecurityRoot.BRANCH_WORKSPACE
+            is AppRoute.StationSettings -> root == SecurityRoot.BRANCH_WORKSPACE
             AppRoute.BranchSignIn -> root == SecurityRoot.BRANCH_SIGN_IN
             AppRoute.LocalEnrollment -> root == SecurityRoot.LOCAL_ENROLLMENT
             AppRoute.CompanySignIn -> root == SecurityRoot.COMPANY_SIGN_IN
@@ -104,7 +159,7 @@ object RouteRegistry {
 
     fun restorable(route: AppRoute): Boolean = when (route) {
         // Quotes and setup edits require durable application state, not a route-only restoration.
-        AppRoute.QuotePreview, is AppRoute.SetupStep, AppRoute.SessionAccess -> false
+        is AppRoute.StationUtility, is AppRoute.Task, AppRoute.QuotePreview, is AppRoute.SetupStep, AppRoute.SessionAccess -> false
         else -> true
     }
 }

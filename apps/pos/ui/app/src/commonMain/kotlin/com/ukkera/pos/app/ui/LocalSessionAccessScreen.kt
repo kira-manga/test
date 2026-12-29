@@ -78,8 +78,7 @@ internal fun LocalSessionAccessScreen(runtime: UkkeraRuntime, token: NavigationT
             Notice(
                 body,
                 caution = true,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, code = "POS-OPS-023", screen = "session.access.screen")
             Text(copy(Copy.SESSION_ACCESS_RECOVERY), style = MaterialTheme.typography.bodyMedium, color = Muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(

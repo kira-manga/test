@@ -1015,7 +1015,7 @@ internal fun SaleReprintActionRow(
                 is LocalReceiptDispatchStatus.HardwareFault,
                 -> language.text(feedback.message)
             }
-            Notice(noticeText, caution = feedback.caution)
+            Notice(noticeText, caution = feedback.caution, code = "POS-REG-006", screen = "register.ticket.components")
         }
     }
 }

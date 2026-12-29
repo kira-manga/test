@@ -55,9 +55,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.NavigationAction
@@ -373,11 +370,9 @@ internal fun LocalCashierRegisterScreen(
         val wideHeader = cashierRegisterUsesWideHeader(availableWidth.value, fontScale)
         val busy = state.working || phase is RegisterPhase.Quoting || phase is RegisterPhase.Committing
 
-        NavigationBackHandler(
-            state = rememberNavigationEventState(NavigationEventInfo.None),
-            isBackEnabled = !split && registerState.compactTicketOpen,
-            onBackCompleted = { registerController.setCompactTicketOpen(false) },
-        )
+        WorkspaceBackHandler(runtime, enabled = !split && registerState.compactTicketOpen) {
+            registerController.setCompactTicketOpen(false)
+        }
 
         val hasPendingRecovery = state.pending.isNotEmpty() || state.pendingProblem != null || state.recoveryRequired
 
@@ -469,22 +464,20 @@ internal fun LocalCashierRegisterScreen(
             // Only show top readProblem notice if products are still displayed or another phase is active;
             // when the catalog grid itself is empty on Building, the service-status PosEmptyState renders it cleanly without contradiction.
             if (state.readProblem != null && (skus.isNotEmpty() || phase !is RegisterPhase.Building)) {
-                Notice(localReadProblem(state.readProblem, runtimePresentation.remoteMasterClient), caution = true)
+                Notice(localReadProblem(state.readProblem, runtimePresentation.remoteMasterClient), caution = true, code = "POS-REG-003", screen = "cashier.register.screen")
             }
             registerState.errorBanner?.let { err ->
                 Notice(
                     language.text(err),
                     error = true,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                )
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-REG-002", screen = "cashier.register.screen")
             }
             registerState.scanBanner?.let { (msg, caution) ->
                 Notice(
                     msg,
                     caution = caution,
                     info = !caution,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, code = "POS-REG-001", screen = "cashier.register.screen")
             }
 
             // Completed receipt card or cash-session prompt or main register

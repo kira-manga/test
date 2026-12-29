@@ -15,6 +15,8 @@ import com.ukkera.pos.app.RuntimePresentation
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.isReportsOnlyWorkspaceCompatible
 import com.ukkera.pos.app.navigation.AppArea
+import com.ukkera.pos.app.navigation.AppRoute
+import com.ukkera.pos.app.LocalSessionWorkspaceMode
 import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.resources.*
@@ -26,7 +28,7 @@ internal fun IncompatibleWorkspaceGuardScreen(
     noticeText: String,
 ) {
     Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Notice(noticeText, caution = true)
+        Notice(noticeText, caution = true, code = "POS-OPS-030", screen = "workflow.mode.guards")
         LocalSessionAccessScreen(runtime, token)
     }
 }
@@ -93,23 +95,28 @@ internal fun ReportsAreaWorkflowScreen(
             branchName = display.branchName ?: display.companyName ?: "",
             companyName = display.companyName,
             actorName = display.actorName,
-            allowedAreas = display.allowedAreas,
+            allowedAreas = runtime.navigator.state.value.stacks.keys.intersect(display.allowedAreas),
             administration = session.administration,
             onNavigateArea = { targetArea ->
                 runtime.navigate(NavigationAction.SelectArea(targetArea), token)
             },
             onOpenExceptions = {
-                runtime.requestAreaWorkflow(AppArea.ORDERS, LocalWorkflow.EXCEPTIONS)
-                runtime.navigate(NavigationAction.SelectArea(AppArea.ORDERS), token)
+                runtime.openDestination(AppRoute.OrderExceptions, token)
             },
         )
     } else {
         null
     }
+    val route = runtime.navigator.state.value.activeEntry.route
+    val unrestricted = display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED
     LocalBranchReportScreen(
         state,
         controller.reportDisplayCurrent(token),
-        selectSection = { controller.selectBranchReportSection(it, token) },
+        selectSection = {
+            if (unrestricted && state.branchReportQuery.section != it)
+                runtime.navigate(NavigationAction.Push(AppRoute.ReportSection(it)), token)
+            else controller.selectBranchReportSection(it, token)
+        },
         selectReportSale = { controller.selectReportSale(it, token) },
         selectReportPeriod = { from, through -> controller.selectReportPeriod(from, through, token) },
         restart = { controller.restartBranchReport(token) },
@@ -120,7 +127,12 @@ internal fun ReportsAreaWorkflowScreen(
         exportHistory = { controller.branchReportExportHistory(token, it) },
         recoverExport = { controller.recoverBranchReportExport(it, token) },
         cancelExport = { controller.cancelBranchReportExport(token) },
-        dashboardContext = dashboardContext,
+        // A report opened as its own destination shows only that report; Back returns to the list.
+        showSections = !unrestricted || route == AppRoute.Reports,
+        dashboardContext = dashboardContext.takeIf { route == AppRoute.ManagerDashboard },
+        openDashboard = if (unrestricted && route == AppRoute.Reports) ({
+            runtime.navigate(NavigationAction.Push(AppRoute.ManagerDashboard), token)
+        }) else null,
         remoteMasterClient = runtimePresentation.remoteMasterClient,
         sessionProblem = runtimePresentation.sessionProblem,
     )

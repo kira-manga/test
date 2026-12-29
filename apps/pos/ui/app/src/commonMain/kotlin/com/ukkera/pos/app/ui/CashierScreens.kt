@@ -277,6 +277,10 @@ private fun CategoryChoices(selected: TrainingCategory?, change: (TrainingCatego
 
 @Composable
 private fun CatalogNotice(quantityLimit: Boolean) {
+    val problem = if (quantityLimit)
+        PosProblem(code = "POS-CSH-002", screen = "training.register", severity = ProblemSeverity.ERROR, message = copy(Copy.STOCK_LIMIT))
+    else PosProblem(code = "POS-CSH-003", screen = "training.register", severity = ProblemSeverity.ERROR, message = copy(Copy.UNKNOWN_BARCODE))
+    PosProblemTelemetry(problem)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = ErrorSurface,
@@ -289,12 +293,16 @@ private fun CatalogNotice(quantityLimit: Boolean) {
             verticalAlignment = Alignment.Top,
         ) {
             PosIcon(Glyph.WARNING, tint = ErrorText, modifier = Modifier.padding(top = 1.dp).size(18.dp))
-            Text(
-                copy(if (quantityLimit) Copy.STOCK_LIMIT else Copy.UNKNOWN_BARCODE),
-                color = ErrorText,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Column(Modifier.weight(1f)) {
+                // The message alone is the live region, so a repeated scan is announced as one sentence.
+                Text(
+                    problem.message,
+                    color = ErrorText,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text("[${problem.code}]", color = ErrorText, style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }

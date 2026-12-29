@@ -75,7 +75,7 @@ private fun EmployeePolicySelections(scope: BranchScope, actor: DomainId, revisi
     SectionHeading(posText(Res.string.pos_setup_custom_permission_en, Res.string.pos_setup_custom_permission_ar))
     LocalSetupGrantInput(scope, actor, enabled && grants.size < 1024, currency = currency) { grants = grants + it; consent = false }
     ReviewField(posText(Res.string.pos_admin_complete_grant_count_en, Res.string.pos_admin_complete_grant_count_ar), grants.size.toString())
-    if (grants.isEmpty()) Notice(posText(Res.string.pos_setup_the_replacement_contains_no_grants_a_en, Res.string.pos_setup_the_replacement_contains_no_grants_a_ar), caution = true)
+    if (grants.isEmpty()) Notice(posText(Res.string.pos_setup_the_replacement_contains_no_grants_a_en, Res.string.pos_setup_the_replacement_contains_no_grants_a_ar), info = true)
 
     SectionHeading(posText(Res.string.pos_setup_complete_session_and_authentication_en, Res.string.pos_setup_complete_session_and_authentication_ar))
     SetupInput(sessions, { sessions = it; consent = false }, posText(Res.string.pos_setup_maximum_concurrent_sessions_1_16_en, Res.string.pos_setup_maximum_concurrent_sessions_1_16_ar), enabled, 2)
@@ -93,7 +93,7 @@ private fun EmployeePolicySelections(scope: BranchScope, actor: DomainId, revisi
     } else ReviewField(posText(Res.string.pos_setup_manager_approval_policy_en, Res.string.pos_setup_manager_approval_policy_ar), posText(Res.string.pos_setup_absent_none_inherited_en, Res.string.pos_setup_absent_none_inherited_ar), code = false)
     LocalSetupEmployeeCreationConfigurationInputs(creationProfiles, enabled,
         changed = { creationProfiles = it; consent = false }, editing = { consent = false })
-    if (invalid) Notice(posText(Res.string.pos_setup_enter_every_session_throttle_and_app_en, Res.string.pos_setup_enter_every_session_throttle_and_app_ar), caution = true)
+    if (invalid) Notice(posText(Res.string.pos_setup_enter_every_session_throttle_and_app_en, Res.string.pos_setup_enter_every_session_throttle_and_app_ar), info = true)
     Consent(posText(Res.string.pos_setup_prepare_exactly_this_complete_replac_en, Res.string.pos_setup_prepare_exactly_this_complete_replac_ar), consent, enabled) { consent = it }
     Button(onClick = {
         val policy = try {

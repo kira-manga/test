@@ -69,7 +69,7 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
     val gateway = remember(session, attachment) { session.companyCatalog.returnRights }
     val language = LocalAppLanguage.current
     if (!gateway.configured) {
-        Notice(posResolvedText(language, Res.string.pos_admin_native_return_rights_authoring_is_un_en, Res.string.pos_admin_native_return_rights_authoring_is_un_ar), caution = true)
+        Notice(posResolvedText(language, Res.string.pos_admin_native_return_rights_authoring_is_un_en, Res.string.pos_admin_native_return_rights_authoring_is_un_ar), info = true)
         return
     }
     val fallbackScope = rememberCoroutineScope()
@@ -136,8 +136,8 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
             is LocalReturnRightsPublicationResult.Unavailable -> unavailable(result.problem, result.nativeReason)
         }
     }
-    fun runAction(secret: CharArray? = null, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
-        if (!ready()) { secret?.fill('\u0000'); return false }
+    fun runAction(secret: CharArray? = null, statusRead: Boolean = false, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
+        if (!(if (statusRead) owns() && runtime.navigator.isStructurallyCurrent(latestToken) && !working && latestParent else ready())) { secret?.fill('\u0000'); return false }
         val ticket = ++generation
         var stagedCompleted = false
         problem = null; localWorking = true; syncGuard()
@@ -169,7 +169,7 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
         return true
     }
     fun readStatus() {
-        if (runAction {
+        if (runAction(statusRead = true) {
             val result = gateway.status()
             currentCoroutineContext().ensureActive()
             if (owns()) when (result) {
@@ -211,16 +211,21 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
             }
         }
     }
-    LaunchedEffect(session, token.entryId, attachment, identity, parentReady) {
-        if (parentReady && !statusRequested && !working) readStatus()
+    val statusPhase = effectiveWorkHost.LoadPublicationStatus(
+        runtime, token, identity, cardWorkKey, parentReady, drafts.lifetime.accessDenied,
+        statusRequested, status != null, working,
+    ) { readStatus() }
+    if (statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading) {
+        PosLoadingState()
     }
+
 
     Surface(shape = MaterialTheme.shapes.medium, tonalElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(posText(Res.string.pos_admin_company_return_rights_documentary_po_en, Res.string.pos_admin_company_return_rights_documentary_po_ar), style = MaterialTheme.typography.titleMedium)
             Notice(posText(Res.string.pos_admin_documentary_rules_only_no_customer_r_en, Res.string.pos_admin_documentary_rules_only_no_customer_r_ar), info = true, screen = "catalog.return_rights")
             if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
-            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.return_rights") }
+            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.return_rights", code = "POS-CAT-020") }
             notice?.let { Notice(language.text(it), info = true, screen = "catalog.return_rights") }
             OutlinedButton(onClick = ::readStatus, enabled = ready(), modifier = Modifier.touchTarget()) {
                 Text(posText(Res.string.pos_admin_refresh_current_access_retained_publ_en, Res.string.pos_admin_refresh_current_access_retained_publ_ar))
@@ -274,7 +279,7 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
                 Text(posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName))
                 Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, exact.displayAction.rootFingerprint))
                 Text(posResolvedText(language, Res.string.pos_admin_exact_content_digest_en, Res.string.pos_admin_exact_content_digest_ar, exact.displayAction.proposal.contentDigest.value))
-                if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_an_approval_was_attempted_recover_or_en, Res.string.pos_admin_an_approval_was_attempted_recover_or_ar), caution = true)
+                if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_an_approval_was_attempted_recover_or_en, Res.string.pos_admin_an_approval_was_attempted_recover_or_ar), caution = true, code = "POS-CAT-019", screen = "return.rights.publication.card")
                 OutlinedTextField(headLogin, { if (ready() && !approvalHeld) headLogin = it }, enabled = ready() && !approvalHeld,
                     singleLine = true, label = { Text(posText(Res.string.pos_admin_original_company_head_login_en, Res.string.pos_admin_original_company_head_login_ar)) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(headSecret, { if (ready() && !approvalHeld) headSecret = it }, enabled = ready() && !approvalHeld,

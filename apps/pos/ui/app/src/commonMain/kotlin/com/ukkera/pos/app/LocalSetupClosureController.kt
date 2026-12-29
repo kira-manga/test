@@ -68,11 +68,11 @@ internal class LocalSetupClosureController(
     private var activation = 0L
     private var work: Job? = null
 
-    fun activate(token: NavigationToken) {
+    fun activate(token: NavigationToken, checkpointsOnly: Boolean = false) {
         if (closed || activated || !owns(token)) return
         activated = true
         activation++
-        refresh(token)
+        if (checkpointsOnly) loadCheckpoints(token) else refresh(token)
     }
 
     /** Retire private projections immediately. Durable requests remain in the client journal;

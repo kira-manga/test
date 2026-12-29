@@ -23,6 +23,7 @@ public object PosUiNoticeCodes {
     public const val SYS_NOT_SUPPORTED: String = "POS-SYS-02"
     public const val SYS_BUSY: String = "POS-SYS-03"
     public const val SYS_VIEW_LIMIT: String = "POS-SYS-04"
+    public const val SYS_ACTION_BLOCKED: String = "POS-SYS-05"
 
     // Authentication & permissions
     public const val AUTH_ACCESS_DENIED: String = "POS-AUTH-01"
@@ -81,7 +82,9 @@ public object PosUiNoticeCodes {
     public const val CSH_PAYMENT_RECOVERY: String = "POS-CSH-04"
     public const val CSH_PENDING_BANNER: String = "POS-CSH-05"
 
-    private val EXISTING_CODE_REGEX = Regex("\\[(POS-[A-Z]{2,5}-\\d{2})\\]")
+    private val NOTICE_CODE = Regex("POS-[A-Z]{2,8}-[0-9]{2,3}")
+    private val SCREEN_NAME = Regex("[a-zA-Z0-9_.-]{1,96}")
+    private val EXISTING_CODE_REGEX = Regex("\\[(POS-[A-Z]{2,8}-\\d{2,3})\\]")
 
     public fun codeFor(problem: LocalServiceProblem, remoteMasterClient: Boolean = false): String = when (problem) {
         LocalServiceProblem.NOT_CONFIGURED -> SYS_NOT_CONFIGURED
@@ -111,30 +114,39 @@ public object PosUiNoticeCodes {
 
     /** Connects [PosNoticeTelemetry] so every displayed warning/error notice streams structured fields to [PosDiag] without leaking dynamic free text. */
     public fun installNoticeTelemetry() {
-        PosNoticeTelemetry.onNoticeDisplayed = { code, severity, screen, _ ->
+        PosNoticeTelemetry.onControl = { control, enabled ->
+            if (control in setOf("primary", "secondary")) PosDiag.info(
+                "ui.control", if (enabled) "action_tapped" else "action_disabled",
+                fields = mapOf("action" to control),
+            )
+        }
+        PosNoticeTelemetry.onNoticeDisplayed = notice@{ code, severity, screen, _ ->
+            if (code == null || !code.matches(NOTICE_CODE) ||
+                screen == null || !screen.matches(SCREEN_NAME)) return@notice
             val fields = buildMap {
                 put("severity", severity)
-                put("code", code?.takeIf { it.isNotBlank() } ?: "UNCODED")
-                if (!screen.isNullOrBlank()) put("screen", screen)
+                put("code", code)
+                put("screen", screen)
             }
             when (severity) {
-                "ERROR" -> PosDiag.error("ui.notice", "shown", fields = fields)
-                "WARN" -> PosDiag.warn("ui.notice", "shown", fields = fields)
-                else -> PosDiag.info("ui.notice", "shown", fields = fields)
+                "RESOLVED" -> PosDiag.info("ui.notice", "notice_resolved", fields = fields)
+                "ERROR" -> PosDiag.error("ui.notice", "notice_displayed", fields = fields)
+                "WARN" -> PosDiag.warn("ui.notice", "notice_displayed", fields = fields)
+                else -> PosDiag.info("ui.notice", "notice_displayed", fields = fields)
             }
         }
     }
 
     public fun logDisabledBlocker(screen: String, action: String, codes: List<String>, details: Map<String, String> = emptyMap()) {
-        val resolvedCodes = codes.ifEmpty { listOf("BLOCKED_UNKNOWN") }
+        val resolvedCodes = codes.filter { it.matches(NOTICE_CODE) }.ifEmpty { listOf(SYS_ACTION_BLOCKED) }
         PosDiag.warn(
             component = "ui.blocker",
-            event = "disabled",
+            event = "action_disabled",
             fields = buildMap {
-                put("screen", screen)
-                put("action", action)
+                put("screen", screen.takeIf { it.matches(SCREEN_NAME) } ?: "invalid")
+                put("action", action.takeIf { it.matches(SCREEN_NAME) } ?: "invalid")
                 put("codes", resolvedCodes.joinToString(","))
-                putAll(details)
+                putAll(details.filter { (key, value) -> key.matches(Regex("[a-zA-Z]{1,40}")) && value in setOf("true", "false") })
             },
         )
     }

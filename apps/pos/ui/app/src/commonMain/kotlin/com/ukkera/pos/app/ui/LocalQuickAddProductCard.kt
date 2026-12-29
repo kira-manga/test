@@ -225,9 +225,7 @@ internal fun LocalQuickAddProductCard(
                 Res.string.pos_admin_native_local_company_publication_is_en,
                 Res.string.pos_admin_native_local_company_publication_is_ar,
             ),
-            caution = true,
-            code = PosUiNoticeCodes.CAT_PUBLISHING_UNAVAILABLE,
-            screen = "catalog.quick_add",
+            info = true,
         )
         return
     }
@@ -759,14 +757,13 @@ internal fun LocalQuickAddProductCard(
                     localProblem(it),
                     caution = true,
                     screen = "catalog.quick_add",
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                )
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-CAT-017")
             }
             errorNotice?.let {
                 Notice(
                     language.text(it),
                     caution = true,
-                    code = errorNoticeCode,
+                    code = "POS-CAT-016",
                     screen = "catalog.quick_add",
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                 )
@@ -1139,7 +1136,7 @@ internal fun LocalQuickAddProductCard(
                         text = systemBlocker.second,
                         caution = !loadingOnlyBlocker,
                         info = loadingOnlyBlocker,
-                        code = systemBlocker.first,
+                        code = "POS-CAT-015",
                         screen = "catalog.quick_add",
                     )
                     if ((blockedByRecovery || recoveryHandoffActive) && onRefreshBlocked != null) {

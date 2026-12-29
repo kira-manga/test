@@ -53,6 +53,8 @@ import com.ukkera.pos.app.WorkspaceModePolicy
 import com.ukkera.pos.app.foodSelectionActions
 import com.ukkera.pos.app.isInvoiceUiForm
 import com.ukkera.pos.app.navigation.AppArea
+import com.ukkera.pos.app.navigation.AppRoute
+import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.peripherals.LocalPrinterTransportProtocol
 import com.ukkera.pos.app.peripherals.LocalSaleReceiptPrinter
@@ -94,8 +96,7 @@ internal fun LazyListScope.workflowStatusBannerItems(
                         localReadProblem(problem, remoteMasterClient)
                     },
                     caution = true,
-                    screen = "workflow.live",
-                )
+                    screen = "workflow.live", code = "POS-OPS-039")
                 OutlinedButton(
                     onClick = { controller.refresh(token) },
                     enabled = !localBusy && !state.formFrozen,
@@ -183,12 +184,11 @@ internal fun SavedOperationsBody(
     invoiceOnly: Boolean,
     localBusy: Boolean,
 ) {
-    if (state.recoveryRequired) Notice(copy(Copy.RECOVERY_BLOCKS_NEW), caution = true)
-    state.pendingProblem?.let { Notice(localProblem(it), caution = true) }
+    if (state.recoveryRequired) Notice(copy(Copy.RECOVERY_BLOCKS_NEW), caution = true, code = "POS-OPS-038", screen = "workflow.results.and.records.section")
+    state.pendingProblem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-037", screen = "workflow.results.and.records.section") }
     if (invoiceOnly && state.pendingProblem != null) Notice(
         posText(Res.string.pos_workflow_saved_history_availability_is_unreso_en, Res.string.pos_workflow_saved_history_availability_is_unreso_ar),
-        caution = true,
-    )
+        caution = true, code = "POS-OPS-036", screen = "workflow.results.and.records.section")
     if (state.pendingLoaded && state.pending.isEmpty() && state.pendingCursor == null && state.pendingPageIsFirst)
         Text(copy(Copy.NO_PENDING), style = MaterialTheme.typography.bodySmall, color = Muted)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -225,7 +225,7 @@ internal fun SavedOperationsBody(
     ) {
         Text(posText(Res.string.pos_workflow_look_up_original_result_en, Res.string.pos_workflow_look_up_original_result_ar))
     }
-    state.originalLookupProblem?.let { Notice(localProblem(it), caution = true) }
+    state.originalLookupProblem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-035", screen = "workflow.results.and.records.section") }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -277,12 +277,11 @@ internal fun LazyListScope.workflowSavedAndOperationItems(
                         if (read?.recorded == true) posText(Res.string.pos_workflow_the_original_outcome_was_recorded_ea_en, Res.string.pos_workflow_the_original_outcome_was_recorded_ea_ar)
                         else copy(Copy.OPERATION_UNKNOWN),
                         caution = true,
-                        modifier = Modifier.semantics { liveRegion = if (read?.recorded == true) LiveRegionMode.Polite else LiveRegionMode.Assertive },
-                    )
+                        modifier = Modifier.semantics { liveRegion = if (read?.recorded == true) LiveRegionMode.Polite else LiveRegionMode.Assertive }, code = "POS-OPS-034", screen = "workflow.results.and.records.section")
                     IdentifierText(copy(Copy.OPERATION_ID), result.operationId.value)
-                    if (read != null && !read.recorded) Notice(posText(Res.string.pos_workflow_read_the_original_request_with_curre_en, Res.string.pos_workflow_read_the_original_request_with_curre_ar), caution = true)
-                    if (read == null) Notice(localProblem(result.problem), caution = true)
-                    else read.problem?.let { Notice(localProblem(it), caution = true) }
+                    if (read != null && !read.recorded) Notice(posText(Res.string.pos_workflow_read_the_original_request_with_curre_en, Res.string.pos_workflow_read_the_original_request_with_curre_ar), info = true)
+                    if (read == null) Notice(localProblem(result.problem), caution = true, code = "POS-OPS-033", screen = "workflow.results.and.records.section")
+                    else read.problem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-032", screen = "workflow.results.and.records.section") }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         PosPrimaryButton(text = copy(Copy.CHECK_OUTCOME), onClick = { controller.lookup(result.operationId, token) }, enabled = !localBusy)
                         if (state.stageUncertain && read == null) OutlinedButton(
@@ -326,7 +325,7 @@ internal fun LazyListScope.workflowSavedAndOperationItems(
                     else {
                         Notice(copy(Copy.RESULT_AWAITING_ACK))
                         state.acknowledgementProblem?.let {
-                            Notice(copy(Copy.RESULT_ACK_UNKNOWN), caution = true)
+                            Notice(copy(Copy.RESULT_ACK_UNKNOWN), caution = true, code = "POS-OPS-031", screen = "workflow.results.and.records.section")
                             Text(localProblem(it), style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
                         PosPrimaryButton(
@@ -429,7 +428,13 @@ internal fun LazyListScope.workflowPageRecordsItems(
                     })
                 } else null
                 Surface(
-                    onClick = { controller.selectRecord(record.reference, token) },
+                    onClick = {
+                        if (modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
+                            state.workflow == LocalWorkflow.ORDERS && state.search.isEmpty() &&
+                            record.reference.kind == LocalRecordKind.ORDER && state.reference == null
+                        ) runtime.navigate(NavigationAction.Push(AppRoute.Order(record.reference.id)), token)
+                        else controller.selectRecord(record.reference, token)
+                    },
                     enabled = record.selectable && !localBusy && !state.formFrozen,
                     color = if (isSelected) Mint else SurfaceWhite,
                     shadowElevation = if (isSelected) 2.dp else 1.dp,

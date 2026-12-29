@@ -65,14 +65,13 @@ internal fun AdministrationPendingContent(
         style = MaterialTheme.typography.bodySmall,
         color = Muted,
     )
-    state.pendingProblem?.let { Notice(localProblem(it), caution = true) }
-    state.operationProblem?.let { Notice(localProblem(it), caution = true) }
+    state.pendingProblem?.let { Notice(localProblem(it), caution = true, code = "POS-ADM-007", screen = "administration.pending.components") }
+    state.operationProblem?.let { Notice(localProblem(it), caution = true, code = "POS-ADM-006", screen = "administration.pending.components") }
     if (state.originalDetailsRestricted) {
         state.original?.requestId?.let { ReviewField(posText(Res.string.pos_admin_request_id_en, Res.string.pos_admin_request_id_ar), it.value) }
         Notice(
             posText(Res.string.pos_admin_access_to_the_saved_request_details_en, Res.string.pos_admin_access_to_the_saved_request_details_ar),
-            caution = true,
-        )
+            caution = true, code = "POS-ADM-005", screen = "administration.pending.components")
     } else if (command == null) {
         if (state.pendingLoaded && state.pendingProblem == null) {
             Text(
@@ -83,8 +82,7 @@ internal fun AdministrationPendingContent(
         } else {
             Notice(
                 posText(Res.string.pos_admin_recovery_has_not_established_a_clear_en, Res.string.pos_admin_recovery_has_not_established_a_clear_ar),
-                caution = true,
-            )
+                caution = true, code = "POS-ADM-004", screen = "administration.pending.components")
         }
     } else {
         ReviewField(posText(Res.string.pos_admin_original_operator_id_en, Res.string.pos_admin_original_operator_id_ar), controller.operatorId.value)
@@ -113,14 +111,12 @@ internal fun AdministrationPendingContent(
         if (pending?.cancellationRequested == true && !pending.terminal) {
             Notice(
                 posText(Res.string.pos_admin_cancellation_was_requested_not_prove_en, Res.string.pos_admin_cancellation_was_requested_not_prove_ar),
-                caution = true,
-            )
+                caution = true, code = "POS-ADM-003", screen = "administration.pending.components")
         }
         if (command.targetId == controller.operatorId) {
             Notice(
                 posText(Res.string.pos_admin_you_selected_your_own_account_reset_en, Res.string.pos_admin_you_selected_your_own_account_reset_ar),
-                caution = true,
-            )
+                caution = true, code = "POS-ADM-002", screen = "administration.pending.components")
         }
         if (command.action.requiresNewPassword) {
             Notice(

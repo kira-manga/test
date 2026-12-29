@@ -106,8 +106,7 @@ internal fun LocalSetupFirstAccountInputs(
             if (invalidEpoch) {
                 Notice(
                     posText(Res.string.pos_setup_enter_the_original_nonnegative_autho_en, Res.string.pos_setup_enter_the_original_nonnegative_autho_ar),
-                    caution = true,
-                )
+                    info = true)
             }
             LocalSetupAccountDefinitionInputs(
                 scope = scope,
@@ -201,8 +200,7 @@ internal fun LocalSetupAccountDefinitionInputs(
         if (grants.isEmpty()) {
             Notice(
                 posText(Res.string.pos_setup_no_grants_selected_yet_choose_at_lea_en, Res.string.pos_setup_no_grants_selected_yet_choose_at_lea_ar),
-                caution = true,
-            )
+                info = true)
         }
         GrantSwitches(actorId, grants, enabled) { grants = it; consent = false }
         ExpandableDetailsSection(
@@ -262,8 +260,7 @@ internal fun LocalSetupAccountDefinitionInputs(
         if (invalid) {
             Notice(
                 posText(Res.string.pos_setup_check_the_complete_login_durations_t_en, Res.string.pos_setup_check_the_complete_login_durations_t_ar),
-                caution = true,
-            )
+                info = true)
         }
         Consent(
             posText(Res.string.pos_setup_i_confirm_the_selected_permissions_en, Res.string.pos_setup_i_confirm_the_selected_permissions_ar),
@@ -607,7 +604,7 @@ internal fun LocalSetupGrantInput(
         LimitsInputs(limits, enabled, humanFriendlyUnits, currency) { limits = it }
         Consent(posText(Res.string.pos_setup_also_impose_a_delegation_ceiling_en, Res.string.pos_setup_also_impose_a_delegation_ceiling_ar), hasCeiling, enabled) { hasCeiling = it }
         if (hasCeiling) LimitsInputs(ceiling, enabled, humanFriendlyUnits, currency) { ceiling = it }
-        if (invalid) Notice(posText(Res.string.pos_setup_check_the_grant_an_allowed_monetary_en, Res.string.pos_setup_check_the_grant_an_allowed_monetary_ar), caution = true)
+        if (invalid) Notice(posText(Res.string.pos_setup_check_the_grant_an_allowed_monetary_en, Res.string.pos_setup_check_the_grant_an_allowed_monetary_ar), info = true)
         OutlinedButton(onClick = {
             val grant = try {
                 val completeLimits = limits.value(humanFriendlyUnits, currency)

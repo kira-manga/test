@@ -28,7 +28,8 @@ import com.ukkera.pos.app.ui.posText
 /** Restoring this original Client never creates replacement keys or journals. */
 @Composable
 internal fun LocalSetupRetainedReadmissionScreen(controller: LocalSetupController, view: LocalSetupView,
-    language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, modifier: Modifier = Modifier) {
+    language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null) {
     val selected = view.retainedReadmission ?: return
     val enabled = !view.locked && view.work == null && view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
@@ -39,7 +40,7 @@ internal fun LocalSetupRetainedReadmissionScreen(controller: LocalSetupControlle
                         controller = controller,
                         language = language,
                         change = onLanguageChange,
-                        back = null,
+                        back = onBack,
                         title = posText(Res.string.pos_setup_restore_this_client_s_access_en, Res.string.pos_setup_restore_this_client_s_access_ar),
                     )
                     Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
@@ -53,8 +54,8 @@ internal fun LocalSetupRetainedReadmissionScreen(controller: LocalSetupControlle
                                     ReviewField(posText(Res.string.pos_admin_device_en, Res.string.pos_admin_device_ar), selected.deviceId.value)
                                     ReviewField(posText(Res.string.pos_setup_original_company_fingerprint_en, Res.string.pos_setup_original_company_fingerprint_ar), selected.rootFingerprint)
                                     view.work?.let { CircularProgressIndicator(); Text(workText(it)) }
-                                    view.problem?.let { Notice(problemText(it), caution = true) }
-                                    view.nativeProblem?.let { Notice(problemText(it), caution = true) }
+                                    view.problem?.let { Notice(problemText(it), caution = true, code = "POS-SET-035", screen = "setup.retained.readmission.screen") }
+                                    view.nativeProblem?.let { Notice(problemText(it), caution = true, code = "POS-SET-034", screen = "setup.retained.readmission.screen") }
                                     selected.challenge?.let { challenge ->
                                         ReviewField(posText(Res.string.pos_setup_company_en, Res.string.pos_setup_company_ar), challenge.companyName, code = false)
                                         ReviewField(posText(Res.string.pos_setup_named_company_head_en, Res.string.pos_setup_named_company_head_ar), challenge.headName, code = false)
@@ -70,7 +71,7 @@ internal fun LocalSetupRetainedReadmissionScreen(controller: LocalSetupControlle
                                         LocalSetupRetainedReadmissionStage.VERIFIED -> posText(Res.string.pos_setup_the_new_approval_is_retained_after_t_en, Res.string.pos_setup_the_new_approval_is_retained_after_t_ar)
                                         LocalSetupRetainedReadmissionStage.RECOVERY_REQUIRED -> posText(Res.string.pos_setup_native_recovery_is_required_existing_en, Res.string.pos_setup_native_recovery_is_required_existing_ar)
                                     }, caution = selected.stage in setOf(LocalSetupRetainedReadmissionStage.RESPONSE_UNRESOLVED,
-                                        LocalSetupRetainedReadmissionStage.APPROVAL_UNRESOLVED, LocalSetupRetainedReadmissionStage.RECOVERY_REQUIRED))
+                                        LocalSetupRetainedReadmissionStage.APPROVAL_UNRESOLVED, LocalSetupRetainedReadmissionStage.RECOVERY_REQUIRED), code = "POS-SET-033", screen = "setup.retained.readmission.screen")
                                     if (selected.stage in setOf(LocalSetupRetainedReadmissionStage.AWAITING_CHALLENGE,
                                             LocalSetupRetainedReadmissionStage.CHALLENGE_REVIEW, LocalSetupRetainedReadmissionStage.VERIFIED))
                                         OutlinedButton(onClick = { controller.importRetainedReadmissionDocument(selected.reviewId, LocalSetupPairingDocumentKind.CHALLENGE) },

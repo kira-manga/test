@@ -18,6 +18,10 @@ import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.LocalSessionWorkspaceMode
 import com.ukkera.pos.app.invoiceUiAction
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.LocalInventorySection
+import com.ukkera.pos.app.LocalPurchasingSection
+import com.ukkera.pos.app.LocalCashSection
+import com.ukkera.pos.app.LocalWorkspaceState
 import com.ukkera.pos.app.LocalWorkflow
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.resources.*
@@ -271,6 +275,47 @@ internal fun workflowTitle(workflow: LocalWorkflow): String = when (workflow) {
     LocalWorkflow.SETUP -> copy(Copy.SETUP)
     LocalWorkflow.FOOD -> foodCopy(FoodCopy.TITLE)
     LocalWorkflow.RETURNS -> posText(Res.string.pos_workflow_returns_refunds_en, Res.string.pos_workflow_returns_refunds_ar)
+}
+
+/** Title of the section a pushed stock, purchasing or drawer destination owns; null elsewhere. */
+@Composable
+internal fun destinationSectionTitle(state: LocalWorkspaceState): String? = when (state.workflow) {
+    LocalWorkflow.INVENTORY -> inventorySectionTitle(state.inventorySection)
+    LocalWorkflow.PURCHASING -> purchasingSectionTitle(state.purchasingQuery.section)
+    LocalWorkflow.CASH -> cashSectionTitle(state.cashQuery.section)
+    else -> null
+}
+
+@Composable
+internal fun inventorySectionTitle(section: LocalInventorySection): String = when (section) {
+    LocalInventorySection.QUANTITIES -> posText(Res.string.pos_workflow_quantities_en, Res.string.pos_workflow_quantities_ar)
+    LocalInventorySection.COSTS -> posText(Res.string.pos_workflow_costs_en, Res.string.pos_workflow_costs_ar)
+    LocalInventorySection.SETUP -> posText(Res.string.pos_workflow_setup_en, Res.string.pos_workflow_setup_ar)
+    LocalInventorySection.OPENING -> posText(Res.string.pos_workflow_opening_count_en, Res.string.pos_workflow_opening_count_ar)
+}
+
+@Composable
+internal fun purchasingSectionTitle(section: LocalPurchasingSection): String = when (section) {
+    LocalPurchasingSection.SUPPLIERS -> posText(Res.string.pos_workflow_suppliers_en, Res.string.pos_workflow_suppliers_ar)
+    LocalPurchasingSection.RECEIVING_ALLOWANCES -> posText(Res.string.pos_workflow_allowances_en, Res.string.pos_workflow_allowances_ar)
+    LocalPurchasingSection.REQUISITIONS -> posText(Res.string.pos_workflow_requisitions_en, Res.string.pos_workflow_requisitions_ar)
+    LocalPurchasingSection.ORDERS -> posText(Res.string.pos_workflow_purchase_orders_en, Res.string.pos_workflow_purchase_orders_ar)
+    LocalPurchasingSection.INVOICES -> posText(Res.string.pos_workflow_supplier_invoices_en, Res.string.pos_workflow_supplier_invoices_ar)
+    LocalPurchasingSection.PAYABLES -> posText(Res.string.pos_workflow_payables_en, Res.string.pos_workflow_payables_ar)
+    LocalPurchasingSection.NON_CASH_SETTLEMENTS -> posText(Res.string.pos_workflow_bank_cheques_en, Res.string.pos_workflow_bank_cheques_ar)
+    LocalPurchasingSection.ADVANCES -> posText(Res.string.pos_workflow_advances_en, Res.string.pos_workflow_advances_ar)
+    LocalPurchasingSection.OPENING_OBLIGATIONS -> posText(Res.string.pos_workflow_opening_debt_en, Res.string.pos_workflow_opening_debt_ar)
+    LocalPurchasingSection.SUPPLIER_RETURNS -> posText(Res.string.pos_workflow_supplier_returns_en, Res.string.pos_workflow_supplier_returns_ar)
+    LocalPurchasingSection.DOCUMENTS -> posText(Res.string.pos_workflow_original_supplier_documents_en, Res.string.pos_workflow_original_supplier_documents_ar)
+}
+
+@Composable
+internal fun cashSectionTitle(section: LocalCashSection): String = when (section) {
+    LocalCashSection.MY_CASH -> posText(Res.string.pos_workflow_my_cash_en, Res.string.pos_workflow_my_cash_ar)
+    LocalCashSection.CLOSED_REVIEW -> posText(Res.string.pos_workflow_closed_review_en, Res.string.pos_workflow_closed_review_ar)
+    LocalCashSection.OWN_SESSION -> posText(Res.string.pos_workflow_my_session_by_id_en, Res.string.pos_workflow_my_session_by_id_ar)
+    LocalCashSection.TRANSFER -> posText(Res.string.pos_workflow_transfer_by_id_en, Res.string.pos_workflow_transfer_by_id_ar)
+    LocalCashSection.SAFE_BALANCE -> posText(Res.string.pos_workflow_my_safe_by_id_en, Res.string.pos_workflow_my_safe_by_id_ar)
 }
 
 @Composable

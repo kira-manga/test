@@ -14,14 +14,13 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,11 +45,14 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.AppRoute
+import com.ukkera.pos.app.navigation.LeaveGuard
 import com.ukkera.pos.app.navigation.NavigationAction
+import com.ukkera.pos.app.navigation.NavigationState
+import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.navigation.SecurityRoot
 import com.ukkera.pos.app.ui.*
 import com.ukkera.pos.security.LocalSetupCompositionMode
@@ -75,19 +77,17 @@ fun UkkeraApp(
     val presentation by runtime.presentation.collectAsState()
     androidx.compose.runtime.SideEffect { installPosNoticeTelemetry() }
     val token = runtime.navigator.token()
+    val platformBack = rememberPlatformBack()
+    val goBack: () -> Unit = {
+        when {
+            !navigation.attached -> Unit
+            platformBack != null -> platformBack()
+            else -> runtime.navigate(NavigationAction.Back, token, onExitRequest)
+        }
+    }
     var escapeDown by remember { mutableStateOf(false) }
     var cashierSearchShortcut by remember { mutableStateOf<(() -> Unit)?>(null) }
     var moreSheetOpen by remember(navigation.rootGeneration) { mutableStateOf(false) }
-    var stationHardwareOpen by remember(navigation.rootGeneration) { mutableStateOf(false) }
-    var stationHardwareDirty by remember(navigation.rootGeneration) { mutableStateOf(false) }
-    var confirmDiscardStationHardware by remember(navigation.rootGeneration) { mutableStateOf(false) }
-    var updateEndpointDialogOpen by remember { mutableStateOf(false) }
-    var updateEndpointHost by remember(lanConnectionBanner.endpointAddress) {
-        mutableStateOf(lanConnectionBanner.endpointAddress.orEmpty())
-    }
-    var updateEndpointPort by remember(lanConnectionBanner.endpointPort) {
-        mutableStateOf(lanConnectionBanner.endpointPort?.toString().orEmpty())
-    }
     var appliedPreferredArea by remember(navigation.rootGeneration, preferredInitialArea) { mutableStateOf(false) }
     DisposableEffect(runtime) {
         runtime.attachHost()
@@ -112,6 +112,7 @@ fun UkkeraApp(
     LaunchedEffect(runtime, navigation.rootGeneration) { runtime.restoreAuthenticatedRoutes() }
     LaunchedEffect(runtime, navigation.rootGeneration) { runtime.monitorAuthenticatedSession() }
     CompositionLocalProvider(
+        LocalEndpointSettings provides EndpointSettings(lanConnectionBanner, onUpdateMasterEndpoint),
         LocalAppLanguage provides presentation.language,
         LocalLayoutDirection provides presentation.language.direction,
     ) {
@@ -130,19 +131,9 @@ fun UkkeraApp(
                         if (event.type == KeyEventType.KeyDown && !escapeDown) {
                             escapeDown = true
                             val confirmation = navigation.confirmation
-                            if (confirmDiscardStationHardware) confirmDiscardStationHardware = false
-                            else if (stationHardwareOpen) {
-                                if (stationHardwareDirty) confirmDiscardStationHardware = true
-                                else stationHardwareOpen = false
-                            }
-                            else if (moreSheetOpen) moreSheetOpen = false
+                            if (moreSheetOpen) moreSheetOpen = false
                             else if (confirmation != null) runtime.cancelLeave(confirmation.id)
-                            else if (onLocalSetupRequest != null && navigation.activeEntry.route == AppRoute.BranchSignIn) {
-                                if (!runtime.closed && runtime.navigator.isCurrent(token)) {
-                                    runtime.navigate(NavigationAction.Back, token)
-                                    onExitRequest()
-                                }
-                            } else runtime.navigate(NavigationAction.Back, token, onExitRequest)
+                            else goBack()
                         }
                         true
                     }
@@ -157,19 +148,9 @@ fun UkkeraApp(
                     val rail = usesNavigationRail(maxWidth.value, fontScale)
                     val compactPhone = !expanded && !rail
                     val narrowSidebar = maxWidth < 1040.dp
-                    val stationHardwareAvailable = !trainingSurface &&
-                        navigation.root == SecurityRoot.BRANCH_WORKSPACE &&
-                        runtime.dependencies.peripherals.capabilities.let {
-                            it.supportsTcpEscPos || it.supportsUsbEscPos || it.supportsBluetoothEscPos ||
-                                it.supportsSerialScanner || it.supportsSerialScale
-                        }
-                    LaunchedEffect(stationHardwareAvailable) {
-                        if (!stationHardwareAvailable) {
-                            stationHardwareOpen = false
-                            stationHardwareDirty = false
-                            confirmDiscardStationHardware = false
-                        }
-                    }
+                    val openStationSettings: (() -> Unit)? = if (runtime.stationSettingsAvailable()) {
+                        { runtime.navigate(NavigationAction.Push(AppRoute.StationSettings(navigation.selectedArea)), token) }
+                    } else null
                     Row(Modifier.fillMaxSize()) {
                         if (expanded && navigation.isWorkspace) {
                             Sidebar(runtime, navigation, presentation, token, onExitRequest, trainingSurface, narrowSidebar)
@@ -185,80 +166,16 @@ fun UkkeraApp(
                                 hasSideNav = expanded || rail,
                                 exit = onExitRequest,
                                 trainingSurface = trainingSurface,
-                                onOpenStationHardware = if (stationHardwareAvailable) ({ stationHardwareOpen = true }) else null,
-                                directBackToEntry = onLocalSetupRequest != null && navigation.activeEntry.route == AppRoute.BranchSignIn,
+                                onOpenStationHardware = openStationSettings,
+                                onBack = goBack,
                             )
-                            if (lanConnectionBanner.status != LocalLanConnectionBannerStatus.HIDDEN) {
-                                val isArabic = presentation.language == AppLanguage.ARABIC
-                                val isReconnecting = lanConnectionBanner.status == LocalLanConnectionBannerStatus.RECONNECTING
-                                Surface(color = AmberSurface, modifier = Modifier.fillMaxWidth()) {
-                                    Row(
-                                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        if (isReconnecting) {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.size(14.dp),
-                                                strokeWidth = 2.dp,
-                                                color = AmberText,
-                                            )
-                                        } else {
-                                            PosIcon(Glyph.WARNING, tint = AmberText, modifier = Modifier.size(16.dp))
-                                        }
-                                        Text(
-                                            text = if (isReconnecting) {
-                                                if (isArabic) "جاري إعادة الاتصال بالجهاز الرئيسي للفرع…"
-                                                else "Reconnecting to branch Master…"
-                                            } else {
-                                                if (isArabic) "تعذر الوصول للجهاز الرئيسي للفرع"
-                                                else "Branch Master unreachable"
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = AmberText,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        if (!isReconnecting && onRetryLanReconnect != null) {
-                                            TextButton(onClick = onRetryLanReconnect) {
-                                                Text(
-                                                    if (isArabic) "إعادة المحاولة" else "Retry",
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    color = AmberText,
-                                                )
-                                            }
-                                        }
-                                        if (onUpdateMasterEndpoint != null) {
-                                            TextButton(onClick = { updateEndpointDialogOpen = true }) {
-                                                Text(
-                                                    if (isArabic) "تحديث IP/المنفذ" else "Update IP/Port",
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    color = AmberText,
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if (trainingSurface) {
-                                Surface(color = AmberSurface, modifier = Modifier.fillMaxWidth()) {
-                                    Row(
-                                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        PosIcon(Glyph.WARNING, tint = AmberText, modifier = Modifier.size(16.dp))
-                                        Text(
-                                            copy(if (presentation.training) Copy.SYNTHETIC_BANNER else Copy.COMPOSITION_TRAINING_BANNER),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = AmberText,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-                            }
+                            ConnectionStrip(
+                                runtime, navigation, presentation, token, lanConnectionBanner,
+                                onRetryLanReconnect, canUpdateEndpoint = onUpdateMasterEndpoint != null,
+                            )
+                            if (trainingSurface) PosStatusStrip(
+                                copy(if (presentation.training) Copy.SYNTHETIC_BANNER else Copy.COMPOSITION_TRAINING_BANNER),
+                            )
                             Box(Modifier.weight(1f).fillMaxWidth()) {
                                 // Root reset discards all old protected animations/saveable owners, not an overlay.
                                 if (!runtime.closed) key(navigation.rootGeneration) {
@@ -296,136 +213,10 @@ fun UkkeraApp(
                                 moreSheetOpen = false
                                 runtime.navigate(NavigationAction.SelectArea(area), token)
                             },
-                            onOpenStationHardware = if (stationHardwareAvailable) {
+                            onOpenStationHardware = openStationSettings?.let { open ->
                                 {
                                     moreSheetOpen = false
-                                    stationHardwareOpen = true
-                                }
-                            } else null,
-                        )
-                    }
-                    if (stationHardwareOpen && stationHardwareAvailable) {
-                        val requestCloseHardware: () -> Unit = {
-                            if (stationHardwareDirty) confirmDiscardStationHardware = true
-                            else stationHardwareOpen = false
-                        }
-                        AlertDialog(
-                            onDismissRequest = requestCloseHardware,
-                            shape = RoundedCornerShape(20.dp),
-                            containerColor = SurfaceWhite,
-                            title = { Text(posText(Res.string.pos_platform_station_hardware_en, Res.string.pos_platform_station_hardware_ar)) },
-                            text = {
-                                Column(
-                                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    LocalPeripheralsSettingsSection(
-                                        gateway = runtime.dependencies.peripherals,
-                                        branchName = presentation.display?.branchName,
-                                        actorName = presentation.display?.actorName,
-                                        onUnsavedChangesChanged = { stationHardwareDirty = it },
-                                    )
-                                }
-                            },
-                            confirmButton = {
-                                TextButton(onClick = requestCloseHardware, modifier = Modifier.touchTarget()) {
-                                    Text(copy(Copy.CLOSE))
-                                }
-                            },
-                        )
-                    }
-                    if (confirmDiscardStationHardware) {
-                        AlertDialog(
-                            onDismissRequest = { confirmDiscardStationHardware = false },
-                            shape = RoundedCornerShape(20.dp),
-                            containerColor = SurfaceWhite,
-                            title = { Text(posText(Res.string.pos_platform_discard_hardware_title_en, Res.string.pos_platform_discard_hardware_title_ar)) },
-                            text = { Text(posText(Res.string.pos_platform_discard_hardware_body_en, Res.string.pos_platform_discard_hardware_body_ar)) },
-                            confirmButton = {
-                                Button(
-                                    onClick = {
-                                        confirmDiscardStationHardware = false
-                                        stationHardwareDirty = false
-                                        stationHardwareOpen = false
-                                    },
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.touchTarget(),
-                                ) { Text(posText(Res.string.pos_platform_discard_close_en, Res.string.pos_platform_discard_close_ar)) }
-                            },
-                            dismissButton = {
-                                TextButton(onClick = { confirmDiscardStationHardware = false }, modifier = Modifier.touchTarget()) {
-                                    Text(copy(Copy.KEEP_WORKING))
-                                }
-                            },
-                        )
-                    }
-                    if (updateEndpointDialogOpen && onUpdateMasterEndpoint != null) {
-                        val isArabic = presentation.language == AppLanguage.ARABIC
-                        val parsedPort = updateEndpointPort.trim().toIntOrNull()?.takeIf { it in 1..65535 }
-                        val trimmedHost = updateEndpointHost.trim()
-                        val validPrivateIpv4 = isPrivateLanIpv4Address(trimmedHost)
-                        AlertDialog(
-                            onDismissRequest = { updateEndpointDialogOpen = false },
-                            shape = RoundedCornerShape(20.dp),
-                            containerColor = SurfaceWhite,
-                            title = {
-                                Text(
-                                    if (isArabic) "تحديث عنوان IP ومنفذ الجهاز الرئيسي"
-                                    else "Update Master IP & Port",
-                                )
-                            },
-                            text = {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text(
-                                        if (isArabic) "أدخل عنوان IP والمنفذ الجديدين للجهاز الرئيسي لإعادة الاتصال بدون إعادة الاقتران."
-                                        else "Enter the Master's new LAN IP and port to reconnect using this device's existing pairing.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                    OutlinedTextField(
-                                        value = updateEndpointHost,
-                                        onValueChange = { updateEndpointHost = it },
-                                        label = { Text(if (isArabic) "عنوان IP للجهاز الرئيسي" else "Master LAN IP") },
-                                        isError = trimmedHost.isNotEmpty() && !validPrivateIpv4,
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    if (trimmedHost.isNotEmpty() && !validPrivateIpv4) {
-                                        Text(
-                                            if (isArabic) "يرجى إدخال عنوان IPv4 محلي صالح (مثل 192.168.1.5)"
-                                            else "Enter a valid private LAN IPv4 address (e.g. 192.168.1.5)",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.error,
-                                        )
-                                    }
-                                    OutlinedTextField(
-                                        value = updateEndpointPort,
-                                        onValueChange = { updateEndpointPort = it.filter(Char::isDigit).take(5) },
-                                        label = { Text(if (isArabic) "المنفذ (1-65535)" else "Port (1-65535)") },
-                                        isError = updateEndpointPort.isNotEmpty() && parsedPort == null,
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
-                            },
-                            confirmButton = {
-                                Button(
-                                    onClick = {
-                                        val port = parsedPort
-                                        if (validPrivateIpv4 && port != null) {
-                                            updateEndpointDialogOpen = false
-                                            onUpdateMasterEndpoint(trimmedHost, port)
-                                        }
-                                    },
-                                    enabled = validPrivateIpv4 && parsedPort != null,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.touchTarget(),
-                                ) {
-                                    Text(if (isArabic) "إعادة الاتصال" else "Reconnect")
-                                }
-                            },
-                            dismissButton = {
-                                TextButton(onClick = { updateEndpointDialogOpen = false }, modifier = Modifier.touchTarget()) {
-                                    Text(copy(Copy.CLOSE))
+                                    open()
                                 }
                             },
                         )
@@ -477,4 +268,114 @@ private fun isPrivateLanIpv4Address(host: String): Boolean {
     val a = octets[0]
     val b = octets[1]
     return a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168) || (a == 169 && b == 254)
+}
+
+/**
+ * Connection state for the whole workspace. The current screen, its draft and any physical binding
+ * stay untouched underneath; retry rechecks the same session and never signs out or pairs again.
+ */
+@Composable
+private fun ConnectionStrip(
+    runtime: UkkeraRuntime,
+    navigation: NavigationState,
+    presentation: RuntimePresentation,
+    token: NavigationToken,
+    lan: LocalLanConnectionBannerState,
+    onRetryLan: (() -> Unit)?,
+    canUpdateEndpoint: Boolean,
+) {
+    val offline = lan.status == LocalLanConnectionBannerStatus.OFFLINE
+    val lanReconnecting = lan.status == LocalLanConnectionBannerStatus.RECONNECTING
+    val sessionOnly = lan.status == LocalLanConnectionBannerStatus.HIDDEN
+    if (sessionOnly && !presentation.sessionReconnecting) return
+    val message = when {
+        offline -> posText(Res.string.wave_connection_1_en, Res.string.wave_connection_1_ar)
+        lanReconnecting -> posText(Res.string.wave_connection_0_en, Res.string.wave_connection_0_ar)
+        else -> copy(Copy.SYNC_STATUS_RECONNECTING)
+    }
+    PosStatusStrip(
+        text = message,
+        problem = if (offline) PosProblem(code = "POS-NET-002", screen = "workspace.connection",
+            severity = ProblemSeverity.WARNING, message = message) else null,
+        busy = lanReconnecting || sessionOnly && presentation.refreshingSession,
+        modifier = Modifier.testTag("connection-strip"),
+    ) {
+        val retry: (() -> Unit)? = if (sessionOnly) ({ runtime.retryConnection(token) }) else onRetryLan.takeIf { offline }
+        retry?.let {
+            TextButton(onClick = it, enabled = !sessionOnly || !presentation.refreshingSession) {
+                Text(posText(Res.string.wave_retry_en, Res.string.wave_retry_ar))
+            }
+        }
+        if (canUpdateEndpoint && navigation.activeEntry.route !is AppRoute.ConnectionSettings) {
+            TextButton(onClick = {
+                runtime.navigate(NavigationAction.Push(AppRoute.ConnectionSettings(navigation.selectedArea)), token)
+            }) { Text(posText(Res.string.wave_connection_2_en, Res.string.wave_connection_2_ar)) }
+        }
+    }
+}
+
+/** Real station hardware only. Training surfaces never reach a physical printer or drawer. */
+private fun UkkeraRuntime.stationSettingsAvailable(): Boolean =
+    navigator.state.value.root == SecurityRoot.BRANCH_WORKSPACE && !presentation.value.training &&
+        dependencies.compositionMode != LocalSetupCompositionMode.TRAINING &&
+        dependencies.peripherals.capabilities.let {
+            it.supportsTcpEscPos || it.supportsUsbEscPos || it.supportsBluetoothEscPos ||
+                it.supportsSerialScanner || it.supportsSerialScale
+        }
+
+@Composable
+internal fun StationSettingsScreen(runtime: UkkeraRuntime, token: NavigationToken) {
+    if (!runtime.stationSettingsAvailable()) { LiveUnavailableScreen(token.area); return }
+    val presentation by runtime.presentation.collectAsState()
+    var dirty by remember(token.entryId) { mutableStateOf(false) }
+    DisposableEffect(runtime, token.entryId, dirty) {
+        val guard = if (dirty) runtime.navigator.registerGuard(token.entryId, LeaveGuard.DIRTY) else null
+        onDispose { guard?.let(runtime.navigator::removeGuard) }
+    }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(Modifier.widthIn(max = 1100.dp).fillMaxWidth()) {
+            LocalPeripheralsSettingsSection(
+                gateway = runtime.dependencies.peripherals,
+                branchName = presentation.display?.branchName,
+                actorName = presentation.display?.actorName,
+                onUnsavedChangesChanged = { dirty = it },
+            )
+        }
+    }
+}
+
+private data class EndpointSettings(val state: LocalLanConnectionBannerState, val update: ((String, Int) -> Unit)?)
+private val LocalEndpointSettings = androidx.compose.runtime.staticCompositionLocalOf {
+    EndpointSettings(LocalLanConnectionBannerState(), null)
+}
+
+@Composable
+internal fun ConnectionSettingsScreen(runtime: UkkeraRuntime, token: NavigationToken) {
+    val settings = LocalEndpointSettings.current
+    var address by remember(settings.state.endpointAddress) { mutableStateOf(settings.state.endpointAddress.orEmpty()) }
+    var port by remember(settings.state.endpointPort) { mutableStateOf(settings.state.endpointPort?.toString().orEmpty()) }
+    val host = address.trim()
+    val valid = isPrivateLanIpv4Address(host)
+    val number = port.toIntOrNull()?.takeIf { it in 1..65535 }
+    PosScreen(posText(Res.string.wave_endpoint_en, Res.string.wave_endpoint_ar), Modifier.verticalScroll(rememberScrollState())) {
+        Text(posText(Res.string.wave_existing_pairing_en, Res.string.wave_existing_pairing_ar))
+        PosTextField(address, posText(Res.string.wave_address_en, Res.string.wave_address_ar), { address = it })
+        if (host.isNotEmpty() && !valid) {
+            PosProblemBanner(PosProblem(code = "POS-NET-001", screen = "connection.settings",
+                severity = ProblemSeverity.ERROR, message = posText(Res.string.wave_private_ip_en, Res.string.wave_private_ip_ar)))
+        }
+        PosTextField(port, posText(Res.string.wave_port_en, Res.string.wave_port_ar), { port = it.filter(Char::isDigit).take(5) })
+        PosPrimaryButton(posText(Res.string.wave_reconnect_en, Res.string.wave_reconnect_ar), {
+            val update = settings.update
+            if (update != null && number != null && valid && runtime.navigator.isCurrent(token)) {
+                runtime.navigate(NavigationAction.Back, token)
+                if (!runtime.closed && runtime.navigator.state.value.rootGeneration == token.rootGeneration &&
+                    runtime.navigator.state.value.activeEntry.id != token.entryId) update(host, number)
+            }
+        }, enabled = valid && number != null && settings.update != null)
+        PosSecondaryButton(copy(Copy.BACK), { runtime.navigate(NavigationAction.Back, token) })
+    }
 }

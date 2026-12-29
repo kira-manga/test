@@ -122,8 +122,7 @@ internal fun LocalSetupLanSection(
         if (!permissionGranted) {
             Notice(
                 posText(Res.string.pos_setup_allow_local_network_access_to_host_o_en, Res.string.pos_setup_allow_local_network_access_to_host_o_ar),
-                caution = true,
-            )
+                caution = true, code = "POS-SET-032", screen = "setup.lan.section")
             if (onRequestPermission != null) {
                 OutlinedButton(
                     onClick = onRequestPermission,
@@ -138,8 +137,7 @@ internal fun LocalSetupLanSection(
         Notice(
             lanStatusText(lan.status),
             caution = lan.status in setOf(LocalSetupLanStatus.UNAVAILABLE, LocalSetupLanStatus.UNKNOWN),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, code = "POS-SET-031", screen = "setup.lan.section")
         lan.endpoint?.let { observed ->
             ReviewField(
                 if (isClient) posText(Res.string.pos_setup_retained_selected_host_address_en, Res.string.pos_setup_retained_selected_host_address_ar)
@@ -164,8 +162,7 @@ internal fun LocalSetupLanSection(
                     LocalSetupLanRole.HOST -> posText(Res.string.pos_setup_this_freshly_installed_master_must_c_en, Res.string.pos_setup_this_freshly_installed_master_must_c_ar)
                     null -> posText(Res.string.pos_setup_read_this_device_s_retained_original_en, Res.string.pos_setup_read_this_device_s_retained_original_ar)
                 },
-                caution = true,
-            )
+                info = true)
             if (role == LocalSetupLanRole.HOST && view.phase == LocalSetupPhase.INSTALLATION_RETAINED) {
                 PosPrimaryButton(
                     text = posText(Res.string.pos_setup_verify_activate_master_for_lan_hosti_en, Res.string.pos_setup_verify_activate_master_for_lan_hosti_ar),
@@ -331,8 +328,7 @@ internal fun LocalSetupLanSection(
                 Notice(
                     if (!custodyComplete) posText(Res.string.pos_setup_select_both_device_and_employee_cust_en, Res.string.pos_setup_select_both_device_and_employee_cust_ar) else posText(Res.string.pos_setup_enter_every_required_lan_value_and_a_en, Res.string.pos_setup_enter_every_required_lan_value_and_a_ar),
                     caution = true,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                )
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-SET-029", screen = "setup.lan.section")
             }
             OutlinedButton(
                 onClick = { reviewAttempted = true; reviewed = complete },
@@ -462,8 +458,7 @@ internal fun LocalSetupLanSection(
             HorizontalDivider(color = Outline)
             Notice(
                 posText(Res.string.pos_setup_the_previous_lan_client_transport_is_en, Res.string.pos_setup_the_previous_lan_client_transport_is_ar),
-                caution = true,
-            )
+                caution = true, code = "POS-SET-028", screen = "setup.lan.section")
             val mayReselect = permissionGranted && idle && view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED
             OutlinedButton(
                 onClick = controller::refreshLanNetworks,

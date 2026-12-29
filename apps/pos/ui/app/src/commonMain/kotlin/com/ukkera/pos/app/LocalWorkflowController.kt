@@ -1,6 +1,8 @@
 package com.ukkera.pos.app
 
 import com.ukkera.pos.app.navigation.GuardHandle
+import com.ukkera.pos.app.navigation.AppRoute
+import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.LeaveGuard
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.security.PurchasingEvidencePurposeV1
@@ -72,6 +74,7 @@ internal class LocalWorkflowController(
             purchasingQuery = modePolicy.defaultPurchasingQuery()))
     val state: StateFlow<LocalWorkspaceState> = mutableState.asStateFlow()
     private var active = false
+    private var paused = false
     private var closed = false
     private var activation = 0L
     private var work: Job? = null
@@ -79,6 +82,7 @@ internal class LocalWorkflowController(
     private var guard: GuardHandle? = null
     private var guardKind = LeaveGuard.CLEAN
     private var fastRegisterLeaveGuard = LeaveGuard.CLEAN
+    private var guardSurvivesPause = false
     private var editorBeforeGuard: Long? = null
     private var editorAfterGuard: Long? = null
     private val configurationCardGuards = mutableMapOf<ConfigurationCardKind, ConfigurationCardGuardState>()
@@ -183,18 +187,56 @@ internal class LocalWorkflowController(
         supplierPhysical.activate(current.workflow, current.reference, current.purchasingQuery, selected?.supplierId, freshPayoutAllowed)
     }
 
-    fun activate(workflow: LocalWorkflow, reference: LocalRecordReference? = null, food: LocalFoodUiQuery? = null) {
+    // Reuse only a clean presentation from the same attached session. Never copy pending
+    // operations, forms, approvals or credentials into a second controller.
+    private fun catalogPageFor(child: LocalWorkflowController): LocalWorkflowPage? {
+        if (closed || !active || !paused || session !== child.session || attachmentKey != child.attachmentKey ||
+            owner.rootGeneration != child.owner.rootGeneration || owner.area != child.owner.area) return null
+        val view = state.value
+        return view.page.takeIf { view.workflow == LocalWorkflow.CATALOG && view.canStart &&
+            view.readProblem == null && !view.liveUpdatesDeferred && !configurationOwnsDraft }
+    }
+
+    fun invalidateCatalogPage() {
+        if (paused && state.value.workflow == LocalWorkflow.CATALOG) mutableState.update { it.copy(page = null) }
+    }
+
+    fun activate(workflow: LocalWorkflow, reference: LocalRecordReference? = null, food: LocalFoodUiQuery? = null, publicationOnly: Boolean = false, destination: AppRoute? = null, catalogParent: LocalWorkflowController? = null) {
         if (!modePolicy.activationAllowed(workflow, reference, food)) return
-        if (closed || active || !runtime.ownsLocalAttachment(session, owner, attachmentKey)) return
+        if (closed || !runtime.ownsLocalAttachment(session, owner, attachmentKey)) return
+        if (active) {
+            if (!paused) return
+            paused = false
+            if (publicationOnly && workflow == LocalWorkflow.CATALOG && state.value.page != null) return
+            if (modePolicy.workspaceCompatible(this)) {
+                if (!nonphysicalOnly && !state.value.managerOrderContext) {
+                    activateRetailPhysical(state.value.workflow, state.value.reference, state.value.foodQuery)
+                }
+                activateSupplierPhysical()
+                syncGuard()
+                liveReads.startLiveReadUpdates(activation)
+                if (!state.value.attachmentReviewRequired && state.value.page == null) liveReads.load()
+            }
+            return
+        }
         supplierPhysical.deactivate()
         retailPhysical.deactivate()
         active = true
+        paused = false
         activation++
         val resumed = continuation ?: inertNonphysicalContinuation
         continuation = null
         mutableState.value = resumed?.workspace?.copy(purchasingDocuments = LocalPurchasingDocumentPresentation(),
             originalLookupInput = "", originalLookupProblem = null) ?: LocalWorkspaceState(workflow = workflow, reference = reference,
-            foodQuery = food ?: workflow.defaultFoodQuery(), purchasingQuery = modePolicy.defaultPurchasingQuery(reference), returnQuery = modePolicy.defaultReturnQuery())
+            foodQuery = food ?: workflow.defaultFoodQuery(),
+            purchasingQuery = (destination as? AppRoute.PurchaseSection)?.let { LocalPurchasingUiQuery(it.section, it.includeCosts) }
+                ?: modePolicy.defaultPurchasingQuery(reference),
+            inventorySection = (destination as? AppRoute.StockSection)?.section ?: LocalInventorySection.QUANTITIES,
+            cashQuery = (destination as? AppRoute.CashSection)?.let { LocalCashUiQuery(it.section, it.closeToSafe, it.showCounts) }
+                ?: LocalCashUiQuery(),
+            branchReportQuery = LocalBranchReportQuery((destination as? AppRoute.ReportSection)?.section
+                ?: if (destination == AppRoute.ManagerDashboard) LocalBranchReportSection.WHOLE_PERIOD_SUMMARY else LocalBranchReportSection.CASH_SESSIONS),
+            returnQuery = modePolicy.defaultReturnQuery())
         operations.frozen = resumed?.frozen
         operations.originalAction = resumed?.originalAction
         if (!modePolicy.workspaceCompatible(this)) {
@@ -240,6 +282,13 @@ internal class LocalWorkflowController(
             branchReports.watchLifecycle(lifecycle, activation)
         }
         syncGuard()
+        if (publicationOnly && workflow == LocalWorkflow.CATALOG && resumed == null) {
+            val inherited = catalogParent?.catalogPageFor(this)
+            if (inherited != null) {
+                mutableState.update { it.copy(page = inherited, pendingLoaded = catalogParent.state.value.pendingLoaded) }
+                return
+            }
+        }
         liveReads.startLiveReadUpdates(activation)
         if (!state.value.attachmentReviewRequired) liveReads.load()
     }
@@ -314,6 +363,24 @@ internal class LocalWorkflowController(
         }
     }
 
+    /**
+     * Non-destructive pause for tab switches or child pushes where this entry stays on a stack.
+     * Stops background polling and physical bindings without erasing drafts, form state, or pages.
+     */
+    fun pauseForBackground() {
+        if (closed || !active || paused) return
+        val cleanup = LocalSessionCleanup()
+        paused = true
+        cleanup.attempt { supplierPhysical.deactivate() }
+        cleanup.attempt { retailPhysical.deactivate() }
+        cleanup.attempt { liveReads.cancelUpdates() }
+        if (state.value.busy in setOf(LocalWorkBusy.READING, LocalWorkBusy.PENDING, LocalWorkBusy.REFERENCES, LocalWorkBusy.FOOD_PREVIEW)) {
+            cleanup.attempt { work?.cancel(); work = null }
+            mutableState.update { it.copy(busy = LocalWorkBusy.NONE) }
+        }
+        cleanup.throwIfFailed()
+    }
+
     /** Leaving destroys private editor/read material. The gateway's durable queue is not erased. */
     fun deactivate() {
         val cleanup = LocalSessionCleanup()
@@ -323,6 +390,7 @@ internal class LocalWorkflowController(
         cleanup.attempt { branchReports.endExportLifetimeForCleanup() }
         cleanup.attempt { purchasingDocuments.clearAll() }
         active = false
+        paused = false
         activation++
         cleanup.attempt { runtime.documentFiles.retireUnavailable() }
         cleanup.attempt { work?.cancel(); work = null }
@@ -380,7 +448,8 @@ internal class LocalWorkflowController(
     private fun current(ticket: Long = activation): Boolean = !closed && active && ticket == activation &&
         runtime.ownsLocalAttachment(session, owner, attachmentKey)
 
-    private fun current(request: WorkflowRequestTicket): Boolean = current(request.activation) && runtime.navigator.isCurrent(request.navigation) &&
+    private fun current(request: WorkflowRequestTicket): Boolean = current(request.activation) &&
+        runtime.navigator.isStructurallyCurrent(request.navigation) &&
         (request.documentEpoch == null || request.documentEpoch == purchasingDocuments.epoch && session.lifecycle?.value == LocalSessionLifecycle.ACTIVE) &&
         (request.approvalEpoch == null || request.approvalEpoch == actionApprovals.epoch && session.lifecycle?.value == LocalSessionLifecycle.ACTIVE)
 
@@ -446,6 +515,19 @@ internal class LocalWorkflowController(
     internal fun activePurchasingDocumentPreviewThumbnail(documentId: DomainId, token: NavigationToken): DecodedScopedMediaThumbnail? = purchasingDocuments.activePreviewThumbnail(documentId, token)
 
     // Food workflow delegates
+    fun browseFood(query: LocalFoodUiQuery, token: NavigationToken) {
+        val route = when (query) {
+            is LocalFoodUiQuery.FloorDirectory -> if (query.assignment == null && query.after == null) AppRoute.FoodFloorDirectory else null
+            is LocalFoodUiQuery.FloorTables -> if (query.assignment == null && query.after == null) AppRoute.FoodFloorTables(query.floorId) else null
+            is LocalFoodUiQuery.TableDefinition -> if (query.assignment == null) AppRoute.FoodTable(query.tableId) else null
+            is LocalFoodUiQuery.Check -> if (query.afterPortionId == null) AppRoute.FoodOrder(query.orderId) else null
+            else -> null
+        }
+        if (route != null && modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
+            state.value.workflow == LocalWorkflow.FOOD && runtime.navigator.state.value.activeEntry.route != route
+        ) runtime.navigate(NavigationAction.Push(route), token) else selectFood(query, token)
+    }
+
     fun selectFood(query: LocalFoodUiQuery, token: NavigationToken) = food.selectFood(query, token)
     fun openFoodMenu(token: NavigationToken) = food.openFoodMenu(token)
     fun chooseKitchenTask(selected: LocalFoodUiTask, action: LocalAction, token: NavigationToken) = food.chooseKitchenTask(selected, action, token)
@@ -650,7 +732,11 @@ internal class LocalWorkflowController(
                     actionApprovals.onRetireWorkFinished(ticket.activation)
                 }
                 if (current(ticket.activation)) {
-                    if (!runtime.navigator.isCurrent(ticket.navigation)) discardStaleNavigation(kind)
+                    if (!runtime.navigator.isStructurallyCurrent(ticket.navigation)) {
+                        if (kind !in setOf(LocalWorkBusy.READING, LocalWorkBusy.PENDING, LocalWorkBusy.REFERENCES, LocalWorkBusy.FOOD_PREVIEW)) {
+                            discardStaleNavigation(kind)
+                        }
+                    }
                     mutableState.update { it.copy(busy = LocalWorkBusy.NONE,
                         reconnectingFromOffline = if (kind == LocalWorkBusy.READING || kind == LocalWorkBusy.ATTACHMENT_REVIEW) false else it.reconnectingFromOffline,
                         purchasingDocuments = it.purchasingDocuments.copy(workingDocumentId = null)) }
@@ -689,12 +775,17 @@ internal class LocalWorkflowController(
             (state.value.form?.dirty == true || state.value.formInput?.dirty == true) && !state.value.formFrozen -> LeaveGuard.DIRTY
             else -> LeaveGuard.CLEAN
         }
-        if (desired == guardKind) { liveReads.applyDeferredReadUpdate(); return }
+        // Physical captures, publication cards, documents and approvals do not outlive a pause.
+        val survivesPause = desired == LeaveGuard.DIRTY && !configurationAnyDraft &&
+            retailPhysical.leaveGuard == LeaveGuard.CLEAN && supplierPhysical.leaveGuard == LeaveGuard.CLEAN &&
+            state.value.actionApproval == null && !state.value.purchasingDocuments.hasDraft
+        if (desired == guardKind && survivesPause == guardSurvivesPause) { liveReads.applyDeferredReadUpdate(); return }
         editorBeforeGuard = runtime.navigator.state.value.revision
         if (desired == LeaveGuard.CLEAN) removeGuard()
         else {
-            guard = runtime.navigator.registerGuard(owner.entryId, desired)
+            guard = runtime.navigator.registerGuard(owner.entryId, desired, survivesPause)
             guardKind = if (guard != null) desired else LeaveGuard.CLEAN
+            guardSurvivesPause = guard != null && survivesPause
         }
         editorAfterGuard = runtime.navigator.state.value.revision
         liveReads.applyDeferredReadUpdate()
@@ -704,5 +795,6 @@ internal class LocalWorkflowController(
         guard?.let(runtime.navigator::removeGuard)
         guard = null
         guardKind = LeaveGuard.CLEAN
+        guardSurvivesPause = false
     }
 }

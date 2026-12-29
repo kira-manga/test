@@ -91,8 +91,7 @@ internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupCon
                 Notice(
                     if (intact) posText(Res.string.pos_setup_backup_chain_authenticated_en, Res.string.pos_setup_backup_chain_authenticated_ar)
                     else posText(Res.string.pos_setup_backup_chain_is_not_intact_keep_ever_en, Res.string.pos_setup_backup_chain_is_not_intact_keep_ever_ar),
-                    caution = !intact,
-                )
+                    caution = !intact, code = "POS-SET-005", screen = "setup.backup.and.storage.section")
             }
             backups.outcome?.let { outcome ->
                 val text = when (outcome) {
@@ -115,7 +114,7 @@ internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupCon
                     val localized = localizeMasterBackupReason(rawReason, language)
                     " — $localized"
                 }.orEmpty()
-                Notice(text + reasonSuffix, caution = failed)
+                Notice(text + reasonSuffix, caution = failed, code = "POS-SET-004", screen = "setup.backup.and.storage.section")
             }
             if (backups.entries.isEmpty()) Notice(posText(Res.string.pos_setup_no_retained_backups_en, Res.string.pos_setup_no_retained_backups_ar))
             backups.entries.sortedByDescending { it.sequence }.forEach { entry ->
@@ -351,8 +350,7 @@ internal fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSe
                     Notice(
                         posText(Res.string.pos_setup_protection_active_active_holds_open_en, Res.string.pos_setup_protection_active_active_holds_open_ar, holdsWord, maintenance.openOperationalRecordCount, BilingualRtlFormatting.isolateCode(maintenance.openOperationalRecordCount.toString())),
                         caution = true,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, code = "POS-SET-003", screen = "setup.backup.and.storage.section")
                 }
 
                 maintenance.outcome?.takeIf {
@@ -380,8 +378,7 @@ internal fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSe
                         caution = caution,
                         modifier = Modifier.semantics {
                             liveRegion = if (caution) LiveRegionMode.Assertive else LiveRegionMode.Polite
-                        },
-                    )
+                        }, code = "POS-SET-002", screen = "setup.backup.and.storage.section")
                 }
 
                 ExpandableDetailsSection(

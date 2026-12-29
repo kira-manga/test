@@ -53,7 +53,7 @@ internal fun LocalEmployeeCreationInputs(controller: LocalAdministrationControll
                     label = { Text(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar)) },
                     enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
-            if (invalid) Notice(posText(Res.string.pos_admin_enter_a_valid_employee_uuid_or_leave_en, Res.string.pos_admin_enter_a_valid_employee_uuid_or_leave_ar), caution = true)
+            if (invalid) Notice(posText(Res.string.pos_admin_enter_a_valid_employee_uuid_or_leave_en, Res.string.pos_admin_enter_a_valid_employee_uuid_or_leave_ar), caution = true, code = "POS-ADM-012", screen = "employee.creation.inputs")
             Button(onClick = {
                 try { controller.beginCreation(token, actor.takeIf { it.isNotEmpty() }?.let(::DomainId)) }
                 catch (_: IllegalArgumentException) { invalid = true }
@@ -103,7 +103,7 @@ private fun EmployeeDefinitionInputs(context: LocalEmployeeCreationContextV1, en
             grants = grants + it; consent = false
         }
     }
-    if (grants.isEmpty()) Notice(posText(Res.string.pos_admin_no_grants_selected_this_employee_has_en, Res.string.pos_admin_no_grants_selected_this_employee_has_ar), caution = true)
+    if (grants.isEmpty()) Notice(posText(Res.string.pos_admin_no_grants_selected_this_employee_has_en, Res.string.pos_admin_no_grants_selected_this_employee_has_ar), info = true)
     SectionHeading(posText(Res.string.pos_admin_choose_one_complete_authentication_p_en, Res.string.pos_admin_choose_one_complete_authentication_p_ar))
     profiles.forEachIndexed { index, profile ->
         CreationAuthenticationProfileDetails(index, profile)
@@ -116,7 +116,7 @@ private fun EmployeeDefinitionInputs(context: LocalEmployeeCreationContextV1, en
     }
     Consent(posText(Res.string.pos_admin_set_a_password_at_confirmation_en, Res.string.pos_admin_set_a_password_at_confirmation_ar),
         withPassword, enabled) { withPassword = it; consent = false }
-    if (invalid) Notice(posText(Res.string.pos_admin_check_the_login_and_choose_one_compl_en, Res.string.pos_admin_check_the_login_and_choose_one_compl_ar), caution = true)
+    if (invalid) Notice(posText(Res.string.pos_admin_check_the_login_and_choose_one_compl_en, Res.string.pos_admin_check_the_login_and_choose_one_compl_ar), info = true)
     Consent(posText(Res.string.pos_admin_i_reviewed_every_requested_grant_com_en, Res.string.pos_admin_i_reviewed_every_requested_grant_com_ar),
         consent, enabled) { consent = it }
     Button(onClick = {

@@ -105,13 +105,17 @@ public class LocalEndpointReturnRightsPublicationGateway(
 
     override suspend fun stageActivation(originalActionId: DomainId): LocalStageResult = actions.withLock {
         val operationId = OperationId(originalActionId.value)
+        var snapshotObservedAbsent = false
+        var enteredStageLock = false
         try { withAccess { access ->
             // Inspect original custody before ANY fresh CURRENT/CAS read. Native output must
             // still be authenticated on both paths, but never while holding journal.requests.
             val snapshot = journal.requests.withLock { originalEntry(operationId) }
+            snapshotObservedAbsent = snapshot == null
             access.checkCurrent()
             val output = completedOutput(native(publications.recover(originalActionId)), originalActionId)
             val captured = if (snapshot == null) captureActiveRevision(access) else null
+            enteredStageLock = true
             journal.requests.withLock stage@{
                 val existing = originalEntry(operationId)
                 if (existing != null) {
@@ -131,6 +135,13 @@ public class LocalEndpointReturnRightsPublicationGateway(
             }
         } }
         catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: GatewayFailure) {
+            val definiteNotStaged = snapshotObservedAbsent && !enteredStageLock
+            com.ukkera.pos.diagnostics.PosDiag.warn("gateway.return_rights",
+                if (definiteNotStaged) "stage_activation_not_staged" else "stage_activation_uncertain",
+                fields = mapOf("problem" to failure.problem.name))
+            if (definiteNotStaged) LocalStageResult.NotStaged(failure.problem) else LocalStageResult.Uncertain(operationId)
+        }
         // Without a final definite absence/no-write proof, preserve the original operation.
         catch (failure: Exception) { logGatewayException("gateway.return_rights", "stageActivation", failure); LocalStageResult.Uncertain(operationId) }
     }

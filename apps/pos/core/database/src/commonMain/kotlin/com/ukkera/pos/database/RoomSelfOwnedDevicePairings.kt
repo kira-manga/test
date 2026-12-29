@@ -22,6 +22,7 @@ internal class RoomSelfOwnedDevicePairings(
 ) {
     private val actualSecurity = custody.runtimeSecurity
     private var readmissionHistorySource: NativeDeviceReadmissionHistoryReadV1? = null
+    private var qualifiedHistoryDigest: PayloadDigest? = null
     init {
         check(owner.database.runtimeHistoryOwner === owner && native.belongsTo(custody) &&
             actualSecurity.storageKey.keyId == owner.originalRecord.record.allocation.coordinates.storageKeyId)
@@ -201,7 +202,28 @@ internal class RoomSelfOwnedDevicePairings(
      * Only a normally completed zero-write outer loan may return this source cut. */
     internal suspend fun qualifyReadmissionHistorySource(producer: RuntimeHistoryBusinessProducer?,
         stock: StockCanonicalProjectionV2?): OriginalNativeHistorySnapshot {
+        val existingSource = readmissionHistorySource
+        val existingDigest = qualifiedHistoryDigest
+        if (existingSource != null && existingDigest != null &&
+            owner.operational && owner.originalRecord.record.pending == null &&
+            owner.originalRecord.recordDigest == existingDigest
+        ) {
+            val reobserved = runCatching {
+                owner.serialPublicationLoan { loan ->
+                    if (!owner.operational || loan.original.record.pending != null ||
+                        loan.original.recordDigest != existingDigest
+                    ) return@serialPublicationLoan null
+                    val original = custody.reobserveDeviceReadmissionHistoryRead(existingSource)
+                    if (original.record.pending == null &&
+                        original.recordDigest == loan.original.recordDigest &&
+                        original.lifetimeId == loan.original.lifetimeId
+                    ) original else null
+                }
+            }.getOrNull()
+            if (reobserved != null) return reobserved
+        }
         readmissionHistorySource = null
+        qualifiedHistoryDigest = null
         val source = readProtected { transaction, frame ->
             try {
                 val actual = custody.readDeviceAdmissionsForReadmission(frame)
@@ -239,6 +261,7 @@ internal class RoomSelfOwnedDevicePairings(
             check(owner.operational && original.record.pending == null &&
                 original.recordDigest == loan.original.recordDigest && original.lifetimeId == loan.original.lifetimeId)
             readmissionHistorySource = source
+            qualifiedHistoryDigest = original.recordDigest
             original
         }
     }

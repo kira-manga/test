@@ -72,6 +72,10 @@ public class AndroidOriginalLocalClient internal constructor(
     public suspend fun originalBusinessPublications(): LocalCompanyBusinessPublications? =
         service.originalBusinessPublications(this)
 
+    /** Serializes external native publication custody calls against this Master's Room loans. */
+    public fun serializeBusinessPublications(publications: LocalCompanyBusinessPublications): LocalCompanyBusinessPublications =
+        service.serializeBusinessPublications(this, publications)
+
     /** Genuine consumed/cold-admitted enrollment witnesses for original native census only.
      * This issues neither current employee permission nor successfully opened client journals. */
     public suspend fun originalConsumedPhysicalEmployees(): LocalCompanyAuthorityResult<List<OriginalPhysicalEmployeeEnrollment>> =
@@ -379,7 +383,24 @@ public class AndroidSelfOwnedMasterService private constructor(
         val retained = custody.readOriginalBusinessPublications()
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(value)) return null
-        return (retained as? LocalCompanyAuthorityResult.Value<LocalCompanyBusinessPublications>)?.value
+        val raw = (retained as? LocalCompanyAuthorityResult.Value<LocalCompanyBusinessPublications>)?.value ?: return null
+        return serializeBusinessPublications(value, raw)
+    }
+
+    internal fun serializeBusinessPublications(
+        value: AndroidOriginalLocalClient,
+        publications: LocalCompanyBusinessPublications,
+    ): LocalCompanyBusinessPublications {
+        val owner = synchronized(lifecycleGate) {
+            if (!ownsOriginalClient(value)) null else roomOwner
+        } ?: return publications
+        return publications.serialized(object : CompanyBusinessPublicationSerializer {
+            override suspend fun <T> serialize(block: suspend () -> T): T =
+                owner.serialPublicationLoan {
+                    check(ownsOriginalClient(value) && owner === roomOwner)
+                    block()
+                }
+        })
     }
 
     internal suspend fun verifySettledOriginalAncestry(

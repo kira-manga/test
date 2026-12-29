@@ -102,12 +102,16 @@ public class LocalEndpointPricePolicyPublicationGateway(
 
     override suspend fun stageReceipt(originalActionId: DomainId): LocalStageResult = actions.withLock {
         val operationId = OperationId(originalActionId.value)
+        var snapshotObservedAbsent = false
+        var enteredStageLock = false
         try { withAccess { access ->
             // Rejoin the saved original before any native recovery or fresh staging.
             val snapshot = journal.requests.withLock { originalEntry(operationId) }
+            snapshotObservedAbsent = snapshot == null
             access.checkCurrent()
             val output = native(publications.recover(originalActionId))
             val signed = completedOutput(output, originalActionId)
+            enteredStageLock = true
             journal.requests.withLock stage@{
                 val existing = originalEntry(operationId)
                 if (existing != null) {
@@ -122,6 +126,13 @@ public class LocalEndpointPricePolicyPublicationGateway(
                 stageFresh(access, operationId, signed)
             }
         } } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: GatewayFailure) {
+            val definiteNotStaged = snapshotObservedAbsent && !enteredStageLock
+            com.ukkera.pos.diagnostics.PosDiag.warn("gateway.price_policy",
+                if (definiteNotStaged) "stage_receipt_not_staged" else "stage_receipt_uncertain",
+                fields = mapOf("problem" to failure.problem.name))
+            if (definiteNotStaged) LocalStageResult.NotStaged(failure.problem) else LocalStageResult.Uncertain(operationId)
+        }
         catch (failure: Exception) { logGatewayException("gateway.price_policy", "stageReceipt", failure); LocalStageResult.Uncertain(operationId) }
     }
 

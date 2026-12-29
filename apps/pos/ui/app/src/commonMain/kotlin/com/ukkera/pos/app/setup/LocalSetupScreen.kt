@@ -147,30 +147,55 @@ public fun LocalSetupScreen(
             controller.refreshExistingLocalRoleState()
         }
     }
+    var highWaterWizardStep by remember(controller, view.locked) { mutableStateOf(0) }
+    val destination = when {
+        view.locked -> SetupDestination.Locked
+        view.phase == LocalSetupPhase.EMPLOYEE_ENROLLMENT -> SetupDestination.EmployeeEnrollment
+        view.phase == LocalSetupPhase.EMPLOYEE_POLICY -> SetupDestination.EmployeePolicy
+        view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING && view.retainedReadmission != null -> SetupDestination.Readmission
+        pairing.inAdmission -> SetupDestination.PairingApproval
+        view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING -> when {
+            pairing.manual || pairing.stalled -> SetupDestination.PairingRecovery
+            pairing.lastKnownMatchCode != null -> SetupDestination.PairingConfirmation
+            pairing.invite != null -> SetupDestination.PairingInvite
+            else -> SetupDestination.PairingDiscovery
+        }
+        view.phase == LocalSetupPhase.DEVICE_ADMISSION -> SetupDestination.Admission
+        advanced -> SetupDestination.SetupRecovery
+        view.phase == LocalSetupPhase.CHOOSE_ROUTE -> SetupDestination.QuickStoreSetup
+        else -> when (setupWizardStepIndex(view)) {
+            0 -> SetupDestination.Company
+            1 -> SetupDestination.Branch
+            2 -> SetupDestination.FirstAccount
+            3 -> SetupDestination.Connection
+            else -> SetupDestination.StoreReady
+        }
+    }
+    SetupNavigation(destination, onBack = { onBack?.invoke() }) {
     if (!view.locked) {
         when {
             view.phase == LocalSetupPhase.EMPLOYEE_ENROLLMENT -> {
                 LocalSetupEmployeeEnrollmentScreen(controller, view, language, onLanguageChange, modifier, onBack,
                     currency = activeBranchCurrency)
-                return
+                return@SetupNavigation
             }
             view.phase == LocalSetupPhase.EMPLOYEE_POLICY -> {
                 LocalSetupEmployeePolicyScreen(controller, view, language, onLanguageChange, modifier, onBack,
                     employeePolicyTarget, onEmployeePolicyTargetCleared, currency = activeBranchCurrency)
-                return
+                return@SetupNavigation
             }
             view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING && view.retainedReadmission != null -> {
-                LocalSetupRetainedReadmissionScreen(controller, view, language, onLanguageChange, modifier)
-                return
+                LocalSetupRetainedReadmissionScreen(controller, view, language, onLanguageChange, modifier, onBack)
+                return@SetupNavigation
             }
             pairing.inAdmission || view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING -> {
                 GuidedPairing(controller, view, pairing, language, onLanguageChange, modifier, onBack,
                     lanPermissionGranted, onRequestLanPermission, onOpenRegister)
-                return
+                return@SetupNavigation
             }
             view.phase == LocalSetupPhase.DEVICE_ADMISSION -> {
                 LocalSetupDeviceAdmissionScreen(controller, view, language, onLanguageChange, modifier, onBack)
-                return
+                return@SetupNavigation
             }
         }
     }
@@ -213,7 +238,7 @@ public fun LocalSetupScreen(
                         controller = controller,
                         language = language,
                         change = onLanguageChange,
-                        back = onBack,
+                        back = if (advanced && !interrupted) ({ advanced = false; manual = false }) else onBack,
                         locked = view.locked,
                         title = if (compositionMode == LocalSetupCompositionMode.TRAINING) {
                             posText(Res.string.pos_setup_demo_store_setup_en, Res.string.pos_setup_demo_store_setup_ar)
@@ -247,12 +272,13 @@ public fun LocalSetupScreen(
                             }
                             return@Column
                         }
+                        if (!advanced || interrupted) {
                         val progressing = !manual && guide.next != null && !interrupted
-                        var highWaterWizardStep by remember(controller, view.locked) { mutableStateOf(0) }
                         val rawWizardStep = setupWizardStepIndex(view)
                         val activeWizardProgress = progressing || view.work != null || view.quickStoreProgressStep != null
                         val displayedWizardStep = when {
-                            view.phase == LocalSetupPhase.CHOOSE_ROUTE || interrupted -> 0
+                            interrupted -> highWaterWizardStep
+                            view.phase == LocalSetupPhase.CHOOSE_ROUTE && !activeWizardProgress -> 0
                             view.phase == LocalSetupPhase.NEW_COMPANY_DETAILS && !activeWizardProgress -> 0
                             activeWizardProgress -> maxOf(highWaterWizardStep, rawWizardStep)
                             else -> rawWizardStep
@@ -326,14 +352,13 @@ public fun LocalSetupScreen(
                                     } else {
                                         posText(Res.string.pos_setup_local_network_didn_t_start_automatic_80e3cf_en, Res.string.pos_setup_local_network_didn_t_start_automatic_80e3cf_ar)
                                     },
-                                    caution = true,
-                                )
+                                    caution = true, code = "POS-SET-040", screen = "setup.screen")
                             } else {
-                                view.problem?.let { Notice(problemText(it), caution = true) }
+                                view.problem?.let { Notice(problemText(it), caution = true, code = "POS-SET-039", screen = "setup.screen") }
                             }
-                            view.nativeProblem?.takeIf { it != view.problem }?.let { Notice(problemText(it), caution = true) }
+                            view.nativeProblem?.takeIf { it != view.problem }?.let { Notice(problemText(it), caution = true, code = "POS-SET-038", screen = "setup.screen") }
                         }
-                        if (guide.offline) Notice(posText(Res.string.pos_setup_connect_to_wi_fi_or_ethernet_to_add_en, Res.string.pos_setup_connect_to_wi_fi_or_ethernet_to_add_ar), caution = true)
+                        if (guide.offline) Notice(posText(Res.string.pos_setup_connect_to_wi_fi_or_ethernet_to_add_en, Res.string.pos_setup_connect_to_wi_fi_or_ethernet_to_add_ar), info = true)
                         if (!lanPermissionGranted && onRequestLanPermission != null &&
                             view.phase == LocalSetupPhase.INSTALLATION_RETAINED) {
                             SetupAction(posText(Res.string.pos_setup_allow_local_network_access_ea8d65_en, Res.string.pos_setup_allow_local_network_access_ea8d65_ar),
@@ -346,8 +371,7 @@ public fun LocalSetupScreen(
                                 ) {
                                     Notice(
                                         posText(Res.string.pos_setup_incomplete_setup_banner_en, Res.string.pos_setup_incomplete_setup_banner_ar),
-                                        caution = true,
-                                    )
+                                        info = true)
                                     PosSecondaryButton(
                                         text = posText(Res.string.pos_setup_reset_incomplete_btn_en, Res.string.pos_setup_reset_incomplete_btn_ar),
                                         onClick = {
@@ -541,6 +565,7 @@ public fun LocalSetupScreen(
                             LocalSetupPhase.CLOSED -> Text(posText(Res.string.pos_setup_setup_closed_en, Res.string.pos_setup_setup_closed_ar))
                             else -> Unit
                         }
+                        }
                         if (view.phase !in setOf(LocalSetupPhase.CLOSED, LocalSetupPhase.CLOSING)) {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 TextButton(
@@ -552,7 +577,7 @@ public fun LocalSetupScreen(
                                     modifier = Modifier.touchTarget(),
                                 ) {
                                     Text(
-                                        posText(Res.string.pos_setup_advanced_recovery_en, Res.string.pos_setup_advanced_recovery_ar) + if (advanced) " −" else " +",
+                                        if (advanced) posText(Res.string.back_en, Res.string.back_ar) else posText(Res.string.pos_setup_advanced_recovery_en, Res.string.pos_setup_advanced_recovery_ar),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = Muted,
                                     )
@@ -587,4 +612,5 @@ public fun LocalSetupScreen(
             }
         }
     }
+}
 }

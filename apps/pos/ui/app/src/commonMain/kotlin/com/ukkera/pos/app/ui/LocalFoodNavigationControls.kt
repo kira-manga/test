@@ -97,7 +97,7 @@ internal fun FoodNavigation(
                     PosChip(
                         selected = q is LocalFoodUiQuery.FloorDirectory || q is LocalFoodUiQuery.FloorTables || q is LocalFoodUiQuery.TableDefinition || q is LocalFoodUiQuery.TableAssignment,
                         enabled = browse,
-                        onClick = { controller.selectFood(LocalFoodUiQuery.FloorDirectory(), token) },
+                        onClick = { controller.browseFood(LocalFoodUiQuery.FloorDirectory(), token) },
                         label = posText(Res.string.pos_food_floors_and_tables_en, Res.string.pos_food_floors_and_tables_ar),
                     )
                     if (!tablesOnly) PosChip(
@@ -170,7 +170,7 @@ internal fun FoodExactLookupFields(state: LocalWorkspaceState, controller: Local
             }
         }
     }
-    if (invalid) Notice(foodCopy(FoodCopy.INVALID_ID), caution = true)
+    if (invalid) Notice(foodCopy(FoodCopy.INVALID_ID), caution = true, code = "POS-FOD-012", screen = "food.navigation.controls")
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -267,7 +267,7 @@ internal fun FoodCashFinancialLookupFields(state: LocalWorkspaceState, controlle
             controller.selectFood(LocalFoodUiQuery.PaymentAttempt(orderId, collectionId, sessionId, originalAttemptId,
                 OperationId(intentId.value)), token)
     }, enabled = browse, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_food_read_exact_attempt_recording_en, Res.string.pos_food_read_exact_attempt_recording_ar)) }
-    if (invalid) Notice(foodCopy(FoodCopy.INVALID_ID), caution = true)
+    if (invalid) Notice(foodCopy(FoodCopy.INVALID_ID), caution = true, code = "POS-FOD-011", screen = "food.navigation.controls")
 }
 
 @Composable
@@ -331,5 +331,5 @@ internal fun KitchenStationLookupFields(state: LocalWorkspaceState, controller: 
         invalid = id == null
         if (id != null) controller.selectFood(LocalFoodUiQuery.StationLabel(id), token)
     }, enabled = browse, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(foodCopy(FoodCopy.OPEN_STATION)) }
-    if (invalid) Notice(foodCopy(FoodCopy.INVALID_ID), caution = true)
+    if (invalid) Notice(foodCopy(FoodCopy.INVALID_ID), caution = true, code = "POS-FOD-010", screen = "food.navigation.controls")
 }

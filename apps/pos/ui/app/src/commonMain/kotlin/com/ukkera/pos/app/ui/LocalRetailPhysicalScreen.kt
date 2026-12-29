@@ -107,9 +107,9 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                 style = MaterialTheme.typography.bodySmall, color = Muted,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
-        state.problem?.let { Notice(localProblem(it), caution = true) }
-        if (state.inputProblem) Notice(posText(Res.string.pos_workflow_choose_an_actual_outcome_complete_it_en, Res.string.pos_workflow_choose_an_actual_outcome_complete_it_ar), caution = true)
-        state.notice?.let { Notice(language.text(it), caution = true) }
+        state.problem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-022", screen = "retail.physical.screen") }
+        if (state.inputProblem) Notice(posText(Res.string.pos_workflow_choose_an_actual_outcome_complete_it_en, Res.string.pos_workflow_choose_an_actual_outcome_complete_it_ar), caution = true, code = "POS-OPS-021", screen = "retail.physical.screen")
+        state.notice?.let { Notice(language.text(it), caution = true, code = "POS-OPS-020", screen = "retail.physical.screen") }
         if (live != null || state.busy == LocalRetailBusy.STARTING) {
             if (live != null && controller.instructionCurrent(token)) {
                 Text(if (live.kind == LocalRetailPhysicalKind.PAYMENT)
@@ -117,7 +117,7 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                 else posText(Res.string.pos_workflow_one_live_refund_instruction_en, Res.string.pos_workflow_one_live_refund_instruction_ar),
                     style = MaterialTheme.typography.titleLarge, color = TextPrimary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
                 RetailInstructionDetails(live)
-                Notice(posText(Res.string.pos_workflow_perform_only_this_displayed_action_o_en, Res.string.pos_workflow_perform_only_this_displayed_action_o_ar), caution = true)
+                Notice(posText(Res.string.pos_workflow_perform_only_this_displayed_action_o_en, Res.string.pos_workflow_perform_only_this_displayed_action_o_ar), caution = true, code = "POS-OPS-019", screen = "retail.physical.screen")
                 RetailObservationEditor(live, state.observation, parentReady && !state.working, resolution = false,
                     choose = { controller.chooseObservation(it, token) },
                     change = { field, value -> controller.changeInput(field, value, token) },
@@ -127,7 +127,7 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                     onClick = { controller.capture(token) },
                     enabled = parentReady && !state.working && state.observation.confirmed,
                 )
-            } else Notice(posText(Res.string.pos_workflow_no_live_instruction_is_available_her_en, Res.string.pos_workflow_no_live_instruction_is_available_her_ar), caution = true)
+            } else Notice(posText(Res.string.pos_workflow_no_live_instruction_is_available_her_en, Res.string.pos_workflow_no_live_instruction_is_available_her_ar), caution = true, code = "POS-OPS-018", screen = "retail.physical.screen")
             OutlinedButton(onClick = { controller.endInstruction(token) }, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                 Text(posText(Res.string.pos_workflow_end_instruction_stop_waiting_preserv_en, Res.string.pos_workflow_end_instruction_stop_waiting_preserv_ar))
             }
@@ -138,7 +138,7 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                     LocalRetailPhysicalCapture.InvalidInput -> posText(Res.string.pos_workflow_that_capture_accepted_no_valid_body_en, Res.string.pos_workflow_that_capture_accepted_no_valid_body_ar)
                     LocalRetailPhysicalCapture.Rejected -> posText(Res.string.pos_workflow_original_capture_was_not_granted_no_en, Res.string.pos_workflow_original_capture_was_not_granted_no_ar)
                     LocalRetailPhysicalCapture.Uncertain -> posText(Res.string.pos_workflow_capture_disposition_is_uncertain_its_en, Res.string.pos_workflow_capture_disposition_is_uncertain_its_ar)
-                }, caution = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+                }, caution = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-OPS-017", screen = "retail.physical.screen")
                 state.operationId?.let { id ->
                     IdentifierText(posText(Res.string.pos_workflow_original_observation_operation_en, Res.string.pos_workflow_original_observation_operation_ar), id.value)
                     OutlinedButton(onClick = { controller.recover(id, token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
@@ -245,7 +245,7 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                             )
                         }
                     }
-                    context.tenderProblem?.let { Notice(localProblem(it), caution = true) }
+                    context.tenderProblem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-016", screen = "retail.physical.screen") }
                     if (context.nextAfter != null) OutlinedButton(onClick = { controller.loadPayment(token, true) }, enabled = ready,
                         shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_next_current_tender_page_replaces_ch_en, Res.string.pos_workflow_next_current_tender_page_replaces_ch_ar)) }
                     PosPrimaryButton(
@@ -301,14 +301,14 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                         RetailValues(review.reviewValues)
                         val usable = !refundOnly || review.financialKind == LocalRetailFinancialKind.REFUND &&
                             review.subject == LocalPaymentSubject.RETAIL && review.reviewDisplay?.kind == LocalRetailPhysicalKind.REFUND
-                        if (!usable) Notice(posText(Res.string.pos_workflow_the_audited_target_is_not_a_retail_r_en, Res.string.pos_workflow_the_audited_target_is_not_a_retail_r_ar), caution = true)
+                        if (!usable) Notice(posText(Res.string.pos_workflow_the_audited_target_is_not_a_retail_r_en, Res.string.pos_workflow_the_audited_target_is_not_a_retail_r_ar), caution = true, code = "POS-OPS-015", screen = "retail.physical.screen")
                         if (usable && !review.originalApplied) OutlinedButton(onClick = { controller.supervisorApply(LocalRetailObservationPhase.ORIGINAL, token) }, enabled = ready,
                             shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_prepare_supervised_original_applicat_en, Res.string.pos_workflow_prepare_supervised_original_applicat_ar)) }
                         if (usable && review.resolutionRecorded && review.originalApplied) OutlinedButton(onClick = { controller.supervisorApply(LocalRetailObservationPhase.RESOLUTION, token) }, enabled = ready,
                             shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_prepare_supervised_resolution_applic_en, Res.string.pos_workflow_prepare_supervised_resolution_applic_ar)) }
                         val display = review.reviewDisplay
                         if (usable && review.originalUnknown && !review.resolutionRecorded && display != null) {
-                            Notice(posText(Res.string.pos_workflow_resolve_evidence_about_the_old_actio_en, Res.string.pos_workflow_resolve_evidence_about_the_old_actio_ar), caution = true)
+                            Notice(posText(Res.string.pos_workflow_resolve_evidence_about_the_old_actio_en, Res.string.pos_workflow_resolve_evidence_about_the_old_actio_ar), caution = true, code = "POS-OPS-014", screen = "retail.physical.screen")
                             RetailObservationEditor(display, state.observation, ready, resolution = true,
                                 choose = { controller.chooseObservation(it, token) }, change = { field, value -> controller.changeInput(field, value, token) },
                                 confirm = { controller.confirmObservation(it, token) })
@@ -369,7 +369,7 @@ private fun FoodRefundSupervisorPanel(state: LocalRetailWorkspace, controller: L
     }
     val display = review.reviewDisplay
     if (review.originalUnknown && review.originalApplied && !review.resolutionRecorded && display != null) {
-        Notice(posText(Res.string.pos_workflow_use_genuine_evidence_about_the_old_p_en, Res.string.pos_workflow_use_genuine_evidence_about_the_old_p_ar), caution = true)
+        Notice(posText(Res.string.pos_workflow_use_genuine_evidence_about_the_old_p_en, Res.string.pos_workflow_use_genuine_evidence_about_the_old_p_ar), caution = true, code = "POS-OPS-013", screen = "retail.physical.screen")
         RetailObservationEditor(display, state.observation, enabled, resolution = true,
             choose = { controller.chooseObservation(it, token) }, change = { field, value -> controller.changeInput(field, value, token) },
             confirm = { controller.confirmObservation(it, token) })
@@ -412,12 +412,12 @@ private fun RetailRefundReadPage(state: LocalRetailWorkspace, controller: LocalR
             IdentifierText(posText(Res.string.pos_workflow_original_sale_en, Res.string.pos_workflow_original_sale_ar), due.saleId.value)
             IdentifierText(posText(Res.string.pos_workflow_original_payment_en, Res.string.pos_workflow_original_payment_ar), due.originalPaymentId.value)
             Text("\u2066${retailMoney(due.amount)} · ${due.tender}\u2069", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-            if (due.unresolved) Notice(posText(Res.string.pos_workflow_an_earlier_refund_attempt_is_unresol_en, Res.string.pos_workflow_an_earlier_refund_attempt_is_unresol_ar), caution = true)
+            if (due.unresolved) Notice(posText(Res.string.pos_workflow_an_earlier_refund_attempt_is_unresol_en, Res.string.pos_workflow_an_earlier_refund_attempt_is_unresol_ar), caution = true, code = "POS-OPS-012", screen = "retail.physical.screen")
             OutlinedButton(onClick = { controller.prepareRefund(due.returnId, due.originalPaymentId, token) }, enabled = enabled && !due.unresolved,
                 shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_prepare_refund_of_this_actual_due_en, Res.string.pos_workflow_prepare_refund_of_this_actual_due_ar)) }
         }
     } }
-    if (state.dues.any { it.unresolved } && state.refundRecoveries.isEmpty()) Notice(posText(Res.string.pos_workflow_this_read_exposes_no_own_unresolved_en, Res.string.pos_workflow_this_read_exposes_no_own_unresolved_ar), caution = true)
+    if (state.dues.any { it.unresolved } && state.refundRecoveries.isEmpty()) Notice(posText(Res.string.pos_workflow_this_read_exposes_no_own_unresolved_en, Res.string.pos_workflow_this_read_exposes_no_own_unresolved_ar), caution = true, code = "POS-OPS-011", screen = "retail.physical.screen")
     if (state.refundRecoveries.isNotEmpty()) CardHeading(posText(Res.string.pos_workflow_own_existing_attempts_read_only_same_en, Res.string.pos_workflow_own_existing_attempts_read_only_same_ar))
     state.refundRecoveries.forEach { recovery -> key(recovery.returnId.value, recovery.attemptId.value) {
         PosCard(subtle = true, padding = PaddingValues(14.dp)) {
@@ -429,7 +429,7 @@ private fun RetailRefundReadPage(state: LocalRetailWorkspace, controller: LocalR
             if (recovery.protocolVersion == 3 && recovery.recordingOperationId != null) OutlinedButton(
                 onClick = { controller.recoverRefund(recovery, token) }, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                 Text(posText(Res.string.pos_workflow_read_this_existing_v3_refund_attempt_en, Res.string.pos_workflow_read_this_existing_v3_refund_attempt_ar))
-            } else Notice(posText(Res.string.pos_workflow_this_attempt_exposes_legacy_or_no_ge_en, Res.string.pos_workflow_this_attempt_exposes_legacy_or_no_ge_ar), caution = true)
+            } else Notice(posText(Res.string.pos_workflow_this_attempt_exposes_legacy_or_no_ge_en, Res.string.pos_workflow_this_attempt_exposes_legacy_or_no_ge_ar), caution = true, code = "POS-OPS-010", screen = "retail.physical.screen")
         }
     } }
     if (!state.duesForSelectedReturn && state.nextDueAfter != null) OutlinedButton(onClick = { controller.loadRefunds(token, true) }, enabled = enabled,
@@ -449,8 +449,8 @@ private fun RetailSavedCard(value: LocalRetailSavedOperation, enabled: Boolean, 
             value.recorded -> posText(Res.string.pos_workflow_result_recorded_read_its_exact_state_en, Res.string.pos_workflow_result_recorded_read_its_exact_state_ar)
             value.dispatched -> posText(Res.string.pos_workflow_previously_dispatched_unresolved_unt_en, Res.string.pos_workflow_previously_dispatched_unresolved_unt_ar)
             else -> posText(Res.string.pos_workflow_request_durably_saved_not_dispatched_en, Res.string.pos_workflow_request_durably_saved_not_dispatched_ar)
-        }, caution = value.dispatched && !value.recorded)
-        if (value.requiresNativeRetention && !value.recorded) Notice(posText(Res.string.pos_workflow_this_saved_linked_resolution_input_i_en, Res.string.pos_workflow_this_saved_linked_resolution_input_i_ar), caution = true)
+        }, caution = value.dispatched && !value.recorded, code = "POS-OPS-009", screen = "retail.physical.screen")
+        if (value.requiresNativeRetention && !value.recorded) Notice(posText(Res.string.pos_workflow_this_saved_linked_resolution_input_i_en, Res.string.pos_workflow_this_saved_linked_resolution_input_i_ar), caution = true, code = "POS-OPS-008", screen = "retail.physical.screen")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = recover, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_recover_same_id_only_en, Res.string.pos_workflow_recover_same_id_only_ar)) }
             if (value.isPhysicalStart && !value.dispatched && !value.recorded) Button(onClick = { confirmation = true },
@@ -593,7 +593,7 @@ internal fun RetailProgress(value: LocalRetailPhysicalProgress) {
             caution = !isGoodState && value.state != LocalRetailDurableState.REJECTED,
             error = value.state == LocalRetailDurableState.REJECTED,
         )
-        Notice(language.text(value.message), caution = !isGoodState, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        Notice(language.text(value.message), caution = !isGoodState, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, code = "POS-OPS-007", screen = "retail.physical.screen")
         IdentifierText(posText(Res.string.pos_workflow_operation_being_viewed_en, Res.string.pos_workflow_operation_being_viewed_ar), value.operationId.value)
         value.originalRecordingOperationId?.let { IdentifierText(posText(Res.string.pos_workflow_immutable_original_observation_opera_en, Res.string.pos_workflow_immutable_original_observation_opera_ar), it.value) }
         value.recordingOperationId?.let { IdentifierText(posText(Res.string.pos_workflow_recorded_observation_operation_en, Res.string.pos_workflow_recorded_observation_operation_ar), it.value) }

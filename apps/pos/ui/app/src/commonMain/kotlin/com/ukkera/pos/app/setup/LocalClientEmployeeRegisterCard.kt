@@ -230,7 +230,7 @@ internal fun ClientEmployeeRegisterCard(
                     ?: if (view.clientRegistrationStatus == LocalSelfRegistrationStatus.USERNAME_TAKEN) {
                         posText(Res.string.pos_setup_username_already_exists_en, Res.string.pos_setup_username_already_exists_ar)
                     } else null
-                errorText?.let { Notice(it, caution = true) }
+                errorText?.let { Notice(it, caution = true, code = "POS-ADM-001", screen = "client.employee.register.card") }
                 val ready = enabled && displayName.isNotBlank() && loginValid && password.length in 6..256 && password == confirm
                 PosPrimaryButton(
                     text = posText(Res.string.pos_setup_submit_registration_en, Res.string.pos_setup_submit_registration_ar),

@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.ui.PosBackHandler
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.LocalAppLanguage
@@ -56,6 +57,8 @@ internal fun SetupToolbar(
     lockOnBack: Boolean = true,
     backLabel: String? = null,
 ) {
+    val goBack: (() -> Unit)? = back?.let { action -> { if (lockOnBack) controller.lockPresentation(); action() } }
+    PosBackHandler(goBack)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compact = maxWidth < 600.dp
         val narrowPhone = maxWidth < 460.dp
@@ -64,7 +67,7 @@ internal fun SetupToolbar(
             showBrandMark = back == null,
             compact = compact,
             statusPill = statusPill,
-            navigationIcon = back?.let { goBack ->
+            navigationIcon = goBack?.let { navigateBack ->
                 {
                     val resolvedBackLabel = backLabel ?: if (lockOnBack) {
                         posText(Res.string.pos_setup_device_choices_en, Res.string.pos_setup_device_choices_ar)
@@ -75,13 +78,13 @@ internal fun SetupToolbar(
                         PosTopBarIconButton(
                             glyph = Glyph.BACK,
                             contentDescription = resolvedBackLabel,
-                            onClick = { if (lockOnBack) controller.lockPresentation(); goBack() },
+                            onClick = navigateBack,
                         )
                     } else {
                         PosTopBarPillButton(
                             text = resolvedBackLabel,
                             glyph = Glyph.BACK,
-                            onClick = { if (lockOnBack) controller.lockPresentation(); goBack() },
+                            onClick = navigateBack,
                         )
                     }
                 }

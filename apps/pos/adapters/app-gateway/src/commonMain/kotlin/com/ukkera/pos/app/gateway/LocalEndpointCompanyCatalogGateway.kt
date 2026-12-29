@@ -206,11 +206,16 @@ public class LocalEndpointCompanyCatalogGateway(
         // One exact native action owns one activation ID at this branch. Lost UI/process replies
         // never turn the same signed publication into a newly attributed operation.
         val operationId = OperationId(originalActionId.value)
+        var stage = "access"
+        var journalLookupStarted = false
         var absenceEstablished = false
         var writeStarted = false
         try { withAccess { access ->
+            stage = "admission"
             catalogAdmission(access)
+            stage = "recover"
             val output = native(publications.recover(originalActionId)) // NEVER held under journal.requests.
+            stage = "verify"
             val signed = output.readNativeCompanySku()
             completedView(output) // Canonical/domain/company/content and native signature checks.
             val request = MutationRequest(operationId, LocalConfigurationProfile.COMMAND,
@@ -224,6 +229,8 @@ public class LocalEndpointCompanyCatalogGateway(
             val entry = StoredClientIntentV1.staged(journal.owner, intent, request,
                 text("Activate company-signed SKU", "تفعيل صنف موقع من الشركة"), activationSummary(output))
             journal.requests.withLock stage@{
+                stage = "journal_find"
+                journalLookupStarted = true
                 val existing = required(journal.find(operationId))
                 if (existing != null) {
                     if (!existing.sameIntent(entry)) return@stage LocalStageResult.Uncertain(operationId)
@@ -231,10 +238,12 @@ public class LocalEndpointCompanyCatalogGateway(
                     return@stage LocalStageResult.Staged(pendingActivation(existing, access.canContinue(existing)))
                 }
                 absenceEstablished = true
+                stage = "journal_pending"
                 if (required(journal.pending()).isNotEmpty()) return@stage LocalStageResult.NotStaged(LocalServiceProblem.RETRY_LATER)
                 access.requireAction(LocalAction.CATALOG_ACTIVATE, signed.definition.skuId)
                 if (!installed.has(request.command)) return@stage LocalStageResult.NotStaged(LocalServiceProblem.NOT_IMPLEMENTED)
                 access.checkCurrent()
+                stage = "journal_stage"
                 writeStarted = true
                 when (journal.stage(entry)) {
                     JournalWrite.DURABLE -> {
@@ -248,12 +257,34 @@ public class LocalEndpointCompanyCatalogGateway(
         } }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: CompanyCatalogFailure) {
-            if (absenceEstablished && !writeStarted) LocalStageResult.NotStaged(failure.problem) else LocalStageResult.Uncertain(operationId)
+            val definiteNotStaged = (!journalLookupStarted || absenceEstablished) && !writeStarted
+            com.ukkera.pos.diagnostics.PosDiag.warn(
+                component = "gateway.catalog",
+                event = if (definiteNotStaged) "stage_activation_not_staged" else "stage_activation_uncertain",
+                fields = mapOf(
+                    "stage" to stage,
+                    "problem" to failure.problem.name,
+                    "nativeReason" to (failure.nativeReason?.name ?: "none"),
+                ),
+            )
+            if (definiteNotStaged) LocalStageResult.NotStaged(failure.problem) else LocalStageResult.Uncertain(operationId)
         }
         catch (failure: GatewayFailure) {
-            if (absenceEstablished && !writeStarted) LocalStageResult.NotStaged(failure.problem) else LocalStageResult.Uncertain(operationId)
+            val definiteNotStaged = (!journalLookupStarted || absenceEstablished) && !writeStarted
+            com.ukkera.pos.diagnostics.PosDiag.warn(
+                component = "gateway.catalog",
+                event = if (definiteNotStaged) "stage_activation_not_staged" else "stage_activation_uncertain",
+                fields = mapOf(
+                    "stage" to stage,
+                    "problem" to failure.problem.name,
+                ),
+            )
+            if (definiteNotStaged) LocalStageResult.NotStaged(failure.problem) else LocalStageResult.Uncertain(operationId)
         }
-        catch (failure: Exception) { logGatewayException("gateway.catalog", "stageActivation", failure); LocalStageResult.Uncertain(operationId) }
+        catch (failure: Exception) {
+            logGatewayException("gateway.catalog", "stageActivation.$stage", failure)
+            LocalStageResult.Uncertain(operationId)
+        }
     }
 
     private suspend fun retainedReview(id: DomainId): LocalCompanyCatalogReviewResult {

@@ -134,6 +134,7 @@ public class LocalEndpointFoodConfigurationGateway(
 
     override suspend fun stageActivation(originalActionId: DomainId): LocalStageResult = actions.withLock {
         val operationId = OperationId(originalActionId.value)
+        var enteredStageExact = false
         try {
             // Native recovery is never held under the ordinary journal mutex or regenerated.
             val output = withAccess { access ->
@@ -151,6 +152,7 @@ public class LocalEndpointFoodConfigurationGateway(
                     LocalScalarInput(LocalField.EVIDENCE_ID, LocalScalarValue.Text(output.proposal.contentDigest.value)),
                     LocalScalarInput(LocalField.FOOD_CONFIGURATION_BODY_DIGEST, LocalScalarValue.Text(requestDigest(request))),
                     LocalScalarInput(LocalField.CONFIRMED, LocalScalarValue.Flag(true))))
+            enteredStageExact = true
             stageExact(operationId, LocalAction.RECIPE_SET, signed.definition.recipeId, { request to intent },
                 text("Activate company-signed food recipe", "تفعيل وصفة طعام موقعة من الشركة"), {
                     listOf(recordValue(text("Recipe / signed revision", "الوصفة ومراجعتها الموقعة"),
@@ -162,6 +164,12 @@ public class LocalEndpointFoodConfigurationGateway(
                                 "اكتمل توقيع الشركة. يفعّل طلب الموظف المنفصل الوصفة الدقيقة في هذا الفرع؛ لا يصرف مكونات أو مدفوعات أو مخرجات مطبخ.")))
                 }) { _ -> Unit }
         } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: GatewayFailure) {
+            com.ukkera.pos.diagnostics.PosDiag.warn("gateway.food_config",
+                if (!enteredStageExact) "stage_activation_not_staged" else "stage_activation_uncertain",
+                fields = mapOf("problem" to failure.problem.name))
+            if (!enteredStageExact) LocalStageResult.NotStaged(failure.problem) else LocalStageResult.Uncertain(operationId)
+        }
         catch (failure: Exception) { logGatewayException("gateway.food_config", "stageActivation", failure); LocalStageResult.Uncertain(operationId) }
     }
 

@@ -851,8 +851,10 @@ internal class LocalRpcMasterSessionIngress(
             auth.credentials, profile, selections, auth.peer, resolved.base.session,
         )
         val captured = when (authorization.result) {
-            LocalMasterChangesRpcAccessResultV1.DENIED, LocalMasterChangesRpcAccessResultV1.UNAVAILABLE ->
+            LocalMasterChangesRpcAccessResultV1.DENIED ->
                 return@authenticateScopedPeer null
+            LocalMasterChangesRpcAccessResultV1.UNAVAILABLE ->
+                LocalRpcChangesScope.unavailable(procedure, arguments)
             LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY -> LocalRpcChangesScope.capacity(procedure, arguments)
             LocalMasterChangesRpcAccessResultV1.MALFORMED_ONLY -> LocalRpcChangesScope.malformed(procedure, arguments)
             LocalMasterChangesRpcAccessResultV1.ALLOWED -> {
@@ -869,13 +871,18 @@ internal class LocalRpcMasterSessionIngress(
                 }
             }
         }
-        // Malformed input is not query authority. Both immutable refusal modes must
-        // independently qualify the current protected original before any SDK scope escapes.
+        // Malformed/capacity/unavailable refusal scopes must independently qualify the current
+        // protected original before any SDK scope escapes. Genuine DENIED stays null (Unauthorized).
         auth.stage = LocalMasterRpcReadStage.REFUSAL_AUTHORIZATION
-        if (captured.noDataOnly && registration.authorizeChangesBusiness(
+        if (captured.noDataOnly) {
+            val refusalCheck = registration.authorizeChangesBusiness(
                 auth.credentials, profile, emptyList(), auth.peer, resolved.base.session, capacityOnly = true,
-            ).result != LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
-        ) return@authenticateScopedPeer null
+            ).result
+            val refusalAllowed = refusalCheck == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY ||
+                (captured.refusal == LocalMasterChangesFailureV1.SERVICE_BUSY &&
+                    refusalCheck == LocalMasterChangesRpcAccessResultV1.UNAVAILABLE)
+            if (!refusalAllowed) return@authenticateScopedPeer null
+        }
         auth.stage = LocalMasterRpcReadStage.SCOPED_BINDING
         // The same callback already verified this exact original binding and then
         // freshly joined it to the retained resource session and protected query.
@@ -973,9 +980,12 @@ internal class LocalRpcMasterSessionIngress(
                         // and the handler still runs full Room auth (#901).
                         registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session)
                     } else {
-                        registration.authorizeChangesBusiness(
+                        val check = registration.authorizeChangesBusiness(
                             credentials, profile, emptyList(), entry.peer, entry.scope.session, capacityOnly = true,
-                        ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
+                        ).result
+                        check == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY ||
+                            (scope.refusal == LocalMasterChangesFailureV1.SERVICE_BUSY &&
+                                check == LocalMasterChangesRpcAccessResultV1.UNAVAILABLE)
                     }
                 } else {
                     val family = changesFamilies.capture(entry.scope.session, checkNotNull(scope.family))
@@ -1384,7 +1394,10 @@ internal class LocalRpcMasterSessionIngress(
                             credentials, profile, emptyList(), entry.peer, entry.scope.session, capacityOnly = true,
                         )
                         return@withCallback unavailable(
-                            if (identity.result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY) {
+                            if (identity.result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY ||
+                                (scoped.refusal == LocalMasterChangesFailureV1.SERVICE_BUSY &&
+                                    identity.result == LocalMasterChangesRpcAccessResultV1.UNAVAILABLE)
+                            ) {
                                 checkNotNull(scoped.refusal)
                             } else {
                                 LocalMasterChangesFailureV1.AUTHORIZATION_DENIED

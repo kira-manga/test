@@ -162,15 +162,13 @@ internal fun LocalRoleTemplatesSection(
             Notice(
                 localProblem(it),
                 caution = true,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-            )
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-ADM-023", screen = "role.template.editor.section")
         }
         ws.rejectedCode?.let { code ->
             Notice(
                 roleRejectionMessage(code),
                 caution = true,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-            )
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-ADM-022", screen = "role.template.editor.section")
         }
         ws.lastSavedTemplateId?.let { savedId ->
             Notice(
@@ -509,8 +507,7 @@ internal fun LocalRoleTemplatesSection(
                     Notice(
                         it,
                         caution = true,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                    )
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-ADM-021", screen = "role.template.editor.section")
                 }
 
                 val invalidSessionsText = posText(Res.string.pos_admin_max_sessions_must_be_between_1_and_1_en, Res.string.pos_admin_max_sessions_must_be_between_1_and_1_ar)
@@ -636,15 +633,13 @@ internal fun LocalLiveEmployeePolicyEditorCard(
                 text = localProblem(problem),
                 error = problem == LocalServiceProblem.DENIED || problem == LocalServiceProblem.INVALID_INPUT,
                 caution = problem != LocalServiceProblem.DENIED && problem != LocalServiceProblem.INVALID_INPUT,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-            )
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-ADM-020", screen = "role.template.editor.section")
         }
         ws.rejectedCode?.let { code ->
             Notice(
                 text = roleRejectionMessage(code),
                 caution = true,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-            )
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-ADM-019", screen = "role.template.editor.section")
         }
 
         Text(

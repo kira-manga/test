@@ -109,8 +109,7 @@ internal fun FreshChallengeDetails(challenge: LocalDevicePairingChallenge) {
             ReviewField(posText(Res.string.pos_setup_master_sdk_fingerprint_en, Res.string.pos_setup_master_sdk_fingerprint_ar), master.fingerprint.value)
         } ?: Notice(
             posText(Res.string.pos_setup_this_historical_challenge_does_not_i_en, Res.string.pos_setup_this_historical_challenge_does_not_i_ar),
-            caution = true,
-        )
+            caution = true, code = "POS-PAIR-019", screen = "setup.fresh.pairing.details")
         ReviewField(
             posText(Res.string.pos_setup_full_retained_admission_census_count_en, Res.string.pos_setup_full_retained_admission_census_count_ar),
             challenge.requested.retainedAdmissions.size.toString(),
@@ -148,8 +147,7 @@ internal fun FreshChallengeDetails(challenge: LocalDevicePairingChallenge) {
                 ReviewField(posText(Res.string.pos_setup_master_original_native_public_point_en, Res.string.pos_setup_master_original_native_public_point_ar), freshPublicHex(master.allocation.copyTargetPublicKey()))
                 Notice(
                     posText(Res.string.pos_setup_these_unsigned_details_record_the_ma_en, Res.string.pos_setup_these_unsigned_details_record_the_ma_ar),
-                    caution = true,
-                )
+                    info = true)
             }
             val origin = challenge.reviewContext; val ids = origin.coordinates
             CardHeading(posText(Res.string.pos_setup_original_master_allocation_and_insta_en, Res.string.pos_setup_original_master_allocation_and_insta_ar))

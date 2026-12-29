@@ -637,8 +637,9 @@ public class LocalEndpointWorkflowGateway(
                 continue
             }
             val update = com.ukkera.pos.diagnostics.PosActionTrace.trace("BACKGROUND_POLL", detail = query.workflow.name) {
-                journal.requests.withLock {
-                    if (!canPoll()) return@withLock null
+                if (!journal.requests.tryLock()) return@trace null
+                try {
+                    if (!canPoll()) return@trace null
                     try { withAccess { access -> views.poll(access, query, ::readPage, ::canPoll) } }
                     catch (cancelled: CancellationException) { invalidateAfterReadFailure(); throw cancelled }
                     catch (failure: GatewayFailure) {
@@ -654,6 +655,8 @@ public class LocalEndpointWorkflowGateway(
                         invalidateAfterReadFailure()
                         LocalWorkflowReadUpdate.Unavailable(LocalServiceProblem.UNAVAILABLE)
                     }
+                } finally {
+                    journal.requests.unlock()
                 }
             }
             currentCoroutineContext().ensureActive()
@@ -1187,6 +1190,8 @@ public class LocalEndpointWorkflowGateway(
                 }
                 throw failure
             } catch (failure: Exception) {
+                val isRpcUnauthorized = failure is dev.p2pkit.rpc.RpcFailure &&
+                    failure.kind == dev.p2pkit.rpc.RpcFailureKind.Unauthorized
                 lease.invalidateCachedView()
                 if (acquired != null) {
                     when (val fresh = lease.observeSession(endpoint)) {
@@ -1197,9 +1202,17 @@ public class LocalEndpointWorkflowGateway(
                             ) {
                                 throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
                             }
+                            if (isRpcUnauthorized) {
+                                throw GatewayFailure(LocalServiceProblem.DENIED)
+                            }
+                        }
+                        LocalSessionViewResult.Busy -> {
+                            if (isRpcUnauthorized) throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
                         }
                         else -> Unit
                     }
+                } else if (isRpcUnauthorized) {
+                    throw GatewayFailure(LocalServiceProblem.DENIED)
                 }
                 throw failure
             }

@@ -115,7 +115,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
     val gateway = remember(session, attachment) { session.companyCatalog.releases }
     val language = LocalAppLanguage.current
     if (!gateway.configured) {
-        Notice(posResolvedText(language, Res.string.pos_admin_native_company_catalog_release_autho_en, Res.string.pos_admin_native_company_catalog_release_autho_ar), caution = true)
+        Notice(posResolvedText(language, Res.string.pos_admin_native_company_catalog_release_autho_en, Res.string.pos_admin_native_company_catalog_release_autho_ar), info = true)
         return
     }
     val fallbackScope = rememberCoroutineScope()
@@ -209,8 +209,8 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
             is LocalCatalogReleasePublicationResult.Unavailable -> unavailable(result.problem, result.nativeReason)
         }
     }
-    fun runAction(secret: CharArray? = null, critical: Boolean = true, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
-        if (!ready()) { secret?.fill('\u0000'); return false }
+    fun runAction(secret: CharArray? = null, statusRead: Boolean = false, critical: Boolean = true, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
+        if (!(if (statusRead) owns() && runtime.navigator.isStructurallyCurrent(latestToken) && !working && latestParent else ready())) { secret?.fill('\u0000'); return false }
         val ticket = ++generation
         var stagedCompleted = false
         problem = null; localWorking = true; criticalWorking = critical; syncGuard()
@@ -242,7 +242,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
         return true
     }
     fun readStatus(catalogId: DomainId? = null, bindEditor: Boolean = false) {
-        if (runAction(critical = false) {
+        if (runAction(critical = false, statusRead = true) {
             val result = gateway.status(catalogId)
             currentCoroutineContext().ensureActive()
             if (owns()) when (result) {
@@ -302,16 +302,21 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
             }
         }
     }
-    LaunchedEffect(session, token.entryId, attachment, identity, parentReady) {
-        if (parentReady && !statusRequested && !working) readStatus()
+    val statusPhase = effectiveWorkHost.LoadPublicationStatus(
+        runtime, token, identity, cardWorkKey, parentReady, drafts.lifetime.accessDenied,
+        statusRequested, status != null, working,
+    ) { readStatus() }
+    if (statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading) {
+        PosLoadingState()
     }
+
 
     Surface(shape = MaterialTheme.shapes.medium, tonalElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(posText(Res.string.pos_admin_company_catalog_release_publication_en, Res.string.pos_admin_company_catalog_release_publication_ar), style = MaterialTheme.typography.titleMedium)
             Notice(posText(Res.string.pos_admin_a_release_is_a_separately_signed_com_en, Res.string.pos_admin_a_release_is_a_separately_signed_com_ar), info = true, screen = "catalog.release")
             if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
-            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.release") }
+            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.release", code = "POS-CAT-005") }
             notice?.let { Notice(language.text(it), info = true, screen = "catalog.release") }
             OutlinedButton(onClick = { readStatus() }, enabled = ready(), modifier = Modifier.touchTarget()) {
                 Text(posText(Res.string.pos_admin_refresh_current_access_retained_rele_en, Res.string.pos_admin_refresh_current_access_retained_rele_ar))
@@ -354,7 +359,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                 val source = status?.source?.takeIf { it.catalogId.value == input.catalogId }
                 if (source != null && input.frozenDraft == null) {
                     source.active?.let { active -> Text(posResolvedText(language, Res.string.pos_admin_current_active_release_release_revis_en, Res.string.pos_admin_current_active_release_release_revis_ar, active.publicationId.value, active.revision.value, source.activeStorageRevision?.value)) }
-                        ?: Notice((if (source.activeStorageRevision == null) posResolvedText(language, Res.string.pos_admin_the_protected_read_proved_no_active_en, Res.string.pos_admin_the_protected_read_proved_no_active_ar) else posResolvedText(language, Res.string.pos_admin_the_retained_active_pointer_exists_b_en, Res.string.pos_admin_the_retained_active_pointer_exists_b_ar)), info = source.activeStorageRevision == null, caution = source.activeStorageRevision != null, screen = "catalog.release")
+                        ?: Notice((if (source.activeStorageRevision == null) posResolvedText(language, Res.string.pos_admin_the_protected_read_proved_no_active_en, Res.string.pos_admin_the_protected_read_proved_no_active_ar) else posResolvedText(language, Res.string.pos_admin_the_retained_active_pointer_exists_b_en, Res.string.pos_admin_the_retained_active_pointer_exists_b_ar)), info = source.activeStorageRevision == null, caution = source.activeStorageRevision != null, screen = "catalog.release", code = "POS-CAT-004")
                     Text(posResolvedText(language, Res.string.pos_admin_only_authenticated_completed_origina_en, Res.string.pos_admin_only_authenticated_completed_origina_ar))
                     source.members.drop(memberPage * 8).take(8).forEach { choice ->
                         val selected = input.members.any { it.skuId == choice.member.skuId }
@@ -380,7 +385,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                             Text(posResolvedText(language, Res.string.pos_admin_next_member_choices_en, Res.string.pos_admin_next_member_choices_ar))
                         }
                     }
-                    if (source.members.isEmpty()) Notice(posResolvedText(language, Res.string.pos_admin_no_qualified_current_member_is_avail_en, Res.string.pos_admin_no_qualified_current_member_is_avail_ar), caution = true)
+                    if (source.members.isEmpty()) Notice(posResolvedText(language, Res.string.pos_admin_no_qualified_current_member_is_avail_en, Res.string.pos_admin_no_qualified_current_member_is_avail_ar), info = true)
                 }
                 Text(posResolvedText(language, Res.string.pos_admin_selected_complete_manifest_64_in_thi_en, Res.string.pos_admin_selected_complete_manifest_64_in_thi_ar, input.members.size))
                 input.members.forEachIndexed { index, member ->
@@ -414,7 +419,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                     input.observedRevision != null && input.members.size in 1..64), modifier = Modifier.touchTarget()) {
                     Text((if (input.frozenDraft != null) posResolvedText(language, Res.string.pos_admin_retry_the_same_exact_proposal_recove_en, Res.string.pos_admin_retry_the_same_exact_proposal_recove_ar) else posResolvedText(language, Res.string.pos_admin_retain_exact_complete_release_and_re_en, Res.string.pos_admin_retain_exact_complete_release_and_re_ar)))
                 }
-                if (input.frozenDraft != null) Notice(posResolvedText(language, Res.string.pos_admin_the_release_sequence_predecessor_and_en, Res.string.pos_admin_the_release_sequence_predecessor_and_ar), caution = true)
+                if (input.frozenDraft != null) Notice(posResolvedText(language, Res.string.pos_admin_the_release_sequence_predecessor_and_en, Res.string.pos_admin_the_release_sequence_predecessor_and_ar), info = true)
                 OutlinedButton(onClick = { if (ready() && editor === input) { editor = null; syncGuard() } }, enabled = ready(), modifier = Modifier.touchTarget()) {
                     Text(posResolvedText(language, Res.string.pos_admin_dismiss_unsigned_input_preserve_any_en, Res.string.pos_admin_dismiss_unsigned_input_preserve_any_ar))
                 }
@@ -435,7 +440,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                 Text(posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName))
                 Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, exact.displayAction.rootFingerprint))
                 Text(posResolvedText(language, Res.string.pos_admin_exact_release_content_digest_en, Res.string.pos_admin_exact_release_content_digest_ar, exact.displayAction.proposal.contentDigest.value))
-                if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_approval_was_attempted_recover_or_re_en, Res.string.pos_admin_approval_was_attempted_recover_or_re_ar), caution = true)
+                if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_approval_was_attempted_recover_or_re_en, Res.string.pos_admin_approval_was_attempted_recover_or_re_ar), caution = true, code = "POS-CAT-001", screen = "catalog.release.publication.card")
                 OutlinedTextField(headLogin, { if (ready() && review === exact && !approvalHeld && it.length <= 96) headLogin = it }, enabled = ready() && !approvalHeld,
                     singleLine = true, label = { Text(posText(Res.string.pos_admin_original_company_head_login_en, Res.string.pos_admin_original_company_head_login_ar)) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(headSecret, { if (ready() && review === exact && !approvalHeld && it.length <= 4096) headSecret = it }, enabled = ready() && !approvalHeld,

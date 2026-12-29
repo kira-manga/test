@@ -9,8 +9,8 @@
     <string name="pos_r2_food_add_choice_ar">إضافة اختيار وصفة (حتى ٨)</string>
     <string name="pos_r2_food_remove_choice_en">Remove choice</string>
     <string name="pos_r2_food_remove_choice_ar">حذف الاختيار</string>
-    <string name="pos_r2_food_choice_modifiers_label_en">Modifier IDs (comma-separated UUIDs, distinct per choice)</string>
-    <string name="pos_r2_food_choice_modifiers_label_ar">معرفات الإضافات (UUID مفصولة بفاصلة ومميزة لكل اختيار)</string>
+    <string name="pos_r2_food_choice_modifiers_label_en">Option IDs (separate with commas)</string>
+    <string name="pos_r2_food_choice_modifiers_label_ar">معرّفات الإضافات (افصل بينها بفواصل)</string>
     <string name="pos_r2_food_add_modifier_chip_en">Add new modifier ID</string>
     <string name="pos_r2_food_add_modifier_chip_ar">إضافة معرف إضافة جديد</string>
     <string name="pos_r2_food_choice_pricing_sku_en">Choose per-choice pricing SKU (default: output SKU)</string>
@@ -23,8 +23,8 @@
     <string name="pos_r2_food_add_route_key_ar">إضافة مفتاح مسار</string>
     <string name="pos_r2_food_remove_route_key_en">Remove route key</string>
     <string name="pos_r2_food_remove_route_key_ar">حذف مفتاح المسار</string>
-    <string name="pos_r2_food_duplicate_modifier_set_warning_en">Each recipe choice must have a distinct modifier set and valid UUIDs.</string>
-    <string name="pos_r2_food_duplicate_modifier_set_warning_ar">يجب أن يمتلك كل اختيار وصفة مجموعة إضافات مميزة ومعرفات UUID صالحة.</string>
+    <string name="pos_r2_food_duplicate_modifier_set_warning_en">Each recipe choice needs its own set of options with valid IDs.</string>
+    <string name="pos_r2_food_duplicate_modifier_set_warning_ar">يحتاج كل خيار وصفة إلى مجموعة إضافات خاصة به بمعرّفات صالحة.</string>
 
     <!-- Interactive order-time choice & modifier selector (LocalFoodWorkflowScreen) -->
     <string name="pos_r2_food_choose_variant_en">Choice &amp; modifiers</string>

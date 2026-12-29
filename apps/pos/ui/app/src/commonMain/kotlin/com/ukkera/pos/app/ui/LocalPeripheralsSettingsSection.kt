@@ -803,8 +803,7 @@ internal fun LocalPeripheralsSettingsSection(
                 Notice(
                     err,
                     caution = true,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                )
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-HW-003", screen = "peripherals.settings.section")
             }
             saveFeedback?.let { msg ->
                 Notice(
@@ -820,8 +819,7 @@ internal fun LocalPeripheralsSettingsSection(
                         .bringIntoViewRequester(hardwareFeedbackRequester)
                         .semantics {
                             liveRegion = if (hardwareTestCaution) LiveRegionMode.Assertive else LiveRegionMode.Polite
-                        },
-                )
+                        }, code = "POS-HW-002", screen = "peripherals.settings.section")
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosPrimaryButton(
@@ -987,8 +985,7 @@ internal fun LocalPeripheralsSettingsSection(
                         .bringIntoViewRequester(scanFeedbackRequester)
                         .semantics {
                             liveRegion = if (scanTestCaution) LiveRegionMode.Assertive else LiveRegionMode.Polite
-                        },
-                )
+                        }, code = "POS-HW-001", screen = "peripherals.settings.section")
             }
         }
     }

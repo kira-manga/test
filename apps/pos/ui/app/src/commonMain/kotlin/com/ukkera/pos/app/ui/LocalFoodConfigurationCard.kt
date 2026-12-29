@@ -98,7 +98,7 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
     val gateway = remember(session, attachmentKey) { session.companyCatalog.foodConfiguration }
     val language = LocalAppLanguage.current
     if (!gateway.configured) {
-        Notice(posResolvedText(language, Res.string.pos_food_genuine_local_food_configuration_is_en, Res.string.pos_food_genuine_local_food_configuration_is_ar), caution = true)
+        Notice(posResolvedText(language, Res.string.pos_food_genuine_local_food_configuration_is_en, Res.string.pos_food_genuine_local_food_configuration_is_ar), info = true)
         return
     }
     val fallbackScope = rememberCoroutineScope()
@@ -188,8 +188,8 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
             is LocalFoodRecipeResult.Unavailable -> unavailable(result.problem, result.nativeReason)
         }
     }
-    fun runAction(secret: CharArray? = null, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
-        if (!callbackCurrent() || working || !latestParentReady) { secret?.fill('\u0000'); return false }
+    fun runAction(secret: CharArray? = null, statusRead: Boolean = false, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
+        if (!(if (statusRead) owns() && runtime.navigator.isStructurallyCurrent(latestToken) && !working && latestParentReady else editorReady())) { secret?.fill('\u0000'); return false }
         localWorking = true; problem = null; nativeProblem = null
         val ticket = ++generation
         var stagedCompleted = false
@@ -223,7 +223,7 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
         return true
     }
     fun readStatus() {
-        val started = runAction {
+        val started = runAction(statusRead = true) {
             val result = gateway.status()
             currentCoroutineContext().ensureActive()
             if (owns()) when (result) {
@@ -392,9 +392,14 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
             }
         }
     }
-    LaunchedEffect(session, token.entryId, attachmentKey, presentationIdentity, parentReady) {
-        if (parentReady && !initialStatusRequested && !working) readStatus()
+    val statusPhase = effectiveWorkHost.LoadPublicationStatus(
+        runtime, token, presentationIdentity, cardWorkKey, parentReady, drafts.lifetime.accessDenied,
+        initialStatusRequested, status != null, working,
+    ) { readStatus() }
+    if (statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading) {
+        PosLoadingState()
     }
+
     val ready = parentReady && !working && owns()
     val canCreate = mayCreate()
     Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
@@ -406,10 +411,10 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                 Text(posText(Res.string.pos_food_waiting_for_the_original_native_read_en, Res.string.pos_food_waiting_for_the_original_native_read_ar),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
-            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.food_config") }
+            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.food_config", code = "POS-FOD-008") }
             nativeProblem?.let {
                 com.ukkera.pos.diagnostics.PosDiag.warn("catalog.food_config", "native_problem", fields = mapOf("reason" to it.name))
-                Notice(posResolvedText(language, Res.string.pos_food_native_result_continue_only_the_exac_en, Res.string.pos_food_native_result_continue_only_the_exac_ar, it.name), caution = true, code = PosUiNoticeCodes.STR_VERIFY_NEEDED, screen = "catalog.food_config")
+                Notice(posResolvedText(language, Res.string.pos_food_native_result_continue_only_the_exac_en, Res.string.pos_food_native_result_continue_only_the_exac_ar, it.name), caution = true, code = "POS-FOD-007", screen = "catalog.food_config")
             }
             notice?.let { Notice(language.text(it), info = true, screen = "catalog.food_config") }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -560,13 +565,13 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                     runAction { markStaged -> val result = gateway.stageActivation(signed.originalActionId); currentCoroutineContext().ensureActive(); if (entryOwns()) staged(result, markStaged = markStaged) }
                 }, enabled = ready && recipeEditor == null && stationEditor == null && routeEditor == null && picker == null,
                     modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_stage_same_exact_recipe_activation_n_en, Res.string.pos_food_stage_same_exact_recipe_activation_n_ar)) }
-                if (activationHeld) Notice(posResolvedText(language, Res.string.pos_food_original_activation_may_be_retained_en, Res.string.pos_food_original_activation_may_be_retained_ar), caution = true)
+                if (activationHeld) Notice(posResolvedText(language, Res.string.pos_food_original_activation_may_be_retained_en, Res.string.pos_food_original_activation_may_be_retained_ar), caution = true, code = "POS-FOD-006", screen = "food.configuration.card")
             }
             status?.let { retained ->
                 Text(posResolvedText(language, Res.string.pos_food_native_recipe_publications_master_ob_en, Res.string.pos_food_native_recipe_publications_master_ob_ar, retained.references.size, retained.observedAt.canonicalString()), style = MaterialTheme.typography.bodySmall)
                 retained.references.drop(retainedPage * 8).take(8).forEach { reference ->
                     IdentifierText(posResolvedText(language, Res.string.pos_food_recipe_publication_en, Res.string.pos_food_recipe_publication_ar, reference.phase.name), reference.publicationId.value)
-                    if (reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT) Notice(posResolvedText(language, Res.string.pos_food_held_signing_intent_a_key_signature_en, Res.string.pos_food_held_signing_intent_a_key_signature_ar), caution = true)
+                    if (reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT) Notice(posResolvedText(language, Res.string.pos_food_held_signing_intent_a_key_signature_en, Res.string.pos_food_held_signing_intent_a_key_signature_ar), caution = true, code = "POS-FOD-005", screen = "food.configuration.card")
                     else OutlinedButton(onClick = {
                         if (activationHeld && completed?.originalActionId != reference.originalActionId) return@OutlinedButton
                         runAction { val result = gateway.review(reference.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
@@ -752,7 +757,7 @@ private fun FoodRecipeTemplate(
     FoodSetupField(posText(Res.string.pos_food_recipe_yield_in_output_base_unit_exa_en, Res.string.pos_food_recipe_yield_in_output_base_unit_exa_ar), value.yield, 64, enabled, true) { edit(value.copy(yield = it)) }
     FoodSetupField(posText(Res.string.pos_food_one_portion_in_same_output_base_unit_en, Res.string.pos_food_one_portion_in_same_output_base_unit_ar), value.portion, 64, enabled, true) { edit(value.copy(portion = it)) }
     if (!value.modifierSetsValid) {
-        Notice(posText(Res.string.pos_r2_food_duplicate_modifier_set_warning_en, Res.string.pos_r2_food_duplicate_modifier_set_warning_ar), caution = true)
+        Notice(posText(Res.string.pos_r2_food_duplicate_modifier_set_warning_en, Res.string.pos_r2_food_duplicate_modifier_set_warning_ar), caution = true, code = "POS-FOD-004", screen = "food.configuration.card")
     }
     value.choices.forEachIndexed { index, choice ->
         val num = (index + 1).toString()

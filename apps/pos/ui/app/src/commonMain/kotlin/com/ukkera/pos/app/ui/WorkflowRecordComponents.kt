@@ -138,7 +138,7 @@ internal fun SavedOperationCard(operation: LocalPendingOperation, canWork: Boole
             LocalPendingPhase.STAGED -> Copy.SAVED_NOT_SUBMITTED
             LocalPendingPhase.DISPATCH_UNRESOLVED -> Copy.OPERATION_UNKNOWN
             LocalPendingPhase.RECORDED_UNACKNOWLEDGED -> Copy.RESULT_AWAITING_ACK
-        }), caution = operation.phase == LocalPendingPhase.DISPATCH_UNRESOLVED)
+        }), caution = operation.phase == LocalPendingPhase.DISPATCH_UNRESOLVED, code = "POS-OPS-045", screen = "workflow.record.components")
         RecordValues(operation.listSummary())
         if (!canReview && operation.phase != LocalPendingPhase.RECORDED_UNACKNOWLEDGED)
             Text(copy(Copy.SAVED_REVIEW_UNAVAILABLE), style = MaterialTheme.typography.bodySmall, color = Muted)

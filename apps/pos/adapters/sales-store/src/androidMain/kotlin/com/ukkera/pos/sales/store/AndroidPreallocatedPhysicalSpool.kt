@@ -636,10 +636,35 @@ private class AndroidPhysicalSpoolCipher(
         return key
     }
 
+    private val activeBatchKey = ThreadLocal<SecretKey?>()
+
+    /**
+     * Inspects the hardware AndroidKeyStore key once before and once after a multi-cell
+     * initialization batch while executing every [Cipher.doFinal] live inside hardware TEE
+     * with a fresh randomized IV. Cuts 260 redundant KeyStore/KeyInfo Binder IPCs to 2.
+     */
+    override fun <T> withVerifiedKeyBatch(block: () -> T): T {
+        val existing = activeBatchKey.get()
+        if (existing != null) return block()
+        val verified = currentKey()
+        activeBatchKey.set(verified)
+        var completed = false
+        return try {
+            val result = block()
+            completed = true
+            result
+        } finally {
+            activeBatchKey.remove()
+            if (completed) currentKey()
+        }
+    }
+
     override fun seal(plaintext: ByteArray, aad: ByteArray): ByteArray {
+        val batchKey = activeBatchKey.get()
+        val key = batchKey ?: currentKey()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding", provider)
         // Supplying an encryption IV would weaken the existing randomized-encryption policy.
-        cipher.init(Cipher.ENCRYPT_MODE, currentKey())
+        cipher.init(Cipher.ENCRYPT_MODE, key)
         val nonce = cipher.iv ?: error("physical.spool.crypto_profile")
         var encrypted: ByteArray? = null
         try {
@@ -651,7 +676,7 @@ private class AndroidPhysicalSpoolCipher(
             val value = cipher.doFinal(plaintext)
             encrypted = value
             check(value.size == plaintext.size + PHYSICAL_SPOOL_TAG_BYTES)
-            currentKey()
+            if (batchKey == null) currentKey()
             return physicalSpoolEnvelope(nonce, value)
         } finally {
             nonce.fill(0)

@@ -53,6 +53,8 @@ import com.ukkera.pos.app.LocalSetupResultView
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.navigation.AppRoute
+import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
@@ -65,7 +67,7 @@ import com.ukkera.pos.app.resources.*
  * entered configuration/manifests are operator input, never pre-filled samples or readiness.
  */
 @Composable
-internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationToken, model: EntryViewModel) {
+internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationToken, model: EntryViewModel, route: AppRoute = AppRoute.SetupClosure) {
     val presentation by runtime.presentation.collectAsState()
     val controller = model.setupClosure(runtime, token, presentation.localAttachment)
     if (controller == null) {
@@ -74,7 +76,7 @@ internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationTo
             Notice(
                 posText(Res.string.pos_setup_the_current_authenticated_local_sess_en, Res.string.pos_setup_the_current_authenticated_local_sess_ar),
                 caution = true,
-                code = PosUiNoticeCodes.SET_SESSION_UNAVAILABLE,
+                code = "POS-SET-055",
                 screen = "setup.closure",
             )
         }
@@ -83,38 +85,43 @@ internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationTo
     val state by controller.state.collectAsState()
     val active = runtime.navigator.isActiveEntry(token)
     LaunchedEffect(controller, presentation.localAttachment, active) {
-        if (active) controller.activate(token)
+        if (active) controller.activate(token, checkpointsOnly = route != AppRoute.SetupClosure)
     }
     DisposableEffect(controller, active) {
         if (!active) controller.deactivate()
         onDispose { if (!runtime.navigator.isActiveEntry(token)) controller.deactivate() }
     }
     if (!active) return
-    var setupSection by remember(controller) { mutableStateOf(SetupClosureTab.OVERVIEW) }
     Box(Modifier.fillMaxSize().testTag(PosTestTags.SETUP_CLOSURE_SCREEN), contentAlignment = Alignment.TopCenter) {
         LazyColumn(Modifier.widthIn(max = 1100.dp).fillMaxSize().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item { Header(state, controller, token) }
-            item {
-                SetupClosureTabBar(
-                    selected = setupSection,
-                    onSelect = { tab ->
-                        setupSection = tab
-                        if (tab != SetupClosureTab.OVERVIEW && !state.checkpointsLoaded && !state.busy) {
-                            controller.loadCheckpoints(token)
-                        }
-                    },
-                )
+            if (route == AppRoute.SetupClosure) {
+                item {
+                    PosDestinationRow(posText(Res.string.pos_workflow_setup_tab_config_en, Res.string.pos_workflow_setup_tab_config_ar)) {
+                        runtime.navigate(NavigationAction.Push(AppRoute.SetupConfiguration), token)
+                    }
+                }
+                item {
+                    PosDestinationRow(posText(Res.string.pos_workflow_setup_tab_import_en, Res.string.pos_workflow_setup_tab_import_ar)) {
+                        runtime.navigate(NavigationAction.Push(AppRoute.SetupCatalogImport), token)
+                    }
+                }
+                item {
+                    PosDestinationRow(posText(Res.string.pos_workflow_setup_tab_opening_en, Res.string.pos_workflow_setup_tab_opening_ar)) {
+                        runtime.navigate(NavigationAction.Push(AppRoute.SetupOpening), token)
+                    }
+                }
             }
             if (state.availability != LocalSetupClosureAvailability.AVAILABLE) item {
                 Notice(
                     availabilityText(state.availability),
                     caution = true,
-                    code = PosUiNoticeCodes.SET_PROVIDER_UNAVAILABLE,
+                    code = "POS-SET-054",
                     screen = "setup.closure",
                 )
             }
-            if (setupSection == SetupClosureTab.OVERVIEW) {
+            if (route == AppRoute.SetupClosure) {
                 item { ResultSection(state, controller, token) }
                 item { PendingSection(state, controller, token) }
             } else {
@@ -126,16 +133,16 @@ internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationTo
                         Notice(
                             posText(Res.string.pos_setup_detailed_checkpoints_were_not_disclo_en, Res.string.pos_setup_detailed_checkpoints_were_not_disclo_ar, problem),
                             caution = true,
-                            code = PosUiNoticeCodes.SET_CHECKPOINTS_UNAVAILABLE,
+                            code = "POS-SET-053",
                             screen = "setup.closure",
                         )
                     }
                     if (checkpoints != null) {
-                        when (setupSection) {
-                            SetupClosureTab.SETTINGS -> item { ConfigurationSection(checkpoints, state, controller, token) }
-                            SetupClosureTab.IMPORT -> item { CatalogImportSection(checkpoints, state, controller, token) }
-                            SetupClosureTab.OPENING -> item { OpeningSection(checkpoints, state, controller, token) }
-                            SetupClosureTab.OVERVIEW -> Unit
+                        when (route) {
+                            AppRoute.SetupConfiguration -> item { ConfigurationSection(checkpoints, state, controller, token) }
+                            AppRoute.SetupCatalogImport -> item { CatalogImportSection(checkpoints, state, controller, token) }
+                            AppRoute.SetupOpening -> item { OpeningSection(checkpoints, state, controller, token) }
+                            else -> Unit
                         }
                     } else if (state.checkpointProblem == null) item {
                         Notice(posText(Res.string.pos_setup_no_configuration_catalog_import_or_o_en, Res.string.pos_setup_no_configuration_catalog_import_or_o_ar), info = true)
@@ -145,43 +152,13 @@ internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationTo
             item { state.lastRecorded?.let { RecordedNotice(it) } }
             item {
                 state.lastMessage?.let { Notice(LocalAppLanguage.current.text(it), info = true, screen = "setup.closure") }
-                state.lastProblem?.let { Notice(localProblem(it), caution = true, screen = "setup.closure") }
+                state.lastProblem?.let { Notice(localProblem(it), caution = true, screen = "setup.closure", code = "POS-SET-052") }
             }
         }
     }
 }
 
-private enum class SetupClosureTab { OVERVIEW, SETTINGS, IMPORT, OPENING }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SetupClosureTabBar(
-    selected: SetupClosureTab,
-    onSelect: (SetupClosureTab) -> Unit,
-) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PosChip(
-            selected = selected == SetupClosureTab.OVERVIEW,
-            onClick = { onSelect(SetupClosureTab.OVERVIEW) },
-            label = posText(Res.string.pos_workflow_setup_tab_overview_en, Res.string.pos_workflow_setup_tab_overview_ar),
-        )
-        PosChip(
-            selected = selected == SetupClosureTab.SETTINGS,
-            onClick = { onSelect(SetupClosureTab.SETTINGS) },
-            label = posText(Res.string.pos_workflow_setup_tab_config_en, Res.string.pos_workflow_setup_tab_config_ar),
-        )
-        PosChip(
-            selected = selected == SetupClosureTab.IMPORT,
-            onClick = { onSelect(SetupClosureTab.IMPORT) },
-            label = posText(Res.string.pos_workflow_setup_tab_import_en, Res.string.pos_workflow_setup_tab_import_ar),
-        )
-        PosChip(
-            selected = selected == SetupClosureTab.OPENING,
-            onClick = { onSelect(SetupClosureTab.OPENING) },
-            label = posText(Res.string.pos_workflow_setup_tab_opening_en, Res.string.pos_workflow_setup_tab_opening_ar),
-        )
-    }
-}
 
 @Composable
 private fun Header(state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
@@ -202,7 +179,7 @@ private fun ResultSection(state: LocalSetupClosureState, controller: LocalSetupC
         Notice(
             posText(Res.string.pos_setup_no_saved_setup_result_was_disclosed_en, Res.string.pos_setup_no_saved_setup_result_was_disclosed_ar, localProblem(state.resultProblem)),
             caution = true,
-            code = PosUiNoticeCodes.SET_RESULT_UNAVAILABLE,
+            code = "POS-SET-051",
             screen = "setup.closure",
         )
     }
@@ -223,13 +200,14 @@ private fun ResultSection(state: LocalSetupClosureState, controller: LocalSetupC
             label = posText(Res.string.pos_setup_i_voluntarily_confirm_delivery_of_th_en, Res.string.pos_setup_i_voluntarily_confirm_delivery_of_th_ar),
             enabled = state.canMutate,
         ) { ackConfirmed = it }
-        Button(
+        // Optional step: opening the branch below is this screen's one primary action.
+        OutlinedButton(
             onClick = { controller.acknowledge(token) },
             enabled = state.canMutate && ackConfirmed && state.acknowledgeOperation == null,
             modifier = Modifier.touchTarget(),
         ) { Text(posText(Res.string.pos_setup_acknowledge_saved_result_delivery_en, Res.string.pos_setup_acknowledge_saved_result_delivery_ar)) }
         state.acknowledgeOperation?.let {
-            Notice(posText(Res.string.pos_setup_an_unresolved_acknowledgement_origin_en, Res.string.pos_setup_an_unresolved_acknowledgement_origin_ar, it.value), caution = true)
+            Notice(posText(Res.string.pos_setup_an_unresolved_acknowledgement_origin_en, Res.string.pos_setup_an_unresolved_acknowledgement_origin_ar, it.value), caution = true, code = "POS-SET-050", screen = "setup.closure.screen")
         }
     } else {
         Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
@@ -250,9 +228,7 @@ private fun ResultSection(state: LocalSetupClosureState, controller: LocalSetupC
         if (result != null && !prerequisitesReady) {
             Notice(
                 posText(Res.string.pos_setup_the_last_read_contains_unsettled_pre_en, Res.string.pos_setup_the_last_read_contains_unsettled_pre_ar),
-                caution = true,
-                code = PosUiNoticeCodes.SET_PREREQUISITES_PENDING,
-                screen = "setup.closure",
+                info = true,
             )
         }
         CheckBoxRow(
@@ -266,7 +242,7 @@ private fun ResultSection(state: LocalSetupClosureState, controller: LocalSetupC
             modifier = Modifier.touchTarget(),
         ) { Text(posText(Res.string.pos_setup_record_responsible_go_live_en, Res.string.pos_setup_record_responsible_go_live_ar)) }
         state.goLiveOperation?.let {
-            Notice(posText(Res.string.pos_setup_an_unresolved_go_live_original_is_re_en, Res.string.pos_setup_an_unresolved_go_live_original_is_re_ar, it.value), caution = true)
+            Notice(posText(Res.string.pos_setup_an_unresolved_go_live_original_is_re_en, Res.string.pos_setup_an_unresolved_go_live_original_is_re_ar, it.value), caution = true, code = "POS-SET-048", screen = "setup.closure.screen")
         }
     } else {
         Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
@@ -336,7 +312,7 @@ private fun PrerequisiteList(result: LocalSetupResultView) {
 private fun PendingSection(state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
     SectionHeading(posText(Res.string.pos_setup_retained_setup_originals_en, Res.string.pos_setup_retained_setup_originals_ar))
     if (state.pendingProblem != null) {
-        Notice(localProblem(state.pendingProblem), caution = true)
+        Notice(localProblem(state.pendingProblem), caution = true, code = "POS-SET-047", screen = "setup.closure.screen")
         return
     }
     if (state.pending.isEmpty()) {
@@ -406,7 +382,7 @@ private fun ConfigurationSection(checkpoints: LocalSetupCheckpointView,
         return
     }
     if (state.configurationOperation != null) {
-        Notice(posText(Res.string.pos_setup_a_configuration_original_is_unresolv_en, Res.string.pos_setup_a_configuration_original_is_unresolv_ar, state.configurationOperation.value), caution = true)
+        Notice(posText(Res.string.pos_setup_a_configuration_original_is_unresolv_en, Res.string.pos_setup_a_configuration_original_is_unresolv_ar, state.configurationOperation.value), caution = true, code = "POS-SET-046", screen = "setup.closure.screen")
         return
     }
     var selectedCurrency by remember { mutableStateOf<Currency?>(null) }
@@ -447,7 +423,7 @@ private fun ConfigurationSection(checkpoints: LocalSetupCheckpointView,
             CheckBoxRow(checked = confirmed,
                 label = posText(Res.string.pos_setup_i_confirm_this_is_the_actual_fiscal_en, Res.string.pos_setup_i_confirm_this_is_the_actual_fiscal_ar),
                 enabled = state.canMutate) { confirmed = it }
-            localProblem?.let { Notice(LocalAppLanguage.current.text(it), caution = true) }
+            localProblem?.let { Notice(LocalAppLanguage.current.text(it), caution = true, code = "POS-SET-045", screen = "setup.closure.screen") }
             Button(
                 onClick = {
                     val expected = checkpoints.configuration?.revision ?: Revision(0)
@@ -501,7 +477,7 @@ private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
         return
     }
     if (state.catalogCompleteOperation != null) {
-        Notice(posText(Res.string.pos_setup_a_catalog_import_completion_original_en, Res.string.pos_setup_a_catalog_import_completion_original_ar, state.catalogCompleteOperation.value), caution = true)
+        Notice(posText(Res.string.pos_setup_a_catalog_import_completion_original_en, Res.string.pos_setup_a_catalog_import_completion_original_ar, state.catalogCompleteOperation.value), caution = true, code = "POS-SET-044", screen = "setup.closure.screen")
         return
     }
     var sourceId by remember { mutableStateOf("") }
@@ -524,7 +500,7 @@ private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
             SetupTextField(posText(Res.string.pos_setup_source_identity_uuid_en, Res.string.pos_setup_source_identity_uuid_ar), sourceId, { sourceId = it })
             SetupTextField(posText(Res.string.pos_setup_sku_identity_uuid_en, Res.string.pos_setup_sku_identity_uuid_ar), skuId, { skuId = it })
             SetupTextField(posText(Res.string.pos_setup_retained_catalog_source_operation_uu_en, Res.string.pos_setup_retained_catalog_source_operation_uu_ar), catalogOperation, { catalogOperation = it })
-            localProblem?.let { Notice(LocalAppLanguage.current.text(it), caution = true) }
+            localProblem?.let { Notice(LocalAppLanguage.current.text(it), caution = true, code = "POS-SET-043", screen = "setup.closure.screen") }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = {
@@ -614,7 +590,7 @@ private fun OpeningSection(checkpoints: LocalSetupCheckpointView,
         return
     }
     if (state.openingCompleteOperation != null) {
-        Notice(posText(Res.string.pos_setup_an_opening_completion_original_is_un_en, Res.string.pos_setup_an_opening_completion_original_is_un_ar, state.openingCompleteOperation.value), caution = true)
+        Notice(posText(Res.string.pos_setup_an_opening_completion_original_is_un_en, Res.string.pos_setup_an_opening_completion_original_is_un_ar, state.openingCompleteOperation.value), caution = true, code = "POS-SET-042", screen = "setup.closure.screen")
         return
     }
     var stockSource by remember { mutableStateOf("") }
@@ -713,7 +689,7 @@ private fun OpeningSection(checkpoints: LocalSetupCheckpointView,
             }
             if (floatChoice == "ZERO") Notice(posText(Res.string.pos_setup_explicit_zero_opening_float_no_float_en, Res.string.pos_setup_explicit_zero_opening_float_no_float_ar), info = true, screen = "setup.closure.opening")
 
-            localProblem?.let { Notice(LocalAppLanguage.current.text(it), caution = true, screen = "setup.closure.opening") }
+            localProblem?.let { Notice(LocalAppLanguage.current.text(it), caution = true, screen = "setup.closure.opening", code = "POS-SET-041") }
             if (stockChoice == null || floatChoice == null) Notice(posText(Res.string.pos_setup_choose_both_stock_and_float_decision_en, Res.string.pos_setup_choose_both_stock_and_float_decision_ar), info = true, screen = "setup.closure.opening")
             CheckBoxRow(checked = confirmed,
                 label = posText(Res.string.pos_setup_i_confirm_the_exact_stock_float_coun_en, Res.string.pos_setup_i_confirm_the_exact_stock_float_coun_ar),

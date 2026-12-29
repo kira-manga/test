@@ -37,9 +37,9 @@ internal fun LocalEmployeeCreationRecoveryCard(controller: LocalAdministrationCo
         SectionHeading(posText(Res.string.pos_admin_employee_creation_recovery_en, Res.string.pos_admin_employee_creation_recovery_ar))
         Text(posText(Res.string.pos_admin_this_device_retains_the_exact_origin_en, Res.string.pos_admin_this_device_retains_the_exact_origin_ar),
             style = MaterialTheme.typography.bodySmall)
-        creation.problem?.let { Notice(localProblem(it), caution = true) }
+        creation.problem?.let { Notice(localProblem(it), caution = true, code = "POS-ADM-018", screen = "employee.creation.recovery.card") }
         when (creation.observation) {
-            LocalEmployeeCreationObservation.NOT_OBSERVED -> Notice(posText(Res.string.pos_admin_no_result_was_observed_at_the_protec_en, Res.string.pos_admin_no_result_was_observed_at_the_protec_ar), caution = true)
+            LocalEmployeeCreationObservation.NOT_OBSERVED -> Notice(posText(Res.string.pos_admin_no_result_was_observed_at_the_protec_en, Res.string.pos_admin_no_result_was_observed_at_the_protec_ar), caution = true, code = "POS-ADM-017", screen = "employee.creation.recovery.card")
             LocalEmployeeCreationObservation.PREPARED_REMOVED -> Notice(posText(Res.string.pos_admin_the_prepared_request_was_removed_loc_en, Res.string.pos_admin_the_prepared_request_was_removed_loc_ar))
             LocalEmployeeCreationObservation.TERMINAL_ACKNOWLEDGED -> Notice(posText(Res.string.pos_admin_the_terminal_local_record_was_acknow_en, Res.string.pos_admin_the_terminal_local_record_was_acknow_ar))
             null -> Unit
@@ -61,7 +61,7 @@ internal fun LocalEmployeeCreationRecoveryCard(controller: LocalAdministrationCo
                 ReviewField(posText(Res.string.pos_admin_all_admitted_employee_devices_en, Res.string.pos_admin_all_admitted_employee_devices_ar),
                     definition.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value })
                 definition.policy.grants.forEachIndexed { index, grant -> GrantDetails(index, grant) }
-                if (definition.policy.grants.isEmpty()) Notice(posText(Res.string.pos_admin_no_business_grants_requested_en, Res.string.pos_admin_no_business_grants_requested_ar), caution = true)
+                if (definition.policy.grants.isEmpty()) Notice(posText(Res.string.pos_admin_no_business_grants_requested_en, Res.string.pos_admin_no_business_grants_requested_ar), info = true)
                 PolicyConfigurationDetails(definition.policy, definition.tokenPolicy)
                 ReviewField(posText(Res.string.pos_admin_initial_password_requested_en, Res.string.pos_admin_initial_password_requested_ar),
                     if (requested.credentialWasProvided) posText(Res.string.pos_admin_yes_transient_entry_at_confirmation_en, Res.string.pos_admin_yes_transient_entry_at_confirmation_ar)
@@ -80,15 +80,15 @@ internal fun LocalEmployeeCreationRecoveryCard(controller: LocalAdministrationCo
             }
             when (selected.phase) {
                 LocalEmployeeCreationPhase.PREPARED -> Notice(posText(Res.string.pos_admin_this_request_is_prepared_locally_rem_en, Res.string.pos_admin_this_request_is_prepared_locally_rem_ar))
-                LocalEmployeeCreationPhase.DISPATCHED -> Notice(posText(Res.string.pos_admin_dispatch_was_attempted_keep_the_orig_en, Res.string.pos_admin_dispatch_was_attempted_keep_the_orig_ar), caution = true)
+                LocalEmployeeCreationPhase.DISPATCHED -> Notice(posText(Res.string.pos_admin_dispatch_was_attempted_keep_the_orig_en, Res.string.pos_admin_dispatch_was_attempted_keep_the_orig_ar), caution = true, code = "POS-ADM-016", screen = "employee.creation.recovery.card")
                 LocalEmployeeCreationPhase.APPLIED -> Notice(posText(Res.string.pos_admin_the_retained_original_was_applied_th_en, Res.string.pos_admin_the_retained_original_was_applied_th_ar))
                 LocalEmployeeCreationPhase.CANCELLED -> Notice(posText(Res.string.pos_admin_the_master_retained_a_cancellation_f_en, Res.string.pos_admin_the_master_retained_a_cancellation_f_ar))
-                LocalEmployeeCreationPhase.IDENTITY_CONFLICT -> Notice(posText(Res.string.pos_admin_the_original_identity_conflicts_with_en, Res.string.pos_admin_the_original_identity_conflicts_with_ar), caution = true)
+                LocalEmployeeCreationPhase.IDENTITY_CONFLICT -> Notice(posText(Res.string.pos_admin_the_original_identity_conflicts_with_en, Res.string.pos_admin_the_original_identity_conflicts_with_ar), caution = true, code = "POS-ADM-015", screen = "employee.creation.recovery.card")
             }
         } else if (creation.loaded && creation.original == null && creation.problem == null) {
             Text(posText(Res.string.pos_admin_no_saved_employee_creation_request_o_en, Res.string.pos_admin_no_saved_employee_creation_request_o_ar))
         } else if (creation.original != null) {
-            Notice(posText(Res.string.pos_admin_an_original_is_retained_for_recovery_en, Res.string.pos_admin_an_original_is_retained_for_recovery_ar), caution = true)
+            Notice(posText(Res.string.pos_admin_an_original_is_retained_for_recovery_en, Res.string.pos_admin_an_original_is_retained_for_recovery_ar), caution = true, code = "POS-ADM-014", screen = "employee.creation.recovery.card")
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { controller.reloadCreation(token) }, enabled = enabled,

@@ -1,5 +1,8 @@
 package com.ukkera.pos.app
 
+import com.ukkera.pos.app.ui.PosUiDiagnostics
+import com.ukkera.pos.app.ui.PosUiDiagnostics.Event
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
@@ -7,9 +10,11 @@ import androidx.lifecycle.viewModelScope
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.AppNavigator
 import com.ukkera.pos.app.navigation.AppRoute
+import com.ukkera.pos.app.navigation.NavigationEntry
 import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationResult
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.navigation.RouteRegistry
 import com.ukkera.pos.app.navigation.SecurityRoot
 import com.ukkera.pos.app.training.TrainingCategory
 import com.ukkera.pos.app.training.TrainingWorkspace
@@ -64,6 +69,8 @@ data class RuntimePresentation(
     val cleanupStatus: LocalClientCleanupStatus? = null,
     val checkingCleanup: Boolean = false,
     val refreshingSession: Boolean = false,
+    /** Non-terminal transient busy/reconnecting hint; never grants authority or ends the session. */
+    val sessionReconnecting: Boolean = false,
     /** Last accepted presentation attachment; it never authorizes a service call. */
     val localAttachment: LocalSessionAttachmentKey? = null,
     /** Presentation hint only: true when the active branch session talks over LAN to a remote Master. */
@@ -85,7 +92,10 @@ data class LocalEnrollmentPresentation(
  * platform service lives independently and supplies gateway adapters through AppDependencies.
  */
 class UkkeraRuntime(val dependencies: AppDependencies) {
-    val navigator = AppNavigator { entryId -> rootScope.clearDepartingEntry(entryId) }.also {
+    val navigator = AppNavigator(
+        beforeEntryDeparture = { entryId -> rootScope.clearDepartingEntry(entryId) },
+        beforeEntryPause = { entryId -> rootScope.pauseDepartingEntry(entryId) },
+    ).also {
         it.onWorkspaceStateChanged = { syncPersistedRouteCheckpoint(immediate = false) }
     }
     private val mediaFence = InteractiveSessionFence()
@@ -581,6 +591,32 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         }
     }
 
+    /** Retry the same protected read without rotating credentials or retiring a physical terminal. */
+    internal fun retryConnection(token: NavigationToken) {
+        if (closed || !navigator.isCurrent(token) || !presentation.value.sessionReconnecting ||
+            presentation.value.refreshingSession) return
+        val session = branchSession ?: return
+        val attachment = session.attachmentKey
+        mutablePresentation.update { it.copy(refreshingSession = true) }
+        PosUiDiagnostics.emit(Event.REFRESH_REQUESTED, navigator.state.value.activeEntry.route)
+        cleanupScope.launch {
+            try {
+                if (!closed && session === branchSession && attachment == session.attachmentKey) {
+                    acceptLocalSessionCheck(session, session.current())
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                acceptLocalSessionCheck(session, LocalSessionCheckResult.Unavailable(LocalServiceProblem.UNAVAILABLE, attachment))
+            } finally {
+                if (session === branchSession && !closed) {
+                    mutablePresentation.update { it.copy(refreshingSession = false) }
+                    PosUiDiagnostics.emit(Event.REFRESH_COMPLETED, navigator.state.value.activeEntry.route)
+                }
+            }
+        }
+    }
+
     internal fun refreshLocalSession(token: NavigationToken) {
         if (closed || !navigator.isCurrent(token) || presentation.value.refreshingSession) return
         val session = branchSession ?: return
@@ -607,7 +643,12 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                 PosDiag.warn("ui.session", "refresh_failed", error = failure)
                 acceptLocalSessionCheck(session, LocalSessionCheckResult.Unavailable(LocalServiceProblem.UNAVAILABLE, requestedAttachment))
             }
-            finally { if (branchSession === session && !closed) mutablePresentation.update { it.copy(refreshingSession = false) } }
+            finally {
+                if (branchSession === session && !closed) {
+                    mutablePresentation.update { it.copy(refreshingSession = false) }
+                    PosUiDiagnostics.emit(Event.REFRESH_COMPLETED, navigator.state.value.activeEntry.route)
+                }
+            }
         }
     }
 
@@ -619,10 +660,23 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         val next = result.attachmentKey
         if (next != session.attachmentKey) return
         if (result is LocalSessionCheckResult.Unavailable) {
+            if (result.problem == LocalServiceProblem.RETRY_LATER) {
+                PosDiag.warn(
+                    component = "ui.session",
+                    event = "session_check_busy_retained",
+                    fields = mapOf("remoteMasterClient" to session.isRemoteMasterClient.toString()),
+                )
+                mutablePresentation.update { it.copy(sessionReconnecting = true) }
+                return
+            }
+            mutablePresentation.update { it.copy(sessionReconnecting = false) }
             localSessionEnded(session, result.problem)
             return
         }
         result as LocalSessionCheckResult.Current
+        if (presentation.value.sessionReconnecting) {
+            mutablePresentation.update { it.copy(sessionReconnecting = false) }
+        }
         // A concurrent transition can retire this read before delivery. Do not adopt it and do
         // not mistake an in-progress known refresh for logout; the root monitor observes its end.
         val current = try { session.isCurrent() } catch (_: Exception) {
@@ -717,12 +771,19 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     private var pendingExitPlatform: Pair<Long, () -> Unit>? = null
 
     fun navigate(action: NavigationAction, token: NavigationToken, exitPlatform: () -> Unit = {}) {
+        PosUiDiagnostics.emit(if (action == NavigationAction.Back) Event.BACK_REQUESTED else Event.NAVIGATION_REQUESTED,
+            navigator.state.value.activeEntry.route)
         val terminal = leavesRoot(action)
         val result = try { navigator.navigate(action, token) }
         catch (failure: Throwable) {
             if (terminal) terminalNavigationFailed(failure)
             throw failure
         }
+        PosUiDiagnostics.emit(when (result) {
+            NavigationResult.IGNORED, NavigationResult.BLOCKED, NavigationResult.CONFIRM_DISCARD,
+            NavigationResult.HANDLED_LOCALLY -> Event.NAVIGATION_BLOCKED
+            else -> Event.NAVIGATION_COMPLETED
+        }, navigator.state.value.activeEntry.route, result.name)
         if (result == NavigationResult.CONFIRM_DISCARD) {
             navigator.state.value.confirmation?.let { pending ->
                 pendingExitPlatform = pending.id to exitPlatform
@@ -733,6 +794,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
 
     fun cancelLeave(id: Long) {
         if (pendingExitPlatform?.first == id) pendingExitPlatform = null
+        PosUiDiagnostics.emit(Event.BACK_CANCELLED, navigator.state.value.activeEntry.route)
         navigator.cancelLeave(id)
     }
 
@@ -779,23 +841,24 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         }
     }
 
-    private var pendingAreaWorkflow: Pair<AppArea, LocalWorkflow>? = null
-
-    internal fun requestAreaWorkflow(area: AppArea, workflow: LocalWorkflow) {
-        pendingAreaWorkflow = area to workflow
-    }
-
-    internal fun consumePendingWorkflowFor(area: AppArea): LocalWorkflow? {
-        val current = pendingAreaWorkflow ?: return null
-        if (current.first != area) return null
-        pendingAreaWorkflow = null
-        return current.second
+    /**
+     * Opens a destination directly above its area's first screen, replacing a sibling destination
+     * rather than stacking on it. Back therefore always returns to that first screen, and moving
+     * between siblings can never fill the bounded history. A leave guard is honoured first.
+     */
+    internal fun openDestination(route: AppRoute, token: NavigationToken) {
+        val area = RouteRegistry.area(route)
+        if (!navigator.isCurrent(token) || area !in navigator.state.value.stacks) return
+        if (navigator.state.value.selectedArea != area) navigate(NavigationAction.SelectArea(area), token)
+        fun current() = navigator.state.value.takeIf { it.selectedArea == area && it.confirmation == null }
+        if (current()?.activeEntry?.route == route) return
+        if ((current() ?: return).activeStack.size > 1) navigate(NavigationAction.SelectArea(area), navigator.token())
+        if ((current() ?: return).activeStack.size == 1) navigate(NavigationAction.Push(route), navigator.token())
     }
 
     /** Immediate UI clearance, then revocation-only cleanup. Unknown cleanup is NOT signed out remotely. */
     fun signOut() {
         if (closed) return
-        pendingAreaWorkflow = null
         val outgoing = branchSession
         clearPersistedRouteCheckpoint()
         changeRoot(SecurityRoot.BOOTSTRAP)
@@ -825,7 +888,6 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     /** Lock bypasses dirty/critical leave guards so an operator can always hide private data. */
     fun lock(token: NavigationToken) {
         if (closed || !navigator.isCurrent(token)) return
-        pendingAreaWorkflow = null
         val outgoing = branchSession
         val captured = if (dependencies.routeCheckpointStore !== NoOpPrivateRouteCheckpointStore &&
             dependencies.compositionMode == LocalSetupCompositionMode.LIVE &&
@@ -1105,6 +1167,16 @@ internal class UiRootScope(val koinScope: Scope, val session: UiRootSession) : V
         localEntries.filter { it.entryId == entryId }.forEach { entry -> cleanup.attempt { entry.clearLocalEntry() } }
         cleanup.throwIfFailed()
     }
+    fun pausedCatalogParent(stack: List<NavigationEntry>): LocalWorkflowController? {
+        val parent = stack.dropLast(1).lastOrNull() ?: return null
+        if (parent.route != AppRoute.Catalog) return null
+        return localEntries.singleOrNull { it.entryId == parent.id }?.catalogController()
+    }
+    fun pauseDepartingEntry(entryId: Long) {
+        val cleanup = LocalSessionCleanup()
+        localEntries.filter { it.entryId == entryId }.forEach { entry -> cleanup.attempt { entry.pauseLocalEntry() } }
+        cleanup.throwIfFailed()
+    }
     fun close() {
         val cleanup = LocalSessionCleanup()
         // Nav3 may remove a store before child disposal fails. Close each known entry directly.
@@ -1164,6 +1236,8 @@ internal class EntryViewModel(val entryId: Long, val resources: EntryState, priv
             cashierRegisterController = it
         }
     }
+    fun catalogController(): LocalWorkflowController? = localController
+
     fun localWorkflows(runtime: UkkeraRuntime, token: NavigationToken,
         attachmentKey: LocalSessionAttachmentKey? = runtime.presentation.value.localAttachment): LocalWorkflowController? {
         if (entryScope.closed) return null
@@ -1273,7 +1347,13 @@ internal class EntryViewModel(val entryId: Long, val resources: EntryState, priv
         }
         return true
     }
-    /** Called synchronously by the sole navigator, including coalesced away-and-back. */
+    /** Pauses background polling & physical terminal bindings when an entry stays in a stack (tab switch/push). */
+    fun pauseLocalEntry() {
+        val cleanup = LocalSessionCleanup()
+        cleanup.attempt { localController?.pauseForBackground() }
+        cleanup.throwIfFailed()
+    }
+    /** Called synchronously by the sole navigator on destructive departure (pop/root/exit). */
     fun clearLocalEntry() {
         val cleanup = LocalSessionCleanup()
         cleanup.attempt { publicationWorkHost.cancelAll() }

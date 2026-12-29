@@ -67,7 +67,7 @@ internal fun LocalActionApprovalDialog(presentation: LocalActionApprovalPresenta
                 IdentifierText(copy(Copy.OPERATION_ID), presentation.operationId.value)
                 Text(posText(Res.string.pos_workflow_approval_does_not_submit_the_operati_en, Res.string.pos_workflow_approval_does_not_submit_the_operati_ar))
                 if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
-                presentation.problem?.let { Notice(localProblem(it), caution = true) }
+                presentation.problem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-005", screen = "action.approval.dialog") }
                 approval?.let {
                     Text(posText(Res.string.pos_setup_status_en, Res.string.pos_setup_status_ar) + ": " + approvalPhaseText(it.phase))
                     it.approvalId?.let { id -> IdentifierText(posText(Res.string.pos_workflow_original_approval_id_en, Res.string.pos_workflow_original_approval_id_ar), id.value) }
@@ -81,8 +81,8 @@ internal fun LocalActionApprovalDialog(presentation: LocalActionApprovalPresenta
                             "${attempt.attemptId.value} / ${attempt.sequence}")
                         if (it.phase == LocalActionApprovalPhase.RETIRE_RETRY_REQUIRED) {
                             attempt.noAdmissionReason?.let { reason -> Text(retirementNoAdmissionText(reason)) }
-                            Notice(posText(Res.string.pos_workflow_this_retirement_request_was_not_acce_en, Res.string.pos_workflow_this_retirement_request_was_not_acce_ar), caution = true)
-                            if (attempt.sequence == Long.MAX_VALUE) Notice(posText(Res.string.pos_workflow_no_further_retirement_invocation_can_en, Res.string.pos_workflow_no_further_retirement_invocation_can_ar), caution = true)
+                            Notice(posText(Res.string.pos_workflow_this_retirement_request_was_not_acce_en, Res.string.pos_workflow_this_retirement_request_was_not_acce_ar), caution = true, code = "POS-OPS-004", screen = "action.approval.dialog")
+                            if (attempt.sequence == Long.MAX_VALUE) Notice(posText(Res.string.pos_workflow_no_further_retirement_invocation_can_en, Res.string.pos_workflow_no_further_retirement_invocation_can_ar), caution = true, code = "POS-OPS-003", screen = "action.approval.dialog")
                         }
                     }
                     it.retirement?.let { retired ->
@@ -99,7 +99,7 @@ internal fun LocalActionApprovalDialog(presentation: LocalActionApprovalPresenta
                             "${attempt.attemptId.value} / ${attempt.sequence}") }
                     }
                     if (it.phase == LocalActionApprovalPhase.RETIRED && it.retiredApprovals.size >= 16)
-                        Notice(posText(Res.string.pos_workflow_the_16_previous_approval_limit_has_b_en, Res.string.pos_workflow_the_16_previous_approval_limit_has_b_ar), caution = true)
+                        Notice(posText(Res.string.pos_workflow_the_16_previous_approval_limit_has_b_en, Res.string.pos_workflow_the_16_previous_approval_limit_has_b_ar), caution = true, code = "POS-OPS-002", screen = "action.approval.dialog")
                     it.refusal?.let { reason -> Text(posText(Res.string.pos_workflow_approval_refused_en, Res.string.pos_workflow_approval_refused_ar) + ": " + reason.name) }
                 }
                 review?.let {
@@ -118,7 +118,7 @@ internal fun LocalActionApprovalDialog(presentation: LocalActionApprovalPresenta
                     if (presentation.canConfirm) ConfirmRow(posText(Res.string.pos_workflow_i_reviewed_this_exact_requester_acti_en, Res.string.pos_workflow_i_reviewed_this_exact_requester_acti_ar),
                         presentation.confirmed, !working) { checked -> controller.confirmActionApproval(checked, token) }
                 }
-                if (presentation.lookupRequired) Notice(posText(Res.string.pos_workflow_the_issuance_or_retirement_outcome_i_en, Res.string.pos_workflow_the_issuance_or_retirement_outcome_i_ar), caution = true)
+                if (presentation.lookupRequired) Notice(posText(Res.string.pos_workflow_the_issuance_or_retirement_outcome_i_en, Res.string.pos_workflow_the_issuance_or_retirement_outcome_i_ar), caution = true, code = "POS-OPS-001", screen = "action.approval.dialog")
             }
         },
         confirmButton = {

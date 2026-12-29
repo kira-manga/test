@@ -88,7 +88,7 @@ private fun CreationAuthenticationChoiceInput(enabled: Boolean, editing: () -> U
         SetupLines(selfApprovals, { selfApprovals = it; editing() }, posText(Res.string.pos_setup_exact_self_approval_action_codes_one_en, Res.string.pos_setup_exact_self_approval_action_codes_one_ar), enabled, 8192)
         Notice(posText(Res.string.pos_setup_a_self_approval_exception_requires_t_en, Res.string.pos_setup_a_self_approval_exception_requires_t_ar))
     }
-    if (invalid) Notice(posText(Res.string.pos_setup_complete_every_field_within_its_stat_en, Res.string.pos_setup_complete_every_field_within_its_stat_ar), caution = true)
+    if (invalid) Notice(posText(Res.string.pos_setup_complete_every_field_within_its_stat_en, Res.string.pos_setup_complete_every_field_within_its_stat_ar), info = true)
     Button(onClick = {
         try {
             val named = if (recipient.isEmpty()) null else {

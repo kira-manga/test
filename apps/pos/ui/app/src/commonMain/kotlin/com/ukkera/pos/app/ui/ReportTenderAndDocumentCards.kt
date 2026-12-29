@@ -205,8 +205,7 @@ private fun ReportRetailTenderBreakdown(document: LocalBranchReportDocument) {
     if (detail == null) {
         Notice(
             posText(Res.string.pos_reports_required_complete_payment_membership_en, Res.string.pos_reports_required_complete_payment_membership_ar),
-            caution = true,
-        )
+            caution = true, code = "POS-RPT-011", screen = "report.tender.and.document.cards")
         return
     }
     val paidSaleAmounts = remember(document.amounts) {

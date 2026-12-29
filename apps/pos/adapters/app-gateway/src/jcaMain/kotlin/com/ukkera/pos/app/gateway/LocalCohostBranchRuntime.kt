@@ -73,7 +73,7 @@ public open class LocalCohostBranchRuntime internal constructor(
         LocalWorkflowInstallation(original.commandKeys, original.readKeys),
         LocalBranchDisplayLabels(original.peer.scope, original.companyName, original.material.branchName),
         retailPhysicalBinding = retailPhysical, administrationClient = original.administration,
-        companyPublications = publications,
+        companyPublications = publications?.let(original::serializeBusinessPublications),
         installationId = original.material.coordinates.installationId.takeIf {
             original.compositionMode == com.ukkera.pos.security.LocalSetupCompositionMode.LIVE },
         setupOriginalBinding = if (original.compositionMode != com.ukkera.pos.security.LocalSetupCompositionMode.LIVE) null

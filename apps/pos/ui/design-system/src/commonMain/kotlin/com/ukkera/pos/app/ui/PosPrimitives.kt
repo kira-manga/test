@@ -142,6 +142,9 @@ public fun StatusPill(
  */
 public object PosNoticeTelemetry {
     @kotlin.concurrent.Volatile
+    public var onControl: ((String, Boolean) -> Unit)? = null
+
+    @kotlin.concurrent.Volatile
     public var onNoticeDisplayed: ((code: String?, severity: String, screen: String?, summary: String) -> Unit)? = null
 }
 
@@ -165,16 +168,10 @@ public fun Notice(
     }
     val inlineCode = extractInlinePosCode(text)
     val resolvedCode = inlineCode ?: code
-    val displayText = if (code != null && inlineCode == null) "$text [$code]" else text
+    if (error || caution) require(code != null && screen != null && PosProblemRegistry.valid(code, screen))
+    val displayText = text
     if (error || caution || resolvedCode != null) {
-        androidx.compose.runtime.LaunchedEffect(resolvedCode, error, caution, screen, eventKey, text.hashCode()) {
-            val severity = when {
-                error -> "ERROR"
-                caution -> "WARN"
-                else -> "INFO"
-            }
-            PosNoticeTelemetry.onNoticeDisplayed?.invoke(resolvedCode, severity, screen, "")
-        }
+        NoticeTelemetry(resolvedCode, if (error) "ERROR" else if (caution) "WARN" else "INFO", screen, eventKey)
     }
     Surface(
         modifier.fillMaxWidth(),
@@ -188,12 +185,25 @@ public fun Notice(
             verticalAlignment = Alignment.Top,
         ) {
             PosIcon(glyph, tint = fg, modifier = Modifier.padding(top = 1.dp))
-            Text(displayText, style = MaterialTheme.typography.bodyMedium, color = fg)
+            Column(Modifier.weight(1f)) {
+                Text(displayText, style = MaterialTheme.typography.bodyMedium, color = fg)
+                // A support code belongs to a problem. Healthy guidance keeps it in telemetry only.
+                if ((error || caution) && code != null && inlineCode == null) Text("[$code]", style = MaterialTheme.typography.labelMedium, color = fg)
+            }
         }
     }
 }
 
-private val INLINE_POS_CODE_REGEX = Regex("\\[(POS-[A-Z]{2,5}-\\d{2})\\]")
+/** Reports one displayed problem and its resolution. Never carries message text. */
+@Composable
+internal fun NoticeTelemetry(code: String?, severity: String, screen: String?, eventKey: Any? = null) {
+    androidx.compose.runtime.DisposableEffect(code, severity, screen, eventKey) {
+        PosNoticeTelemetry.onNoticeDisplayed?.invoke(code, severity, screen, "")
+        onDispose { PosNoticeTelemetry.onNoticeDisplayed?.invoke(code, "RESOLVED", screen, "") }
+    }
+}
+
+private val INLINE_POS_CODE_REGEX = Regex("\\[(POS-[A-Z]{2,8}-\\d{2,3})\\]")
 
 private fun extractInlinePosCode(text: String): String? =
     INLINE_POS_CODE_REGEX.find(text)?.groupValues?.getOrNull(1)
@@ -468,8 +478,11 @@ public fun PosPrimaryButton(
     glyph: Glyph? = null,
 ) {
     val tokens = LocalUkkeraTokens.current
+    androidx.compose.runtime.LaunchedEffect(enabled) {
+        if (!enabled) PosNoticeTelemetry.onControl?.invoke("primary", false)
+    }
     Button(
-        onClick = onClick,
+        onClick = { PosNoticeTelemetry.onControl?.invoke("primary", true); onClick() },
         enabled = enabled,
         shape = RoundedCornerShape(tokens.radius.lg),
         colors = ButtonDefaults.buttonColors(
@@ -504,8 +517,11 @@ public fun PosSecondaryButton(
     glyph: Glyph? = null,
 ) {
     val tokens = LocalUkkeraTokens.current
+    androidx.compose.runtime.LaunchedEffect(enabled) {
+        if (!enabled) PosNoticeTelemetry.onControl?.invoke("secondary", false)
+    }
     Button(
-        onClick = onClick,
+        onClick = { PosNoticeTelemetry.onControl?.invoke("secondary", true); onClick() },
         enabled = enabled,
         shape = RoundedCornerShape(tokens.radius.lg),
         colors = ButtonDefaults.buttonColors(

@@ -136,13 +136,16 @@ private class DistributedAndroidPhysicalNamespace(
 
     override fun prepare() {
         check(!prepared && !closing)
+        val prepareMark = kotlin.time.TimeSource.Monotonic.markNow()
         requireCurrent()
         val actualStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         store = actualStore
+        // Single KeyStore alias enumeration covering both legacy-prefix refusal and current-prefix checks.
+        val allAliases = actualStore.aliases().toList()
         // An old distributed alias in the original namespace is retained evidence.
         // Refuse before any directory or key mutation; never replace its ciphertext/key.
         val oldPrefix = "$originalAliasPrefix/${binding.installationId.value}/storage/"
-        check(actualStore.aliases().asSequence().none { it.startsWith(oldPrefix) })
+        check(allAliases.none { it.startsWith(oldPrefix) })
         val actualData = application.dataDir.canonicalFile
         data = actualData
         hold(actualData, OriginalPhysicalDirectoryRole.APP_DATA)
@@ -165,8 +168,7 @@ private class DistributedAndroidPhysicalNamespace(
         requireEntries(installation, setOf(binding.catalogueId.value))
         requireEntries(catalogue, setOf(binding.role.name.lowercase()))
         requireEntries(role, leaves.toSet())
-        if (enroll) requireEmptyLeaves(role, leaves)
-        val aliases = actualStore.aliases().toList().filter { it.startsWith(prefix) }.sorted()
+        val aliases = allAliases.filter { it.startsWith(prefix) }.sorted()
         if (enroll) {
             check(aliases.isEmpty())
             val spec = AndroidNativeKeyInfo.configureService(KeyGenParameterSpec.Builder(alias,
@@ -175,11 +177,21 @@ private class DistributedAndroidPhysicalNamespace(
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setRandomizedEncryptionRequired(true), protection).build()
             // No fallback, delete or second generation after a throwing/unknown native call.
             KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run { init(spec); generateKey() }
-        } else check(aliases == listOf(alias))
-        check(actualStore.aliases().toList().filter { it.startsWith(prefix) } == listOf(alias))
+            check(actualStore.containsAlias(alias) && actualStore.isKeyEntry(alias))
+        } else {
+            check(aliases == listOf(alias))
+        }
         observedSecurity = inspect(actualStore)
         prepared = true
         requireCurrent()
+        com.ukkera.pos.diagnostics.PosDiag.info(
+            component = "physical.android.spool",
+            event = "prepare_complete",
+            fields = mapOf(
+                "enroll" to enroll.toString(),
+                "durationMs" to prepareMark.elapsedNow().inWholeMilliseconds.toString(),
+            ),
+        )
     }
 
     private fun requireProcessCurrent() {
@@ -271,9 +283,10 @@ private class DistributedAndroidPhysicalNamespace(
             val leaf = File(role, name)
             check(enroll && leaf.parentFile == role && absent(leaf))
             Os.mkdir(leaf.path, 0x1c0)
-            val heldLeaf = holdDirect(leaf, OriginalPhysicalDirectoryRole.PRIVATE)
-            heldLeaf.force(uid)
+            holdDirect(leaf, OriginalPhysicalDirectoryRole.PRIVATE)
         }
+        // One fsync on the exclusively-owned parent directory durably commits all 130 new empty
+        // leaf directory entries on ext4/f2fs without 130 sequential empty-directory eMMC stalls.
         heldParent.force(uid)
         requireCurrent()
     }

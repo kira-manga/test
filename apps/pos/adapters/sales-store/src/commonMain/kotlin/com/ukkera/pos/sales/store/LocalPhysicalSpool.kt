@@ -409,30 +409,33 @@ internal interface PhysicalSpoolCipher {
     val identity: String
     fun seal(plaintext: ByteArray, aad: ByteArray): ByteArray
     fun open(envelope: ByteArray, aad: ByteArray): ByteArray
+    fun <T> withVerifiedKeyBatch(block: () -> T): T = block()
 }
 
 internal fun createPhysicalSpool(binding: LocalPhysicalSpoolBinding, native: LocalPhysicalSpoolNativeIdentity,
     file: PhysicalSpoolFile, cipher: PhysicalSpoolCipher): LocalPhysicalSpoolOpen = when (val result = file.access {
     check(native.cryptographyIdentity == cipher.identity)
     val plan = PhysicalSpoolPlanV1(binding, native)
-    val header = sealPhysicalSpoolCell(plan, cipher, PhysicalSpoolCellV1.HEADER, null, plan.bytes)
-    val receipt = LocalPhysicalSpoolReceipt(binding, native, sha256(header))
-    val entire = ByteArray(LocalPhysicalSpoolFormatV1.FILE_BYTES)
-    try {
-        header.copyInto(entire, PhysicalSpoolCellV1.HEADER.offset)
-        val nonces = mutableSetOf(physicalSpoolNonceIdentity(header))
-        for (cell in PhysicalSpoolCellV1.entries.filter { it != PhysicalSpoolCellV1.HEADER }) {
-            sealPhysicalSpoolCell(plan, cipher, cell, receipt.headerDigest,
-                if (cell == PhysicalSpoolCellV1.PADDING) ByteArray(0) else null).withSpoolBytes { encrypted ->
-                check(nonces.add(physicalSpoolNonceIdentity(encrypted))) { "physical.spool.nonce_reuse" }
-                encrypted.copyInto(entire, cell.offset)
+    cipher.withVerifiedKeyBatch {
+        val header = sealPhysicalSpoolCell(plan, cipher, PhysicalSpoolCellV1.HEADER, null, plan.bytes)
+        val receipt = LocalPhysicalSpoolReceipt(binding, native, sha256(header))
+        val entire = ByteArray(LocalPhysicalSpoolFormatV1.FILE_BYTES)
+        try {
+            header.copyInto(entire, PhysicalSpoolCellV1.HEADER.offset)
+            val nonces = mutableSetOf(physicalSpoolNonceIdentity(header))
+            for (cell in PhysicalSpoolCellV1.entries.filter { it != PhysicalSpoolCellV1.HEADER }) {
+                sealPhysicalSpoolCell(plan, cipher, cell, receipt.headerDigest,
+                    if (cell == PhysicalSpoolCellV1.PADDING) ByteArray(0) else null).withSpoolBytes { encrypted ->
+                    check(nonces.add(physicalSpoolNonceIdentity(encrypted))) { "physical.spool.nonce_reuse" }
+                    encrypted.copyInto(entire, cell.offset)
+                }
             }
+            file.initialize(entire)
+            LocalPhysicalSpool(receipt, file, cipher).also { it.establishNew(entire) }
+        } finally {
+            header.fill(0)
+            entire.fill(0)
         }
-        file.initialize(entire)
-        LocalPhysicalSpool(receipt, file, cipher).also { it.establishNew(entire) }
-    } finally {
-        header.fill(0)
-        entire.fill(0)
     }
 }) {
     is PhysicalSpoolAccess.Value -> LocalPhysicalSpoolOpen.Opened(result.value)

@@ -74,7 +74,7 @@ internal fun LocalEmployeeCreationPassword(controller: LocalAdministrationContro
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { confirm() }))
-                if (confirmation.isNotEmpty() && password != confirmation) Notice(posText(Res.string.pos_admin_passwords_do_not_match_en, Res.string.pos_admin_passwords_do_not_match_ar), caution = true)
+                if (confirmation.isNotEmpty() && password != confirmation) Notice(posText(Res.string.pos_admin_passwords_do_not_match_en, Res.string.pos_admin_passwords_do_not_match_ar), caution = true, code = "POS-ADM-013", screen = "employee.creation.password")
             }
         }, confirmButton = { Button(onClick = { confirm() }, enabled = valid, modifier = Modifier.touchTarget()) {
             Text(posText(Res.string.pos_admin_confirm_this_original_once_en, Res.string.pos_admin_confirm_this_original_once_ar))

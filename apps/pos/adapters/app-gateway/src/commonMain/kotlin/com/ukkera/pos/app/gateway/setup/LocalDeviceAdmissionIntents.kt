@@ -104,9 +104,10 @@ public class LocalDeviceAdmissionIntents(private val storage: LocalSetupIntentSt
 
     /** Force before head verification/signing can become uncertain. Never re-arm on a refusal. */
     public fun markHeadAttempt(identity: Identity): Record = withSetupLock(monitor) {
-        val before = original(identity)
+        val all = records(identity.context)
+        val before = all.single { it.identity.actionId == identity.actionId }.also { require(it.identity == identity) }
         require(!before.headAttempted && before.authorityDigest == null && !before.admissionAttempted && before.terminal == null &&
-            records(identity.context).none { it.unresolvedAttempt && it.identity != identity })
+            all.none { it.unresolvedAttempt && it.identity != identity })
         write(filename(identity.actionId, "head"), identityFields(identity, "head"), false)
         original(identity)
     }
@@ -124,9 +125,10 @@ public class LocalDeviceAdmissionIntents(private val storage: LocalSetupIntentSt
 
     /** Single-use local dispatch marker. All later/restarted calls remain original lookup only. */
     public fun markAdmissionAttempt(identity: Identity): Record = withSetupLock(monitor) {
-        val before = original(identity)
+        val all = records(identity.context)
+        val before = all.single { it.identity.actionId == identity.actionId }.also { require(it.identity == identity) }
         require(before.authorityDigest != null && !before.admissionAttempted && before.terminal == null &&
-            records(identity.context).none { it.unresolvedAttempt && it.identity != identity })
+            all.none { it.unresolvedAttempt && it.identity != identity })
         write(filename(identity.actionId, "admit"), identityFields(identity, "admit"), false)
         original(identity)
     }

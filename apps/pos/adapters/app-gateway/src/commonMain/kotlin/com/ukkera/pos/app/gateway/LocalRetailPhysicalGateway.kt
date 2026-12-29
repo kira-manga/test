@@ -53,7 +53,7 @@ internal fun interface LocalRetailOriginalCredentialSource { fun capture(): Loca
 internal class LocalEndpointRetailPhysicalGateway private constructor(
     private val endpoint: LocalMasterClient,
     private val binding: LocalRetailPhysicalBinding?,
-    private val remote: LocalRemoteRetailPhysicalActor?,
+    private val remoteProvider: (suspend () -> LocalRemoteRetailPhysicalActor?)?,
     private val journal: LocalClientIntentJournal,
     private val credentials: LocalWorkflowCredentialSource,
     private val originals: LocalRetailOriginalCredentialSource,
@@ -66,8 +66,19 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
     internal constructor(endpoint: LocalMasterClient, remote: LocalRemoteRetailPhysicalActor,
         journal: LocalClientIntentJournal, credentials: LocalWorkflowCredentialSource,
         originals: LocalRetailOriginalCredentialSource, installed: LocalWorkflowInstallation) :
-        this(endpoint, null, remote, journal, credentials, originals, installed) {
+        this(endpoint, null, { remote }, journal, credentials, originals, installed) {
         require(remote.journal === journal)
+    }
+
+    internal constructor(endpoint: LocalMasterClient, remoteProvider: suspend () -> LocalRemoteRetailPhysicalActor?,
+        journal: LocalClientIntentJournal, credentials: LocalWorkflowCredentialSource,
+        originals: LocalRetailOriginalCredentialSource, installed: LocalWorkflowInstallation) :
+        this(endpoint, null, remoteProvider, journal, credentials, originals, installed)
+
+    private suspend fun resolveRemote(): LocalRemoteRetailPhysicalActor? {
+        val resolved = remoteProvider?.invoke() ?: return null
+        require(resolved.journal === journal)
+        return resolved
     }
     private var preparation: Preparation? = null // One bounded ephemeral handle, never durable custody.
     private val instruction = MutableStateFlow<Instruction?>(null)
@@ -339,7 +350,15 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
 
     /** Exactly one new invocation after a durable STAGED -> DISPATCH_UNRESOLVED transition. */
     override suspend fun start(operationId: OperationId, originalEntry: LocalRetailPhysicalLifetime): LocalRetailPhysicalReply {
-        if (remote != null) return startRemote(operationId, originalEntry, remote)
+        if (remoteProvider != null) {
+            val actualRemote = try { resolveRemote() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) {
+                PosDiag.warn("gateway.retail_physical", "remote_attach_failed_on_start", error = failure)
+                null
+            } ?: return LocalRetailPhysicalReply.Unavailable(LocalServiceProblem.NOT_CONFIGURED, operationId)
+            return startRemote(operationId, originalEntry, actualRemote)
+        }
         val binding = checkNotNull(binding)
         var captured: LocalRetailOriginalCredential? = null
         var lifetime: PhysicalInteractiveRequestLifetime? = null
@@ -565,10 +584,14 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
                     if (!installed.has(entry.request().command)) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
                     if (journal.markDispatched(operationId) != JournalWrite.DURABLE) throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
                     access.checkCurrent()
-                    if (remote != null && entry.localAction in setOf(LocalAction.RETAIL_PAYMENT_RESOLUTION,
+                    if (remoteProvider != null && entry.localAction in setOf(LocalAction.RETAIL_PAYMENT_RESOLUTION,
                             LocalAction.RETAIL_REFUND_RESOLUTION, LocalAction.FOOD_PAYMENT_RESOLUTION,
                             LocalAction.FOOD_REFUND_RESOLUTION, LocalAction.SUPPLIER_CASH_RESOLUTION)) {
-                        val actual = remote.beginResolution(entry.request()) ?: run {
+                        val resolvedRemote = resolveRemote() ?: run {
+                            reportLocalRetailPhysicalFailure(LocalRetailPhysicalFailureStage.REMOTE_RESOLUTION_SELECTION_UNAVAILABLE, null, null)
+                            throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
+                        }
+                        val actual = resolvedRemote.beginResolution(entry.request()) ?: run {
                             reportLocalRetailPhysicalFailure(LocalRetailPhysicalFailureStage.REMOTE_RESOLUTION_SELECTION_UNAVAILABLE, null, null)
                             throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
                         }
@@ -578,7 +601,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
                         try {
                             for (step in 0 until 128) {
                                 access.checkCurrent()
-                                if (!remote.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                                if (!resolvedRemote.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
                                 val startedStep = TimeSource.Monotonic.markNow()
                                 val phase = actual.advance(access.lease.credentials)
                                 val result = actual.result()
@@ -1880,17 +1903,28 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
         return result
     }
 
-    private suspend fun guarded(id: OperationId? = null, body: suspend () -> LocalRetailPhysicalReply): LocalRetailPhysicalReply = journal.requests.withLock {
-        try { body() }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: GatewayFailure) { LocalRetailPhysicalReply.Unavailable(failure.problem, id) }
-        catch (failure: IllegalArgumentException) {
-            reportLocalRetailPhysicalFailure(LocalRetailPhysicalFailureStage.GUARDED_INPUT, null, failure)
-            LocalRetailPhysicalReply.Unavailable(LocalServiceProblem.INVALID_INPUT, id)
+    private suspend fun guarded(id: OperationId? = null, body: suspend () -> LocalRetailPhysicalReply): LocalRetailPhysicalReply {
+        if (binding == null && remoteProvider != null) {
+            val attached = try { resolveRemote() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) {
+                PosDiag.warn("gateway.retail_physical", "remote_attach_failed_in_guarded", error = failure)
+                null
+            }
+            if (attached == null) return LocalRetailPhysicalReply.Unavailable(LocalServiceProblem.NOT_CONFIGURED, id)
         }
-        catch (failure: Exception) {
-            reportLocalRetailPhysicalFailure(LocalRetailPhysicalFailureStage.GUARDED_FAILURE, null, failure)
-            LocalRetailPhysicalReply.Unavailable(LocalServiceProblem.UNAVAILABLE, id)
+        return journal.requests.withLock {
+            try { body() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: GatewayFailure) { LocalRetailPhysicalReply.Unavailable(failure.problem, id) }
+            catch (failure: IllegalArgumentException) {
+                reportLocalRetailPhysicalFailure(LocalRetailPhysicalFailureStage.GUARDED_INPUT, null, failure)
+                LocalRetailPhysicalReply.Unavailable(LocalServiceProblem.INVALID_INPUT, id)
+            }
+            catch (failure: Exception) {
+                reportLocalRetailPhysicalFailure(LocalRetailPhysicalFailureStage.GUARDED_FAILURE, null, failure)
+                LocalRetailPhysicalReply.Unavailable(LocalServiceProblem.UNAVAILABLE, id)
+            }
         }
     }
 }
