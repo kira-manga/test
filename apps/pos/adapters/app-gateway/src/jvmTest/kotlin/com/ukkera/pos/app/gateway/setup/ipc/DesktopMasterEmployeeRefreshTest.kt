@@ -318,4 +318,66 @@ class DesktopMasterEmployeeRefreshTest {
 
         service.close()
     }
+
+    @Test
+    fun currentWithAttachmentMismatchReturnsUnavailableAndDeniesSession(): Unit = runBlocking {
+        val display = sampleDisplay()
+        val ownerId = DomainId.random()
+        val attachmentFlow = MutableStateFlow<LocalSessionAttachmentKey?>(LocalSessionAttachmentKey(ownerId, 0L))
+        val lifecycleFlow = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
+        var driftOnNextCurrent = false
+
+        val backingSession = object : BranchUiSession {
+            override val display: SessionDisplayContext get() = display
+            override val lifecycle: StateFlow<LocalSessionLifecycle> get() = lifecycleFlow
+            override val attachmentUpdates: StateFlow<LocalSessionAttachmentKey?> get() = attachmentFlow
+            override fun isCurrent(): Boolean = lifecycleFlow.value == LocalSessionLifecycle.ACTIVE
+            override suspend fun current(): LocalSessionCheckResult {
+                val reported = if (driftOnNextCurrent) LocalSessionAttachmentKey(ownerId, 9L) else attachmentFlow.value
+                return LocalSessionCheckResult.Current(display, reported)
+            }
+            override suspend fun refresh(): LocalSessionCheckResult = current()
+            override suspend fun mayRestore(route: AppRoute): Boolean = true
+            override fun close() { lifecycleFlow.value = LocalSessionLifecycle.LOCKED }
+            override suspend fun logout(): LocalSessionEndResult = LocalSessionEndResult.REVOKED
+        }
+
+        val backingGateway = object : BranchUiGateway {
+            override val configured: Boolean = true
+            override suspend fun signIn(account: String, secret: CharArray): SignInResult<BranchUiSession> =
+                signIn(account, secret, false)
+            override suspend fun signIn(account: String, secret: CharArray, explicitDeviceMove: Boolean): SignInResult<BranchUiSession> {
+                secret.fill('\u0000')
+                return SignInResult.Authenticated(backingSession)
+            }
+        }
+
+        val service = DesktopMasterEmployeeService(backingGateway)
+        lateinit var gateway: DesktopMasterEmployeeGateway
+        gateway = DesktopMasterEmployeeGateway(
+            scope = this,
+            live = { true },
+            send = { frame ->
+                val req = frame.message as IpcMessage.EmployeeRequest
+                launch {
+                    val reply = service.request(req, frame)
+                    gateway.reply(reply)
+                }
+                true
+            },
+            disconnectTransport = { },
+        )
+
+        val auth = assertIs<SignInResult.Authenticated<BranchUiSession>>(
+            gateway.signIn("owner", "SyntheticPass!99".toCharArray()),
+        )
+        val session = auth.session
+        driftOnNextCurrent = true
+        val check = session.current()
+        assertIs<LocalSessionCheckResult.Unavailable>(check)
+        assertFalse(session.isCurrent())
+        assertEquals(LocalSessionLifecycle.LOCKED, session.lifecycle?.value)
+
+        service.close()
+    }
 }

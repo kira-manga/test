@@ -267,10 +267,14 @@ internal fun LocalQuickAddProductCard(
     var successNotice by remember(session, attachmentKey) { mutableStateOf<LocalText?>(null) }
     var recoveryHandoffActive by remember(session, attachmentKey) { mutableStateOf(false) }
 
-    // Auto-clear recovery lock as soon as the pending operation finishes recovery, so the user is never stuck.
+    // Auto-clear recovery lock and stale recovery warning as soon as the pending operation finishes.
     LaunchedEffect(blockedByRecovery, mayStartNew) {
         if (recoveryHandoffActive && !blockedByRecovery && mayStartNew) {
             recoveryHandoffActive = false
+            if (errorNoticeCode == PosUiNoticeCodes.CAT_PENDING_RECOVERY) {
+                errorNotice = null
+                errorNoticeCode = null
+            }
         }
     }
 
@@ -426,16 +430,22 @@ internal fun LocalQuickAddProductCard(
                             latestGuard(false, false)
                             latestPublished(runtime.navigator.token())
                         } else {
+                            val rejectionCode = if (ackConfirmed) PosUiNoticeCodes.INP_CHECK_FIELDS else PosUiNoticeCodes.CAT_PENDING_RECOVERY
                             com.ukkera.pos.diagnostics.PosDiag.warn(
                                 component = "catalog.quick_add",
                                 event = "submit_rejected",
                                 latencyMs = submitMs,
-                                fields = mapOf("decision" to submitted.decision.name, "ackConfirmed" to ackConfirmed.toString()),
+                                fields = mapOf(
+                                    "code" to rejectionCode,
+                                    "decision" to submitted.decision.name,
+                                    "ackConfirmed" to ackConfirmed.toString(),
+                                ),
                             )
+                            pendingReview = null
                             // Recorded rejection was already acknowledged (or needs recovery only if ack failed).
                             recoveryHandoffActive = !ackConfirmed
                             errorNotice = submitted.message
-                            errorNoticeCode = if (ackConfirmed) PosUiNoticeCodes.INP_CHECK_FIELDS else PosUiNoticeCodes.CAT_PENDING_RECOVERY
+                            errorNoticeCode = rejectionCode
                             localWorking = false
                             latestGuard(if (ackConfirmed) latestHasUnsavedInput else false, false)
                             if (!ackConfirmed) {

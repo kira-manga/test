@@ -181,6 +181,7 @@ public class DesktopMasterEmployeeGateway internal constructor(
                     com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "check_current_attachment_mismatch",
                         fields = mapOf("method" to method))
                     deny()
+                    return@withLock LocalSessionCheckResult.Unavailable(LocalServiceProblem.SESSION_ENDED, attempted)
                 }
                 result
             } catch (cancelled: CancellationException) { throw cancelled }

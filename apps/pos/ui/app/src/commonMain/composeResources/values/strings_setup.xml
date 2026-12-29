@@ -114,8 +114,8 @@
     <string name="pos_setup_archive_reviewed_result_ar">أرشفة النتيجة المراجعة</string>
     <string name="pos_setup_detailed_checkpoints_en">Detailed checkpoints</string>
     <string name="pos_setup_detailed_checkpoints_ar">نقاط التحقق التفصيلية</string>
-    <string name="pos_setup_requires_the_separate_setup_checkpoi_en">Your account needs store-setup read permission to view or update these store settings.</string>
-    <string name="pos_setup_requires_the_separate_setup_checkpoi_ar">يحتاج حسابك إلى صلاحية قراءة إعدادات المتجر لعرض أو تحديث هذه الإعدادات.</string>
+    <string name="pos_setup_requires_the_separate_setup_checkpoi_en">Viewing these settings requires store-setup read permission.</string>
+    <string name="pos_setup_requires_the_separate_setup_checkpoi_ar">يتطلب عرض هذه الإعدادات صلاحية قراءة إعدادات المتجر.</string>
     <string name="pos_setup_reload_checkpoints_and_saved_rows_en">Reload checkpoints and saved rows</string>
     <string name="pos_setup_reload_checkpoints_and_saved_rows_ar">إعادة تحميل نقاط التحقق والصفوف المحفوظة</string>
     <string name="pos_setup_reload_replaces_the_manifest_referen_en">Reload replaces the manifest reference drafts with saved rows. Unrecorded references can be added again.</string>

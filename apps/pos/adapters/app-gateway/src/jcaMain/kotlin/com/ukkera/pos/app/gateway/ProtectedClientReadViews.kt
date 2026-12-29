@@ -164,9 +164,9 @@ internal class ProtectedClientReadViews(private val parent: ClientJournalFileCor
 
     override suspend fun load(): JournalRead<StoredClientReadViewBatchV1?> = gate.withLock {
         val retained = opened() ?: return@withLock JournalRead.Unavailable
-        if (hasCachedBatch && cachedManifestStamp != null && retained.readViewParentCurrent()) {
+        if (hasCachedBatch && cachedManifestStamp != null && retained.readViewParentCurrent() && parent.readViewParentCurrent()) {
             val currentStamp = try { retained.currentManifestFastStamp() } catch (_: Throwable) { null }
-            if (currentStamp != null && currentStamp == cachedManifestStamp && retained.readViewParentCurrent()) {
+            if (currentStamp != null && currentStamp == cachedManifestStamp && retained.readViewParentCurrent() && parent.readViewParentCurrent()) {
                 return@withLock JournalRead.Value(cachedBatch?.copy(pages = cachedBatch!!.pages.toList()))
             }
             clearReadCache()

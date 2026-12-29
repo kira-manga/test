@@ -161,6 +161,37 @@ class Wave8UiCatalogAndNoticesTest {
         val invalidFoodOutput = baseValid.copy(template = CompanySkuTemplate.FOOD_OUTPUT, canPurchase = true)
         assertFalse(invalidFoodOutput.complete)
         assertTrue(CompanySkuValidationIssue.TEMPLATE_RULES in invalidFoodOutput.missingReasons())
+
+        // Malformed price (leading zero 01.50), SKU with space, and negative tax must explain exact field
+        val leadingZeroPrice = baseValid.copy(price = "01.50")
+        assertFalse(leadingZeroPrice.complete)
+        assertTrue(CompanySkuValidationIssue.PRICE in leadingZeroPrice.missingReasons())
+
+        val invalidSku = baseValid.copy(code = "BAD SKU")
+        assertFalse(invalidSku.complete)
+        assertTrue(CompanySkuValidationIssue.SKU_CODE in invalidSku.missingReasons())
+
+        val negativeTax = baseValid.copy(taxPercent = "-5")
+        assertFalse(negativeTax.complete)
+        assertTrue(CompanySkuValidationIssue.TAX in negativeTax.missingReasons())
+
+        // Arabic-Indic SKU digits normalize cleanly in both missingReasons() and toDraft()
+        val arabicDigitsSku = baseValid.copy(code = " ١٢٣ ")
+        assertTrue(arabicDigitsSku.complete)
+        assertEquals("123", assertNotNull(arabicDigitsSku.toDraft()).code)
+
+        // Zero-priced INGREDIENT, 8-decimal price, and 80-char printable ASCII SKU must stay valid
+        val zeroIngredient = baseValid.copy(
+            template = CompanySkuTemplate.INGREDIENT,
+            price = "0",
+            code = "ING-" + "A".repeat(76),
+        )
+        assertTrue(zeroIngredient.complete)
+        assertNotNull(zeroIngredient.toDraft())
+
+        val eightDecimalPrice = baseValid.copy(price = "12.12345678", taxPercent = "14.12345678")
+        assertTrue(eightDecimalPrice.complete)
+        assertNotNull(eightDecimalPrice.toDraft())
     }
 
     @Test

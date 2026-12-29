@@ -828,10 +828,23 @@ internal class LocalCashierRegisterController(
         }
     }
 
+    private fun recoveryCodeForAction(action: LocalAction): String = when (action) {
+        LocalAction.ORDER_CANCEL -> PosUiNoticeCodes.CSH_CANCEL_RECOVERY
+        LocalAction.SALE_FINALIZE -> PosUiNoticeCodes.CSH_PAYMENT_RECOVERY
+        else -> PosUiNoticeCodes.CSH_ORDER_RECOVERY
+    }
+
+    private fun recoveryCodeForContextLabel(contextLabel: String): String = when {
+        contextLabel.contains("CANCEL", ignoreCase = true) -> PosUiNoticeCodes.CSH_CANCEL_RECOVERY
+        contextLabel.contains("FINALIZE", ignoreCase = true) || contextLabel.contains("PAYMENT", ignoreCase = true) -> PosUiNoticeCodes.CSH_PAYMENT_RECOVERY
+        else -> PosUiNoticeCodes.CSH_ORDER_RECOVERY
+    }
+
     private suspend fun acknowledgeRecordedWithRetry(
         session: BranchUiSession,
         operationId: OperationId,
         contextLabel: String,
+        noticeCode: String = recoveryCodeForContextLabel(contextLabel),
     ): LocalServiceProblem? {
         var lastProblem: LocalServiceProblem = LocalServiceProblem.UNAVAILABLE
         repeat(2) { attempt ->
@@ -846,7 +859,7 @@ internal class LocalCashierRegisterController(
                             event = "acknowledge_recorded_unresolved",
                             message = "Acknowledge unresolved for $contextLabel (attempt ${attempt + 1})",
                             fields = mapOf(
-                                "code" to PosUiNoticeCodes.CSH_PAYMENT_RECOVERY,
+                                "code" to noticeCode,
                                 "operationId" to operationId.value,
                                 "problem" to ack.problem.name,
                             ),
@@ -862,7 +875,7 @@ internal class LocalCashierRegisterController(
                     event = "acknowledge_recorded_failed",
                     message = "Failed to acknowledge $contextLabel (attempt ${attempt + 1})",
                     fields = mapOf(
-                        "code" to PosUiNoticeCodes.CSH_PAYMENT_RECOVERY,
+                        "code" to noticeCode,
                         "operationId" to operationId.value,
                     ),
                     error = ackError,
@@ -2264,6 +2277,7 @@ internal class LocalCashierRegisterController(
                             session,
                             looked.operationId,
                             "RECOVERY_LOOKUP",
+                            noticeCode = recoveryCodeForAction(recovery.action),
                         )
                         if (ackProblem != null) {
                             updateState {

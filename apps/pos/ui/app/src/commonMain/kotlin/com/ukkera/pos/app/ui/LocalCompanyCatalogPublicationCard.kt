@@ -717,14 +717,15 @@ internal data class CompanySkuEditor(
     fun missingReasons(): List<CompanySkuValidationIssue> = buildList {
         if (englishName.isBlank() && arabicName.isBlank()) add(CompanySkuValidationIssue.NAME)
         val cleanCode = normalizeLocalDigits(code).trim()
-        if (cleanCode.isEmpty() || !isValidQuickSkuCode(cleanCode)) add(CompanySkuValidationIssue.SKU_CODE)
+        val codeOk = cleanCode.length in 1..96 && cleanCode.all { it.code in 0x21..0x7e }
+        if (!codeOk) add(CompanySkuValidationIssue.SKU_CODE)
         val cleanPrice = normalizeLocalNumber(price).trim()
         val zeroDecimal = ExactDecimal.parse("0")
-        val priceOk = cleanPrice.isNotEmpty() && runCatching { ExactDecimal.parse(cleanPrice, maxFractionDigits = 4) }.getOrNull()?.let { it > zeroDecimal } == true
+        val priceOk = cleanPrice.isNotEmpty() && runCatching { ExactDecimal.parse(cleanPrice, maxFractionDigits = 8) }.getOrNull()?.let { it >= zeroDecimal } == true
         if (!priceOk) add(CompanySkuValidationIssue.PRICE)
         val cleanTax = normalizeLocalNumber(taxPercent).trim()
         val taxOk = taxCategory.isNotBlank() && inclusion != null && cleanTax.isNotEmpty() &&
-            runCatching { ExactDecimal.parse(cleanTax, maxFractionDigits = 4) }.getOrNull()?.let { it >= zeroDecimal } == true
+            runCatching { ExactDecimal.parse(cleanTax, maxFractionDigits = 8) }.getOrNull()?.let { it >= zeroDecimal } == true
         if (!taxOk) add(CompanySkuValidationIssue.TAX)
         if (!taxConfirmed) add(CompanySkuValidationIssue.TAX_CONFIRM)
         val unitOk = productIdentity.length == 36 &&
@@ -787,11 +788,12 @@ internal data class CompanySkuEditor(
             selectedProductId, pack.id, base.id, UnitConversionRate.ratio(
                 requireNotNull(normalizeLocalDigits(conversionNumerator).trim().toLongOrNull()),
                 requireNotNull(normalizeLocalDigits(conversionDenominator).trim().toLongOrNull()))))
+        val cleanCode = normalizeLocalDigits(code).trim()
         val cleanPrice = normalizeLocalNumber(price).trim()
         val cleanTaxPercent = normalizeLocalNumber(taxPercent).trim()
         val cleanBarcodes = barcodes.lines().map { normalizeLocalDigits(it) }.filter { it.isNotEmpty() }
         return LocalCompanySkuDraft(publicationId, skuId, selectedProductId, base.id,
-        priceRuleId, taxPolicyId, englishName, arabicName, code, cleanBarcodes,
+        priceRuleId, taxPolicyId, englishName, arabicName, cleanCode, cleanBarcodes,
         cleanPrice, taxCategory, cleanTaxPercent, requireNotNull(inclusion), canPurchase, quantityScale, tracking, requiresExpiry,
         if (!returnPromiseEnabled) null else LocalCompanyReturnPromiseDraft(DomainId(returnPolicyId),
             Revision(requireNotNull(normalizeLocalDigits(returnPolicyRevision).trim().toLongOrNull())), returnCategory, returnEnglishTerms, returnArabicTerms,

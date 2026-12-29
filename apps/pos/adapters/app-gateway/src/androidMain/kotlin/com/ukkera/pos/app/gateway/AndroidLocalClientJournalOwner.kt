@@ -492,7 +492,13 @@ internal class AndroidClientJournalFile private constructor(
     constructor(application: Application, deviceOwner: LocalClientDeviceIdentity, actorId: DomainId?, journalId: DomainId,
         keyId: DomainId, protection: SelfOwnedKeyProtectionV1, work: ClientJournalWork, journalBinding: AndroidClientJournalBinding) :
         this(deviceOwner, actorId, journalId, keyId, protection, work, journalBinding,
-            AndroidClientJournalNative(application, work, protection))
+            AndroidClientJournalNative(
+                application = application,
+                work = work,
+                protection = protection,
+                isReadViews = false,
+                dataKeyAlias = journalBinding.keyAliasNamespace + journalId.value + "/" + keyId.value,
+            ))
 
     val employeePhysicalCustody: AndroidEmployeeClientCustody? = (journalBinding as? AndroidClientJournalBinding.Employee)?.custody
     val pairedDeviceAllocationCustody: PairedDeviceCredentialJournalCustody? =
@@ -546,9 +552,10 @@ internal class AndroidClientJournalNative(
     private val work: ClientJournalWork,
     private val protection: SelfOwnedKeyProtectionV1,
     private val isReadViews: Boolean = false,
+    private val dataKeyAlias: String? = null,
 ) : ClientJournalNative {
     override fun forkReadViews(work: ClientJournalWork): ClientJournalNative =
-        AndroidClientJournalNative(application, work, protection, isReadViews = true)
+        AndroidClientJournalNative(application, work, protection, isReadViews = true, dataKeyAlias = null)
 
     override fun readViewPurposeExists(rootName: String, journalId: DomainId): Boolean {
         work.requireActive()
@@ -653,9 +660,9 @@ internal class AndroidClientJournalNative(
     private var lock: FileLock? = null
     private var lockStamp: Stamp? = null
     private var keyStore: KeyStore? = null
+    private var openedJournalId: DomainId? = null
     private var headMarkersFile: File? = null
     private val headMarkers = LinkedHashSet<String>()
-    private var pendingMigratedHeadAliases: List<String> = emptyList()
     private val inspectedKeys = HashMap<String, Pair<SecretKey, AndroidNativeKeySecurity>>()
     private var cachedAliases: MutableSet<String>? = null
     private var cachedHeadSecurity: AndroidNativeKeySecurity? = null
@@ -675,71 +682,162 @@ internal class AndroidClientJournalNative(
         return true
     }
 
+    private fun headMarkersAad(): ByteArray {
+        val journalId = requireNotNull(openedJournalId)
+        val out = ByteBuffer.allocate(2048)
+        try {
+            fun text(value: String) {
+                value.encodeToByteArray(throwOnInvalidSequence = true).useWiped {
+                    out.putInt(it.size)
+                    out.put(it)
+                }
+            }
+            text("ukkera.android.head-markers/v1")
+            text(environment.targetDigest)
+            text(environment.volumeUuid)
+            text(directory.path)
+            out.putInt(environment.uid)
+            out.putLong(heldDirectories.getValue(root).second.inode)
+            out.putLong(heldDirectories.getValue(directory).second.inode)
+            text(journalId.value)
+            text(requireNotNull(dataKeyAlias))
+            return out.array().copyOf(out.position())
+        } finally {
+            out.array().fill(0)
+        }
+    }
+
     private fun persistHeadMarkers() {
         val target = requireNotNull(headMarkersFile)
         val tmp = File(target.parentFile, "${target.name}.tmp")
-        val payload = headMarkers.sorted().joinToString("\n").encodeToByteArray()
-        if (!absent(tmp)) Os.remove(tmp.path)
-        val descriptor = openDescriptor(
-            tmp,
-            OsConstants.O_RDWR or OsConstants.O_NONBLOCK or OsConstants.O_NOFOLLOW or OsConstants.O_CREAT or OsConstants.O_EXCL,
-            FILE_MODE,
-        )
-        try {
-            var offset = 0
-            while (offset < payload.size) {
-                work.requireActive()
-                val written = Os.write(descriptor.fd, payload, offset, payload.size - offset)
-                known(written > 0 && written <= payload.size - offset)
-                offset += written
+        val plaintext = headMarkers.sorted().joinToString("\n").encodeToByteArray()
+        val payload = try {
+            if (isReadViews) {
+                plaintext.copyOf()
+            } else {
+                val (nonce, ciphertext) = headMarkersAad().useWiped { aad ->
+                    encrypt(requireNotNull(dataKeyAlias), aad, plaintext)
+                }
+                try {
+                    known(nonce.size == 12 && ciphertext.size == plaintext.size + 16)
+                    ByteBuffer.allocate(4 + nonce.size + ciphertext.size)
+                        .putInt(HEAD_MARKERS_MAGIC)
+                        .put(nonce)
+                        .put(ciphertext)
+                        .array()
+                } finally {
+                    nonce.fill(0)
+                    ciphertext.fill(0)
+                }
             }
-            Os.fsync(descriptor.fd)
-            closeDescriptor(descriptor)
         } finally {
-            if (!descriptor.closeStarted) closeDescriptor(descriptor)
+            plaintext.fill(0)
         }
-        Os.rename(tmp.path, target.path)
-        Os.fsync(heldDirectories.getValue(root).first.fd)
+        try {
+            if (!absent(tmp)) Os.remove(tmp.path)
+            val descriptor = openDescriptor(
+                tmp,
+                OsConstants.O_RDWR or OsConstants.O_NONBLOCK or OsConstants.O_NOFOLLOW or OsConstants.O_CREAT or OsConstants.O_EXCL,
+                FILE_MODE,
+            )
+            try {
+                var offset = 0
+                while (offset < payload.size) {
+                    work.requireActive()
+                    val written = Os.write(descriptor.fd, payload, offset, payload.size - offset)
+                    known(written > 0 && written <= payload.size - offset)
+                    offset += written
+                }
+                Os.fsync(descriptor.fd)
+                closeDescriptor(descriptor)
+            } finally {
+                if (!descriptor.closeStarted) closeDescriptor(descriptor)
+            }
+            Os.rename(tmp.path, target.path)
+            Os.fsync(heldDirectories.getValue(root).first.fd)
+        } finally {
+            payload.fill(0)
+        }
     }
 
-    private fun prepareHeadMarkers(journalId: DomainId, enroll: Boolean) {
+    private fun verifyHeadMarkersAbsentForEnroll(journalId: DomainId) {
         headMarkers.clear()
-        pendingMigratedHeadAliases = emptyList()
         val file = File(root, headMarkerFileName(journalId))
         headMarkersFile = file
         val needle = "/${journalId.value}/"
-        if (enroll) {
-            // Fail closed if a leftover sidecar or legacy KeyStore head alias exists before enrollment.
-            known(absent(file))
-            known(absent(File(root, "${file.name}.tmp")))
-            val ks = requireNotNull(keyStore)
-            val names = ks.aliases()
-            while (names.hasMoreElements()) {
-                val alias = names.nextElement()
-                if (isHeadPrefix(alias) && alias.contains(needle)) {
-                    known(false)
-                }
+        // Fail closed if a leftover sidecar or legacy KeyStore head alias exists before enrollment.
+        known(absent(file))
+        known(absent(File(root, "${file.name}.tmp")))
+        val ks = requireNotNull(keyStore)
+        val names = ks.aliases()
+        while (names.hasMoreElements()) {
+            val alias = names.nextElement()
+            if (isHeadPrefix(alias) && alias.contains(needle)) {
+                known(false)
             }
-            return
         }
+    }
+
+    /**
+     * Loads head markers strictly AFTER exclusive `acquireLock(false)` succeeds, verifying
+     * `fstat == lstat` before and after reading and hardware-AEAD-authenticating non-read-view
+     * `.heads` files using the journal's own `AndroidKeyStore` AES-256-GCM data key.
+     */
+    private fun loadHeadMarkersAfterLock() {
+        val journalId = requireNotNull(openedJournalId)
+        headMarkers.clear()
+        val file = File(root, headMarkerFileName(journalId))
+        headMarkersFile = file
         if (!absent(file)) {
-            val st = stamp(Os.lstat(file.path))
-            requireFile(st, 65_536, allowEmpty = true)
-            if (st.size > 0L) {
+            val expected = stamp(Os.lstat(file.path))
+            requireFile(expected, 65_536, allowEmpty = isReadViews)
+            if (expected.size > 0L) {
                 val descriptor = openDescriptor(file, OsConstants.O_RDONLY or OsConstants.O_NONBLOCK or OsConstants.O_NOFOLLOW, 0)
-                try {
-                    val text = readExact(descriptor.fd, st.size.toInt()).decodeToString(throwOnInvalidSequence = true)
-                    text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.forEach { headMarkers.add(it) }
+                val raw = try {
+                    known(expected.sameFile(stamp(Os.fstat(descriptor.fd))))
+                    val bytes = readExact(descriptor.fd, expected.size.toInt())
+                    known(expected.sameFile(stamp(Os.fstat(descriptor.fd))) && expected.sameFile(stamp(Os.lstat(file.path))))
+                    bytes
                 } finally {
                     if (!descriptor.closeStarted) closeDescriptor(descriptor)
                 }
+                try {
+                    val plain = if (isReadViews) {
+                        raw.copyOf()
+                    } else {
+                        known(raw.size >= 4 + 12 + 16)
+                        val buf = ByteBuffer.wrap(raw)
+                        known(buf.int == HEAD_MARKERS_MAGIC)
+                        val nonce = ByteArray(12)
+                        try {
+                            buf.get(nonce)
+                            val ciphertext = raw.copyOfRange(16, raw.size)
+                            try {
+                                headMarkersAad().useWiped { aad ->
+                                    decrypt(requireNotNull(dataKeyAlias), nonce, ciphertext, aad)
+                                }
+                            } finally {
+                                ciphertext.fill(0)
+                            }
+                        } finally {
+                            nonce.fill(0)
+                        }
+                    }
+                    try {
+                        val text = plain.decodeToString(throwOnInvalidSequence = true)
+                        text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.forEach { headMarkers.add(it) }
+                    } finally {
+                        plain.fill(0)
+                    }
+                } finally {
+                    raw.fill(0)
+                }
             }
             return
         }
-        // Seamless upgrade from Wave 7 AndroidKeyStore head keys: load existing head aliases into
-        // memory now and defer persisting the marker file + deleting legacy KeyStore aliases until
-        // AFTER acquireLock(false) succeeds.
+        // Seamless one-time upgrade from Wave 7 AndroidKeyStore head keys (only under exclusive lock).
         val ks = requireNotNull(keyStore)
+        val needle = "/${journalId.value}/"
         val migrated = ArrayList<String>()
         val names = ks.aliases()
         while (names.hasMoreElements()) {
@@ -749,25 +847,20 @@ internal class AndroidClientJournalNative(
                 migrated.add(alias)
             }
         }
-        pendingMigratedHeadAliases = migrated
-    }
-
-    private fun commitMigratedHeadMarkersAfterLock() {
-        val migrated = pendingMigratedHeadAliases
-        if (migrated.isEmpty()) return
-        persistHeadMarkers()
-        val ks = requireNotNull(keyStore)
-        for (alias in migrated) {
-            runCatching { ks.deleteEntry(alias) }
-            inspectedKeys.remove(alias)
+        if (migrated.isNotEmpty()) {
+            persistHeadMarkers()
+            for (alias in migrated) {
+                runCatching { ks.deleteEntry(alias) }
+                inspectedKeys.remove(alias)
+            }
+            cachedAliases = null
         }
-        pendingMigratedHeadAliases = emptyList()
-        cachedAliases = null
     }
 
     override fun openCustody(rootName: String, journalId: DomainId, archive: Boolean, enroll: Boolean,
         enrollChecks: () -> Unit, createDataKey: () -> Unit) {
         environment = AndroidClientJournalEnvironment.capture(application, work)
+        openedJournalId = journalId
         root = File(environment.noBackupDirectory, rootName)
         directory = File(root, journalId.value)
         archiveDirectory = File(directory, ARCHIVE)
@@ -782,13 +875,9 @@ internal class AndroidClientJournalNative(
         holdDirectory(environment.dataDirectory, requireNotNull(ancestors[environment.dataDirectory]))
         holdDirectory(environment.noBackupDirectory, requireNotNull(ancestors[environment.noBackupDirectory]))
         keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null, null) }
-        if (!enroll && !absent(root)) {
-            holdDirectory(root, stamp(Os.lstat(root.path)).also { requireDirectory(it, owned = true) })
-            prepareHeadMarkers(journalId, enroll = false)
-        }
         if (enroll) {
             if (!absent(root)) requireDirectory(stamp(Os.lstat(root.path)), owned = true)
-            prepareHeadMarkers(journalId, enroll = true)
+            verifyHeadMarkersAbsentForEnroll(journalId)
             enrollChecks()
             known(absent(directory))
             createDataKey()
@@ -827,7 +916,7 @@ internal class AndroidClientJournalNative(
             Os.fsync(descriptor.fd)
             Os.fsync(heldDirectories.getValue(directory).first.fd)
         } else {
-            commitMigratedHeadMarkersAfterLock()
+            loadHeadMarkersAfterLock()
         }
     }
 
@@ -999,6 +1088,9 @@ internal class AndroidClientJournalNative(
     override fun inspectKey(name: String, protection: SelfOwnedKeyProtectionV1): Any {
         if (isHeadAlias(name) && headMarkersFile != null && (isReadViews == name.startsWith(READ_VIEW_HEAD_PREFIX))) {
             known(name in headMarkers)
+            if (!isReadViews) {
+                return inspectKey(requireNotNull(dataKeyAlias), protection)
+            }
             return cachedHeadSecurity ?: AndroidNativeKeySecurity.SOFTWARE
         }
         inspectedKeys[name]?.let { cached ->
@@ -1056,7 +1148,7 @@ internal class AndroidClientJournalNative(
         cachedHeadSecurity = null
         headMarkers.clear()
         headMarkersFile = null
-        pendingMigratedHeadAliases = emptyList()
+        openedJournalId = null
         heldDirectories.clear(); ancestors.clear()
     }
 
@@ -1350,6 +1442,7 @@ internal class AndroidClientJournalNative(
         const val DIRECTORY_MODE = 448 // 0700
         const val FILE_MODE = 384 // 0600
         const val READ_VIEW_HEAD_PREFIX = "ukkera.rvh.v1/"
+        const val HEAD_MARKERS_MAGIC = 0x55484431 // "UHD1"
         fun digest(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
     }
 }

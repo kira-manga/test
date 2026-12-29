@@ -16,7 +16,7 @@
 ## Workstream 3 — Android Local `AndroidKeyStore` TEE Churn Fix (`< 500 ms` Actions)
 - [x] **3.1** Optimized `AndroidClientJournalEnvironment.requireCurrent()` (60s TTL full observation + fast `myUid()` + `user.isUserUnlocked` hot path, eliminating 15+ Binder IPCs per journal op).
 - [x] **3.2** Cached immutable `inspectClientJournalKey()` results, `SecretKey` handles, and `keyNames()` aliases per open `AndroidClientJournalNative` instance + added `slow_keystore_op` `PosDiag` logging.
-- [x] **3.3** Added stat-verified read-through cache in `ProtectedClientReadViews` (`BACKGROUND_POLL` local `< 5 ms`) and app-private atomic `.rvh` head markers for Android `READ_VIEWS_V1` disposable read-view cache (`TAB_READ` local `< 30 ms`, while keeping hardware `AndroidKeyStore` AES-256-GCM data-key encryption and seamless migration from Wave 7 keys).
+- [x] **3.3** Added nanosecond-stat-verified read-through cache in `ProtectedClientReadViews` (`BACKGROUND_POLL` local `< 5 ms`), app-private atomic `.rvh` head markers for `READ_VIEWS_V1`, and hardware-backed `AndroidKeyStore` AES-256-GCM AEAD-authenticated `.heads` sidecars for `CREDENTIALS`/`INTENTS`/`ACTOR_ALLOCATIONS` (owner-approved speed-first mobile `< 500 ms` trade-off: eliminates per-write TEE KeyGen/DeleteKey churn while retaining hardware-backed AEAD authenticity, atomic fsync anti-rollback, post-lock loading with `fstat == lstat` verification, and seamless one-time Wave 7 migration).
 
 ## Workstream 4 — Cold `LOGIN` Under `< 500 ms` Across All Platforms
 - [x] **4.1** Eliminated redundant post-PBKDF2 `requireDataNative()` DPAPI/CNG state read in `AndroidSelfOwnedLocalSecurity.verifyPassword()` + added `slow_verify` `PosDiag` telemetry.
