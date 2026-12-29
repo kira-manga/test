@@ -180,6 +180,28 @@ jobs:
             "${{ matrix.arch }}" \
             "$RUNNER_TEMP/apple-desktop-${{ matrix.arch }}"
 
+      - name: Sign UkkeraPOS.app (arm64 + P2pKit Hardened Runtime) via rcodesign
+        if: matrix.arch == 'arm64' && steps.sign.outputs.effective_mode == 'p12'
+        shell: bash
+        env:
+          P12_B64: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          P12_PW: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          p12_dir="$(mktemp -d "$RUNNER_TEMP/p12-arm64.XXXXXX")"
+          trap 'rm -rf "$p12_dir"' EXIT
+          printf '%s' "$P12_B64" | base64 -d > "$p12_dir/app.p12"
+          printf '%s' "$P12_PW" > "$p12_dir/pw"
+          # P2pKit developer-id-v1 requires Hardened Runtime (0x10000) on BOTH the main executable
+          # AND the nested libp2pkit_lan_socket.dylib; rcodesign scopes nested flags by relative path.
+          env -u RCODESIGN_BIN rcodesign sign \
+            --p12-file "$p12_dir/app.p12" \
+            --p12-password-file "$p12_dir/pw" \
+            --code-signature-flags runtime \
+            --code-signature-flags "Contents/app/resources/p2pkit-native/macos-arm64/libp2pkit_lan_socket.dylib:runtime" \
+            "$RUNNER_TEMP/apple-desktop-arm64/image/UkkeraPOS.app"
+
       - name: Sign UkkeraPOS.app & package genuine UDIF .dmg via DarwinKit v1.2.5
         id: package_macos
         uses: ios-linux/darwinkit/actions/package-macos@d2a54a0b2b9c3f6f09b22bc6617dc8d45e6e9a79 # v1.2.5
@@ -189,12 +211,33 @@ jobs:
           version: '1.0.0'
           min_macos: '15.0'
           app_bundle: ${{ runner.temp }}/apple-desktop-${{ matrix.arch }}/image/UkkeraPOS.app
-          sign_mode: ${{ steps.sign.outputs.effective_mode }}
-          p12_base64: ${{ steps.sign.outputs.effective_mode == 'p12' && secrets.MACOS_CERTIFICATE_P12 || '' }}
-          p12_password: ${{ steps.sign.outputs.effective_mode == 'p12' && secrets.MACOS_CERTIFICATE_PASSWORD || '' }}
+          sign_mode: ${{ (matrix.arch == 'arm64' && steps.sign.outputs.effective_mode == 'p12') && 'none' || steps.sign.outputs.effective_mode }}
+          p12_base64: ${{ (matrix.arch != 'arm64' && steps.sign.outputs.effective_mode == 'p12') && secrets.MACOS_CERTIFICATE_P12 || '' }}
+          p12_password: ${{ (matrix.arch != 'arm64' && steps.sign.outputs.effective_mode == 'p12') && secrets.MACOS_CERTIFICATE_PASSWORD || '' }}
           make_dmg: 'true'
           make_pkg: 'false'
           out_dir: ${{ runner.temp }}/apple-desktop-${{ matrix.arch }}/dist
+
+      - name: Sign UDIF .dmg (arm64) via rcodesign
+        if: matrix.arch == 'arm64' && steps.sign.outputs.effective_mode == 'p12'
+        shell: bash
+        env:
+          P12_B64: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          P12_PW: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          p12_dir="$(mktemp -d "$RUNNER_TEMP/p12-dmg.XXXXXX")"
+          trap 'rm -rf "$p12_dir"' EXIT
+          printf '%s' "$P12_B64" | base64 -d > "$p12_dir/app.p12"
+          printf '%s' "$P12_PW" > "$p12_dir/pw"
+          DMG="$RUNNER_TEMP/apple-desktop-arm64/dist/UkkeraPOS.dmg"
+          test -f "$DMG"
+          env -u RCODESIGN_BIN rcodesign sign \
+            --p12-file "$p12_dir/app.p12" \
+            --p12-password-file "$p12_dir/pw" \
+            "$DMG"
+          env -u RCODESIGN_BIN rcodesign print-signature-info "$DMG" | head -n 30
 
       - name: Verify P2pKit MacLanBinding dylib signature & policy in signed app bundle
         if: matrix.arch == 'arm64' && steps.sign.outputs.effective_mode == 'p12'
@@ -206,21 +249,26 @@ jobs:
             APP="${{ runner.temp }}/apple-desktop-${{ matrix.arch }}/dist/UkkeraPOS.app"
           fi
           echo "Verifying signed macOS bundle: $APP"
+          EXE="$APP/Contents/MacOS/UkkeraPOS"
           DYLIB="$APP/Contents/app/resources/p2pkit-native/macos-arm64/libp2pkit_lan_socket.dylib"
           CFG="$APP/Contents/app/UkkeraPOS.cfg"
+          test -f "$EXE"
           test -f "$DYLIB"
           grep -q 'dev.p2pkit.lan.macos.installedPolicy=developer-id-v1' "$CFG"
           grep -q "dev.p2pkit.lan.macos.expectedTeamId=${UKKERA_EXPECTED_TEAM_ID}" "$CFG"
-          sig_info="$(rcodesign print-signature-info "$DYLIB" 2>&1 || true)"
-          echo "$sig_info" | head -n 40
-          echo "$sig_info" | grep -q "$UKKERA_EXPECTED_TEAM_ID" || {
-            echo "::error::libp2pkit_lan_socket.dylib in signed bundle was not signed with expected Team ID"
-            exit 1
-          }
-          echo "$sig_info" | grep -Eqi '(hardened|runtime|0x0*10000)' || {
-            echo "::error::libp2pkit_lan_socket.dylib in signed bundle is missing Hardened Runtime flag (required by P2pKit developer-id-v1)"
-            exit 1
-          }
+          for target in "$EXE" "$DYLIB"; do
+            echo "--- Checking signature of $target ---"
+            sig_info="$(env -u RCODESIGN_BIN rcodesign print-signature-info "$target" 2>&1 || true)"
+            echo "$sig_info" | head -n 45
+            echo "$sig_info" | grep -q "team_name: ${UKKERA_EXPECTED_TEAM_ID}" || {
+              echo "::error::$target in signed bundle was not signed with expected Team ID"
+              exit 1
+            }
+            echo "$sig_info" | grep -Eq 'flags:.*(RUNTIME|0x[0-9a-fA-F]*1[0-9a-fA-F]{4})' || {
+              echo "::error::$target in signed bundle is missing Hardened Runtime CodeSignatureFlags (required by P2pKit developer-id-v1)"
+              exit 1
+            }
+          done
 
       - name: Stage public-safe macOS DMG artifact and manifest
         id: public_safe
