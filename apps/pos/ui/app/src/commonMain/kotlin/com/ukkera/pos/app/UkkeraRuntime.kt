@@ -581,6 +581,11 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             return
         }
         mutablePresentation.update { it.copy(refreshingSession = true) }
+        com.ukkera.pos.diagnostics.PosDiag.info(
+            component = "ui.session",
+            event = "refresh_requested",
+            fields = mapOf("remoteMasterClient" to session.isRemoteMasterClient.toString()),
+        )
         cleanupScope.launch {
             val requestedAttachment = session.attachmentKey
             try {
@@ -877,6 +882,15 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     internal fun localSessionEnded(session: BranchUiSession, problem: LocalServiceProblem = LocalServiceProblem.SESSION_ENDED) {
         if (!closed && branchSession === session) {
             val wasRemote = session.isRemoteMasterClient
+            com.ukkera.pos.diagnostics.PosDiag.warn(
+                component = "ui.session",
+                event = "local_session_ended",
+                fields = mapOf(
+                    "problem" to problem.name,
+                    "code" to com.ukkera.pos.app.ui.PosUiNoticeCodes.codeFor(problem, remoteMasterClient = wasRemote),
+                    "remoteMasterClient" to wasRemote.toString(),
+                ),
+            )
             clearPersistedRouteCheckpoint()
             changeRoot(SecurityRoot.BOOTSTRAP)
             navigator.quarantineRestore("")

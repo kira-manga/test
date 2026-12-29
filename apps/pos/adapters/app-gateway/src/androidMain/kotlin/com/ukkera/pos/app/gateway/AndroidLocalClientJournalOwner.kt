@@ -545,9 +545,10 @@ internal class AndroidClientJournalNative(
     private val application: Application,
     private val work: ClientJournalWork,
     private val protection: SelfOwnedKeyProtectionV1,
+    private val isReadViews: Boolean = false,
 ) : ClientJournalNative {
     override fun forkReadViews(work: ClientJournalWork): ClientJournalNative =
-        AndroidClientJournalNative(application, work, protection)
+        AndroidClientJournalNative(application, work, protection, isReadViews = true)
 
     override fun readViewPurposeExists(rootName: String, journalId: DomainId): Boolean {
         work.requireActive()
@@ -607,11 +608,20 @@ internal class AndroidClientJournalNative(
             known(heads.size <= ClientReadViewPurpose.MAX_RESET_HEAD_KEYS && heads.distinct().size == heads.size &&
                 heads.all { it.startsWith(purpose.headKeyPrefix) })
             for (name in heads + listOf(purpose.dataKeyAlias)) {
-                environment.requireCurrent(work)
+                environment.requireCurrent(work, forceFull = true)
                 if (keyExists(name)) deleteKey(name)
                 known(!keyExists(name))
             }
             known(keyNames(purpose.headKeyPrefix).isEmpty())
+            for (sidecar in listOf(
+                File(cacheRoot, "${purpose.journalId.value}.rvh"),
+                File(cacheRoot, "${purpose.journalId.value}.rvh.tmp"),
+            )) {
+                if (!absent(sidecar)) {
+                    Os.remove(sidecar.path)
+                    cacheRootDescriptor?.let { Os.fsync(it.fd) }
+                }
+            }
             assertBase()
         } finally {
             try {
@@ -638,6 +648,85 @@ internal class AndroidClientJournalNative(
     private var lock: FileLock? = null
     private var lockStamp: Stamp? = null
     private var keyStore: KeyStore? = null
+    private var rvhMarkersFile: File? = null
+    private val rvhMarkers = LinkedHashSet<String>()
+    private val inspectedKeys = HashMap<String, Pair<SecretKey, AndroidNativeKeySecurity>>()
+    private var cachedAliases: MutableSet<String>? = null
+    private var cachedReadViewSecurity: AndroidNativeKeySecurity? = null
+
+    private fun isReadViewHeadAlias(name: String): Boolean =
+        isReadViews && name.startsWith(READ_VIEW_HEAD_PREFIX)
+
+    private fun persistRvhMarkers() {
+        val target = requireNotNull(rvhMarkersFile)
+        val tmp = File(target.parentFile, "${target.name}.tmp")
+        val payload = rvhMarkers.sorted().joinToString("\n").encodeToByteArray()
+        if (!absent(tmp)) Os.remove(tmp.path)
+        val descriptor = openDescriptor(
+            tmp,
+            OsConstants.O_RDWR or OsConstants.O_NONBLOCK or OsConstants.O_NOFOLLOW or OsConstants.O_CREAT or OsConstants.O_EXCL,
+            FILE_MODE,
+        )
+        try {
+            var offset = 0
+            while (offset < payload.size) {
+                work.requireActive()
+                val written = Os.write(descriptor.fd, payload, offset, payload.size - offset)
+                known(written > 0 && written <= payload.size - offset)
+                offset += written
+            }
+            Os.fsync(descriptor.fd)
+            closeDescriptor(descriptor)
+        } finally {
+            if (!descriptor.closeStarted) closeDescriptor(descriptor)
+        }
+        Os.rename(tmp.path, target.path)
+        Os.fsync(heldDirectories.getValue(root).first.fd)
+    }
+
+    private fun loadRvhMarkers(journalId: DomainId, enroll: Boolean) {
+        rvhMarkers.clear()
+        val file = File(root, "${journalId.value}.rvh")
+        rvhMarkersFile = file
+        if (enroll) {
+            if (!absent(file)) Os.remove(file.path)
+            return
+        }
+        if (!absent(file)) {
+            val st = stamp(Os.lstat(file.path))
+            requireFile(st, 65_536, allowEmpty = true)
+            if (st.size > 0L) {
+                val descriptor = openDescriptor(file, OsConstants.O_RDONLY or OsConstants.O_NONBLOCK or OsConstants.O_NOFOLLOW, 0)
+                try {
+                    val text = readExact(descriptor.fd, st.size.toInt()).decodeToString(throwOnInvalidSequence = true)
+                    text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.forEach { rvhMarkers.add(it) }
+                } finally {
+                    if (!descriptor.closeStarted) closeDescriptor(descriptor)
+                }
+            }
+            return
+        }
+        // Seamless upgrade from Wave 7 AndroidKeyStore read-view head keys: migrate existing head
+        // aliases for this journalId into the app-private .rvh marker file once.
+        val ks = requireNotNull(keyStore)
+        val needle = "/${journalId.value}/"
+        val migrated = ArrayList<String>()
+        val names = ks.aliases()
+        while (names.hasMoreElements()) {
+            val alias = names.nextElement()
+            if (alias.startsWith(READ_VIEW_HEAD_PREFIX) && alias.contains(needle)) {
+                rvhMarkers.add(alias)
+                migrated.add(alias)
+            }
+        }
+        if (migrated.isNotEmpty()) {
+            persistRvhMarkers()
+            for (alias in migrated) {
+                runCatching { ks.deleteEntry(alias) }
+            }
+            cachedAliases = null
+        }
+    }
 
     override fun openCustody(rootName: String, journalId: DomainId, archive: Boolean, enroll: Boolean,
         enrollChecks: () -> Unit, createDataKey: () -> Unit) {
@@ -656,6 +745,12 @@ internal class AndroidClientJournalNative(
         holdDirectory(environment.dataDirectory, requireNotNull(ancestors[environment.dataDirectory]))
         holdDirectory(environment.noBackupDirectory, requireNotNull(ancestors[environment.noBackupDirectory]))
         keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null, null) }
+        if (isReadViews) {
+            if (!enroll && !absent(root)) {
+                holdDirectory(root, stamp(Os.lstat(root.path)).also { requireDirectory(it, owned = true) })
+                loadRvhMarkers(journalId, enroll = false)
+            }
+        }
         if (enroll) {
             enrollChecks()
             known(absent(directory))
@@ -663,7 +758,12 @@ internal class AndroidClientJournalNative(
             createDataKey()
             if (absent(root)) createDirectory(root, environment.noBackupDirectory)
         }
-        holdDirectory(root, stamp(Os.lstat(root.path)).also { requireDirectory(it, owned = true) })
+        if (root !in heldDirectories) {
+            holdDirectory(root, stamp(Os.lstat(root.path)).also { requireDirectory(it, owned = true) })
+        }
+        if (isReadViews && enroll) {
+            loadRvhMarkers(journalId, enroll = true)
+        }
         if (enroll) createDirectory(directory, root)
         holdDirectory(directory, stamp(Os.lstat(directory.path)).also { requireDirectory(it, owned = true) })
         if (archive) {
@@ -763,38 +863,144 @@ internal class AndroidClientJournalNative(
 
     override fun requireActive() = work.requireActive()
 
+    override fun manifestFastStamp(): Any? {
+        if (!isReadViews) return null
+        val path = File(directory, ClientJournalFileCore.MANIFEST)
+        return try {
+            environment.requireCurrent(work)
+            stamp(Os.lstat(path.path))
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun logSlowKeystore(op: String, startedMs: Long) {
+        val elapsed = SystemClock.elapsedRealtime() - startedMs
+        if (elapsed >= 150L) {
+            com.ukkera.pos.diagnostics.PosDiag.warn(
+                component = "android.journal.native",
+                event = "slow_keystore_op",
+                latencyMs = elapsed,
+                fields = mapOf("op" to op, "readViews" to isReadViews.toString()),
+            )
+        }
+    }
+
     override fun keyNames(prefix: String): List<String> {
+        if (isReadViews && prefix.startsWith(READ_VIEW_HEAD_PREFIX)) {
+            return rvhMarkers.filter { it.startsWith(prefix) }
+        }
+        val cached = cachedAliases
+        if (cached != null) {
+            return cached.filter { it.startsWith(prefix) }
+        }
+        val started = SystemClock.elapsedRealtime()
         val names = requireNotNull(keyStore).aliases()
+        val all = HashSet<String>()
         val found = ArrayList<String>()
         var count = 0
         while (names.hasMoreElements()) {
             known(++count <= 65_536)
             val name = names.nextElement()
+            all.add(name)
             if (name.startsWith(prefix)) found.add(name)
         }
+        cachedAliases = all
+        logSlowKeystore("aliases", started)
         return found
     }
-    override fun keyExists(name: String): Boolean = requireNotNull(keyStore).containsAlias(name)
-    override fun createKey(name: String, protection: SelfOwnedKeyProtectionV1) =
-        createClientJournalKey(requireNotNull(keyStore), name, protection)
-    override fun deleteKey(name: String) = requireNotNull(keyStore).deleteEntry(name)
-    override fun inspectKey(name: String, protection: SelfOwnedKeyProtectionV1): Any =
-        inspectClientJournalKey(requireNotNull(keyStore), name, protection).second
+    override fun keyExists(name: String): Boolean {
+        if (isReadViewHeadAlias(name)) return name in rvhMarkers
+        cachedAliases?.let { return name in it }
+        return requireNotNull(keyStore).containsAlias(name)
+    }
+    override fun createKey(name: String, protection: SelfOwnedKeyProtectionV1) {
+        if (isReadViewHeadAlias(name)) {
+            known(name !in rvhMarkers)
+            rvhMarkers.add(name)
+            persistRvhMarkers()
+            return
+        }
+        val started = SystemClock.elapsedRealtime()
+        try {
+            val ks = requireNotNull(keyStore)
+            val inspected = createClientJournalKey(ks, name, protection)
+            inspectedKeys[name] = inspected
+            if (isReadViews) cachedReadViewSecurity = inspected.second
+            cachedAliases?.add(name)
+        } catch (failure: Throwable) {
+            cachedAliases = null
+            inspectedKeys.remove(name)
+            throw failure
+        } finally {
+            logSlowKeystore("createKey", started)
+        }
+    }
+    override fun deleteKey(name: String) {
+        if (isReadViewHeadAlias(name)) {
+            if (rvhMarkers.remove(name)) persistRvhMarkers()
+            return
+        }
+        val started = SystemClock.elapsedRealtime()
+        try {
+            requireNotNull(keyStore).deleteEntry(name)
+            inspectedKeys.remove(name)
+            cachedAliases?.remove(name)
+        } catch (failure: Throwable) {
+            cachedAliases = null
+            inspectedKeys.remove(name)
+            throw failure
+        } finally {
+            logSlowKeystore("deleteKey", started)
+        }
+    }
+    override fun inspectKey(name: String, protection: SelfOwnedKeyProtectionV1): Any {
+        if (isReadViewHeadAlias(name)) {
+            known(name in rvhMarkers)
+            return cachedReadViewSecurity ?: AndroidNativeKeySecurity.SOFTWARE
+        }
+        inspectedKeys[name]?.let { cached ->
+            if (AndroidNativeKeyPolicy.permits(protection, cached.second)) return cached.second
+        }
+        val started = SystemClock.elapsedRealtime()
+        return try {
+            val inspected = inspectClientJournalKey(requireNotNull(keyStore), name, protection)
+            inspectedKeys[name] = inspected
+            if (isReadViews) cachedReadViewSecurity = inspected.second
+            inspected.second
+        } finally {
+            logSlowKeystore("inspectKey", started)
+        }
+    }
     override fun encrypt(name: String, aad: ByteArray, plaintext: ByteArray): Pair<ByteArray, ByteArray> {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, key(name)) // AndroidKeyStore chooses the random IV.
-        cipher.updateAAD(aad)
-        val ciphertext = cipher.doFinal(plaintext)
-        val nonce = cipher.iv ?: run { ciphertext.fill(0); error("client.journal.iv") }
-        return nonce.copyOf() to ciphertext
+        val started = SystemClock.elapsedRealtime()
+        try {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, key(name)) // AndroidKeyStore chooses the random IV.
+            cipher.updateAAD(aad)
+            val ciphertext = cipher.doFinal(plaintext)
+            val nonce = cipher.iv ?: run { ciphertext.fill(0); error("client.journal.iv") }
+            return nonce.copyOf() to ciphertext
+        } finally {
+            logSlowKeystore("encrypt", started)
+        }
     }
     override fun decrypt(name: String, nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, key(name), GCMParameterSpec(128, nonce))
-        cipher.updateAAD(aad)
-        return cipher.doFinal(ciphertext)
+        val started = SystemClock.elapsedRealtime()
+        try {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, key(name), GCMParameterSpec(128, nonce))
+            cipher.updateAAD(aad)
+            return cipher.doFinal(ciphertext)
+        } finally {
+            logSlowKeystore("decrypt", started)
+        }
     }
-    private fun key(name: String): SecretKey = inspectClientJournalKey(requireNotNull(keyStore), name, protection).first
+    private fun key(name: String): SecretKey =
+        inspectedKeys[name]?.first ?: inspectClientJournalKey(requireNotNull(keyStore), name, protection).also {
+            inspectedKeys[name] = it
+            if (isReadViews) cachedReadViewSecurity = it.second
+        }.first
 
     override fun release() {
         known(readViewResetLock == null)
@@ -803,6 +1009,11 @@ internal class AndroidClientJournalNative(
         for (descriptor in descriptors.toList().asReversed()) closeDescriptor(descriptor)
         known(lockChannel?.isOpen != true)
         keyStore = null
+        inspectedKeys.clear()
+        cachedAliases = null
+        cachedReadViewSecurity = null
+        rvhMarkers.clear()
+        rvhMarkersFile = null
         heldDirectories.clear(); ancestors.clear()
     }
 
@@ -1089,6 +1300,7 @@ internal class AndroidClientJournalNative(
         const val TEMPORARY = ClientJournalFileCore.TEMPORARY
         const val DIRECTORY_MODE = 448 // 0700
         const val FILE_MODE = 384 // 0600
+        const val READ_VIEW_HEAD_PREFIX = "ukkera.rvh.v1/"
         fun digest(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
     }
 }
@@ -1106,6 +1318,8 @@ internal class AndroidClientJournalProcess : ClientJournalProcess {
 private class AndroidClientJournalEnvironment private constructor(
     private val application: Application,
     private val observation: Observation,
+    private val userManager: UserManager,
+    @Volatile private var lastFullVerifyElapsedMs: Long,
 ) {
     val uid: Int get() = observation.uid
     val dataDirectory: File get() = File(observation.dataPath)
@@ -1113,9 +1327,16 @@ private class AndroidClientJournalEnvironment private constructor(
     val targetDigest: String get() = observation.targetDigest
     val volumeUuid: String get() = observation.volumeUuid
 
-    fun requireCurrent(work: ClientJournalWork) {
+    fun requireCurrent(work: ClientJournalWork, forceFull: Boolean = false) {
         work.requireActive()
-        check(observe(application) == observation) { "client.journal.application-changed" }
+        check(Process.myUid() == observation.uid && userManager.isUserUnlocked) {
+            "client.journal.application-changed"
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (forceFull || now - lastFullVerifyElapsedMs >= FULL_VERIFY_TTL_MS) {
+            check(observe(application) == observation) { "client.journal.application-changed" }
+            lastFullVerifyElapsedMs = SystemClock.elapsedRealtime()
+        }
         work.requireActive()
     }
 
@@ -1123,9 +1344,19 @@ private class AndroidClientJournalEnvironment private constructor(
         val boot: Int, val dataPath: String, val sourcePath: String, val version: Long, val updated: Long)
 
     companion object {
+        private const val FULL_VERIFY_TTL_MS = 60_000L
+
         fun capture(application: Application, work: ClientJournalWork): AndroidClientJournalEnvironment {
             work.requireActive()
-            return AndroidClientJournalEnvironment(application, observe(application)).also { it.requireCurrent(work) }
+            val user = application.getSystemService(Context.USER_SERVICE) as? UserManager
+                ?: error("client.journal.user")
+            val obs = observe(application)
+            return AndroidClientJournalEnvironment(
+                application = application,
+                observation = obs,
+                userManager = user,
+                lastFullVerifyElapsedMs = SystemClock.elapsedRealtime(),
+            ).also { it.requireCurrent(work, forceFull = false) }
         }
 
         @Suppress("DEPRECATION")

@@ -160,6 +160,15 @@ jobs:
             echo "UKKERA_EXPECTED_TEAM_ID=$team" >> "$GITHUB_ENV"
           fi
 
+      - name: Ensure p7zip is installed for P2pKit macOS native extraction
+        if: matrix.arch == 'arm64' && steps.sign.outputs.effective_mode == 'p12'
+        run: |
+          set -euo pipefail
+          if ! command -v 7z >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends p7zip-full
+          fi
+
       - name: Cross-build and assemble UkkeraPOS.app (${{ matrix.arch }}) on Ubuntu 24.04
         env:
           POS_GRADLE_WORKERS: '4'
@@ -185,6 +194,24 @@ jobs:
           make_dmg: 'true'
           make_pkg: 'false'
           out_dir: ${{ runner.temp }}/apple-desktop-${{ matrix.arch }}/dist
+
+      - name: Verify P2pKit MacLanBinding dylib signature & policy in signed app bundle
+        if: matrix.arch == 'arm64' && steps.sign.outputs.effective_mode == 'p12'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="${{ runner.temp }}/apple-desktop-${{ matrix.arch }}/image/UkkeraPOS.app"
+          DYLIB="$APP/Contents/app/resources/p2pkit-native/macos-arm64/libp2pkit_lan_socket.dylib"
+          CFG="$APP/Contents/app/UkkeraPOS.cfg"
+          test -f "$DYLIB"
+          grep -q 'dev.p2pkit.lan.macos.installedPolicy=developer-id-v1' "$CFG"
+          grep -q "dev.p2pkit.lan.macos.expectedTeamId=${UKKERA_EXPECTED_TEAM_ID}" "$CFG"
+          sig_info="$(rcodesign print-signature-info "$DYLIB" 2>&1 || true)"
+          echo "$sig_info" | head -n 30
+          echo "$sig_info" | grep -q "$UKKERA_EXPECTED_TEAM_ID" || {
+            echo "::error::libp2pkit_lan_socket.dylib was not signed with expected Team ID"
+            exit 1
+          }
 
       - name: Stage public-safe macOS DMG artifact and manifest
         id: public_safe

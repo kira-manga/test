@@ -216,6 +216,10 @@ internal fun LocalWorkflowScreen(
                 showCatalogPublicationCards, catalogStep, onSelectStep = { catalogStep = it },
                 employeeAccessDenied = ::employeeConfigurationAccessDenied,
             )
+            // When the user opens a dedicated Catalog authoring sub-tab (Add Product, Pricing,
+            // Kitchen, etc.), give it a clean full-screen workspace instead of stacking the
+            // product search/list below it.
+            val catalogDedicatedSubViewOpen = showCatalogPublicationCards && catalogStep != CatalogPublicationStep.NONE
             if (state.working) item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -227,10 +231,12 @@ internal fun LocalWorkflowScreen(
                     }), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            workflowSearchAndFiltersItem(
-                runtime, runtimePresentation, controller, state, token, modePolicy,
-                compact, localBusy, searchFocus, searchUiState,
-            )
+            if (!catalogDedicatedSubViewOpen) {
+                workflowSearchAndFiltersItem(
+                    runtime, runtimePresentation, controller, state, token, modePolicy,
+                    compact, localBusy, searchFocus, searchUiState,
+                )
+            }
             workflowStatusBannerItems(
                 controller,
                 state,
@@ -280,13 +286,15 @@ internal fun LocalWorkflowScreen(
                     onRequestDiscardForm = { discardForm = true },
                     remoteMasterClient = runtimePresentation.remoteMasterClient,
                 )
-            } else {
+            } else if (!catalogDedicatedSubViewOpen) {
                 workflowPageRecordsItems(runtime, runtimePresentation, controller, state, token, area, modePolicy, localBusy)
             }
-            workflowIdleFooterItems(
-                controller, state, token, modePolicy.isInvoiceOnly, localBusy,
-                showRetailPhysical, retailHasActiveWork, showSupplierCash, supplierHasActiveWork, hasActiveSavedOperations,
-            )
+            if (!catalogDedicatedSubViewOpen) {
+                workflowIdleFooterItems(
+                    controller, state, token, modePolicy.isInvoiceOnly, localBusy,
+                    showRetailPhysical, retailHasActiveWork, showSupplierCash, supplierHasActiveWork, hasActiveSavedOperations,
+                )
+            }
         }
     }
     state.actionApproval?.let { presentation -> LocalActionApprovalDialog(presentation, state.working, controller, token) }

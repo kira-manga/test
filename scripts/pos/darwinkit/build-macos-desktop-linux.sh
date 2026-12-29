@@ -136,13 +136,58 @@ echo "Staging :apps:desktop jars and macOS ${ARCH} Skiko runtime via Gradle..."
     -Pkotlin.compiler.execution.strategy=in-process
 )
 
+P2PKIT_NATIVE_ARGS=()
+if [[ "$ARCH" == "arm64" && -n "${UKKERA_EXPECTED_TEAM_ID:-}" ]]; then
+  P2PKIT_TAG="samples-v0.9.2"
+  P2PKIT_DMG_NAME="P2pKit-samples-macos-arm64-be43395471a7.dmg"
+  P2PKIT_CACHE="$JDK_CACHE_DIR/p2pkit-0.9.2-macos-arm64"
+  P2PKIT_DYLIB="$P2PKIT_CACHE/libp2pkit_lan_socket.dylib"
+  if [[ ! -s "$P2PKIT_DYLIB" ]]; then
+    echo "Fetching official P2pKit 0.9.2 macOS ARM64 MacLanBinding dylib from ${P2PKIT_TAG}..."
+    mkdir -p "$P2PKIT_CACHE"
+    tmp_p2p="$(mktemp -d "$P2PKIT_CACHE/extract.XXXXXX")"
+    trap 'rm -rf "$tmp_p2p"' EXIT
+    BASE_URL="https://github.com/p2pKit/P2pKit/releases/download/${P2PKIT_TAG}"
+    curl -fsSL --retry 3 "${BASE_URL}/SHA256SUMS" -o "$tmp_p2p/SHA256SUMS"
+    curl -fsSL --retry 3 "${BASE_URL}/${P2PKIT_DMG_NAME}" -o "$tmp_p2p/${P2PKIT_DMG_NAME}"
+    expected_sha="$(awk -v f="$P2PKIT_DMG_NAME" '$2 == f || $2 == ("*" f) { print $1; exit }' "$tmp_p2p/SHA256SUMS")"
+    [[ -n "$expected_sha" ]] || { echo "error: ${P2PKIT_DMG_NAME} missing from ${P2PKIT_TAG} SHA256SUMS" >&2; exit 1; }
+    printf '%s  %s\n' "$expected_sha" "$tmp_p2p/${P2PKIT_DMG_NAME}" | sha256sum -c -
+    mkdir -p "$tmp_p2p/dmg"
+    7z x -y -o"$tmp_p2p/dmg" "$tmp_p2p/${P2PKIT_DMG_NAME}" >/dev/null
+    # Handle both direct HFS+ extraction and nested .hfs partition images inside UDIF DMGs.
+    found_dylib="$(find "$tmp_p2p/dmg" -type f -name 'libp2pkit_lan_socket.dylib' | head -n 1 || true)"
+    if [[ -z "$found_dylib" ]]; then
+      for part in "$tmp_p2p/dmg"/*.hfs "$tmp_p2p/dmg"/*.hfsx "$tmp_p2p/dmg"/*.img; do
+        [[ -f "$part" ]] || continue
+        mkdir -p "$tmp_p2p/part"
+        7z x -y -o"$tmp_p2p/part" "$part" >/dev/null || true
+        found_dylib="$(find "$tmp_p2p/part" -type f -name 'libp2pkit_lan_socket.dylib' | head -n 1 || true)"
+        [[ -n "$found_dylib" ]] && break
+      done
+    fi
+    [[ -n "$found_dylib" && -s "$found_dylib" ]] || { echo "error: libp2pkit_lan_socket.dylib not found inside ${P2PKIT_DMG_NAME}" >&2; exit 1; }
+    cp "$found_dylib" "$P2PKIT_DYLIB"
+    chmod 0755 "$P2PKIT_DYLIB"
+    rm -rf "$tmp_p2p"
+    trap - EXIT
+  fi
+  echo "Bundling P2pKit 0.9.2 MacLanBinding dylib ($P2PKIT_DYLIB) with policy=developer-id-v1..."
+  P2PKIT_NATIVE_ARGS=(
+    --p2pkit-mac-dylib "$P2PKIT_DYLIB"
+    --p2pkit-mac-policy "developer-id-v1"
+    --p2pkit-mac-team-id "$UKKERA_EXPECTED_TEAM_ID"
+  )
+fi
+
 echo "Assembling UkkeraPOS.app for macOS ${ARCH}..."
 python3 "$SCRIPT_DIR/assemble-macos-desktop.py" \
   --content "$CROSS_STAGE/content" \
   --launch "$CROSS_STAGE/launch.json" \
   --linux-jdk "$LINUX_JDK_DIR" \
   --mac-jdk "$MAC_JDK_DIR" \
-  --out "$OUT_DIR/image"
+  --out "$OUT_DIR/image" \
+  "${P2PKIT_NATIVE_ARGS[@]}"
 
 test -d "$OUT_DIR/image/UkkeraPOS.app"
 test -x "$OUT_DIR/image/UkkeraPOS.app/Contents/MacOS/UkkeraPOS"

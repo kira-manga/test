@@ -1448,4 +1448,20 @@
     <string name="pos_workflow_search_orders_ar">ابحث عن الطلبات أو العملاء</string>
     <string name="pos_workflow_search_checkout_en">Search product, barcode, or order</string>
     <string name="pos_workflow_search_checkout_ar">ابحث عن منتج أو باركود أو طلب</string>
+    <string name="pos_workflow_catalog_tab_products_en">Products</string>
+    <string name="pos_workflow_catalog_tab_products_ar">المنتجات</string>
+    <string name="pos_workflow_catalog_back_to_products_en">Back to Products</string>
+    <string name="pos_workflow_catalog_back_to_products_ar">العودة إلى المنتجات</string>
+    <string name="pos_workflow_quick_add_blocked_loading_en">Loading branch data — Save will enable as soon as loading finishes.</string>
+    <string name="pos_workflow_quick_add_blocked_loading_ar">جارٍ تحميل بيانات الفرع — سيتفعّل زر الحفظ فور انتهاء التحميل.</string>
+    <string name="pos_workflow_quick_add_blocked_session_en">Your sign-in session needs a quick refresh before saving a new product.</string>
+    <string name="pos_workflow_quick_add_blocked_session_ar">تحتاج جلستك إلى تحديث سريع قبل حفظ منتج جديد.</string>
+    <string name="pos_workflow_quick_add_blocked_pending_en">Finish or refresh the pending saved action first, then Save Product will unlock.</string>
+    <string name="pos_workflow_quick_add_blocked_pending_ar">أكمل أو حدّث العملية المحفوظة المعلّقة أولاً، ثم سيتفعّل حفظ المنتج.</string>
+    <string name="pos_workflow_quick_add_blocked_other_form_en">Close or finish the other open catalog form before saving here.</string>
+    <string name="pos_workflow_quick_add_blocked_other_form_ar">أغلق أو أكمل نموذج الكتالوج المفتوح الآخر قبل الحفظ هنا.</string>
+    <string name="pos_workflow_quick_add_missing_name_en">Enter a product name (English or Arabic) to enable Save Product.</string>
+    <string name="pos_workflow_quick_add_missing_name_ar">أدخل اسم المنتج (بالعربية أو الإنجليزية) لتفعيل حفظ المنتج.</string>
+    <string name="pos_workflow_full_form_missing_fields_en">Still needed before saving: %1$s</string>
+    <string name="pos_workflow_full_form_missing_fields_ar">مطلوب قبل الحفظ: %1$s</string>
 </resources>

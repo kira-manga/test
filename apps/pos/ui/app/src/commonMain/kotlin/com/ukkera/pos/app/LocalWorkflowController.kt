@@ -526,6 +526,15 @@ internal class LocalWorkflowController(
     fun acknowledgeRecorded(operationId: OperationId, token: NavigationToken) = operations.acknowledgeRecorded(operationId, token)
 
     private fun readUnavailable(problem: LocalServiceProblem) {
+        com.ukkera.pos.diagnostics.PosDiag.warn(
+            component = "ui.workflow",
+            event = "read_unavailable",
+            fields = mapOf(
+                "workflow" to state.value.workflow.name,
+                "problem" to problem.name,
+                "code" to com.ukkera.pos.app.ui.PosUiNoticeCodes.codeFor(problem, remoteMasterClient = session.isRemoteMasterClient),
+            ),
+        )
         if (problem == LocalServiceProblem.DENIED) { permissionFailure(problem); return }
         val cleanup = LocalSessionCleanup()
         cleanup.attempt { supplierPhysical.deactivate() }

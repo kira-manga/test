@@ -193,7 +193,22 @@ internal fun LazyListScope.catalogPublicationItems(
     employeeAccessDenied: () -> Unit,
 ) {
     val baseParentReady = !state.attachmentReviewRequired && !otherBusy && state.form == null && !state.formFrozen
-    val canAuthorCatalog = showCatalogPublicationCards && runtime.localSessionFor(token)?.companyCatalog?.configured == true
+    val catalogGw = runtime.localSessionFor(token)?.companyCatalog
+    val canAuthorCatalog = showCatalogPublicationCards && catalogGw?.configured == true
+    val availableSections = CatalogAvailableSections(
+        canAuthorCatalog = canAuthorCatalog,
+        showDetailedForm = canAuthorCatalog,
+        showPricePolicy = canAuthorCatalog && catalogGw?.pricePolicies?.configured == true,
+        showFoodConfig = canAuthorCatalog && catalogGw?.foodConfiguration?.configured == true,
+        showReturnRights = canAuthorCatalog && catalogGw?.returnRights?.configured == true,
+        showCatalogRelease = canAuthorCatalog && catalogGw?.releases?.configured == true,
+        showSerialRegistration = canAuthorCatalog && catalogGw?.serialRegistrations?.configured == true,
+    )
+    // Quick Add reads the live catalog directly on the Master during prepare(); do not block
+    // submission merely because the product list page has not finished rendering yet.
+    val mayStartQuickAdd = !state.managerOrderReview && !state.working && state.actionApproval == null &&
+        !state.attachmentReviewRequired && !state.recoveryRequired && state.form == null &&
+        state.formInput == null && !state.purchasingDocuments.hasDraft
 
     if (showCatalogPublicationCards) item(key = "catalog-quick-guide-stepper") {
         LocalCatalogQuickGuideCard(
@@ -201,6 +216,7 @@ internal fun LazyListScope.catalogPublicationItems(
             onSelectStep = onSelectStep,
             enabled = !state.working && state.form == null && !state.formFrozen,
             canAuthorCatalog = canAuthorCatalog,
+            available = availableSections,
         )
     }
     if (guards.showQuickAdd(showCatalogPublicationCards, catalogStep)) item(key = "quick-add-product-card") {
@@ -208,7 +224,11 @@ internal fun LazyListScope.catalogPublicationItems(
             runtime = runtime,
             token = token,
             parentReady = baseParentReady && !guards.otherCardsBusy(excludeQuickAdd = true),
-            mayStartNew = state.canStart,
+            mayStartNew = mayStartQuickAdd,
+            blockedByWorking = state.working,
+            blockedByRecovery = state.recoveryRequired,
+            blockedByAttachment = state.attachmentReviewRequired,
+            onRefreshBlocked = { controller.refreshConfigurationPending(token) },
             guardChanged = { draft, working ->
                 guards.quickAdd.draft = draft
                 guards.quickAdd.working = working

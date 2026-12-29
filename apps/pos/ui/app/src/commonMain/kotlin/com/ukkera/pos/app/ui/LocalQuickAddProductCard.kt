@@ -95,6 +95,19 @@ internal fun canonicalStandardUnitId(companyId: DomainId, unitCode: String): Dom
 /**
  * Builds a complete, cryptographically valid [LocalCompanySkuDraft] from everyday store inputs.
  */
+internal fun normalizeQuickPriceInput(raw: String): String {
+    val digits = normalizeLocalNumber(raw).trim()
+    // Accept everyday comma decimals (e.g. "12,50" -> "12.50") when no dot is present.
+    return if (',' in digits && '.' !in digits) digits.replace(',', '.') else digits
+}
+
+internal fun isValidQuickPrice(raw: String): Boolean {
+    val normalized = normalizeQuickPriceInput(raw)
+    if (normalized.isEmpty()) return false
+    val parsed = normalized.toDoubleOrNull() ?: return false
+    return parsed > 0.0 && parsed.isFinite()
+}
+
 internal fun buildQuickProductSkuDraft(
     englishName: String,
     arabicName: String,
@@ -118,9 +131,9 @@ internal fun buildQuickProductSkuDraft(
 ): LocalCompanySkuDraft? {
     val cleanEn = englishName.trim()
     val cleanAr = arabicName.trim()
-    val cleanPrice = normalizeLocalNumber(sellingPriceEgp).trim()
+    val cleanPrice = normalizeQuickPriceInput(sellingPriceEgp)
     val cleanTaxPercent = normalizeLocalNumber(taxPercent).trim()
-    if ((cleanEn.isEmpty() && cleanAr.isEmpty()) || cleanPrice.isEmpty()) return null
+    if ((cleanEn.isEmpty() && cleanAr.isEmpty()) || !isValidQuickPrice(cleanPrice)) return null
     val resolvedCode = normalizeLocalDigits(skuCodeInput).trim().ifEmpty { suggestQuickSkuCode(cleanEn, cleanAr, skuId) }
     val barcodes = barcodeInput.lines()
         .flatMap { it.split(',') }
@@ -180,6 +193,10 @@ internal fun LocalQuickAddProductCard(
     onPendingRecovery: (NavigationToken) -> Unit,
     onClose: () -> Unit,
     workHost: PublicationCardWorkHost? = null,
+    blockedByWorking: Boolean = false,
+    blockedByRecovery: Boolean = false,
+    blockedByAttachment: Boolean = false,
+    onRefreshBlocked: (() -> Unit)? = null,
 ) {
     val session = runtime.localSessionFor(token) ?: return
     val presentation by runtime.presentation.collectAsState()
@@ -193,6 +210,8 @@ internal fun LocalQuickAddProductCard(
                 Res.string.pos_admin_native_local_company_publication_is_ar,
             ),
             caution = true,
+            code = PosUiNoticeCodes.CAT_PUBLISHING_UNAVAILABLE,
+            screen = "catalog.quick_add",
         )
         return
     }
@@ -253,7 +272,17 @@ internal fun LocalQuickAddProductCard(
         }
     }
 
-    fun handleUnavailable(problem: LocalServiceProblem, native: SelfOwnedInstallationFailureV1? = null) {
+    fun handleUnavailable(problem: LocalServiceProblem, native: SelfOwnedInstallationFailureV1? = null, stage: String = "unknown") {
+        com.ukkera.pos.diagnostics.PosDiag.warn(
+            component = "catalog.quick_add",
+            event = "failed",
+            fields = buildMap {
+                put("stage", stage)
+                put("problem", problem.name)
+                put("code", PosUiNoticeCodes.codeFor(problem))
+                if (native != null) put("nativeReason", native.name)
+            },
+        )
         ownerPassword = ""
         if (problem == LocalServiceProblem.DENIED && native != SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED) {
             latestDenied()
@@ -282,13 +311,18 @@ internal fun LocalQuickAddProductCard(
     }
 
     suspend fun finishActivation(originalActionId: DomainId) {
+        val stageStarted = kotlin.time.TimeSource.Monotonic.markNow()
         val staged = retryTransientBusy(
             isRetryLater = { it is LocalStageResult.NotStaged && it.problem == LocalServiceProblem.RETRY_LATER },
         ) { gateway.stageActivation(originalActionId) }
+        val stageMs = stageStarted.elapsedNow().inWholeMilliseconds
         when (staged) {
             is LocalStageResult.Staged -> {
                 val opId = staged.operation.operationId
-                when (val submitted = session.workflows.submit(opId)) {
+                val submitStarted = kotlin.time.TimeSource.Monotonic.markNow()
+                val submitted = session.workflows.submit(opId)
+                val submitMs = submitStarted.elapsedNow().inWholeMilliseconds
+                when (submitted) {
                     is LocalOperationResult.Recorded -> {
                         try {
                             session.workflows.acknowledgeRecorded(submitted.operationId)
@@ -296,6 +330,17 @@ internal fun LocalQuickAddProductCard(
                             throw c
                         } catch (_: Exception) {}
                         if (submitted.decision == LocalRecordedDecision.APPLIED) {
+                            com.ukkera.pos.diagnostics.PosDiag.info(
+                                component = "catalog.quick_add",
+                                event = "saved_live",
+                                latencyMs = stageMs + submitMs,
+                                fields = mapOf(
+                                    "stageMs" to stageMs.toString(),
+                                    "submitMs" to submitMs.toString(),
+                                    "unit" to baseUnitCode,
+                                    "taxPercent" to taxPercent,
+                                ),
+                            )
                             englishName = ""
                             arabicName = ""
                             priceEgp = ""
@@ -311,6 +356,12 @@ internal fun LocalQuickAddProductCard(
                             )
                             latestPublished(latestToken)
                         } else {
+                            com.ukkera.pos.diagnostics.PosDiag.warn(
+                                component = "catalog.quick_add",
+                                event = "submit_rejected",
+                                latencyMs = submitMs,
+                                fields = mapOf("decision" to submitted.decision.name),
+                            )
                             errorNotice = submitted.message
                             latestPendingRecovery(latestToken)
                         }
@@ -318,6 +369,12 @@ internal fun LocalQuickAddProductCard(
                     is LocalOperationResult.Pending,
                     is LocalOperationResult.Unresolved,
                     -> {
+                        com.ukkera.pos.diagnostics.PosDiag.warn(
+                            component = "catalog.quick_add",
+                            event = "submit_pending_recovery",
+                            latencyMs = submitMs,
+                            fields = mapOf("code" to PosUiNoticeCodes.CAT_PENDING_RECOVERY, "result" to submitted::class.simpleName.orEmpty()),
+                        )
                         pendingReview = null
                         errorNotice = posLocalText(
                             Res.string.pos_workflow_quick_add_pending_recovery_en,
@@ -327,8 +384,14 @@ internal fun LocalQuickAddProductCard(
                     }
                 }
             }
-            is LocalStageResult.NotStaged -> handleUnavailable(staged.problem)
+            is LocalStageResult.NotStaged -> handleUnavailable(staged.problem, stage = "stageActivation")
             is LocalStageResult.Uncertain -> {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "catalog.quick_add",
+                    event = "stage_uncertain",
+                    latencyMs = stageMs,
+                    fields = mapOf("code" to PosUiNoticeCodes.CAT_PENDING_RECOVERY),
+                )
                 pendingReview = null
                 errorNotice = posLocalText(
                     Res.string.pos_workflow_quick_add_pending_recovery_en,
@@ -340,7 +403,19 @@ internal fun LocalQuickAddProductCard(
     }
 
     fun startSaveProduct() {
-        if (working || !parentReady || !mayStartNew) return
+        if (working || !parentReady || !mayStartNew) {
+            PosUiNoticeCodes.logDisabledBlocker(
+                screen = "catalog.quick_add",
+                action = "save_product_click_ignored",
+                codes = listOfNotNull(
+                    PosUiNoticeCodes.CAT_LOADING_BUSY.takeIf { working || blockedByWorking },
+                    PosUiNoticeCodes.CAT_PENDING_ACTION_BLOCKS.takeIf { blockedByRecovery },
+                    PosUiNoticeCodes.CAT_SESSION_REVIEW_REQUIRED.takeIf { blockedByAttachment },
+                    PosUiNoticeCodes.CAT_OTHER_FORM_OPEN.takeIf { !parentReady },
+                ),
+            )
+            return
+        }
         val draft = buildQuickProductSkuDraft(
             englishName = englishName,
             arabicName = arabicName,
@@ -357,12 +432,30 @@ internal fun LocalQuickAddProductCard(
             companyId = session.display.companyId,
         )
         if (draft == null) {
+            com.ukkera.pos.diagnostics.PosDiag.warn(
+                component = "catalog.quick_add",
+                event = "invalid_draft_input",
+                fields = mapOf(
+                    "code" to PosUiNoticeCodes.CAT_INVALID_PRICE,
+                    "hasName" to (englishName.isNotBlank() || arabicName.isNotBlank()).toString(),
+                    "priceValid" to isValidQuickPrice(priceEgp).toString(),
+                ),
+            )
             errorNotice = posLocalText(
                 Res.string.pos_workflow_quick_add_invalid_price_en,
                 Res.string.pos_workflow_quick_add_invalid_price_ar,
             )
             return
         }
+        com.ukkera.pos.diagnostics.PosDiag.info(
+            component = "catalog.quick_add",
+            event = "start",
+            fields = mapOf(
+                "unit" to baseUnitCode,
+                "taxPercent" to taxPercent,
+                "supportsAutoSign" to gateway.supportsAutoSign.toString(),
+            ),
+        )
         localWorking = true
         errorProblem = null
         errorNotice = null
@@ -375,9 +468,11 @@ internal fun LocalQuickAddProductCard(
             },
         ) {
             try {
+                val prepStarted = kotlin.time.TimeSource.Monotonic.markNow()
                 val prepared = retryTransientBusy(
                     isRetryLater = { it is LocalCompanyCatalogReviewResult.Unavailable && it.problem == LocalServiceProblem.RETRY_LATER },
                 ) { gateway.prepare(draft) }
+                val prepMs = prepStarted.elapsedNow().inWholeMilliseconds
                 when (prepared) {
                     is LocalCompanyCatalogReviewResult.Completed -> {
                         finishActivation(prepared.publication.originalActionId)
@@ -385,36 +480,54 @@ internal fun LocalQuickAddProductCard(
                     is LocalCompanyCatalogReviewResult.Review -> {
                         val review = prepared.review
                         if (gateway.supportsAutoSign) {
+                            val approveStarted = kotlin.time.TimeSource.Monotonic.markNow()
                             val approved = retryTransientBusy(
                                 isRetryLater = { it is LocalCompanyCatalogApprovalResult.Unavailable && it.problem == LocalServiceProblem.RETRY_LATER },
                             ) { gateway.autoApprove(review) }
+                            val approveMs = approveStarted.elapsedNow().inWholeMilliseconds
                             when (approved) {
                                 is LocalCompanyCatalogApprovalResult.Completed -> {
+                                    com.ukkera.pos.diagnostics.PosDiag.info(
+                                        component = "catalog.quick_add",
+                                        event = "auto_approve_ok",
+                                        latencyMs = prepMs + approveMs,
+                                    )
                                     finishActivation(approved.publication.originalActionId)
                                 }
                                 is LocalCompanyCatalogApprovalResult.Unavailable -> {
                                     if (approved.problem == LocalServiceProblem.NOT_CONFIGURED) {
+                                        com.ukkera.pos.diagnostics.PosDiag.info(
+                                            component = "catalog.quick_add",
+                                            event = "owner_confirm_needed",
+                                            fields = mapOf("code" to PosUiNoticeCodes.CAT_OWNER_CONFIRM_REQUIRED),
+                                        )
                                         pendingReview = review
                                         ownerLogin = review.displayAction.headLogin
                                     } else {
-                                        handleUnavailable(approved.problem, approved.nativeReason)
+                                        handleUnavailable(approved.problem, approved.nativeReason, stage = "autoApprove")
                                     }
                                 }
                             }
                         } else {
+                            com.ukkera.pos.diagnostics.PosDiag.info(
+                                component = "catalog.quick_add",
+                                event = "owner_confirm_needed",
+                                fields = mapOf("code" to PosUiNoticeCodes.CAT_OWNER_CONFIRM_REQUIRED),
+                            )
                             pendingReview = review
                             ownerLogin = review.displayAction.headLogin
                         }
                     }
                     is LocalCompanyCatalogReviewResult.Unavailable -> {
-                        handleUnavailable(prepared.problem, prepared.nativeReason)
+                        handleUnavailable(prepared.problem, prepared.nativeReason, stage = "prepare")
                     }
                 }
                 currentCoroutineContext().ensureActive()
             } catch (c: CancellationException) {
                 throw c
-            } catch (_: Exception) {
-                handleUnavailable(LocalServiceProblem.UNAVAILABLE)
+            } catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("catalog.quick_add", "unexpected_exception", error = failure)
+                handleUnavailable(LocalServiceProblem.UNAVAILABLE, stage = "exception")
             }
         }
     }
@@ -445,14 +558,15 @@ internal fun LocalQuickAddProductCard(
                         finishActivation(approved.publication.originalActionId)
                     }
                     is LocalCompanyCatalogApprovalResult.Unavailable -> {
-                        handleUnavailable(approved.problem, approved.nativeReason)
+                        handleUnavailable(approved.problem, approved.nativeReason, stage = "ownerApprove")
                     }
                 }
                 currentCoroutineContext().ensureActive()
             } catch (c: CancellationException) {
                 throw c
-            } catch (_: Exception) {
-                handleUnavailable(LocalServiceProblem.UNAVAILABLE)
+            } catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("catalog.quick_add", "owner_approve_exception", error = failure)
+                handleUnavailable(LocalServiceProblem.UNAVAILABLE, stage = "ownerApproveException")
             }
         }
     }
@@ -774,9 +888,92 @@ internal fun LocalQuickAddProductCard(
                     )
                 }
 
-                val canSubmit = ready && mayStartNew &&
-                    (englishName.isNotBlank() || arabicName.isNotBlank()) &&
-                    priceEgp.isNotBlank()
+                val hasName = englishName.isNotBlank() || arabicName.isNotBlank()
+                val priceValid = isValidQuickPrice(priceEgp)
+                val canSubmit = ready && mayStartNew && hasName && priceValid
+
+                // Show an explicit, plain-language reason + short code whenever Save Product is blocked.
+                val systemBlocker: Pair<String, String>? = when {
+                    working || blockedByWorking -> PosUiNoticeCodes.CAT_LOADING_BUSY to posText(
+                        Res.string.pos_workflow_quick_add_blocked_loading_en,
+                        Res.string.pos_workflow_quick_add_blocked_loading_ar,
+                    )
+                    blockedByAttachment -> PosUiNoticeCodes.CAT_SESSION_REVIEW_REQUIRED to posText(
+                        Res.string.pos_workflow_quick_add_blocked_session_en,
+                        Res.string.pos_workflow_quick_add_blocked_session_ar,
+                    )
+                    blockedByRecovery -> PosUiNoticeCodes.CAT_PENDING_ACTION_BLOCKS to posText(
+                        Res.string.pos_workflow_quick_add_blocked_pending_en,
+                        Res.string.pos_workflow_quick_add_blocked_pending_ar,
+                    )
+                    !parentReady -> PosUiNoticeCodes.CAT_OTHER_FORM_OPEN to posText(
+                        Res.string.pos_workflow_quick_add_blocked_other_form_en,
+                        Res.string.pos_workflow_quick_add_blocked_other_form_ar,
+                    )
+                    !mayStartNew -> PosUiNoticeCodes.CAT_PENDING_ACTION_BLOCKS to posText(
+                        Res.string.pos_workflow_quick_add_blocked_pending_en,
+                        Res.string.pos_workflow_quick_add_blocked_pending_ar,
+                    )
+                    else -> null
+                }
+                val fieldBlocker: Pair<String, String>? = if (systemBlocker == null && hasUnsavedInput) {
+                    when {
+                        !hasName -> PosUiNoticeCodes.CAT_MISSING_NAME to posText(
+                            Res.string.pos_workflow_quick_add_missing_name_en,
+                            Res.string.pos_workflow_quick_add_missing_name_ar,
+                        )
+                        !priceValid -> PosUiNoticeCodes.CAT_INVALID_PRICE to posText(
+                            Res.string.pos_workflow_quick_add_invalid_price_en,
+                            Res.string.pos_workflow_quick_add_invalid_price_ar,
+                        )
+                        else -> null
+                    }
+                } else null
+
+                val activeBlocker = systemBlocker ?: fieldBlocker
+                LaunchedEffect(activeBlocker?.first, canSubmit, hasUnsavedInput) {
+                    if (!canSubmit && activeBlocker != null && (systemBlocker != null || hasUnsavedInput)) {
+                        PosUiNoticeCodes.logDisabledBlocker(
+                            screen = "catalog.quick_add",
+                            action = "save_product",
+                            codes = listOf(activeBlocker.first),
+                            details = mapOf(
+                                "ready" to ready.toString(),
+                                "mayStartNew" to mayStartNew.toString(),
+                                "hasName" to hasName.toString(),
+                                "priceValid" to priceValid.toString(),
+                                "blockedByWorking" to blockedByWorking.toString(),
+                                "blockedByRecovery" to blockedByRecovery.toString(),
+                                "blockedByAttachment" to blockedByAttachment.toString(),
+                            ),
+                        )
+                    }
+                }
+
+                if (systemBlocker != null) {
+                    Notice(
+                        text = systemBlocker.second,
+                        caution = true,
+                        code = systemBlocker.first,
+                        screen = "catalog.quick_add",
+                    )
+                    if (blockedByRecovery && onRefreshBlocked != null) {
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_workflow_retry_en, Res.string.pos_workflow_retry_ar),
+                            glyph = Glyph.REFRESH,
+                            onClick = onRefreshBlocked,
+                            enabled = !working,
+                        )
+                    }
+                } else if (fieldBlocker != null) {
+                    Notice(
+                        text = fieldBlocker.second,
+                        info = true,
+                        code = fieldBlocker.first,
+                        screen = "catalog.quick_add",
+                    )
+                }
+
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),

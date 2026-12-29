@@ -71,7 +71,12 @@ internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationTo
     if (controller == null) {
         Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionHeading(posText(Res.string.pos_setup_installed_setup_closure_en, Res.string.pos_setup_installed_setup_closure_ar))
-            Notice(posText(Res.string.pos_setup_the_current_authenticated_local_sess_en, Res.string.pos_setup_the_current_authenticated_local_sess_ar), caution = true)
+            Notice(
+                posText(Res.string.pos_setup_the_current_authenticated_local_sess_en, Res.string.pos_setup_the_current_authenticated_local_sess_ar),
+                caution = true,
+                code = PosUiNoticeCodes.SET_SESSION_UNAVAILABLE,
+                screen = "setup.closure",
+            )
         }
         return
     }
@@ -90,7 +95,12 @@ internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationTo
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item { Header(state, controller, token) }
             if (state.availability != LocalSetupClosureAvailability.AVAILABLE) item {
-                Notice(availabilityText(state.availability), caution = true)
+                Notice(
+                    availabilityText(state.availability),
+                    caution = true,
+                    code = PosUiNoticeCodes.SET_PROVIDER_UNAVAILABLE,
+                    screen = "setup.closure",
+                )
             }
             item { ResultSection(state, controller, token) }
             item { PendingSection(state, controller, token) }
@@ -99,7 +109,12 @@ internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationTo
                 val checkpoints = state.checkpoints
                 if (state.checkpointProblem != null) item {
                     val problem = localProblem(state.checkpointProblem!!)
-                    Notice(posText(Res.string.pos_setup_detailed_checkpoints_were_not_disclo_en, Res.string.pos_setup_detailed_checkpoints_were_not_disclo_ar, problem), caution = true)
+                    Notice(
+                        posText(Res.string.pos_setup_detailed_checkpoints_were_not_disclo_en, Res.string.pos_setup_detailed_checkpoints_were_not_disclo_ar, problem),
+                        caution = true,
+                        code = PosUiNoticeCodes.SET_CHECKPOINTS_UNAVAILABLE,
+                        screen = "setup.closure",
+                    )
                 }
                 if (checkpoints != null) {
                     item { ConfigurationSection(checkpoints, state, controller, token) }
@@ -123,9 +138,7 @@ private fun Header(state: LocalSetupClosureState, controller: LocalSetupClosureC
     SectionHeading(posText(Res.string.pos_setup_installed_setup_acknowledgement_chec_en, Res.string.pos_setup_installed_setup_acknowledgement_chec_ar),
         posText(Res.string.pos_setup_separate_protected_reads_and_actions_en, Res.string.pos_setup_separate_protected_reads_and_actions_ar))
     if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatusPill(posText(Res.string.pos_setup_saved_result_read_setup_result_read_en, Res.string.pos_setup_saved_result_read_setup_result_read_ar))
-        StatusPill(posText(Res.string.pos_setup_checkpoints_setup_checkpoints_read_en, Res.string.pos_setup_checkpoints_setup_checkpoints_read_ar), caution = true)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = { controller.refresh(token) }, enabled = !state.busy, modifier = Modifier.touchTarget().testTag(PosTestTags.SETUP_CLOSURE_REFRESH_BUTTON)) {
             Text(posText(Res.string.pos_setup_reload_protected_reads_en, Res.string.pos_setup_reload_protected_reads_ar))
         }
@@ -136,14 +149,19 @@ private fun Header(state: LocalSetupClosureState, controller: LocalSetupClosureC
 private fun ResultSection(state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
     SectionHeading(posText(Res.string.pos_setup_saved_setup_result_en, Res.string.pos_setup_saved_setup_result_ar))
     if (state.resultProblem != null) {
-        Notice(posText(Res.string.pos_setup_no_saved_setup_result_was_disclosed_en, Res.string.pos_setup_no_saved_setup_result_was_disclosed_ar, localProblem(state.resultProblem)), caution = true)
+        Notice(
+            posText(Res.string.pos_setup_no_saved_setup_result_was_disclosed_en, Res.string.pos_setup_no_saved_setup_result_was_disclosed_ar, localProblem(state.resultProblem)),
+            caution = true,
+            code = PosUiNoticeCodes.SET_RESULT_UNAVAILABLE,
+            screen = "setup.closure",
+        )
     }
     val result = state.result
     if (result != null) {
         OriginalCard(result)
         PrerequisiteList(result)
-    } else {
-        Notice(posText(Res.string.pos_setup_saved_facts_are_not_disclosed_each_a_en, Res.string.pos_setup_saved_facts_are_not_disclosed_each_a_ar))
+    } else if (state.resultProblem == null && !state.busy) {
+        Notice(posText(Res.string.pos_setup_saved_facts_are_not_disclosed_each_a_en, Res.string.pos_setup_saved_facts_are_not_disclosed_each_a_ar), info = true)
     }
     val ack = result?.acknowledgement
     var ackConfirmed by remember(result?.original?.installationId, ack?.operationId) { mutableStateOf(false) }
@@ -179,7 +197,12 @@ private fun ResultSection(state: LocalSetupClosureState, controller: LocalSetupC
     SectionHeading(posText(Res.string.pos_setup_responsible_business_go_live_en, Res.string.pos_setup_responsible_business_go_live_ar))
     if (goLive == null) {
         if (result != null && !state.allPrerequisitesSettled) {
-            Notice(posText(Res.string.pos_setup_the_last_read_contains_unsettled_pre_en, Res.string.pos_setup_the_last_read_contains_unsettled_pre_ar), caution = true)
+            Notice(
+                posText(Res.string.pos_setup_the_last_read_contains_unsettled_pre_en, Res.string.pos_setup_the_last_read_contains_unsettled_pre_ar),
+                info = true,
+                code = PosUiNoticeCodes.SET_PREREQUISITES_PENDING,
+                screen = "setup.closure",
+            )
         }
         CheckBoxRow(
             checked = goLiveConfirmed,
@@ -212,21 +235,30 @@ private fun ResultSection(state: LocalSetupClosureState, controller: LocalSetupC
 private fun OriginalCard(result: LocalSetupResultView) {
     val original = result.original
     Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 StatusPill(posText(Res.string.pos_setup_protected_saved_original_en, Res.string.pos_setup_protected_saved_original_ar))
-                StatusPill(if (original.nativeSettlement) posText(Res.string.pos_setup_native_settlement_observed_en, Res.string.pos_setup_native_settlement_observed_ar)
-                else posText(Res.string.pos_setup_native_settlement_unavailable_en, Res.string.pos_setup_native_settlement_unavailable_ar), caution = !original.nativeSettlement)
+                if (!original.nativeSettlement) {
+                    StatusPill(
+                        posText(Res.string.pos_setup_native_settlement_unavailable_en, Res.string.pos_setup_native_settlement_unavailable_ar),
+                        caution = true,
+                    )
+                }
             }
-            ReviewField(posText(Res.string.pos_setup_installation_en, Res.string.pos_setup_installation_ar), original.installationId.value)
-            ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value)
-            ReviewField(posText(Res.string.pos_setup_issued_attempt_en, Res.string.pos_setup_issued_attempt_ar), original.issuedAttemptId.value)
-            ReviewField(posText(Res.string.pos_setup_attempt_sequence_en, Res.string.pos_setup_attempt_sequence_ar), original.attemptSequence.toString())
-            ReviewField(posText(Res.string.pos_setup_definition_digest_en, Res.string.pos_setup_definition_digest_ar), original.definitionDigest)
-            ReviewField(posText(Res.string.pos_setup_genesis_digest_en, Res.string.pos_setup_genesis_digest_ar), original.genesisDigest)
-            ReviewField(posText(Res.string.pos_setup_receipt_digest_en, Res.string.pos_setup_receipt_digest_ar), original.receiptDigest)
             ReviewField(posText(Res.string.pos_setup_installed_at_utc_en, Res.string.pos_setup_installed_at_utc_ar), original.installedAt.toString())
-            ReviewField(posText(Res.string.pos_setup_current_authority_epoch_en, Res.string.pos_setup_current_authority_epoch_ar), original.currentAuthorityEpoch.value.toString())
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_admin_cryptographic_proof_details_en, Res.string.pos_admin_cryptographic_proof_details_ar),
+                initiallyExpanded = false,
+            ) {
+                ReviewField(posText(Res.string.pos_setup_installation_en, Res.string.pos_setup_installation_ar), original.installationId.value)
+                ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value)
+                ReviewField(posText(Res.string.pos_setup_issued_attempt_en, Res.string.pos_setup_issued_attempt_ar), original.issuedAttemptId.value)
+                ReviewField(posText(Res.string.pos_setup_attempt_sequence_en, Res.string.pos_setup_attempt_sequence_ar), original.attemptSequence.toString())
+                ReviewField(posText(Res.string.pos_setup_definition_digest_en, Res.string.pos_setup_definition_digest_ar), original.definitionDigest)
+                ReviewField(posText(Res.string.pos_setup_genesis_digest_en, Res.string.pos_setup_genesis_digest_ar), original.genesisDigest)
+                ReviewField(posText(Res.string.pos_setup_receipt_digest_en, Res.string.pos_setup_receipt_digest_ar), original.receiptDigest)
+                ReviewField(posText(Res.string.pos_setup_current_authority_epoch_en, Res.string.pos_setup_current_authority_epoch_ar), original.currentAuthorityEpoch.value.toString())
+            }
         }
     }
 }

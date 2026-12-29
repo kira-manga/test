@@ -149,6 +149,15 @@ internal fun LocalCompanyCatalogPublicationCard(
     fun callbackCurrent(): Boolean = owns() && runtime.navigator.isCurrent(latestToken)
     fun syncGuard() { if (owns()) latestGuard(editor != null || review != null, working) }
     fun unavailable(value: LocalServiceProblem, native: SelfOwnedInstallationFailureV1? = null) {
+        com.ukkera.pos.diagnostics.PosDiag.warn(
+            component = "catalog.full_form",
+            event = "unavailable",
+            fields = buildMap {
+                put("problem", value.name)
+                put("code", PosUiNoticeCodes.codeFor(value))
+                if (native != null) put("nativeReason", native.name)
+            },
+        )
         if (value == LocalServiceProblem.DENIED) {
             headLogin = ""; headSecret = ""; approvedExact = false
             // Head authentication is a separate ceremony, not employee-session retirement.
@@ -295,6 +304,9 @@ internal fun LocalCompanyCatalogPublicationCard(
                                 unitDimension = UnitDimension.COUNT,
                                 baseMaximumScale = 0,
                                 quantityScale = 0,
+                                taxCategory = "VAT_STANDARD",
+                                taxPercent = "14",
+                                inclusion = LocalCompanyPriceTaxInclusion.INCLUDED,
                                 canPurchase = true,
                             )
                             review = null; completed = null; headSecret = ""; approvedExact = false
@@ -316,6 +328,27 @@ internal fun LocalCompanyCatalogPublicationCard(
                 CompanySkuEditorForm(draft, session.display.companyId, ready && !draft.frozen, edit = { changed ->
                     if (callbackCurrent() && ready && !draft.frozen) { editor = changed; syncGuard() }
                 })
+                if (!draft.complete && !draft.frozen) {
+                    val missing = buildList {
+                        if (draft.englishName.isBlank() && draft.arabicName.isBlank()) add(posText(Res.string.pos_admin_product_name_english_en, Res.string.pos_admin_product_name_english_ar))
+                        if (draft.price.isBlank()) add(posText(Res.string.pos_admin_selling_price_egp_en, Res.string.pos_admin_selling_price_egp_ar))
+                        if (draft.code.isBlank()) add(posText(Res.string.pos_admin_sku_code_e_g_water01_en, Res.string.pos_admin_sku_code_e_g_water01_ar))
+                        if (draft.inclusion == null || draft.taxCategory.isBlank() || draft.taxPercent.isBlank()) add(posText(Res.string.pos_admin_tax_en, Res.string.pos_admin_tax_ar))
+                        if (!draft.taxConfirmed) add(posText(Res.string.pos_admin_i_confirm_the_tax_rate_and_price_inc_en, Res.string.pos_admin_i_confirm_the_tax_rate_and_price_inc_ar))
+                    }
+                    if (missing.isNotEmpty()) {
+                        Notice(
+                            text = posText(
+                                Res.string.pos_workflow_full_form_missing_fields_en,
+                                Res.string.pos_workflow_full_form_missing_fields_ar,
+                                missing.joinToString(" · "),
+                            ),
+                            info = true,
+                            code = PosUiNoticeCodes.CAT_FULL_FORM_INCOMPLETE,
+                            screen = "catalog.full_form",
+                        )
+                    }
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PosPrimaryButton(
                         text = posResolvedText(language, Res.string.pos_admin_retain_exact_proposal_and_review_not_en, Res.string.pos_admin_retain_exact_proposal_and_review_not_ar),

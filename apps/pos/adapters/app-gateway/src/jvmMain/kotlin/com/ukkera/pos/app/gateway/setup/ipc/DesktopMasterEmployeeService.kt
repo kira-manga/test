@@ -77,10 +77,16 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
                         LocalSessionCheckResult.Current(project(s.display), originalAttachment)
                     } else try { dispatch(s, message.method, data, frame) }
                     catch (cancelled: CancellationException) { throw cancelled }
-                    catch (_: Exception) {
+                    catch (failure: Exception) {
                         // Current employee/session checks succeeded above. An unavailable
                         // individual operation (for example an old review correlation) does
                         // not revoke this otherwise-current session. No outcome is inferred.
+                        com.ukkera.pos.diagnostics.PosDiag.warn(
+                            component = "desktop.ipc.service",
+                            event = "operation_unavailable",
+                            fields = mapOf("method" to message.method),
+                            error = failure,
+                        )
                         return@withLock IpcMessage.EmployeeReply(message.requestId, correlation?.value,
                             problem = "OPERATION_UNAVAILABLE")
                     }
@@ -89,7 +95,13 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
             return@withLock IpcMessage.EmployeeReply(message.requestId, correlation?.value,
                 DesktopMasterEmployeeData.encode(result, ::retainReview))
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) {
+        catch (failure: Exception) {
+            com.ukkera.pos.diagnostics.PosDiag.warn(
+                component = "desktop.ipc.service",
+                event = "request_failed",
+                fields = mapOf("method" to message.method),
+                error = failure,
+            )
             return@withLock IpcMessage.EmployeeReply(message.requestId, correlation?.value, problem = "UNAVAILABLE")
         }
     }
@@ -97,10 +109,37 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
     private suspend fun checked(selected: String?, explicitRefresh: Boolean = false): BranchUiSession {
         val s = checkNotNull(employee)
         check(selected != null && selected == correlation?.value)
-        if (!s.isCurrent()) { close(); error("Employee attachment ended") }
+        if (!s.isCurrent()) {
+            com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.service", "session_not_current",
+                fields = mapOf("explicitRefresh" to explicitRefresh.toString()))
+            close(); error("Employee attachment ended")
+        }
         val checked = if (explicitRefresh) s.refresh() else s.current()
-        if (checked !is LocalSessionCheckResult.Current || !s.isCurrent() ||
-            s.attachmentKey != originalAttachment || checked.attachmentKey != originalAttachment) {
+        if (checked !is LocalSessionCheckResult.Current || !s.isCurrent()) {
+            com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.service", "session_check_non_current",
+                fields = mapOf("explicitRefresh" to explicitRefresh.toString(), "result" to checked::class.simpleName.orEmpty()))
+            close()
+            error("Employee attachment is unavailable or replaced")
+        }
+        if (explicitRefresh) {
+            val prev = originalAttachment
+            val next = checked.attachmentKey
+            val validRotation = s.attachmentKey == next &&
+                (prev == null || (next != null && next.ownerId == prev.ownerId && next.generation >= prev.generation))
+            if (!validRotation) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.service", "session_refresh_invalid_rotation")
+                close()
+                error("Employee attachment is unavailable or replaced")
+            }
+            if (next != prev) {
+                originalAttachment = next
+                reviews.clear()
+                reviewIds.clear()
+            }
+            com.ukkera.pos.diagnostics.PosDiag.info("desktop.ipc.service", "session_refresh_ok",
+                fields = mapOf("generation" to (next?.generation?.toString() ?: "none")))
+        } else if (s.attachmentKey != originalAttachment || checked.attachmentKey != originalAttachment) {
+            com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.service", "session_attachment_mismatch")
             close()
             error("Employee attachment is unavailable or replaced")
         }

@@ -37,7 +37,9 @@ internal fun inspectClientJournalKey(
 }
 
 /** A failed/unknown generation leaves its original alias for inspection, never delete-and-retry. */
-internal fun createClientJournalKey(store: KeyStore, alias: String, protection: SelfOwnedKeyProtectionV1) {
+internal fun createClientJournalKey(
+    store: KeyStore, alias: String, protection: SelfOwnedKeyProtectionV1,
+): Pair<SecretKey, AndroidNativeKeySecurity> {
     check(AndroidNativeKeyPolicy.supports(Build.VERSION.SDK_INT, protection))
     check(!store.containsAlias(alias))
     val builder = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
@@ -48,5 +50,5 @@ internal fun createClientJournalKey(store: KeyStore, alias: String, protection: 
     KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
         init(spec); generateKey()
     }
-    inspectClientJournalKey(store, alias, protection)
+    return inspectClientJournalKey(store, alias, protection)
 }

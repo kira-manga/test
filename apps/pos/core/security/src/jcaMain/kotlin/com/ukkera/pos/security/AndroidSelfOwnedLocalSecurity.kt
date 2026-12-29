@@ -308,10 +308,24 @@ internal class AndroidSelfOwnedLocalSecurity(
                 try {
                     val originalSalt = record.copySalt(); salt = originalSalt
                     val originalVerifier = record.copyVerifier(); expected = originalVerifier
-                    ownedTask<PasswordVerificationResult>(clear = {
-                        input.fill('\u0000'); originalSalt.fill(0); originalVerifier.fill(0)
-                    }, discard = { }) {
+                    ownedTask<PasswordVerificationResult>(
+                        clear = {
+                            input.fill('\u0000'); originalSalt.fill(0); originalVerifier.fill(0)
+                        },
+                        discard = { },
+                        fastPostCheckOnly = true,
+                    ) {
+                        val started = work.platform.elapsedMillis()
                         val actual = derivePasswordNative(input, expectedBinding, record.parameters, originalSalt)
+                        val elapsed = work.platform.elapsedMillis() - started
+                        if (elapsed >= 200L) {
+                            com.ukkera.pos.diagnostics.PosDiag.warn(
+                                component = "security.password",
+                                event = "slow_verify",
+                                latencyMs = elapsed,
+                                fields = mapOf("iterations" to record.parameters.iterations.toString()),
+                            )
+                        }
                         try {
                             if (AndroidP256Primitives.same(originalVerifier, actual)) {
                                 PasswordVerificationResult.Match(record.parameters.iterations < creationParameters.iterations)
@@ -396,6 +410,7 @@ internal class AndroidSelfOwnedLocalSecurity(
         clear: () -> Unit,
         discard: (T) -> Unit,
         insideRoomFrameFastPath: Boolean = false,
+        fastPostCheckOnly: Boolean = false,
         body: () -> T,
     ): AndroidOwnedTask<T> {
         val disposeOutput = discard
@@ -412,7 +427,7 @@ internal class AndroidSelfOwnedLocalSecurity(
                 }
                 val output = body()
                 try {
-                    if (fastBracket) {
+                    if (fastBracket || fastPostCheckOnly) {
                         if (retired.get() || owner.dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
                         work.requireActive()
                         environment.requireCurrent()

@@ -105,6 +105,12 @@ public class DesktopMasterEmployeeGateway internal constructor(
                 // without invalidating the authenticated employee session or transport framing.
                 throw cancelled
             } catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "desktop.ipc.gateway",
+                    event = if (failure is OperationUnavailable) "operation_unavailable" else "call_failed_session_denied",
+                    fields = mapOf("method" to method),
+                    error = failure,
+                )
                 if (failure !is OperationUnavailable) deny()
                 throw failure
             }
@@ -116,10 +122,35 @@ public class DesktopMasterEmployeeGateway internal constructor(
             val attempted = key.value
             return try {
                 val result = call(method) as LocalSessionCheckResult
-                if (result !is LocalSessionCheckResult.Current || result.attachmentKey != key.value) deny()
+                if (result !is LocalSessionCheckResult.Current) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "check_current_non_current",
+                        fields = mapOf("method" to method, "result" to result::class.simpleName.orEmpty()))
+                    deny()
+                } else if (method == "refresh") {
+                    val next = result.attachmentKey
+                    val validRotation = attempted == null ||
+                        (next != null && next.ownerId == attempted.ownerId && next.generation >= attempted.generation)
+                    if (!validRotation) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "refresh_invalid_rotation")
+                        deny()
+                        return LocalSessionCheckResult.Unavailable(LocalServiceProblem.SESSION_ENDED, attempted)
+                    }
+                    key.value = next
+                    com.ukkera.pos.diagnostics.PosDiag.info("desktop.ipc.gateway", "refresh_ok",
+                        fields = mapOf("generation" to (next?.generation?.toString() ?: "none")))
+                } else if (result.attachmentKey != attempted) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "check_current_attachment_mismatch",
+                        fields = mapOf("method" to method))
+                    deny()
+                }
                 result
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { deny(); LocalSessionCheckResult.Unavailable(LocalServiceProblem.UNAVAILABLE, attempted) }
+            catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "check_current_failed",
+                    fields = mapOf("method" to method), error = failure)
+                deny()
+                LocalSessionCheckResult.Unavailable(LocalServiceProblem.UNAVAILABLE, attempted)
+            }
         }
         override suspend fun mayRestore(route: AppRoute): Boolean =
             RouteRegistry.area(route) in display.allowedAreas && current() is LocalSessionCheckResult.Current

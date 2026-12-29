@@ -50,6 +50,8 @@ internal interface ClientJournalNative {
     fun archiveDirectoryState(): Any? = null
     fun deleteArchiveIfPresent(name: String)
     fun readSnapshot(name: String, archive: Boolean, maximum: Int, allowTwoLinks: Boolean = false, force: Boolean = false): ClientJournalSnapshot
+    /** Optional fast stat-only stamp for the active manifest file (null disables read-through caching). */
+    fun manifestFastStamp(): Any? = null
     /** Archive entry linked exactly with the temporary (interrupted no-replace publication). */
     fun archiveLinkedWithTemporary(name: String): Boolean
     fun archiveHasTwoLinks(name: String): Boolean
@@ -402,6 +404,8 @@ internal abstract class ClientJournalFileCore(
                 }
             } catch (failure: Throwable) { task.clearInputs(); throw failure }
         }
+
+    internal fun currentManifestFastStamp(): Any? = if (phase == Phase.OPEN) native.manifestFastStamp() else null
 
     internal fun readViews(): LocalClientReadViewStore = synchronized(this) {
         check(kind == ClientJournalKind.INTENTS && actorId != null)

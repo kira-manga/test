@@ -49,6 +49,20 @@ internal fun NavigationHost(
 ) {
     val rootScope = runtime.rootScope
     val token = runtime.navigator.token()
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        PosUiNoticeCodes.installNoticeTelemetry()
+    }
+    androidx.compose.runtime.LaunchedEffect(state.root, state.selectedArea, state.activeEntry.route) {
+        com.ukkera.pos.diagnostics.PosDiag.info(
+            component = "ui.nav",
+            event = "route_changed",
+            fields = mapOf(
+                "root" to state.root.name,
+                "area" to state.selectedArea.name,
+                "route" to (state.activeEntry.route::class.simpleName ?: "unknown"),
+            ),
+        )
+    }
     // All stacks remain decorated while only one is displayed: tab switches retain intended VMs.
     val decorated = state.stacks.mapValues { (area, entries) ->
         key(area) {

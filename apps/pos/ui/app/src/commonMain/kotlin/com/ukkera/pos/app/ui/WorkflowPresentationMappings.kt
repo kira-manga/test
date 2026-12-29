@@ -65,25 +65,28 @@ internal fun localWorkflows(area: AppArea, workspaceMode: LocalSessionWorkspaceM
 }
 
 @Composable
-internal fun localProblem(problem: LocalServiceProblem): String = when (problem) {
-    LocalServiceProblem.NOT_CONFIGURED -> copy(Copy.LOCAL_NOT_CONFIGURED)
-    LocalServiceProblem.NOT_IMPLEMENTED -> copy(Copy.LOCAL_NOT_IMPLEMENTED)
-    LocalServiceProblem.DENIED -> copy(Copy.LOCAL_DENIED)
-    LocalServiceProblem.SESSION_ENDED -> copy(Copy.LOCAL_SESSION_ENDED)
-    LocalServiceProblem.UNAVAILABLE -> copy(Copy.LOCAL_UNAVAILABLE)
-    LocalServiceProblem.STORAGE_UNCERTAIN -> copy(Copy.LOCAL_STORAGE_UNCERTAIN)
-    LocalServiceProblem.INVALID_INPUT -> copy(Copy.LOCAL_INVALID_INPUT)
-    LocalServiceProblem.RETRY_LATER -> copy(Copy.LOCAL_RETRY_LATER)
-    LocalServiceProblem.RETURN_CAPACITY_REQUIRED -> posText(Res.string.pos_workflow_the_complete_return_record_does_not_en, Res.string.pos_workflow_the_complete_return_record_does_not_ar)
-    LocalServiceProblem.RETURN_RESTART_REQUIRED -> posText(Res.string.pos_workflow_the_return_history_or_entitlement_ch_en, Res.string.pos_workflow_the_return_history_or_entitlement_ch_ar)
-    LocalServiceProblem.PURCHASING_CAPACITY_REQUIRED -> posText(Res.string.pos_workflow_the_complete_purchasing_history_does_en, Res.string.pos_workflow_the_complete_purchasing_history_does_ar)
-    LocalServiceProblem.PURCHASING_MATCH_SOURCE_UNAVAILABLE -> posText(Res.string.pos_workflow_the_invoice_match_source_is_unavaila_en, Res.string.pos_workflow_the_invoice_match_source_is_unavaila_ar)
-    LocalServiceProblem.FOOD_TARGET_UNAVAILABLE, LocalServiceProblem.FOOD_CAPACITY_REQUIRED,
-    LocalServiceProblem.FOOD_NOT_PRECOLLECTION, LocalServiceProblem.FOOD_PAYMENT_UNRESOLVED -> LocalAppLanguage.current.text(foodUnavailableText(checkNotNull(foodUnavailableReason(problem))))
-    LocalServiceProblem.REPORT_RESTART_REQUIRED -> posText(Res.string.pos_workflow_the_branch_read_revision_changed_thi_en, Res.string.pos_workflow_the_branch_read_revision_changed_thi_ar)
-    LocalServiceProblem.CASH_RESTART_REQUIRED -> posText(Res.string.pos_workflow_the_cash_session_revision_changed_re_en, Res.string.pos_workflow_the_cash_session_revision_changed_re_ar)
-    LocalServiceProblem.READ_RESTART_REQUIRED -> posText(Res.string.pos_workflow_the_shared_data_changed_the_view_is_en, Res.string.pos_workflow_the_shared_data_changed_the_view_is_ar)
-    LocalServiceProblem.READ_CAPACITY_REQUIRED -> posText(Res.string.pos_workflow_the_complete_view_exceeds_the_suppor_en, Res.string.pos_workflow_the_complete_view_exceeds_the_suppor_ar)
+internal fun localProblem(problem: LocalServiceProblem): String {
+    val base = when (problem) {
+        LocalServiceProblem.NOT_CONFIGURED -> copy(Copy.LOCAL_NOT_CONFIGURED)
+        LocalServiceProblem.NOT_IMPLEMENTED -> copy(Copy.LOCAL_NOT_IMPLEMENTED)
+        LocalServiceProblem.DENIED -> copy(Copy.LOCAL_DENIED)
+        LocalServiceProblem.SESSION_ENDED -> copy(Copy.LOCAL_SESSION_ENDED)
+        LocalServiceProblem.UNAVAILABLE -> copy(Copy.LOCAL_UNAVAILABLE)
+        LocalServiceProblem.STORAGE_UNCERTAIN -> copy(Copy.LOCAL_STORAGE_UNCERTAIN)
+        LocalServiceProblem.INVALID_INPUT -> copy(Copy.LOCAL_INVALID_INPUT)
+        LocalServiceProblem.RETRY_LATER -> copy(Copy.LOCAL_RETRY_LATER)
+        LocalServiceProblem.RETURN_CAPACITY_REQUIRED -> posText(Res.string.pos_workflow_the_complete_return_record_does_not_en, Res.string.pos_workflow_the_complete_return_record_does_not_ar)
+        LocalServiceProblem.RETURN_RESTART_REQUIRED -> posText(Res.string.pos_workflow_the_return_history_or_entitlement_ch_en, Res.string.pos_workflow_the_return_history_or_entitlement_ch_ar)
+        LocalServiceProblem.PURCHASING_CAPACITY_REQUIRED -> posText(Res.string.pos_workflow_the_complete_purchasing_history_does_en, Res.string.pos_workflow_the_complete_purchasing_history_does_ar)
+        LocalServiceProblem.PURCHASING_MATCH_SOURCE_UNAVAILABLE -> posText(Res.string.pos_workflow_the_invoice_match_source_is_unavaila_en, Res.string.pos_workflow_the_invoice_match_source_is_unavaila_ar)
+        LocalServiceProblem.FOOD_TARGET_UNAVAILABLE, LocalServiceProblem.FOOD_CAPACITY_REQUIRED,
+        LocalServiceProblem.FOOD_NOT_PRECOLLECTION, LocalServiceProblem.FOOD_PAYMENT_UNRESOLVED -> LocalAppLanguage.current.text(foodUnavailableText(checkNotNull(foodUnavailableReason(problem))))
+        LocalServiceProblem.REPORT_RESTART_REQUIRED -> posText(Res.string.pos_workflow_the_branch_read_revision_changed_thi_en, Res.string.pos_workflow_the_branch_read_revision_changed_thi_ar)
+        LocalServiceProblem.CASH_RESTART_REQUIRED -> posText(Res.string.pos_workflow_the_cash_session_revision_changed_re_en, Res.string.pos_workflow_the_cash_session_revision_changed_re_ar)
+        LocalServiceProblem.READ_RESTART_REQUIRED -> posText(Res.string.pos_workflow_the_shared_data_changed_the_view_is_en, Res.string.pos_workflow_the_shared_data_changed_the_view_is_ar)
+        LocalServiceProblem.READ_CAPACITY_REQUIRED -> posText(Res.string.pos_workflow_the_complete_view_exceeds_the_suppor_en, Res.string.pos_workflow_the_complete_view_exceeds_the_suppor_ar)
+    }
+    return PosUiNoticeCodes.format(base, PosUiNoticeCodes.codeFor(problem, remoteMasterClient = false))
 }
 
 internal fun isRemoteReadDisconnectCopy(problem: LocalServiceProblem, remoteMasterClient: Boolean): Boolean =
@@ -110,8 +113,14 @@ internal fun localReadProblemCopy(problem: LocalServiceProblem, remoteMasterClie
  */
 @Composable
 internal fun localReadProblem(problem: LocalServiceProblem, remoteMasterClient: Boolean): String =
-    if (isRemoteReadDisconnectCopy(problem, remoteMasterClient)) copy(Copy.REMOTE_READ_DISCONNECTED)
-    else localProblem(problem)
+    if (isRemoteReadDisconnectCopy(problem, remoteMasterClient)) {
+        PosUiNoticeCodes.format(
+            copy(Copy.REMOTE_READ_DISCONNECTED),
+            PosUiNoticeCodes.codeFor(problem, remoteMasterClient = true),
+        )
+    } else {
+        localProblem(problem)
+    }
 
 internal fun workflowLoadingCopy(remoteMasterClient: Boolean): Copy =
     if (remoteMasterClient) Copy.LOADING_REMOTE_MASTER else Copy.LOADING_LOCAL
