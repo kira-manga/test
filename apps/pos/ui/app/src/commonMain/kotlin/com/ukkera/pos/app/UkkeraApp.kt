@@ -162,7 +162,7 @@ fun UkkeraApp(
                                 state = navigation,
                                 presentation = presentation,
                                 token = token,
-                                hasSideNav = expanded || rail,
+                                hasSideNav = navigation.isWorkspace && (expanded || rail),
                                 exit = onExitRequest,
                                 trainingSurface = trainingSurface,
                                 onOpenStationHardware = openStationSettings,

@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.dp
  * Ukkera Modern POS Design System token architecture (Square / Toast / Lightspeed-class).
  *
  * - Warm architectural alabaster canvas (`#F6F4F0`) with crisp pure-white cards (`#FFFFFF`) and
- *   warm hairline borders (`#E5E0D8`).
- * - Dark Obsidian navigation chrome (`#14171C` / `#1F242D` / `#2A313D`) for desktop & tablet rails.
+ *   warm hairline borders (`#E6E2DA`).
+ * - Dark Obsidian navigation chrome (`#14171C` / `#1E232B` / `#2A313D`) for desktop & tablet rails.
  * - Signature Royal Cobalt (`#2563EB` / `#1D4ED8`) for primary actions, active selections, and
  *   focus rings (WCAG 2.2 AA >= 5.1:1 with white text).
  * - Semantic Checkout & Ready Emerald (`#059669` / `#047857`) reserved for Charge/Pay CTAs, live
@@ -43,7 +43,7 @@ public data class UkSurfaceTokens(
 
 public data class UkSidebarTokens(
     val background: Color = Color(0xFF14171C),
-    val surface: Color = Color(0xFF1F242D),
+    val surface: Color = Color(0xFF1E232B),
     val border: Color = Color(0xFF2A313D),
     val activeBg: Color = Color(0xFF2563EB),
     val activeText: Color = Color(0xFFFFFFFF),
@@ -145,7 +145,7 @@ public val UkkeraLightTokens: UkkeraTokens = UkkeraTokens(
         hover = Color(0xFFEAE6DF),           // Subtle warm hover state
         input = Color(0xFFFFFFFF),           // Clean white text field fill
         scrim = Color(0x5214171C),           // Obsidian scrim
-        disabled = Color(0xFFE5E0D8),
+        disabled = Color(0xFFE6E2DA),
     ),
     text = UkTextTokens(
         primary = Color(0xFF111827),         // Crisp Charcoal ink (>= 16:1 on page/card)
@@ -158,7 +158,7 @@ public val UkkeraLightTokens: UkkeraTokens = UkkeraTokens(
     ),
     border = UkBorderTokens(
         subtle = Color(0xFFECE8E1),          // Ultra-fine warm divider
-        default = Color(0xFFE5E0D8),         // Warm architectural hairline border
+        default = Color(0xFFE6E2DA),         // Warm architectural hairline border
         strong = Color(0xFFD4CEC4),          // Emphasized stone border
         focus = Color(0xFF1D4ED8),           // High-contrast Cobalt focus ring (>= 5.2:1 vs all surfaces)
         input = Color(0xFF78716C),           // Warm stone input outline (>= 4.8:1 vs white)
@@ -173,7 +173,7 @@ public val UkkeraLightTokens: UkkeraTokens = UkkeraTokens(
             border = Color(0xFFA7F3D0),      // Crisp Emerald border
         ),
         warning = UkStatusTone(
-            main = Color(0xFFF59E0B),
+            main = Color(0xFFD97706),
             action = Color(0xFFB45309),
             on = Color(0xFF111827),
             surface = Color(0xFFFFFBEB),
@@ -207,7 +207,7 @@ public val UkkeraLightTokens: UkkeraTokens = UkkeraTokens(
     ),
     sidebar = UkSidebarTokens(
         background = Color(0xFF14171C),
-        surface = Color(0xFF1F242D),
+        surface = Color(0xFF1E232B),
         border = Color(0xFF2A313D),
         activeBg = Color(0xFF2563EB),
         activeText = Color(0xFFFFFFFF),
@@ -320,6 +320,8 @@ public val SidebarMuted: Color @Composable get() = LocalUkkeraTokens.current.sid
 
 // Semantic Checkout / Success Emerald tokens
 public val CheckoutEmerald: Color @Composable get() = LocalUkkeraTokens.current.status.success.main
+// Dark lettering keeps small checkout labels above 4.5:1 on both emerald fills.
+public val CheckoutInk: Color = Color(0xFF061710)
 public val CheckoutEmeraldDark: Color @Composable get() = LocalUkkeraTokens.current.status.success.action
 public val CheckoutEmeraldSoft: Color @Composable get() = LocalUkkeraTokens.current.status.success.surface
 public val CheckoutEmeraldBorder: Color @Composable get() = LocalUkkeraTokens.current.status.success.border

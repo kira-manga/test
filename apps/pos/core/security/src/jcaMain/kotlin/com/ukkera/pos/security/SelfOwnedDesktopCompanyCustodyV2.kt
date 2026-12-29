@@ -200,8 +200,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
 
     private class VerifiedCatalogBatchIdentity(
         val envelope: SelfOwnedOctetsV1,
-        val bootstrap: LocalCompanyAuthorityBootstrapV2,
-        val company: LocalCompanyAuthorityStateV2,
+        val companyKey: LedgerCompanyValidationKey,
         val state: NativeCatalogBatchStateV1,
     )
 
@@ -219,7 +218,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
                 return null
             }
             val matched = try {
-                previous.envelope.same(stored) && previous.bootstrap == bootstrap && previous.company == company
+                previous.envelope.same(stored) && previous.companyKey == ledgerValidationKey(bootstrap, company)
             } finally {
                 stored.fill(0)
             }
@@ -237,15 +236,15 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
         ) { bytes, value ->
             val prior = catalogBatchIdentity
             val bootstrap = requireCompany()
+            val companyKey = ledgerValidationKey(bootstrap, company)
             if (prior != null && prior.envelope.same(bytes)) {
                 known(prior.state == value)
-                prior.state.also { catalogBatchIdentity = VerifiedCatalogBatchIdentity(prior.envelope, bootstrap, company, it) }
+                prior.state.also { catalogBatchIdentity = VerifiedCatalogBatchIdentity(prior.envelope, companyKey, it) }
             } else {
                 value.also {
                     catalogBatchIdentity = VerifiedCatalogBatchIdentity(
                         SelfOwnedOctetsV1(bytes, SelfOwnedNativeCompanyLedgerProfileV2.MAXIMUM_LEDGER_ENVELOPE_BYTES),
-                        bootstrap,
-                        company,
+                        companyKey,
                         it,
                     )
                 }
@@ -628,7 +627,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
                 deviceAdmissionsIdentity = null
                 val depOctets = readLedgerDependencies(listOf(SelfOwnedCompanyLedgerKindV2.EMPLOYEE_ENROLLMENTS))
                 val postBootstrap = requireCompany()
-                known(postBootstrap == company)
+                known(companyBootstrapDigest(postBootstrap) == companyBootstrapDigest(company))
                 devicePairingsIdentity = VerifiedLedgerIdentity(
                     envelope = envelope,
                     dependencies = depOctets,
@@ -696,7 +695,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
                     SelfOwnedCompanyLedgerKindV2.EMPLOYEE_POLICY_ACTIVATIONS,
                 ))
                 val postBootstrap = requireCompany()
-                known(postBootstrap == company)
+                known(companyBootstrapDigest(postBootstrap) == companyBootstrapDigest(company))
                 deviceAdmissionsIdentity = VerifiedLedgerIdentity(
                     envelope = envelope,
                     dependencies = depOctets,

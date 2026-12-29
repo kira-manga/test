@@ -461,6 +461,7 @@ internal fun LazyListScope.workflowPageRecordsItems(
                                 record = record,
                                 enabled = !localBusy && !state.formFrozen,
                                 onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
+                                uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL,
                                 saleTrailingAction = if (showReprint) ({
                                     SaleReprintActionRow(
                                         record = record,

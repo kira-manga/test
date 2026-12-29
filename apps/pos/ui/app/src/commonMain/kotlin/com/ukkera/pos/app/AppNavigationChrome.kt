@@ -164,13 +164,15 @@ internal fun Header(
                         modifier = Modifier.testTag("header-renew-session"),
                     )
                 }
-                PosTopBarDivider()
-                PosTopBarIconButton(
-                    glyph = Glyph.LOCK,
-                    contentDescription = copy(Copy.LOCK_WORKSPACE),
-                    onClick = { runtime.lock(token) },
-                    modifier = Modifier.testTag("header-lock"),
-                )
+                if (!hasSideNav) {
+                    PosTopBarDivider()
+                    PosTopBarIconButton(
+                        glyph = Glyph.LOCK,
+                        contentDescription = copy(Copy.LOCK_WORKSPACE),
+                        onClick = { runtime.lock(token) },
+                        modifier = Modifier.testTag("header-lock"),
+                    )
+                }
             }
             if (!hasSideNav && state.isWorkspace) {
                 PosTopBarIconButton(
@@ -249,7 +251,8 @@ internal fun Sidebar(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        if (trainingSurface) copy(Copy.TRAINING) else copy(Copy.LOCAL_BUILD),
+                        if (trainingSurface) copy(Copy.TRAINING)
+                        else presentation.display?.branchName ?: presentation.display?.companyName ?: copy(Copy.LOCAL_BUILD),
                         style = MaterialTheme.typography.labelSmall,
                         color = sb.muted,
                         maxLines = 1,
@@ -344,6 +347,7 @@ internal fun Sidebar(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                    SideNavLock(runtime, state, token, trainingSurface)
                 }
             }
             OutlinedButton(
@@ -362,6 +366,22 @@ internal fun Sidebar(
             }
         }
         VerticalDivider(thickness = 1.dp, color = sb.border)
+    }
+}
+
+@Composable
+private fun SideNavLock(
+    runtime: UkkeraRuntime,
+    state: NavigationState,
+    token: NavigationToken,
+    trainingSurface: Boolean,
+) {
+    if (trainingSurface || state.root != SecurityRoot.BRANCH_WORKSPACE) return
+    IconButton(
+        onClick = { runtime.lock(token) },
+        modifier = Modifier.touchTarget().testTag("header-lock"),
+    ) {
+        PosIcon(Glyph.LOCK, copy(Copy.LOCK_WORKSPACE), tint = LocalUkkeraTokens.current.sidebar.text)
     }
 }
 
@@ -442,6 +462,7 @@ internal fun NavigationRailBar(
                 }
             }
             HorizontalDivider(color = sb.border)
+            SideNavLock(runtime, state, token, trainingSurface)
             IconButton(
                 onClick = { runtime.navigate(NavigationAction.ExitWorkspace, token, exit) },
                 modifier = Modifier.touchTarget().testTag("nav-rail-sign-out"),
@@ -535,11 +556,11 @@ private fun BottomNavItem(
     ) {
         Box(
             modifier = Modifier
-                .background(if (selected) tokens.brand.container else Color.Transparent, RoundedCornerShape(999.dp))
+                .background(if (selected) tokens.brand.action else Color.Transparent, RoundedCornerShape(999.dp))
                 .padding(horizontal = 14.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
-            PosIcon(glyph, tint = if (selected) tokens.brand.action else tokens.text.secondary, modifier = Modifier.size(20.dp))
+            PosIcon(glyph, tint = if (selected) tokens.brand.actionOn else tokens.text.secondary, modifier = Modifier.size(20.dp))
         }
         Text(
             label,

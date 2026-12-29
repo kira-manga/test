@@ -2,6 +2,8 @@ package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -191,10 +193,10 @@ internal fun RegisterTicketPanel(
     }
 
     val ticketChannels: @Composable () -> Unit = {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             channels.forEach { choice ->
                 PosChip(
@@ -267,13 +269,9 @@ internal fun RegisterTicketPanel(
                 item.quantity
             }
         }
-        Surface(
-            color = SurfaceWhite,
-            shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.dp, Outline),
-        ) {
+        Column {
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
@@ -533,6 +531,7 @@ internal fun RegisterTicketPanel(
                     }
                 }
             }
+            HorizontalDivider(color = Outline)
         }
     }
 
@@ -741,8 +740,8 @@ internal fun RegisterTicketPanel(
                 enabled = payEnabled,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = tokens.status.success.action,
-                    contentColor = tokens.status.success.on,
+                    containerColor = tokens.status.success.main,
+                    contentColor = CheckoutInk,
                     disabledContainerColor = DisabledSurface,
                     disabledContentColor = DisabledText,
                 ),
@@ -752,7 +751,7 @@ internal fun RegisterTicketPanel(
             ) {
                 PosIcon(
                     Glyph.WALLET,
-                    tint = if (payEnabled) tokens.status.success.on else DisabledText,
+                    tint = if (payEnabled) CheckoutInk else DisabledText,
                     modifier = Modifier.size(20.dp),
                 )
                 Spacer(Modifier.width(8.dp))
@@ -1135,10 +1134,10 @@ internal fun CashierRegisterHeader(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            FlowRow(
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onOpenParked != null && parkedCount > 0) {
                     PosTopBarPillButton(

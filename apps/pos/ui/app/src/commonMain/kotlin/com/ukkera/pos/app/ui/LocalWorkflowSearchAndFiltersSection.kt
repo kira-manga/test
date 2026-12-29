@@ -1,6 +1,8 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -215,10 +217,10 @@ internal fun LazyListScope.workflowHeaderItem(
                     label = posText(Res.string.pos_workflow_more_filters_sections_en, Res.string.pos_workflow_more_filters_sections_ar),
                     leadingGlyph = if (searchUiState.showCompactSections) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
                 )
-                if (destinations.isNotEmpty() && (!compact || searchUiState.showCompactSections)) FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
+                if (destinations.isNotEmpty() && (!compact || searchUiState.showCompactSections)) Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     destinations.forEach { workflow ->
                         val enabled = !localBusy && state.form == null && !state.formFrozen

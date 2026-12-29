@@ -464,7 +464,7 @@ public fun PosChip(
         selected = selected,
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(tokens.radius.pill),
         colors = posFilterChipColors(),
         border = FilterChipDefaults.filterChipBorder(
             enabled = enabled,
@@ -472,7 +472,7 @@ public fun PosChip(
             borderColor = tokens.border.default,
             selectedBorderColor = tokens.brand.action,
             borderWidth = 1.dp,
-            selectedBorderWidth = 1.5.dp,
+            selectedBorderWidth = 1.dp,
         ),
         leadingIcon = leadingGlyph?.let { g ->
             { PosIcon(g, tint = if (selected) tokens.brand.action else tokens.text.secondary, modifier = Modifier.size(16.dp)) }
@@ -547,8 +547,8 @@ public fun PosSuccessButton(
         enabled = enabled,
         shape = RoundedCornerShape(tokens.radius.xl),
         colors = ButtonDefaults.buttonColors(
-            containerColor = tokens.status.success.action,
-            contentColor = tokens.status.success.on,
+            containerColor = tokens.status.success.main,
+            contentColor = CheckoutInk,
             disabledContainerColor = tokens.surface.disabled,
             disabledContentColor = tokens.text.disabled,
         ),
@@ -559,7 +559,7 @@ public fun PosSuccessButton(
         if (glyph != null) {
             PosIcon(
                 glyph,
-                tint = if (enabled) tokens.status.success.on else tokens.text.disabled,
+                tint = if (enabled) CheckoutInk else tokens.text.disabled,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(tokens.spacing.space2))

@@ -131,6 +131,44 @@ class Wave10Phase2FlowAndRoleRegressionTest {
     }
 
     @Test
+    fun ordersRecordQuickActionsHideUnauthorizedButtonsForCashier() = runComposeUiTest {
+        val cashierHints = LocalSessionUiHints(
+            canViewOrderManagerReview = false,
+            canReassignOrder = false,
+            canCorrectPayment = false,
+            canRecordCustomerReceipt = false,
+        )
+        val orderRecord = LocalRecord(
+            reference = LocalRecordReference(LocalRecordKind.ORDER, DomainId.random()),
+            title = LocalText("Order #101", "طلب #101"),
+        )
+        val saleRecord = LocalRecord(
+            reference = LocalRecordReference(LocalRecordKind.SALE, DomainId.random()),
+            title = LocalText("Sale #201", "بيع #201"),
+        )
+        setContent {
+            PosTheme {
+                com.ukkera.pos.app.ui.LocalOrdersRecordQuickActions(
+                    record = orderRecord,
+                    enabled = true,
+                    onApplySelector = {},
+                    uiHints = cashierHints,
+                )
+                com.ukkera.pos.app.ui.LocalOrdersRecordQuickActions(
+                    record = saleRecord,
+                    enabled = true,
+                    onApplySelector = {},
+                    uiHints = cashierHints,
+                )
+            }
+        }
+        onAllNodes(hasText("Manager review")).assertCountEquals(0)
+        onAllNodes(hasText("Reassign")).assertCountEquals(0)
+        onAllNodes(hasText("Payment correction")).assertCountEquals(0)
+        onAllNodes(hasText("Goods receipt")).assertCountEquals(0)
+    }
+
+    @Test
     fun loadingSkeletonsRenderCleanly() = runComposeUiTest {
         setContent {
             PosTheme {

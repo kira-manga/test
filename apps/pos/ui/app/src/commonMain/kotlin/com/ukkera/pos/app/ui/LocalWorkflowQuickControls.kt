@@ -287,20 +287,22 @@ internal fun LocalOrdersRecordQuickActions(
     enabled: Boolean,
     onApplySelector: (String) -> Unit,
     saleTrailingAction: (@Composable () -> Unit)? = null,
+    uiHints: com.ukkera.pos.app.LocalSessionUiHints = com.ukkera.pos.app.LocalSessionUiHints.ALL,
 ) {
     when (record.reference.kind) {
         LocalRecordKind.ORDER -> {
+            if (!uiHints.canViewOrderManagerReview && !uiHints.canReassignOrder) return
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                OutlinedButton(
+                if (uiHints.canViewOrderManagerReview) OutlinedButton(
                     onClick = { onApplySelector("manager:${record.reference.id.value}") },
                     enabled = enabled,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),
                 ) { Text(posText(Res.string.pos_workflow_manager_review_en, Res.string.pos_workflow_manager_review_ar)) }
-                OutlinedButton(
+                if (uiHints.canReassignOrder) OutlinedButton(
                     onClick = { onApplySelector("reassign:${record.reference.id.value}") },
                     enabled = enabled,
                     shape = RoundedCornerShape(10.dp),
@@ -309,17 +311,18 @@ internal fun LocalOrdersRecordQuickActions(
             }
         }
         LocalRecordKind.SALE -> {
+            if (!uiHints.canCorrectPayment && !uiHints.canRecordCustomerReceipt && saleTrailingAction == null) return
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                OutlinedButton(
+                if (uiHints.canCorrectPayment) OutlinedButton(
                     onClick = { onApplySelector("payment-correction:${record.reference.id.value}") },
                     enabled = enabled,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget(),
                 ) { Text(posText(Res.string.pos_workflow_payment_correction_en, Res.string.pos_workflow_payment_correction_ar)) }
-                OutlinedButton(
+                if (uiHints.canRecordCustomerReceipt) OutlinedButton(
                     onClick = { onApplySelector("customer-receipt:${record.reference.id.value}") },
                     enabled = enabled,
                     shape = RoundedCornerShape(10.dp),
