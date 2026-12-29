@@ -72,7 +72,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
@@ -207,7 +206,7 @@ public class LocalEndpointBranchGateway private constructor(
 
     private class BusinessAttachment(val endpoint: LocalMasterClient, val installed: LocalWorkflowInstallation,
         val journal: LocalClientIntentJournal, val fullConnection: LocalMasterClientConnection? = null,
-        val remotePhysicalDeferred: kotlinx.coroutines.Deferred<LocalRemoteRetailPhysicalActor?>? = null,
+        val remotePhysical: LocalRemoteRetailPhysicalActor? = null,
         val remotePhysicalInstallation: LocalWorkflowInstallation? = null)
 
     private val closed = MutableStateFlow(false)
@@ -330,7 +329,6 @@ public class LocalEndpointBranchGateway private constructor(
                     val tokens = result.tokens
                     var retained: StoredClientSessionV1? = null
                     var unclaimed: EndpointSession? = null
-                    var unclaimedBusiness: BusinessAttachment? = null
                     try {
                         if (!matches(tokens.view, connection, login)) return@snapshot rejected(SignInFailure.AUTHENTICATION_UNRESOLVED)
                         val row = StoredClientSessionV1.capture(DomainId.random(), connection.credentialBinding, tokens).also { retained = it }
@@ -355,8 +353,7 @@ public class LocalEndpointBranchGateway private constructor(
                             verified.view
                         }
                         val business = if (composition == Composition.AUTHENTICATION_ONLY) null else
-                            (businessAttachment(connection, row.identity, tokens.access) ?: return@snapshot rejected(SignInFailure.UNAVAILABLE))
-                                .also { unclaimedBusiness = it }
+                            businessAttachment(connection, row.identity, tokens.access) ?: return@snapshot rejected(SignInFailure.UNAVAILABLE)
                         val finalView = if (composition == Composition.DIRECTORY_ONLY || composition == Composition.REMOTE_BUSINESS) {
                             // Native acquisition may suspend. Do not publish its preceding Current
                             // or stale policy projection as a newly acquired interactive attachment.
@@ -373,19 +370,15 @@ public class LocalEndpointBranchGateway private constructor(
                         // still requires the master's current authorization, including recovery.
                         val session = EndpointSession(connection, row.localId, row.identity, row.login, finalView.policy, display, business, finalView)
                         unclaimed = session
-                        unclaimedBusiness = null
                         if (!active.compareAndSet(null, session)) return@snapshot rejected(SignInFailure.RETRY_LATER)
                         currentCoroutineContext().ensureActive()
                         if (!session.bindingCurrent()) return@snapshot rejected(SignInFailure.UNAVAILABLE)
                         unclaimed = null
                         SignInResult.Authenticated(session)
                     } finally {
-                        // A failed original denial must not strand credential buffers or deferred attachments.
+                        // A failed original denial must not strand credential buffers.
                         try { unclaimed?.close() }
-                        finally {
-                            try { unclaimedBusiness?.remotePhysicalDeferred?.cancel() }
-                            finally { try { retained?.destroy() } finally { tokens.destroy() } }
-                        }
+                        finally { try { retained?.destroy() } finally { tokens.destroy() } }
                     }
                 }
             }
@@ -424,43 +417,25 @@ public class LocalEndpointBranchGateway private constructor(
                 BusinessAttachment(it.endpoint, it.installed, journal)
             }
             Composition.REMOTE_BUSINESS -> (connection as? LocalRemoteBusinessClientConnection)?.let {
-                // Launch native physical enrollment/reopen off the blocking SIGN_IN path so
-                // first-time mobile sign-in stays interactive (< 1.5s on Kirin 710A). Any
-                // physical payment/refund operation awaits this exact deferred and fails closed
-                // if enrollment fails or the connection retires.
-                val binding = it.retailPhysicalBinding
-                val physicalDeferred = binding?.let { remoteBinding ->
-                    work.async {
-                        val attachMark = kotlin.time.TimeSource.Monotonic.markNow()
-                        val actor = try {
-                            if (!connectionCurrent(connection)) null else remoteBinding.attach(journal)
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (failure: Exception) {
-                            com.ukkera.pos.diagnostics.PosDiag.warn(
-                                component = "gateway.branch",
-                                event = "remote_physical_attach_failed",
-                                error = failure,
-                            )
-                            null
-                        }
-                        com.ukkera.pos.diagnostics.PosDiag.info(
-                            component = "gateway.branch",
-                            event = "remote_physical_attach_completed",
-                            fields = mapOf(
-                                "attached" to (actor != null && connectionCurrent(connection)).toString(),
-                                "durationMs" to attachMark.elapsedNow().inWholeMilliseconds.toString(),
-                            ),
-                        )
-                        actor?.takeIf { connectionCurrent(connection) }
-                    }
+                // Native enrollment/reopen is retained by the credential root and consumes
+                // only its SAME successful actor journal. A failed physical child does not
+                // invent capability or erase otherwise valid nonphysical business custody.
+                val attachMark = kotlin.time.TimeSource.Monotonic.markNow()
+                val physical = it.retailPhysicalBinding?.attach(journal)
+                if (it.retailPhysicalBinding != null) {
+                    com.ukkera.pos.diagnostics.PosDiag.info(
+                        component = "gateway.branch",
+                        event = "remote_physical_attach_completed",
+                        fields = mapOf(
+                            "attached" to (physical != null).toString(),
+                            "hasNative" to (physical?.native != null).toString(),
+                            "durationMs" to attachMark.elapsedNow().inWholeMilliseconds.toString(),
+                        ),
+                    )
                 }
-                if (!connectionCurrent(connection)) {
-                    physicalDeferred?.cancel()
-                    return null
-                }
-                BusinessAttachment(it.endpoint, it.installed, journal, remotePhysicalDeferred = physicalDeferred,
-                    remotePhysicalInstallation = binding?.installed)
+                if (!connectionCurrent(connection)) return null
+                BusinessAttachment(it.endpoint, it.installed, journal, remotePhysical = physical,
+                    remotePhysicalInstallation = it.retailPhysicalBinding?.installed)
             }
             Composition.AUTHENTICATION_ONLY -> null
         }
@@ -917,7 +892,7 @@ public class LocalEndpointBranchGateway private constructor(
             }
             val workflows: LocalWorkflowGateway = business?.let { actual ->
                 LocalEndpointWorkflowGateway(actual.endpoint, actual.journal, source, actual.installed,
-                    remotePhysicalInstallation = if (actual.remotePhysicalDeferred != null) actual.remotePhysicalInstallation else null,
+                    remotePhysicalInstallation = if (actual.remotePhysical != null) actual.remotePhysicalInstallation else null,
                     branchCurrency = connection.labels.branchCurrency)
             } ?: UnavailableLocalWorkflows
             val administration: LocalAdministrationUiGateway = business?.fullConnection?.let { full ->
@@ -956,20 +931,10 @@ public class LocalEndpointBranchGateway private constructor(
                 actual.fullConnection?.retailPhysicalBinding?.let { binding ->
                     LocalEndpointRetailPhysicalGateway(binding, actual.journal, source,
                         LocalRetailOriginalCredentialSource { captureOriginal(key) }, actual.installed)
-                } ?: actual.remotePhysicalDeferred?.let { deferred ->
-                    LocalEndpointRetailPhysicalGateway(
-                        endpoint = actual.endpoint,
-                        remoteProvider = {
-                            if (!connectionCurrent(connection)) null
-                            else try { deferred.await()?.takeIf { connectionCurrent(connection) } }
-                            catch (cancelled: CancellationException) { throw cancelled }
-                            catch (_: Exception) { null }
-                        },
-                        journal = actual.journal,
-                        credentials = source,
-                        originals = LocalRetailOriginalCredentialSource { captureOriginal(key) },
-                        installed = checkNotNull(actual.remotePhysicalInstallation),
-                    )
+                } ?: actual.remotePhysical?.let { physical ->
+                    LocalEndpointRetailPhysicalGateway(actual.endpoint, physical, actual.journal, source,
+                        LocalRetailOriginalCredentialSource { captureOriginal(key) },
+                        checkNotNull(actual.remotePhysicalInstallation))
                 }
             } ?: UnavailableLocalRetailPhysical
         }
@@ -1102,7 +1067,6 @@ public class LocalEndpointBranchGateway private constructor(
             }
             attachmentOwner.value = null
             publishedAttachment.value.retired.value = true
-            business?.remotePhysicalDeferred?.cancel()
             // The gateway retains this exact original if denial fails. Pointer retirement
             // alone is not confirmed native close and cannot lose its retry custody.
             try { gatewayPhysicalAttachment.close() }

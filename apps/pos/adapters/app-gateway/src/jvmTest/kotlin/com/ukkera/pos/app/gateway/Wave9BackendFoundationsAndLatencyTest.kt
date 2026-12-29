@@ -79,8 +79,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
@@ -440,7 +438,7 @@ class Wave9BackendFoundationsAndLatencyTest {
     }
 
     @Test
-    fun deferredRemotePhysicalGatewayAwaitsBackgroundAttachAndFailsClosedWhenNull(): Unit = runBlocking {
+    fun remoteBusinessSessionWithoutPhysicalBindingFailsClosedWithNotConfigured(): Unit = runBlocking {
         withTimeout(15_000L) {
             val scope = BranchScope(DomainId.random(), DomainId.random(), DomainId.random())
             val actorId = DomainId.random()
@@ -454,30 +452,40 @@ class Wave9BackendFoundationsAndLatencyTest {
                 login = login,
                 grants = listOf(grant(scope, actorId, SecurityAction.ORDER_CREATE)),
             )
-            val intentJournal = MemoryIntentJournal(LocalClientIdentity(scope, actorId, deviceId))
-            val attachGate = CompletableDeferred<LocalRemoteRetailPhysicalActor?>()
-            val providerCalled = CompletableDeferred<Unit>()
-
-            val physicalGateway = LocalEndpointRetailPhysicalGateway(
+            val deviceIdentity = LocalClientDeviceIdentity(scope, deviceId)
+            val clientIdentity = LocalClientIdentity(scope, actorId, deviceId)
+            val intentJournal = MemoryIntentJournal(clientIdentity)
+            val credentialJournal = MemoryCredentialJournal(deviceIdentity)
+            val connection = LocalRemoteBusinessClientConnection(
                 endpoint = endpoint,
-                remoteProvider = {
-                    providerCalled.complete(Unit)
-                    attachGate.await()
+                connectionId = DomainId.random(),
+                identity = deviceIdentity,
+                labels = LocalBranchDisplayLabels(scope, "Synthetic Co", "Main Branch"),
+                retailPhysicalBinding = null,
+                currentLifetime = { true },
+            )
+            val gateway = LocalEndpointBranchGateway.remoteBusiness(
+                connections = MutableStateFlow(connection),
+                credentials = credentialJournal,
+                intents = object : LocalAuthenticatedClientIntentJournalSource {
+                    override suspend fun current(owner: LocalClientIdentity): LocalClientIntentJournal? =
+                        if (owner == clientIdentity) intentJournal else null
+                    override suspend fun acquireAuthenticated(
+                        owner: LocalClientIdentity,
+                        credentials: LocalGatewayCredentials,
+                    ): LocalClientIntentJournal? = if (owner == clientIdentity) intentJournal else null
                 },
-                journal = intentJournal,
-                credentials = LocalWorkflowCredentialSource { null },
-                originals = LocalRetailOriginalCredentialSource { null },
-                installed = LocalWorkflowInstallation(emptySet(), emptySet()),
             )
             try {
-                val pendingReply = async { physicalGateway.paymentContext(DomainId.random()) }
-                providerCalled.await()
-                assertFalse(pendingReply.isCompleted, "Physical call must wait for background enrollment")
-                attachGate.complete(null)
-                val reply = assertIs<LocalRetailPhysicalReply.Unavailable>(pendingReply.await())
+                val auth = assertIs<SignInResult.Authenticated<BranchUiSession>>(
+                    gateway.signIn(login.value, "SyntheticPass!99".toCharArray()),
+                )
+                val reply = assertIs<LocalRetailPhysicalReply.Unavailable>(
+                    auth.session.retailPhysical.paymentContext(DomainId.random()),
+                )
                 assertEquals(LocalServiceProblem.NOT_CONFIGURED, reply.problem)
             } finally {
-                attachGate.cancel()
+                gateway.close()
                 intentJournal.close()
             }
         }

@@ -956,7 +956,7 @@ class ImmutableDocumentsLanClientRpcNativeSupportingTest {
             val plainReturnsUnavailable = assertIs<LocalReadResult.Unavailable>(
                 workflows.read(LocalWorkflowQuery(LocalWorkflow.RETURNS)),
             )
-            assertEquals(LocalServiceProblem.UNAVAILABLE, plainReturnsUnavailable.problem)
+            assertEquals(LocalServiceProblem.DENIED, plainReturnsUnavailable.problem)
 
             // F) Issue marked reprint #1 (PRINT_FAILED) and #2 (ATTESTED_PRINTED) over LAN RPC!
             suspend fun submitReprintIntent(intent: LocalCommandIntent) {
