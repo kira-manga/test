@@ -81,11 +81,15 @@
 
 ## Phase 4 — Mandatory Brand-New Independent Verification, Full 4-Lane CI, Merge & All 5 Platform Builds
 
-- [ ] **4.1 Brand-new independent verification subagent (zero prior bias):**
-  - Audits EVERY requirement, `WAVE10-MASTER-PLAN.md`, BEFORE vs. AFTER screenshots, full diff, scope (`0` files outside `apps/pos/`), byte-for-byte mirror parity, and CI results; loops until **`PASS — 100% Complete, Verified Against All Requirements, 0 P0 / 0 P1 / 0 P2`**.
-  *(Evidence: verbatim PASS verdict + SHA)*
-- [ ] **4.2 All 4 CI lanes 100% GREEN on `kira-manga/test` (`fast`, `platform`, `component` 27/27 shards, `ios-compile`):**
-  *(Evidence: all 4 GitHub Actions run IDs, URLs, `headSha`, and 27/27 shard confirmation)*
+- [x] **4.1 Brand-new independent verification subagent (zero prior bias):**
+  - Independent full-scope read-only verifier (`Gemini 4 Neon High`, Pass 2 on `WT1` `5a4270bff42e6721257f2ec0b4f712dcdfdb4fc9` / `WT2` `983cd949c3e96350513d9fe082026e984be35df6`) verified in-shell cleanliness, strict `0` files outside `apps/pos/` across `97` changed files, byte-for-byte `diff -ruN` exit `0`, root `SOURCE-REVISION.txt` parity, `check-resource-parity.py` (`3,598` EN/AR pairs, `0` unresolved refs), all Phase 1–3 code & security invariants (including Pass 1 P0-1/P1-1/P2-1 fixes & regression tests + Astra's 6 Pass 2 UI refinements with computed WCAG AA contrast), `WAVE10-MASTER-PLAN.md` honesty, and 24 BEFORE vs. AFTER PNGs across Desktop, Tablet, and Phone (EN + AR).
+  *(Evidence: verbatim verdict `VERDICT: PASS — 100% Complete, Verified Against All Requirements, 0 P0 / 0 P1 / 0 P2`)*
+- [x] **4.2 All 4 CI lanes 100% GREEN on `kira-manga/test` (`fast`, `platform`, `component` 27/27 shards, `ios-compile`):**
+  - Verified on `kira-manga/test` `test/wave10-cleanup-perf-brandnew-ui` @ `983cd949c3e96350513d9fe082026e984be35df6`:
+    - `fast` (`pos-targeted-ci.yml`): Run `52631285836` (`https://github.com/kira-manga/test/actions/runs/52631285836`), Attempt 1, **success** (9m 12s).
+    - `platform` (`pos-targeted-ci.yml` — Android + Desktop): Run `52631286025` (`https://github.com/kira-manga/test/actions/runs/52631286025`), Attempt 1, **success** (9m 05s).
+    - `component` (`pos-targeted-ci.yml` — **27/27 shards**: 20/20 `:core:database` + 7/7 `:adapters:app-gateway`): Run `52631285923` (`https://github.com/kira-manga/test/actions/runs/52631285923`), Attempt 2 (single rerun after transient Maven Central HTTP 429 on `:core:database [10/16]`), **success** (34m 11s).
+    - `ios-compile` (`pos-apple-darwinkit.yml` — `ios_arm64` + `ios_simulator_arm64`): Run `52631285827` (`https://github.com/kira-manga/test/actions/runs/52631285827`), Attempt 1, **success** (7m 07s).
 - [ ] **4.3 Clean merge to `main` on both repos + fresh builds of ALL 5 platform apps:**
   - Windows Service MSI + Windows Distributable/Test MSIX, macOS ARM64 (Hardened Runtime `0x10000` verified) + x64 DMG, Linux DEB, Android Fresh APK, iOS Release Device `.xcarchive`.
   *(Evidence: merged `main` SHAs + all 5 platform artifact IDs/URLs + verification logs)*
