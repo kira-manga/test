@@ -154,7 +154,8 @@ if [[ "$ARCH" == "arm64" && -n "${UKKERA_EXPECTED_TEAM_ID:-}" ]]; then
     [[ -n "$expected_sha" ]] || { echo "error: ${P2PKIT_DMG_NAME} missing from ${P2PKIT_TAG} SHA256SUMS" >&2; exit 1; }
     printf '%s  %s\n' "$expected_sha" "$tmp_p2p/${P2PKIT_DMG_NAME}" | sha256sum -c -
     mkdir -p "$tmp_p2p/dmg"
-    7z x -y -o"$tmp_p2p/dmg" "$tmp_p2p/${P2PKIT_DMG_NAME}" >/dev/null
+    # 7z exits 2 when skipping the standard macOS DMG /Applications symlink; strict presence & Mach-O checks follow below.
+    7z x -y -x'!*Applications' -o"$tmp_p2p/dmg" "$tmp_p2p/${P2PKIT_DMG_NAME}" >/dev/null || true
     # Handle both direct HFS+ extraction and nested .hfs partition images inside UDIF DMGs.
     found_dylib="$(find "$tmp_p2p/dmg" -type f -name 'libp2pkit_lan_socket.dylib' | head -n 1 || true)"
     if [[ -z "$found_dylib" ]]; then
