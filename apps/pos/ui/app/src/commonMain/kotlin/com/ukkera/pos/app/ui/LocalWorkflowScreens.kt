@@ -156,9 +156,10 @@ internal fun LocalWorkflowScreen(
     val showCatalogPublicationCards = area == AppArea.CATALOG && state.reference?.kind !in setOf(
         LocalRecordKind.RETURN_RIGHTS_CURRENT, LocalRecordKind.RETURN_RIGHTS_PUBLICATION)
     var catalogStep by remember(controller, area) { mutableStateOf(CatalogPublicationStep.NONE) }
+    val catalogDedicatedSubViewOpen = showCatalogPublicationCards && catalogStep != CatalogPublicationStep.NONE
     val searchItemIndex = 1 + catalogGuards.visibleCardsCount(showCatalogPublicationCards, catalogStep) + (if (state.working) 1 else 0)
     val focusSearch: () -> Unit = {
-        if (state.form == null && !localBusy && !state.workflow.usesFoodQueries) {
+        if (state.form == null && !localBusy && !state.workflow.usesFoodQueries && !catalogDedicatedSubViewOpen) {
             if (listState.layoutInfo.visibleItemsInfo.any { it.key == "local-workflow-search" }) {
                 runCatching { searchFocus.requestFocus() }
             } else {
@@ -169,8 +170,8 @@ internal fun LocalWorkflowScreen(
             }
         }
     }
-    DisposableEffect(registerSearchShortcut, active, state.form == null, localBusy, state.workflow.usesFoodQueries, searchItemIndex) {
-        val enabled = active && state.form == null && !localBusy && !state.workflow.usesFoodQueries
+    DisposableEffect(registerSearchShortcut, active, state.form == null, localBusy, state.workflow.usesFoodQueries, catalogDedicatedSubViewOpen, searchItemIndex) {
+        val enabled = active && state.form == null && !localBusy && !state.workflow.usesFoodQueries && !catalogDedicatedSubViewOpen
         registerSearchShortcut(if (enabled) focusSearch else null)
         onDispose { registerSearchShortcut(null) }
     }
@@ -192,7 +193,7 @@ internal fun LocalWorkflowScreen(
     BoxWithConstraints(
         Modifier.fillMaxSize().onPreviewKeyEvent { event ->
             if (event.type == KeyEventType.KeyDown && event.key == Key.K && (event.isCtrlPressed || event.isMetaPressed) &&
-                state.form == null && !localBusy && !state.workflow.usesFoodQueries
+                state.form == null && !localBusy && !state.workflow.usesFoodQueries && !catalogDedicatedSubViewOpen
             ) { focusSearch(); true } else false
         },
         contentAlignment = Alignment.TopCenter,
@@ -227,10 +228,12 @@ internal fun LocalWorkflowScreen(
                     }), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            workflowSearchAndFiltersItem(
-                runtime, runtimePresentation, controller, state, token, modePolicy,
-                compact, localBusy, searchFocus, searchUiState,
-            )
+            if (!catalogDedicatedSubViewOpen) {
+                workflowSearchAndFiltersItem(
+                    runtime, runtimePresentation, controller, state, token, modePolicy,
+                    compact, localBusy, searchFocus, searchUiState,
+                )
+            }
             workflowStatusBannerItems(
                 controller,
                 state,
@@ -280,13 +283,15 @@ internal fun LocalWorkflowScreen(
                     onRequestDiscardForm = { discardForm = true },
                     remoteMasterClient = runtimePresentation.remoteMasterClient,
                 )
-            } else {
+            } else if (!catalogDedicatedSubViewOpen) {
                 workflowPageRecordsItems(runtime, runtimePresentation, controller, state, token, area, modePolicy, localBusy)
             }
-            workflowIdleFooterItems(
-                controller, state, token, modePolicy.isInvoiceOnly, localBusy,
-                showRetailPhysical, retailHasActiveWork, showSupplierCash, supplierHasActiveWork, hasActiveSavedOperations,
-            )
+            if (!catalogDedicatedSubViewOpen) {
+                workflowIdleFooterItems(
+                    controller, state, token, modePolicy.isInvoiceOnly, localBusy,
+                    showRetailPhysical, retailHasActiveWork, showSupplierCash, supplierHasActiveWork, hasActiveSavedOperations,
+                )
+            }
         }
     }
     state.actionApproval?.let { presentation -> LocalActionApprovalDialog(presentation, state.working, controller, token) }

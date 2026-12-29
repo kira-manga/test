@@ -574,7 +574,7 @@ internal class LocalRetailPhysicalController(
         val exact = instruction ?: return
         val observed = observation(exact.display, allowUnknown = true) ?: return
         // No launch, callback, state emission or observer hop before the native immutable copy.
-        val captured = try { exact.capture(observed) } catch (_: Exception) { LocalRetailPhysicalCapture.Uncertain }
+        val captured = try { exact.capture(observed) } catch (failure: Exception) { com.ukkera.pos.diagnostics.PosDiag.warn("ui.retail_physical", "capture_failed", error = failure); LocalRetailPhysicalCapture.Uncertain }
         if (captured == LocalRetailPhysicalCapture.InvalidInput && accepts(token) && exact.deliverable()) { invalid(); return }
         denyOriginal()
         if (!accepts(token)) return
@@ -821,7 +821,7 @@ internal class LocalRetailPhysicalController(
             catch (cancelled: CancellationException) {
                 if (current(ticket)) unavailable(LocalServiceProblem.UNAVAILABLE)
                 throw cancelled
-            } catch (_: Exception) { if (current(ticket)) unavailable(LocalServiceProblem.UNAVAILABLE) }
+            } catch (failure: Exception) { com.ukkera.pos.diagnostics.PosDiag.warn("ui.retail_physical", "run_failed", error = failure); if (current(ticket)) unavailable(LocalServiceProblem.UNAVAILABLE) }
             finally {
                 if (current(ticket.activation)) {
                     if (!runtime.navigator.isCurrent(ticket.navigation)) {

@@ -75,6 +75,9 @@ def main() -> int:
     parser.add_argument("--linux-jdk", type=Path, required=True)
     parser.add_argument("--mac-jdk", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--p2pkit-mac-dylib", type=Path, default=None)
+    parser.add_argument("--p2pkit-mac-policy", type=str, default="")
+    parser.add_argument("--p2pkit-mac-team-id", type=str, default="")
     args = parser.parse_args()
 
     launch = json.loads(args.launch.read_text(encoding="utf-8"))
@@ -147,11 +150,33 @@ def main() -> int:
                 (dst_app / member).write_bytes(zf.read(member))
     verify_macho_arch(dst_app / skiko_dylib, expected_cputype)
 
+    # Optional P2pKit macOS native LAN binding dylib (MacLanBinding IP_BOUND_IF + MacBonjour).
+    p2pkit_jvm_opts: list[str] = []
+    if args.p2pkit_mac_dylib is not None:
+        if arch != "arm64":
+            fail(f"--p2pkit-mac-dylib is only supported for arm64 (got {arch})")
+        if not args.p2pkit_mac_dylib.is_file():
+            fail(f"P2pKit macOS dylib not found: {args.p2pkit_mac_dylib}")
+        native_dir = dst_app / "resources" / "p2pkit-native" / "macos-arm64"
+        native_dir.mkdir(parents=True, exist_ok=True)
+        os.chmod(dst_app / "resources", 0o755)
+        os.chmod(dst_app / "resources" / "p2pkit-native", 0o755)
+        os.chmod(native_dir, 0o755)
+        dst_p2p_dylib = native_dir / "libp2pkit_lan_socket.dylib"
+        shutil.copyfile(args.p2pkit_mac_dylib, dst_p2p_dylib)
+        os.chmod(dst_p2p_dylib, 0o755)
+        verify_macho_arch(dst_p2p_dylib, expected_cputype)
+        if args.p2pkit_mac_policy:
+            p2pkit_jvm_opts.append(f"-Ddev.p2pkit.lan.macos.installedPolicy={args.p2pkit_mac_policy}")
+        if args.p2pkit_mac_team_id:
+            p2pkit_jvm_opts.append(f"-Ddev.p2pkit.lan.macos.expectedTeamId={args.p2pkit_mac_team_id}")
+
     # Generate jpackage-compatible .cfg file.
     version = numeric_version(launch["version"])
     java_options = [
         f"-Djpackage.app-version={version}",
         *launch.get("jvmArgs", []),
+        *p2pkit_jvm_opts,
         "-Dcompose.application.configure.swing.globals=true",
         "-Dskiko.library.path=$APPDIR",
     ]

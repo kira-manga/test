@@ -377,7 +377,7 @@ internal class LocalSupplierCashController(
         if (!supplierDisplay(exact.display)) return
         val observed = observation(allowUnknown = true) ?: return
         // NO launch, state emission, callback or worker hop before actual synchronous native capture.
-        val captured = try { exact.capture(observed) } catch (_: Exception) { LocalRetailPhysicalCapture.Uncertain }
+        val captured = try { exact.capture(observed) } catch (failure: Exception) { com.ukkera.pos.diagnostics.PosDiag.warn("ui.supplier_cash", "capture_failed", error = failure); LocalRetailPhysicalCapture.Uncertain }
         if (captured == LocalRetailPhysicalCapture.InvalidInput && accepts(token) && exact.deliverable()) { invalid(); return }
         denyOriginal()
         if (!accepts(token)) return
@@ -553,7 +553,7 @@ internal class LocalSupplierCashController(
             catch (cancelled: CancellationException) {
                 if (current(ticket)) unavailable(LocalServiceProblem.UNAVAILABLE)
                 throw cancelled
-            } catch (_: Exception) { if (current(ticket)) unavailable(LocalServiceProblem.UNAVAILABLE) }
+            } catch (failure: Exception) { com.ukkera.pos.diagnostics.PosDiag.warn("ui.supplier_cash", "run_failed", error = failure); if (current(ticket)) unavailable(LocalServiceProblem.UNAVAILABLE) }
             finally {
                 if (current(ticket.activation)) {
                     if (!runtime.navigator.isCurrent(ticket.navigation)) {

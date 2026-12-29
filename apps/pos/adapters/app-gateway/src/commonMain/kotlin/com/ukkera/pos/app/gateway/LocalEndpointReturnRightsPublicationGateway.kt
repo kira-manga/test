@@ -41,7 +41,7 @@ public class LocalEndpointReturnRightsPublicationGateway(
             LocalReturnRightsPublicationStatusResult.Unavailable(failure.problem, failure.nativeReason)
         }
         catch (failure: GatewayFailure) { LocalReturnRightsPublicationStatusResult.Unavailable(failure.problem) }
-        catch (_: Exception) { LocalReturnRightsPublicationStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.return_rights", "status", failure); LocalReturnRightsPublicationStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     override suspend fun prepare(draft: LocalReturnRightsPublicationDraft): LocalReturnRightsPublicationResult = actions.withLock {
@@ -132,7 +132,7 @@ public class LocalEndpointReturnRightsPublicationGateway(
         } }
         catch (cancelled: CancellationException) { throw cancelled }
         // Without a final definite absence/no-write proof, preserve the original operation.
-        catch (_: Exception) { LocalStageResult.Uncertain(operationId) }
+        catch (failure: Exception) { logGatewayException("gateway.return_rights", "stageActivation", failure); LocalStageResult.Uncertain(operationId) }
     }
 
     /** Called only under journal.requests after the final original lookup established absence. */
@@ -175,7 +175,7 @@ public class LocalEndpointReturnRightsPublicationGateway(
         catch (_: IllegalArgumentException) {
             return if (writeStarted) LocalStageResult.Uncertain(operationId) else LocalStageResult.NotStaged(LocalServiceProblem.INVALID_INPUT)
         }
-        catch (_: Exception) { return LocalStageResult.Uncertain(operationId) }
+        catch (failure: Exception) { logGatewayException("gateway.return_rights", "stageFresh", failure); return LocalStageResult.Uncertain(operationId) }
     }
 
     private suspend fun captureActiveRevision(access: GatewayAccess): ActiveRevisionCapture {
@@ -192,7 +192,7 @@ public class LocalEndpointReturnRightsPublicationGateway(
             return ActiveRevisionCapture.Captured(revision)
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { return ActiveRevisionCapture.Blocked(failure.problem) }
-        catch (_: Exception) { return ActiveRevisionCapture.Uncertain }
+        catch (failure: Exception) { logGatewayException("gateway.return_rights", "captureActiveRevision", failure); return ActiveRevisionCapture.Uncertain }
     }
 
     private suspend fun originalEntry(operationId: OperationId): StoredClientIntentV1? = required(journal.find(operationId))?.also {
@@ -332,7 +332,7 @@ public class LocalEndpointReturnRightsPublicationGateway(
         catch (failure: ReturnRightsPublicationFailure) { return LocalReturnRightsPublicationResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { return LocalReturnRightsPublicationResult.Unavailable(failure.problem) }
         catch (_: IllegalArgumentException) { return LocalReturnRightsPublicationResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
-        catch (_: Exception) { return LocalReturnRightsPublicationResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.return_rights", "publicationResult", failure); return LocalReturnRightsPublicationResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     private suspend fun <T> withAccess(body: suspend (GatewayAccess) -> T): T {

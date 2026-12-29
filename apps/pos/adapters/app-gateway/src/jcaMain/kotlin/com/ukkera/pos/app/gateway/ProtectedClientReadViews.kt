@@ -152,15 +152,62 @@ internal class ProtectedClientReadViews(private val parent: ClientJournalFileCor
         private set
     private var repairAttempted = false
     private var closed = false
+    private var cachedBatch: StoredClientReadViewBatchV1? = null
+    private var hasCachedBatch: Boolean = false
+    private var cachedManifestStamp: Any? = null
+
+    private fun clearReadCache() {
+        cachedBatch = null
+        hasCachedBatch = false
+        cachedManifestStamp = null
+    }
 
     override suspend fun load(): JournalRead<StoredClientReadViewBatchV1?> = gate.withLock {
         val retained = opened() ?: return@withLock JournalRead.Unavailable
-        when (val result = retained.owned { task { retained.readBatch() } }) {
-            is ClientJournalOutcome.Value -> JournalRead.Value(result.value)
+        if (hasCachedBatch && cachedManifestStamp != null && retained.readViewParentCurrent() && parent.readViewParentCurrent()) {
+            val currentStamp = try { retained.currentManifestFastStamp() } catch (_: Throwable) { null }
+            if (currentStamp != null && currentStamp == cachedManifestStamp && retained.readViewParentCurrent() && parent.readViewParentCurrent()) {
+                return@withLock JournalRead.Value(cachedBatch?.copy(pages = cachedBatch!!.pages.toList()))
+            }
+            clearReadCache()
+        } else if (hasCachedBatch) {
+            clearReadCache()
+        }
+        when (val result = retained.owned {
+            task {
+                val loaded = retained.readBatch()
+                val stamp = try { retained.currentManifestFastStamp() } catch (_: Throwable) { null }
+                loaded to stamp
+            }
+        }) {
+            is ClientJournalOutcome.Value -> {
+                val (loaded, stamp) = result.value
+                if (stamp != null && retained.readViewParentCurrent()) {
+                    cachedBatch = loaded?.copy(pages = loaded.pages.toList())
+                    hasCachedBatch = true
+                    cachedManifestStamp = stamp
+                }
+                JournalRead.Value(loaded)
+            }
             ClientJournalOutcome.Unavailable -> {
+                clearReadCache()
                 val recovered = repair(retained.purpose) ?: return@withLock JournalRead.Unavailable
-                when (val next = recovered.owned { task { recovered.readBatch() } }) {
-                    is ClientJournalOutcome.Value -> JournalRead.Value(next.value)
+                when (val next = recovered.owned {
+                    task {
+                        val loaded = recovered.readBatch()
+                        val stamp = try { recovered.currentManifestFastStamp() } catch (_: Throwable) { null }
+                        loaded to stamp
+                    }
+                }) {
+                    is ClientJournalOutcome.Value -> {
+                        val (loaded, stamp) = next.value
+                        if (stamp != null && recovered.readViewParentCurrent()) {
+                            cachedBatch = loaded?.copy(pages = loaded.pages.toList())
+                            hasCachedBatch = true
+                            cachedManifestStamp = stamp
+                        }
+                        JournalRead.Value(loaded)
+                    }
                     ClientJournalOutcome.Unavailable -> JournalRead.Unavailable
                 }
             }
@@ -170,13 +217,28 @@ internal class ProtectedClientReadViews(private val parent: ClientJournalFileCor
     override suspend fun replace(batch: StoredClientReadViewBatchV1?): JournalWrite = gate.withLock {
         val captured = batch?.copy(pages = batch.pages.toList()).also { it?.validate(owner) }
         val retained = opened() ?: return@withLock JournalWrite.UNAVAILABLE
-        val result = try { retained.owned { task { retained.writeBatch(captured) } } }
-        catch (failure: Throwable) {
+        clearReadCache()
+        val result = try {
+            retained.owned {
+                task {
+                    retained.writeBatch(captured)
+                    try { retained.currentManifestFastStamp() } catch (_: Throwable) { null }
+                }
+            }
+        } catch (failure: Throwable) {
             closed = true // Cancellation abandons delivery, not the actual accepted native write.
             throw failure
         }
         when (result) {
-            is ClientJournalOutcome.Value -> JournalWrite.DURABLE
+            is ClientJournalOutcome.Value -> {
+                val stamp = result.value
+                if (stamp != null && retained.readViewParentCurrent()) {
+                    cachedBatch = captured?.copy(pages = captured.pages.toList())
+                    hasCachedBatch = true
+                    cachedManifestStamp = stamp
+                }
+                JournalWrite.DURABLE
+            }
             ClientJournalOutcome.Unavailable -> {
                 // A failed native call does not distinguish before-write from unknown commit.
                 // Preserve this exact purpose/head/write-ahead; never quarantine and rewrite
@@ -210,6 +272,7 @@ internal class ProtectedClientReadViews(private val parent: ClientJournalFileCor
 
     override suspend fun close(): Unit = withContext(NonCancellable) { gate.withLock {
         closed = true
+        clearReadCache()
         check(closeChild()) { "client.read-views.close-unconfirmed" }
     } }
 

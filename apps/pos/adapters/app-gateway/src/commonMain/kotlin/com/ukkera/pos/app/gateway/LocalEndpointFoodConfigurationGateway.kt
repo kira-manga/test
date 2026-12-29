@@ -38,7 +38,7 @@ public class LocalEndpointFoodConfigurationGateway(
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: FoodPublicationFailure) { LocalFoodConfigurationStatusResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { LocalFoodConfigurationStatusResult.Unavailable(failure.problem) }
-        catch (_: Exception) { LocalFoodConfigurationStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.food_config", "status", failure); LocalFoodConfigurationStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     override suspend fun sources(kind: LocalFoodConfigurationSourceKind, after: DomainId?): LocalFoodConfigurationReadResult =
@@ -162,7 +162,7 @@ public class LocalEndpointFoodConfigurationGateway(
                                 "اكتمل توقيع الشركة. يفعّل طلب الموظف المنفصل الوصفة الدقيقة في هذا الفرع؛ لا يصرف مكونات أو مدفوعات أو مخرجات مطبخ.")))
                 }) { _ -> Unit }
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { LocalStageResult.Uncertain(operationId) }
+        catch (failure: Exception) { logGatewayException("gateway.food_config", "stageActivation", failure); LocalStageResult.Uncertain(operationId) }
     }
 
     override suspend fun stageStation(draft: LocalFoodStationDraft): LocalStageResult = actions.withLock {
@@ -271,7 +271,7 @@ public class LocalEndpointFoodConfigurationGateway(
         catch (_: IllegalArgumentException) {
             return if (absenceEstablished && !writeStarted) LocalStageResult.NotStaged(LocalServiceProblem.INVALID_INPUT) else LocalStageResult.Uncertain(operationId)
         }
-        catch (_: Exception) { return LocalStageResult.Uncertain(operationId) }
+        catch (failure: Exception) { logGatewayException("gateway.food_config", "stageExact", failure); return LocalStageResult.Uncertain(operationId) }
     }
 
     private suspend fun retainedReview(id: DomainId): LocalFoodRecipeResult {
@@ -397,7 +397,7 @@ public class LocalEndpointFoodConfigurationGateway(
         try { return withAccess(body) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { return LocalFoodConfigurationReadResult.Unavailable(failure.problem) }
-        catch (_: Exception) { return LocalFoodConfigurationReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.food_config", "readResult", failure); return LocalFoodConfigurationReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
     private suspend fun recipeResult(body: suspend (GatewayAccess) -> LocalFoodRecipeResult): LocalFoodRecipeResult {
         try { return withAccess(body) }
@@ -406,7 +406,7 @@ public class LocalEndpointFoodConfigurationGateway(
         catch (failure: GatewayFailure) { return LocalFoodRecipeResult.Unavailable(failure.problem) }
         catch (_: IllegalArgumentException) { return LocalFoodRecipeResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
         catch (_: ArithmeticException) { return LocalFoodRecipeResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
-        catch (_: Exception) { return LocalFoodRecipeResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.food_config", "recipeResult", failure); return LocalFoodRecipeResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
     private suspend fun <T> withAccess(body: suspend (GatewayAccess) -> T): T {
         currentCoroutineContext().ensureActive()

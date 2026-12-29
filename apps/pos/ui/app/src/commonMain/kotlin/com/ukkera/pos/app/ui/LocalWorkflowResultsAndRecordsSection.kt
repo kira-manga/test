@@ -80,7 +80,7 @@ internal fun LazyListScope.workflowStatusBannerItems(
     remoteMasterClient: Boolean = false,
 ) {
     if (state.liveUpdatesDeferred) item {
-        Notice(posText(Res.string.pos_workflow_shared_updates_are_ready_your_curren_en, Res.string.pos_workflow_shared_updates_are_ready_your_curren_ar), caution = true)
+        Notice(posText(Res.string.pos_workflow_shared_updates_are_ready_your_curren_en, Res.string.pos_workflow_shared_updates_are_ready_your_curren_ar), info = true, screen = "workflow.live")
     }
     state.readProblem?.let { problem ->
         item {
@@ -88,9 +88,13 @@ internal fun LazyListScope.workflowStatusBannerItems(
             val foodReason = state.foodUnavailable
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Notice(
-                    if (state.workflow.usesFoodQueries && foodReason != null) language.text(foodUnavailableText(foodReason))
-                    else localReadProblem(problem, remoteMasterClient),
+                    if (state.workflow.usesFoodQueries && foodReason != null) {
+                        PosUiNoticeCodes.format(language.text(foodUnavailableText(foodReason)), PosUiNoticeCodes.codeFor(problem))
+                    } else {
+                        localReadProblem(problem, remoteMasterClient)
+                    },
                     caution = true,
+                    screen = "workflow.live",
                 )
                 OutlinedButton(
                     onClick = { controller.refresh(token) },

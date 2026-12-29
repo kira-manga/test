@@ -136,6 +136,15 @@ public fun StatusPill(
 }
 
 
+/**
+ * Process-wide hook wired by the app module so every displayed caution/error [Notice]
+ * emits a structured diagnostic event without adding a module dependency from design-system.
+ */
+public object PosNoticeTelemetry {
+    @kotlin.concurrent.Volatile
+    public var onNoticeDisplayed: ((code: String?, severity: String, screen: String?, summary: String) -> Unit)? = null
+}
+
 @Composable
 public fun Notice(
     text: String,
@@ -143,6 +152,9 @@ public fun Notice(
     caution: Boolean = false,
     error: Boolean = false,
     info: Boolean = false,
+    code: String? = null,
+    screen: String? = null,
+    eventKey: Any? = null,
 ) {
     val tokens = LocalUkkeraTokens.current
     val (bg, border, fg, glyph) = when {
@@ -150,6 +162,19 @@ public fun Notice(
         caution -> Quad(tokens.status.warning.surface, tokens.status.warning.border, tokens.status.warning.text, Glyph.WARNING)
         info -> Quad(tokens.status.info.surface, tokens.status.info.border, tokens.status.info.text, Glyph.INFO)
         else -> Quad(tokens.status.success.surface, tokens.status.success.border, tokens.status.success.text, Glyph.INFO)
+    }
+    val inlineCode = extractInlinePosCode(text)
+    val resolvedCode = inlineCode ?: code
+    val displayText = if (code != null && inlineCode == null) "$text [$code]" else text
+    if (error || caution || resolvedCode != null) {
+        androidx.compose.runtime.LaunchedEffect(resolvedCode, error, caution, screen, eventKey, text.hashCode()) {
+            val severity = when {
+                error -> "ERROR"
+                caution -> "WARN"
+                else -> "INFO"
+            }
+            PosNoticeTelemetry.onNoticeDisplayed?.invoke(resolvedCode, severity, screen, "")
+        }
     }
     Surface(
         modifier.fillMaxWidth(),
@@ -163,10 +188,15 @@ public fun Notice(
             verticalAlignment = Alignment.Top,
         ) {
             PosIcon(glyph, tint = fg, modifier = Modifier.padding(top = 1.dp))
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = fg)
+            Text(displayText, style = MaterialTheme.typography.bodyMedium, color = fg)
         }
     }
 }
+
+private val INLINE_POS_CODE_REGEX = Regex("\\[(POS-[A-Z]{2,5}-\\d{2})\\]")
+
+private fun extractInlinePosCode(text: String): String? =
+    INLINE_POS_CODE_REGEX.find(text)?.groupValues?.getOrNull(1)
 
 private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 

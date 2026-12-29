@@ -688,7 +688,7 @@ public class LocalEndpointBranchGateway private constructor(
                 try {
                     result = try { block() }
                     catch (cancelled: CancellationException) { throw cancelled }
-                    catch (_: Exception) { unavailable() }
+                    catch (failure: Exception) { logGatewayException("gateway.branch", "admit", failure); unavailable() }
                     hasResult = true
                 } finally {
                     // Release caller-visible guards (e.g. signingIn and admission) BEFORE waking
@@ -706,7 +706,7 @@ public class LocalEndpointBranchGateway private constructor(
             job.invokeOnCompletion { completeOnce(); replies.close() }
             return replies.receive()
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { return unavailable() }
+        catch (failure: Exception) { logGatewayException("gateway.branch", "admit_outer", failure); return unavailable() }
         finally {
             replies.cancel()
             if (!started) completeOnce()

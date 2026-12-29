@@ -32,6 +32,8 @@ public class DesktopMasterClientJournalCustody private constructor(
     private val target: SelfOwnedNativeInstalledTargetBindingV1,
     private val principal: SelfOwnedProcessPrincipal,
 ) {
+    private val verifiedDataSlots = java.util.concurrent.ConcurrentHashMap<String, String>()
+
     /** Re-observes the installed service identity and process principal; any change fails closed. */
     public fun requireCurrent() {
         val observed = os.observeInstalledTarget()
@@ -44,16 +46,29 @@ public class DesktopMasterClientJournalCustody private constructor(
     public fun keyNames(prefix: String): List<String> {
         val journal = journalPrefix(prefix)
         desktopKnown(journal == prefix)
-        val names = SLOTS.mapNotNull { slot -> readSlot(prefix, slot) }
+        val names = SLOTS.mapNotNull { slot ->
+            val value = readSlot(prefix, slot)
+            if (slot == DATA_SLOT) {
+                if (value == null) verifiedDataSlots.remove(prefix) else verifiedDataSlots[prefix] = value
+            }
+            value
+        }
         for (name in names) desktopKnown(name.startsWith(prefix) && classify(name).first == prefix)
         return names.sorted()
     }
 
     public fun keyExists(name: String): Boolean {
         val (prefix, slot) = classify(name)
-        val indexed = readSlot(prefix, slot) ?: return false
+        val indexed = readSlot(prefix, slot)
+        if (indexed == null) {
+            if (slot == DATA_SLOT) verifiedDataSlots.remove(prefix)
+            return false
+        }
         desktopKnown(indexed == name)
-        if (slot == DATA_SLOT) desktopKnown(os.custody.symmetricCheck(aesAlias(name))?.also { it.fill(0) } != null)
+        if (slot == DATA_SLOT) {
+            desktopKnown(os.custody.symmetricCheck(aesAlias(name))?.also { it.fill(0) } != null)
+            verifiedDataSlots[prefix] = name
+        }
         return true
     }
 
@@ -84,22 +99,34 @@ public class DesktopMasterClientJournalCustody private constructor(
     /** Opaque, stable policy observation compared by equality; reveals no key material. */
     public fun inspectKey(name: String): String {
         val (prefix, slot) = classify(name)
-        desktopKnown(readSlot(prefix, slot) == name)
+        val indexed = readSlot(prefix, slot)
+        if (slot == DATA_SLOT && indexed != name) verifiedDataSlots.remove(prefix)
+        desktopKnown(indexed == name)
         if (slot != DATA_SLOT) return "head:" + os.keySecurity.name
         val check = os.custody.symmetricCheck(aesAlias(name)) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
-        try { return "aes256-gcm:" + os.keySecurity.name + ":" + hex(MessageDigest.getInstance("SHA-256").digest(check)) }
-        finally { check.fill(0) }
+        try {
+            verifiedDataSlots[prefix] = name
+            return "aes256-gcm:" + os.keySecurity.name + ":" + hex(MessageDigest.getInstance("SHA-256").digest(check))
+        } finally { check.fill(0) }
     }
 
     public fun encrypt(name: String, aad: ByteArray, plaintext: ByteArray): Pair<ByteArray, ByteArray> {
         val (prefix, slot) = classify(name)
-        desktopKnown(slot == DATA_SLOT && readSlot(prefix, slot) == name)
+        desktopKnown(slot == DATA_SLOT)
+        if (verifiedDataSlots[prefix] != name) {
+            desktopKnown(readSlot(prefix, slot) == name)
+            verifiedDataSlots[prefix] = name
+        }
         return os.custody.sealAes(aesAlias(name), aad, plaintext)
     }
 
     public fun decrypt(name: String, nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray {
         val (prefix, slot) = classify(name)
-        desktopKnown(slot == DATA_SLOT && readSlot(prefix, slot) == name)
+        desktopKnown(slot == DATA_SLOT)
+        if (verifiedDataSlots[prefix] != name) {
+            desktopKnown(readSlot(prefix, slot) == name)
+            verifiedDataSlots[prefix] = name
+        }
         return os.custody.openAes(aesAlias(name), aad, nonce, ciphertext)
     }
 

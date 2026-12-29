@@ -463,6 +463,7 @@ private fun DesktopReadyShell(
         }
     }
     val language = presentation.language
+    androidx.compose.runtime.SideEffect { com.ukkera.pos.app.ui.installPosNoticeTelemetry() }
     val changeLanguage: (AppLanguage) -> Unit = { runtime.changeLanguage(it) }
     when (route) {
         DesktopEntryRoute.CHOICE -> LocalEntryScreen(language, changeLanguage,

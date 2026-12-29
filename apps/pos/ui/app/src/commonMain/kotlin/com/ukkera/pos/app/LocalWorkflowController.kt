@@ -526,6 +526,15 @@ internal class LocalWorkflowController(
     fun acknowledgeRecorded(operationId: OperationId, token: NavigationToken) = operations.acknowledgeRecorded(operationId, token)
 
     private fun readUnavailable(problem: LocalServiceProblem) {
+        com.ukkera.pos.diagnostics.PosDiag.warn(
+            component = "ui.workflow",
+            event = "read_unavailable",
+            fields = mapOf(
+                "workflow" to state.value.workflow.name,
+                "problem" to problem.name,
+                "code" to com.ukkera.pos.app.ui.PosUiNoticeCodes.codeFor(problem, remoteMasterClient = session.isRemoteMasterClient),
+            ),
+        )
         if (problem == LocalServiceProblem.DENIED) { permissionFailure(problem); return }
         val cleanup = LocalSessionCleanup()
         cleanup.attempt { supplierPhysical.deactivate() }
@@ -610,7 +619,13 @@ internal class LocalWorkflowController(
                 if (current(ticket) && kind in setOf(LocalWorkBusy.STAGING, LocalWorkBusy.SUBMITTING, LocalWorkBusy.LOOKUP))
                     state.value.operationId?.let { operations.unresolved(it, staging = kind == LocalWorkBusy.STAGING) }
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "workflow.controller",
+                    event = "work_failed",
+                    fields = mapOf("kind" to kind.name, "workflow" to state.value.workflow.name),
+                    error = failure,
+                )
                 if (current(ticket)) when (kind) {
                     in approvalWorkKinds -> actionApprovals.workFailed(kind)
                     in documentaryWorkKinds -> purchasingDocuments.workFailed(kind)

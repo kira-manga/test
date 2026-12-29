@@ -89,7 +89,7 @@ internal fun LazyListScope.localFoodContent(
                         )
                     }
                 }
-                Notice(posResolvedText(language, Res.string.pos_food_assignment_changes_only_the_typed_ta_en, Res.string.pos_food_assignment_changes_only_the_typed_ta_ar), caution = true)
+                Notice(posResolvedText(language, Res.string.pos_food_assignment_changes_only_the_typed_ta_en, Res.string.pos_food_assignment_changes_only_the_typed_ta_ar), info = true, screen = "food.table_assignment")
                 if (!body.eligible) Notice(posResolvedText(language, Res.string.pos_food_closed_work_or_a_pending_ownership_h_en, Res.string.pos_food_closed_work_or_a_pending_ownership_h_ar), caution = true)
                 else if (!body.assignmentAllowed) Notice(posResolvedText(language, Res.string.pos_food_table_assignment_is_not_currently_av_en, Res.string.pos_food_table_assignment_is_not_currently_av_ar), caution = true)
                 else if (body.assignmentAllowed) OutlinedButton(onClick = {
@@ -198,7 +198,7 @@ internal fun LazyListScope.localFoodContent(
                     body.delivery?.let { observation ->
                         HorizontalDivider(color = Outline)
                         FoodDeliveryDetails(observation.details)
-                        Notice(LocalAppLanguage.current.text(foodDeliveryDraftNoticeText()), caution = true,
+                        Notice(LocalAppLanguage.current.text(foodDeliveryDraftNoticeText()), info = true, screen = "food.check",
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     }
                     if (body.check.portionCount == 0) {
@@ -210,7 +210,7 @@ internal fun LazyListScope.localFoodContent(
                     body.financial?.let { FoodFinancialResponsibility(it) }
                     if (!controller.foodTableAssignmentsOnly) {
                         Notice(LocalAppLanguage.current.text(if (controller.foodCashFinancialOnly) foodCashFinancialKitchenNoticeText(body)
-                            else foodKitchenNoticeText(body)), caution = true,
+                            else foodKitchenNoticeText(body)), info = true, screen = "food.check",
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         Text(foodCopy(FoodCopy.PREPARATION_WARNING), style = MaterialTheme.typography.bodySmall, color = Muted)
                     }
@@ -722,7 +722,7 @@ internal fun LazyListScope.localFoodContent(
                     CardHeading(foodCopy(FoodCopy.CHOOSE_RECIPIENT), foodCopy(FoodCopy.RECIPIENT_HELP))
                     FoodIdentifier(foodCopy(FoodCopy.ORDER_ID), body.orderId.value)
                     body.financial?.let { FoodFinancialResponsibility(it) }
-                    Notice(foodCopy(FoodCopy.HANDOFF_WARNING), caution = true)
+                    Notice(foodCopy(FoodCopy.HANDOFF_WARNING), info = true, screen = "food.handoff")
                 }
             }
             if (body.recipients.isEmpty() && state.readProblem == null) item("food-recipients-empty") {
@@ -757,7 +757,7 @@ internal fun LazyListScope.localFoodContent(
                     FoodCheckHeader(offer.check)
                     offer.financial?.let { FoodFinancialResponsibility(it) }
                     Text("${foodCopy(FoodCopy.OFFERED_AT)}: $offeredAtIso", style = MaterialTheme.typography.bodySmall, color = Muted)
-                    Notice(foodCopy(FoodCopy.HANDOFF_WARNING), caution = true)
+                    Notice(foodCopy(FoodCopy.HANDOFF_WARNING), info = true, screen = "food.handoff")
                     OutlinedButton(onClick = { controller.selectFood(LocalFoodUiQuery.IncomingKnownOrder(offer.check.orderId,
                         offer.check.handoffId, offer.check.orderStorageRevision), token) }, enabled = browse,
                         shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(foodCopy(FoodCopy.REVIEW_HANDOFF)) }
@@ -768,7 +768,7 @@ internal fun LazyListScope.localFoodContent(
             item("food-handoff") {
                 FoodPanel {
                     CardHeading(foodCopy(FoodCopy.REVIEW_HANDOFF))
-                    Notice(foodCopy(FoodCopy.HANDOFF_WARNING), caution = true)
+                    Notice(foodCopy(FoodCopy.HANDOFF_WARNING), info = true, screen = "food.handoff")
                     FoodCheckHeader(body.check)
                     FoodQuote(body.originalQuotedTotal, body.chargeResolutionRequired)
                     body.financial?.let { FoodFinancialResponsibility(it) }
@@ -815,9 +815,9 @@ internal fun LazyListScope.localFoodContent(
                 if (state.form == null) KitchenStationLookupFields(state, controller, token, browse)
             } else {
                 if (controller.foodCashFinancialOnly) {
-                    Notice(posResolvedText(language, Res.string.pos_food_financial_accounting_only_apply_a_ge_en, Res.string.pos_food_financial_accounting_only_apply_a_ge_ar), caution = true)
+                    Notice(posResolvedText(language, Res.string.pos_food_financial_accounting_only_apply_a_ge_en, Res.string.pos_food_financial_accounting_only_apply_a_ge_ar), info = true, screen = "food.diagnostics")
                 } else if (state.workflow == LocalWorkflow.FOOD && !controller.foodChecksOnly && !controller.foodTableAssignmentsOnly) {
-                    Notice(foodCopy(FoodCopy.PAYMENT_HELD), caution = true)
+                    Notice(foodCopy(FoodCopy.PAYMENT_HELD), info = true, screen = "food.diagnostics")
                 }
                 if (state.form == null) {
                     if (controller.foodCashFinancialOnly) {

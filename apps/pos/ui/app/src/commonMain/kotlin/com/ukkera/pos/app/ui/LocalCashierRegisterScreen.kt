@@ -408,19 +408,37 @@ internal fun LocalCashierRegisterScreen(
 
             // Pending recovery alert banner
             if (hasPendingRecovery) {
-                Surface(shape = RoundedCornerShape(14.dp), color = AmberSurface, border = BorderStroke(1.dp, AmberBorder)) {
+                val routineCheckOnly = state.pending.isEmpty() && state.pendingProblem == null
+                LaunchedEffect(state.pending.size, state.pendingProblem, routineCheckOnly) {
+                    if (!routineCheckOnly) {
+                        PosNoticeTelemetry.onNoticeDisplayed?.invoke(
+                            PosUiNoticeCodes.CSH_PENDING_BANNER,
+                            "WARN",
+                            "cashier.register",
+                            "",
+                        )
+                    }
+                }
+                val tokens = LocalUkkeraTokens.current
+                val bannerBg = if (routineCheckOnly) tokens.status.info.surface else AmberSurface
+                val bannerBorder = if (routineCheckOnly) tokens.status.info.border else AmberBorder
+                val bannerFg = if (routineCheckOnly) tokens.status.info.text else AmberText
+                Surface(shape = RoundedCornerShape(14.dp), color = bannerBg, border = BorderStroke(1.dp, bannerBorder)) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        PosIcon(Glyph.WARNING, tint = AmberText)
+                        PosIcon(if (routineCheckOnly) Glyph.INFO else Glyph.WARNING, tint = bannerFg)
                         val bannerText = when {
-                            state.pending.isNotEmpty() -> posText(
-                                Res.string.pos_register_pending_or_unresolved_operation_reta_en,
-                                Res.string.pos_register_pending_or_unresolved_operation_reta_ar,
-                                state.pending.size,
-                                language.digits(state.pending.size.toString()),
+                            state.pending.isNotEmpty() -> PosUiNoticeCodes.format(
+                                posText(
+                                    Res.string.pos_register_pending_or_unresolved_operation_reta_en,
+                                    Res.string.pos_register_pending_or_unresolved_operation_reta_ar,
+                                    state.pending.size,
+                                    language.digits(state.pending.size.toString()),
+                                ),
+                                PosUiNoticeCodes.CSH_PENDING_BANNER,
                             )
                             state.pendingProblem != null -> localProblem(state.pendingProblem)
                             else -> posText(
@@ -430,17 +448,19 @@ internal fun LocalCashierRegisterScreen(
                         }
                         Text(
                             bannerText,
-                            color = AmberText,
+                            color = bannerFg,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f),
                         )
-                        Button(
-                            onClick = { registerController.openAdvancedWithRecovery(token, null, onOpenAdvanced) },
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Forest, contentColor = Color.White),
-                            modifier = Modifier.touchTarget(),
-                        ) {
-                            Text(posText(Res.string.pos_register_resolve_now_en, Res.string.pos_register_resolve_now_ar))
+                        if (!routineCheckOnly) {
+                            Button(
+                                onClick = { registerController.openAdvancedWithRecovery(token, null, onOpenAdvanced) },
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Forest, contentColor = Color.White),
+                                modifier = Modifier.touchTarget(),
+                            ) {
+                                Text(posText(Res.string.pos_register_resolve_now_en, Res.string.pos_register_resolve_now_ar))
+                            }
                         }
                     }
                 }
@@ -521,13 +541,30 @@ internal fun LocalCashierRegisterScreen(
                     }
                 }
                 is RegisterPhase.NeedsRecovery -> {
+                    val recoveryCode = when (currentPhase.action) {
+                        LocalAction.ORDER_CANCEL -> PosUiNoticeCodes.CSH_CANCEL_RECOVERY
+                        LocalAction.SALE_FINALIZE -> PosUiNoticeCodes.CSH_PAYMENT_RECOVERY
+                        else -> PosUiNoticeCodes.CSH_ORDER_RECOVERY
+                    }
+                    LaunchedEffect(currentPhase.operationId, recoveryCode) {
+                        PosNoticeTelemetry.onNoticeDisplayed?.invoke(
+                            recoveryCode,
+                            "ERROR",
+                            "cashier.register.recovery",
+                            "",
+                        )
+                    }
                     Surface(shape = RoundedCornerShape(16.dp), color = AmberSurface, border = BorderStroke(1.dp, AmberBorder)) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 PosIcon(Glyph.WARNING, tint = AmberText)
                                 CardHeading(posText(Res.string.pos_register_verify_operation_outcome_en, Res.string.pos_register_verify_operation_outcome_ar))
                             }
-                            Text(language.text(currentPhase.reason), color = AmberText, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                PosUiNoticeCodes.format(language.text(currentPhase.reason), recoveryCode),
+                                color = AmberText,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
                             IdentifierText(copy(Copy.OPERATION_ID), currentPhase.operationId.value)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 PosPrimaryButton(

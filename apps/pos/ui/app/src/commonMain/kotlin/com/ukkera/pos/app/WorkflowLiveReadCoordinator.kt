@@ -644,6 +644,15 @@ internal class WorkflowLiveReadCoordinator(
                 pending = result.operations.map { it.copy(summary = it.summary.toList()) }, pendingLoaded = true, pendingProblem = null,
                 pendingCursor = result.nextCursor, pendingPageIsFirst = cursor == null) }
             is LocalPendingResult.Unavailable -> {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "ui.workflow",
+                    event = "pending_unavailable",
+                    fields = mapOf(
+                        "workflow" to context.state.workflow.name,
+                        "problem" to result.problem.name,
+                        "code" to com.ukkera.pos.app.ui.PosUiNoticeCodes.codeFor(result.problem, remoteMasterClient = context.session.isRemoteMasterClient),
+                    ),
+                )
                 context.mutableState.update { it.copy(pending = emptyList(), pendingLoaded = false,
                     pendingProblem = result.problem, pendingCursor = null) }
                 context.permissionFailure(result.problem)

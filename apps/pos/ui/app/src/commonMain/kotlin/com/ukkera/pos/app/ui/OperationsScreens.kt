@@ -371,7 +371,7 @@ internal fun SetupScreen(platform: PlatformCapabilities, open: (Int) -> Unit) {
     val language = LocalAppLanguage.current
     Page {
         SectionHeading(copy(Copy.SETUP_TITLE), copy(Copy.SETUP_HELP))
-        Notice(copy(if (platform.family == PlatformFamily.IOS) Copy.IOS_HOST_NOTICE else Copy.PLATFORM_NOTICE), caution = true)
+        Notice(copy(if (platform.family == PlatformFamily.IOS) Copy.IOS_HOST_NOTICE else Copy.PLATFORM_NOTICE), info = true, screen = "training.setup")
         setupTitles.forEachIndexed { index, title ->
             Surface(
                 onClick = { open(index) },
@@ -419,7 +419,7 @@ internal fun SetupStepScreen(step: Int, training: Boolean, state: EntryPresentat
         StatusPill(copy(if (training) Copy.TRAINING else Copy.INTEGRATION_REQUIRED), caution = true)
         PosCard {
             Text(copy(setupBodies[step]), style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
-            if (step == 2) Notice(copy(Copy.IOS_HOST_NOTICE), caution = true)
+            if (step == 2) Notice(copy(Copy.IOS_HOST_NOTICE), info = true, screen = "training.setup_step")
             HorizontalDivider(color = Outline)
             Surface(color = SurfaceSubtle, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Outline)) {
                 Row(

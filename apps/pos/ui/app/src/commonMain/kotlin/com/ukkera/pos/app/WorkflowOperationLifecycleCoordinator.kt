@@ -129,12 +129,22 @@ internal class WorkflowOperationLifecycleCoordinator(
                         stageUncertain = false, pendingLoaded = false) }
                 }
                 is LocalStageResult.NotStaged -> {
+                    com.ukkera.pos.diagnostics.PosDiag.warn(
+                        component = "workflow.lifecycle",
+                        event = "stage_rejected",
+                        fields = mapOf("action" to intent.action.name, "problem" to result.problem.name, "code" to com.ukkera.pos.app.ui.PosUiNoticeCodes.codeFor(result.problem)),
+                    )
                     frozen = null // Only this explicit no-dispatch/no-staging contract permits editing.
                     context.mutableState.update { cur -> cur.copy(operationId = null, operation = null, stageUncertain = false,
                         stageProblem = result.problem, issue = result.field?.let { LocalInputIssue(it) }) }
                     context.permissionFailure(result.problem)
                 }
                 is LocalStageResult.Uncertain -> {
+                    com.ukkera.pos.diagnostics.PosDiag.warn(
+                        component = "workflow.lifecycle",
+                        event = "stage_uncertain",
+                        fields = mapOf("action" to intent.action.name, "opPrefix" to intent.operationId.value.take(8)),
+                    )
                     // Even a mismatched reply cannot redirect recovery to its supplied identity.
                     unresolved(intent.operationId, staging = true)
                 }
@@ -296,7 +306,10 @@ internal class WorkflowOperationLifecycleCoordinator(
                     }
                     val pending = try { context.gateway.pending() }
                     catch (cancelled: CancellationException) { throw cancelled }
-                    catch (_: Exception) { LocalPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+                    catch (failure: Exception) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn("workflow.lifecycle", "post_ack_pending_failed", error = failure)
+                        LocalPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
+                    }
                     currentCoroutineContext().ensureActive()
                     if (!context.isTicketCurrent(ticket)) return@runWork
                     applyPending(pending, null)
@@ -304,7 +317,10 @@ internal class WorkflowOperationLifecycleCoordinator(
                     val query = context.currentQuery(null)
                     val read = try { context.gateway.read(query) }
                     catch (cancelled: CancellationException) { throw cancelled }
-                    catch (_: Exception) { LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+                    catch (failure: Exception) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn("workflow.lifecycle", "post_ack_read_failed", error = failure)
+                        LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
+                    }
                     currentCoroutineContext().ensureActive()
                     if (!context.isTicketCurrent(ticket)) return@runWork
                     when (read) {

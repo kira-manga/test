@@ -309,10 +309,10 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
     Surface(shape = MaterialTheme.shapes.medium, tonalElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(posText(Res.string.pos_admin_company_catalog_release_publication_en, Res.string.pos_admin_company_catalog_release_publication_ar), style = MaterialTheme.typography.titleMedium)
-            Notice(posText(Res.string.pos_admin_a_release_is_a_separately_signed_com_en, Res.string.pos_admin_a_release_is_a_separately_signed_com_ar), caution = true)
+            Notice(posText(Res.string.pos_admin_a_release_is_a_separately_signed_com_en, Res.string.pos_admin_a_release_is_a_separately_signed_com_ar), info = true, screen = "catalog.release")
             if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
-            problem?.let { Notice(posResolvedText(language, Res.string.pos_admin_operation_unavailable_recover_the_or_en, Res.string.pos_admin_operation_unavailable_recover_the_or_ar, it.name), caution = true) }
-            notice?.let { Notice(language.text(it), caution = true) }
+            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.release") }
+            notice?.let { Notice(language.text(it), info = true, screen = "catalog.release") }
             OutlinedButton(onClick = { readStatus() }, enabled = ready(), modifier = Modifier.touchTarget()) {
                 Text(posText(Res.string.pos_admin_refresh_current_access_retained_rele_en, Res.string.pos_admin_refresh_current_access_retained_rele_ar))
             }
@@ -328,7 +328,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
             editor?.let { input ->
                 fun editingCurrent(): Boolean = ready() && editor === input && input.frozenDraft == null
                 val editable = editingCurrent()
-                Notice(posResolvedText(language, Res.string.pos_admin_entering_a_catalog_id_is_only_unsign_en, Res.string.pos_admin_entering_a_catalog_id_is_only_unsign_ar), caution = true)
+                Notice(posResolvedText(language, Res.string.pos_admin_entering_a_catalog_id_is_only_unsign_en, Res.string.pos_admin_entering_a_catalog_id_is_only_unsign_ar), info = true, screen = "catalog.release")
                 OutlinedTextField(input.catalogId, onValueChange = {
                     if (editingCurrent() && it.length <= 36) {
                         editor = input.copy(catalogId = it, observedRevision = null, previous = null, members = emptyList())
@@ -354,7 +354,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                 val source = status?.source?.takeIf { it.catalogId.value == input.catalogId }
                 if (source != null && input.frozenDraft == null) {
                     source.active?.let { active -> Text(posResolvedText(language, Res.string.pos_admin_current_active_release_release_revis_en, Res.string.pos_admin_current_active_release_release_revis_ar, active.publicationId.value, active.revision.value, source.activeStorageRevision?.value)) }
-                        ?: Notice((if (source.activeStorageRevision == null) posResolvedText(language, Res.string.pos_admin_the_protected_read_proved_no_active_en, Res.string.pos_admin_the_protected_read_proved_no_active_ar) else posResolvedText(language, Res.string.pos_admin_the_retained_active_pointer_exists_b_en, Res.string.pos_admin_the_retained_active_pointer_exists_b_ar)), caution = true)
+                        ?: Notice((if (source.activeStorageRevision == null) posResolvedText(language, Res.string.pos_admin_the_protected_read_proved_no_active_en, Res.string.pos_admin_the_protected_read_proved_no_active_ar) else posResolvedText(language, Res.string.pos_admin_the_retained_active_pointer_exists_b_en, Res.string.pos_admin_the_retained_active_pointer_exists_b_ar)), info = source.activeStorageRevision == null, caution = source.activeStorageRevision != null, screen = "catalog.release")
                     Text(posResolvedText(language, Res.string.pos_admin_only_authenticated_completed_origina_en, Res.string.pos_admin_only_authenticated_completed_origina_ar))
                     source.members.drop(memberPage * 8).take(8).forEach { choice ->
                         val selected = input.members.any { it.skuId == choice.member.skuId }

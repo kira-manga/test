@@ -47,7 +47,7 @@ public class LocalEnrollmentOffering(
     private val currentLifetime: () -> Boolean,
 ) {
     init { require(mode != LocalEnrollmentMode.DISABLED) }
-    public fun isCurrent(): Boolean = try { currentLifetime() } catch (_: Exception) { false }
+    public fun isCurrent(): Boolean = try { currentLifetime() } catch (failure: Exception) { logGatewayException("gateway.enrollment", "isCurrent", failure); false }
     override fun toString(): String = "LocalEnrollmentOffering([REDACTED])"
 }
 
@@ -112,7 +112,7 @@ public class LocalEndpointEnrollmentGateway private constructor(
                 supportsDisplayName = false)
         } }
     } catch (cancelled: CancellationException) { throw cancelled }
-    catch (_: Exception) { LocalEnrollmentStatus(LocalEnrollmentMode.DISABLED, false, supportsDisplayName = false) }
+    catch (failure: Exception) { logGatewayException("gateway.enrollment", "status", failure); LocalEnrollmentStatus(LocalEnrollmentMode.DISABLED, false, supportsDisplayName = false) }
 
     override public suspend fun enroll(requestId: DomainId, account: String, displayName: String, password: CharArray): LocalEnrollmentResult {
         if (displayName.isNotEmpty() || password.size !in 4..256) {
@@ -228,7 +228,7 @@ public class LocalEndpointEnrollmentGateway private constructor(
 
     private suspend fun retainOutcome(state: StoredClientCredentials, entry: StoredClientEnrollmentV1): Boolean = withContext(NonCancellable) {
         try { durable(state, state.next(enrollments = state.enrollments.map { if (it.requestId == entry.requestId) entry else it })) }
-        catch (_: Exception) { false }
+        catch (failure: Exception) { logGatewayException("gateway.enrollment", "retainOutcome", failure); false }
     }
     private fun currentOffering(): LocalEnrollmentOffering? {
         if (publications != null) return currentAtomicPublication()?.offering
@@ -283,7 +283,7 @@ public class LocalEndpointEnrollmentGateway private constructor(
             job.invokeOnCompletion { password?.fill('\u0000'); busy.value = false; replies.close() }
             return replies.receive()
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { return LocalEnrollmentResult.Unresolved }
+        catch (failure: Exception) { logGatewayException("gateway.enrollment", "ownedCall", failure); return LocalEnrollmentResult.Unresolved }
         finally {
             replies.cancel()
             if (!started) { password?.fill('\u0000'); if (admitted) busy.value = false }

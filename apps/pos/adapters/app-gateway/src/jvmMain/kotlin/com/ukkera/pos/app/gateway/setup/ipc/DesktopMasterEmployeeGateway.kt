@@ -14,6 +14,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -73,7 +75,15 @@ public class DesktopMasterEmployeeGateway internal constructor(
             require(data.size == 10 || data.size == 12 || data.size == 13)
             return SignInResult.Authenticated(Session(checkNotNull(reply.session), data).also { active.value = it })
         } catch (cancelled: CancellationException) { disconnectTransport(); throw cancelled }
-        catch (_: Exception) { disconnectTransport(); return SignInResult.Rejected(SignInFailure.UNAVAILABLE) }
+        catch (failure: Exception) {
+            com.ukkera.pos.diagnostics.PosDiag.warn(
+                component = "desktop.ipc.gateway",
+                event = "sign_in_failed",
+                error = failure,
+            )
+            disconnectTransport()
+            return SignInResult.Rejected(SignInFailure.UNAVAILABLE)
+        }
         finally { secret.fill('\u0000') }
     }
     override suspend fun cleanupStatus(): LocalClientCleanupStatus = cleanup(false)
@@ -82,16 +92,31 @@ public class DesktopMasterEmployeeGateway internal constructor(
         val reply = request(null, if (retry) "retryCleanup" else "cleanupStatus", emptyList())
         DesktopMasterEmployeeData.decode(checkNotNull(reply.payload)) as LocalClientCleanupStatus
     } catch (cancelled: CancellationException) { throw cancelled }
-    catch (_: Exception) { LocalClientCleanupStatus(false) }
+    catch (failure: Exception) {
+        com.ukkera.pos.diagnostics.PosDiag.warn(
+            component = "desktop.ipc.gateway",
+            event = "cleanup_failed",
+            fields = mapOf("retry" to retry.toString()),
+            error = failure,
+        )
+        LocalClientCleanupStatus(false)
+    }
 
     private inner class Session(private val correlation: String, data: List<*>) : BranchUiSession {
         override val display: SessionDisplayContext = data[0] as SessionDisplayContext
         private val key = MutableStateFlow(data[1] as LocalSessionAttachmentKey?)
         private val state = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
+        private val checkGate = Mutex()
+        private val denyLock = Any()
         override val lifecycle: StateFlow<LocalSessionLifecycle> = state
         override val attachmentUpdates: StateFlow<LocalSessionAttachmentKey?> = key
         override fun isCurrent(): Boolean = active.value === this && live() && state.value == LocalSessionLifecycle.ACTIVE
-        fun deny() { state.value = LocalSessionLifecycle.LOCKED; key.value = null }
+        fun deny() {
+            synchronized(denyLock) {
+                state.value = LocalSessionLifecycle.LOCKED
+                key.value = null
+            }
+        }
         private suspend fun call(method: String, values: List<Any?> = emptyList(), vararg secrets: CharArray?): Any? {
             try {
                 check(isCurrent())
@@ -105,6 +130,12 @@ public class DesktopMasterEmployeeGateway internal constructor(
                 // without invalidating the authenticated employee session or transport framing.
                 throw cancelled
             } catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "desktop.ipc.gateway",
+                    event = if (failure is OperationUnavailable) "operation_unavailable" else "call_failed_session_denied",
+                    fields = mapOf("method" to method),
+                    error = failure,
+                )
                 if (failure !is OperationUnavailable) deny()
                 throw failure
             }
@@ -112,14 +143,54 @@ public class DesktopMasterEmployeeGateway internal constructor(
         }
         override suspend fun current(): LocalSessionCheckResult = checkCurrent("current")
         override suspend fun refresh(): LocalSessionCheckResult = checkCurrent("refresh")
-        private suspend fun checkCurrent(method: String): LocalSessionCheckResult {
-            val attempted = key.value
-            return try {
+        private suspend fun checkCurrent(method: String): LocalSessionCheckResult = checkGate.withLock {
+            val attempted = synchronized(denyLock) {
+                if (!isCurrent()) return@withLock LocalSessionCheckResult.Unavailable(LocalServiceProblem.SESSION_ENDED, null)
+                key.value
+            }
+            return@withLock try {
                 val result = call(method) as LocalSessionCheckResult
-                if (result !is LocalSessionCheckResult.Current || result.attachmentKey != key.value) deny()
+                if (result !is LocalSessionCheckResult.Current) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "check_current_non_current",
+                        fields = mapOf("method" to method, "result" to result::class.simpleName.orEmpty()))
+                    deny()
+                } else if (method == "refresh") {
+                    val next = result.attachmentKey
+                    val validRotation = (attempted == null && next == null) ||
+                        (attempted != null && next != null && next.ownerId == attempted.ownerId && next.generation >= attempted.generation)
+                    if (!validRotation) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "refresh_invalid_rotation")
+                        deny()
+                        return@withLock LocalSessionCheckResult.Unavailable(LocalServiceProblem.SESSION_ENDED, attempted)
+                    }
+                    val committed = synchronized(denyLock) {
+                        if (!isCurrent()) {
+                            false
+                        } else {
+                            key.value = next
+                            true
+                        }
+                    }
+                    if (!committed) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "refresh_denied_concurrently")
+                        return@withLock LocalSessionCheckResult.Unavailable(LocalServiceProblem.SESSION_ENDED, null)
+                    }
+                    com.ukkera.pos.diagnostics.PosDiag.info("desktop.ipc.gateway", "refresh_ok",
+                        fields = mapOf("generation" to (next?.generation?.toString() ?: "none")))
+                } else if (result.attachmentKey != attempted) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "check_current_attachment_mismatch",
+                        fields = mapOf("method" to method))
+                    deny()
+                    return@withLock LocalSessionCheckResult.Unavailable(LocalServiceProblem.SESSION_ENDED, attempted)
+                }
                 result
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { deny(); LocalSessionCheckResult.Unavailable(LocalServiceProblem.UNAVAILABLE, attempted) }
+            catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "check_current_failed",
+                    fields = mapOf("method" to method), error = failure)
+                deny()
+                LocalSessionCheckResult.Unavailable(LocalServiceProblem.UNAVAILABLE, attempted)
+            }
         }
         override suspend fun mayRestore(route: AppRoute): Boolean =
             RouteRegistry.area(route) in display.allowedAreas && current() is LocalSessionCheckResult.Current
@@ -134,7 +205,10 @@ public class DesktopMasterEmployeeGateway internal constructor(
                 val reply = request(correlation, "logout", emptyList())
                 DesktopMasterEmployeeData.decode(checkNotNull(reply.payload)) as LocalSessionEndResult
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { LocalSessionEndResult.UNRESOLVED }
+            catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "logout_failed", error = failure)
+                LocalSessionEndResult.UNRESOLVED
+            }
         }
         private val roleTemplatesPort: LocalRoleTemplatesAndPoliciesUiGateway = object : LocalRoleTemplatesAndPoliciesUiGateway {
             override val configured: Boolean get() = isCurrent() && data.getOrNull(10) == true

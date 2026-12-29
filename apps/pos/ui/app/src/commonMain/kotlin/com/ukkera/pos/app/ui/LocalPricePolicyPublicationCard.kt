@@ -327,10 +327,10 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
     Surface(shape = MaterialTheme.shapes.medium, tonalElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(posText(Res.string.pos_admin_company_price_policy_publication_en, Res.string.pos_admin_company_price_policy_publication_ar), style = MaterialTheme.typography.titleMedium)
-            Notice(posText(Res.string.pos_admin_proposing_and_signing_a_company_pric_en, Res.string.pos_admin_proposing_and_signing_a_company_pric_ar), caution = true)
+            Notice(posText(Res.string.pos_admin_proposing_and_signing_a_company_pric_en, Res.string.pos_admin_proposing_and_signing_a_company_pric_ar), info = true, screen = "catalog.price_policy")
             if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
-            problem?.let { Notice(posResolvedText(language, Res.string.pos_admin_operation_unavailable_recover_the_or_en, Res.string.pos_admin_operation_unavailable_recover_the_or_ar, it.name), caution = true) }
-            notice?.let { Notice(language.text(it), caution = true) }
+            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.price_policy") }
+            notice?.let { Notice(language.text(it), info = true, screen = "catalog.price_policy") }
             OutlinedButton(onClick = ::readStatus, enabled = ready(), modifier = Modifier.touchTarget()) {
                 Text(posText(Res.string.pos_admin_refresh_current_access_retained_publ_en, Res.string.pos_admin_refresh_current_access_retained_publ_ar))
             }
@@ -363,7 +363,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                 }, enabled = ready() && mayStartNew && status?.mayPrepare == true, modifier = Modifier.touchTarget()) {
                     Text((if (input.frozen) posResolvedText(language, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_en, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_ar) else posResolvedText(language, Res.string.pos_admin_retain_exact_proposal_and_review_en, Res.string.pos_admin_retain_exact_proposal_and_review_ar)))
                 }
-                if (input.frozen) Notice(posResolvedText(language, Res.string.pos_admin_input_is_frozen_after_retention_was_en, Res.string.pos_admin_input_is_frozen_after_retention_was_ar), caution = true)
+                if (input.frozen) Notice(posResolvedText(language, Res.string.pos_admin_input_is_frozen_after_retention_was_en, Res.string.pos_admin_input_is_frozen_after_retention_was_ar), info = true, screen = "catalog.price_policy")
                 OutlinedButton(onClick = { if (ready()) { editor = null; syncGuard() } }, enabled = ready(), modifier = Modifier.touchTarget()) {
                     Text(posResolvedText(language, Res.string.pos_admin_dismiss_input_preserve_any_native_re_en, Res.string.pos_admin_dismiss_input_preserve_any_native_re_ar))
                 }

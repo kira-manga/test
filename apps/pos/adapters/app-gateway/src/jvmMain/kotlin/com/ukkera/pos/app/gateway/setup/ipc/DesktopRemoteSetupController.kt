@@ -70,7 +70,13 @@ public class DesktopRemoteSetupController private constructor(
         { live.value && employeeConsoleSupported }, { frame -> enqueue(frame, disconnectOnSaturation = true) }, ::disconnect)
 
     private fun enqueue(frame: DesktopSetupIpcWire.Frame, disconnectOnSaturation: Boolean): Boolean {
-        val size = runCatching { DesktopSetupIpcWire.estimateBytes(frame) }.getOrElse {
+        val method = when (val m = frame.message) {
+            is IpcMessage.Command -> m.method
+            is IpcMessage.EmployeeRequest -> m.method
+            else -> m::class.simpleName.orEmpty()
+        }
+        val size = runCatching { DesktopSetupIpcWire.estimateBytes(frame) }.getOrElse { failure ->
+            PosDiag.warn("desktop.ipc.client", "frame_size_estimate_failed", fields = mapOf("method" to method), error = failure)
             frame.clear()
             if (disconnectOnSaturation) disconnect()
             return false
@@ -92,6 +98,11 @@ public class DesktopRemoteSetupController private constructor(
             }
         }
         if (!accepted) {
+            PosDiag.warn(
+                component = "desktop.ipc.client",
+                event = if (saturated) "ipc_queue_saturated" else "ipc_enqueue_dropped_closed",
+                fields = mapOf("method" to method, "frameBytes" to size.toString()),
+            )
             frame.clear()
             if (saturated && disconnectOnSaturation) disconnect()
             return false
@@ -244,7 +255,9 @@ public class DesktopRemoteSetupController private constructor(
         val copies = secrets.map { it.copyOf() }
         secrets.forEach { it.fill('\u0000') }
         val frame = DesktopSetupIpcWire.Frame(command.copy(secretCount = copies.size), copies)
-        enqueue(frame, disconnectOnSaturation = true)
+        if (!enqueue(frame, disconnectOnSaturation = true)) {
+            PosDiag.warn("desktop.ipc.client", "command_send_rejected", fields = mapOf("method" to command.method))
+        }
     }
     private fun call(method: String) = send(IpcMessage.Command(method))
     private fun call(method: String, id: DomainId) = send(IpcMessage.Command(method, id = id.value))

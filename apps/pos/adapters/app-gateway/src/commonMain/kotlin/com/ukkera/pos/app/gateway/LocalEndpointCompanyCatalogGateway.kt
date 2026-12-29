@@ -60,7 +60,7 @@ public class LocalEndpointCompanyCatalogGateway(
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: CompanyCatalogFailure) { LocalCompanyCatalogStatusResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { LocalCompanyCatalogStatusResult.Unavailable(failure.problem) }
-        catch (_: Exception) { LocalCompanyCatalogStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.catalog", "status", failure); LocalCompanyCatalogStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     override suspend fun prepare(draft: LocalCompanySkuDraft): LocalCompanyCatalogReviewResult = prepareSku(draft, NativeSkuCapability.RETAIL)
@@ -124,7 +124,7 @@ public class LocalEndpointCompanyCatalogGateway(
         catch (failure: CompanyCatalogFailure) { LocalCompanyCatalogReviewResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { LocalCompanyCatalogReviewResult.Unavailable(failure.problem) }
         catch (_: IllegalArgumentException) { LocalCompanyCatalogReviewResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
-        catch (_: Exception) { LocalCompanyCatalogReviewResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.catalog", "prepareSku", failure); LocalCompanyCatalogReviewResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     override suspend fun review(originalActionId: DomainId): LocalCompanyCatalogReviewResult = actions.withLock {
@@ -132,7 +132,7 @@ public class LocalEndpointCompanyCatalogGateway(
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: CompanyCatalogFailure) { LocalCompanyCatalogReviewResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { LocalCompanyCatalogReviewResult.Unavailable(failure.problem) }
-        catch (_: Exception) { LocalCompanyCatalogReviewResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.catalog", "review", failure); LocalCompanyCatalogReviewResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     override suspend fun approve(review: LocalCompanyCatalogReview, headLogin: String, headSecret: CharArray): LocalCompanyCatalogApprovalResult {
@@ -167,7 +167,7 @@ public class LocalEndpointCompanyCatalogGateway(
                 catch (cancelled: CancellationException) { throw cancelled }
                 catch (failure: CompanyCatalogFailure) { LocalCompanyCatalogApprovalResult.Unavailable(failure.problem, failure.nativeReason) }
                 catch (failure: GatewayFailure) { LocalCompanyCatalogApprovalResult.Unavailable(failure.problem) }
-                catch (_: Exception) { LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+                catch (failure: Exception) { logGatewayException("gateway.catalog", "approve", failure); LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
             }
         } finally { headSecret.fill('\u0000') }
     }
@@ -179,7 +179,8 @@ public class LocalEndpointCompanyCatalogGateway(
             provider()
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            logGatewayException("gateway.catalog", "autoApprove", failure)
             return LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
         } ?: return LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.NOT_CONFIGURED)
         val (login, secret) = creds
@@ -198,7 +199,7 @@ public class LocalEndpointCompanyCatalogGateway(
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: CompanyCatalogFailure) { LocalCompanyCatalogApprovalResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { LocalCompanyCatalogApprovalResult.Unavailable(failure.problem) }
-        catch (_: Exception) { LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.catalog", "completed", failure); LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     override suspend fun stageActivation(originalActionId: DomainId): LocalStageResult = actions.withLock {
@@ -252,7 +253,7 @@ public class LocalEndpointCompanyCatalogGateway(
         catch (failure: GatewayFailure) {
             if (absenceEstablished && !writeStarted) LocalStageResult.NotStaged(failure.problem) else LocalStageResult.Uncertain(operationId)
         }
-        catch (_: Exception) { LocalStageResult.Uncertain(operationId) }
+        catch (failure: Exception) { logGatewayException("gateway.catalog", "stageActivation", failure); LocalStageResult.Uncertain(operationId) }
     }
 
     private suspend fun retainedReview(id: DomainId): LocalCompanyCatalogReviewResult {
@@ -358,7 +359,8 @@ public class LocalEndpointCompanyCatalogGateway(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            logGatewayException("gateway.catalog", "existingNativeUnits", failure)
             emptyList()
         }
     }

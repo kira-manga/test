@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.PosUiNoticeCodes
 import com.ukkera.pos.app.ui.posLocalText
 
 /**
@@ -133,6 +134,14 @@ internal class LocalSetupClosureController(
 
     fun goLive(token: NavigationToken) {
         if (!current(token) || state.value.busy) return
+        if (!state.value.allPrerequisitesSettled && state.value.goLiveOperation == null) {
+            com.ukkera.pos.diagnostics.PosDiag.warn(
+                component = "setup.closure",
+                event = "go_live_blocked_prerequisites",
+                fields = mapOf("code" to PosUiNoticeCodes.SET_PREREQUISITES_PENDING),
+            )
+            return
+        }
         val operation = state.value.goLiveOperation ?: OperationId.random()
         launch(token) {
             mutableState.update { it.copy(goLiveOperation = operation) }
@@ -200,9 +209,17 @@ internal class LocalSetupClosureController(
     fun addCatalogReference(token: NavigationToken, row: LocalSetupCatalogRow) {
         if (!current(token)) return
         mutableState.update { current ->
-            if (!current.canMutate || current.catalogRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS ||
-                current.catalogRows.any { it.sourceId == row.sourceId }) current
-            else current.copy(catalogRows = current.catalogRows + row)
+            if (!current.canMutate) current
+            else if (current.catalogRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS ||
+                current.catalogRows.any { it.sourceId == row.sourceId }
+            ) {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "setup.closure",
+                    event = "catalog_reference_rejected",
+                    fields = mapOf("code" to PosUiNoticeCodes.SET_DUPLICATE_OR_FULL, "size" to current.catalogRows.size.toString()),
+                )
+                current.copy(lastProblem = LocalServiceProblem.INVALID_INPUT)
+            } else current.copy(catalogRows = current.catalogRows + row)
         }
     }
 
@@ -268,9 +285,17 @@ internal class LocalSetupClosureController(
     fun addOpeningStockReference(token: NavigationToken, row: LocalSetupOpeningStockRow) {
         if (!current(token)) return
         mutableState.update { current ->
-            if (!current.canMutate || current.openingStockRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS ||
-                current.openingStockRows.any { it.sourceId == row.sourceId }) current
-            else current.copy(openingStockRows = current.openingStockRows + row)
+            if (!current.canMutate) current
+            else if (current.openingStockRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS ||
+                current.openingStockRows.any { it.sourceId == row.sourceId }
+            ) {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "setup.closure",
+                    event = "opening_stock_reference_rejected",
+                    fields = mapOf("code" to PosUiNoticeCodes.SET_DUPLICATE_OR_FULL, "size" to current.openingStockRows.size.toString()),
+                )
+                current.copy(lastProblem = LocalServiceProblem.INVALID_INPUT)
+            } else current.copy(openingStockRows = current.openingStockRows + row)
         }
     }
 
@@ -302,9 +327,17 @@ internal class LocalSetupClosureController(
     fun addOpeningFloatReference(token: NavigationToken, row: LocalSetupOpeningFloatRow) {
         if (!current(token)) return
         mutableState.update { current ->
-            if (!current.canMutate || current.openingFloatRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS ||
-                current.openingFloatRows.any { it.sourceId == row.sourceId }) current
-            else current.copy(openingFloatRows = current.openingFloatRows + row)
+            if (!current.canMutate) current
+            else if (current.openingFloatRows.size >= LOCAL_SETUP_MAX_MANIFEST_ROWS ||
+                current.openingFloatRows.any { it.sourceId == row.sourceId }
+            ) {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "setup.closure",
+                    event = "opening_float_reference_rejected",
+                    fields = mapOf("code" to PosUiNoticeCodes.SET_DUPLICATE_OR_FULL, "size" to current.openingFloatRows.size.toString()),
+                )
+                current.copy(lastProblem = LocalServiceProblem.INVALID_INPUT)
+            } else current.copy(openingFloatRows = current.openingFloatRows + row)
         }
     }
 
@@ -510,7 +543,8 @@ internal class LocalSetupClosureController(
                 currentCoroutineContext().ensureActive()
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("setup.closure", "operation_failed", error = error)
                 failure = LocalServiceProblem.UNAVAILABLE
             } finally {
                 // A cancelled provider may return after a successor activation starts.

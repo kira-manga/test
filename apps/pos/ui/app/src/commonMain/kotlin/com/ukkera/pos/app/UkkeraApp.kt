@@ -73,6 +73,7 @@ fun UkkeraApp(
 ) {
     val navigation by runtime.navigator.state.collectAsState()
     val presentation by runtime.presentation.collectAsState()
+    androidx.compose.runtime.SideEffect { installPosNoticeTelemetry() }
     val token = runtime.navigator.token()
     var escapeDown by remember { mutableStateOf(false) }
     var cashierSearchShortcut by remember { mutableStateOf<(() -> Unit)?>(null) }

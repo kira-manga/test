@@ -406,9 +406,12 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                 Text(posText(Res.string.pos_food_waiting_for_the_original_native_read_en, Res.string.pos_food_waiting_for_the_original_native_read_ar),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
-            problem?.let { Notice(localProblem(it), caution = true) }
-            nativeProblem?.let { Text(posResolvedText(language, Res.string.pos_food_native_result_continue_only_the_exac_en, Res.string.pos_food_native_result_continue_only_the_exac_ar, it.name)) }
-            notice?.let { Notice(language.text(it), caution = true) }
+            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.food_config") }
+            nativeProblem?.let {
+                com.ukkera.pos.diagnostics.PosDiag.warn("catalog.food_config", "native_problem", fields = mapOf("reason" to it.name))
+                Notice(posResolvedText(language, Res.string.pos_food_native_result_continue_only_the_exac_en, Res.string.pos_food_native_result_continue_only_the_exac_ar, it.name), caution = true, code = PosUiNoticeCodes.STR_VERIFY_NEEDED, screen = "catalog.food_config")
+            }
+            notice?.let { Notice(language.text(it), info = true, screen = "catalog.food_config") }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { readStatus() }, enabled = ready, modifier = Modifier.touchTarget()) {
                     Text(posText(Res.string.pos_food_read_original_recipe_publications_en, Res.string.pos_food_read_original_recipe_publications_ar)) }
@@ -437,7 +440,7 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                     runAction { val result = gateway.prepare(exact); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
                 }, enabled = ready && editor.complete && mayStartNew, modifier = Modifier.touchTarget()) {
                     Text((if (editor.frozen) posResolvedText(language, Res.string.pos_food_retry_retaining_exact_original_propo_en, Res.string.pos_food_retry_retaining_exact_original_propo_ar) else posResolvedText(language, Res.string.pos_food_retain_exact_proposal_and_review_not_en, Res.string.pos_food_retain_exact_proposal_and_review_not_ar))) }
-                if (editor.frozen) Notice(posResolvedText(language, Res.string.pos_food_this_original_recipe_draft_is_frozen_en, Res.string.pos_food_this_original_recipe_draft_is_frozen_ar), caution = true)
+                if (editor.frozen) Notice(posResolvedText(language, Res.string.pos_food_this_original_recipe_draft_is_frozen_en, Res.string.pos_food_this_original_recipe_draft_is_frozen_ar), info = true, screen = "catalog.food_config")
                 else OutlinedButton(onClick = { if (callbackCurrent() && ready) { recipeEditor = null; picker = null; syncGuard() } },
                     enabled = ready, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_dismiss_unsigned_editor_en, Res.string.pos_food_dismiss_unsigned_editor_ar)) }
             }
@@ -523,7 +526,7 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                 IdentifierText(posResolvedText(language, Res.string.pos_food_original_root_fingerprint_en, Res.string.pos_food_original_root_fingerprint_ar), exact.displayAction.rootFingerprint)
                 IdentifierText(posResolvedText(language, Res.string.pos_food_exact_content_sha_256_en, Res.string.pos_food_exact_content_sha_256_ar), exact.displayAction.proposal.contentDigest.value)
                 Text(posResolvedText(language, Res.string.pos_food_company_separate_head_en, Res.string.pos_food_company_separate_head_ar, exact.displayAction.companyName, exact.displayAction.headName, exact.displayAction.headLogin))
-                Notice(posResolvedText(language, Res.string.pos_food_the_original_native_head_endorses_on_en, Res.string.pos_food_the_original_native_head_endorses_on_ar), caution = true)
+                Notice(posResolvedText(language, Res.string.pos_food_the_original_native_head_endorses_on_en, Res.string.pos_food_the_original_native_head_endorses_on_ar), info = true, screen = "catalog.food_config")
                 FoodSetupField(posResolvedText(language, Res.string.pos_food_separate_company_head_login_en, Res.string.pos_food_separate_company_head_login_ar), headLogin, 128, ready) { if (editorReady()) headLogin = it }
                 OutlinedTextField(headSecret, { if (editorReady() && it.length <= 256) headSecret = it }, singleLine = true,
                     label = { Text(posText(Res.string.pos_food_company_head_password_not_employee_p_en, Res.string.pos_food_company_head_password_not_employee_p_ar)) },

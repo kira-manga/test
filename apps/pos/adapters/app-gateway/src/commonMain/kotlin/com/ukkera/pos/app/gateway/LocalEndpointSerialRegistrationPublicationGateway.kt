@@ -54,7 +54,7 @@ internal class LocalEndpointSerialRegistrationPublicationGateway(
         } } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { LocalSerialPublicationStatusResult.Unavailable(failure.problem) }
         catch (_: IllegalArgumentException) { LocalSerialPublicationStatusResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
-        catch (_: Exception) { LocalSerialPublicationStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.serial_reg", "status", failure); LocalSerialPublicationStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     override suspend fun prepareAuthority(): LocalSerialPublicationResult = actions.withLock {
@@ -123,7 +123,7 @@ internal class LocalEndpointSerialRegistrationPublicationGateway(
             catch (failure: SerialPublicationFailure) { LocalSerialPublicationResult.Unavailable(failure.problem, failure.reason) }
             catch (failure: GatewayFailure) { LocalSerialPublicationResult.Unavailable(failure.problem) }
             catch (_: IllegalArgumentException) { LocalSerialPublicationResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
-            catch (_: Exception) { LocalSerialPublicationResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+            catch (failure: Exception) { logGatewayException("gateway.serial_reg", "approve", failure); LocalSerialPublicationResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
         } } finally { secret.fill('\u0000') }
     }
 
@@ -203,7 +203,7 @@ internal class LocalEndpointSerialRegistrationPublicationGateway(
                 failure.problem.takeIf { it == LocalServiceProblem.DENIED || it == LocalServiceProblem.SESSION_ENDED })
             else LocalStageResult.NotStaged(failure.problem)
         }
-        catch (_: Exception) { LocalStageResult.Uncertain(operationId) }
+        catch (failure: Exception) { logGatewayException("gateway.serial_reg", "stageActivation", failure); LocalStageResult.Uncertain(operationId) }
     }
 
     private suspend fun originalEntry(id: OperationId): StoredClientIntentV1? = required(journal.find(id))?.also {
@@ -359,7 +359,7 @@ internal class LocalEndpointSerialRegistrationPublicationGateway(
     catch (failure: SerialPublicationFailure) { LocalSerialPublicationResult.Unavailable(failure.problem, failure.reason) }
     catch (failure: GatewayFailure) { LocalSerialPublicationResult.Unavailable(failure.problem) }
     catch (_: IllegalArgumentException) { LocalSerialPublicationResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
-    catch (_: Exception) { LocalSerialPublicationResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+    catch (failure: Exception) { logGatewayException("gateway.serial_reg", "result", failure); LocalSerialPublicationResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
 
     private suspend fun <T> withAccess(body: suspend (GatewayAccess) -> T): T {
         currentCoroutineContext().ensureActive()

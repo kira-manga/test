@@ -321,7 +321,7 @@ public class LocalEndpointWorkflowGateway(
             // The runtime-owned destination registry retains failed cleanup across retirement.
             throw cancelled
         } catch (failure: GatewayFailure) { LocalPurchasingDocumentDownloadResult.Unavailable(documentId, failure.problem) }
-        catch (_: Exception) { LocalPurchasingDocumentDownloadResult.Unavailable(documentId, LocalServiceProblem.STORAGE_UNCERTAIN) }
+        catch (failure: Exception) { logGatewayException("gateway.workflow", "downloadPurchasingDocument", failure); LocalPurchasingDocumentDownloadResult.Unavailable(documentId, LocalServiceProblem.STORAGE_UNCERTAIN) }
         if (result !is LocalPurchasingDocumentDownloadResult.Saved && destination != null) {
             val cleanup = withContext(NonCancellable) {
                 try { destination?.abort() } catch (_: Exception) { null }
@@ -385,7 +385,7 @@ public class LocalEndpointWorkflowGateway(
                 } catch (cancelled: CancellationException) { throw cancelled }
                 catch (failure: GatewayFailure) { LocalPurchasingDocumentSourceResult.Unavailable(failure.problem, capture.documentId) }
                 catch (_: IllegalArgumentException) { LocalPurchasingDocumentSourceResult.Unavailable(LocalServiceProblem.INVALID_INPUT, capture.documentId) }
-                catch (_: Exception) { LocalPurchasingDocumentSourceResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN, capture.documentId) }
+                catch (failure: Exception) { logGatewayException("gateway.workflow", "savePurchasingDocument", failure); LocalPurchasingDocumentSourceResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN, capture.documentId) }
             }
 
         } finally { ownedBytes.fill(0) }
@@ -406,7 +406,7 @@ public class LocalEndpointWorkflowGateway(
             }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { LocalPurchasingDocumentSourcesResult.Unavailable(failure.problem) }
-        catch (_: Exception) { LocalPurchasingDocumentSourcesResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN) }
+        catch (failure: Exception) { logGatewayException("gateway.workflow", "purchasingDocumentSources", failure); LocalPurchasingDocumentSourcesResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN) }
     }
 
     override suspend fun transferPurchasingDocument(documentId: DomainId): LocalPurchasingDocumentTransferResult = journal.requests.withLock {
@@ -484,7 +484,7 @@ public class LocalEndpointWorkflowGateway(
             }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { LocalPurchasingDocumentTransferResult.Unresolved(documentId, currentOperation, failure.problem) }
-        catch (_: Exception) { LocalPurchasingDocumentTransferResult.Unresolved(documentId, currentOperation, LocalServiceProblem.STORAGE_UNCERTAIN) }
+        catch (failure: Exception) { logGatewayException("gateway.workflow", "transferPurchasingDocument", failure); LocalPurchasingDocumentTransferResult.Unresolved(documentId, currentOperation, LocalServiceProblem.STORAGE_UNCERTAIN) }
     }
 
     override suspend fun retryPurchasingDocumentCompletion(documentId: DomainId,
@@ -529,7 +529,7 @@ public class LocalEndpointWorkflowGateway(
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: GatewayFailure) { LocalPurchasingDocumentSourceResult.Unavailable(failure.problem, documentId) }
-            catch (_: Exception) { LocalPurchasingDocumentSourceResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN, documentId) }
+            catch (failure: Exception) { logGatewayException("gateway.workflow", "retryPurchasingDocumentCompletion", failure); LocalPurchasingDocumentSourceResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN, documentId) }
         }
 
     private suspend fun requireStaleDocumentaryCompletion(access: GatewayAccess,
@@ -567,7 +567,7 @@ public class LocalEndpointWorkflowGateway(
         try { withAccess { exportLocalBranchReport(it, selection, files, lifetime, progress) } }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { LocalBranchReportExportResult.Unavailable(serviceProblem = failure.problem) }
-        catch (_: Exception) { LocalBranchReportExportResult.Unavailable(serviceProblem = LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.workflow", "exportBranchReport", failure); LocalBranchReportExportResult.Unavailable(serviceProblem = LocalServiceProblem.UNAVAILABLE) }
     }
 
     override suspend fun branchReportExports(files: LocalBranchReportFileDelivery, lifetime: LocalBranchReportExportLifetime,
@@ -577,7 +577,7 @@ public class LocalEndpointWorkflowGateway(
         try { withAccess { listLocalBranchReportExports(it, files, lifetime, after) } }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { LocalBranchReportExportHistory.Unavailable(serviceProblem = failure.problem) }
-        catch (_: Exception) { LocalBranchReportExportHistory.Unavailable(serviceProblem = LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.workflow", "branchReportExports", failure); LocalBranchReportExportHistory.Unavailable(serviceProblem = LocalServiceProblem.UNAVAILABLE) }
     }
 
     override suspend fun recoverBranchReportExport(exportId: DomainId, files: LocalBranchReportFileDelivery,
@@ -587,7 +587,7 @@ public class LocalEndpointWorkflowGateway(
         try { withAccess { recoverLocalBranchReportExport(it, exportId, files, lifetime) } }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { LocalBranchReportExportResult.Unavailable(serviceProblem = failure.problem, exportId = exportId) }
-        catch (_: Exception) { LocalBranchReportExportResult.Unavailable(serviceProblem = LocalServiceProblem.UNAVAILABLE, exportId = exportId) }
+        catch (failure: Exception) { logGatewayException("gateway.workflow", "recoverBranchReportExport", failure); LocalBranchReportExportResult.Unavailable(serviceProblem = LocalServiceProblem.UNAVAILABLE, exportId = exportId) }
     }
 
     override public suspend fun read(query: LocalWorkflowQuery): LocalReadResult =
@@ -603,7 +603,7 @@ public class LocalEndpointWorkflowGateway(
                 } }
                 catch (cancelled: CancellationException) { invalidateAfterReadFailure(); throw cancelled }
                 catch (failure: GatewayFailure) { invalidateAfterReadFailure(); LocalReadResult.Unavailable(failure.problem) }
-                catch (_: Exception) { invalidateAfterReadFailure(); LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+                catch (failure: Exception) { logGatewayException("gateway.workflow", "read", failure); invalidateAfterReadFailure(); LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
             }
         }
 
@@ -682,7 +682,7 @@ public class LocalEndpointWorkflowGateway(
         try { withAccess { installed.requireReferences(query); LocalReferenceResult.Available(readLocalReferences(it, query)) } }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { LocalReferenceResult.Unavailable(failure.problem) }
-        catch (_: Exception) { LocalReferenceResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.workflow", "references", failure); LocalReferenceResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     override suspend fun previewFood(input: LocalFoodPreviewInput): LocalFoodPricePreviewResult {
@@ -707,7 +707,7 @@ public class LocalEndpointWorkflowGateway(
                 result
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: GatewayFailure) { LocalFoodPricePreviewResult.Unavailable(failure.problem, failure.field) }
-            catch (_: Exception) { LocalFoodPricePreviewResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+            catch (failure: Exception) { logGatewayException("gateway.workflow", "previewFood", failure); LocalFoodPricePreviewResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
         }
     }
 
@@ -802,7 +802,7 @@ public class LocalEndpointWorkflowGateway(
         } catch (_: ArithmeticException) {
             if (absenceEstablished && !writeStarted) LocalStageResult.NotStaged(LocalServiceProblem.INVALID_INPUT)
             else LocalStageResult.Uncertain(intent.operationId)
-        } catch (_: Exception) { LocalStageResult.Uncertain(intent.operationId) }
+        } catch (failure: Exception) { logGatewayException("gateway.workflow", "stage", failure); LocalStageResult.Uncertain(intent.operationId) }
     }
 
     override public suspend fun submit(operationId: OperationId): LocalOperationResult =
@@ -849,7 +849,7 @@ public class LocalEndpointWorkflowGateway(
     private suspend fun maySubmitStagedFinalize(access: GatewayAccess, entry: StoredClientIntentV1): Boolean =
         try { access.canContinue(entry) }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { false }
+        catch (failure: Exception) { logGatewayException("gateway.workflow", "maySubmitStagedFinalize", failure); false }
 
     private suspend fun submitSaved(access: GatewayAccess, entry: StoredClientIntentV1,
         direct: LocalMasterEndpoint? = null): LocalOperationResult {
@@ -927,7 +927,7 @@ public class LocalEndpointWorkflowGateway(
             }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { LocalPendingResult.Unavailable(failure.problem) }
-        catch (_: Exception) { LocalPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.workflow", "pending", failure); LocalPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     override public suspend fun acknowledgeRecorded(operationId: OperationId): LocalAcknowledgementResult = journal.requests.withLock {
@@ -945,7 +945,7 @@ public class LocalEndpointWorkflowGateway(
             }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { LocalAcknowledgementResult.Unresolved(operationId, failure.problem) }
-        catch (_: Exception) { LocalAcknowledgementResult.Unresolved(operationId, LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.workflow", "acknowledgeRecorded", failure); LocalAcknowledgementResult.Unresolved(operationId, LocalServiceProblem.UNAVAILABLE) }
     }
 
     private suspend fun requiredRecorded(access: GatewayAccess, entry: StoredClientIntentV1): StoredKernelResultV1 {
@@ -1085,7 +1085,7 @@ public class LocalEndpointWorkflowGateway(
                 else {
                     val read = try { journal.find(id) }
                     catch (cancelled: CancellationException) { throw cancelled }
-                    catch (_: Exception) { JournalRead.Unavailable }
+                    catch (failure: Exception) { logGatewayException("gateway.workflow", "operation", failure); JournalRead.Unavailable }
                     val entry = when (read) {
                         is JournalRead.Value -> read.value
                         JournalRead.Unavailable -> null
@@ -1108,7 +1108,7 @@ public class LocalEndpointWorkflowGateway(
         }
     } catch (cancelled: CancellationException) { throw cancelled }
     catch (failure: GatewayFailure) { LocalOperationResult.Unresolved(id, failure.problem) }
-    catch (_: Exception) { unresolved(id) }
+    catch (failure: Exception) { logGatewayException("gateway.workflow", "operation", failure); unresolved(id) }
 
     private suspend fun approvalOperation(
         id: OperationId,
@@ -1126,7 +1126,7 @@ public class LocalEndpointWorkflowGateway(
     // Caller login/confirmation validation is handled explicitly. A malformed retained/server
     // preview or receipt is uncertainty, not permission to replace the original ceremony.
     catch (_: IllegalArgumentException) { LocalActionApprovalResult.Unavailable(id, LocalServiceProblem.STORAGE_UNCERTAIN) }
-    catch (_: Exception) { LocalActionApprovalResult.Unavailable(id, LocalServiceProblem.STORAGE_UNCERTAIN) }
+    catch (failure: Exception) { logGatewayException("gateway.workflow", "approvalOperation", failure); LocalActionApprovalResult.Unavailable(id, LocalServiceProblem.STORAGE_UNCERTAIN) }
 
     private suspend fun <T> withAccess(
         useAcquiredCurrent: (suspend (LocalWorkflowCredentialLease) -> LocalSessionViewResult.Current?)? = null,

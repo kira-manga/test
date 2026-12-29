@@ -354,6 +354,7 @@ class MainActivity : ComponentActivity() {
                 activeTrainingOwner?.controller?.state?.map { it.lan }?.distinctUntilChanged()
             }
             val trainingLan = trainingLanFlow?.collectAsState(initial = activeTrainingOwner?.controller?.state?.value?.lan)?.value
+            androidx.compose.runtime.SideEffect { com.ukkera.pos.app.ui.installPosNoticeTelemetry() }
             val hosting = localRole == LocalClientRole.MASTER || trainingRole == LocalClientRole.MASTER ||
                 (lan?.role == LocalSetupLanRole.HOST && lan.status == LocalSetupLanStatus.LISTENING) ||
                 (trainingLan?.role == LocalSetupLanRole.HOST && trainingLan.status == LocalSetupLanStatus.LISTENING)

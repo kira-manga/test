@@ -23,6 +23,7 @@ import com.ukkera.pos.app.ui.LocalPricePolicyEntryDrafts
 import com.ukkera.pos.app.ui.LocalSerialRegistrationEntryDrafts
 import com.ukkera.pos.app.ui.LocalCatalogReleaseEntryDrafts
 import com.ukkera.pos.app.ui.PublicationCardWorkHost
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.InteractiveSessionFence
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.security.SessionFenceTicket
@@ -294,7 +295,8 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            PosDiag.warn("ui.runtime", "sign_in_exception", error = failure)
             if (navigator.isCurrent(token)) mutablePresentation.update { it.copy(signInFailure = SignInFailure.UNAVAILABLE) }
         } finally {
             secret.fill('\u0000')
@@ -322,7 +324,8 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                 result = if (status.pendingRequestId != null) LocalEnrollmentResult.Unresolved else null) }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            PosDiag.warn("ui.runtime", "enrollment_status_exception", error = failure)
             if (canUseEnrollment(token)) setEnrollment { it.copy(status = null, statusUnavailable = true) }
         } finally {
             if (canUseEnrollment(token)) setEnrollment { it.copy(busy = false) }
@@ -355,7 +358,8 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         } catch (cancelled: CancellationException) {
             if (ownsBusy && canUseEnrollment(token)) setEnrollment { it.copy(result = LocalEnrollmentResult.Unresolved) }
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            PosDiag.warn("ui.runtime", "enrollment_submit_exception", error = failure)
             if (ownsBusy && canUseEnrollment(token)) setEnrollment { it.copy(result = LocalEnrollmentResult.Unresolved) }
         } finally {
             password.fill('\u0000')
@@ -373,7 +377,8 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             if (canUseEnrollment(token)) applyEnrollmentResult(result)
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            PosDiag.warn("ui.runtime", "enrollment_recovery_exception", error = failure)
             if (canUseEnrollment(token)) setEnrollment { it.copy(result = LocalEnrollmentResult.Unresolved) }
         } finally {
             if (canUseEnrollment(token)) setEnrollment { it.copy(busy = false) }
@@ -551,7 +556,10 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                     val requestedAttachment = session.attachmentKey
                     val result = try { session.current() }
                     catch (cancelled: CancellationException) { throw cancelled }
-                    catch (_: Exception) { LocalSessionCheckResult.Unavailable(LocalServiceProblem.UNAVAILABLE, requestedAttachment) }
+                    catch (failure: Exception) {
+                        PosDiag.warn("ui.session", "attachment_check_failed", error = failure)
+                        LocalSessionCheckResult.Unavailable(LocalServiceProblem.UNAVAILABLE, requestedAttachment)
+                    }
                     if (currentOwner()) acceptLocalSessionCheck(session, result)
                 }
             }
@@ -564,7 +572,10 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             val requestedAttachment = session.attachmentKey
             val result = try { session.current() }
             catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { LocalSessionCheckResult.Unavailable(LocalServiceProblem.UNAVAILABLE, requestedAttachment) }
+            catch (failure: Exception) {
+                PosDiag.warn("ui.session", "periodic_check_failed", error = failure)
+                LocalSessionCheckResult.Unavailable(LocalServiceProblem.UNAVAILABLE, requestedAttachment)
+            }
             if (!currentOwner()) break
             acceptLocalSessionCheck(session, result)
         }
@@ -581,13 +592,19 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             return
         }
         mutablePresentation.update { it.copy(refreshingSession = true) }
+        com.ukkera.pos.diagnostics.PosDiag.info(
+            component = "ui.session",
+            event = "refresh_requested",
+            fields = mapOf("remoteMasterClient" to session.isRemoteMasterClient.toString()),
+        )
         cleanupScope.launch {
             val requestedAttachment = session.attachmentKey
             try {
                 val result = session.refresh()
                 acceptLocalSessionCheck(session, result)
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) {
+            catch (failure: Exception) {
+                PosDiag.warn("ui.session", "refresh_failed", error = failure)
                 acceptLocalSessionCheck(session, LocalSessionCheckResult.Unavailable(LocalServiceProblem.UNAVAILABLE, requestedAttachment))
             }
             finally { if (branchSession === session && !closed) mutablePresentation.update { it.copy(refreshingSession = false) } }
@@ -689,7 +706,8 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                 it.copy(cleanupStatus = status, cleanupNeedsAttention = otherCleanupNeedsAttention || documentFiles.needsAttention || !status.clear)
             }
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) {
+        catch (failure: Exception) {
+            PosDiag.warn("ui.session", "cleanup_check_failed", fields = mapOf("retry" to retry.toString()), error = failure)
             if (!closed && navigator.isCurrent(token)) mutablePresentation.update {
                 it.copy(cleanupStatus = LocalClientCleanupStatus(available = false), cleanupNeedsAttention = true)
             }
@@ -789,7 +807,9 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             var revoked = false
             try { revoked = outgoing.logout() == LocalSessionEndResult.REVOKED }
             catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { /* Deliberately no exception diagnostics or credential data in UI. */ }
+            catch (failure: Exception) {
+                PosDiag.warn("ui.session", "sign_out_logout_failed", error = failure)
+            }
             finally {
                 pendingRevocations--
                 if (!closed) mutablePresentation.update {
@@ -822,7 +842,9 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                 var revoked = false
                 try { revoked = outgoing.logout() == LocalSessionEndResult.REVOKED }
                 catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { /* Best-effort revocation on lock; UI stays locked immediately. */ }
+                catch (failure: Exception) {
+                    PosDiag.warn("ui.session", "lock_logout_failed", error = failure)
+                }
                 finally {
                     pendingRevocations--
                     if (!closed) mutablePresentation.update {
@@ -877,6 +899,15 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     internal fun localSessionEnded(session: BranchUiSession, problem: LocalServiceProblem = LocalServiceProblem.SESSION_ENDED) {
         if (!closed && branchSession === session) {
             val wasRemote = session.isRemoteMasterClient
+            com.ukkera.pos.diagnostics.PosDiag.warn(
+                component = "ui.session",
+                event = "local_session_ended",
+                fields = mapOf(
+                    "problem" to problem.name,
+                    "code" to com.ukkera.pos.app.ui.PosUiNoticeCodes.codeFor(problem, remoteMasterClient = wasRemote),
+                    "remoteMasterClient" to wasRemote.toString(),
+                ),
+            )
             clearPersistedRouteCheckpoint()
             changeRoot(SecurityRoot.BOOTSTRAP)
             navigator.quarantineRestore("")

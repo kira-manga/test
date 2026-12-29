@@ -251,7 +251,8 @@ internal class PurchasingDocumentCoordinator(
             gateway.purchasingDocumentSources()
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            com.ukkera.pos.diagnostics.PosDiag.warn("ui.purchasing", "readSources_failed", error = failure)
             LocalPurchasingDocumentSourcesResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
         }
         currentCoroutineContext().ensureActive()
@@ -324,7 +325,8 @@ internal class PurchasingDocumentCoordinator(
                 gateway.pending()
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("ui.purchasing", "transfer_failed", error = failure)
                 LocalPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
             }
             currentCoroutineContext().ensureActive()
@@ -337,7 +339,8 @@ internal class PurchasingDocumentCoordinator(
                     gateway.read(query)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    com.ukkera.pos.diagnostics.PosDiag.warn("ui.purchasing", "transfer_failed", error = failure)
                     LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
                 }
                 currentCoroutineContext().ensureActive()

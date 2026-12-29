@@ -37,7 +37,7 @@ public class LocalEndpointPricePolicyPublicationGateway(
         } } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: PricePolicyPublicationFailure) { LocalPricePolicyPublicationStatusResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { LocalPricePolicyPublicationStatusResult.Unavailable(failure.problem) }
-        catch (_: Exception) { LocalPricePolicyPublicationStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.price_policy", "status", failure); LocalPricePolicyPublicationStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     override suspend fun prepare(draft: LocalPricePolicyPublicationDraft): LocalPricePolicyPublicationResult = actions.withLock {
@@ -122,7 +122,7 @@ public class LocalEndpointPricePolicyPublicationGateway(
                 stageFresh(access, operationId, signed)
             }
         } } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { LocalStageResult.Uncertain(operationId) }
+        catch (failure: Exception) { logGatewayException("gateway.price_policy", "stageReceipt", failure); LocalStageResult.Uncertain(operationId) }
     }
 
     /** Under the journal mutex, after definite original absence. Native recovery already finished. */
@@ -168,7 +168,7 @@ public class LocalEndpointPricePolicyPublicationGateway(
             return if (writeStarted) LocalStageResult.Uncertain(operationId) else LocalStageResult.NotStaged(failure.problem)
         } catch (_: IllegalArgumentException) {
             return if (writeStarted) LocalStageResult.Uncertain(operationId) else LocalStageResult.NotStaged(LocalServiceProblem.INVALID_INPUT)
-        } catch (_: Exception) { return LocalStageResult.Uncertain(operationId) }
+        } catch (failure: Exception) { logGatewayException("gateway.price_policy", "stageFresh", failure); return LocalStageResult.Uncertain(operationId) }
     }
 
     private suspend fun originalEntry(operationId: OperationId): StoredClientIntentV1? = required(journal.find(operationId))?.also {
@@ -258,7 +258,7 @@ public class LocalEndpointPricePolicyPublicationGateway(
         catch (failure: PricePolicyPublicationFailure) { return LocalPricePolicyPublicationResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { return LocalPricePolicyPublicationResult.Unavailable(failure.problem) }
         catch (_: IllegalArgumentException) { return LocalPricePolicyPublicationResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
-        catch (_: Exception) { return LocalPricePolicyPublicationResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.price_policy", "publicationResult", failure); return LocalPricePolicyPublicationResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
     private suspend fun <T> withAccess(body: suspend (GatewayAccess) -> T): T {
         currentCoroutineContext().ensureActive()

@@ -828,10 +828,23 @@ internal class LocalCashierRegisterController(
         }
     }
 
+    private fun recoveryCodeForAction(action: LocalAction): String = when (action) {
+        LocalAction.ORDER_CANCEL -> PosUiNoticeCodes.CSH_CANCEL_RECOVERY
+        LocalAction.SALE_FINALIZE -> PosUiNoticeCodes.CSH_PAYMENT_RECOVERY
+        else -> PosUiNoticeCodes.CSH_ORDER_RECOVERY
+    }
+
+    private fun recoveryCodeForContextLabel(contextLabel: String): String = when {
+        contextLabel.contains("CANCEL", ignoreCase = true) -> PosUiNoticeCodes.CSH_CANCEL_RECOVERY
+        contextLabel.contains("FINALIZE", ignoreCase = true) || contextLabel.contains("PAYMENT", ignoreCase = true) -> PosUiNoticeCodes.CSH_PAYMENT_RECOVERY
+        else -> PosUiNoticeCodes.CSH_ORDER_RECOVERY
+    }
+
     private suspend fun acknowledgeRecordedWithRetry(
         session: BranchUiSession,
         operationId: OperationId,
         contextLabel: String,
+        noticeCode: String = recoveryCodeForContextLabel(contextLabel),
     ): LocalServiceProblem? {
         var lastProblem: LocalServiceProblem = LocalServiceProblem.UNAVAILABLE
         repeat(2) { attempt ->
@@ -845,7 +858,11 @@ internal class LocalCashierRegisterController(
                             component = "CashierRegister",
                             event = "acknowledge_recorded_unresolved",
                             message = "Acknowledge unresolved for $contextLabel (attempt ${attempt + 1})",
-                            fields = mapOf("operationId" to operationId.value, "problem" to ack.problem.name),
+                            fields = mapOf(
+                                "code" to noticeCode,
+                                "operationId" to operationId.value,
+                                "problem" to ack.problem.name,
+                            ),
                         )
                     }
                 }
@@ -857,7 +874,10 @@ internal class LocalCashierRegisterController(
                     component = "CashierRegister",
                     event = "acknowledge_recorded_failed",
                     message = "Failed to acknowledge $contextLabel (attempt ${attempt + 1})",
-                    fields = mapOf("operationId" to operationId.value),
+                    fields = mapOf(
+                        "code" to noticeCode,
+                        "operationId" to operationId.value,
+                    ),
                     error = ackError,
                 )
             }
@@ -1567,8 +1587,19 @@ internal class LocalCashierRegisterController(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
                 val retained = stagedOpId
+                com.ukkera.pos.diagnostics.PosDiag.error(
+                    component = "cashier.register",
+                    event = if (retained != null) "order_create_recovery_entered" else "order_create_failed",
+                    fields = mapOf(
+                        "code" to PosUiNoticeCodes.CSH_ORDER_RECOVERY,
+                        "action" to stagedAction.name,
+                        "hasRetainedOp" to (retained != null).toString(),
+                        "opPrefix" to (retained?.value?.take(8) ?: "none"),
+                    ),
+                    error = failure,
+                )
                 if (retained != null) {
                     updateState {
                         it.copy(
@@ -1751,8 +1782,18 @@ internal class LocalCashierRegisterController(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
             val retained = stagedOpId
+            com.ukkera.pos.diagnostics.PosDiag.error(
+                component = "cashier.register",
+                event = if (retained != null) "order_cancel_recovery_entered" else "order_cancel_failed",
+                fields = mapOf(
+                    "code" to PosUiNoticeCodes.CSH_CANCEL_RECOVERY,
+                    "hasRetainedOp" to (retained != null).toString(),
+                    "opPrefix" to (retained?.value?.take(8) ?: "none"),
+                ),
+                error = failure,
+            )
             if (retained != null) {
                 updateState {
                     it.copy(
@@ -1981,8 +2022,19 @@ internal class LocalCashierRegisterController(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
                 val retained = stagedOpId
+                com.ukkera.pos.diagnostics.PosDiag.error(
+                    component = "cashier.register",
+                    event = if (retained != null) "payment_finalize_recovery_entered" else "payment_finalize_failed",
+                    fields = mapOf(
+                        "code" to PosUiNoticeCodes.CSH_PAYMENT_RECOVERY,
+                        "method" to effectiveMethod,
+                        "hasRetainedOp" to (retained != null).toString(),
+                        "opPrefix" to (retained?.value?.take(8) ?: "none"),
+                    ),
+                    error = failure,
+                )
                 if (retained != null) {
                     updateState {
                         it.copy(
@@ -2201,7 +2253,22 @@ internal class LocalCashierRegisterController(
                     session.workflows.lookup(recovery.operationId)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    val lookupCode = when (recovery.action) {
+                        LocalAction.ORDER_CANCEL -> PosUiNoticeCodes.CSH_CANCEL_RECOVERY
+                        LocalAction.SALE_FINALIZE -> PosUiNoticeCodes.CSH_PAYMENT_RECOVERY
+                        else -> PosUiNoticeCodes.CSH_ORDER_RECOVERY
+                    }
+                    com.ukkera.pos.diagnostics.PosDiag.error(
+                        component = "cashier.register",
+                        event = "recovery_lookup_failed",
+                        fields = mapOf(
+                            "code" to lookupCode,
+                            "action" to recovery.action.name,
+                            "opPrefix" to recovery.operationId.value.take(8),
+                        ),
+                        error = failure,
+                    )
                     null
                 }
                 when (looked) {
@@ -2210,6 +2277,7 @@ internal class LocalCashierRegisterController(
                             session,
                             looked.operationId,
                             "RECOVERY_LOOKUP",
+                            noticeCode = recoveryCodeForAction(recovery.action),
                         )
                         if (ackProblem != null) {
                             updateState {

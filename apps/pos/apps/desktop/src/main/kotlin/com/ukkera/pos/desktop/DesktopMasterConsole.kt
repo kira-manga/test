@@ -153,6 +153,7 @@ internal fun DesktopMasterConsole(
             PosTheme {
                 Surface(Modifier.fillMaxSize(), color = CanvasBg) {
                     Column(Modifier.fillMaxSize()) {
+                        androidx.compose.runtime.SideEffect { com.ukkera.pos.app.ui.installPosNoticeTelemetry() }
                         serviceAgentMessage?.let { status ->
                             Surface(color = SurfaceWhite) {
                                 Text(

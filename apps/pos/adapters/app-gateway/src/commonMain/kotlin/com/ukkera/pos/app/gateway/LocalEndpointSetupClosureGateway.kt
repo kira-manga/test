@@ -172,7 +172,8 @@ internal class LocalEndpointSetupClosureGateway(
             throw cancelled
         } catch (failure: GatewayFailure) {
             LocalSetupReadResult.Unavailable(failure.problem)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            logGatewayException("gateway.setup_closure", "pending", failure)
             LocalSetupReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
         }
     }
@@ -316,7 +317,8 @@ internal class LocalEndpointSetupClosureGateway(
             throw cancelled
         } catch (failure: GatewayFailure) {
             LocalAcknowledgementResult.Unresolved(operationId, failure.problem)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            logGatewayException("gateway.setup_closure", "acknowledgeRecorded", failure)
             LocalAcknowledgementResult.Unresolved(operationId, LocalServiceProblem.UNAVAILABLE)
         }
     }
@@ -353,7 +355,8 @@ internal class LocalEndpointSetupClosureGateway(
             throw cancelled
         } catch (failure: GatewayFailure) {
             LocalSetupReadResult.Unavailable(failure.problem)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            logGatewayException("gateway.setup_closure", "read", failure)
             LocalSetupReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
         }
     }
@@ -425,7 +428,8 @@ internal class LocalEndpointSetupClosureGateway(
         } catch (_: IllegalArgumentException) {
             if (stageAttempted) LocalSetupMutationResult.Unresolved(operationId, LocalServiceProblem.INVALID_INPUT, kind(action))
             else LocalSetupMutationResult.NotStaged(operationId, LocalServiceProblem.INVALID_INPUT, kind(action))
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            logGatewayException("gateway.setup_closure", "mutate", failure)
             if (stageAttempted) LocalSetupMutationResult.Unresolved(operationId, LocalServiceProblem.STORAGE_UNCERTAIN, kind(action))
             else LocalSetupMutationResult.NotStaged(operationId, LocalServiceProblem.UNAVAILABLE, kind(action))
         }
@@ -446,7 +450,8 @@ internal class LocalEndpointSetupClosureGateway(
             throw cancelled
         } catch (failure: GatewayFailure) {
             LocalSetupMutationResult.Unresolved(operationId, failure.problem)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            logGatewayException("gateway.setup_closure", "recover", failure)
             LocalSetupMutationResult.Unresolved(operationId, LocalServiceProblem.STORAGE_UNCERTAIN)
         }
     }
@@ -507,7 +512,8 @@ internal class LocalEndpointSetupClosureGateway(
             recorded(entry, reply)
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            logGatewayException("gateway.setup_closure", "publish", failure)
             return LocalSetupMutationResult.Unresolved(entry.operationId, LocalServiceProblem.STORAGE_UNCERTAIN, kind)
         }
         if (journal.remember(entry.operationId, stored) != JournalWrite.DURABLE)

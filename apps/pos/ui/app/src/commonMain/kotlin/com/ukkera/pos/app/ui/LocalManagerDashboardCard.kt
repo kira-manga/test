@@ -151,7 +151,8 @@ internal fun LocalManagerDashboardCard(
                 }
             } catch (c: CancellationException) {
                 throw c
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("ui.manager_dashboard", "LocalManagerDashboardCard_failed", error = failure)
                 accountsSnapshot = null
                 devicesSnapshot = null
             }
