@@ -330,6 +330,7 @@ public class LocalEndpointBranchGateway private constructor(
                     val tokens = result.tokens
                     var retained: StoredClientSessionV1? = null
                     var unclaimed: EndpointSession? = null
+                    var unclaimedBusiness: BusinessAttachment? = null
                     try {
                         if (!matches(tokens.view, connection, login)) return@snapshot rejected(SignInFailure.AUTHENTICATION_UNRESOLVED)
                         val row = StoredClientSessionV1.capture(DomainId.random(), connection.credentialBinding, tokens).also { retained = it }
@@ -354,7 +355,8 @@ public class LocalEndpointBranchGateway private constructor(
                             verified.view
                         }
                         val business = if (composition == Composition.AUTHENTICATION_ONLY) null else
-                            businessAttachment(connection, row.identity, tokens.access) ?: return@snapshot rejected(SignInFailure.UNAVAILABLE)
+                            (businessAttachment(connection, row.identity, tokens.access) ?: return@snapshot rejected(SignInFailure.UNAVAILABLE))
+                                .also { unclaimedBusiness = it }
                         val finalView = if (composition == Composition.DIRECTORY_ONLY || composition == Composition.REMOTE_BUSINESS) {
                             // Native acquisition may suspend. Do not publish its preceding Current
                             // or stale policy projection as a newly acquired interactive attachment.
@@ -371,15 +373,19 @@ public class LocalEndpointBranchGateway private constructor(
                         // still requires the master's current authorization, including recovery.
                         val session = EndpointSession(connection, row.localId, row.identity, row.login, finalView.policy, display, business, finalView)
                         unclaimed = session
+                        unclaimedBusiness = null
                         if (!active.compareAndSet(null, session)) return@snapshot rejected(SignInFailure.RETRY_LATER)
                         currentCoroutineContext().ensureActive()
                         if (!session.bindingCurrent()) return@snapshot rejected(SignInFailure.UNAVAILABLE)
                         unclaimed = null
                         SignInResult.Authenticated(session)
                     } finally {
-                        // A failed original denial must not strand credential buffers.
+                        // A failed original denial must not strand credential buffers or deferred attachments.
                         try { unclaimed?.close() }
-                        finally { try { retained?.destroy() } finally { tokens.destroy() } }
+                        finally {
+                            try { unclaimedBusiness?.remotePhysicalDeferred?.cancel() }
+                            finally { try { retained?.destroy() } finally { tokens.destroy() } }
+                        }
                     }
                 }
             }

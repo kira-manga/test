@@ -404,10 +404,15 @@ internal fun LocalCashierRegisterScreen(
             // Pending recovery alert banner
             if (hasPendingRecovery) {
                 val routineCheckOnly = state.pending.isEmpty() && state.pendingProblem == null
-                LaunchedEffect(state.pending.size, state.pendingProblem, routineCheckOnly) {
-                    if (!routineCheckOnly) {
+                val bannerCode = when {
+                    state.pending.isNotEmpty() -> PosUiNoticeCodes.CSH_PENDING_BANNER
+                    state.pendingProblem != null -> PosUiNoticeCodes.codeFor(state.pendingProblem)
+                    else -> null
+                }
+                LaunchedEffect(bannerCode, state.pending.size, state.pendingProblem, routineCheckOnly) {
+                    if (!routineCheckOnly && bannerCode != null) {
                         PosNoticeTelemetry.onNoticeDisplayed?.invoke(
-                            PosUiNoticeCodes.CSH_PENDING_BANNER,
+                            bannerCode,
                             "WARN",
                             "cashier.register",
                             "",

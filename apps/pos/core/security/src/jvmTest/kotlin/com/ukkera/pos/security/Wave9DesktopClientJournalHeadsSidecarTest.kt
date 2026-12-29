@@ -7,10 +7,12 @@ import dev.p2pkit.core.security.JvmSecureIdentityStore
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -62,7 +64,14 @@ class Wave9DesktopClientJournalHeadsSidecarTest {
     private class CountingTestOs(
         private val delegate: LinuxTestOs,
         val countingStore: CountingIdentityStore,
+        val failSealAes: AtomicBoolean = AtomicBoolean(false),
     ) : DesktopOriginalOs by delegate {
+        override val custody: DesktopKeyCustody = object : DesktopKeyCustody by delegate.custody {
+            override fun sealAes(alias: String, aad: ByteArray, plaintext: ByteArray): Pair<ByteArray, ByteArray> {
+                if (failSealAes.get()) error("simulated sidecar persistence failure")
+                return delegate.custody.sealAes(alias, aad, plaintext)
+            }
+        }
         override fun openSdkIdentityStore(profile: SelfOwnedNativeProfileV1): JvmSecureIdentityStore = countingStore
     }
 
@@ -162,5 +171,37 @@ class Wave9DesktopClientJournalHeadsSidecarTest {
         assertFalse(custody.keyExists(head1))
         assertTrue(custody.keyExists(head2))
         assertEquals(listOf(head2), custody.keyNames(prefix))
+    }
+
+    @Test
+    fun failedSidecarPersistenceDoesNotPoisonInMemoryHeadsCache() {
+        val profile = SelfOwnedNativeProfileV1.training(LocalTrainingCompositionSlot.TRAINING_1)
+        val linuxOs = LinuxTestOs(base, testBinding())
+        val countingStore = CountingIdentityStore(linuxOs.openSdkIdentityStore(profile))
+        val os = CountingTestOs(linuxOs, countingStore)
+
+        val custody = DesktopMasterClientJournalCustody.of(os, profile)
+        val journalId = DomainId.random()
+        val prefix = "ukkera.client-journal/v1/${journalId.value}/"
+        val dataKey = "$prefix${DomainId.random().value}"
+        val head1 = headName(prefix, journalId, 1L, 'd')
+        val head2 = headName(prefix, journalId, 2L, 'e')
+
+        custody.createKey(dataKey)
+        custody.createKey(head1)
+        assertTrue(custody.keyExists(head1))
+
+        // Simulate persistence failure on createKey(head2): cache must NOT report head2 as present.
+        os.failSealAes.set(true)
+        assertFailsWith<IllegalStateException> { custody.createKey(head2) }
+        os.failSealAes.set(false)
+        assertTrue(custody.keyExists(head1))
+        assertFalse(custody.keyExists(head2), "Failed createKey must not poison headsCache")
+
+        // Simulate persistence failure on deleteKey(head1): cache must STILL report head1 as present.
+        os.failSealAes.set(true)
+        assertFailsWith<IllegalStateException> { custody.deleteKey(head1) }
+        os.failSealAes.set(false)
+        assertTrue(custody.keyExists(head1), "Failed deleteKey must not poison headsCache")
     }
 }

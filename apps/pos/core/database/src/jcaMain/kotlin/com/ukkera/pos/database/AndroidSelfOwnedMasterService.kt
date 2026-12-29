@@ -383,8 +383,7 @@ public class AndroidSelfOwnedMasterService private constructor(
         val retained = custody.readOriginalBusinessPublications()
         currentCoroutineContext().ensureActive()
         if (!ownsOriginalClient(value)) return null
-        val raw = (retained as? LocalCompanyAuthorityResult.Value<LocalCompanyBusinessPublications>)?.value ?: return null
-        return serializeBusinessPublications(value, raw)
+        return (retained as? LocalCompanyAuthorityResult.Value<LocalCompanyBusinessPublications>)?.value
     }
 
     internal fun serializeBusinessPublications(
@@ -394,13 +393,32 @@ public class AndroidSelfOwnedMasterService private constructor(
         val owner = synchronized(lifecycleGate) {
             if (!ownsOriginalClient(value)) null else roomOwner
         } ?: return publications
-        return publications.serialized(object : CompanyBusinessPublicationSerializer {
-            override suspend fun <T> serialize(block: suspend () -> T): T =
-                owner.serialPublicationLoan {
-                    check(ownsOriginalClient(value) && owner === roomOwner)
-                    block()
-                }
-        })
+        return publications.serialized(OwnerPublicationSerializer(this, value, owner))
+    }
+
+    private class OwnerPublicationSerializer(
+        private val service: AndroidSelfOwnedMasterService,
+        private val value: AndroidOriginalLocalClient,
+        private val owner: RoomRuntimeHistoryOwner,
+    ) : CompanyBusinessPublicationSerializer {
+        override suspend fun <T> serialize(block: suspend () -> T): T =
+            owner.serialPublicationLoan {
+                check(service.ownsOriginalClient(value) && owner === service.roomOwner)
+                block()
+            }
+
+        override fun equals(other: Any?): Boolean =
+            other is OwnerPublicationSerializer &&
+                service === other.service &&
+                value === other.value &&
+                owner === other.owner
+
+        override fun hashCode(): Int {
+            var result = System.identityHashCode(service)
+            result = 31 * result + System.identityHashCode(value)
+            result = 31 * result + System.identityHashCode(owner)
+            return result
+        }
     }
 
     internal suspend fun verifySettledOriginalAncestry(

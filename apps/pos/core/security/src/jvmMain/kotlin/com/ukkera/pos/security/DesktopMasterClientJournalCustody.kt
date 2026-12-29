@@ -119,8 +119,15 @@ public class DesktopMasterClientJournalCustody private constructor(
         synchronized(headsLock) {
             val map = loadHeadsLocked(prefix, dataName)
             desktopKnown(map[slot] == null)
-            map[slot] = name
-            persistHeadsLocked(prefix, dataName, map)
+            val next = LinkedHashMap(map)
+            next[slot] = name
+            try {
+                persistHeadsLocked(prefix, dataName, next)
+                headsCache[prefix] = next
+            } catch (failure: Throwable) {
+                headsCache.remove(prefix)
+                throw failure
+            }
         }
         desktopKnown(keyExists(name))
     }
@@ -139,9 +146,16 @@ public class DesktopMasterClientJournalCustody private constructor(
         synchronized(headsLock) {
             val map = loadHeadsLocked(prefix, dataName)
             desktopKnown(map[slot] == name)
-            map.remove(slot)
-            persistHeadsLocked(prefix, dataName, map)
-            desktopKnown(map[slot] == null)
+            val next = LinkedHashMap(map)
+            next.remove(slot)
+            try {
+                persistHeadsLocked(prefix, dataName, next)
+                headsCache[prefix] = next
+            } catch (failure: Throwable) {
+                headsCache.remove(prefix)
+                throw failure
+            }
+            desktopKnown(next[slot] == null)
         }
     }
 

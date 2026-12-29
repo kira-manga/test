@@ -78,6 +78,7 @@ internal fun NavigationHost(
                             val entryToken = runtime.navigator.token().copy(
                                 rootGeneration = entryNavigation.rootGeneration,
                                 revision = entryNavigation.revision,
+                                structuralRevision = entryNavigation.structuralRevision,
                                 entryId = current.id,
                                 area = RouteRegistry.area(current.route),
                             )

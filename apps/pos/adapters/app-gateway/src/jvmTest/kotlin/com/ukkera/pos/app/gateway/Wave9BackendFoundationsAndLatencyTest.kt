@@ -39,6 +39,7 @@ import com.ukkera.pos.security.CompanyBusinessPublicationAction
 import com.ukkera.pos.security.CompanyBusinessPublicationOutput
 import com.ukkera.pos.security.CompanyBusinessPublicationProposal
 import com.ukkera.pos.security.CompanyBusinessPublicationReference
+import com.ukkera.pos.security.CompanyBusinessPublicationSerializer
 import com.ukkera.pos.security.GrantEffect
 import com.ukkera.pos.security.LocalAuthenticationResult
 import com.ukkera.pos.security.LocalCompanyAuthorityFailure
@@ -76,12 +77,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 
 /**
@@ -542,6 +546,46 @@ class Wave9BackendFoundationsAndLatencyTest {
             } finally {
                 intentJournal.close()
             }
+        }
+    }
+
+    @Test
+    fun serializedBusinessPublicationsIsIdempotentUnderNonReentrantMutex(): Unit = runBlocking {
+        withTimeout(5_000L) {
+            val scope = BranchScope(DomainId.random(), DomainId.random(), DomainId.random())
+            val mutex = Mutex()
+            var lockEntries = 0
+            data class MutexSerializer(val gate: Mutex) : CompanyBusinessPublicationSerializer {
+                override suspend fun <T> serialize(block: suspend () -> T): T = gate.withLock {
+                    lockEntries += 1
+                    block()
+                }
+            }
+            val rawController = object : LocalCompanyBusinessPublicationController {
+                override suspend fun prepare(proposal: CompanyBusinessPublicationProposal) =
+                    LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+                override suspend fun approve(action: CompanyBusinessPublicationAction, headLogin: String, headSecret: CharArray):
+                    LocalCompanyAuthorityResult<CompanyBusinessPublicationOutput> {
+                    headSecret.fill('\u0000')
+                    return LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+                }
+                override suspend fun recover(originalActionId: DomainId) =
+                    LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+                override suspend fun review(originalActionId: DomainId) =
+                    LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+                override suspend fun retained() =
+                    LocalCompanyAuthorityResult.Value(emptyList<CompanyBusinessPublicationReference>())
+            }
+            val raw = LocalCompanyBusinessPublications(
+                rawController,
+                NativeCompanyPublicationTrust(company = scope.company(), rootFingerprint = "b".repeat(64)),
+            )
+            val once = raw.serialized(MutexSerializer(mutex))
+            val twice = once.serialized(MutexSerializer(mutex))
+            assertSame(once, twice, "Re-wrapping with an equal serializer must be idempotent to prevent Mutex deadlock")
+            val retained = assertIs<LocalCompanyAuthorityResult.Value<List<CompanyBusinessPublicationReference>>>(twice.retained())
+            assertTrue(retained.value.isEmpty())
+            assertEquals(1, lockEntries, "Non-reentrant Mutex must be entered exactly once")
         }
     }
 }

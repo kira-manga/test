@@ -20,9 +20,14 @@ internal class RoomSelfOwnedDevicePairings(
     private val historyProducer: RuntimeHistoryBusinessProducer?,
     private val stockProjection: StockCanonicalProjectionV2?,
 ) {
+    private class QualifiedReadmissionCache(
+        val source: NativeDeviceReadmissionHistoryReadV1,
+        val digest: PayloadDigest,
+    )
+
     private val actualSecurity = custody.runtimeSecurity
-    private var readmissionHistorySource: NativeDeviceReadmissionHistoryReadV1? = null
-    private var qualifiedHistoryDigest: PayloadDigest? = null
+    @kotlin.concurrent.Volatile
+    private var qualifiedReadmissionCache: QualifiedReadmissionCache? = null
     init {
         check(owner.database.runtimeHistoryOwner === owner && native.belongsTo(custody) &&
             actualSecurity.storageKey.keyId == owner.originalRecord.record.allocation.coordinates.storageKeyId)
@@ -201,29 +206,35 @@ internal class RoomSelfOwnedDevicePairings(
      * same current writer. No fake historical view or caller-selected source is used.
      * Only a normally completed zero-write outer loan may return this source cut. */
     internal suspend fun qualifyReadmissionHistorySource(producer: RuntimeHistoryBusinessProducer?,
-        stock: StockCanonicalProjectionV2?): OriginalNativeHistorySnapshot {
-        val existingSource = readmissionHistorySource
-        val existingDigest = qualifiedHistoryDigest
-        if (existingSource != null && existingDigest != null &&
+        stock: StockCanonicalProjectionV2?): OriginalNativeHistorySnapshot =
+        qualifyReadmissionHistorySourceWithRead(producer, stock).second
+
+    private suspend fun qualifyReadmissionHistorySourceWithRead(producer: RuntimeHistoryBusinessProducer?,
+        stock: StockCanonicalProjectionV2?): Pair<NativeDeviceReadmissionHistoryReadV1, OriginalNativeHistorySnapshot> {
+        val existing = qualifiedReadmissionCache
+        if (existing != null &&
             owner.operational && owner.originalRecord.record.pending == null &&
-            owner.originalRecord.recordDigest == existingDigest
+            owner.originalRecord.recordDigest == existing.digest
         ) {
-            val reobserved = runCatching {
+            val reobserved = try {
                 owner.serialPublicationLoan { loan ->
                     if (!owner.operational || loan.original.record.pending != null ||
-                        loan.original.recordDigest != existingDigest
+                        loan.original.recordDigest != existing.digest
                     ) return@serialPublicationLoan null
-                    val original = custody.reobserveDeviceReadmissionHistoryRead(existingSource)
+                    val original = custody.reobserveDeviceReadmissionHistoryRead(existing.source)
                     if (original.record.pending == null &&
                         original.recordDigest == loan.original.recordDigest &&
                         original.lifetimeId == loan.original.lifetimeId
                     ) original else null
                 }
-            }.getOrNull()
-            if (reobserved != null) return reobserved
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            if (reobserved != null) return existing.source to reobserved
         }
-        readmissionHistorySource = null
-        qualifiedHistoryDigest = null
+        qualifiedReadmissionCache = null
         val source = readProtected { transaction, frame ->
             try {
                 val actual = custody.readDeviceAdmissionsForReadmission(frame)
@@ -256,21 +267,20 @@ internal class RoomSelfOwnedDevicePairings(
                 throw failure
             }
         }
-        return owner.serialPublicationLoan { loan ->
-            val original = custody.reobserveDeviceReadmissionHistoryRead(source)
-            check(owner.operational && original.record.pending == null &&
-                original.recordDigest == loan.original.recordDigest && original.lifetimeId == loan.original.lifetimeId)
-            readmissionHistorySource = source
-            qualifiedHistoryDigest = original.recordDigest
-            original
+        val original = owner.serialPublicationLoan { loan ->
+            val observed = custody.reobserveDeviceReadmissionHistoryRead(source)
+            check(owner.operational && observed.record.pending == null &&
+                observed.recordDigest == loan.original.recordDigest && observed.lifetimeId == loan.original.lifetimeId)
+            qualifiedReadmissionCache = QualifiedReadmissionCache(source, observed.recordDigest)
+            observed
         }
+        return source to original
     }
 
     internal suspend fun prepareReadmission(requested: LocalDeviceReadmissionDefinitionV1):
         LocalCompanyAuthorityResult<LocalDevicePairingAction> {
         check(owner.operational && requested.request.scope == owner.originalScope)
-        qualifyReadmissionHistorySource(historyProducer, stockProjection)
-        val source = checkNotNull(readmissionHistorySource)
+        val (source, _) = qualifyReadmissionHistorySourceWithRead(historyProducer, stockProjection)
         return owner.serialPublicationLoan { loan ->
             native.prepareReadmission(LocalDevicePairingDefinition.captureReadmission(requested), source, loan.original)
         }
