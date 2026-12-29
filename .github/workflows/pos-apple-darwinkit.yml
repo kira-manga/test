@@ -1319,7 +1319,7 @@ jobs:
       inputs.mode == 'ios-device-xcarchive'
     name: Build iOS Release Device .xcarchive on Linux (ios_arm64)
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 95
     steps:
       - name: Check Xcode SDK availability
         env:
@@ -1582,15 +1582,17 @@ jobs:
             echo "XTOOL_SHIMS=$work/shims"
           } >> "$GITHUB_ENV"
 
-      - name: Provision 24 GiB runner-local swap on /mnt for LLVM Release link headroom
+      - name: Provision up to 32 GiB runner-local swap on /mnt for LLVM Release link headroom
         run: |
           set -euo pipefail
           df -h /mnt
           if [[ ! -f /mnt/pos-swapfile ]]; then
             avail_gb="$(df -BG --output=avail /mnt | tail -n 1 | tr -dc '0-9')"
-            swap_gb=24
+            swap_gb=32
             if [[ "${avail_gb:-0}" -lt 30 ]]; then
               swap_gb=16
+            elif [[ "${avail_gb:-0}" -lt 40 ]]; then
+              swap_gb=24
             fi
             echo "Allocating ${swap_gb}G swapfile on /mnt (avail=${avail_gb}G)..."
             sudo fallocate -l "${swap_gb}G" /mnt/pos-swapfile
@@ -1601,7 +1603,7 @@ jobs:
           free -h
 
       - name: Link UkkeraPos.framework (iosArm64 Release) & aggregate Compose resources
-        timeout-minutes: 55
+        timeout-minutes: 75
         env:
           KOTLIN_VERSION: ${{ env.POS_KOTLIN_VERSION }}
           IOS_ARM64_BUILD_TYPE: ${{ inputs.ios_arm64_build_type }}
