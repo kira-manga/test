@@ -233,6 +233,7 @@ public class IosPosSceneHost private constructor(
             val localRole by localClient.role.collectAsState(initial = null)
             val trainingRole by trainingLocalClient.role.collectAsState(initial = null)
             val coordinator by setupCoordinatorFlow.collectAsState()
+            androidx.compose.runtime.SideEffect { com.ukkera.pos.app.ui.installPosNoticeTelemetry() }
             val setupView = coordinator?.state?.collectAsState()?.value
             val lan = setupView?.lan
             val trainingLan = activeTrainingOwner?.coordinator?.state?.collectAsState()?.value?.lan

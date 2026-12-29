@@ -80,7 +80,7 @@ internal fun LazyListScope.workflowStatusBannerItems(
     remoteMasterClient: Boolean = false,
 ) {
     if (state.liveUpdatesDeferred) item {
-        Notice(posText(Res.string.pos_workflow_shared_updates_are_ready_your_curren_en, Res.string.pos_workflow_shared_updates_are_ready_your_curren_ar), caution = true)
+        Notice(posText(Res.string.pos_workflow_shared_updates_are_ready_your_curren_en, Res.string.pos_workflow_shared_updates_are_ready_your_curren_ar), info = true, screen = "workflow.live")
     }
     state.readProblem?.let { problem ->
         item {

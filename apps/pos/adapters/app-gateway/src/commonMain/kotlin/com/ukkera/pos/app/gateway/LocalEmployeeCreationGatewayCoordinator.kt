@@ -50,7 +50,7 @@ internal class LocalEmployeeCreationGatewayCoordinator(
             }
         } } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { LocalEmployeeCreationContextResult.Unavailable(failure.problem) }
-        catch (_: Exception) { LocalEmployeeCreationContextResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.employee_creation", "employeeCreationContext", failure); LocalEmployeeCreationContextResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     internal suspend fun captureEmployeeCreationDefinition(draft: LocalEmployeeCreationDraftV1): LocalEmployeeCreationDefinitionResult = requests.withLock {
@@ -75,7 +75,7 @@ internal class LocalEmployeeCreationGatewayCoordinator(
             }
         } } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { LocalEmployeeCreationDefinitionResult.Unavailable(failure.problem) }
-        catch (_: Exception) { LocalEmployeeCreationDefinitionResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.employee_creation", "captureEmployeeCreationDefinition", failure); LocalEmployeeCreationDefinitionResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     private suspend fun requireNoEmployeeCreationOriginal() {
@@ -119,7 +119,7 @@ internal class LocalEmployeeCreationGatewayCoordinator(
             }
         } } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { EmployeeCreationPendingResult.Unavailable(failure.problem) }
-        catch (_: Exception) { EmployeeCreationPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.employee_creation", "pendingEmployeeCreationOriginal", failure); EmployeeCreationPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     /** Stage only the complete checked original, never a password, permit or first-dispatch
@@ -163,7 +163,8 @@ internal class LocalEmployeeCreationGatewayCoordinator(
             if (stagingAttempted || retainedOriginalPossible) EmployeeCreationControlResult.Unresolved(original.requestId, failure.problem)
             else EmployeeCreationControlResult.NotPrepared(failure.problem)
         }
-        catch (_: Exception) {
+        catch (failure: Exception) {
+            logGatewayException("gateway.employee_creation", "prepareEmployeeCreationOriginal", failure)
             if (stagingAttempted || retainedOriginalPossible) EmployeeCreationControlResult.Unresolved(original.requestId, LocalServiceProblem.UNAVAILABLE)
             else EmployeeCreationControlResult.NotPrepared(LocalServiceProblem.UNAVAILABLE)
         }
@@ -192,7 +193,7 @@ internal class LocalEmployeeCreationGatewayCoordinator(
             })
         } } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { EmployeeCreationControlResult.Unresolved(original.requestId, failure.problem) }
-        catch (_: Exception) { EmployeeCreationControlResult.Unresolved(original.requestId, LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.employee_creation", "controlEmployeeCreationOriginal", failure); EmployeeCreationControlResult.Unresolved(original.requestId, LocalServiceProblem.UNAVAILABLE) }
     }
 
     private fun creationControlRecorded(original: LocalDelegatedEmployeeCreationV1,
@@ -265,7 +266,8 @@ internal class LocalEmployeeCreationGatewayCoordinator(
         catch (failure: GatewayFailure) {
             if (claimAttempted) EmployeeCreationSubmissionResult.Unresolved(original.requestId, failure.problem)
             else EmployeeCreationSubmissionResult.NotDispatched(failure.problem)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            logGatewayException("gateway.employee_creation", "submitEmployeeCreationOriginal", failure)
             if (claimAttempted) EmployeeCreationSubmissionResult.Unresolved(original.requestId, LocalServiceProblem.UNAVAILABLE)
             else EmployeeCreationSubmissionResult.NotDispatched(LocalServiceProblem.UNAVAILABLE)
         } finally { password?.fill('\u0000') }
@@ -313,7 +315,7 @@ internal class LocalEmployeeCreationGatewayCoordinator(
             }
         } } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { EmployeeCreationRecoveryResult.Unresolved(original.requestId, failure.problem) }
-        catch (_: Exception) { EmployeeCreationRecoveryResult.Unresolved(original.requestId, LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.employee_creation", "cancelDispatchedEmployeeCreationOriginal", failure); EmployeeCreationRecoveryResult.Unresolved(original.requestId, LocalServiceProblem.UNAVAILABLE) }
     }
 
     /** A real accepting transport calls this consumer before its terminal Receipt. Ordinary
@@ -436,7 +438,7 @@ internal class LocalEmployeeCreationGatewayCoordinator(
             }
         } } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { EmployeeCreationRecoveryResult.Unresolved(requestId, failure.problem) }
-        catch (_: Exception) { EmployeeCreationRecoveryResult.Unresolved(requestId, LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.employee_creation", "recoverEmployeeCreationOriginal", failure); EmployeeCreationRecoveryResult.Unresolved(requestId, LocalServiceProblem.UNAVAILABLE) }
     }
 
     private fun creationRecoveryRecorded(requestId: DomainId, result: EmployeeCreationJournalResult): EmployeeCreationRecoveryResult =

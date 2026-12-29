@@ -619,7 +619,13 @@ internal class LocalWorkflowController(
                 if (current(ticket) && kind in setOf(LocalWorkBusy.STAGING, LocalWorkBusy.SUBMITTING, LocalWorkBusy.LOOKUP))
                     state.value.operationId?.let { operations.unresolved(it, staging = kind == LocalWorkBusy.STAGING) }
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "workflow.controller",
+                    event = "work_failed",
+                    fields = mapOf("kind" to kind.name, "workflow" to state.value.workflow.name),
+                    error = failure,
+                )
                 if (current(ticket)) when (kind) {
                     in approvalWorkKinds -> actionApprovals.workFailed(kind)
                     in documentaryWorkKinds -> purchasingDocuments.workFailed(kind)

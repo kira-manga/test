@@ -85,7 +85,8 @@ internal class LocalEndpointRoleTemplatesGateway(
             throw cancelled
         } catch (failure: GatewayFailure) {
             LocalRoleTemplateListResult.Unavailable(failure.problem)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            logGatewayException("gateway.roles", "listTemplates", failure)
             LocalRoleTemplateListResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
         }
     }
@@ -144,7 +145,8 @@ internal class LocalEndpointRoleTemplatesGateway(
             throw cancelled
         } catch (failure: GatewayFailure) {
             LocalEmployeePolicyUpdateResult.Unavailable(failure.problem)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            logGatewayException("gateway.roles", "updateEmployeePolicy", failure)
             LocalEmployeePolicyUpdateResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
         }
     }
@@ -188,7 +190,8 @@ internal class LocalEndpointRoleTemplatesGateway(
             throw cancelled
         } catch (failure: GatewayFailure) {
             LocalRoleTemplateWriteResult.Unavailable(failure.problem)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            logGatewayException("gateway.roles", "executeTemplateCommand", failure)
             LocalRoleTemplateWriteResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
         }
     }

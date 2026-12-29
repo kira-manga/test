@@ -411,7 +411,7 @@ internal class WorkflowFoodCoordinator(
             context.runWork(LocalWorkBusy.READING, null) { ticket ->
                 val read = try { context.gateway.read(request) }
                 catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+                catch (failure: Exception) { com.ukkera.pos.diagnostics.PosDiag.warn("ui.food", "refreshFood_failed", error = failure); LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
                 currentCoroutineContext().ensureActive()
                 if (!context.isTicketCurrent(ticket)) return@runWork
                 when (read) {

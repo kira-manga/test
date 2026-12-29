@@ -432,7 +432,8 @@ internal fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSe
             }
             Notice(
                 posText(Res.string.pos_setup_only_sealed_local_client_archive_seg_en, Res.string.pos_setup_only_sealed_local_client_archive_seg_ar, retentionDays, BilingualRtlFormatting.isolateCode(retentionDays.toString())),
-                caution = true,
+                info = true,
+                screen = "setup.storage",
             )
             OutlinedButton(
                 onClick = controller::pruneClientArchiveNow,
@@ -520,7 +521,8 @@ internal fun LifecycleAuthorityForm(
         CardHeading(title)
         Notice(
             posText(Res.string.pos_setup_this_action_requires_the_employee_s_en, Res.string.pos_setup_this_action_requires_the_employee_s_ar),
-            caution = true,
+            info = true,
+            screen = "setup.lifecycle_auth",
         )
         SetupInput(login, { login = it }, posText(Res.string.pos_setup_current_employee_login_en, Res.string.pos_setup_current_employee_login_ar), enabled, 128, externalLabel = true)
         SetupSecret(password, { password = it }, posText(Res.string.pos_setup_current_employee_password_en, Res.string.pos_setup_current_employee_password_ar), enabled, externalLabel = true)

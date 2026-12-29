@@ -195,8 +195,50 @@ internal fun LocalAdministrationScreen(
                 }
             }
 
-            // --- PRIMARY WORK FIRST (ABOVE THE FOLD) ---
+            // --- CLEAN DEDICATED SUB-TABS FOR DEVICES AND PEOPLE ---
+            var devicesTab by remember(controller, directory) { mutableStateOf(DevicesAdminTab.BRANCH_DEVICES) }
+            var peopleTab by remember(controller, directory) { mutableStateOf(PeopleAdminTab.STAFF_ACCOUNTS) }
             if (directory == LocalAdministrationDirectory.DEVICES) {
+                item(key = "devices-admin-tabs") {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        PosChip(
+                            selected = devicesTab == DevicesAdminTab.BRANCH_DEVICES,
+                            onClick = { devicesTab = DevicesAdminTab.BRANCH_DEVICES },
+                            label = posText(Res.string.pos_workflow_devices_tab_paired_en, Res.string.pos_workflow_devices_tab_paired_ar),
+                        )
+                        PosChip(
+                            selected = devicesTab == DevicesAdminTab.HARDWARE,
+                            onClick = { devicesTab = DevicesAdminTab.HARDWARE },
+                            label = posText(Res.string.pos_workflow_devices_tab_hardware_en, Res.string.pos_workflow_devices_tab_hardware_ar),
+                        )
+                    }
+                }
+            }
+            if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.roleTemplatesConfigured) {
+                item(key = "people-admin-tabs") {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        PosChip(
+                            selected = peopleTab == PeopleAdminTab.STAFF_ACCOUNTS,
+                            onClick = { peopleTab = PeopleAdminTab.STAFF_ACCOUNTS },
+                            label = posText(Res.string.pos_workflow_people_tab_staff_en, Res.string.pos_workflow_people_tab_staff_ar),
+                        )
+                        PosChip(
+                            selected = peopleTab == PeopleAdminTab.ROLE_TEMPLATES,
+                            onClick = { peopleTab = PeopleAdminTab.ROLE_TEMPLATES },
+                            label = posText(Res.string.pos_workflow_people_tab_roles_en, Res.string.pos_workflow_people_tab_roles_ar),
+                        )
+                    }
+                }
+            }
+
+            // --- PRIMARY WORK FIRST (ABOVE THE FOLD) ---
+            if (directory == LocalAdministrationDirectory.DEVICES && devicesTab == DevicesAdminTab.HARDWARE) {
                 val trainingSurface = runtimePresentation.training ||
                     runtime.dependencies.compositionMode == LocalSetupCompositionMode.TRAINING
                 item(key = "station-peripherals-settings") {
@@ -206,7 +248,8 @@ internal fun LocalAdministrationScreen(
                                 Res.string.pos_admin_training_peripherals_disabled_en,
                                 Res.string.pos_admin_training_peripherals_disabled_ar,
                             ),
-                            caution = true,
+                            info = true,
+                            screen = "admin.devices.hardware",
                         )
                     } else {
                         LocalPeripheralsSettingsSection(
@@ -224,7 +267,10 @@ internal fun LocalAdministrationScreen(
                 state.creation.problem != null ||
                 state.creation.observation != null
 
-            if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.employeeCreationConfigured) {
+            val showStaffSection = directory == LocalAdministrationDirectory.ACCOUNTS && peopleTab == PeopleAdminTab.STAFF_ACCOUNTS
+            val showDevicesListSection = directory == LocalAdministrationDirectory.DEVICES && devicesTab == DevicesAdminTab.BRANCH_DEVICES
+
+            if (showStaffSection && controller.employeeCreationConfigured) {
                 item(key = "employee-creation-primary") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         LocalEmployeeCreationInputs(controller, state, token)
@@ -236,7 +282,7 @@ internal fun LocalAdministrationScreen(
             }
 
             // Directory entries (Employees or Devices) — shown immediately above the fold!
-            if (view != null) {
+            if (view != null && (showStaffSection || showDevicesListSection)) {
                 if (view.accounts.isEmpty() && view.devices.isEmpty()) {
                     item {
                         PosEmptyState(
@@ -459,20 +505,14 @@ internal fun LocalAdministrationScreen(
                 }
             }
 
-            // --- SECONDARY ADMINISTRATION: MANAGE ROLES & IDLE CREATION RECOVERY ---
-            if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.roleTemplatesConfigured) {
+            // --- DEDICATED ROLE TEMPLATES TAB ---
+            if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.roleTemplatesConfigured && peopleTab == PeopleAdminTab.ROLE_TEMPLATES) {
                 item(key = "staff-roles") {
-                    ExpandableDetailsSection(
-                        title = posText(Res.string.pos_admin_manage_roles_en, Res.string.pos_admin_manage_roles_ar),
-                        subtitle = posText(Res.string.pos_admin_reusable_branch_role_templates_en, Res.string.pos_admin_reusable_branch_role_templates_ar),
-                        initiallyExpanded = false,
-                    ) {
-                        LocalRoleTemplatesSection(controller, state, token)
-                    }
+                    LocalRoleTemplatesSection(controller, state, token)
                 }
             }
 
-            if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.employeeCreationConfigured && !creationHasActiveWork) {
+            if (showStaffSection && controller.employeeCreationConfigured && !creationHasActiveWork) {
                 item(key = "employee-creation-recovery-idle") {
                     ExpandableDetailsSection(
                         title = posText(Res.string.pos_admin_employee_creation_recovery_en, Res.string.pos_admin_employee_creation_recovery_ar),
@@ -577,3 +617,6 @@ internal fun LocalAdministrationScreen(
     }
     LocalEmployeeCreationPassword(controller, state, token)
 }
+
+private enum class DevicesAdminTab { BRANCH_DEVICES, HARDWARE }
+private enum class PeopleAdminTab { STAFF_ACCOUNTS, ROLE_TEMPLATES }

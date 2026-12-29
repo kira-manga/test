@@ -428,8 +428,8 @@
     <string name="pos_admin_draft_closed_any_saved_proposal_rema_ar">أُغلقت المسودة. تبقى أي مسودة محفوظة ضمن المسودات المحفوظة.</string>
     <string name="pos_admin_this_proposal_is_frozen_after_retent_en">This draft is locked while saving. Open Saved Drafts to check its status.</string>
     <string name="pos_admin_this_proposal_is_frozen_after_retent_ar">هذه المسودة مقفلة أثناء الحفظ. افتح المسودات المحفوظة للتحقق من حالتها.</string>
-    <string name="pos_admin_read_same_original_publication_befor_en">Open saved product draft</string>
-    <string name="pos_admin_read_same_original_publication_befor_ar">فتح مسودة المنتج المحفوظة</string>
+    <string name="pos_admin_read_same_original_publication_befor_en">Read SAME original publication before continuing</string>
+    <string name="pos_admin_read_same_original_publication_befor_ar">قراءة الإصدار الأصلي نفسه قبل المتابعة</string>
     <string name="pos_admin_approve_sign_product_en">Approve &amp; publish product</string>
     <string name="pos_admin_approve_sign_product_ar">اعتماد ونشر المنتج</string>
     <string name="pos_admin_company_approver_en">Company: %1$s · Approver: %2$s (%3$s)</string>
@@ -458,8 +458,8 @@
     <string name="pos_admin_signed_ready_to_activate_in_branch_ar">تم الاعتماد — جاهز للتفعيل في الفرع</string>
     <string name="pos_admin_stage_branch_activation_below_to_mak_en">Tap Activate below to make this product live on registers.</string>
     <string name="pos_admin_stage_branch_activation_below_to_mak_ar">اضغط تفعيل أدناه ليصبح المنتج متاحًا للبيع على نقاط البيع.</string>
-    <string name="pos_admin_stage_branch_activation_no_signing_o_en">Activate product in branch</string>
-    <string name="pos_admin_stage_branch_activation_no_signing_o_ar">تفعيل المنتج في الفرع</string>
+    <string name="pos_admin_stage_branch_activation_no_signing_o_en">Stage branch activation — no signing or stock</string>
+    <string name="pos_admin_stage_branch_activation_no_signing_o_ar">حفظ تفعيل الفرع — دون توقيع أو مخزون</string>
     <string name="pos_admin_branch_activation_staged_submit_it_i_en">Ready to publish. Submit it in Pending Operations below to finish.</string>
     <string name="pos_admin_branch_activation_staged_submit_it_i_ar">جاهز للنشر. أرسله من العمليات المعلّقة أدناه للإكمال.</string>
     <string name="pos_admin_activation_retention_is_uncertain_ch_en">We couldn’t confirm the save yet. Check Pending Operations below before retrying.</string>

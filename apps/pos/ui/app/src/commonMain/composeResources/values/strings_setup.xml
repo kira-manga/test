@@ -52,8 +52,8 @@
     <string name="pos_setup_operation_ar">رقم المرجع</string>
     <string name="pos_setup_responsible_business_go_live_en">Start Live Sales (Go-Live)</string>
     <string name="pos_setup_responsible_business_go_live_ar">بدء العمل الفعلي للفرع</string>
-    <string name="pos_setup_the_last_read_contains_unsettled_pre_en">Some optional setup steps above are still unfinished. Complete them first if needed, or mark the branch live when ready.</string>
-    <string name="pos_setup_the_last_read_contains_unsettled_pre_ar">بعض خطوات الإعداد أعلاه لم تكتمل بعد. أكملها أولاً عند الحاجة، أو فعّل بدء العمل عندما تكون جاهزًا.</string>
+    <string name="pos_setup_the_last_read_contains_unsettled_pre_en">Complete all required setup steps below before marking this branch live.</string>
+    <string name="pos_setup_the_last_read_contains_unsettled_pre_ar">أكمل جميع خطوات الإعداد المطلوبة أدناه قبل تفعيل بدء العمل في هذا الفرع.</string>
     <string name="pos_setup_i_am_the_responsible_current_local_a_en">I am ready to open this branch for live sales.</string>
     <string name="pos_setup_i_am_the_responsible_current_local_a_ar">أنا جاهز لبدء العمل الفعلي والمبيعات في هذا الفرع.</string>
     <string name="pos_setup_record_responsible_go_live_en">Mark Branch Live</string>

@@ -154,6 +154,7 @@ public fun Notice(
     info: Boolean = false,
     code: String? = null,
     screen: String? = null,
+    eventKey: Any? = null,
 ) {
     val tokens = LocalUkkeraTokens.current
     val (bg, border, fg, glyph) = when {
@@ -162,16 +163,17 @@ public fun Notice(
         info -> Quad(tokens.status.info.surface, tokens.status.info.border, tokens.status.info.text, Glyph.INFO)
         else -> Quad(tokens.status.success.surface, tokens.status.success.border, tokens.status.success.text, Glyph.INFO)
     }
-    val resolvedCode = code ?: extractInlinePosCode(text)
-    val displayText = if (code != null && !text.contains("[$code]")) "$text [$code]" else text
+    val inlineCode = extractInlinePosCode(text)
+    val resolvedCode = inlineCode ?: code
+    val displayText = if (code != null && inlineCode == null) "$text [$code]" else text
     if (error || caution || resolvedCode != null) {
-        androidx.compose.runtime.LaunchedEffect(resolvedCode, error, caution, screen, text.take(80)) {
+        androidx.compose.runtime.LaunchedEffect(resolvedCode, error, caution, screen, eventKey, text.hashCode()) {
             val severity = when {
                 error -> "ERROR"
                 caution -> "WARN"
                 else -> "INFO"
             }
-            PosNoticeTelemetry.onNoticeDisplayed?.invoke(resolvedCode, severity, screen, text.take(96))
+            PosNoticeTelemetry.onNoticeDisplayed?.invoke(resolvedCode, severity, screen, "")
         }
     }
     Surface(

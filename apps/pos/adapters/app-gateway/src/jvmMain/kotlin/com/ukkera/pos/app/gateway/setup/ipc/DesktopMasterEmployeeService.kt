@@ -125,7 +125,8 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
             val prev = originalAttachment
             val next = checked.attachmentKey
             val validRotation = s.attachmentKey == next &&
-                (prev == null || (next != null && next.ownerId == prev.ownerId && next.generation >= prev.generation))
+                ((prev == null && next == null) ||
+                    (prev != null && next != null && next.ownerId == prev.ownerId && next.generation >= prev.generation))
             if (!validRotation) {
                 com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.service", "session_refresh_invalid_rotation")
                 close()
@@ -290,13 +291,17 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
             s.current()
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.service", "custody_authority_check_failed",
+                fields = mapOf("area" to requiredArea.name), error = failure)
             close()
             return@withLock false
         }
         if (checked !is LocalSessionCheckResult.Current || !s.isCurrent() ||
             s.attachmentKey != originalAttachment || checked.attachmentKey != originalAttachment
         ) {
+            com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.service", "custody_authority_denied",
+                fields = mapOf("area" to requiredArea.name, "result" to checked::class.simpleName.orEmpty()))
             close()
             return@withLock false
         }
@@ -318,14 +323,23 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
         }
         return try {
             when (val result = gw.signIn(login.trim(), password, false)) {
-                is SignInResult.Rejected -> false
+                is SignInResult.Rejected -> {
+                    com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.service", "manager_auth_rejected",
+                        fields = mapOf("area" to requiredArea.name, "reason" to result.reason.name))
+                    false
+                }
                 is SignInResult.Authenticated -> {
                     val session = result.session
                     try {
                         val current = session.current()
-                        current is LocalSessionCheckResult.Current &&
+                        val allowed = current is LocalSessionCheckResult.Current &&
                             session.isCurrent() &&
                             requiredArea in current.display.allowedAreas
+                        if (!allowed) {
+                            com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.service", "manager_auth_area_denied",
+                                fields = mapOf("area" to requiredArea.name, "result" to current::class.simpleName.orEmpty()))
+                        }
+                        allowed
                     } finally {
                         withContext(NonCancellable) {
                             runCatching { session.logout() }
@@ -336,7 +350,9 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.service", "manager_auth_failed",
+                fields = mapOf("area" to requiredArea.name), error = failure)
             false
         } finally {
             password.fill('\u0000')

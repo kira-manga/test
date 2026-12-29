@@ -1567,8 +1567,19 @@ internal class LocalCashierRegisterController(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
                 val retained = stagedOpId
+                com.ukkera.pos.diagnostics.PosDiag.error(
+                    component = "cashier.register",
+                    event = if (retained != null) "order_create_recovery_entered" else "order_create_failed",
+                    fields = mapOf(
+                        "code" to PosUiNoticeCodes.CSH_ORDER_RECOVERY,
+                        "action" to stagedAction.name,
+                        "hasRetainedOp" to (retained != null).toString(),
+                        "opPrefix" to (retained?.value?.take(8) ?: "none"),
+                    ),
+                    error = failure,
+                )
                 if (retained != null) {
                     updateState {
                         it.copy(
@@ -1751,8 +1762,18 @@ internal class LocalCashierRegisterController(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
             val retained = stagedOpId
+            com.ukkera.pos.diagnostics.PosDiag.error(
+                component = "cashier.register",
+                event = if (retained != null) "order_cancel_recovery_entered" else "order_cancel_failed",
+                fields = mapOf(
+                    "code" to PosUiNoticeCodes.CSH_CANCEL_RECOVERY,
+                    "hasRetainedOp" to (retained != null).toString(),
+                    "opPrefix" to (retained?.value?.take(8) ?: "none"),
+                ),
+                error = failure,
+            )
             if (retained != null) {
                 updateState {
                     it.copy(
@@ -1981,8 +2002,19 @@ internal class LocalCashierRegisterController(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
                 val retained = stagedOpId
+                com.ukkera.pos.diagnostics.PosDiag.error(
+                    component = "cashier.register",
+                    event = if (retained != null) "payment_finalize_recovery_entered" else "payment_finalize_failed",
+                    fields = mapOf(
+                        "code" to PosUiNoticeCodes.CSH_PAYMENT_RECOVERY,
+                        "method" to effectiveMethod.name,
+                        "hasRetainedOp" to (retained != null).toString(),
+                        "opPrefix" to (retained?.value?.take(8) ?: "none"),
+                    ),
+                    error = failure,
+                )
                 if (retained != null) {
                     updateState {
                         it.copy(
@@ -2201,7 +2233,17 @@ internal class LocalCashierRegisterController(
                     session.workflows.lookup(recovery.operationId)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    com.ukkera.pos.diagnostics.PosDiag.error(
+                        component = "cashier.register",
+                        event = "recovery_lookup_failed",
+                        fields = mapOf(
+                            "code" to PosUiNoticeCodes.CSH_PAYMENT_RECOVERY,
+                            "action" to recovery.action.name,
+                            "opPrefix" to recovery.operationId.value.take(8),
+                        ),
+                        error = failure,
+                    )
                     null
                 }
                 when (looked) {

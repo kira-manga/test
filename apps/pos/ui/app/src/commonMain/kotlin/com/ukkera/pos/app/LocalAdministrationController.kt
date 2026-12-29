@@ -845,7 +845,7 @@ internal class LocalAdministrationController(
                 if (current(ticket)) { if (failed != null) failed() else unavailable(kind) }
                 throw cancelled
             }
-            catch (_: Exception) { if (current(ticket)) { if (failed != null) failed() else unavailable(kind) } }
+            catch (failure: Exception) { com.ukkera.pos.diagnostics.PosDiag.warn("ui.admin", "launchWork_failed", error = failure); if (current(ticket)) { if (failed != null) failed() else unavailable(kind) } }
             finally {
                 if (current(ticket.activation)) {
                     if (!runtime.navigator.isCurrent(ticket.navigation)) {

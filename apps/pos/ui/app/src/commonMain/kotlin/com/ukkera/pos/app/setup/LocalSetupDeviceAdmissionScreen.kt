@@ -128,7 +128,7 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                                 ReviewField(posText(Res.string.pos_setup_branch_en, Res.string.pos_setup_branch_ar), native.branchId.value)
                             }
                         }
-                        if (originals.isEmpty()) Notice(posText(Res.string.pos_setup_no_pending_device_pairing_requests_f_en, Res.string.pos_setup_no_pending_device_pairing_requests_f_ar), caution = true)
+                        if (originals.isEmpty()) Notice(posText(Res.string.pos_setup_no_pending_device_pairing_requests_f_en, Res.string.pos_setup_no_pending_device_pairing_requests_f_ar), info = true, screen = "setup.device_admission")
                         blockedId?.let { id ->
                             PosCard {
                                 ReviewField(posText(Res.string.pos_setup_original_requiring_read_only_recover_en, Res.string.pos_setup_original_requiring_read_only_recover_ar), id.value)

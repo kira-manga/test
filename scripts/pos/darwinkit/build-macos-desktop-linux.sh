@@ -158,13 +158,13 @@ if [[ "$ARCH" == "arm64" && -n "${UKKERA_EXPECTED_TEAM_ID:-}" ]]; then
     # Handle both direct HFS+ extraction and nested .hfs partition images inside UDIF DMGs.
     found_dylib="$(find "$tmp_p2p/dmg" -type f -name 'libp2pkit_lan_socket.dylib' | head -n 1 || true)"
     if [[ -z "$found_dylib" ]]; then
-      for part in "$tmp_p2p/dmg"/*.hfs "$tmp_p2p/dmg"/*.hfsx "$tmp_p2p/dmg"/*.img; do
-        [[ -f "$part" ]] || continue
+      while IFS= read -r -d '' part; do
+        rm -rf "$tmp_p2p/part"
         mkdir -p "$tmp_p2p/part"
         7z x -y -o"$tmp_p2p/part" "$part" >/dev/null || true
         found_dylib="$(find "$tmp_p2p/part" -type f -name 'libp2pkit_lan_socket.dylib' | head -n 1 || true)"
         [[ -n "$found_dylib" ]] && break
-      done
+      done < <(find "$tmp_p2p/dmg" -type f \( -name '*.hfs' -o -name '*.hfsx' -o -name '*.img' \) -print0)
     fi
     [[ -n "$found_dylib" && -s "$found_dylib" ]] || { echo "error: libp2pkit_lan_socket.dylib not found inside ${P2PKIT_DMG_NAME}" >&2; exit 1; }
     cp "$found_dylib" "$P2PKIT_DYLIB"

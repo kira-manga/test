@@ -97,25 +97,25 @@ internal class CatalogPublicationGuardState(
     }
 
     fun showQuickAdd(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (quickAddBusy || step == CatalogPublicationStep.QUICK_ADD)
+        showCatalogPublicationCards && (step == CatalogPublicationStep.QUICK_ADD || (step == CatalogPublicationStep.NONE && quickAddBusy))
 
     fun showCompanyCatalog(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (companyCatalogCardBusy || step == CatalogPublicationStep.PRODUCT_SKU || step == CatalogPublicationStep.ALL)
+        showCatalogPublicationCards && (step == CatalogPublicationStep.PRODUCT_SKU || step == CatalogPublicationStep.ALL || (step == CatalogPublicationStep.NONE && companyCatalogCardBusy))
 
     fun showFoodConfig(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (foodConfigurationBusy || step == CatalogPublicationStep.FOOD_CONFIG || step == CatalogPublicationStep.ALL)
+        showCatalogPublicationCards && (step == CatalogPublicationStep.FOOD_CONFIG || step == CatalogPublicationStep.ALL || (step == CatalogPublicationStep.NONE && foodConfigurationBusy))
 
     fun showReturnRights(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (returnRightsBusy || step == CatalogPublicationStep.RETURN_RIGHTS || step == CatalogPublicationStep.ALL)
+        showCatalogPublicationCards && (step == CatalogPublicationStep.RETURN_RIGHTS || step == CatalogPublicationStep.ALL || (step == CatalogPublicationStep.NONE && returnRightsBusy))
 
     fun showPricePolicy(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (pricePolicyBusy || step == CatalogPublicationStep.PRICE_POLICY || step == CatalogPublicationStep.ALL)
+        showCatalogPublicationCards && (step == CatalogPublicationStep.PRICE_POLICY || step == CatalogPublicationStep.ALL || (step == CatalogPublicationStep.NONE && pricePolicyBusy))
 
     fun showCatalogRelease(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (catalogReleaseBusy || step == CatalogPublicationStep.CATALOG_RELEASE || step == CatalogPublicationStep.ALL)
+        showCatalogPublicationCards && (step == CatalogPublicationStep.CATALOG_RELEASE || step == CatalogPublicationStep.ALL || (step == CatalogPublicationStep.NONE && catalogReleaseBusy))
 
     fun showSerialRegistration(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Boolean =
-        showCatalogPublicationCards && (serialRegistrationBusy || step == CatalogPublicationStep.SERIAL_REGISTRATION || step == CatalogPublicationStep.ALL)
+        showCatalogPublicationCards && (step == CatalogPublicationStep.SERIAL_REGISTRATION || step == CatalogPublicationStep.ALL || (step == CatalogPublicationStep.NONE && serialRegistrationBusy))
 
     fun visibleCardsCount(showCatalogPublicationCards: Boolean, step: CatalogPublicationStep): Int =
         (if (showCatalogPublicationCards) 1 else 0) +

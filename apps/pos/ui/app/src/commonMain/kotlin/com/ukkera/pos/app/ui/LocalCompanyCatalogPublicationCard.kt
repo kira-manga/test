@@ -285,11 +285,43 @@ internal fun LocalCompanyCatalogPublicationCard(
                     style = MaterialTheme.typography.bodySmall, color = Muted,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
-            problem?.let { Notice(localProblem(it), caution = true) }
+            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.full_form") }
             nativeProblem?.let {
-                Text(posResolvedText(language, Res.string.pos_admin_native_result_read_the_original_reta_en, Res.string.pos_admin_native_result_read_the_original_reta_ar, it.name), style = MaterialTheme.typography.bodySmall, color = Muted)
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "catalog.full_form",
+                    event = "native_problem",
+                    fields = mapOf("reason" to it.name),
+                )
+                Notice(
+                    posResolvedText(language, Res.string.pos_admin_native_result_read_the_original_reta_en, Res.string.pos_admin_native_result_read_the_original_reta_ar, it.name),
+                    caution = true,
+                    code = PosUiNoticeCodes.STR_VERIFY_NEEDED,
+                    screen = "catalog.full_form",
+                )
             }
-            notice?.let { Notice(language.text(it), caution = true) }
+            notice?.let { Notice(language.text(it), info = true, screen = "catalog.full_form") }
+            val addNewEnabled = ready && mayStartNew && status?.mayPrepareNewItem == true && editor == null && review == null
+            if (!addNewEnabled && editor == null && review == null && !working) {
+                LaunchedEffect(ready, mayStartNew, status?.mayPrepareNewItem) {
+                    PosUiNoticeCodes.logDisabledBlocker(
+                        screen = "catalog.full_form",
+                        action = "add_new_product",
+                        codes = listOf(PosUiNoticeCodes.CAT_START_BLOCKED),
+                        details = mapOf(
+                            "ready" to ready.toString(),
+                            "mayStartNew" to mayStartNew.toString(),
+                            "statusLoaded" to (status != null).toString(),
+                            "mayPrepareNewItem" to (status?.mayPrepareNewItem == true).toString(),
+                        ),
+                    )
+                }
+                Notice(
+                    posText(Res.string.pos_workflow_full_form_start_blocked_en, Res.string.pos_workflow_full_form_start_blocked_ar),
+                    info = true,
+                    code = PosUiNoticeCodes.CAT_START_BLOCKED,
+                    screen = "catalog.full_form",
+                )
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosPrimaryButton(
                     text = posText(Res.string.pos_admin_add_new_product_en, Res.string.pos_admin_add_new_product_ar),
@@ -329,25 +361,42 @@ internal fun LocalCompanyCatalogPublicationCard(
                     if (callbackCurrent() && ready && !draft.frozen) { editor = changed; syncGuard() }
                 })
                 if (!draft.complete && !draft.frozen) {
-                    val missing = buildList {
-                        if (draft.englishName.isBlank() && draft.arabicName.isBlank()) add(posText(Res.string.pos_admin_product_name_english_en, Res.string.pos_admin_product_name_english_ar))
-                        if (draft.price.isBlank()) add(posText(Res.string.pos_admin_selling_price_egp_en, Res.string.pos_admin_selling_price_egp_ar))
-                        if (draft.code.isBlank()) add(posText(Res.string.pos_admin_sku_code_e_g_water01_en, Res.string.pos_admin_sku_code_e_g_water01_ar))
-                        if (draft.inclusion == null || draft.taxCategory.isBlank() || draft.taxPercent.isBlank()) add(posText(Res.string.pos_admin_tax_en, Res.string.pos_admin_tax_ar))
-                        if (!draft.taxConfirmed) add(posText(Res.string.pos_admin_i_confirm_the_tax_rate_and_price_inc_en, Res.string.pos_admin_i_confirm_the_tax_rate_and_price_inc_ar))
+                    val missingIssues = draft.missingReasons()
+                    val missingLabels = missingIssues.map { issue ->
+                        when (issue) {
+                            CompanySkuValidationIssue.NAME -> posText(Res.string.pos_admin_product_name_english_en, Res.string.pos_admin_product_name_english_ar)
+                            CompanySkuValidationIssue.SKU_CODE -> posText(Res.string.pos_admin_sku_code_e_g_water01_en, Res.string.pos_admin_sku_code_e_g_water01_ar)
+                            CompanySkuValidationIssue.PRICE -> posText(Res.string.pos_admin_selling_price_egp_en, Res.string.pos_admin_selling_price_egp_ar)
+                            CompanySkuValidationIssue.TAX -> posText(Res.string.pos_admin_tax_en, Res.string.pos_admin_tax_ar)
+                            CompanySkuValidationIssue.TAX_CONFIRM -> posText(Res.string.pos_admin_i_confirm_the_tax_rate_and_price_inc_en, Res.string.pos_admin_i_confirm_the_tax_rate_and_price_inc_ar)
+                            CompanySkuValidationIssue.UNIT -> posText(Res.string.pos_workflow_full_form_field_unit_en, Res.string.pos_workflow_full_form_field_unit_ar)
+                            CompanySkuValidationIssue.PACK_CONVERSION -> posText(Res.string.pos_workflow_full_form_field_pack_en, Res.string.pos_workflow_full_form_field_pack_ar)
+                            CompanySkuValidationIssue.VARIANTS -> posText(Res.string.pos_workflow_full_form_field_variants_en, Res.string.pos_workflow_full_form_field_variants_ar)
+                            CompanySkuValidationIssue.ATTRIBUTES -> posText(Res.string.pos_workflow_full_form_field_attributes_en, Res.string.pos_workflow_full_form_field_attributes_ar)
+                            CompanySkuValidationIssue.DEPOSIT -> posText(Res.string.pos_workflow_full_form_field_deposit_en, Res.string.pos_workflow_full_form_field_deposit_ar)
+                            CompanySkuValidationIssue.EXPIRY -> posText(Res.string.pos_workflow_full_form_field_expiry_en, Res.string.pos_workflow_full_form_field_expiry_ar)
+                            CompanySkuValidationIssue.RETURN_PROMISE -> posText(Res.string.pos_workflow_full_form_field_returns_en, Res.string.pos_workflow_full_form_field_returns_ar)
+                            CompanySkuValidationIssue.TEMPLATE_RULES -> posText(Res.string.pos_workflow_full_form_field_template_en, Res.string.pos_workflow_full_form_field_template_ar)
+                        }
                     }
-                    if (missing.isNotEmpty()) {
-                        Notice(
-                            text = posText(
-                                Res.string.pos_workflow_full_form_missing_fields_en,
-                                Res.string.pos_workflow_full_form_missing_fields_ar,
-                                missing.joinToString(" · "),
-                            ),
-                            info = true,
-                            code = PosUiNoticeCodes.CAT_FULL_FORM_INCOMPLETE,
+                    LaunchedEffect(missingIssues) {
+                        PosUiNoticeCodes.logDisabledBlocker(
                             screen = "catalog.full_form",
+                            action = "retain_proposal",
+                            codes = listOf(PosUiNoticeCodes.CAT_FULL_FORM_INCOMPLETE),
+                            details = mapOf("missing" to missingIssues.joinToString(",") { it.name }),
                         )
                     }
+                    Notice(
+                        text = posText(
+                            Res.string.pos_workflow_full_form_missing_fields_en,
+                            Res.string.pos_workflow_full_form_missing_fields_ar,
+                            missingLabels.joinToString(" · "),
+                        ),
+                        info = true,
+                        code = PosUiNoticeCodes.CAT_FULL_FORM_INCOMPLETE,
+                        screen = "catalog.full_form",
+                    )
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PosPrimaryButton(
@@ -388,7 +437,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                         enabled = ready && !draft.frozen,
                     )
                 }
-                if (draft.frozen) Notice(posResolvedText(language, Res.string.pos_admin_this_proposal_is_frozen_after_retent_en, Res.string.pos_admin_this_proposal_is_frozen_after_retent_ar), caution = true)
+                if (draft.frozen) Notice(posResolvedText(language, Res.string.pos_admin_this_proposal_is_frozen_after_retent_en, Res.string.pos_admin_this_proposal_is_frozen_after_retent_ar), info = true, screen = "catalog.full_form")
             }
 
             if (review == null && completed == null) retainedActionId?.let { original ->
@@ -430,6 +479,15 @@ internal fun LocalCompanyCatalogPublicationCard(
                     visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     enabled = ready, modifier = Modifier.fillMaxWidth())
                 CompanyCheck(posResolvedText(language, Res.string.pos_admin_i_approve_this_product_price_and_tax_en, Res.string.pos_admin_i_approve_this_product_price_and_tax_ar), approvedExact, ready) { approvedExact = it }
+                val approveEnabled = ready && approvedExact && headSecret.length in 4..256 && headLogin.isNotBlank()
+                if (!approveEnabled && ready) {
+                    Notice(
+                        posText(Res.string.pos_workflow_full_form_approve_hint_en, Res.string.pos_workflow_full_form_approve_hint_ar),
+                        info = true,
+                        code = PosUiNoticeCodes.CAT_APPROVE_INCOMPLETE,
+                        screen = "catalog.full_form",
+                    )
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PosPrimaryButton(
                         text = posResolvedText(language, Res.string.pos_admin_approve_sign_product_en, Res.string.pos_admin_approve_sign_product_ar),
@@ -447,7 +505,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                                 } finally { password.fill('\u0000') }
                             }) password.fill('\u0000')
                         },
-                        enabled = ready && approvedExact && headSecret.length in 4..256 && headLogin.isNotBlank(),
+                        enabled = approveEnabled,
                     )
                     PosSecondaryButton(
                         text = posResolvedText(language, Res.string.pos_admin_refresh_review_en, Res.string.pos_admin_refresh_review_ar),
@@ -542,6 +600,11 @@ internal fun LocalCompanyCatalogPublicationCard(
             }
         }
     }
+}
+
+internal enum class CompanySkuValidationIssue {
+    NAME, SKU_CODE, PRICE, TAX, TAX_CONFIRM, UNIT, PACK_CONVERSION,
+    VARIANTS, ATTRIBUTES, DEPOSIT, EXPIRY, RETURN_PROMISE, TEMPLATE_RULES,
 }
 
 internal enum class CompanySkuTemplate { RETAIL, INGREDIENT, FOOD_OUTPUT }
@@ -639,28 +702,58 @@ internal data class CompanySkuEditor(
             validOptionalReturnPromiseDays(defectiveResolutionDays, 1, 7) &&
             (defectiveReceiptWindowDays.isEmpty() == defectiveResolutionDays.isEmpty())
 
-    val complete: Boolean get() = (englishName.isNotBlank() || arabicName.isNotBlank()) && code.isNotBlank() && price.isNotBlank() &&
-        taxCategory.isNotBlank() && taxPercent.isNotBlank() && inclusion != null && taxConfirmed &&
-        productIdentity.length == 36 && variantAxes.size <= 16 && variantAxes.all { it.complete } &&
-        (!defineProduct || productCategories.lines().filter { it.isNotEmpty() }.size <= 32 &&
-            productAttributes.size <= 32 && productAttributes.all { it.complete }) &&
-        allowedVariantCombinationsComplete && containerDepositComplete &&
-        quantityScale in 0..6 && (tracking != LocalCompanyStockTracking.SERIAL || quantityScale == 0) &&
-        baseUnitIdentity.length == 36 && baseUnitCode.isNotEmpty() && unitDimension != null &&
-        baseMaximumScale?.let { it in 0..6 && quantityScale <= it } == true &&
-        (tracking != LocalCompanyStockTracking.SERIAL || unitDimension == UnitDimension.COUNT) &&
-        (!packEnabled || packUnitIdentity.length == 36 && conversionIdentity.length == 36 && packUnitCode.isNotEmpty() &&
-            packMaximumScale?.let { it in 0..6 } == true &&
-            normalizeLocalDigits(conversionNumerator).trim().toLongOrNull()?.let { it > 0 } == true &&
-            normalizeLocalDigits(conversionDenominator).trim().toLongOrNull()?.let { it > 0 } == true) &&
-        (!requiresExpiry || tracking == LocalCompanyStockTracking.LOT) &&
-        (!returnPromiseEnabled || template == CompanySkuTemplate.RETAIL && returnPolicyId.length == 36 &&
-            normalizeLocalDigits(returnPolicyRevision).trim().toLongOrNull()?.let { it >= 0 } == true && returnCategory.isNotBlank() &&
-            (returnEnglishTerms.isNotBlank() || returnArabicTerms.isNotBlank()) && returnPromisePeriodsValid) && when (template) {
+    fun missingReasons(): List<CompanySkuValidationIssue> = buildList {
+        if (englishName.isBlank() && arabicName.isBlank()) add(CompanySkuValidationIssue.NAME)
+        if (code.isBlank()) add(CompanySkuValidationIssue.SKU_CODE)
+        if (price.isBlank()) add(CompanySkuValidationIssue.PRICE)
+        if (taxCategory.isBlank() || taxPercent.isBlank() || inclusion == null) add(CompanySkuValidationIssue.TAX)
+        if (!taxConfirmed) add(CompanySkuValidationIssue.TAX_CONFIRM)
+        val unitOk = productIdentity.length == 36 &&
+            quantityScale in 0..6 &&
+            (tracking != LocalCompanyStockTracking.SERIAL || quantityScale == 0) &&
+            baseUnitIdentity.length == 36 &&
+            baseUnitCode.isNotEmpty() &&
+            unitDimension != null &&
+            baseMaximumScale?.let { it in 0..6 && quantityScale <= it } == true &&
+            (tracking != LocalCompanyStockTracking.SERIAL || unitDimension == UnitDimension.COUNT)
+        if (!unitOk) add(CompanySkuValidationIssue.UNIT)
+        val variantsOk = variantAxes.size <= 16 && variantAxes.all { it.complete } && allowedVariantCombinationsComplete
+        if (!variantsOk) add(CompanySkuValidationIssue.VARIANTS)
+        val attributesOk = !defineProduct || (
+            productCategories.lines().filter { it.isNotEmpty() }.size <= 32 &&
+                productAttributes.size <= 32 &&
+                productAttributes.all { it.complete }
+            )
+        if (!attributesOk) add(CompanySkuValidationIssue.ATTRIBUTES)
+        if (!containerDepositComplete) add(CompanySkuValidationIssue.DEPOSIT)
+        val packOk = !packEnabled || (
+            packUnitIdentity.length == 36 &&
+                conversionIdentity.length == 36 &&
+                packUnitCode.isNotEmpty() &&
+                packMaximumScale?.let { it in 0..6 } == true &&
+                normalizeLocalDigits(conversionNumerator).trim().toLongOrNull()?.let { it > 0 } == true &&
+                normalizeLocalDigits(conversionDenominator).trim().toLongOrNull()?.let { it > 0 } == true
+            )
+        if (!packOk) add(CompanySkuValidationIssue.PACK_CONVERSION)
+        if (requiresExpiry && tracking != LocalCompanyStockTracking.LOT) add(CompanySkuValidationIssue.EXPIRY)
+        val returnsOk = !returnPromiseEnabled || (
+            template == CompanySkuTemplate.RETAIL &&
+                returnPolicyId.length == 36 &&
+                normalizeLocalDigits(returnPolicyRevision).trim().toLongOrNull()?.let { it >= 0 } == true &&
+                returnCategory.isNotBlank() &&
+                (returnEnglishTerms.isNotBlank() || returnArabicTerms.isNotBlank()) &&
+                returnPromisePeriodsValid
+            )
+        if (!returnsOk) add(CompanySkuValidationIssue.RETURN_PROMISE)
+        val templateOk = when (template) {
             CompanySkuTemplate.RETAIL -> true
             CompanySkuTemplate.INGREDIENT -> canPurchase && tracking in setOf(LocalCompanyStockTracking.QUANTITY, LocalCompanyStockTracking.LOT)
             CompanySkuTemplate.FOOD_OUTPUT -> !canPurchase && tracking == LocalCompanyStockTracking.QUANTITY && !requiresExpiry
         }
+        if (!templateOk) add(CompanySkuValidationIssue.TEMPLATE_RULES)
+    }
+
+    val complete: Boolean get() = missingReasons().isEmpty()
     fun toDraft(): LocalCompanySkuDraft? {
         if (!complete) return null
         val selectedProductId = DomainId(productIdentity)
@@ -1067,7 +1160,7 @@ private fun CompanySkuPreview(value: LocalCompanySkuPreview) {
             promise.defectiveReceiptWindowDays?.toString() ?: posResolvedText(language, Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar))
         IdentifierText(posResolvedText(language, Res.string.pos_admin_defective_goods_resolution_days_en, Res.string.pos_admin_defective_goods_resolution_days_ar),
             promise.defectiveResolutionDays?.toString() ?: posResolvedText(language, Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar))
-        Notice(posResolvedText(language, Res.string.pos_admin_these_exact_terms_are_signed_with_th_en, Res.string.pos_admin_these_exact_terms_are_signed_with_th_ar), caution = true)
+        Notice(posResolvedText(language, Res.string.pos_admin_these_exact_terms_are_signed_with_th_en, Res.string.pos_admin_these_exact_terms_are_signed_with_th_ar), info = true)
     }
     value.containerDeposit?.let { deposit ->
         Text(posResolvedText(language, Res.string.pos_admin_refundable_container_deposit_en, Res.string.pos_admin_refundable_container_deposit_ar), style = MaterialTheme.typography.titleSmall)

@@ -604,6 +604,11 @@ internal class AndroidClientJournalNative(
                         base.sameDirectory(stamp(Os.lstat(cacheRoot.path))))
                 }
             }
+            // Invalidate parent's alias/key caches before inspecting/deleting keys created by the
+            // forked read-views child after the parent opened.
+            cachedAliases = null
+            inspectedKeys.remove(purpose.dataKeyAlias)
+            inspectedKeys.keys.removeAll { it.startsWith(purpose.headKeyPrefix) }
             val heads = keyNames(purpose.headKeyPrefix)
             known(heads.size <= ClientReadViewPurpose.MAX_RESET_HEAD_KEYS && heads.distinct().size == heads.size &&
                 heads.all { it.startsWith(purpose.headKeyPrefix) })
@@ -648,19 +653,32 @@ internal class AndroidClientJournalNative(
     private var lock: FileLock? = null
     private var lockStamp: Stamp? = null
     private var keyStore: KeyStore? = null
-    private var rvhMarkersFile: File? = null
-    private val rvhMarkers = LinkedHashSet<String>()
+    private var headMarkersFile: File? = null
+    private val headMarkers = LinkedHashSet<String>()
+    private var pendingMigratedHeadAliases: List<String> = emptyList()
     private val inspectedKeys = HashMap<String, Pair<SecretKey, AndroidNativeKeySecurity>>()
     private var cachedAliases: MutableSet<String>? = null
-    private var cachedReadViewSecurity: AndroidNativeKeySecurity? = null
+    private var cachedHeadSecurity: AndroidNativeKeySecurity? = null
 
-    private fun isReadViewHeadAlias(name: String): Boolean =
-        isReadViews && name.startsWith(READ_VIEW_HEAD_PREFIX)
+    private fun headMarkerFileName(journalId: DomainId): String =
+        if (isReadViews) "${journalId.value}.rvh" else "${journalId.value}.heads"
 
-    private fun persistRvhMarkers() {
-        val target = requireNotNull(rvhMarkersFile)
+    private fun isHeadPrefix(prefix: String): Boolean =
+        prefix.startsWith(READ_VIEW_HEAD_PREFIX) || prefix.contains("-head.")
+
+    private fun isHeadAlias(name: String): Boolean {
+        if (!isHeadPrefix(name)) return false
+        val lastSlash = name.lastIndexOf('/')
+        if (lastSlash <= 0 || name.length - lastSlash - 1 != 64) return false
+        val prevSlash = name.lastIndexOf('/', lastSlash - 1)
+        if (prevSlash <= 0 || lastSlash - prevSlash - 1 != 16) return false
+        return true
+    }
+
+    private fun persistHeadMarkers() {
+        val target = requireNotNull(headMarkersFile)
         val tmp = File(target.parentFile, "${target.name}.tmp")
-        val payload = rvhMarkers.sorted().joinToString("\n").encodeToByteArray()
+        val payload = headMarkers.sorted().joinToString("\n").encodeToByteArray()
         if (!absent(tmp)) Os.remove(tmp.path)
         val descriptor = openDescriptor(
             tmp,
@@ -684,12 +702,24 @@ internal class AndroidClientJournalNative(
         Os.fsync(heldDirectories.getValue(root).first.fd)
     }
 
-    private fun loadRvhMarkers(journalId: DomainId, enroll: Boolean) {
-        rvhMarkers.clear()
-        val file = File(root, "${journalId.value}.rvh")
-        rvhMarkersFile = file
+    private fun prepareHeadMarkers(journalId: DomainId, enroll: Boolean) {
+        headMarkers.clear()
+        pendingMigratedHeadAliases = emptyList()
+        val file = File(root, headMarkerFileName(journalId))
+        headMarkersFile = file
+        val needle = "/${journalId.value}/"
         if (enroll) {
-            if (!absent(file)) Os.remove(file.path)
+            // Fail closed if a leftover sidecar or legacy KeyStore head alias exists before enrollment.
+            known(absent(file))
+            known(absent(File(root, "${file.name}.tmp")))
+            val ks = requireNotNull(keyStore)
+            val names = ks.aliases()
+            while (names.hasMoreElements()) {
+                val alias = names.nextElement()
+                if (isHeadPrefix(alias) && alias.contains(needle)) {
+                    known(false)
+                }
+            }
             return
         }
         if (!absent(file)) {
@@ -699,33 +729,40 @@ internal class AndroidClientJournalNative(
                 val descriptor = openDescriptor(file, OsConstants.O_RDONLY or OsConstants.O_NONBLOCK or OsConstants.O_NOFOLLOW, 0)
                 try {
                     val text = readExact(descriptor.fd, st.size.toInt()).decodeToString(throwOnInvalidSequence = true)
-                    text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.forEach { rvhMarkers.add(it) }
+                    text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.forEach { headMarkers.add(it) }
                 } finally {
                     if (!descriptor.closeStarted) closeDescriptor(descriptor)
                 }
             }
             return
         }
-        // Seamless upgrade from Wave 7 AndroidKeyStore read-view head keys: migrate existing head
-        // aliases for this journalId into the app-private .rvh marker file once.
+        // Seamless upgrade from Wave 7 AndroidKeyStore head keys: load existing head aliases into
+        // memory now and defer persisting the marker file + deleting legacy KeyStore aliases until
+        // AFTER acquireLock(false) succeeds.
         val ks = requireNotNull(keyStore)
-        val needle = "/${journalId.value}/"
         val migrated = ArrayList<String>()
         val names = ks.aliases()
         while (names.hasMoreElements()) {
             val alias = names.nextElement()
-            if (alias.startsWith(READ_VIEW_HEAD_PREFIX) && alias.contains(needle)) {
-                rvhMarkers.add(alias)
+            if (isHeadAlias(alias) && alias.contains(needle)) {
+                headMarkers.add(alias)
                 migrated.add(alias)
             }
         }
-        if (migrated.isNotEmpty()) {
-            persistRvhMarkers()
-            for (alias in migrated) {
-                runCatching { ks.deleteEntry(alias) }
-            }
-            cachedAliases = null
+        pendingMigratedHeadAliases = migrated
+    }
+
+    private fun commitMigratedHeadMarkersAfterLock() {
+        val migrated = pendingMigratedHeadAliases
+        if (migrated.isEmpty()) return
+        persistHeadMarkers()
+        val ks = requireNotNull(keyStore)
+        for (alias in migrated) {
+            runCatching { ks.deleteEntry(alias) }
+            inspectedKeys.remove(alias)
         }
+        pendingMigratedHeadAliases = emptyList()
+        cachedAliases = null
     }
 
     override fun openCustody(rootName: String, journalId: DomainId, archive: Boolean, enroll: Boolean,
@@ -745,24 +782,23 @@ internal class AndroidClientJournalNative(
         holdDirectory(environment.dataDirectory, requireNotNull(ancestors[environment.dataDirectory]))
         holdDirectory(environment.noBackupDirectory, requireNotNull(ancestors[environment.noBackupDirectory]))
         keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null, null) }
-        if (isReadViews) {
-            if (!enroll && !absent(root)) {
-                holdDirectory(root, stamp(Os.lstat(root.path)).also { requireDirectory(it, owned = true) })
-                loadRvhMarkers(journalId, enroll = false)
-            }
+        if (!enroll && !absent(root)) {
+            holdDirectory(root, stamp(Os.lstat(root.path)).also { requireDirectory(it, owned = true) })
+            prepareHeadMarkers(journalId, enroll = false)
         }
         if (enroll) {
+            if (!absent(root)) requireDirectory(stamp(Os.lstat(root.path)), owned = true)
+            prepareHeadMarkers(journalId, enroll = true)
             enrollChecks()
             known(absent(directory))
-            if (!absent(root)) requireDirectory(stamp(Os.lstat(root.path)), owned = true)
             createDataKey()
             if (absent(root)) createDirectory(root, environment.noBackupDirectory)
         }
         if (root !in heldDirectories) {
             holdDirectory(root, stamp(Os.lstat(root.path)).also { requireDirectory(it, owned = true) })
         }
-        if (isReadViews && enroll) {
-            loadRvhMarkers(journalId, enroll = true)
+        if (enroll) {
+            headMarkersFile = File(root, headMarkerFileName(journalId))
         }
         if (enroll) createDirectory(directory, root)
         holdDirectory(directory, stamp(Os.lstat(directory.path)).also { requireDirectory(it, owned = true) })
@@ -790,6 +826,8 @@ internal class AndroidClientJournalNative(
         if (enroll) {
             Os.fsync(descriptor.fd)
             Os.fsync(heldDirectories.getValue(directory).first.fd)
+        } else {
+            commitMigratedHeadMarkersAfterLock()
         }
     }
 
@@ -865,9 +903,9 @@ internal class AndroidClientJournalNative(
 
     override fun manifestFastStamp(): Any? {
         if (!isReadViews) return null
+        if (!::environment.isInitialized || !environment.isLightweightCurrent()) return null
         val path = File(directory, ClientJournalFileCore.MANIFEST)
         return try {
-            environment.requireCurrent(work)
             stamp(Os.lstat(path.path))
         } catch (_: Throwable) {
             null
@@ -887,8 +925,10 @@ internal class AndroidClientJournalNative(
     }
 
     override fun keyNames(prefix: String): List<String> {
-        if (isReadViews && prefix.startsWith(READ_VIEW_HEAD_PREFIX)) {
-            return rvhMarkers.filter { it.startsWith(prefix) }
+        if (isHeadPrefix(prefix)) {
+            if (headMarkersFile != null && (isReadViews == prefix.startsWith(READ_VIEW_HEAD_PREFIX))) {
+                return headMarkers.filter { it.startsWith(prefix) }
+            }
         }
         val cached = cachedAliases
         if (cached != null) {
@@ -910,15 +950,17 @@ internal class AndroidClientJournalNative(
         return found
     }
     override fun keyExists(name: String): Boolean {
-        if (isReadViewHeadAlias(name)) return name in rvhMarkers
+        if (isHeadAlias(name) && headMarkersFile != null && (isReadViews == name.startsWith(READ_VIEW_HEAD_PREFIX))) {
+            return name in headMarkers
+        }
         cachedAliases?.let { return name in it }
         return requireNotNull(keyStore).containsAlias(name)
     }
     override fun createKey(name: String, protection: SelfOwnedKeyProtectionV1) {
-        if (isReadViewHeadAlias(name)) {
-            known(name !in rvhMarkers)
-            rvhMarkers.add(name)
-            persistRvhMarkers()
+        if (isHeadAlias(name) && headMarkersFile != null && (isReadViews == name.startsWith(READ_VIEW_HEAD_PREFIX))) {
+            known(name !in headMarkers)
+            headMarkers.add(name)
+            persistHeadMarkers()
             return
         }
         val started = SystemClock.elapsedRealtime()
@@ -926,7 +968,7 @@ internal class AndroidClientJournalNative(
             val ks = requireNotNull(keyStore)
             val inspected = createClientJournalKey(ks, name, protection)
             inspectedKeys[name] = inspected
-            if (isReadViews) cachedReadViewSecurity = inspected.second
+            cachedHeadSecurity = inspected.second
             cachedAliases?.add(name)
         } catch (failure: Throwable) {
             cachedAliases = null
@@ -937,8 +979,8 @@ internal class AndroidClientJournalNative(
         }
     }
     override fun deleteKey(name: String) {
-        if (isReadViewHeadAlias(name)) {
-            if (rvhMarkers.remove(name)) persistRvhMarkers()
+        if (isHeadAlias(name) && headMarkersFile != null && (isReadViews == name.startsWith(READ_VIEW_HEAD_PREFIX))) {
+            if (headMarkers.remove(name)) persistHeadMarkers()
             return
         }
         val started = SystemClock.elapsedRealtime()
@@ -955,9 +997,9 @@ internal class AndroidClientJournalNative(
         }
     }
     override fun inspectKey(name: String, protection: SelfOwnedKeyProtectionV1): Any {
-        if (isReadViewHeadAlias(name)) {
-            known(name in rvhMarkers)
-            return cachedReadViewSecurity ?: AndroidNativeKeySecurity.SOFTWARE
+        if (isHeadAlias(name) && headMarkersFile != null && (isReadViews == name.startsWith(READ_VIEW_HEAD_PREFIX))) {
+            known(name in headMarkers)
+            return cachedHeadSecurity ?: AndroidNativeKeySecurity.SOFTWARE
         }
         inspectedKeys[name]?.let { cached ->
             if (AndroidNativeKeyPolicy.permits(protection, cached.second)) return cached.second
@@ -966,7 +1008,7 @@ internal class AndroidClientJournalNative(
         return try {
             val inspected = inspectClientJournalKey(requireNotNull(keyStore), name, protection)
             inspectedKeys[name] = inspected
-            if (isReadViews) cachedReadViewSecurity = inspected.second
+            cachedHeadSecurity = inspected.second
             inspected.second
         } finally {
             logSlowKeystore("inspectKey", started)
@@ -999,7 +1041,7 @@ internal class AndroidClientJournalNative(
     private fun key(name: String): SecretKey =
         inspectedKeys[name]?.first ?: inspectClientJournalKey(requireNotNull(keyStore), name, protection).also {
             inspectedKeys[name] = it
-            if (isReadViews) cachedReadViewSecurity = it.second
+            cachedHeadSecurity = it.second
         }.first
 
     override fun release() {
@@ -1011,9 +1053,10 @@ internal class AndroidClientJournalNative(
         keyStore = null
         inspectedKeys.clear()
         cachedAliases = null
-        cachedReadViewSecurity = null
-        rvhMarkers.clear()
-        rvhMarkersFile = null
+        cachedHeadSecurity = null
+        headMarkers.clear()
+        headMarkersFile = null
+        pendingMigratedHeadAliases = emptyList()
         heldDirectories.clear(); ancestors.clear()
     }
 
@@ -1272,16 +1315,22 @@ internal class AndroidClientJournalNative(
         }
     }
     internal data class Stamp(val device: Long, val inode: Long, val uid: Int, val gid: Int, val mode: Int,
-        val links: Long, val size: Long, val modified: Long, val changed: Long) {
+        val links: Long, val size: Long, val modified: Long, val changed: Long,
+        val modifiedNsec: Long = 0L, val changedNsec: Long = 0L) {
         fun sameIdentityExceptLinks(other: Stamp): Boolean = device == other.device && inode == other.inode &&
             uid == other.uid && gid == other.gid && mode == other.mode
         fun sameIdentity(other: Stamp): Boolean = sameIdentityExceptLinks(other) && links == other.links
         fun sameDirectory(other: Stamp): Boolean = sameIdentityExceptLinks(other) && OsConstants.S_ISDIR(other.mode)
         fun sameFile(other: Stamp): Boolean = sameIdentity(other) && size == other.size &&
-            modified == other.modified && changed == other.changed
+            modified == other.modified && changed == other.changed &&
+            modifiedNsec == other.modifiedNsec && changedNsec == other.changedNsec
     }
-    private fun stamp(value: StructStat): Stamp = Stamp(value.st_dev, value.st_ino, value.st_uid, value.st_gid,
-        value.st_mode, value.st_nlink, value.st_size, value.st_mtime, value.st_ctime)
+    private fun stamp(value: StructStat): Stamp {
+        val mNsec = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) value.st_mtim.tv_nsec else 0L
+        val cNsec = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) value.st_ctim.tv_nsec else 0L
+        return Stamp(value.st_dev, value.st_ino, value.st_uid, value.st_gid,
+            value.st_mode, value.st_nlink, value.st_size, value.st_mtime, value.st_ctime, mNsec, cNsec)
+    }
     private fun requireDirectory(value: Stamp, owned: Boolean) {
         known(OsConstants.S_ISDIR(value.mode) && value.mode and 2 == 0)
         if (owned) known(value.uid == environment.uid && value.mode and 4095 == DIRECTORY_MODE)
@@ -1326,6 +1375,9 @@ private class AndroidClientJournalEnvironment private constructor(
     val noBackupDirectory: File get() = File(dataDirectory, "no_backup")
     val targetDigest: String get() = observation.targetDigest
     val volumeUuid: String get() = observation.volumeUuid
+
+    fun isLightweightCurrent(): Boolean =
+        Process.myUid() == observation.uid && userManager.isUserUnlocked
 
     fun requireCurrent(work: ClientJournalWork, forceFull: Boolean = false) {
         work.requireActive()

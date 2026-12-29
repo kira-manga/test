@@ -1,25 +1,27 @@
 package com.ukkera.pos.app.ui
 
 import com.ukkera.pos.app.LocalCompanyPriceTaxInclusion
+import com.ukkera.pos.app.LocalCompanyStockTracking
 import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.catalog.UnitDimension
 import com.ukkera.pos.types.DomainId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
  * Wave 8 regression tests covering:
- * - [PosUiNoticeCodes] short unique error/warning codes and automatic notice telemetry hook
- * - [normalizeQuickPriceInput] / [isValidQuickPrice] / [buildQuickProductSkuDraft] comma & dot price support
- * - [CatalogAvailableSections] dedicated sub-tab visibility gating
+ * - [PosUiNoticeCodes] distinct food/remote/catalog/cashier codes, idempotent single-code formatting, and telemetry hook
+ * - [isValidQuickPrice] exact-decimal validation, [isValidQuickSkuCode] / [isValidQuickBarcodes] separation
+ * - [CompanySkuEditor.missingReasons] complete 1:1 parity with [CompanySkuEditor.complete] across basic & advanced rules
  */
 class Wave8UiCatalogAndNoticesTest {
     @Test
-    fun everyLocalServiceProblemMapsToDistinctFormattedPosCode() {
+    fun everyLocalServiceProblemMapsToDistinctFormattedPosCodeWithoutDoubleNesting() {
         val codePattern = Regex("^POS-[A-Z]{2,5}-\\d{2}$")
         for (problem in LocalServiceProblem.entries) {
             val localCode = PosUiNoticeCodes.codeFor(problem, remoteMasterClient = false)
@@ -29,30 +31,56 @@ class Wave8UiCatalogAndNoticesTest {
 
             val formatted = PosUiNoticeCodes.format("Plain message.", localCode)
             assertEquals("Plain message. [$localCode]", formatted)
-            // Idempotent when code is already appended
+            // Idempotent when the same or another POS code is already appended (never double-codes)
             assertEquals(formatted, PosUiNoticeCodes.format(formatted, localCode))
+            assertEquals(formatted, PosUiNoticeCodes.format(formatted, PosUiNoticeCodes.SET_RESULT_UNAVAILABLE))
         }
+        // Distinct remote disconnect vs remote storage-uncertain codes
         assertEquals(
             PosUiNoticeCodes.NET_DISCONNECTED_FROM_MASTER,
-            PosUiNoticeCodes.codeFor(LocalServiceProblem.STORAGE_UNCERTAIN, remoteMasterClient = true),
+            PosUiNoticeCodes.codeFor(LocalServiceProblem.UNAVAILABLE, remoteMasterClient = true),
         )
         assertEquals(
-            PosUiNoticeCodes.STR_VERIFY_NEEDED,
-            PosUiNoticeCodes.codeFor(LocalServiceProblem.STORAGE_UNCERTAIN, remoteMasterClient = false),
+            PosUiNoticeCodes.NET_REMOTE_STORAGE_UNCERTAIN,
+            PosUiNoticeCodes.codeFor(LocalServiceProblem.STORAGE_UNCERTAIN, remoteMasterClient = true),
         )
+        assertNotEquals(
+            PosUiNoticeCodes.codeFor(LocalServiceProblem.UNAVAILABLE, remoteMasterClient = true),
+            PosUiNoticeCodes.codeFor(LocalServiceProblem.STORAGE_UNCERTAIN, remoteMasterClient = true),
+        )
+        // Distinct food failure codes (all 4 unique)
+        val foodCodes = listOf(
+            PosUiNoticeCodes.codeFor(LocalServiceProblem.FOOD_TARGET_UNAVAILABLE),
+            PosUiNoticeCodes.codeFor(LocalServiceProblem.FOOD_CAPACITY_REQUIRED),
+            PosUiNoticeCodes.codeFor(LocalServiceProblem.FOOD_NOT_PRECOLLECTION),
+            PosUiNoticeCodes.codeFor(LocalServiceProblem.FOOD_PAYMENT_UNRESOLVED),
+        )
+        assertEquals(4, foodCodes.toSet().size)
     }
 
     @Test
-    fun quickPriceAcceptsDotsAndCommasAndRejectsZeroOrGarbage() {
+    fun quickAddValidatesExactDecimalPriceAndDistinguishesInvalidSkuOrBarcode() {
         assertEquals("25", normalizeQuickPriceInput(" 25 "))
         assertEquals("12.50", normalizeQuickPriceInput("12,50"))
         assertTrue(isValidQuickPrice("25"))
         assertTrue(isValidQuickPrice("12.50"))
         assertTrue(isValidQuickPrice("12,50"))
+        assertTrue(isValidQuickPrice("0.25"))
         assertFalse(isValidQuickPrice(""))
         assertFalse(isValidQuickPrice("0"))
+        assertFalse(isValidQuickPrice("0.00"))
         assertFalse(isValidQuickPrice("-5"))
+        assertFalse(isValidQuickPrice("1e3"))
+        assertFalse(isValidQuickPrice("1.23456"))
         assertFalse(isValidQuickPrice("abc"))
+
+        // SKU / barcode validation rejects spaces and non-ASCII characters separately from price
+        assertTrue(isValidQuickSkuCode(""))
+        assertTrue(isValidQuickSkuCode("WATER-500ML"))
+        assertFalse(isValidQuickSkuCode("WATER 500"))
+        assertFalse(isValidQuickSkuCode("منتج1"))
+        assertTrue(isValidQuickBarcodes("6221234567890, 6229876543210"))
+        assertFalse(isValidQuickBarcodes("622 123 456"))
 
         val companyId = DomainId.random()
         val draftWithComma = buildQuickProductSkuDraft(
@@ -92,11 +120,54 @@ class Wave8UiCatalogAndNoticesTest {
     }
 
     @Test
+    fun detailedFormMissingReasonsMatchesCompleteAcrossBasicAndAdvancedRules() {
+        val unitId = DomainId.random()
+        val baseValid = CompanySkuEditor(
+            englishName = "Sparkling Water",
+            code = "SPK-01",
+            price = "15.00",
+            taxCategory = "VAT_STANDARD",
+            taxPercent = "14",
+            inclusion = LocalCompanyPriceTaxInclusion.INCLUDED,
+            taxConfirmed = true,
+            baseUnitId = unitId,
+            baseUnitIdentity = unitId.value,
+            baseUnitCode = "EA",
+            unitDimension = UnitDimension.COUNT,
+            baseMaximumScale = 0,
+            quantityScale = 0,
+            canPurchase = true,
+        )
+        assertTrue(baseValid.complete)
+        assertTrue(baseValid.missingReasons().isEmpty())
+
+        // Enabling pack conversion without filling pack details must explain PACK_CONVERSION
+        val incompletePack = baseValid.copy(packEnabled = true)
+        assertFalse(incompletePack.complete)
+        assertTrue(CompanySkuValidationIssue.PACK_CONVERSION in incompletePack.missingReasons())
+
+        // Enabling expiry without LOT tracking must explain EXPIRY
+        val invalidExpiry = baseValid.copy(requiresExpiry = true, tracking = LocalCompanyStockTracking.QUANTITY)
+        assertFalse(invalidExpiry.complete)
+        assertTrue(CompanySkuValidationIssue.EXPIRY in invalidExpiry.missingReasons())
+
+        // Enabling return promise without terms must explain RETURN_PROMISE
+        val incompleteReturns = baseValid.copy(returnPromiseEnabled = true)
+        assertFalse(incompleteReturns.complete)
+        assertTrue(CompanySkuValidationIssue.RETURN_PROMISE in incompleteReturns.missingReasons())
+
+        // Food output template with canPurchase=true must explain TEMPLATE_RULES
+        val invalidFoodOutput = baseValid.copy(template = CompanySkuTemplate.FOOD_OUTPUT, canPurchase = true)
+        assertFalse(invalidFoodOutput.complete)
+        assertTrue(CompanySkuValidationIssue.TEMPLATE_RULES in invalidFoodOutput.missingReasons())
+    }
+
+    @Test
     fun noticeTelemetryHookInstallsAndReceivesDisplayedNotices() {
-        PosUiNoticeCodes.installNoticeTelemetry()
+        installPosNoticeTelemetry()
         val hook = assertNotNull(PosNoticeTelemetry.onNoticeDisplayed)
         // Must execute cleanly without throwing on valid warning/error payloads
-        hook.invoke(PosUiNoticeCodes.CAT_PENDING_ACTION_BLOCKS, "WARN", "catalog.quick_add", "Finish pending action")
-        hook.invoke(null, "ERROR", "setup.closure", "Failed op 550e8400-e29b-41d4-a716-446655440000")
+        hook.invoke(PosUiNoticeCodes.CAT_PENDING_ACTION_BLOCKS, "WARN", "catalog.quick_add", "")
+        hook.invoke(PosUiNoticeCodes.CSH_PAYMENT_RECOVERY, "ERROR", "cashier.register.recovery", "")
     }
 }

@@ -72,7 +72,7 @@ public class LocalEndpointAdministrationGateway internal constructor(
         } } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { if (failure.problem in setOf(LocalServiceProblem.DENIED, LocalServiceProblem.SESSION_ENDED))
             LocalAdministrationReadResult.Denied else LocalAdministrationReadResult.Unavailable }
-        catch (_: Exception) { LocalAdministrationReadResult.Unavailable }
+        catch (failure: Exception) { logGatewayException("gateway.admin", "read", failure); LocalAdministrationReadResult.Unavailable }
     }
 
     override suspend fun pending(): LocalAdministrationPendingResult = requests.withLock {
@@ -92,7 +92,7 @@ public class LocalEndpointAdministrationGateway internal constructor(
             }
         } } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { LocalAdministrationPendingResult.Unavailable(failure.problem) }
-        catch (_: Exception) { LocalAdministrationPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.admin", "pending", failure); LocalAdministrationPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     override suspend fun prepare(command: LocalAdministrationCommand): LocalAdministrationResult = requests.withLock {
@@ -128,7 +128,7 @@ public class LocalEndpointAdministrationGateway internal constructor(
         } } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) { if (writing) LocalAdministrationResult.Unresolved(command.requestId, failure.problem)
             else LocalAdministrationResult.NotPrepared(failure.problem) }
-        catch (_: Exception) { if (writing) LocalAdministrationResult.Unresolved(command.requestId)
+        catch (failure: Exception) { logGatewayException("gateway.admin", "prepare", failure); if (writing) LocalAdministrationResult.Unresolved(command.requestId)
             else LocalAdministrationResult.NotPrepared(LocalServiceProblem.UNAVAILABLE) }
     }
 
@@ -170,7 +170,8 @@ public class LocalEndpointAdministrationGateway internal constructor(
                                 try { update(requestId) { before ->
                                     check(before.command == observed.command && before.phase != StoredAdministrationPhase.CANCELLED)
                                     before.copy(phase = StoredAdministrationPhase.APPLIED, appliedEventId = result.eventId)
-                                } } catch (_: Exception) {
+                                } } catch (failure: Exception) {
+                                    logGatewayException("gateway.admin", "submit", failure)
                                     // The durable DISPATCHED original still fences this identity.
                                     // Local retention is uncertain, not the observed master effect.
                                     // A new session recovers only this same actor/request via lookup.
@@ -224,7 +225,7 @@ public class LocalEndpointAdministrationGateway internal constructor(
                 })) == JournalWrite.DURABLE
             } }
         } } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { false }
+        catch (failure: Exception) { logGatewayException("gateway.admin", "acknowledge", failure); false }
     }
 
     private suspend fun recover(access: Access, entry: StoredClientAdministrationV1): LocalAdministrationResult {
@@ -261,7 +262,7 @@ public class LocalEndpointAdministrationGateway internal constructor(
                 action(access, entry)
             } } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: GatewayFailure) { LocalAdministrationResult.Unresolved(id, failure.problem) }
-            catch (_: Exception) { LocalAdministrationResult.Unresolved(id) }
+            catch (failure: Exception) { logGatewayException("gateway.admin", "operation", failure); LocalAdministrationResult.Unresolved(id) }
         }
 
     private suspend fun find(id: DomainId): StoredClientAdministrationV1 = snapshot {

@@ -185,4 +185,137 @@ class DesktopMasterEmployeeRefreshTest {
 
         service.close()
     }
+
+    @Test
+    fun refreshRejectsNullToNonNullAttachmentMinting(): Unit = runBlocking {
+        val display = sampleDisplay()
+        val ownerId = DomainId.random()
+        val attachmentFlow = MutableStateFlow<LocalSessionAttachmentKey?>(null)
+        val lifecycleFlow = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
+
+        val backingSession = object : BranchUiSession {
+            override val display: SessionDisplayContext get() = display
+            override val lifecycle: StateFlow<LocalSessionLifecycle> get() = lifecycleFlow
+            override val attachmentUpdates: StateFlow<LocalSessionAttachmentKey?> get() = attachmentFlow
+            override fun isCurrent(): Boolean = lifecycleFlow.value == LocalSessionLifecycle.ACTIVE
+            override suspend fun current(): LocalSessionCheckResult =
+                LocalSessionCheckResult.Current(display, attachmentFlow.value)
+            override suspend fun refresh(): LocalSessionCheckResult {
+                val minted = LocalSessionAttachmentKey(ownerId, 1L)
+                attachmentFlow.value = minted
+                return LocalSessionCheckResult.Current(display, minted)
+            }
+            override suspend fun mayRestore(route: AppRoute): Boolean = true
+            override fun close() { lifecycleFlow.value = LocalSessionLifecycle.LOCKED }
+            override suspend fun logout(): LocalSessionEndResult {
+                lifecycleFlow.value = LocalSessionLifecycle.LOGGED_OUT
+                return LocalSessionEndResult.REVOKED
+            }
+        }
+
+        val backingGateway = object : BranchUiGateway {
+            override val configured: Boolean = true
+            override suspend fun signIn(account: String, secret: CharArray): SignInResult<BranchUiSession> =
+                signIn(account, secret, false)
+            override suspend fun signIn(account: String, secret: CharArray, explicitDeviceMove: Boolean): SignInResult<BranchUiSession> {
+                secret.fill('\u0000')
+                return SignInResult.Authenticated(backingSession)
+            }
+        }
+
+        val service = DesktopMasterEmployeeService(backingGateway)
+        lateinit var gateway: DesktopMasterEmployeeGateway
+        gateway = DesktopMasterEmployeeGateway(
+            scope = this,
+            live = { true },
+            send = { frame ->
+                val req = frame.message as IpcMessage.EmployeeRequest
+                launch {
+                    val reply = service.request(req, frame)
+                    gateway.reply(reply)
+                }
+                true
+            },
+            disconnectTransport = { },
+        )
+
+        val auth = assertIs<SignInResult.Authenticated<BranchUiSession>>(
+            gateway.signIn("owner", "SyntheticPass!99".toCharArray()),
+        )
+        val session = auth.session
+        val result = session.refresh()
+        assertIs<LocalSessionCheckResult.Unavailable>(result)
+        assertFalse(session.isCurrent())
+        assertEquals(LocalSessionLifecycle.LOCKED, session.lifecycle?.value)
+
+        service.close()
+    }
+
+    @Test
+    fun concurrentRefreshAndCurrentStaySerializedWithoutSpuriousSignOut(): Unit = runBlocking {
+        val display = sampleDisplay()
+        val ownerId = DomainId.random()
+        val attachmentFlow = MutableStateFlow<LocalSessionAttachmentKey?>(LocalSessionAttachmentKey(ownerId, 0L))
+        val lifecycleFlow = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
+
+        val backingSession = object : BranchUiSession {
+            override val display: SessionDisplayContext get() = display
+            override val lifecycle: StateFlow<LocalSessionLifecycle> get() = lifecycleFlow
+            override val attachmentUpdates: StateFlow<LocalSessionAttachmentKey?> get() = attachmentFlow
+            override fun isCurrent(): Boolean = lifecycleFlow.value == LocalSessionLifecycle.ACTIVE
+            override suspend fun current(): LocalSessionCheckResult =
+                LocalSessionCheckResult.Current(display, attachmentFlow.value)
+            override suspend fun refresh(): LocalSessionCheckResult {
+                kotlinx.coroutines.delay(25L)
+                val next = LocalSessionAttachmentKey(ownerId, (attachmentFlow.value?.generation ?: 0L) + 1L)
+                attachmentFlow.value = next
+                return LocalSessionCheckResult.Current(display, next)
+            }
+            override suspend fun mayRestore(route: AppRoute): Boolean = true
+            override fun close() { lifecycleFlow.value = LocalSessionLifecycle.LOCKED }
+            override suspend fun logout(): LocalSessionEndResult {
+                lifecycleFlow.value = LocalSessionLifecycle.LOGGED_OUT
+                return LocalSessionEndResult.REVOKED
+            }
+        }
+
+        val backingGateway = object : BranchUiGateway {
+            override val configured: Boolean = true
+            override suspend fun signIn(account: String, secret: CharArray): SignInResult<BranchUiSession> =
+                signIn(account, secret, false)
+            override suspend fun signIn(account: String, secret: CharArray, explicitDeviceMove: Boolean): SignInResult<BranchUiSession> {
+                secret.fill('\u0000')
+                return SignInResult.Authenticated(backingSession)
+            }
+        }
+
+        val service = DesktopMasterEmployeeService(backingGateway)
+        lateinit var gateway: DesktopMasterEmployeeGateway
+        gateway = DesktopMasterEmployeeGateway(
+            scope = this,
+            live = { true },
+            send = { frame ->
+                val req = frame.message as IpcMessage.EmployeeRequest
+                launch {
+                    val reply = service.request(req, frame)
+                    gateway.reply(reply)
+                }
+                true
+            },
+            disconnectTransport = { },
+        )
+
+        val auth = assertIs<SignInResult.Authenticated<BranchUiSession>>(
+            gateway.signIn("owner", "SyntheticPass!99".toCharArray()),
+        )
+        val session = auth.session
+        val rJob = launch { assertIs<LocalSessionCheckResult.Current>(session.refresh()) }
+        val cJob = launch { assertIs<LocalSessionCheckResult.Current>(session.current()) }
+        rJob.join()
+        cJob.join()
+        assertTrue(session.isCurrent())
+        assertEquals(1L, session.attachmentKey?.generation)
+
+        service.close()
+    }
 }

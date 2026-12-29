@@ -86,51 +86,72 @@ internal class ClientJournalHead(private val native: ClientJournalNative, privat
     private val protection: SelfOwnedKeyProtectionV1) {
     private data class Head(val sequence: Long, val digest: String, val alias: String)
     private var retained: List<Head>? = null
+    private var headsVerifiedInTask: Boolean = false
 
-    fun requireAbsent() { check(readHeads().isEmpty()) }
+    fun resetTaskVerification() { headsVerifiedInTask = false }
+
+    fun requireAbsent() { headsVerifiedInTask = false; check(readHeads().isEmpty()) }
     fun enroll(digest: String) {
+        headsVerifiedInTask = false
         check(retained == null); requireAbsent()
         val initial = head(0, digest)
         native.requireActive(); native.createKey(initial.alias, protection)
         check(readHeads() == listOf(initial)); retained = listOf(initial)
     }
     fun open(digest: String) {
+        headsVerifiedInTask = false
         check(retained == null)
         val actual = readHeads()
         check(actual.isNotEmpty() && actual.last().digest == digest); retained = actual
     }
-    fun requireCurrent(digest: String) {
+    fun requireCurrent(digest: String, force: Boolean = false) {
         val expected = checkNotNull(retained)
+        if (!force && headsVerifiedInTask) {
+            native.requireActive()
+            check(expected.last().digest == digest)
+            return
+        }
         check(readHeads() == expected && expected.last().digest == digest)
+        headsVerifiedInTask = true
     }
-    fun requireInitial(digest: String) { requireCurrent(digest); check(retained == listOf(head(0, digest))) }
+    fun requireInitial(digest: String) { requireCurrent(digest, force = true); check(retained == listOf(head(0, digest))) }
     /** Read-only complete head census: no missing or prepared successor head is settled. */
-    fun requireSettledNamespace() { check(retained == null && readHeads().size == 1) }
+    fun requireSettledNamespace() { headsVerifiedInTask = false; check(retained == null && readHeads().size == 1) }
     fun settledSequence(digest: String): Long { requireCurrent(digest); pruneOld(); return checkNotNull(retained).single().sequence }
     fun prepare(previousSequence: Long, previousDigest: String, nextDigest: String) {
         requireCurrent(previousDigest)
         val old = head(previousSequence, previousDigest)
         check(retained == listOf(old) && previousDigest != nextDigest)
         val next = head(Math.addExact(old.sequence, 1), nextDigest)
+        headsVerifiedInTask = false
         native.requireActive(); native.createKey(next.alias, protection)
         val expected = listOf(old, next)
         check(readHeads() == expected); retained = expected
+        headsVerifiedInTask = true
     }
     fun recoverPrepared(previousSequence: Long, previousDigest: String, nextDigest: String) {
+        headsVerifiedInTask = false
         check(retained == null && previousDigest != nextDigest)
         val old = head(previousSequence, previousDigest)
         val next = head(Math.addExact(previousSequence, 1), nextDigest)
         val actual = readHeads()
         check(actual == listOf(next) || actual == listOf(old, next)); retained = actual
     }
-    fun finishPrepared(nextDigest: String) { requireCurrent(nextDigest); pruneOld(); requireCurrent(nextDigest) }
+    fun finishPrepared(nextDigest: String) { requireCurrent(nextDigest); pruneOld(); requireCurrent(nextDigest, force = true) }
     private fun pruneOld() {
         val actual = checkNotNull(retained)
-        check(readHeads() == actual)
+        if (!headsVerifiedInTask) {
+            check(readHeads() == actual)
+            headsVerifiedInTask = true
+        } else {
+            native.requireActive()
+        }
         if (actual.size == 1) return
         check(actual.size == 2)
+        headsVerifiedInTask = false
         native.requireActive(); native.deleteKey(actual.first().alias)
         check(readHeads() == listOf(actual.last())); retained = listOf(actual.last())
+        headsVerifiedInTask = true
     }
     private fun readHeads(): List<Head> {
         native.requireActive()
@@ -188,6 +209,8 @@ internal abstract class ClientJournalFileCore(
     private var keySecurity: Any? = null
     private var keyWitness: ByteArray? = null
     private var keyWitnessDigest: ByteArray? = null
+    private var keyVerifiedInCurrentTask: Boolean = false
+    private var taskMutatedNative: Boolean = false
     private var head: ClientJournalHead? = null
     @Volatile protected var headAdmitted: Boolean = false
         private set
@@ -266,7 +289,7 @@ internal abstract class ClientJournalFileCore(
             decrypt(snapshot.bytes, "manifest", maximumManifest).useWiped { plain -> keyWitnessDigest = digest(plain) }
             keyWitness = snapshot.bytes.copyOf()
         } finally { snapshot.clear() }
-        checkedKey()
+        checkedKey(force = true)
         if (hasWriteAhead) recoverPreparedWrite()
         checkNames()
     }
@@ -394,10 +417,25 @@ internal abstract class ClientJournalFileCore(
             try {
                 object : ClientJournalTask<T> {
                     override fun execute(): T {
-                        assertContinuity()
-                        val value = task.execute()
-                        try { assertContinuity(); return value }
-                        catch (failure: Throwable) { task.discard(value); throw failure }
+                        keyVerifiedInCurrentTask = false
+                        taskMutatedNative = false
+                        head?.resetTaskVerification()
+                        try {
+                            assertContinuity()
+                            val value = task.execute()
+                            try {
+                                if (taskMutatedNative) {
+                                    keyVerifiedInCurrentTask = false
+                                    head?.resetTaskVerification()
+                                }
+                                assertContinuity()
+                                return value
+                            } catch (failure: Throwable) { task.discard(value); throw failure }
+                        } finally {
+                            keyVerifiedInCurrentTask = false
+                            taskMutatedNative = false
+                            head?.resetTaskVerification()
+                        }
                     }
                     override fun discard(value: T) { task.discard(value) }
                     override fun clearInputs() { task.clearInputs() }
@@ -766,6 +804,7 @@ internal abstract class ClientJournalFileCore(
                 }
                 native.assertBase(); checkNames(writeAhead = true); requireWriteAhead(ahead)
                 known(completeDigest() == beforeDigest)
+                taskMutatedNative = true
                 checkedKey()
                 requireNotNull(head).prepare(sequence, beforeDigest, write.nextDigest)
                 finishPreparedPrune(write, ahead, prunedOperationIds)
@@ -842,6 +881,7 @@ internal abstract class ClientJournalFileCore(
                 }
                 native.assertBase(); checkNames(writeAhead = true); requireWriteAhead(ahead)
                 known(completeDigest() == beforeDigest)
+                taskMutatedNative = true
                 checkedKey()
                 requireNotNull(head).prepare(sequence, beforeDigest, write.nextDigest)
                 finishPreparedCompaction(write, ahead)
@@ -921,6 +961,7 @@ internal abstract class ClientJournalFileCore(
             // Recheck the entire old cut and exact write-ahead bytes BEFORE advancing native authority.
             native.assertBase(); checkNames(writeAhead = true); requireWriteAhead(ahead)
             known(capturePreparedCut(write) == beforeDigest)
+            taskMutatedNative = true
             checkedKey()
             requireNotNull(head).prepare(sequence, beforeDigest, write.nextDigest)
             finishPreparedWrite(write, ahead)
@@ -1332,12 +1373,17 @@ internal abstract class ClientJournalFileCore(
     }
 
     /** The same original data key: single key in its namespace, same policy, decrypts the witness. */
-    private fun checkedKey() {
+    private fun checkedKey(force: Boolean = false) {
+        if (!force && keyVerifiedInCurrentTask) {
+            work.requireActive()
+            return
+        }
         inspectDataKey()
         decrypt(requireNotNull(keyWitness), "manifest", maximumManifest).useWiped { plain ->
             digest(plain).useWiped { known(MessageDigest.isEqual(it, requireNotNull(keyWitnessDigest))) }
         }
         work.requireActive()
+        keyVerifiedInCurrentTask = true
     }
 
     private fun inspectDataKey() {
@@ -1384,6 +1430,7 @@ internal abstract class ClientJournalFileCore(
             native.release()
             keyWitness?.fill(0); keyWitnessDigest?.fill(0)
             keyWitness = null; keyWitnessDigest = null; keySecurity = null
+            keyVerifiedInCurrentTask = false; taskMutatedNative = false
             head = null; headAdmitted = false; recoveredWriteHead = false
             manifestStamp = null; archiveStamps = null
             sealedArchiveIndex = null; sealedSegmentFileCount = 0

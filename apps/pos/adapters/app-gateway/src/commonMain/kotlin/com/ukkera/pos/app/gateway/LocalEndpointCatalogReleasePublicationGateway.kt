@@ -59,7 +59,7 @@ public class LocalEndpointCatalogReleasePublicationGateway(
         } } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: CatalogReleasePublicationFailure) { LocalCatalogReleasePublicationStatusResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { LocalCatalogReleasePublicationStatusResult.Unavailable(failure.problem) }
-        catch (_: Exception) { LocalCatalogReleasePublicationStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.catalog_release", "status", failure); LocalCatalogReleasePublicationStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
     override suspend fun prepare(draft: LocalCatalogReleasePublicationDraft): LocalCatalogReleasePublicationResult = actions.withLock {
@@ -167,7 +167,7 @@ public class LocalEndpointCatalogReleasePublicationGateway(
                 stageFresh(access, operationId, signed)
             }
         } } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { LocalStageResult.Uncertain(operationId) }
+        catch (failure: Exception) { logGatewayException("gateway.catalog_release", "stageActivation", failure); LocalStageResult.Uncertain(operationId) }
     }
 
     /** Under the shared journal mutex, after definite original absence. Never dispatches. */
@@ -232,7 +232,7 @@ public class LocalEndpointCatalogReleasePublicationGateway(
             return if (writeStarted) LocalStageResult.Uncertain(operationId) else LocalStageResult.NotStaged(failure.problem)
         } catch (_: IllegalArgumentException) {
             return if (writeStarted) LocalStageResult.Uncertain(operationId) else LocalStageResult.NotStaged(LocalServiceProblem.INVALID_INPUT)
-        } catch (_: Exception) { return LocalStageResult.Uncertain(operationId) }
+        } catch (failure: Exception) { logGatewayException("gateway.catalog_release", "stageFresh", failure); return LocalStageResult.Uncertain(operationId) }
     }
 
     private suspend fun originalEntry(operationId: OperationId): StoredClientIntentV1? = required(journal.find(operationId))?.also {
@@ -441,7 +441,7 @@ public class LocalEndpointCatalogReleasePublicationGateway(
         catch (failure: CatalogReleasePublicationFailure) { return LocalCatalogReleasePublicationResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { return LocalCatalogReleasePublicationResult.Unavailable(failure.problem) }
         catch (_: IllegalArgumentException) { return LocalCatalogReleasePublicationResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
-        catch (_: Exception) { return LocalCatalogReleasePublicationResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+        catch (failure: Exception) { logGatewayException("gateway.catalog_release", "publicationResult", failure); return LocalCatalogReleasePublicationResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
     private suspend fun <T> withAccess(body: suspend (GatewayAccess) -> T): T {
         currentCoroutineContext().ensureActive()

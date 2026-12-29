@@ -661,7 +661,7 @@ internal fun QuoteScreen(training: TrainingWorkspace, back: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item { SectionHeading(copy(Copy.QUOTE_TITLE), copy(Copy.QUOTE_NOT_RECEIPT)) }
-            item { Notice(copy(Copy.QUOTE_HELP), caution = true) }
+            item { Notice(copy(Copy.QUOTE_HELP), info = true, screen = "training.quote") }
             items(basket.lines, key = { it.product.id.value }) { line ->
                 PosCard(padding = PaddingValues(16.dp)) {
                     BasketLine(line, { training.add(line.product.id) }, { training.removeOne(line.product.id) })

@@ -294,7 +294,8 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            PosDiag.warn("ui.runtime", "sign_in_exception", error = failure)
             if (navigator.isCurrent(token)) mutablePresentation.update { it.copy(signInFailure = SignInFailure.UNAVAILABLE) }
         } finally {
             secret.fill('\u0000')
@@ -322,7 +323,8 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                 result = if (status.pendingRequestId != null) LocalEnrollmentResult.Unresolved else null) }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            PosDiag.warn("ui.runtime", "enrollment_status_exception", error = failure)
             if (canUseEnrollment(token)) setEnrollment { it.copy(status = null, statusUnavailable = true) }
         } finally {
             if (canUseEnrollment(token)) setEnrollment { it.copy(busy = false) }
@@ -355,7 +357,8 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         } catch (cancelled: CancellationException) {
             if (ownsBusy && canUseEnrollment(token)) setEnrollment { it.copy(result = LocalEnrollmentResult.Unresolved) }
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            PosDiag.warn("ui.runtime", "enrollment_submit_exception", error = failure)
             if (ownsBusy && canUseEnrollment(token)) setEnrollment { it.copy(result = LocalEnrollmentResult.Unresolved) }
         } finally {
             password.fill('\u0000')
@@ -373,7 +376,8 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             if (canUseEnrollment(token)) applyEnrollmentResult(result)
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            PosDiag.warn("ui.runtime", "enrollment_recovery_exception", error = failure)
             if (canUseEnrollment(token)) setEnrollment { it.copy(result = LocalEnrollmentResult.Unresolved) }
         } finally {
             if (canUseEnrollment(token)) setEnrollment { it.copy(busy = false) }

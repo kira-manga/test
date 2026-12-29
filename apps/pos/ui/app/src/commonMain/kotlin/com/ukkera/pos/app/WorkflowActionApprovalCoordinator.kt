@@ -231,7 +231,8 @@ internal class WorkflowActionApprovalCoordinator(
                 currentCoroutineContext().ensureActive()
                 if (deliveryCurrent()) applyActionApproval(operationId, action, result)
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) {
+            catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("ui.approval", "deliveryCurrent_failed", error = failure)
                 if (deliveryCurrent()) applyActionApproval(operationId, action,
                     LocalActionApprovalResult.Unavailable(operationId, LocalServiceProblem.UNAVAILABLE))
             } finally {
