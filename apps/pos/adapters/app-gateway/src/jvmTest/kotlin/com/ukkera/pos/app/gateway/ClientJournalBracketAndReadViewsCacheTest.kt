@@ -27,6 +27,12 @@ import kotlin.test.*
  *    `manifestFastStamp()` advances.
  */
 class ClientJournalBracketAndReadViewsCacheTest {
+    private fun <T> task(block: () -> T): ClientJournalTask<T> = object : ClientJournalTask<T> {
+        override fun execute(): T = block()
+        override fun discard(value: T) = Unit
+        override fun clearInputs() = Unit
+    }
+
     @Test
     fun replaceManifestAndReadBracketWitnessDecryptsAndReadHeads(): Unit = runBlocking {
         val fixture = Fixture()

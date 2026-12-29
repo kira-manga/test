@@ -43,7 +43,7 @@ class DesktopMasterEmployeeRefreshTest {
     fun explicitRefreshRotatesAttachmentKeyWithoutSigningOut(): Unit = runBlocking {
         val display = sampleDisplay()
         val ownerId = DomainId.random()
-        val attachmentFlow = MutableStateFlow<LocalSessionAttachmentKey?>(LocalSessionAttachmentKey(ownerId, 0L))
+        val attachmentFlow = MutableStateFlow<LocalSessionAttachmentKey?>(LocalSessionAttachmentKey(ownerId, 1L))
         val lifecycleFlow = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
         var refreshCount = 0
 
@@ -56,14 +56,14 @@ class DesktopMasterEmployeeRefreshTest {
                 LocalSessionCheckResult.Current(display, attachmentFlow.value)
             override suspend fun refresh(): LocalSessionCheckResult {
                 refreshCount++
-                val next = LocalSessionAttachmentKey(ownerId, (attachmentFlow.value?.generation ?: 0L) + 1L)
+                val next = LocalSessionAttachmentKey(ownerId, (attachmentFlow.value?.generation ?: 1L) + 1L)
                 attachmentFlow.value = next
                 return LocalSessionCheckResult.Current(display, next)
             }
             override suspend fun mayRestore(route: AppRoute): Boolean = true
             override fun close() { lifecycleFlow.value = LocalSessionLifecycle.LOCKED }
             override suspend fun logout(): LocalSessionEndResult {
-                lifecycleFlow.value = LocalSessionLifecycle.LOGGED_OUT
+                lifecycleFlow.value = LocalSessionLifecycle.LOCKED
                 return LocalSessionEndResult.REVOKED
             }
         }
@@ -99,25 +99,25 @@ class DesktopMasterEmployeeRefreshTest {
         )
         val session = auth.session
         assertTrue(session.isCurrent())
-        assertEquals(0L, session.attachmentKey?.generation)
+        assertEquals(1L, session.attachmentKey?.generation)
 
-        // First explicit top-bar refresh: generation 0 -> 1
+        // First explicit top-bar refresh: generation 1 -> 2
         val refreshed1 = assertIs<LocalSessionCheckResult.Current>(session.refresh())
         assertEquals(1, refreshCount)
         assertEquals(ownerId, refreshed1.attachmentKey?.ownerId)
-        assertEquals(1L, refreshed1.attachmentKey?.generation)
+        assertEquals(2L, refreshed1.attachmentKey?.generation)
         assertEquals(refreshed1.attachmentKey, session.attachmentKey)
         assertTrue(session.isCurrent())
         assertEquals(LocalSessionLifecycle.ACTIVE, session.lifecycle?.value)
 
         // Subsequent current() check must stay ACTIVE against the rotated attachment key.
         val afterCheck = assertIs<LocalSessionCheckResult.Current>(session.current())
-        assertEquals(1L, afterCheck.attachmentKey?.generation)
+        assertEquals(2L, afterCheck.attachmentKey?.generation)
         assertTrue(session.isCurrent())
 
-        // Second explicit refresh: generation 1 -> 2
+        // Second explicit refresh: generation 2 -> 3
         val refreshed2 = assertIs<LocalSessionCheckResult.Current>(session.refresh())
-        assertEquals(2L, refreshed2.attachmentKey?.generation)
+        assertEquals(3L, refreshed2.attachmentKey?.generation)
         assertTrue(session.isCurrent())
 
         service.close()
@@ -128,7 +128,7 @@ class DesktopMasterEmployeeRefreshTest {
         val display = sampleDisplay()
         val originalOwnerId = DomainId.random()
         val foreignOwnerId = DomainId.random()
-        val attachmentFlow = MutableStateFlow<LocalSessionAttachmentKey?>(LocalSessionAttachmentKey(originalOwnerId, 0L))
+        val attachmentFlow = MutableStateFlow<LocalSessionAttachmentKey?>(LocalSessionAttachmentKey(originalOwnerId, 1L))
         val lifecycleFlow = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
 
         val backingSession = object : BranchUiSession {
@@ -139,7 +139,7 @@ class DesktopMasterEmployeeRefreshTest {
             override suspend fun current(): LocalSessionCheckResult =
                 LocalSessionCheckResult.Current(display, attachmentFlow.value)
             override suspend fun refresh(): LocalSessionCheckResult {
-                val forged = LocalSessionAttachmentKey(foreignOwnerId, 1L)
+                val forged = LocalSessionAttachmentKey(foreignOwnerId, 2L)
                 attachmentFlow.value = forged
                 return LocalSessionCheckResult.Current(display, forged)
             }
@@ -208,7 +208,7 @@ class DesktopMasterEmployeeRefreshTest {
             override suspend fun mayRestore(route: AppRoute): Boolean = true
             override fun close() { lifecycleFlow.value = LocalSessionLifecycle.LOCKED }
             override suspend fun logout(): LocalSessionEndResult {
-                lifecycleFlow.value = LocalSessionLifecycle.LOGGED_OUT
+                lifecycleFlow.value = LocalSessionLifecycle.LOCKED
                 return LocalSessionEndResult.REVOKED
             }
         }
@@ -255,7 +255,7 @@ class DesktopMasterEmployeeRefreshTest {
     fun concurrentRefreshAndCurrentStaySerializedWithoutSpuriousSignOut(): Unit = runBlocking {
         val display = sampleDisplay()
         val ownerId = DomainId.random()
-        val attachmentFlow = MutableStateFlow<LocalSessionAttachmentKey?>(LocalSessionAttachmentKey(ownerId, 0L))
+        val attachmentFlow = MutableStateFlow<LocalSessionAttachmentKey?>(LocalSessionAttachmentKey(ownerId, 1L))
         val lifecycleFlow = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
 
         val backingSession = object : BranchUiSession {
@@ -267,14 +267,14 @@ class DesktopMasterEmployeeRefreshTest {
                 LocalSessionCheckResult.Current(display, attachmentFlow.value)
             override suspend fun refresh(): LocalSessionCheckResult {
                 kotlinx.coroutines.delay(25L)
-                val next = LocalSessionAttachmentKey(ownerId, (attachmentFlow.value?.generation ?: 0L) + 1L)
+                val next = LocalSessionAttachmentKey(ownerId, (attachmentFlow.value?.generation ?: 1L) + 1L)
                 attachmentFlow.value = next
                 return LocalSessionCheckResult.Current(display, next)
             }
             override suspend fun mayRestore(route: AppRoute): Boolean = true
             override fun close() { lifecycleFlow.value = LocalSessionLifecycle.LOCKED }
             override suspend fun logout(): LocalSessionEndResult {
-                lifecycleFlow.value = LocalSessionLifecycle.LOGGED_OUT
+                lifecycleFlow.value = LocalSessionLifecycle.LOCKED
                 return LocalSessionEndResult.REVOKED
             }
         }
@@ -314,7 +314,7 @@ class DesktopMasterEmployeeRefreshTest {
         rJob.join()
         cJob.join()
         assertTrue(session.isCurrent())
-        assertEquals(1L, session.attachmentKey?.generation)
+        assertEquals(2L, session.attachmentKey?.generation)
 
         service.close()
     }
@@ -323,7 +323,7 @@ class DesktopMasterEmployeeRefreshTest {
     fun currentWithAttachmentMismatchReturnsUnavailableAndDeniesSession(): Unit = runBlocking {
         val display = sampleDisplay()
         val ownerId = DomainId.random()
-        val attachmentFlow = MutableStateFlow<LocalSessionAttachmentKey?>(LocalSessionAttachmentKey(ownerId, 0L))
+        val attachmentFlow = MutableStateFlow<LocalSessionAttachmentKey?>(LocalSessionAttachmentKey(ownerId, 1L))
         val lifecycleFlow = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
         var driftOnNextCurrent = false
 
