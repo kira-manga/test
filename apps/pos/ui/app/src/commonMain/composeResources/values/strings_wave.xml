@@ -1,22 +1,8 @@
 <resources>
     <string name="wave_retry_en">Retry</string>
     <string name="wave_retry_ar">إعادة المحاولة</string>
-    <string name="wave_endpoint_en">Update Master IP &amp; Port</string>
-    <string name="wave_endpoint_ar">تحديث عنوان IP ومنفذ الجهاز الرئيسي</string>
-    <string name="wave_existing_pairing_en">Reconnect to the Master using the existing pairing.</string>
-    <string name="wave_existing_pairing_ar">أعد الاتصال بالجهاز الرئيسي باستخدام الاقتران الحالي.</string>
-    <string name="wave_address_en">Master LAN IP</string>
-    <string name="wave_address_ar">عنوان IP للجهاز الرئيسي</string>
-    <string name="wave_private_ip_en">Enter a valid private IPv4 address.</string>
-    <string name="wave_private_ip_ar">أدخل عنوان IPv4 محليًا صالحًا.</string>
-    <string name="wave_port_en">Port (1-65535)</string>
-    <string name="wave_port_ar">المنفذ (1-65535)</string>
-    <string name="wave_reconnect_en">Reconnect</string>
-    <string name="wave_reconnect_ar">إعادة الاتصال</string>
     <string name="wave_connection_0_en">Reconnecting to branch Master…</string>
     <string name="wave_connection_0_ar">جاري إعادة الاتصال بالجهاز الرئيسي للفرع…</string>
     <string name="wave_connection_1_en">Branch Master unreachable</string>
     <string name="wave_connection_1_ar">تعذر الوصول للجهاز الرئيسي للفرع</string>
-    <string name="wave_connection_2_en">Update IP/Port</string>
-    <string name="wave_connection_2_ar">تحديث IP/المنفذ</string>
 </resources>

@@ -51,11 +51,6 @@ public fun PosProblemBanner(problem: PosProblem, modifier: Modifier = Modifier) 
     )
 }
 
-@Composable
-public fun PosInfoBanner(text: String, modifier: Modifier = Modifier) {
-    Notice(text, modifier, info = true)
-}
-
 /**
  * Slim, non-blocking strip below the top bar. It never covers or disables the current screen.
  * Pass a [problem] for a fault (coded, amber/red, reported); leave it null for calm status.

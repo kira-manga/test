@@ -48,17 +48,21 @@ internal fun LocalEmployeeCreationInputs(controller: LocalAdministrationControll
         } else if (creation.original == null && creation.loaded && !creation.restricted && creation.problem == null) {
             var actor by remember(creation.target) { mutableStateOf("") }
             var invalid by remember(creation.target) { mutableStateOf(false) }
+            if (invalid) Notice(posText(Res.string.pos_admin_enter_a_valid_employee_uuid_or_leave_en, Res.string.pos_admin_enter_a_valid_employee_uuid_or_leave_ar), caution = true, code = "POS-ADM-012", screen = "employee.creation.inputs")
+            PosPrimaryButton(
+                text = posText(Res.string.pos_setup_add_employee_b39b51_en, Res.string.pos_setup_add_employee_b39b51_ar),
+                onClick = {
+                    try { controller.beginCreation(token, actor.takeIf { it.isNotEmpty() }?.let(::DomainId)) }
+                    catch (_: IllegalArgumentException) { invalid = true }
+                },
+                enabled = enabled && state.original == null,
+                glyph = Glyph.PLUS,
+            )
             if (creation.target == null) ExpandableDetailsSection(posText(Res.string.pos_admin_use_an_existing_id_en, Res.string.pos_admin_use_an_existing_id_ar)) {
                 OutlinedTextField(actor, { if (it.length <= 36) { actor = it; invalid = false } },
                     label = { Text(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar)) },
                     enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
-            if (invalid) Notice(posText(Res.string.pos_admin_enter_a_valid_employee_uuid_or_leave_en, Res.string.pos_admin_enter_a_valid_employee_uuid_or_leave_ar), caution = true, code = "POS-ADM-012", screen = "employee.creation.inputs")
-            Button(onClick = {
-                try { controller.beginCreation(token, actor.takeIf { it.isNotEmpty() }?.let(::DomainId)) }
-                catch (_: IllegalArgumentException) { invalid = true }
-            }, enabled = enabled && state.original == null,
-                modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_setup_add_employee_b39b51_en, Res.string.pos_setup_add_employee_b39b51_ar)) }
         }
         if (creation.target != null && creation.original == null) OutlinedButton(
             onClick = { controller.discardCreationInputs(token) }, enabled = enabled, modifier = Modifier.touchTarget()) {

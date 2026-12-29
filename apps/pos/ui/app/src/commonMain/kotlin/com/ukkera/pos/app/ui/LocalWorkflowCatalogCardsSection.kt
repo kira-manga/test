@@ -166,7 +166,8 @@ internal fun LazyListScope.catalogPublicationItems(
     }
     val baseParentReady = !state.attachmentReviewRequired && !otherBusy && state.form == null && !state.formFrozen
     val catalogGw = runtime.localSessionFor(token)?.companyCatalog
-    val canAuthorCatalog = catalogGw?.configured == true
+    val canAuthorCatalog = catalogGw?.configured == true &&
+        (runtime.presentation.value.display?.uiHints?.canAuthorCatalog ?: true)
     val availableSections = CatalogAvailableSections(
         canAuthorCatalog = canAuthorCatalog,
         showDetailedForm = canAuthorCatalog,
@@ -196,8 +197,8 @@ internal fun LazyListScope.catalogPublicationItems(
             token = token,
             parentReady = baseParentReady && !guards.otherCardsBusy(excludeQuickAdd = true),
             mayStartNew = mayStartQuickAdd,
-            blockedByWorking = state.working,
-            blockedByRecovery = state.recoveryRequired,
+            blockedByWorking = state.working || (!state.pendingLoaded && !state.hasConfirmedRecoveryBlocker),
+            blockedByRecovery = state.hasConfirmedRecoveryBlocker,
             blockedByAttachment = state.attachmentReviewRequired,
             onRefreshBlocked = { controller.refreshConfigurationPending(token) },
             guardChanged = { draft, working ->

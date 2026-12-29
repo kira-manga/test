@@ -90,6 +90,21 @@ public fun LocalSetupScreen(
 ) {
     val view by controller.state.collectAsState()
     DisposableEffect(controller) { onDispose { controller.lockPresentation() } }
+    // When returning to Setup after a prior screen disposal (which locks presentation to redact
+    // sensitive fields off-screen), automatically resume presentation instead of trapping the user
+    // on an intermediate "Setup paused / Resume setup" screen. Explicit in-session Lock actions
+    // (after the screen has already been unlocked in this composition) continue to stay locked.
+    var unlockedInComposition by remember(controller) { mutableStateOf(!view.locked) }
+    LaunchedEffect(view.locked) {
+        if (!view.locked) unlockedInComposition = true
+    }
+    val autoResumingOnEntry = view.locked && !unlockedInComposition &&
+        view.phase !in setOf(LocalSetupPhase.CLOSING, LocalSetupPhase.CLOSED)
+    LaunchedEffect(controller, autoResumingOnEntry, view.work) {
+        if (autoResumingOnEntry && view.work == null) {
+            controller.resumePresentation()
+        }
+    }
     val guide = remember(controller, view.locked) { StoreSetupGuide() }
     val interrupted = view.work == null && (view.lifecycleStopPending || view.lifecycleStopped ||
         guide.next == null && (
@@ -261,14 +276,23 @@ public fun LocalSetupScreen(
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
                         if (view.locked) {
-                            PosCard {
-                                SectionHeading(
-                                    posText(Res.string.pos_setup_setup_paused_en, Res.string.pos_setup_setup_paused_ar),
-                                    posText(Res.string.pos_setup_resume_to_continue_where_you_left_of_en, Res.string.pos_setup_resume_to_continue_where_you_left_of_ar),
-                                )
-                                PosPrimaryButton(posText(Res.string.pos_setup_resume_setup_en, Res.string.pos_setup_resume_setup_ar), controller::resumePresentation,
-                                    Modifier.fillMaxWidth(), enabled = view.work == null && view.phase !in
-                                        setOf(LocalSetupPhase.CLOSING, LocalSetupPhase.CLOSED))
+                            if (autoResumingOnEntry) {
+                                Box(
+                                    Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    CircularProgressIndicator(strokeWidth = 2.5.dp)
+                                }
+                            } else {
+                                PosCard {
+                                    SectionHeading(
+                                        posText(Res.string.pos_setup_setup_paused_en, Res.string.pos_setup_setup_paused_ar),
+                                        posText(Res.string.pos_setup_resume_to_continue_where_you_left_of_en, Res.string.pos_setup_resume_to_continue_where_you_left_of_ar),
+                                    )
+                                    PosPrimaryButton(posText(Res.string.pos_setup_resume_setup_en, Res.string.pos_setup_resume_setup_ar), controller::resumePresentation,
+                                        Modifier.fillMaxWidth(), enabled = view.work == null && view.phase !in
+                                            setOf(LocalSetupPhase.CLOSING, LocalSetupPhase.CLOSED))
+                                }
                             }
                             return@Column
                         }
@@ -599,11 +623,6 @@ public fun LocalSetupScreen(
                                     masterOnly = masterOnlyMode,
                                     onRequestResetRole = { showMasterRoleResetConfirm = true },
                                 )
-                                if (view.phase == LocalSetupPhase.INSTALLATION_RETAINED || view.lan.role != null) {
-                                    ExpandableDetailsSection(posText(Res.string.pos_setup_advanced_network_settings_en, Res.string.pos_setup_advanced_network_settings_ar)) {
-                                        LocalSetupLanSection(controller, view, lanPermissionGranted, onRequestLanPermission)
-                                    }
-                                }
                             }
                         }
                         }

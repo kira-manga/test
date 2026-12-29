@@ -143,6 +143,51 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         mac.doFinal(message)
     }
 
+    /**
+     * Proof-verified AES-256-GCM seal using the V2 key-check value ([DesktopKeyCustody.CHECK_LABEL]).
+     * Once verified against [expectedCheckValue], the immutable secret is cached in [verifiedSecrets]
+     * for this active lifetime (wiped on [clearTransientSessionMaterial]), avoiding repeated DPAPI
+     * / Keychain IPC on every registry or ledger seal.
+     */
+    internal fun sealAesWithCheckProof(
+        alias: String,
+        expectedCheckValue: ByteArray,
+        aad: ByteArray,
+        plaintext: ByteArray,
+    ): Pair<ByteArray, ByteArray> = useVerified(AES, alias) { secret ->
+        val key = SecretKeySpec(secret, "AES")
+        val actual = aesCheckValue(key)
+        try { if (!JvmP256Primitives.same(expectedCheckValue, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+        finally { actual.fill(0) }
+        sealWithKey(key, aad, plaintext)
+    }
+
+    /** Proof-verified AES-256-GCM open counterpart of [sealAesWithCheckProof]. */
+    internal fun openAesWithCheckProof(
+        alias: String,
+        expectedCheckValue: ByteArray,
+        aad: ByteArray,
+        nonce: ByteArray,
+        ciphertext: ByteArray,
+    ): ByteArray = useVerified(AES, alias) { secret ->
+        val key = SecretKeySpec(secret, "AES")
+        val actual = aesCheckValue(key)
+        try { if (!JvmP256Primitives.same(expectedCheckValue, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+        finally { actual.fill(0) }
+        openWithKey(key, aad, nonce, ciphertext, SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+    }
+
+    private fun aesCheckValue(key: SecretKeySpec): ByteArray {
+        val label = DesktopKeyCustody.CHECK_LABEL.toByteArray(Charsets.US_ASCII)
+        // Must use a fresh Cipher instance: SunJCE GaloisCounterMode refuses re-initializing
+        // the same Cipher in ENCRYPT_MODE with the same (key, zero-IV) pair on the same thread.
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, ByteArray(12)))
+        cipher.updateAAD(label)
+        val tag = cipher.doFinal()
+        return try { threadSha256.get().apply { reset() }.digest(tag) } finally { tag.fill(0) }
+    }
+
     private fun sealWithKey(key: SecretKeySpec, aad: ByteArray, plaintext: ByteArray): Pair<ByteArray, ByteArray> {
         val nonce = ByteArray(12).also(random::nextBytes)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -171,25 +216,74 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         symmetricCheckAes(alias) ?: symmetricCheckHmac(alias)
 
     override fun symmetricCheckAes(alias: String): ByteArray? {
-        val label = DesktopKeyCustody.CHECK_LABEL.toByteArray(Charsets.US_ASCII)
         read(AES, alias)?.let { secret ->
-            try {
-                // Must use a fresh Cipher instance: SunJCE GaloisCounterMode refuses re-initializing
-                // the same Cipher in ENCRYPT_MODE with the same (key, zero-IV) pair on the same thread.
-                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-                cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(secret, "AES"), GCMParameterSpec(128, ByteArray(12)))
-                cipher.updateAAD(label)
-                val tag = cipher.doFinal()
-                return try { threadSha256.get().apply { reset() }.digest(tag) } finally { tag.fill(0) }
-            } finally { secret.fill(0) }
+            try { return aesCheckValue(SecretKeySpec(secret, "AES")) }
+            finally { secret.fill(0) }
         }
         return null
+    }
+
+    /**
+     * Computes the AES key-check value and caches the underlying immutable secret in
+     * [verifiedSecrets] ONLY when `SHA-256(checkValue)` matches [expectedProofDigest].
+     */
+    internal fun symmetricCheckAesVerified(alias: String, expectedProofDigest: ByteArray): ByteArray? {
+        val cacheKey = namespace(AES, alias)
+        val genBefore = clearGeneration.get()
+        val cached = verifiedSecrets[cacheKey]
+        if (cached != null) {
+            val copy = synchronized(cached) { cached.copyOf() }
+            if (copy.size == 32 && copy.any { it != 0.toByte() }) {
+                return try { aesCheckValue(SecretKeySpec(copy, "AES")) } finally { copy.fill(0) }
+            }
+            copy.fill(0)
+        }
+        val secret = read(AES, alias) ?: return null
+        try {
+            val check = aesCheckValue(SecretKeySpec(secret, "AES"))
+            val digest = threadSha256.get().apply { reset() }.digest(check)
+            try {
+                if (JvmP256Primitives.same(expectedProofDigest, digest)) {
+                    cacheVerifiedSecret(cacheKey, genBefore, secret)
+                }
+            } finally { digest.fill(0) }
+            return check
+        } finally { secret.fill(0) }
     }
 
     override fun symmetricCheckHmac(alias: String): ByteArray? {
         val label = DesktopKeyCustody.CHECK_LABEL.toByteArray(Charsets.US_ASCII)
         read(HMAC, alias)?.let { secret -> try { return mac(secret, label) } finally { secret.fill(0) } }
         return null
+    }
+
+    /**
+     * Computes the HMAC key-check value and caches the underlying immutable secret in
+     * [verifiedSecrets] ONLY when `SHA-256(checkValue)` matches [expectedProofDigest].
+     */
+    internal fun symmetricCheckHmacVerified(alias: String, expectedProofDigest: ByteArray): ByteArray? {
+        val label = DesktopKeyCustody.CHECK_LABEL.toByteArray(Charsets.US_ASCII)
+        val cacheKey = namespace(HMAC, alias)
+        val genBefore = clearGeneration.get()
+        val cached = verifiedSecrets[cacheKey]
+        if (cached != null) {
+            val copy = synchronized(cached) { cached.copyOf() }
+            if (copy.size == 32 && copy.any { it != 0.toByte() }) {
+                return try { mac(copy, label) } finally { copy.fill(0) }
+            }
+            copy.fill(0)
+        }
+        val secret = read(HMAC, alias) ?: return null
+        try {
+            val check = mac(secret, label)
+            val digest = threadSha256.get().apply { reset() }.digest(check)
+            try {
+                if (JvmP256Primitives.same(expectedProofDigest, digest)) {
+                    cacheVerifiedSecret(cacheKey, genBefore, secret)
+                }
+            } finally { digest.fill(0) }
+            return check
+        } finally { secret.fill(0) }
     }
 
     private fun mac(secret: ByteArray, message: ByteArray): ByteArray =
@@ -232,6 +326,16 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         try { return block(secret) } finally { secret.fill(0) }
     }
 
+    private fun cacheVerifiedSecret(cacheKey: String, genBefore: Long, secret: ByteArray) {
+        synchronized(cacheGate) {
+            if (clearGeneration.get() == genBefore && verifiedSecrets.size < 16) {
+                val retained = secret.copyOf()
+                val existing = verifiedSecrets.putIfAbsent(cacheKey, retained)
+                if (existing != null) retained.fill(0)
+            }
+        }
+    }
+
     private inline fun <T> useVerified(kind: String, alias: String, block: (ByteArray) -> T): T {
         val cacheKey = namespace(kind, alias)
         val genBefore = clearGeneration.get()
@@ -246,13 +350,7 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         val secret = read(kind, alias) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
         try {
             val result = block(secret)
-            synchronized(cacheGate) {
-                if (clearGeneration.get() == genBefore && verifiedSecrets.size < 16) {
-                    val retained = secret.copyOf()
-                    val existing = verifiedSecrets.putIfAbsent(cacheKey, retained)
-                    if (existing != null) retained.fill(0)
-                }
-            }
+            cacheVerifiedSecret(cacheKey, genBefore, secret)
             return result
         } finally {
             secret.fill(0)

@@ -112,7 +112,6 @@ fun UkkeraApp(
     LaunchedEffect(runtime, navigation.rootGeneration) { runtime.restoreAuthenticatedRoutes() }
     LaunchedEffect(runtime, navigation.rootGeneration) { runtime.monitorAuthenticatedSession() }
     CompositionLocalProvider(
-        LocalEndpointSettings provides EndpointSettings(lanConnectionBanner, onUpdateMasterEndpoint),
         LocalAppLanguage provides presentation.language,
         LocalLayoutDirection provides presentation.language.direction,
     ) {
@@ -170,8 +169,8 @@ fun UkkeraApp(
                                 onBack = goBack,
                             )
                             ConnectionStrip(
-                                runtime, navigation, presentation, token, lanConnectionBanner,
-                                onRetryLanReconnect, canUpdateEndpoint = onUpdateMasterEndpoint != null,
+                                runtime, presentation, token, lanConnectionBanner,
+                                onRetryLanReconnect,
                             )
                             if (trainingSurface) PosStatusStrip(
                                 copy(if (presentation.training) Copy.SYNTHETIC_BANNER else Copy.COMPOSITION_TRAINING_BANNER),
@@ -258,18 +257,6 @@ fun usesNavigationRail(widthDp: Float, fontScale: Float): Boolean {
     return effective >= 600f && effective < 840f
 }
 
-private fun isPrivateLanIpv4Address(host: String): Boolean {
-    val parts = host.split('.')
-    if (parts.size != 4) return false
-    val octets = parts.map { part ->
-        if (part.isEmpty() || part.length > 3 || !part.all(Char::isDigit)) return false
-        part.toIntOrNull()?.takeIf { it in 0..255 } ?: return false
-    }
-    val a = octets[0]
-    val b = octets[1]
-    return a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168) || (a == 169 && b == 254)
-}
-
 /**
  * Connection state for the whole workspace. The current screen, its draft and any physical binding
  * stay untouched underneath; retry rechecks the same session and never signs out or pairs again.
@@ -277,12 +264,10 @@ private fun isPrivateLanIpv4Address(host: String): Boolean {
 @Composable
 private fun ConnectionStrip(
     runtime: UkkeraRuntime,
-    navigation: NavigationState,
     presentation: RuntimePresentation,
     token: NavigationToken,
     lan: LocalLanConnectionBannerState,
     onRetryLan: (() -> Unit)?,
-    canUpdateEndpoint: Boolean,
 ) {
     val offline = lan.status == LocalLanConnectionBannerStatus.OFFLINE
     val lanReconnecting = lan.status == LocalLanConnectionBannerStatus.RECONNECTING
@@ -305,11 +290,6 @@ private fun ConnectionStrip(
             TextButton(onClick = it, enabled = !sessionOnly || !presentation.refreshingSession) {
                 Text(posText(Res.string.wave_retry_en, Res.string.wave_retry_ar))
             }
-        }
-        if (canUpdateEndpoint && navigation.activeEntry.route !is AppRoute.ConnectionSettings) {
-            TextButton(onClick = {
-                runtime.navigate(NavigationAction.Push(AppRoute.ConnectionSettings(navigation.selectedArea)), token)
-            }) { Text(posText(Res.string.wave_connection_2_en, Res.string.wave_connection_2_ar)) }
         }
     }
 }
@@ -344,38 +324,5 @@ internal fun StationSettingsScreen(runtime: UkkeraRuntime, token: NavigationToke
                 onUnsavedChangesChanged = { dirty = it },
             )
         }
-    }
-}
-
-private data class EndpointSettings(val state: LocalLanConnectionBannerState, val update: ((String, Int) -> Unit)?)
-private val LocalEndpointSettings = androidx.compose.runtime.staticCompositionLocalOf {
-    EndpointSettings(LocalLanConnectionBannerState(), null)
-}
-
-@Composable
-internal fun ConnectionSettingsScreen(runtime: UkkeraRuntime, token: NavigationToken) {
-    val settings = LocalEndpointSettings.current
-    var address by remember(settings.state.endpointAddress) { mutableStateOf(settings.state.endpointAddress.orEmpty()) }
-    var port by remember(settings.state.endpointPort) { mutableStateOf(settings.state.endpointPort?.toString().orEmpty()) }
-    val host = address.trim()
-    val valid = isPrivateLanIpv4Address(host)
-    val number = port.toIntOrNull()?.takeIf { it in 1..65535 }
-    PosScreen(posText(Res.string.wave_endpoint_en, Res.string.wave_endpoint_ar), Modifier.verticalScroll(rememberScrollState())) {
-        Text(posText(Res.string.wave_existing_pairing_en, Res.string.wave_existing_pairing_ar))
-        PosTextField(address, posText(Res.string.wave_address_en, Res.string.wave_address_ar), { address = it })
-        if (host.isNotEmpty() && !valid) {
-            PosProblemBanner(PosProblem(code = "POS-NET-001", screen = "connection.settings",
-                severity = ProblemSeverity.ERROR, message = posText(Res.string.wave_private_ip_en, Res.string.wave_private_ip_ar)))
-        }
-        PosTextField(port, posText(Res.string.wave_port_en, Res.string.wave_port_ar), { port = it.filter(Char::isDigit).take(5) })
-        PosPrimaryButton(posText(Res.string.wave_reconnect_en, Res.string.wave_reconnect_ar), {
-            val update = settings.update
-            if (update != null && number != null && valid && runtime.navigator.isCurrent(token)) {
-                runtime.navigate(NavigationAction.Back, token)
-                if (!runtime.closed && runtime.navigator.state.value.rootGeneration == token.rootGeneration &&
-                    runtime.navigator.state.value.activeEntry.id != token.entryId) update(host, number)
-            }
-        }, enabled = valid && number != null && settings.update != null)
-        PosSecondaryButton(copy(Copy.BACK), { runtime.navigate(NavigationAction.Back, token) })
     }
 }

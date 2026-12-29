@@ -247,12 +247,12 @@ private fun EntryLayout(
                             .fillMaxWidth()
                             .navigationBarsPadding()
                             .imePadding()
-                            .padding(horizontal = 16.dp, vertical = 20.dp),
+                            .padding(horizontal = 16.dp, vertical = 24.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(
-                            Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(18.dp),
+                            Modifier.widthIn(max = 480.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             content()
                         }

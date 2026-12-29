@@ -57,7 +57,7 @@ import com.ukkera.pos.app.resources.*
 @Composable
 internal fun RegisterPaymentConfirmationDialog(
     confirm: RegisterPhase.ConfirmPayment,
-    errorBanner: LocalText? = null,
+    errorBanner: RegisterErrorBanner? = null,
     onOpenAdvanced: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onCommit: (methodCode: String, tenderedMinor: Long, tenderId: String?, terminal: String, extRef: String) -> Unit,
@@ -116,10 +116,7 @@ internal fun RegisterPaymentConfirmationDialog(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 if (errorBanner != null) {
-                    Notice(
-                        language.text(errorBanner),
-                        error = true,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-REG-005", screen = "register.checkout.dialogs")
+                    RegisterErrorNotice(errorBanner, language)
                 }
                 val beforeDiscountVal = remember(confirm.orderRecord) {
                     confirm.orderRecord?.values?.firstOrNull {
@@ -154,15 +151,15 @@ internal fun RegisterPaymentConfirmationDialog(
                             Text(
                                 posText(Res.string.pos_register_r2_exact_payable_en, Res.string.pos_register_r2_exact_payable_ar),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = OnMint,
+                                color = CheckoutEmeraldText,
                             )
                         } else {
-                            Text(posText(Res.string.pos_register_total_due_en, Res.string.pos_register_total_due_ar), style = MaterialTheme.typography.labelMedium, color = OnMint)
+                            Text(posText(Res.string.pos_register_total_due_en, Res.string.pos_register_total_due_ar), style = MaterialTheme.typography.labelMedium, color = CheckoutEmeraldText)
                         }
                         Text(
                             formatMoneyGrouped(Money(currency, confirm.payableMinor), language),
                             style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
-                            color = Forest,
+                            color = CheckoutEmeraldText,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -288,8 +285,8 @@ internal fun RegisterPaymentConfirmationDialog(
                         if (cashSufficient && changeMinor > 0L) {
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = Mint,
-                                border = BorderStroke(1.5.dp, PrimaryEmerald),
+                                color = CheckoutEmeraldSoft,
+                                border = BorderStroke(1.5.dp, CheckoutEmerald),
                             ) {
                                 Row(
                                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
@@ -300,13 +297,13 @@ internal fun RegisterPaymentConfirmationDialog(
                                         posText(Res.string.pos_register_change_due_en, Res.string.pos_register_change_due_ar),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = OnMint,
+                                        color = CheckoutEmeraldText,
                                     )
                                     Text(
                                         formatMoneyGrouped(Money(currency, changeMinor), language),
                                         style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = Forest,
+                                        color = CheckoutEmeraldText,
                                     )
                                 }
                             }
@@ -376,7 +373,7 @@ internal fun RegisterPaymentConfirmationDialog(
             }
         },
         confirmButton = {
-            PosPrimaryButton(
+            PosSuccessButton(
                 text = posText(Res.string.pos_register_complete_sale_en, Res.string.pos_register_complete_sale_ar),
                 onClick = {
                     val commitMethod = if (!confirm.requiresPayment) "NONE" else method
@@ -421,8 +418,8 @@ internal fun RegisterCompletedReceiptCard(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(color = Mint, shape = CircleShape) {
-                    PosIcon(Glyph.CHECK, tint = PrimaryEmerald, modifier = Modifier.padding(14.dp).size(28.dp))
+                Surface(color = CheckoutEmeraldSoft, shape = CircleShape) {
+                    PosIcon(Glyph.CHECK, tint = CheckoutEmeraldDark, modifier = Modifier.padding(14.dp).size(28.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     StatusPill(posText(Res.string.pos_register_sale_completed_en, Res.string.pos_register_sale_completed_ar))
@@ -443,12 +440,12 @@ internal fun RegisterCompletedReceiptCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(posText(Res.string.pos_register_total_en, Res.string.pos_register_total_ar), style = MaterialTheme.typography.titleMedium, color = OnMint)
+                        Text(posText(Res.string.pos_register_total_en, Res.string.pos_register_total_ar), style = MaterialTheme.typography.titleMedium, color = CheckoutEmeraldText)
                         Text(
                             formatAmountForLocale(receipt.totalText, language),
                             style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
                             fontWeight = FontWeight.Bold,
-                            color = Forest,
+                            color = CheckoutEmeraldText,
                         )
                     }
                     receipt.paidText?.let { TotalRow(posResolvedText(language, Res.string.pos_register_paid_en, Res.string.pos_register_paid_ar), formatAmountForLocale(it, language)) }

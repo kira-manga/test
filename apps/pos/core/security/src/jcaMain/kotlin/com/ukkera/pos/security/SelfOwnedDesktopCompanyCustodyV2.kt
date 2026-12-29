@@ -46,8 +46,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
 
     private class VerifiedBusinessIdentity(
         val envelope: SelfOwnedOctetsV1,
-        val bootstrap: LocalCompanyAuthorityBootstrapV2,
-        val company: LocalCompanyAuthorityStateV2,
+        val companyKey: LedgerCompanyValidationKey,
         val state: NativeCompanyBusinessPublicationStateV1,
     )
 
@@ -75,7 +74,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
                 return null
             }
             val matched = try {
-                previous.envelope.same(stored) && previous.bootstrap == bootstrap && previous.company == actualCompany
+                previous.envelope.same(stored) && previous.companyKey == ledgerValidationKey(bootstrap, actualCompany)
             } finally { stored.fill(0) }
             if (matched) {
                 assertContinuity()
@@ -88,10 +87,11 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
             preReadCompany = actualCompany) { bytes, value ->
             val prior = businessIdentity
             val bootstrap = requireCompany()
+            val companyKey = ledgerValidationKey(bootstrap, actualCompany)
             if (prior != null && prior.envelope.same(bytes)) {
                 known(prior.state == value)
-                prior.state.also { businessIdentity = VerifiedBusinessIdentity(prior.envelope, bootstrap, actualCompany, it) }
-            } else value.also { businessIdentity = VerifiedBusinessIdentity(SelfOwnedOctetsV1(bytes), bootstrap, actualCompany, it) }
+                prior.state.also { businessIdentity = VerifiedBusinessIdentity(prior.envelope, companyKey, it) }
+            } else value.also { businessIdentity = VerifiedBusinessIdentity(SelfOwnedOctetsV1(bytes), companyKey, it) }
         }
         if (state == null) businessIdentity = null
         return state
@@ -333,8 +333,9 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
     private fun <T> readLedger(kind: SelfOwnedCompanyLedgerDefinitionV2, decode: (ByteArray) -> T, encode: (T) -> ByteArray,
         validate: (T, LocalCompanyAuthorityBootstrapV2) -> Unit,
         preReadCompany: LocalCompanyAuthorityStateV2? = null,
+        skipLeadingContinuity: Boolean = false,
         observed: (ByteArray, T) -> T = { _, state -> state }): T? {
-        assertContinuity()
+        if (!skipLeadingContinuity) assertContinuity()
         val company = requireCompany()
         if (preReadCompany == null) companyState() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
         val stored = when (kind) {
@@ -368,8 +369,12 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
         } finally { stored.fill(0) }
     }
 
-    /** Seals the exact (capacity-checked) record grammar [plaintext] as the [kind] ledger. */
-    private fun replaceLedger(kind: SelfOwnedCompanyLedgerDefinitionV2, plaintext: ByteArray) {
+    /**
+     * Seals the exact (capacity-checked) record grammar [plaintext] as the [kind] ledger,
+     * atomically replaces it, verifies the post-rename readback matches byte-for-byte, and
+     * returns the verified envelope bytes.
+     */
+    private fun replaceLedger(kind: SelfOwnedCompanyLedgerDefinitionV2, plaintext: ByteArray): SelfOwnedOctetsV1 {
         val company = requireCompany()
         val framed = try { SelfOwnedNativeCompanyLedgerWireV2.encodeLedger(kind, plaintext) } finally { plaintext.fill(0) }
         val aad = SelfOwnedNativeCompanyLedgerWireV2.aad(kind, company)
@@ -381,23 +386,65 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
                 SelfOwnedBusinessPublicationLedgerV2 -> registry.replaceBusinessPublicationEnvelope(bytes)
                 SelfOwnedCatalogBatchLedgerV2 -> registry.replaceCatalogBatchEnvelope(bytes)
             }
+            val stored = when (kind) {
+                is SelfOwnedCompanyLedgerKindV2 -> registry.companyLedgerEnvelopeBytes(kind)
+                SelfOwnedBusinessPublicationLedgerV2 -> registry.businessPublicationEnvelopeBytes()
+                SelfOwnedCatalogBatchLedgerV2 -> registry.catalogBatchEnvelopeBytes()
+            } ?: uncertain()
+            try {
+                known(stored.contentEquals(bytes))
+                return SelfOwnedOctetsV1(stored, SelfOwnedNativeCompanyLedgerProfileV2.MAXIMUM_LEDGER_ENVELOPE_BYTES)
+            } finally { stored.fill(0) }
         } finally { bytes.fill(0) }
     }
+
+    /**
+     * Immutable company/bootstrap identity fields that the four company-ledger validators actually
+     * depend on. Excludes transient head throttle and revision fields (`original.revision`,
+     * `failedAttempts`, `reservationId`, `cooldownMillis`, `nextAllowedElapsedMillis`,
+     * `throttleBoot`) so routine head-authentication throttle writes do not invalidate verified
+     * ledger caches.
+     */
+    private fun companyBootstrapDigest(bootstrap: LocalCompanyAuthorityBootstrapV2): PayloadDigest {
+        val bytes = SelfOwnedNativeProvisionerWireV2.encodeCompanyBootstrap(bootstrap)
+        return try { sha256(bytes) } finally { bytes.fill(0) }
+    }
+
+    private data class LedgerCompanyValidationKey(
+        val bootstrapDigest: PayloadDigest,
+        val rootDigest: PayloadDigest,
+        val rootFingerprint: String,
+        val headAuthorityId: DomainId,
+        val headEnrollmentId: DomainId,
+        val headName: String,
+        val headLogin: String,
+    )
+
+    private fun ledgerValidationKey(
+        bootstrap: LocalCompanyAuthorityBootstrapV2,
+        actualCompany: LocalCompanyAuthorityStateV2,
+    ): LedgerCompanyValidationKey = LedgerCompanyValidationKey(
+        bootstrapDigest = companyBootstrapDigest(bootstrap),
+        rootDigest = rootDocumentDigest(actualCompany),
+        rootFingerprint = rootFingerprint(),
+        headAuthorityId = actualCompany.head.headAuthorityId,
+        headEnrollmentId = actualCompany.head.headEnrollmentId,
+        headName = actualCompany.head.name,
+        headLogin = actualCompany.head.login,
+    )
 
     private class VerifiedLedgerIdentity<T>(
         val envelope: SelfOwnedOctetsV1,
         val dependencies: List<SelfOwnedOctetsV1?>,
-        val bootstrap: LocalCompanyAuthorityBootstrapV2,
-        val company: LocalCompanyAuthorityStateV2,
+        val companyKey: LedgerCompanyValidationKey,
         val state: T,
     ) {
         fun matches(
             stored: ByteArray,
             actualDependencies: List<ByteArray?>,
-            actualBootstrap: LocalCompanyAuthorityBootstrapV2,
-            actualCompany: LocalCompanyAuthorityStateV2,
+            actualCompanyKey: LedgerCompanyValidationKey,
         ): Boolean {
-            if (bootstrap != actualBootstrap || company != actualCompany ||
+            if (companyKey != actualCompanyKey ||
                 !envelope.same(stored) || dependencies.size != actualDependencies.size) return false
             for (index in dependencies.indices) {
                 val expected = dependencies[index]
@@ -410,6 +457,17 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
             }
             return true
         }
+    }
+
+    private fun readLedgerDependencies(dependencyKinds: List<SelfOwnedCompanyLedgerKindV2>): List<SelfOwnedOctetsV1?> {
+        val depOctets = ArrayList<SelfOwnedOctetsV1?>(dependencyKinds.size)
+        for (dep in dependencyKinds) {
+            val raw = registry.companyLedgerEnvelopeBytes(dep)
+            depOctets += if (raw == null) null else try {
+                SelfOwnedOctetsV1(raw, SelfOwnedNativeCompanyLedgerProfileV2.MAXIMUM_LEDGER_ENVELOPE_BYTES)
+            } finally { raw.fill(0) }
+        }
+        return depOctets
     }
 
     private var employeeEnrollmentsIdentity: VerifiedLedgerIdentity<NativeEmployeeEnrollmentStateV1>? = null
@@ -432,17 +490,17 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
             ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
         val previous = getCached()
         if (previous != null) {
-            assertContinuity()
             val bootstrap = requireCompany()
             val stored = registry.companyLedgerEnvelopeBytes(kind)
             if (stored == null) {
                 setCached(null)
+                assertContinuity()
                 return@withOperationVerificationScope null
             }
             val depBytes = ArrayList<ByteArray?>(dependencyKinds.size)
             val matched = try {
                 for (dep in dependencyKinds) depBytes += registry.companyLedgerEnvelopeBytes(dep)
-                previous.matches(stored, depBytes, bootstrap, actualCompany)
+                previous.matches(stored, depBytes, ledgerValidationKey(bootstrap, actualCompany))
             } finally {
                 stored.fill(0)
                 depBytes.forEach { it?.fill(0) }
@@ -456,17 +514,12 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
             kind, decode, encode,
             { value, original -> validate(value, original, actualCompany) },
             preReadCompany = actualCompany,
+            skipLeadingContinuity = true,
         ) { bytes, value ->
             val bootstrap = requireCompany()
-            val depOctets = ArrayList<SelfOwnedOctetsV1?>(dependencyKinds.size)
-            for (dep in dependencyKinds) {
-                val raw = registry.companyLedgerEnvelopeBytes(dep)
-                depOctets += if (raw == null) null else try {
-                    SelfOwnedOctetsV1(raw, SelfOwnedNativeCompanyLedgerProfileV2.MAXIMUM_LEDGER_ENVELOPE_BYTES)
-                } finally { raw.fill(0) }
-            }
+            val depOctets = readLedgerDependencies(dependencyKinds)
             val envelope = SelfOwnedOctetsV1(bytes, SelfOwnedNativeCompanyLedgerProfileV2.MAXIMUM_LEDGER_ENVELOPE_BYTES)
-            setCached(VerifiedLedgerIdentity(envelope, depOctets, bootstrap, actualCompany, value))
+            setCached(VerifiedLedgerIdentity(envelope, depOctets, ledgerValidationKey(bootstrap, actualCompany), value))
             value
         }
         if (state == null) setCached(null)
@@ -556,17 +609,35 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
 
     override fun retainDevicePairings(next: NativeDevicePairingStateV1): NativeDevicePairingStateV1 =
         keys.withOperationVerificationScope {
+            assertContinuity()
             val company = requireCompany()
-            val previous = readDevicePairings()
+            val actualCompany = head.readState() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
+            val previous = readDevicePairingsInternal(actualCompany)
             NativeDevicePairingWireV1.validateTransition(previous, next)
-            validateDevicePairings(next, company)
+            validateDevicePairings(next, company, actualCompany, alreadyVerifiedPrevious = previous)
             val previousIds = previous?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
             requireNoNewBusinessIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds })
             requireNoNewPolicyIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds })
             requireNoNewDeviceAdmissionIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds })
-            replaceLedger(SelfOwnedCompanyLedgerKindV2.DEVICE_PAIRINGS, NativeDevicePairingWireV1.encodeWithCompletionCapacity(next))
-            devicePairingsIdentity = null; employeePolicyActivationsIdentity = null; deviceAdmissionsIdentity = null
-            requireNotNull(readDevicePairings()).also { known(it == next) }
+            val encoded = NativeDevicePairingWireV1.encodeWithCompletionCapacity(next)
+            try {
+                known(NativeDevicePairingWireV1.decode(encoded) == next)
+                val envelope = replaceLedger(SelfOwnedCompanyLedgerKindV2.DEVICE_PAIRINGS, encoded)
+                // Always invalidate dependent ledger caches when pairings change.
+                employeePolicyActivationsIdentity = null
+                deviceAdmissionsIdentity = null
+                val depOctets = readLedgerDependencies(listOf(SelfOwnedCompanyLedgerKindV2.EMPLOYEE_ENROLLMENTS))
+                val postBootstrap = requireCompany()
+                known(postBootstrap == company)
+                devicePairingsIdentity = VerifiedLedgerIdentity(
+                    envelope = envelope,
+                    dependencies = depOctets,
+                    companyKey = ledgerValidationKey(postBootstrap, actualCompany),
+                    state = next,
+                )
+                assertContinuity()
+                next
+            } finally { encoded.fill(0) }
         }
 
     override fun devicePairingReservedIdentityIds(): Set<DomainId> =
@@ -605,16 +676,36 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
 
     override fun retainDeviceAdmissions(next: NativeDeviceAdmissionStateV1): NativeDeviceAdmissionStateV1 =
         keys.withOperationVerificationScope {
+            assertContinuity()
             val company = requireCompany()
-            val previous = readDeviceAdmissions()
+            val actualCompany = head.readState() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
+            val previous = readDeviceAdmissionsInternal(actualCompany)
             NativeDeviceAdmissionStorageWireV2.validateTransition(previous, next)
-            validateDeviceAdmissions(next, company)
-            requireNoNewBusinessIdentityCollisions(next.records.map { it.dispatchId }.filterNot { id -> previous?.records.orEmpty().any { it.dispatchId == id } })
+            validateDeviceAdmissions(next, company, actualCompany)
+            val previousDispatchIds = previous?.records.orEmpty().map { it.dispatchId }.toSet()
+            requireNoNewBusinessIdentityCollisions(next.records.map { it.dispatchId }.filterNot { it in previousDispatchIds })
             NativeDeviceAdmissionStorageWireV2.requireCompletionCapacity(next, 4096,
                 next.records.maxOf { it.pairing.body.requested().retainedAdmissions.size })
-            replaceLedger(SelfOwnedCompanyLedgerKindV2.DEVICE_ADMISSIONS, NativeDeviceAdmissionStorageWireV2.encode(next))
-            deviceAdmissionsIdentity = null
-            requireNotNull(readDeviceAdmissions()).also { known(it == next) }
+            val encoded = NativeDeviceAdmissionStorageWireV2.encode(next)
+            try {
+                known(NativeDeviceAdmissionStorageWireV2.decode(encoded) == next)
+                val envelope = replaceLedger(SelfOwnedCompanyLedgerKindV2.DEVICE_ADMISSIONS, encoded)
+                val depOctets = readLedgerDependencies(listOf(
+                    SelfOwnedCompanyLedgerKindV2.DEVICE_PAIRINGS,
+                    SelfOwnedCompanyLedgerKindV2.EMPLOYEE_ENROLLMENTS,
+                    SelfOwnedCompanyLedgerKindV2.EMPLOYEE_POLICY_ACTIVATIONS,
+                ))
+                val postBootstrap = requireCompany()
+                known(postBootstrap == company)
+                deviceAdmissionsIdentity = VerifiedLedgerIdentity(
+                    envelope = envelope,
+                    dependencies = depOctets,
+                    companyKey = ledgerValidationKey(postBootstrap, actualCompany),
+                    state = next,
+                )
+                assertContinuity()
+                next
+            } finally { encoded.fill(0) }
         }
 
     override fun deviceAdmissionReservedIdentityIds(): Set<DomainId> =
@@ -661,8 +752,12 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
         val reserved = company.allIds().toSet() + pairings.records.flatMap { it.nativeIds() + it.body.origin.reservedOriginalIds() } +
             readEmployeeEnrollmentsInternal(actualCompany)?.records.orEmpty().flatMap { it.nativeIds() } +
             readEmployeePolicyActivationsInternal(actualCompany)?.records.orEmpty().flatMap { it.nativeIds() }
+        val pairingsByActionId = HashMap<DomainId, NativeDevicePairingRecordV1>(pairings.records.size * 2)
+        for (pairing in pairings.records) {
+            known(pairingsByActionId.put(pairing.body.originalActionId, pairing) == null)
+        }
         for (record in value.records) {
-            known(pairings.records.singleOrNull { it.body.originalActionId == record.pairing.body.originalActionId } == record.pairing &&
+            known(pairingsByActionId[record.pairing.body.originalActionId] == record.pairing &&
                 record.dispatchId !in reserved)
         }
     }
@@ -671,6 +766,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
         value: NativeDevicePairingStateV1,
         company: LocalCompanyAuthorityBootstrapV2,
         preReadCompany: LocalCompanyAuthorityStateV2? = null,
+        alreadyVerifiedPrevious: NativeDevicePairingStateV1? = null,
     ) {
         val actualCompany = preReadCompany ?: head.readState() ?: uncertain()
         val companyView = SelfOwnedCompanyStateView.of(actualCompany)
@@ -679,7 +775,14 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
         val fingerprint = rootFingerprint()
         val reserved = original.allIds().toSet()
         val otherIds = readEmployeeEnrollmentsInternal(actualCompany)?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
+        val verifiedPreviousByActionId = alreadyVerifiedPrevious?.records
+            ?.associateBy { it.body.originalActionId }
+            .orEmpty()
         for (record in value.records) {
+            // Unchanged records already verified in this exact transition under the same company
+            // state do not need redundant P-256 curve/signature re-verification; uniqueness across
+            // all records in `value` is enforced by NativeDevicePairingStateV1.init.
+            if (verifiedPreviousByActionId[record.body.originalActionId] == record) continue
             val origin = record.body.origin; val requested = record.body.requested(); val target = requested.target
             known(origin.coordinates.scope.organizationId == original.original.organizationId &&
                 origin.coordinates.scope.companyId == original.original.companyId && origin.rootId == original.original.rootId &&

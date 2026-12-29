@@ -69,13 +69,6 @@ internal fun requireRetailEntry(entry: StoredClientIntentV1) {
     require(entry.inputDigest == inputDigest(physicalUiIntent(entry.operationId, entry.localAction, entry.semanticSha256)))
 }
 
-internal fun retailSaved(entry: StoredClientIntentV1): LocalRetailSavedOperation {
-    requireRetailEntry(entry)
-    return LocalRetailSavedOperation(entry.operationId, entry.label.ui(), entry.localPhase != LocalPendingPhase.STAGED,
-        entry.localAction in retailStartActions, entry.recorded != null, entry.summary.map { it.ui() },
-        financialKind = retailFinancialKind(entry))
-}
-
 internal fun SalesRecordingKind.retailUiFinancialKind(): LocalRetailFinancialKind = when (this) {
     SalesRecordingKind.PAYMENT_ATTESTATION -> LocalRetailFinancialKind.PAYMENT
     SalesRecordingKind.REFUND_ATTESTATION -> LocalRetailFinancialKind.REFUND

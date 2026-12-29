@@ -472,10 +472,7 @@ internal fun LocalCashierRegisterScreen(
                 Notice(localReadProblem(state.readProblem, runtimePresentation.remoteMasterClient), caution = true, code = "POS-REG-003", screen = "cashier.register.screen")
             }
             registerState.errorBanner?.let { err ->
-                Notice(
-                    language.text(err),
-                    error = true,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-REG-002", screen = "cashier.register.screen")
+                RegisterErrorNotice(err, language)
             }
             registerState.scanBanner?.let { (msg, caution) ->
                 Notice(
@@ -596,7 +593,11 @@ internal fun LocalCashierRegisterScreen(
                                     setEnterHeld = { searchEnterHeld = it },
                                     onSubmit = submitScanOrSearch,
                                 )
-                                if (skus.isEmpty()) {
+                                if (skus.isEmpty() && state.working && state.page == null) {
+                                    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
+                                        PosSkeletonGrid(columns = if (effectiveWidthDp >= 1100f) 3 else 2, rows = 2)
+                                    }
+                                } else if (skus.isEmpty()) {
                                     Box(
                                         Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp),
                                         contentAlignment = Alignment.TopCenter,
@@ -739,7 +740,11 @@ internal fun LocalCashierRegisterScreen(
                                         onSubmit = submitScanOrSearch,
                                     )
                                 }
-                                if (skus.isEmpty()) {
+                                if (skus.isEmpty() && state.working && state.page == null) {
+                                    item(key = "reg-loading-skeleton", span = { GridItemSpan(maxLineSpan) }) {
+                                        PosSkeletonGrid(columns = if (effectiveWidthDp < 260f) 1 else 2, rows = 2)
+                                    }
+                                } else if (skus.isEmpty()) {
                                     item(key = "reg-empty", span = { GridItemSpan(maxLineSpan) }) {
                                         RegisterCatalogEmptyOrUnavailableState(
                                             readProblem = state.readProblem,
@@ -825,5 +830,67 @@ internal fun LocalCashierRegisterScreen(
                 )
             },
         )
+    }
+}
+
+@Composable
+internal fun RegisterErrorNotice(err: RegisterErrorBanner, language: AppLanguage) {
+    val msg = language.text(err.message)
+    val liveMod = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
+    when (err.reason) {
+        PosRegisterErrorReason.PARKED_TICKET_LIMIT_REACHED ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-010", screen = "cashier.register.screen")
+        PosRegisterErrorReason.CART_LINE_LIMIT_EXCEEDED ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-011", screen = "cashier.register.screen")
+        PosRegisterErrorReason.QUANTITY_OVERFLOW ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-012", screen = "cashier.register.screen")
+        PosRegisterErrorReason.SESSION_REAUTH_REQUIRED ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-013", screen = "cashier.register.screen")
+        PosRegisterErrorReason.ORDER_TOTAL_UNVERIFIABLE ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-014", screen = "cashier.register.screen")
+        PosRegisterErrorReason.ORDER_QUOTE_READ_UNAVAILABLE ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-015", screen = "cashier.register.screen")
+        PosRegisterErrorReason.ORDER_CREATE_UNAVAILABLE ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-016", screen = "cashier.register.screen")
+        PosRegisterErrorReason.INVALID_LINE_QUANTITY ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-017", screen = "cashier.register.screen")
+        PosRegisterErrorReason.CATALOG_REVISION_UNAVAILABLE ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-018", screen = "cashier.register.screen")
+        PosRegisterErrorReason.INVALID_DISCOUNT_FIXED ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-019", screen = "cashier.register.screen")
+        PosRegisterErrorReason.INVALID_DISCOUNT_PERCENT ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-020", screen = "cashier.register.screen")
+        PosRegisterErrorReason.SERIAL_ID_REQUIRED ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-021", screen = "cashier.register.screen")
+        PosRegisterErrorReason.SERIAL_ID_INVALID ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-022", screen = "cashier.register.screen")
+        PosRegisterErrorReason.SERIAL_ID_DUPLICATE ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-023", screen = "cashier.register.screen")
+        PosRegisterErrorReason.ORDER_REPLACE_REJECTED ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-024", screen = "cashier.register.screen")
+        PosRegisterErrorReason.ORDER_REPLACE_NOT_STAGED ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-025", screen = "cashier.register.screen")
+        PosRegisterErrorReason.CHANNEL_SWITCH_CANCEL_FAILED ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-026", screen = "cashier.register.screen")
+        PosRegisterErrorReason.ORDER_CREATE_REJECTED ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-027", screen = "cashier.register.screen")
+        PosRegisterErrorReason.ORDER_CREATE_NOT_STAGED ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-028", screen = "cashier.register.screen")
+        PosRegisterErrorReason.ORDER_CREATE_TRANSPORT_ERROR ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-029", screen = "cashier.register.screen")
+        PosRegisterErrorReason.SALE_FINALIZE_REJECTED ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-030", screen = "cashier.register.screen")
+        PosRegisterErrorReason.ORDER_STOCK_OR_ROUTE_UNAVAILABLE ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-031", screen = "cashier.register.screen")
+        PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-032", screen = "cashier.register.screen")
+        PosRegisterErrorReason.SALE_FINALIZE_NOT_STAGED ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-033", screen = "cashier.register.screen")
+        PosRegisterErrorReason.SALE_FINALIZE_TRANSPORT_ERROR ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-034", screen = "cashier.register.screen")
+        PosRegisterErrorReason.RECOVERY_RECORDED_REJECTION ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-035", screen = "cashier.register.screen")
+        PosRegisterErrorReason.SALE_REVISION_CONFLICT ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-036", screen = "cashier.register.screen")
     }
 }

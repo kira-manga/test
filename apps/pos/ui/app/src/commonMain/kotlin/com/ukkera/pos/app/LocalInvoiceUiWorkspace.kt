@@ -6,8 +6,6 @@ import com.ukkera.pos.types.DomainId
 internal val invoiceUiSections: List<LocalPurchasingSection> =
     listOf(LocalPurchasingSection.INVOICES, LocalPurchasingSection.ORDERS)
 
-internal val invoiceCaptureUiSections: List<LocalPurchasingSection> = invoiceUiSections
-
 internal fun LocalSessionWorkspaceMode.invoiceUiAction(): LocalAction? = when (this) {
     LocalSessionWorkspaceMode.INVOICE_CAPTURE_ONLY -> LocalAction.SUPPLIER_INVOICE_CAPTURE
     LocalSessionWorkspaceMode.INVOICE_MATCHING_ONLY -> LocalAction.SUPPLIER_INVOICE_MATCH_RECOGNIZE

@@ -106,17 +106,15 @@ class Wave9Nav3AndRoleAccessTest {
     @Test fun deviceUtilitiesOpenInEveryModeWithoutGrantingAnyWorkspaceRoute() {
         for (mode in LocalSessionWorkspaceMode.entries) {
             for (area in AppArea.entries) {
-                assertTrue(RouteAccessPolicy.presents(mode, AppRoute.ConnectionSettings(area)), "$mode $area")
                 assertTrue(RouteAccessPolicy.presents(mode, AppRoute.StationSettings(area)), "$mode $area")
             }
-            assertFalse(RouteRegistry.restorable(AppRoute.ConnectionSettings(AppArea.ORDERS)))
             assertFalse(RouteRegistry.restorable(AppRoute.StationSettings(AppArea.ORDERS)))
         }
         assertFalse(RouteAccessPolicy.presents(LocalSessionWorkspaceMode.KITCHEN_ONLY, AppRoute.Catalog))
         assertFalse(RouteRegistry.allows(SecurityRoot.BRANCH_SIGN_IN, AppRoute.StationSettings(AppArea.SIGN_IN)))
     }
 
-    @Test fun anUnsavedDraftSurvivesConnectionSettingsButStillGuardsSignOut() {
+    @Test fun anUnsavedDraftSurvivesStationSettingsButStillGuardsSignOut() {
         val retired = mutableListOf<Long>()
         val nav = AppNavigator(beforeEntryPause = {}, beforeEntryDeparture = { retired.add(it) })
         nav.replaceRoot(SecurityRoot.BRANCH_WORKSPACE, display(AppArea.CATALOG))
@@ -125,14 +123,14 @@ class Wave9Nav3AndRoleAccessTest {
         // A draft that cannot outlive its screen is always asked about.
         nav.registerGuard(draft.id, LeaveGuard.DIRTY)
         assertEquals(NavigationResult.CONFIRM_DISCARD,
-            nav.navigate(NavigationAction.Push(AppRoute.ConnectionSettings(AppArea.CATALOG)), nav.token()))
+            nav.navigate(NavigationAction.Push(AppRoute.StationSettings(AppArea.CATALOG)), nav.token()))
         nav.cancelLeave(nav.state.value.confirmation!!.id)
         nav.registerGuard(draft.id, LeaveGuard.DIRTY, survivesPause = true)
         // Only a device utility may open over it without a prompt.
         assertEquals(NavigationResult.CONFIRM_DISCARD, nav.navigate(NavigationAction.Push(AppRoute.QuickAddProduct), nav.token()))
         nav.cancelLeave(nav.state.value.confirmation!!.id)
         assertEquals(NavigationResult.CHANGED,
-            nav.navigate(NavigationAction.Push(AppRoute.ConnectionSettings(AppArea.CATALOG)), nav.token()))
+            nav.navigate(NavigationAction.Push(AppRoute.StationSettings(AppArea.CATALOG)), nav.token()))
         assertTrue(retired.isEmpty())
         // The waiting draft still blocks a silent sign-out from the utility.
         assertEquals(NavigationResult.CONFIRM_DISCARD, nav.navigate(NavigationAction.ExitWorkspace, nav.token()))

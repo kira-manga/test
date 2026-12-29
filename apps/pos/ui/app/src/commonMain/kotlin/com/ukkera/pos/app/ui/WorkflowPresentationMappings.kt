@@ -27,7 +27,11 @@ import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.resources.*
 
 /** Areas are presentation grouping, never a replacement for the service's per-action policy. */
-internal fun localWorkflows(area: AppArea, workspaceMode: LocalSessionWorkspaceMode = LocalSessionWorkspaceMode.POLICY_FILTERED): List<LocalWorkflow> =
+internal fun localWorkflows(
+    area: AppArea,
+    workspaceMode: LocalSessionWorkspaceMode = LocalSessionWorkspaceMode.POLICY_FILTERED,
+    allowedWorkflows: Set<LocalWorkflow>? = null,
+): List<LocalWorkflow> =
     if (workspaceMode == LocalSessionWorkspaceMode.SUPPLIER_ONLY || workspaceMode.invoiceUiAction() != null) {
         if (area == AppArea.PURCHASING) listOf(LocalWorkflow.PURCHASING) else emptyList()
     } else if (workspaceMode == LocalSessionWorkspaceMode.WAREHOUSE_ONLY) {
@@ -55,18 +59,21 @@ internal fun localWorkflows(area: AppArea, workspaceMode: LocalSessionWorkspaceM
             AppArea.ORDERS -> listOf(LocalWorkflow.ORDERS)
             else -> emptyList()
         }
-    } else when (area) {
-    AppArea.CASHIER -> listOf(LocalWorkflow.CHECKOUT)
-    AppArea.ORDERS -> listOf(LocalWorkflow.ORDERS, LocalWorkflow.RETURNS, LocalWorkflow.FOOD, LocalWorkflow.KITCHEN, LocalWorkflow.FULFILLMENT, LocalWorkflow.EXCEPTIONS)
-    AppArea.DRAWER -> listOf(LocalWorkflow.CASH)
-    AppArea.STOCK -> listOf(LocalWorkflow.INVENTORY, LocalWorkflow.RECEIVING)
-    AppArea.CATALOG -> listOf(LocalWorkflow.CATALOG)
-    AppArea.PURCHASING -> listOf(LocalWorkflow.PURCHASING, LocalWorkflow.RECEIVING)
-    AppArea.REPORTS -> listOf(LocalWorkflow.REPORTS)
-    AppArea.PEOPLE -> listOf(LocalWorkflow.PEOPLE)
-    AppArea.DEVICES -> listOf(LocalWorkflow.DEVICES)
-    else -> listOf(LocalWorkflow.SETUP)
-}
+    } else {
+        val base = when (area) {
+            AppArea.CASHIER -> listOf(LocalWorkflow.CHECKOUT)
+            AppArea.ORDERS -> listOf(LocalWorkflow.ORDERS, LocalWorkflow.RETURNS, LocalWorkflow.FOOD, LocalWorkflow.KITCHEN, LocalWorkflow.FULFILLMENT, LocalWorkflow.EXCEPTIONS)
+            AppArea.DRAWER -> listOf(LocalWorkflow.CASH)
+            AppArea.STOCK -> listOf(LocalWorkflow.INVENTORY, LocalWorkflow.RECEIVING)
+            AppArea.CATALOG -> listOf(LocalWorkflow.CATALOG)
+            AppArea.PURCHASING -> listOf(LocalWorkflow.PURCHASING, LocalWorkflow.RECEIVING)
+            AppArea.REPORTS -> listOf(LocalWorkflow.REPORTS)
+            AppArea.PEOPLE -> listOf(LocalWorkflow.PEOPLE)
+            AppArea.DEVICES -> listOf(LocalWorkflow.DEVICES)
+            else -> listOf(LocalWorkflow.SETUP)
+        }
+        if (allowedWorkflows == null) base else base.filter { it in allowedWorkflows }.ifEmpty { listOf(base.first()) }
+    }
 
 @Composable
 internal fun localProblem(problem: LocalServiceProblem): String {

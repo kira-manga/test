@@ -452,8 +452,3 @@ private fun LocalReturnRightsPublicationException.authoringLabel(): LocalText = 
     LocalReturnRightsPublicationException.CORRECTLY_SUPPLIED_CUSTOMER_SPECIFIED_GOODS -> posLocalText(Res.string.pos_admin_correctly_supplied_customer_specifie_en, Res.string.pos_admin_correctly_supplied_customer_specifie_ar)
     LocalReturnRightsPublicationException.VERIFIED_OPENED_HYGIENE_SENSITIVE_PACKAGING -> posLocalText(Res.string.pos_admin_verified_opened_hygiene_sensitive_pa_en, Res.string.pos_admin_verified_opened_hygiene_sensitive_pa_ar)
 }
-private fun com.ukkera.pos.security.CompanyBusinessPublicationPhase.authoringLabel(): LocalText = when (this) {
-    com.ukkera.pos.security.CompanyBusinessPublicationPhase.PREPARED -> posLocalText(Res.string.pos_admin_prepared_en, Res.string.pos_admin_prepared_ar)
-    com.ukkera.pos.security.CompanyBusinessPublicationPhase.SIGNING_INTENT -> posLocalText(Res.string.pos_admin_signing_outcome_uncertain_en, Res.string.pos_admin_signing_outcome_uncertain_ar)
-    com.ukkera.pos.security.CompanyBusinessPublicationPhase.COMPLETED -> posLocalText(Res.string.pos_admin_signing_completed_en, Res.string.pos_admin_signing_completed_ar)
-}

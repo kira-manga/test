@@ -174,8 +174,6 @@
     <string name="pos_admin_select_an_employee_to_manage_access_ar">اختر موظفًا لإدارة صلاحياته.</string>
     <string name="pos_admin_configure_station_peripherals_and_ma_en">Configure station peripherals and manage admitted branch devices.</string>
     <string name="pos_admin_configure_station_peripherals_and_ma_ar">إعداد الأجهزة الطرفية للمحطة وإدارة أجهزة الفرع المقبولة.</string>
-    <string name="pos_admin_refresh_en">Refresh</string>
-    <string name="pos_admin_refresh_ar">تحديث</string>
     <string name="pos_admin_saving_the_exact_request_before_conf_en">Preparing change…</string>
     <string name="pos_admin_saving_the_exact_request_before_conf_ar">جارٍ تجهيز التعديل…</string>
     <string name="pos_admin_submitting_the_original_request_en">Saving change…</string>
@@ -252,10 +250,6 @@
     <string name="pos_admin_snapshot_identity_ar">معرّف القائمة</string>
     <string name="pos_admin_one_bounded_page_is_shown_advancing_en">The list opens one page at a time. Pairing, permissions and history have their own screens.</string>
     <string name="pos_admin_one_bounded_page_is_shown_advancing_ar">تُعرض القائمة صفحة واحدة في كل مرة. للإقران والصلاحيات والسجل شاشات خاصة بها.</string>
-    <string name="pos_admin_manage_roles_en">Manage roles</string>
-    <string name="pos_admin_manage_roles_ar">إدارة الأدوار</string>
-    <string name="pos_admin_reusable_branch_role_templates_en">Reusable branch role templates</string>
-    <string name="pos_admin_reusable_branch_role_templates_ar">قوالب أدوار الفرع القابلة لإعادة الاستخدام</string>
     <string name="pos_admin_employee_creation_recovery_en">Employee-creation recovery</string>
     <string name="pos_admin_employee_creation_recovery_ar">استعادة طلب إنشاء موظف</string>
     <string name="pos_admin_no_saved_employee_creation_request_i_en">No saved employee-creation request · inspect or reload</string>
@@ -318,8 +312,6 @@
     <string name="pos_admin_company_catalog_release_publication_ar">منشور إصدار كتالوج الشركة</string>
     <string name="pos_admin_a_release_is_a_separately_signed_com_en">A release is an ordered list of approved products. Approving one does not change prices, stock or purchasing.</string>
     <string name="pos_admin_a_release_is_a_separately_signed_com_ar">الإصدار قائمة مرتبة من المنتجات المعتمدة. الموافقة عليه لا تغيّر الأسعار أو المخزون أو المشتريات.</string>
-    <string name="pos_admin_operation_unavailable_recover_the_or_en">Operation unavailable: %1$s. Recover the original action; do not assume it was cancelled.</string>
-    <string name="pos_admin_operation_unavailable_recover_the_or_ar">العملية غير متاحة: %1$s. استعد الإجراء الأصلي؛ لا تفترض إلغاءه.</string>
     <string name="pos_admin_refresh_current_access_retained_rele_en">Refresh current access / retained release originals</string>
     <string name="pos_admin_refresh_current_access_retained_rele_ar">تحديث الصلاحيات الحالية / أصول الإصدارات المحفوظة</string>
     <string name="pos_admin_enter_a_catalog_id_to_inspect_releas_en">Enter a catalog ID to start</string>
@@ -1288,4 +1280,8 @@
     <string name="pos_admin_target_ids_required_label_ar">المعرّفات (افصل بينها بفواصل أو أسطر جديدة) *</string>
     <string name="pos_admin_target_ids_required_hint_en">Required for station and recovery permissions (1–64 IDs)</string>
     <string name="pos_admin_target_ids_required_hint_ar">مطلوب لصلاحيات المحطات والاسترداد (1–64 معرّفًا)</string>
+    <string name="pos_admin_lookup_by_id_short_en">Lookup by ID</string>
+    <string name="pos_admin_lookup_by_id_short_ar">بحث بالمعرّف</string>
+    <string name="pos_admin_pending_requests_short_en">Pending requests</string>
+    <string name="pos_admin_pending_requests_short_ar">الطلبات المعلّقة</string>
 </resources>

@@ -79,7 +79,8 @@ internal fun LocalWorkflowScreen(
         LocalAdministrationScreen(runtime, area, model, token, onEmployeePolicyRequest, route)
         return
     }
-    val workflows = localWorkflows(area, workspaceMode)
+    val uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL
+    val workflows = localWorkflows(area, workspaceMode, uiHints.allowedWorkflows)
     val active = runtime.navigator.isActiveEntry(token)
     // Only destructive departure, attachment retirement and denial clear entry-owned drafts.
     val controller = model.localWorkflows(runtime, token, runtimePresentation.localAttachment)
@@ -204,10 +205,10 @@ internal fun LocalWorkflowScreen(
     }
     val showRetailPhysical = modePolicy.allowsRetailPhysical && !state.managerOrderContext && state.workflow in retailWorkflows
     val retailHasActiveWork = retail.hasActiveWork()
-    val showSupplierCash = modePolicy.allowsSupplierCash && state.workflow == LocalWorkflow.PURCHASING
+    val showSupplierCash = modePolicy.allowsSupplierCash && uiHints.canManageSupplierCash && state.workflow == LocalWorkflow.PURCHASING
     val supplierHasActiveWork = supplier.hasActiveWork()
-    val hasActiveSavedOperations = state.pending.isNotEmpty() || (!state.working && state.recoveryRequired) ||
-        state.pendingProblem != null || state.originalLookupProblem != null || state.operation != null
+    val hasActiveSavedOperations = state.hasConfirmedRecoveryBlocker ||
+        state.originalLookupProblem != null || state.operation != null
 
     BoxWithConstraints(
         Modifier.fillMaxSize().onPreviewKeyEvent { event ->
@@ -240,15 +241,19 @@ internal fun LocalWorkflowScreen(
                 },
                 employeeAccessDenied = ::employeeConfigurationAccessDenied,
             )
-            if (state.working) item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (state.working) item(key = "local-workflow-loading") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                    if (state.page == null && state.form == null && !catalogDedicatedSubViewOpen) {
+                        PosSkeletonCardList(rows = 4)
+                    } else {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
                     Text(copy(when (state.busy) {
                         LocalWorkBusy.STAGING -> Copy.STAGING_OPERATION
                         LocalWorkBusy.SUBMITTING -> Copy.SUBMITTING_OPERATION
                         LocalWorkBusy.ACKNOWLEDGING -> Copy.ACKNOWLEDGING_RESULT
                         else -> workflowLoadingCopy(runtimePresentation.remoteMasterClient)
-                    }), style = MaterialTheme.typography.bodySmall)
+                    }), style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
             }
             if (!catalogDedicatedSubViewOpen) {
@@ -312,7 +317,8 @@ internal fun LocalWorkflowScreen(
             if (!catalogDedicatedSubViewOpen) {
                 workflowIdleFooterItems(
                     controller, state, token, modePolicy.isInvoiceOnly, localBusy,
-                    showRetailPhysical, retailHasActiveWork, showSupplierCash, supplierHasActiveWork, hasActiveSavedOperations,
+                    showRetailPhysical, retailHasActiveWork, showSupplierCash, supplierHasActiveWork,
+                    hasActiveSavedOperations, isRegisterRecovery = recovery,
                 )
             }
         }

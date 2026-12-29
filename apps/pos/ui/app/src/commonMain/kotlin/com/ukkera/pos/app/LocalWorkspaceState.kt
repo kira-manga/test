@@ -103,6 +103,10 @@ internal data class LocalWorkspaceState(
     val managerOrderContext: Boolean get() = workflow.isManagerOrderContext(search)
     val recoveryRequired: Boolean get() = !pendingLoaded || pendingProblem != null || pending.isNotEmpty() ||
         pendingCursor != null || !pendingPageIsFirst || operationId != null && !recordedAcknowledged
+    /** True only when an actual unresolved/pending operation or pending-read failure exists (never routine initial loading). */
+    val hasConfirmedRecoveryBlocker: Boolean get() =
+        pendingProblem != null || pending.isNotEmpty() || pendingCursor != null ||
+            !pendingPageIsFirst || (operationId != null && !recordedAcknowledged)
     val canStart: Boolean get() = !managerOrderReview && !working && actionApproval == null && !attachmentReviewRequired && !recoveryRequired && page != null && form == null && formInput == null && !purchasingDocuments.hasDraft
     val formFrozen: Boolean get() = operationId != null && operation !is LocalOperationResult.Recorded
     val canLookupOriginal: Boolean get() = !managerOrderReview && !working && actionApproval == null &&

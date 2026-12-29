@@ -221,60 +221,62 @@ internal fun Sidebar(
     val initial = actorPrimary.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "U"
 
     val tokens = LocalUkkeraTokens.current
+    val sb = tokens.sidebar
     Row(Modifier.fillMaxHeight()) {
         Column(
             Modifier
-                .width(if (narrow) 204.dp else 248.dp)
+                .width(if (narrow) 204.dp else 242.dp)
                 .fillMaxHeight()
-                .background(tokens.surface.card)
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .background(sb.background)
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             Row(
-                Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(color = tokens.brand.primary, shape = RoundedCornerShape(tokens.radius.lg)) {
-                    PosIcon(Glyph.BAG, modifier = Modifier.padding(7.dp).size(18.dp), tint = tokens.brand.actionOn)
+                Surface(color = sb.activeBg, shape = RoundedCornerShape(10.dp)) {
+                    PosIcon(Glyph.BAG, modifier = Modifier.padding(7.dp).size(17.dp), tint = sb.activeText)
                 }
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
                         copy(Copy.BRAND),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = tokens.text.primary,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = sb.text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         if (trainingSurface) copy(Copy.TRAINING) else copy(Copy.LOCAL_BUILD),
                         style = MaterialTheme.typography.labelSmall,
-                        color = tokens.text.muted,
+                        color = sb.muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            HorizontalDivider(color = tokens.border.subtle)
+            HorizontalDivider(color = sb.border)
             val navScroll = rememberScrollState()
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(navScroll),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 grouped.forEachIndexed { groupIdx, (group, areas) ->
-                    if (groupIdx > 0) Spacer(Modifier.height(6.dp))
+                    if (groupIdx > 0) Spacer(Modifier.height(4.dp))
                     Text(
                         text = posText(group.enRes, group.arRes).let { if (language == AppLanguage.ARABIC) it else it.uppercase() },
                         style = MaterialTheme.typography.labelSmall,
-                        color = tokens.text.muted,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        color = sb.muted,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
                     )
                     areas.forEach { area ->
                         val isSelected = state.selectedArea == area
                         Surface(
                             onClick = { runtime.navigate(NavigationAction.SelectArea(area), token) },
-                            color = if (isSelected) tokens.brand.container else Color.Transparent,
-                            shape = RoundedCornerShape(tokens.radius.lg),
+                            color = if (isSelected) sb.activeBg else Color.Transparent,
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .touchTarget()
@@ -285,22 +287,13 @@ internal fun Sidebar(
                                 },
                         ) {
                             Row(
-                                Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 8.dp),
+                                Modifier.fillMaxWidth().padding(vertical = 6.dp, horizontal = 11.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                Box(
-                                    Modifier
-                                        .width(3.dp)
-                                        .height(20.dp)
-                                        .background(
-                                            if (isSelected) tokens.brand.primary else Color.Transparent,
-                                            RoundedCornerShape(tokens.radius.pill),
-                                        ),
-                                )
                                 PosIcon(
                                     areaGlyph(area),
-                                    tint = if (isSelected) tokens.brand.action else tokens.text.secondary,
+                                    tint = if (isSelected) sb.activeText else sb.muted,
                                     modifier = Modifier.size(19.dp),
                                 )
                                 Text(
@@ -308,7 +301,7 @@ internal fun Sidebar(
                                     modifier = Modifier.weight(1f),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = if (isSelected) tokens.brand.onContainer else tokens.text.primary,
+                                    color = if (isSelected) sb.activeText else sb.text.copy(alpha = 0.88f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -317,35 +310,35 @@ internal fun Sidebar(
                     }
                 }
             }
-            HorizontalDivider(color = tokens.border.subtle)
+            HorizontalDivider(color = sb.border)
             Surface(
-                color = tokens.surface.sunken,
-                shape = RoundedCornerShape(tokens.radius.xl),
-                border = BorderStroke(1.dp, tokens.border.subtle),
+                color = sb.surface,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, sb.border),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
-                        Modifier.size(32.dp).background(tokens.brand.action, CircleShape),
+                        Modifier.size(32.dp).background(sb.activeBg, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(initial, color = tokens.brand.actionOn, style = MaterialTheme.typography.labelLarge)
+                        Text(initial, color = sb.activeText, style = MaterialTheme.typography.labelLarge)
                     }
                     Column(Modifier.weight(1f)) {
                         Text(
                             actorPrimary,
-                            color = tokens.text.primary,
+                            color = sb.text,
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             actorRole ?: copy(if (presentation.training) Copy.TRAINING else Copy.LOCAL_SESSION),
-                            color = tokens.text.secondary,
+                            color = sb.muted,
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -356,20 +349,23 @@ internal fun Sidebar(
             OutlinedButton(
                 onClick = { runtime.navigate(NavigationAction.ExitWorkspace, token, exit) },
                 modifier = Modifier.fillMaxWidth().touchTarget().testTag("nav-sign-out"),
-                shape = RoundedCornerShape(tokens.radius.lg),
-                border = BorderStroke(1.dp, tokens.border.default),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = tokens.text.primary),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, sb.border),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = sb.surface,
+                    contentColor = sb.text,
+                ),
             ) {
-                PosIcon(Glyph.EXIT, tint = tokens.text.secondary, modifier = Modifier.size(18.dp))
+                PosIcon(Glyph.EXIT, tint = sb.muted, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(copy(if (trainingSurface) Copy.EXIT_TRAINING else Copy.SIGN_OUT))
             }
         }
-        VerticalDivider(thickness = 1.dp, color = tokens.border.subtle)
+        VerticalDivider(thickness = 1.dp, color = sb.border)
     }
 }
 
-/** Sleek 80dp UXM AppRail for medium / tablet viewports (600–839dp). */
+/** Sleek 84dp Dark Obsidian AppRail for medium / tablet viewports (600–839dp). */
 @Composable
 internal fun NavigationRailBar(
     runtime: UkkeraRuntime,
@@ -379,18 +375,19 @@ internal fun NavigationRailBar(
     trainingSurface: Boolean,
 ) {
     val tokens = LocalUkkeraTokens.current
+    val sb = tokens.sidebar
     Row(Modifier.fillMaxHeight()) {
         Column(
             Modifier
-                .width(80.dp)
+                .width(84.dp)
                 .fillMaxHeight()
-                .background(tokens.surface.card)
-                .padding(horizontal = 6.dp, vertical = 12.dp),
+                .background(sb.background)
+                .padding(horizontal = 8.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Surface(color = tokens.brand.primary, shape = RoundedCornerShape(tokens.radius.lg)) {
-                PosIcon(Glyph.BAG, modifier = Modifier.padding(8.dp).size(20.dp), tint = tokens.brand.actionOn)
+            Surface(color = sb.activeBg, shape = RoundedCornerShape(10.dp)) {
+                PosIcon(Glyph.BAG, modifier = Modifier.padding(9.dp).size(19.dp), tint = sb.activeText)
             }
             Spacer(Modifier.height(4.dp))
             val scroll = rememberScrollState()
@@ -413,8 +410,8 @@ internal fun NavigationRailBar(
                     }
                     Surface(
                         onClick = { runtime.navigate(NavigationAction.SelectArea(area), token) },
-                        color = if (isSelected) tokens.brand.container else Color.Transparent,
-                        shape = RoundedCornerShape(tokens.radius.lg),
+                        color = if (isSelected) sb.activeBg else Color.Transparent,
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .touchTarget()
@@ -422,29 +419,20 @@ internal fun NavigationRailBar(
                             .semantics { selected = isSelected },
                     ) {
                         Column(
-                            Modifier.padding(vertical = 7.dp, horizontal = 4.dp),
+                            Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Box(
-                                Modifier
-                                    .width(20.dp)
-                                    .height(3.dp)
-                                    .background(
-                                        if (isSelected) tokens.brand.primary else Color.Transparent,
-                                        RoundedCornerShape(tokens.radius.pill),
-                                    ),
-                            )
                             PosIcon(
                                 areaGlyph(area),
-                                tint = if (isSelected) tokens.brand.action else tokens.text.secondary,
+                                tint = if (isSelected) sb.activeText else sb.muted,
                                 modifier = Modifier.size(20.dp),
                             )
                             Text(
                                 railLabel,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                color = if (isSelected) tokens.brand.onContainer else tokens.text.secondary,
+                                color = if (isSelected) sb.activeText else sb.muted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center,
@@ -453,7 +441,7 @@ internal fun NavigationRailBar(
                     }
                 }
             }
-            HorizontalDivider(color = tokens.border.subtle)
+            HorizontalDivider(color = sb.border)
             IconButton(
                 onClick = { runtime.navigate(NavigationAction.ExitWorkspace, token, exit) },
                 modifier = Modifier.touchTarget().testTag("nav-rail-sign-out"),
@@ -461,11 +449,11 @@ internal fun NavigationRailBar(
                 PosIcon(
                     Glyph.EXIT,
                     copy(if (trainingSurface) Copy.EXIT_TRAINING else Copy.SIGN_OUT),
-                    tint = tokens.text.secondary,
+                    tint = sb.muted,
                 )
             }
         }
-        VerticalDivider(thickness = 1.dp, color = tokens.border.subtle)
+        VerticalDivider(thickness = 1.dp, color = sb.border)
     }
 }
 
@@ -483,9 +471,9 @@ internal fun CompactBottomBar(
     val selectedInOverflow = state.selectedArea in overflow
 
     val tokens = LocalUkkeraTokens.current
-    Surface(color = tokens.surface.card, shadowElevation = 4.dp) {
+    Surface(color = tokens.surface.card, shadowElevation = 2.dp) {
         Column(Modifier.fillMaxWidth()) {
-            HorizontalDivider(color = tokens.border.subtle)
+            HorizontalDivider(color = tokens.border.default)
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -533,29 +521,31 @@ private fun BottomNavItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val tokens = LocalUkkeraTokens.current
     Column(
         modifier = modifier
+            .padding(horizontal = 3.dp, vertical = 3.dp)
             .touchTarget()
             .testTag(tag)
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
-            .padding(vertical = 6.dp, horizontal = 2.dp),
+            .padding(vertical = 4.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Box(
             modifier = Modifier
-                .background(if (selected) Mint else Color.Transparent, RoundedCornerShape(999.dp))
+                .background(if (selected) tokens.brand.container else Color.Transparent, RoundedCornerShape(999.dp))
                 .padding(horizontal = 14.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
-            PosIcon(glyph, tint = if (selected) OnMint else Muted, modifier = Modifier.size(20.dp))
+            PosIcon(glyph, tint = if (selected) tokens.brand.action else tokens.text.secondary, modifier = Modifier.size(20.dp))
         }
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) PrimaryEmerald else Muted,
+            color = if (selected) tokens.brand.action else tokens.text.secondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,

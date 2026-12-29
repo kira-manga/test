@@ -249,6 +249,7 @@ internal class IosSetupClientAdapter(
     private val journalAcquireMutex = Mutex()
 
     override fun isCurrent(): Boolean = active && !closed
+    override fun localBranchGateway(): com.ukkera.pos.app.BranchUiGateway? = if (isCurrent()) gateway else null
 
     override suspend fun currentAdmittedDeviceIds(): Set<DomainId>? =
         if (!isCurrent()) null else masterService.currentAdmittedDeviceIds()

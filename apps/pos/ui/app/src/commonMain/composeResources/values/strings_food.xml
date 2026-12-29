@@ -138,8 +138,6 @@
     <string name="pos_food_previous_retained_page_ar">الصفحة السابقة</string>
     <string name="pos_food_next_retained_page_en">Next page</string>
     <string name="pos_food_next_retained_page_ar">الصفحة التالية</string>
-    <string name="pos_food_one_complete_recipe_choice_no_modifi_en">One complete recipe choice — no modifiers</string>
-    <string name="pos_food_one_complete_recipe_choice_no_modifi_ar">اختيار وصفة كامل واحد — دون إضافات</string>
     <string name="pos_food_choose_actually_activated_made_to_or_en">Choose actually activated made-to-order output SKU</string>
     <string name="pos_food_choose_actually_activated_made_to_or_ar">اختيار صنف طعام حسب الطلب مُفعّل فعلًا</string>
     <string name="pos_food_choice_name_in_english_en">Choice name in English</string>
@@ -150,10 +148,6 @@
     <string name="pos_food_recipe_yield_in_output_base_unit_exa_ar">ناتج الوصفة بالوحدة الأساسية للمنتج — دقيق</string>
     <string name="pos_food_one_portion_in_same_output_base_unit_en">One portion in same output base unit (exact)</string>
     <string name="pos_food_one_portion_in_same_output_base_unit_ar">حصة واحدة بالوحدة الأساسية نفسها — دقيقة</string>
-    <string name="pos_food_company_proposed_complete_choice_rou_en">Company-proposed complete choice / route key</string>
-    <string name="pos_food_company_proposed_complete_choice_rou_ar">اختيار الشركة الكامل ومفتاح المسار المقترح</string>
-    <string name="pos_food_pricing_uses_the_selected_output_s_a_en">Pricing uses the selected output's actual current SKU; no manually calculated price is signed here.</string>
-    <string name="pos_food_pricing_uses_the_selected_output_s_a_ar">يستخدم التسعير صنف المنتج الحالي الفعلي المختار؛ لا يُوقع هنا سعر محسوب يدويًا.</string>
     <string name="pos_food_choose_actual_purchasable_raw_quanti_en">Choose actual purchasable raw quantity/lot ingredient</string>
     <string name="pos_food_choose_actual_purchasable_raw_quanti_ar">اختيار مكوّن خام فعلي قابل للشراء وتتبع الكمية أو الدفعة</string>
     <string name="pos_food_ingredient_quantity_per_complete_rec_en">Ingredient quantity per complete recipe yield (its exact base unit)</string>

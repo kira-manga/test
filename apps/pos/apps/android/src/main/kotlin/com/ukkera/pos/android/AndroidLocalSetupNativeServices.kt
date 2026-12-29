@@ -803,34 +803,66 @@ internal class AndroidLocalSetupNativeServices(
         private suspend fun connectSelected(endpoint: LocalSetupLanEndpoint?, candidateId: DomainId?) {
             currentCoroutineContext().ensureActive()
             check((endpoint == null) != (candidateId == null))
+            val totalStartNs = System.nanoTime()
+            var createdHere = false
+            var prepareOwnedMs = 0L
+            var rpcConnectMs = 0L
+            var publishAuthMs = 0L
+            var branchInfoMs = 0L
             val pending = gate.withLock {
                 check(workCurrent() && recovering?.isCompleted != false) { "Original Client attachment is retired" }
                 endpoint?.let { activeSettings.validateEndpoint(it) }
                 if (connecting != null) check(selectedEndpoint == endpoint && selectedCandidateId == candidateId) {
                     "Selected Master differs"
                 }
-                connecting ?: owned.async(start = CoroutineStart.LAZY) {
-                    val rpc = prepareOwned()
-                    AndroidLocalNetworkPermission.requireGranted(application)
-                    if (endpoint != null) connectEndpointWithRecovery(rpc, activeSettings.validateEndpoint(endpoint))
-                    else rpc.connectDiscovered(checkNotNull(candidateId))
-                    publishAuthentication(rpc)
-                }.also {
-                    selectedEndpoint = endpoint
-                    selectedCandidateId = candidateId
-                    recovering = null
-                    connecting = it
-                    it.start()
+                connecting ?: run {
+                    createdHere = true
+                    owned.async(start = CoroutineStart.LAZY) {
+                        val prepStartNs = System.nanoTime()
+                        val rpc = prepareOwned()
+                        prepareOwnedMs = (System.nanoTime() - prepStartNs) / 1_000_000L
+                        AndroidLocalNetworkPermission.requireGranted(application)
+                        val connectStartNs = System.nanoTime()
+                        if (endpoint != null) connectEndpointWithRecovery(rpc, activeSettings.validateEndpoint(endpoint))
+                        else rpc.connectDiscovered(checkNotNull(candidateId))
+                        rpcConnectMs = (System.nanoTime() - connectStartNs) / 1_000_000L
+                        val publishStartNs = System.nanoTime()
+                        branchInfoMs = publishAuthentication(rpc)
+                        publishAuthMs = (System.nanoTime() - publishStartNs) / 1_000_000L
+                    }.also {
+                        selectedEndpoint = endpoint
+                        selectedCandidateId = candidateId
+                        recovering = null
+                        connecting = it
+                        it.start()
+                    }
                 }
             }
             pending.await()
             currentCoroutineContext().ensureActive()
             gate.withLock { check(workCurrent() && connecting === pending) { "Original Client generation is retired" } }
-            val rpc = captured.await()
-            // Reobserve the same physical session; never acquire another owner or journal.
-            if (endpoint != null) rpc.connect(activeSettings.validateEndpoint(endpoint))
-            else rpc.connectDiscovered(checkNotNull(candidateId))
+            if (!createdHere) {
+                val rpc = captured.await()
+                // Reobserve the same physical session when adopting an existing connecting deferred;
+                // never acquire another owner or journal.
+                if (endpoint != null) rpc.connect(activeSettings.validateEndpoint(endpoint))
+                else rpc.connectDiscovered(checkNotNull(candidateId))
+            }
             authentication.get()?.let { check(it.isCurrent()) }
+            val totalMs = (System.nanoTime() - totalStartNs) / 1_000_000L
+            PosDiag.info(
+                component = "setup.lan_client",
+                event = "connect_selected_timing",
+                latencyMs = totalMs,
+                fields = mapOf(
+                    "prepareOwnedMs" to prepareOwnedMs,
+                    "rpcConnectMs" to rpcConnectMs,
+                    "publishAuthMs" to publishAuthMs,
+                    "branchInfoMs" to branchInfoMs,
+                    "totalMs" to totalMs,
+                    "createdHere" to createdHere,
+                ),
+            )
         }
 
         private suspend fun connectEndpointWithRecovery(
@@ -866,16 +898,25 @@ internal class AndroidLocalSetupNativeServices(
             }
         }
 
-        private suspend fun publishAuthentication(rpc: AndroidOriginalRpcClientOwner) {
+        private suspend fun publishAuthentication(rpc: AndroidOriginalRpcClientOwner): Long {
             check(workCurrent())
+            var branchInfoMs = 0L
             val journal = credentials
             if (journal != null) {
                 val approved = checkNotNull(rpc.approvedMaster.value)
                 check(journal.credentials.owner.scope == approved.scope &&
                     journal.credentials.owner.deviceId == approved.targetDeviceId && journal.isCurrent())
-                val branchInfo = runCatching { rpc.fetchSelfRegistrationBranchInfo() }
-                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
-                    .getOrNull()
+                val branchInfoStartNs = System.nanoTime()
+                val branchInfo = try {
+                    kotlinx.coroutines.withTimeoutOrNull(2_000L) {
+                        rpc.fetchSelfRegistrationBranchInfo()
+                    }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    null
+                }
+                branchInfoMs = (System.nanoTime() - branchInfoStartNs) / 1_000_000L
                 val labels = LocalBranchDisplayLabels(
                     approved.scope,
                     branchInfo?.companyName?.takeIf { it.isNotBlank() } ?: ("Company " + approved.scope.companyId.value),
@@ -916,6 +957,7 @@ internal class AndroidLocalSetupNativeServices(
                 authentication.set(attachment) // Retain before checks/delivery; close owns the gateway.
                 check(attachment.isCurrent())
             }
+            return branchInfoMs
         }
 
         override suspend fun recoverTransport(): Unit = recoverTransport(null)
@@ -1181,6 +1223,7 @@ internal class AndroidLocalSetupNativeServices(
         fun capture(value: AndroidLocalBranchRuntime) { acquired = value }
         override fun isCurrent(): Boolean = value.isCurrent()
         override fun denyNewWork(): Unit = value.denyNewWork()
+        override fun localBranchGateway(): BranchUiGateway? = acquiredOrNull()?.branchGateway
         override suspend fun close() {
             value.close()
             check(clientTransfer === this)

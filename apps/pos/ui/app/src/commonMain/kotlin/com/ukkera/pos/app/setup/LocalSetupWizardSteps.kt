@@ -123,51 +123,6 @@ internal fun setupWizardStepIndex(view: LocalSetupView): Int {
 }
 
 @Composable
-internal fun CompanyInputs(enabled: Boolean, prepare: (LocalSetupNewCompanyInput) -> Unit) {
-    var company by remember { mutableStateOf("") }
-    var installerName by remember { mutableStateOf("") }
-    var installerLogin by remember { mutableStateOf("") }
-    var headName by remember { mutableStateOf("") }
-    var headLogin by remember { mutableStateOf("") }
-    var protection by remember { mutableStateOf(SelfOwnedKeyProtectionV1.OS_ISOLATED) }
-    var submitted by remember { mutableStateOf(false) }
-    val companyError = nameError(company, submitted)
-    val installerError = nameError(installerName, submitted)
-    val headError = nameError(headName, submitted) ?: if (headName.trim().encodeToByteArray().size > 256)
-        posText(Res.string.pos_setup_use_a_shorter_name_en, Res.string.pos_setup_use_a_shorter_name_ar) else null
-    val installerLoginError = loginError(installerLogin, submitted)
-    val headLoginError = loginError(headLogin, submitted) ?: if (headLogin.isNotEmpty() && headLogin == installerLogin)
-        posText(Res.string.pos_setup_must_be_different_from_installer_log_en, Res.string.pos_setup_must_be_different_from_installer_log_ar) else null
-    SectionHeading(posText(Res.string.pos_setup_your_company_en, Res.string.pos_setup_your_company_ar))
-    SetupInput(company, { company = it }, posText(Res.string.pos_setup_company_name_en, Res.string.pos_setup_company_name_ar), enabled, 160, companyError)
-    SetupInput(installerName, { installerName = it }, posText(Res.string.pos_setup_installer_name_en, Res.string.pos_setup_installer_name_ar), enabled, 160, installerError)
-    SetupInput(installerLogin, { installerLogin = it }, posText(Res.string.pos_setup_installer_login_en, Res.string.pos_setup_installer_login_ar), enabled, 64, installerLoginError)
-    SetupInput(headName, { headName = it }, posText(Res.string.pos_setup_company_head_name_en, Res.string.pos_setup_company_head_name_ar), enabled, 128, headError)
-    SetupInput(headLogin, { headLogin = it }, posText(Res.string.pos_setup_company_head_login_en, Res.string.pos_setup_company_head_login_ar), enabled, 64, headLoginError)
-    val options = supportedKeyProtection()
-    if (options.size > 1) ExpandableDetailsSection(posText(Res.string.pos_setup_key_protection_en, Res.string.pos_setup_key_protection_ar)) {
-        Column(Modifier.selectableGroup()) {
-            options.forEach { choice ->
-                Row(Modifier.fillMaxWidth().touchTarget().selectable(selected = protection == choice,
-                    enabled = enabled, role = Role.RadioButton, onClick = { protection = choice }),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = protection == choice, onClick = null, enabled = enabled)
-                    Text(protectionText(choice))
-                }
-            }
-        }
-    }
-    PosPrimaryButton(posText(Res.string.pos_setup_continue_str_en, Res.string.pos_setup_continue_str_ar), {
-        submitted = true
-        if (listOf(company, installerName, headName, installerLogin, headLogin).none { it.isBlank() } &&
-            listOf(companyError, installerError, headError, installerLoginError, headLoginError).all { it == null }) {
-            prepare(LocalSetupNewCompanyInput(company.trim(), installerName.trim(), installerLogin,
-                headName.trim(), headLogin, protection))
-        }
-    }, Modifier.fillMaxWidth(), enabled)
-}
-
-@Composable
 private fun nameError(value: String, required: Boolean): String? = when {
     value.isBlank() && (required || value.isNotEmpty()) -> posText(Res.string.pos_setup_enter_a_name_en, Res.string.pos_setup_enter_a_name_ar)
     value.trim().any { it.code < 32 || it.code == 127 } -> posText(Res.string.pos_setup_remove_control_characters_en, Res.string.pos_setup_remove_control_characters_ar)

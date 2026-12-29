@@ -102,6 +102,13 @@ internal class SetupQuickStoreCoordinator(
         suspend fun presentInstallationResult(outcome: LocalMasterInstallationOutcome)
         suspend fun attachReopenedCohostClient(): Boolean
         suspend fun activateInitialOwnerCreationConfiguration(basePolicy: ActivatedLocalPolicy, headSecret: CharArray) {}
+        suspend fun provisionDefaultStoreDefaults(
+            ownerLogin: String,
+            ownerPassword: CharArray,
+            businessType: com.ukkera.pos.app.setup.LocalBusinessType,
+        ) {
+            ownerPassword.fill('\u0000')
+        }
         fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray)
         fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray)
         fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray)
@@ -435,6 +442,18 @@ internal class SetupQuickStoreCoordinator(
                                                     )
                                                 } finally {
                                                     upgradeHeadCopy.fill('\u0000')
+                                                }
+                                                if (continueWork()) {
+                                                    val defaultsPasswordCopy = ownedPassword.copyOf()
+                                                    try {
+                                                        host.provisionDefaultStoreDefaults(
+                                                            ownerLogin = ownerLogin,
+                                                            ownerPassword = defaultsPasswordCopy,
+                                                            businessType = input.businessType,
+                                                        )
+                                                    } finally {
+                                                        defaultsPasswordCopy.fill('\u0000')
+                                                    }
                                                 }
                                             }
                                         }

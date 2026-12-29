@@ -71,6 +71,7 @@ internal fun LocalCatalogQuickGuideCard(
     canAuthorCatalog: Boolean = true,
     available: CatalogAvailableSections = CatalogAvailableSections(canAuthorCatalog = canAuthorCatalog),
 ) {
+    var showMoreTools by remember { mutableStateOf(false) }
     PosCard(padding = PaddingValues(16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -117,13 +118,22 @@ internal fun LocalCatalogQuickGuideCard(
         ).filter { it.second }
         if (destinations.isEmpty()) return@PosCard
         HorizontalDivider(color = Outline)
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            destinations.forEach { (step, _, label) ->
-                PosSecondaryButton(text = label, onClick = { onOpen(step) }, enabled = enabled)
+        PosChip(
+            selected = showMoreTools,
+            enabled = enabled,
+            onClick = { showMoreTools = !showMoreTools },
+            label = posText(Res.string.pos_workflow_more_catalog_tools_en, Res.string.pos_workflow_more_catalog_tools_ar),
+            leadingGlyph = if (showMoreTools) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
+        )
+        AnimatedVisibility(visible = showMoreTools) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                destinations.forEach { (step, _, label) ->
+                    PosSecondaryButton(text = label, onClick = { onOpen(step) }, enabled = enabled)
+                }
             }
         }
     }
@@ -158,6 +168,7 @@ internal fun LocalOrdersQuickControls(
     currentSearch: String,
     enabled: Boolean,
     onApplySelector: (String) -> Unit,
+    uiHints: com.ukkera.pos.app.LocalSessionUiHints = com.ukkera.pos.app.LocalSessionUiHints.ALL,
 ) {
     val language = LocalAppLanguage.current
     val initialMode = when {
@@ -178,58 +189,59 @@ internal fun LocalOrdersQuickControls(
         )
     }
 
-    val secondaryModes = setOf(
-        OrdersLookupMode.REASSIGN_ORDER,
-        OrdersLookupMode.PAYMENT_CORRECTION,
-        OrdersLookupMode.GOODS_RECEIPT,
-    )
-    var showMoreOrderTools by remember(initialMode) { mutableStateOf(initialMode in secondaryModes) }
+    val lookupTabs = buildList {
+        if (uiHints.canViewOrderIncomingHandoff) {
+            add(OrdersLookupMode.INCOMING_HANDOFF to posLocalText(Res.string.pos_workflow_incoming_handoff_en, Res.string.pos_workflow_incoming_handoff_ar))
+        }
+        if (uiHints.canViewOrderManagerReview) {
+            add(OrdersLookupMode.MANAGER_REVIEW to posLocalText(Res.string.pos_workflow_manager_review_en, Res.string.pos_workflow_manager_review_ar))
+        }
+        if (uiHints.canReassignOrder) {
+            add(OrdersLookupMode.REASSIGN_ORDER to posLocalText(Res.string.pos_workflow_reassign_order_en, Res.string.pos_workflow_reassign_order_ar))
+        }
+        if (uiHints.canCorrectPayment) {
+            add(OrdersLookupMode.PAYMENT_CORRECTION to posLocalText(Res.string.pos_workflow_payment_correction_en, Res.string.pos_workflow_payment_correction_ar))
+        }
+        if (uiHints.canRecordCustomerReceipt) {
+            add(OrdersLookupMode.GOODS_RECEIPT to posLocalText(Res.string.pos_workflow_goods_receipt_en, Res.string.pos_workflow_goods_receipt_ar))
+        }
+    }
+    var showMoreOrderTools by remember(initialMode) { mutableStateOf(initialMode != OrdersLookupMode.MY_OPEN_ORDERS) }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            val primaryTabs = listOf(
-                OrdersLookupMode.MY_OPEN_ORDERS to posLocalText(Res.string.pos_workflow_my_open_orders_en, Res.string.pos_workflow_my_open_orders_ar),
-                OrdersLookupMode.INCOMING_HANDOFF to posLocalText(Res.string.pos_workflow_incoming_handoff_en, Res.string.pos_workflow_incoming_handoff_ar),
-                OrdersLookupMode.MANAGER_REVIEW to posLocalText(Res.string.pos_workflow_manager_review_en, Res.string.pos_workflow_manager_review_ar),
-            )
-            primaryTabs.forEach { (tab, label) ->
+        if (lookupTabs.isNotEmpty()) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 PosChip(
-                    selected = mode == tab,
+                    selected = mode == OrdersLookupMode.MY_OPEN_ORDERS,
                     enabled = enabled,
                     onClick = {
-                        mode = tab
-                        if (tab == OrdersLookupMode.MY_OPEN_ORDERS) {
-                            targetId = ""
-                            onApplySelector("")
-                        }
+                        mode = OrdersLookupMode.MY_OPEN_ORDERS
+                        showMoreOrderTools = false
+                        targetId = ""
+                        onApplySelector("")
                     },
-                    label = language.text(label),
+                    label = posText(Res.string.pos_workflow_my_open_orders_en, Res.string.pos_workflow_my_open_orders_ar),
+                )
+                PosChip(
+                    selected = showMoreOrderTools || mode != OrdersLookupMode.MY_OPEN_ORDERS,
+                    enabled = enabled,
+                    onClick = { showMoreOrderTools = !showMoreOrderTools },
+                    label = posText(Res.string.pos_workflow_find_by_id_en, Res.string.pos_workflow_find_by_id_ar),
+                    leadingGlyph = if (showMoreOrderTools) Glyph.CHEVRON_DOWN else Glyph.SEARCH,
                 )
             }
-            PosChip(
-                selected = showMoreOrderTools || mode in secondaryModes,
-                enabled = enabled,
-                onClick = { showMoreOrderTools = !showMoreOrderTools },
-                label = posText(Res.string.pos_workflow_more_order_tools_en, Res.string.pos_workflow_more_order_tools_ar),
-                leadingGlyph = if (showMoreOrderTools) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
-            )
         }
-        if (showMoreOrderTools) {
+        AnimatedVisibility(visible = showMoreOrderTools && lookupTabs.isNotEmpty()) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                val secondaryTabs = listOf(
-                    OrdersLookupMode.REASSIGN_ORDER to posLocalText(Res.string.pos_workflow_reassign_order_en, Res.string.pos_workflow_reassign_order_ar),
-                    OrdersLookupMode.PAYMENT_CORRECTION to posLocalText(Res.string.pos_workflow_payment_correction_en, Res.string.pos_workflow_payment_correction_ar),
-                    OrdersLookupMode.GOODS_RECEIPT to posLocalText(Res.string.pos_workflow_goods_receipt_en, Res.string.pos_workflow_goods_receipt_ar),
-                )
-                secondaryTabs.forEach { (tab, label) ->
+                lookupTabs.forEach { (tab, label) ->
                     PosChip(
                         selected = mode == tab,
                         enabled = enabled,
@@ -367,6 +379,7 @@ internal fun LocalReceivingQuickControls(
     currentSearch: String,
     enabled: Boolean,
     onApplySelector: (String) -> Unit,
+    canReceiveDelivery: Boolean = true,
 ) {
     val language = LocalAppLanguage.current
     var mode by remember(currentSearch) {
@@ -400,7 +413,7 @@ internal fun LocalReceivingQuickControls(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            PosPrimaryButton(
+            if (canReceiveDelivery) PosPrimaryButton(
                 text = posText(Res.string.pos_workflow_receive_delivery_en, Res.string.pos_workflow_receive_delivery_ar),
                 onClick = {
                     mode = if (mode == ReceivingLookupMode.NEW_ARRIVAL) ReceivingLookupMode.ALL_DELIVERIES
@@ -497,6 +510,7 @@ internal fun LocalInventoryQuickControls(
     onSelectSection: (LocalInventorySection) -> Unit,
     onApplySelector: (String) -> Unit,
     showSections: Boolean = true,
+    uiHints: com.ukkera.pos.app.LocalSessionUiHints = com.ukkera.pos.app.LocalSessionUiHints.ALL,
 ) {
     val language = LocalAppLanguage.current
     var mode by remember(currentSearch) {
@@ -512,11 +526,22 @@ internal fun LocalInventoryQuickControls(
         mutableStateOf(if (currentSearch.contains(':')) currentSearch.substringAfter(':') else "")
     }
     val sections = if (stockTransfersOnly) {
-        listOf(LocalInventorySection.QUANTITIES, LocalInventorySection.COSTS)
+        buildList {
+            add(LocalInventorySection.QUANTITIES)
+            if (uiHints.canViewInventoryCosts) add(LocalInventorySection.COSTS)
+        }
     } else {
-        LocalInventorySection.entries
+        LocalInventorySection.entries.filter { target ->
+            when (target) {
+                LocalInventorySection.COSTS -> uiHints.canViewInventoryCosts
+                LocalInventorySection.OPENING -> uiHints.canManageInventoryOpening
+                LocalInventorySection.SETUP -> uiHints.canConfigureWarehouse
+                else -> true
+            }
+        }
     }
     val supportsLookup = section in setOf(LocalInventorySection.QUANTITIES, LocalInventorySection.COSTS)
+    var showIdLookupTools by remember(currentSearch) { mutableStateOf(mode != InventoryLookupMode.BROWSE) }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FlowRow(
@@ -531,6 +556,7 @@ internal fun LocalInventoryQuickControls(
                     enabled = enabled,
                     onClick = {
                         mode = InventoryLookupMode.BROWSE
+                        showIdLookupTools = false
                         lookupId = ""
                         onSelectSection(target)
                         if (currentSearch.startsWith("sku:") || currentSearch.startsWith("transfer:")) {
@@ -541,6 +567,34 @@ internal fun LocalInventoryQuickControls(
                 )
             }
             if (supportsLookup) {
+                PosChip(
+                    selected = showIdLookupTools || mode != InventoryLookupMode.BROWSE,
+                    enabled = enabled,
+                    onClick = {
+                        if (showIdLookupTools && mode == InventoryLookupMode.BROWSE) {
+                            showIdLookupTools = false
+                        } else if (showIdLookupTools) {
+                            showIdLookupTools = false
+                            mode = InventoryLookupMode.BROWSE
+                            lookupId = ""
+                            if (currentSearch.startsWith("sku:") || currentSearch.startsWith("transfer:")) {
+                                onApplySelector("")
+                            }
+                        } else {
+                            showIdLookupTools = true
+                        }
+                    },
+                    label = posText(Res.string.pos_workflow_find_by_id_en, Res.string.pos_workflow_find_by_id_ar),
+                    leadingGlyph = if (showIdLookupTools) Glyph.CHEVRON_DOWN else Glyph.SEARCH,
+                )
+            }
+        }
+        AnimatedVisibility(visible = supportsLookup && showIdLookupTools) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 listOf(
                     InventoryLookupMode.FIND_SKU to posLocalText(Res.string.pos_workflow_find_item_by_id_en, Res.string.pos_workflow_find_item_by_id_ar),
                     InventoryLookupMode.FIND_TRANSFER to posLocalText(Res.string.pos_workflow_find_transfer_en, Res.string.pos_workflow_find_transfer_ar),

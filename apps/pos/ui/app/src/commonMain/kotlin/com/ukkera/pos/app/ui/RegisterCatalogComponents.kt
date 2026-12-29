@@ -117,13 +117,14 @@ internal fun CompactRegisterCheckoutBar(
     currency: Currency = Currency.EGP,
 ) {
     val language = LocalAppLanguage.current
+    val tokens = LocalUkkeraTokens.current
     val hasItems = itemCount > 0
     Surface(
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-        color = if (hasItems) Forest else SurfaceWhite,
+        color = if (hasItems) tokens.sidebar.background else SurfaceWhite,
         shape = RoundedCornerShape(16.dp),
-        border = if (hasItems) null else BorderStroke(1.dp, Outline),
-        shadowElevation = if (hasItems) 4.dp else 1.dp,
+        border = BorderStroke(1.dp, if (hasItems) tokens.sidebar.border else Outline),
+        shadowElevation = if (hasItems) 6.dp else 1.dp,
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
@@ -131,12 +132,12 @@ internal fun CompactRegisterCheckoutBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
-                color = if (hasItems) PrimaryEmerald else SurfaceSubtle,
+                color = if (hasItems) tokens.sidebar.surface else SurfaceSubtle,
                 shape = CircleShape,
             ) {
                 PosIcon(
                     Glyph.BAG,
-                    tint = if (hasItems) Color.White else Muted,
+                    tint = if (hasItems) tokens.status.success.main else Muted,
                     modifier = Modifier.padding(9.dp).size(18.dp),
                 )
             }
@@ -148,7 +149,7 @@ internal fun CompactRegisterCheckoutBar(
                     Text(
                         registerTicketCountLabel(itemCount, language),
                         style = MaterialTheme.typography.labelMedium,
-                        color = Mint,
+                        color = tokens.sidebar.muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -156,7 +157,7 @@ internal fun CompactRegisterCheckoutBar(
                         formatMoneyGrouped(Money(currency, provisionalSubtotalMinor), language),
                         style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = tokens.sidebar.text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -165,13 +166,13 @@ internal fun CompactRegisterCheckoutBar(
                 Text(
                     registerTicketCountLabel(itemCount, language),
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (hasItems) Color.White else Muted,
+                    color = if (hasItems) tokens.sidebar.text else Muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
             }
-            PosPrimaryButton(
+            PosSuccessButton(
                 text = posText(Res.string.pos_register_review_pay_en, Res.string.pos_register_review_pay_ar),
                 onClick = onReview,
                 enabled = hasItems && !busy,
@@ -341,12 +342,13 @@ internal fun RegisterProductTile(
     }
     val initials = remember(name, code) { registerTileInitials(name, code) }
 
+    val tokens = LocalUkkeraTokens.current
     Surface(
         onClick = onAdd,
         enabled = enabled,
-        color = if (inCart) SuccessSurface else SurfaceWhite,
-        shape = RoundedCornerShape(UkkeraLightTokens.radius.xxl),
-        border = BorderStroke(if (inCart) 2.dp else 1.dp, if (inCart) PrimaryEmerald else Outline),
+        color = if (inCart) tokens.brand.container else tokens.surface.card,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(if (inCart) 2.dp else 1.dp, if (inCart) tokens.brand.primary else tokens.border.default),
         shadowElevation = if (inCart) 2.dp else 1.dp,
         modifier = Modifier
             .fillMaxWidth()
@@ -364,10 +366,10 @@ internal fun RegisterProductTile(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(color = badgeBg, shape = RoundedCornerShape(10.dp)) {
-                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
                         Text(
                             initials,
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = badgeFg,
                             maxLines = 1,
@@ -375,7 +377,7 @@ internal fun RegisterProductTile(
                     }
                 }
                 if (quantityInCart != null) {
-                    Surface(color = PrimaryEmerald, shape = RoundedCornerShape(999.dp)) {
+                    Surface(color = tokens.brand.primary, shape = RoundedCornerShape(999.dp)) {
                         val qtyBadgeArg = if (language == AppLanguage.ARABIC) {
                             BilingualRtlFormatting.isolateCode(language.digits(quantityInCart.replace('.', '٫')))
                         } else {
@@ -391,20 +393,20 @@ internal fun RegisterProductTile(
                         )
                     }
                 } else {
-                    Surface(color = SurfaceSubtle, shape = CircleShape) {
+                    Surface(color = tokens.surface.sunken, shape = CircleShape) {
                         PosIcon(
                             Glyph.PLUS,
-                            tint = PrimaryEmerald,
-                            modifier = Modifier.padding(7.dp).size(16.dp),
+                            tint = tokens.brand.action,
+                            modifier = Modifier.padding(7.dp).size(15.dp),
                         )
                     }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     name,
                     style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary,
+                    color = tokens.text.primary,
                     minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -414,7 +416,7 @@ internal fun RegisterProductTile(
                         priceDisplay,
                         style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.Bold,
-                        color = PrimaryEmerald,
+                        color = tokens.brand.primaryDark,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -427,7 +429,7 @@ internal fun RegisterProductTile(
                             fontWeight = FontWeight.Normal,
                             fontFeatureSettings = "tnum",
                         ),
-                        color = Muted,
+                        color = tokens.text.muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -445,13 +447,13 @@ internal fun RegisterProductTile(
                         posText(Res.string.pos_register_tap_to_add_en, Res.string.pos_register_tap_to_add_ar)
                     },
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (inCart) OnMint else Muted,
+                    color = if (inCart) tokens.brand.onContainer else tokens.text.muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 if (inCart) {
-                    PosIcon(Glyph.PLUS, tint = PrimaryEmerald, modifier = Modifier.size(16.dp))
+                    PosIcon(Glyph.PLUS, tint = tokens.brand.primary, modifier = Modifier.size(16.dp))
                 }
             }
         }

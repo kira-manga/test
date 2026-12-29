@@ -70,10 +70,6 @@
     <string name="pos_reports_local_freshness_standby_copy_not_con_ar">تأتي التقارير مباشرة من سجلات هذا الفرع. لم تُعد نسخة احتياطية أو مزامنة سحابية بعد.</string>
     <string name="pos_reports_whole_period_summary_scans_all_match_en">The period summary includes every matching record. Other reports show 5 documents per page. Costs and profit are hidden unless you are allowed to see them. If something cannot be loaded, we say so instead of showing zero.</string>
     <string name="pos_reports_whole_period_summary_scans_all_match_ar">يشمل ملخص الفترة كل السجلات المطابقة. تعرض التقارير الأخرى 5 مستندات في الصفحة. تُخفى التكاليف والأرباح ما لم يُسمح لك برؤيتها. إذا تعذر تحميل شيء نوضح ذلك بدلًا من عرض صفر.</string>
-    <string name="pos_reports_refresh_this_selected_sale_en">Refresh this selected sale</string>
-    <string name="pos_reports_refresh_this_selected_sale_ar">تحديث هذا البيع المحدد</string>
-    <string name="pos_reports_refresh_whole_period_summary_en">Refresh whole-period summary</string>
-    <string name="pos_reports_refresh_whole_period_summary_ar">تحديث ملخص الفترة الكاملة</string>
     <string name="pos_reports_restart_at_first_page_en">Restart at first page</string>
     <string name="pos_reports_restart_at_first_page_ar">البدء من الصفحة الأولى</string>
     <string name="pos_reports_next_page_same_read_revision_en">Next page · same read revision</string>
@@ -504,8 +500,6 @@
     <string name="pos_reports_provider_training_summary_ar">ملفات CSV تدريب اصطناعي فقط</string>
     <string name="pos_dashboard_title_en">Manager Dashboard</string>
     <string name="pos_dashboard_title_ar">لوحة تحكم المدير</string>
-    <string name="pos_dashboard_subtitle_en">Real-time sales, cash custody, team activity, and branch controls from any device.</string>
-    <string name="pos_dashboard_subtitle_ar">المبيعات الفورية وعهدة النقدية ونشاط الفريق وإدارة الفرع من أي جهاز.</string>
     <string name="pos_dashboard_live_badge_en">Live Dashboard</string>
     <string name="pos_dashboard_live_badge_ar">مباشر</string>
     <string name="pos_dashboard_active_staff_en">Active staff</string>

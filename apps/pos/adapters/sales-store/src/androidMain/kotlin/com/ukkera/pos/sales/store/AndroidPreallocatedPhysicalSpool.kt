@@ -640,8 +640,8 @@ private class AndroidPhysicalSpoolCipher(
 
     /**
      * Inspects the hardware AndroidKeyStore key once before and once after a multi-cell
-     * initialization batch while executing every [Cipher.doFinal] live inside hardware TEE
-     * with a fresh randomized IV. Cuts 260 redundant KeyStore/KeyInfo Binder IPCs to 2.
+     * initialization or readback batch while executing every [Cipher.doFinal] live inside hardware
+     * TEE. Cuts 260 redundant KeyStore/KeyInfo Binder IPCs to 2.
      */
     override fun <T> withVerifiedKeyBatch(block: () -> T): T {
         val existing = activeBatchKey.get()
@@ -685,15 +685,17 @@ private class AndroidPhysicalSpoolCipher(
     }
 
     override fun open(envelope: ByteArray, aad: ByteArray): ByteArray = physicalSpoolNonce(envelope).withSpoolBytes { nonce ->
+        val batchKey = activeBatchKey.get()
+        val key = batchKey ?: currentKey()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding", provider)
-        cipher.init(Cipher.DECRYPT_MODE, currentKey(), GCMParameterSpec(PHYSICAL_SPOOL_TAG_BYTES * 8, nonce))
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(PHYSICAL_SPOOL_TAG_BYTES * 8, nonce))
         check(cipher.blockSize == 16 && cipher.provider === provider)
         cipher.updateAAD(aad)
         val plain = cipher.doFinal(envelope, 16, envelope.size - 16)
         var transferred = false
         try {
             check(plain.size + PHYSICAL_SPOOL_ENVELOPE_BYTES == envelope.size)
-            currentKey()
+            if (batchKey == null) currentKey()
             transferred = true
             plain
         } finally { if (!transferred) plain.fill(0) }

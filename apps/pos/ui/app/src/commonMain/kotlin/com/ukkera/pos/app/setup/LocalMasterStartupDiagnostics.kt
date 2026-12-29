@@ -61,7 +61,6 @@ public enum class MasterDiagnosticFixKind {
 public data class MasterDiagnosticCheck(
     val category: MasterDiagnosticCategory,
     val severity: MasterDiagnosticSeverity,
-    val fixCommand: String? = null,
 )
 
 public data class LocalMasterStartupDiagnostics(
@@ -86,10 +85,6 @@ public fun MasterStartupDiagnosticsCard(
     diagnostics: LocalMasterStartupDiagnostics,
     onRunAutoFix: (() -> Unit)? = null,
 ) {
-    @Suppress("DEPRECATION")
-    val clipboard = LocalClipboardManager.current
-    var copied by remember(diagnostics.repairCommand) { mutableStateOf(false) }
-
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = SurfaceSubtle,
@@ -235,50 +230,6 @@ public fun MasterStartupDiagnosticsCard(
                     glyph = Glyph.CHECK,
                     modifier = Modifier.fillMaxWidth().testTag("diag-primary-fix-btn"),
                 )
-            }
-
-            val repairCmd = diagnostics.repairCommand?.takeIf { it.isNotBlank() }
-            if (repairCmd != null) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = posText(Res.string.pos_diag_manual_cmd_label_en, Res.string.pos_diag_manual_cmd_label_ar),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Muted,
-                    )
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Surface(
-                            color = SurfaceWhite,
-                            shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(1.dp, Outline),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text = repairCmd,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    textDirection = TextDirection.Ltr,
-                                ),
-                                color = TextPrimary,
-                                modifier = Modifier.padding(10.dp),
-                            )
-                        }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = {
-                                clipboard.setText(AnnotatedString(repairCmd))
-                                copied = true
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.touchTarget(),
-                        ) {
-                            Text(
-                                if (copied) posText(Res.string.pos_diag_copied_en, Res.string.pos_diag_copied_ar)
-                                else posText(Res.string.pos_diag_copy_cmd_en, Res.string.pos_diag_copy_cmd_ar),
-                            )
-                        }
-                    }
-                }
             }
         }
     }

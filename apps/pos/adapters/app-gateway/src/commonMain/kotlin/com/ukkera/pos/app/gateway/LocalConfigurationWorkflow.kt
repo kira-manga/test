@@ -245,7 +245,7 @@ internal suspend fun configurationWorkflow(access: GatewayAccess, query: LocalWo
                     forms += form(LocalAction.SALES_ROUTE_CONFIGURE, configurationIdentity(LocalField.DOCUMENT_ID, selected?.id, row?.storageRevision) + listOf(
                             choiceField(LocalField.ACTIVITY, activityChoices(), selected?.activity?.name), choiceField(LocalField.CHANNEL, channelChoices(), selected?.channel?.name),
                             pagedReferenceField(LocalField.WAREHOUSE_ID, LocalRecordKind.WAREHOUSE, initial = warehouse),
-                            scalar(LocalField.ACTIVE, LocalInputKind.CHECKBOX, LocalScalarValue.Flag(selected?.active ?: false), required = false)),
+                            scalar(LocalField.ACTIVE, LocalInputKind.CHECKBOX, LocalScalarValue.Flag(selected?.active ?: true), required = false)),
                             text("An explicit same-branch warehouse route, never the first warehouse guessed by the client. Browse authorized pages or look up its exact ID; an inactive destination must be reselected.",
                                 "مسار مخزن صريح داخل الفرع، وليس أول مخزن يخمنه العميل. تصفح الصفحات المصرح بها أو ابحث بالمعرف الدقيق؛ يجب إعادة اختيار الوجهة غير النشطة."))
                 }

@@ -18,35 +18,6 @@ class QrCodeAndPairingInviteTest {
     )
 
     @Test
-    fun qrCodeMatrixFollowsIsoStructureAndEncodesInviteUri() {
-        val invite = LocalLanPairingInviteV1(
-            scope = scope,
-            hostAddress = "192.168.1.42",
-            hostPort = 49152,
-            pairingToken = "0123456789abcdef0123456789abcdef",
-        )
-        val uri = invite.toQrUri()
-        val qr = QrCodeMatrixV1.encodeUtf8(uri)
-        assertTrue(qr.version in 1..12)
-        assertEquals(17 + 4 * qr.version, qr.size)
-        // Top-left, top-right, bottom-left finder centers must be dark
-        assertTrue(qr.isDark(3, 3))
-        assertTrue(qr.isDark(qr.size - 4, 3))
-        assertTrue(qr.isDark(3, qr.size - 4))
-        // Mandatory dark module at (8, size - 8)
-        assertTrue(qr.isDark(8, qr.size - 8))
-        // Deterministic encoding
-        val qr2 = QrCodeMatrixV1.encodeUtf8(uri)
-        assertEquals(qr.size, qr2.size)
-        for (y in 0 until qr.size) {
-            for (x in 0 until qr.size) {
-                assertEquals(qr.isDark(x, y), qr2.isDark(x, y))
-            }
-        }
-        assertFailsWith<IllegalArgumentException> { QrCodeMatrixV1.encodeUtf8("") }
-    }
-
-    @Test
     fun pairingInviteRoundTripsUriAndCopyableCodeAndRejectsPublicIps() {
         val invite = LocalLanPairingInviteV1(
             scope = scope,

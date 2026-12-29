@@ -35,6 +35,7 @@ internal class DesktopProvisionerKeysV2(
             verifiedCompleteMaterials.values.forEach { it.bytes.fill(0) }
             verifiedCompleteMaterials.clear()
         }
+        custody.clearTransientSessionMaterial()
     }
 
     override fun <T> withOperationVerificationScope(block: () -> T): T {
@@ -126,13 +127,31 @@ internal class DesktopProvisionerKeysV2(
     }
 
     override fun installerTag(message: ByteArray): ByteArray {
-        checkedOriginal(SelfOwnedNativeKeyRoleV1.INSTALLER_PEPPER).fill(0)
-        return custody.hmac(originalAlias(SelfOwnedNativeKeyRoleV1.INSTALLER_PEPPER), message)
+        val check = checkedOriginal(SelfOwnedNativeKeyRoleV1.INSTALLER_PEPPER)
+        return try {
+            custody.hmacVerified(
+                originalAlias(SelfOwnedNativeKeyRoleV1.INSTALLER_PEPPER),
+                CHECK_LABEL_BYTES,
+                check,
+                message,
+            )
+        } finally {
+            check.fill(0)
+        }
     }
 
     override fun sealRegistryV2(aad: ByteArray, plaintext: ByteArray): SelfOwnedRegistryEnvelopeV2 {
-        checkedOriginal(SelfOwnedNativeKeyRoleV1.REGISTRY).fill(0)
-        val (nonce, ciphertext) = custody.sealAes(originalAlias(SelfOwnedNativeKeyRoleV1.REGISTRY), aad, plaintext)
+        val check = checkedOriginal(SelfOwnedNativeKeyRoleV1.REGISTRY)
+        val alias = originalAlias(SelfOwnedNativeKeyRoleV1.REGISTRY)
+        val (nonce, ciphertext) = try {
+            if (custody is DesktopSecretStoreCustody) {
+                custody.sealAesWithCheckProof(alias, check, aad, plaintext)
+            } else {
+                custody.sealAes(alias, aad, plaintext)
+            }
+        } finally {
+            check.fill(0)
+        }
         if (nonce.size != SelfOwnedNativeOriginalProfileV2.REGISTRY_NONCE_BYTES || ciphertext.size != plaintext.size + 16) uncertain()
         val message = SelfOwnedNativeProvisionerWireV2.registrySignature(aad, nonce, ciphertext)
         val signature = try { sign(SelfOwnedNativeKeyRoleV1.ISSUER, message) } finally { message.fill(0) }
@@ -140,8 +159,17 @@ internal class DesktopProvisionerKeysV2(
     }
 
     override fun openRegistryV2(aad: ByteArray, envelope: SelfOwnedRegistryEnvelopeV2): ByteArray {
-        checkedOriginal(SelfOwnedNativeKeyRoleV1.REGISTRY).fill(0)
-        return custody.openAes(originalAlias(SelfOwnedNativeKeyRoleV1.REGISTRY), aad, envelope.nonce, envelope.ciphertext)
+        val check = checkedOriginal(SelfOwnedNativeKeyRoleV1.REGISTRY)
+        val alias = originalAlias(SelfOwnedNativeKeyRoleV1.REGISTRY)
+        return try {
+            if (custody is DesktopSecretStoreCustody) {
+                custody.openAesWithCheckProof(alias, check, aad, envelope.nonce, envelope.ciphertext)
+            } else {
+                custody.openAes(alias, aad, envelope.nonce, envelope.ciphertext)
+            }
+        } finally {
+            check.fill(0)
+        }
     }
 
     // ---- Company (head) roles ----
@@ -199,8 +227,17 @@ internal class DesktopProvisionerKeysV2(
     }
 
     override fun headTag(message: ByteArray): ByteArray {
-        checkedHead(LocalCompanyHeadKeyRoleV1.PEPPER).fill(0)
-        return custody.hmac(headAlias(LocalCompanyHeadKeyRoleV1.PEPPER), message)
+        val check = checkedHead(LocalCompanyHeadKeyRoleV1.PEPPER)
+        return try {
+            custody.hmacVerified(
+                headAlias(LocalCompanyHeadKeyRoleV1.PEPPER),
+                CHECK_LABEL_BYTES,
+                check,
+                message,
+            )
+        } finally {
+            check.fill(0)
+        }
     }
 
     override fun signRootEndorsement(message: ByteArray): ByteArray {
@@ -304,8 +341,18 @@ internal class DesktopProvisionerKeysV2(
         }
         val observed = when (role) {
             SelfOwnedNativeKeyRoleV1.ROOT, SelfOwnedNativeKeyRoleV1.ISSUER -> custody.p256Point(alias)
-            SelfOwnedNativeKeyRoleV1.REGISTRY -> custody.symmetricCheckAes(alias)
-            SelfOwnedNativeKeyRoleV1.INSTALLER_PEPPER -> custody.symmetricCheckHmac(alias)
+            SelfOwnedNativeKeyRoleV1.REGISTRY -> if (isComplete && custody is DesktopSecretStoreCustody) {
+                val expectedProof = intent.proof.copyBytes()
+                try { custody.symmetricCheckAesVerified(alias, expectedProof) } finally { expectedProof.fill(0) }
+            } else {
+                custody.symmetricCheckAes(alias)
+            }
+            SelfOwnedNativeKeyRoleV1.INSTALLER_PEPPER -> if (isComplete && custody is DesktopSecretStoreCustody) {
+                val expectedProof = intent.proof.copyBytes()
+                try { custody.symmetricCheckHmacVerified(alias, expectedProof) } finally { expectedProof.fill(0) }
+            } else {
+                custody.symmetricCheckHmac(alias)
+            }
         }
         if (observed != null) {
             if (isComplete && proof(observed) == intent.proof) {
@@ -347,7 +394,16 @@ internal class DesktopProvisionerKeysV2(
         if (cache != null) {
             cache[alias]?.let { return it.copyOf() }
         }
-        val observed = if (role == LocalCompanyHeadKeyRoleV1.PEPPER) custody.symmetricCheckHmac(alias) else custody.p256Point(alias)
+        val observed = if (role == LocalCompanyHeadKeyRoleV1.PEPPER) {
+            if (isComplete && custody is DesktopSecretStoreCustody) {
+                val expectedProof = intent.proof.copyBytes()
+                try { custody.symmetricCheckHmacVerified(alias, expectedProof) } finally { expectedProof.fill(0) }
+            } else {
+                custody.symmetricCheckHmac(alias)
+            }
+        } else {
+            custody.p256Point(alias)
+        }
         if (observed != null) {
             if (isComplete && proof(observed) == intent.proof) {
                 val copy = observed.copyOf()
@@ -408,4 +464,8 @@ internal class DesktopProvisionerKeysV2(
 
     private fun proof(material: ByteArray): SelfOwnedOctetsV1 = SelfOwnedOctetsV1(JvmP256Primitives.hash(material))
     private fun uncertain(): Nothing = selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+
+    private companion object {
+        val CHECK_LABEL_BYTES: ByteArray = DesktopKeyCustody.CHECK_LABEL.toByteArray(Charsets.US_ASCII)
+    }
 }

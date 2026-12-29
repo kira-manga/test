@@ -1,16 +1,12 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    alias(libs.plugins.cryptography)
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kmp.library)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.compose)
 }
-
-// Resolve the active Xcode Swift libraries when linking the CryptoKit-backed framework.
-cryptography { configureSwiftLinkerOpts = true }
 
 kotlin {
     jvmToolchain(21)
@@ -23,21 +19,14 @@ kotlin {
         compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
         withHostTest {}
     }
-    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
-        target.binaries.framework {
-            baseName = "UkkeraPos"
-            isStatic = true
-            binaryOption("bundleId", "com.ukkera.pos.shared")
-        }
-    }
+    iosArm64()
+    iosSimulatorArm64()
     sourceSets {
         commonMain.dependencies {
             api(project(":ui:design-system"))
             api(project(":core:types"))
             // Public local-administration UI contracts expose bounded security projections.
             api(project(":core:security"))
-            // Complete device-admission review reads the official SDK's public identity values.
-            implementation(libs.p2pkit.core)
             // Public catalog drafts share the exact domain unit/conversion values.
             api(project(":domain:catalog"))
             // Public NavKey exposes Compose runtime; export the already pinned runtime alignment.

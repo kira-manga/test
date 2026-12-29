@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -103,10 +104,13 @@ internal fun LocalAdministrationScreen(
     val detail = view?.accountDetail
     val grants = remember(detail) { detail?.policy?.grants.orEmpty() }
     var showGrants by remember(view?.snapshot) { mutableStateOf(false) }
+    var showIdlePending by remember(directory) { mutableStateOf(false) }
+    var showIdleIdLookup by remember(directory) { mutableStateOf(false) }
     val expandPending = state.displayedOriginal != null ||
         state.pendingProblem != null ||
         state.operationProblem != null ||
         state.originalDetailsRestricted
+    val forceIdLookupOpen = state.invalidTarget || state.targetInput.isNotEmpty()
 
     // One thing at a time: an open employee, device or new-employee form replaces the directory,
     // and every Back returns to the directory instead of leaving the workspace.
@@ -520,82 +524,132 @@ internal fun LocalAdministrationScreen(
             }
 
             // --- PROGRESSIVE DISCLOSURE: PENDING REQUEST & ADVANCED LOOKUP BY ID ---
-            item {
-                ExpandableDetailsSection(
-                    title = posText(Res.string.pos_admin_pending_administration_requests_en, Res.string.pos_admin_pending_administration_requests_ar),
-                    subtitle = if (expandPending) {
-                        posText(Res.string.pos_admin_active_or_unresolved_request_require_en, Res.string.pos_admin_active_or_unresolved_request_require_ar)
-                    } else {
-                        posText(Res.string.pos_admin_no_pending_request_inspect_or_recove_en, Res.string.pos_admin_no_pending_request_inspect_or_recove_ar)
-                    },
-                    initiallyExpanded = expandPending,
-                ) {
-                    AdministrationPendingContent(state, controller, token)
+            if (expandPending || showIdlePending) {
+                item(key = "admin-pending-panel") {
+                    ExpandableDetailsSection(
+                        title = posText(Res.string.pos_admin_pending_administration_requests_en, Res.string.pos_admin_pending_administration_requests_ar),
+                        subtitle = if (expandPending) {
+                            posText(Res.string.pos_admin_active_or_unresolved_request_require_en, Res.string.pos_admin_active_or_unresolved_request_require_ar)
+                        } else {
+                            posText(Res.string.pos_admin_no_pending_request_inspect_or_recove_en, Res.string.pos_admin_no_pending_request_inspect_or_recove_ar)
+                        },
+                        initiallyExpanded = true,
+                    ) {
+                        AdministrationPendingContent(state, controller, token)
+                    }
                 }
             }
 
-            item {
-                ExpandableDetailsSection(
-                    title = posText(Res.string.pos_admin_advanced_lookup_by_id_en, Res.string.pos_admin_advanced_lookup_by_id_ar),
-                    subtitle = posText(Res.string.pos_admin_look_up_a_specific_employee_or_devic_en, Res.string.pos_admin_look_up_a_specific_employee_or_devic_ar),
-                    initiallyExpanded = state.invalidTarget || state.targetInput.isNotEmpty(),
-                ) {
-                    OutlinedTextField(
-                        state.targetInput,
-                        { controller.changeTarget(it, token) },
-                        singleLine = true,
-                        label = { Text(posText(Res.string.pos_admin_exact_employee_device_uuid_en, Res.string.pos_admin_exact_employee_device_uuid_ar)) },
-                        enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
-                        modifier = Modifier.fillMaxWidth(),
-                        isError = state.invalidTarget,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { controller.selectExactTarget(token) }),
-                    )
-                    if (state.invalidTarget) {
-                        Text(
-                            posText(Res.string.pos_admin_enter_a_complete_canonical_uuid_en, Res.string.pos_admin_enter_a_complete_canonical_uuid_ar),
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        )
-                    }
-                    Text(
-                        posText(Res.string.pos_admin_a_target_specific_grant_may_allow_th_en, Res.string.pos_admin_a_target_specific_grant_may_allow_th_ar),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Muted,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+            if (forceIdLookupOpen || showIdleIdLookup) {
+                item(key = "admin-id-lookup-panel") {
+                    ExpandableDetailsSection(
+                        title = posText(Res.string.pos_admin_advanced_lookup_by_id_en, Res.string.pos_admin_advanced_lookup_by_id_ar),
+                        subtitle = posText(Res.string.pos_admin_look_up_a_specific_employee_or_devic_en, Res.string.pos_admin_look_up_a_specific_employee_or_devic_ar),
+                        initiallyExpanded = true,
                     ) {
-                        PosPrimaryButton(
-                            text = posText(Res.string.pos_admin_open_exact_target_en, Res.string.pos_admin_open_exact_target_ar),
-                            glyph = Glyph.SEARCH,
-                            onClick = { controller.selectExactTarget(token) },
-                            enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput && state.targetInput.isNotEmpty(),
-                        )
-                        OutlinedButton(
-                            onClick = { controller.refresh(token, firstPage = true) },
+                        OutlinedTextField(
+                            state.targetInput,
+                            { controller.changeTarget(it, token) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            label = { Text(posText(Res.string.pos_admin_exact_employee_device_uuid_en, Res.string.pos_admin_exact_employee_device_uuid_ar)) },
                             enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.touchTarget(),
-                        ) {
-                            Text(posText(Res.string.pos_admin_directory_first_page_en, Res.string.pos_admin_directory_first_page_ar))
+                            modifier = Modifier.fillMaxWidth(),
+                            isError = state.invalidTarget,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { controller.selectExactTarget(token) }),
+                        )
+                        if (state.invalidTarget) {
+                            Text(
+                                posText(Res.string.pos_admin_enter_a_complete_canonical_uuid_en, Res.string.pos_admin_enter_a_complete_canonical_uuid_ar),
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
                         }
-                        if (view?.next != null) {
+                        Text(
+                            posText(Res.string.pos_admin_a_target_specific_grant_may_allow_th_en, Res.string.pos_admin_a_target_specific_grant_may_allow_th_ar),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            PosPrimaryButton(
+                                text = posText(Res.string.pos_admin_open_exact_target_en, Res.string.pos_admin_open_exact_target_ar),
+                                glyph = Glyph.SEARCH,
+                                onClick = { controller.selectExactTarget(token) },
+                                enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput && state.targetInput.isNotEmpty(),
+                            )
                             OutlinedButton(
-                                onClick = { controller.refresh(token, nextPage = true) },
+                                onClick = { controller.refresh(token, firstPage = true) },
                                 enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.touchTarget(),
                             ) {
-                                Text(posText(Res.string.pos_admin_next_page_in_this_snapshot_en, Res.string.pos_admin_next_page_in_this_snapshot_ar))
+                                Text(posText(Res.string.pos_admin_directory_first_page_en, Res.string.pos_admin_directory_first_page_ar))
+                            }
+                            if (view?.next != null) {
+                                OutlinedButton(
+                                    onClick = { controller.refresh(token, nextPage = true) },
+                                    enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.touchTarget(),
+                                ) {
+                                    Text(posText(Res.string.pos_admin_next_page_in_this_snapshot_en, Res.string.pos_admin_next_page_in_this_snapshot_ar))
+                                }
                             }
                         }
+                        if (view != null && detail == null) {
+                            HorizontalDivider(color = Outline)
+                            ScopeDetails(view.scope)
+                            ReviewField(posText(Res.string.pos_admin_snapshot_identity_en, Res.string.pos_admin_snapshot_identity_ar), view.snapshot.value)
+                        }
                     }
-                    if (view != null && detail == null) {
-                        HorizontalDivider(color = Outline)
-                        ScopeDetails(view.scope)
-                        ReviewField(posText(Res.string.pos_admin_snapshot_identity_en, Res.string.pos_admin_snapshot_identity_ar), view.snapshot.value)
+                }
+            }
+
+            if (!expandPending || !forceIdLookupOpen) {
+                item(key = "admin-idle-utility-links") {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (!forceIdLookupOpen) {
+                            TextButton(
+                                onClick = { showIdleIdLookup = !showIdleIdLookup },
+                                modifier = Modifier.touchTarget(),
+                            ) {
+                                PosIcon(
+                                    if (showIdleIdLookup) Glyph.CHEVRON_DOWN else Glyph.SEARCH,
+                                    tint = Muted,
+                                    modifier = Modifier.size(15.dp),
+                                )
+                                Text(
+                                    " " + posText(Res.string.pos_admin_lookup_by_id_short_en, Res.string.pos_admin_lookup_by_id_short_ar),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Muted,
+                                )
+                            }
+                        }
+                        if (!expandPending) {
+                            TextButton(
+                                onClick = { showIdlePending = !showIdlePending },
+                                modifier = Modifier.touchTarget(),
+                            ) {
+                                PosIcon(
+                                    if (showIdlePending) Glyph.CHEVRON_DOWN else Glyph.INFO,
+                                    tint = Muted,
+                                    modifier = Modifier.size(15.dp),
+                                )
+                                Text(
+                                    " " + posText(Res.string.pos_admin_pending_requests_short_en, Res.string.pos_admin_pending_requests_short_ar),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Muted,
+                                )
+                            }
+                        }
                     }
                 }
             }

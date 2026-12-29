@@ -127,12 +127,6 @@ private fun pricePolicyQuantityText(quantity: Quantity): String {
     return if (quantity.scale == 0) digits else digits.dropLast(quantity.scale) + "." + digits.takeLast(quantity.scale)
 }
 
-private fun com.ukkera.pos.security.CompanyBusinessPublicationPhase.authoringLabel(): LocalText = when (this) {
-    com.ukkera.pos.security.CompanyBusinessPublicationPhase.PREPARED -> posLocalText(Res.string.pos_admin_prepared_en, Res.string.pos_admin_prepared_ar)
-    com.ukkera.pos.security.CompanyBusinessPublicationPhase.SIGNING_INTENT -> posLocalText(Res.string.pos_admin_signing_outcome_uncertain_en, Res.string.pos_admin_signing_outcome_uncertain_ar)
-    com.ukkera.pos.security.CompanyBusinessPublicationPhase.COMPLETED -> posLocalText(Res.string.pos_admin_signing_completed_en, Res.string.pos_admin_signing_completed_ar)
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: NavigationToken,

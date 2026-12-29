@@ -53,6 +53,33 @@ internal fun invoiceCaptureUiRoute(route: AppRoute): Boolean =
 /** Matching has the same read/status routes, not capture or other purchasing actions. */
 internal fun invoiceMatchingUiRoute(route: AppRoute): Boolean = invoiceCaptureUiRoute(route)
 
+/** Presentation-only UI visibility hints derived from the active employee's policy grants.
+ * Never a security authority — Master always independently authorizes every operation. */
+data class LocalSessionUiHints(
+    val allowedWorkflows: Set<LocalWorkflow>? = null,
+    val canAuthorCatalog: Boolean = true,
+    val canViewOrderIncomingHandoff: Boolean = true,
+    val canViewOrderManagerReview: Boolean = true,
+    val canReassignOrder: Boolean = true,
+    val canCorrectPayment: Boolean = true,
+    val canRecordCustomerReceipt: Boolean = true,
+    val canViewCashClosedReview: Boolean = true,
+    val canViewCashSafeAndTransfers: Boolean = true,
+    val canViewInventoryCosts: Boolean = true,
+    val canManageInventoryOpening: Boolean = true,
+    val canConfigureWarehouse: Boolean = true,
+    val canViewPurchasingDocuments: Boolean = true,
+    val canManageSupplierCash: Boolean = true,
+    val canViewReturnCases: Boolean = true,
+    val canViewReturnReceipts: Boolean = true,
+    val canOpenSetupClosure: Boolean = true,
+    val canReceiveDelivery: Boolean = true,
+) {
+    companion object {
+        val ALL: LocalSessionUiHints = LocalSessionUiHints()
+    }
+}
+
 /** A display projection, never an authorization principal, bearer token, or durable financial owner. */
 data class SessionDisplayContext(
     val actorId: DomainId,
@@ -68,6 +95,8 @@ data class SessionDisplayContext(
     val workspaceMode: LocalSessionWorkspaceMode = LocalSessionWorkspaceMode.POLICY_FILTERED,
     /** Branch currency for display/input formatting; defaults to [Currency.EGP] for legacy roots. */
     val branchCurrency: Currency = Currency.EGP,
+    /** Presentation-only workflow/action visibility hints derived from activated policy grants. */
+    val uiHints: LocalSessionUiHints = LocalSessionUiHints.ALL,
 ) {
     init {
         require(actorName.length in 1..128 && companyName.length in 1..160)

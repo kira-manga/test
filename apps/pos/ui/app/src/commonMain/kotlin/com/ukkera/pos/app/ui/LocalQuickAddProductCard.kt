@@ -45,7 +45,13 @@ import com.ukkera.pos.catalog.UnitDimension
 import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
 import com.ukkera.pos.types.CanonicalSha256
 import com.ukkera.pos.types.Code
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Money
+import com.ukkera.pos.types.OperationId
+import com.ukkera.pos.types.UtcInstant
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -189,6 +195,17 @@ internal fun buildQuickProductSkuDraft(
     }
 }
 
+internal fun normalizeQuickOpeningQty(raw: String, scale: Int): String? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    val match = Regex("^([0-9]+)(?:\\.([0-9]+))?$").matchEntire(trimmed) ?: return null
+    val intPart = match.groupValues[1].trimStart('0').ifEmpty { "0" }
+    val fracPart = match.groupValues[2]
+    if (fracPart.length > scale) return null
+    if (intPart == "0" && fracPart.all { it == '0' }) return null
+    return if (scale == 0) intPart else "$intPart.${fracPart.padEnd(scale, '0')}"
+}
+
 /**
  * Effortless 1-step commercial Add Product card.
  *
@@ -252,6 +269,22 @@ internal fun LocalQuickAddProductCard(
     var taxPercent by remember(session, attachmentKey) { mutableStateOf("14") }
     var taxInclusion by remember(session, attachmentKey) { mutableStateOf(LocalCompanyPriceTaxInclusion.INCLUDED) }
     var canPurchase by remember(session, attachmentKey) { mutableStateOf(true) }
+    var initialStockQty by remember(session, attachmentKey) { mutableStateOf("") }
+    var availableWarehouses by remember(session, attachmentKey) { mutableStateOf<List<LocalRecord>>(emptyList()) }
+    var selectedWarehouseRef by remember(session, attachmentKey) { mutableStateOf<LocalRecordReference?>(null) }
+    var lastSubmittedSkuId by remember(session, attachmentKey) { mutableStateOf<DomainId?>(null) }
+
+    LaunchedEffect(session, attachmentKey) {
+        val loaded = runCatching {
+            session.workflows.read(LocalWorkflowQuery(LocalWorkflow.SETUP, cursor = "cfg|WAREHOUSE|-"))
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+        val activeWarehouses = (loaded as? LocalReadResult.Available)?.page?.records.orEmpty()
+            .filter { it.reference.kind == LocalRecordKind.WAREHOUSE && !it.status?.english.equals("Inactive", ignoreCase = true) }
+        availableWarehouses = activeWarehouses
+        if (selectedWarehouseRef == null || activeWarehouses.none { it.reference.id == selectedWarehouseRef?.id }) {
+            selectedWarehouseRef = activeWarehouses.firstOrNull()?.reference
+        }
+    }
 
     var localWorking by remember(session, attachmentKey) { mutableStateOf(false) }
     val working = localWorking || hostWorking
@@ -278,7 +311,7 @@ internal fun LocalQuickAddProductCard(
 
     var disposed by remember(session, attachmentKey) { mutableStateOf(false) }
     val hasUnsavedInput = !recoveryHandoffActive && (englishName.isNotBlank() || arabicName.isNotBlank() ||
-        priceEgp.isNotBlank() || skuCode.isNotBlank() || barcode.isNotBlank() || pendingReview != null)
+        priceEgp.isNotBlank() || skuCode.isNotBlank() || barcode.isNotBlank() || initialStockQty.isNotBlank() || pendingReview != null)
     val latestHasUnsavedInput by rememberUpdatedState(hasUnsavedInput)
 
     LaunchedEffect(session, attachmentKey, hasUnsavedInput, working) {
@@ -344,7 +377,90 @@ internal fun LocalQuickAddProductCard(
         return result
     }
 
-    suspend fun finishActivation(originalActionId: DomainId) {
+    suspend fun postOpeningStockForNewSku(
+        skuId: DomainId,
+        normalizedQty: String,
+        warehouseRef: LocalRecordReference,
+    ): Boolean {
+        suspend fun submitAndAckStock(intent: LocalCommandIntent): LocalOperationResult.Recorded? {
+            val staged = session.workflows.stage(intent) as? LocalStageResult.Staged ?: return null
+            val result = session.workflows.submit(staged.operation.operationId) as? LocalOperationResult.Recorded ?: return null
+            session.workflows.acknowledgeRecorded(result.operationId)
+            return result
+        }
+        val skuPage = (session.workflows.read(
+            LocalWorkflowQuery(LocalWorkflow.CATALOG, reference = LocalRecordReference(LocalRecordKind.SKU, skuId)),
+        ) as? LocalReadResult.Available)?.page ?: return false
+        val skuRef = skuPage.records.firstOrNull { it.reference.kind == LocalRecordKind.SKU && it.reference.id == skuId }?.reference
+            ?: return false
+        val basisId = DomainId.random()
+        val validFrom = UtcInstant(Clock.System.now() - 1.minutes)
+        val approveLine = LocalInputLine(
+            lineId = DomainId.random(),
+            values = listOf(
+                LocalScalarInput(LocalField.SKU_ID, LocalScalarValue.Reference(skuRef)),
+                LocalScalarInput(LocalField.WAREHOUSE_ID, LocalScalarValue.Reference(warehouseRef)),
+                LocalScalarInput(LocalField.MAXIMUM_QUANTITY, LocalScalarValue.Decimal(normalizedQty)),
+                LocalScalarInput(LocalField.MAXIMUM_OWNED_VALUE, LocalScalarValue.Decimal("0.00")),
+                LocalScalarInput(LocalField.INSPECTION_REQUIRED, LocalScalarValue.Flag(false)),
+            ),
+        )
+        val approved = submitAndAckStock(
+            LocalCommandIntent(
+                operationId = OperationId.random(),
+                action = LocalAction.RECEIVING_APPROVE,
+                formVersion = 1,
+                reference = null,
+                values = listOf(
+                    LocalScalarInput(LocalField.BASIS_ID, LocalScalarValue.Identifier(basisId)),
+                    LocalScalarInput(LocalField.MODE, LocalScalarValue.Choice("OPENING")),
+                    LocalScalarInput(LocalField.VALID_FROM, LocalScalarValue.Text(validFrom.canonicalString())),
+                ),
+                lineField = LocalField.LINES,
+                lines = listOf(approveLine),
+            ),
+        ) ?: return false
+        if (approved.decision != LocalRecordedDecision.APPLIED) return false
+        val openingPage = (session.workflows.read(
+            LocalWorkflowQuery(
+                LocalWorkflow.INVENTORY,
+                inventory = LocalInventorySection.OPENING,
+                reference = LocalRecordReference(LocalRecordKind.SKU, skuId, parentId = basisId),
+            ),
+        ) as? LocalReadResult.Available)?.page ?: return false
+        val openingForm = openingPage.forms.firstOrNull { it.action == LocalAction.STOCK_OPENING } ?: return false
+        val allocationTemplate = openingForm.openingAllocations?.rows?.firstOrNull()?.initialLine ?: return false
+        val basisRev = openingForm.fields.filterIsInstance<LocalFormField.Scalar>()
+            .firstOrNull { it.field == LocalField.EXPECTED_BASIS_REVISION }?.initialValue as? LocalScalarValue.Integer
+            ?: return false
+        val openingLineValues = allocationTemplate.values
+            .filterNot { it.field in setOf(LocalField.NEW_ITEM, LocalField.QUANTITY, LocalField.DISPOSITION, LocalField.ORIGINAL_OWNED_VALUE) } +
+            listOf(
+                LocalScalarInput(LocalField.NEW_ITEM, LocalScalarValue.Flag(true)),
+                LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal(normalizedQty)),
+                LocalScalarInput(LocalField.DISPOSITION, LocalScalarValue.Choice("RELEASED")),
+                LocalScalarInput(LocalField.ORIGINAL_OWNED_VALUE, LocalScalarValue.Decimal("0.00")),
+            )
+        val posted = submitAndAckStock(
+            LocalCommandIntent(
+                operationId = OperationId.random(),
+                action = LocalAction.STOCK_OPENING,
+                formVersion = openingForm.version,
+                reference = LocalRecordReference(LocalRecordKind.SKU, skuId, parentId = basisId),
+                values = listOf(
+                    LocalScalarInput(LocalField.RECEIPT_ID, LocalScalarValue.Identifier(DomainId.random())),
+                    LocalScalarInput(LocalField.BASIS_ID, LocalScalarValue.Identifier(basisId)),
+                    LocalScalarInput(LocalField.EXPECTED_BASIS_REVISION, basisRev),
+                    LocalScalarInput(LocalField.REASON, LocalScalarValue.Text("Initial stock from Quick Add")),
+                ),
+                lineField = LocalField.LINES,
+                lines = listOf(LocalInputLine(DomainId.random(), openingLineValues)),
+            ),
+        ) ?: return false
+        return posted.decision == LocalRecordedDecision.APPLIED
+    }
+
+    suspend fun finishActivation(originalActionId: DomainId, publishedSkuId: DomainId? = lastSubmittedSkuId) {
         val stageStarted = kotlin.time.TimeSource.Monotonic.markNow()
         val staged = retryTransientBusy(
             stage = "stageActivation",
@@ -398,11 +514,42 @@ internal fun LocalQuickAddProductCard(
                                     "ackConfirmed" to ackConfirmed.toString(),
                                 ),
                             )
+                            val requestedStockQty = normalizeQuickOpeningQty(initialStockQty, quantityScale)
+                            val targetWarehouse = selectedWarehouseRef
+                            var stockPosted = false
+                            var stockAttempted = false
+                            if (ackConfirmed && requestedStockQty != null && targetWarehouse != null && publishedSkuId != null) {
+                                stockAttempted = true
+                                stockPosted = try {
+                                    postOpeningStockForNewSku(publishedSkuId, requestedStockQty, targetWarehouse)
+                                } catch (c: CancellationException) {
+                                    throw c
+                                } catch (failure: Exception) {
+                                    com.ukkera.pos.diagnostics.PosDiag.warn(
+                                        component = "catalog.quick_add",
+                                        event = "initial_stock_post_failed",
+                                        error = failure,
+                                    )
+                                    false
+                                }
+                                com.ukkera.pos.diagnostics.PosDiag.info(
+                                    component = "catalog.quick_add",
+                                    event = "initial_stock_result",
+                                    fields = mapOf(
+                                        "skuId" to publishedSkuId.value,
+                                        "warehouseId" to targetWarehouse.id.value,
+                                        "qty" to requestedStockQty,
+                                        "posted" to stockPosted.toString(),
+                                    ),
+                                )
+                            }
                             englishName = ""
                             arabicName = ""
                             priceEgp = ""
                             skuCode = ""
                             barcode = ""
+                            initialStockQty = ""
+                            lastSubmittedSkuId = null
                             pendingReview = null
                             ownerPassword = ""
                             recoveryHandoffActive = false
@@ -410,10 +557,20 @@ internal fun LocalQuickAddProductCard(
                             if (ackConfirmed) {
                                 errorNotice = null
                                 errorNoticeCode = null
-                                successNotice = posLocalText(
-                                    Res.string.pos_workflow_quick_add_saved_live_en,
-                                    Res.string.pos_workflow_quick_add_saved_live_ar,
-                                )
+                                successNotice = when {
+                                    stockAttempted && stockPosted -> posLocalText(
+                                        Res.string.pos_workflow_quick_add_saved_with_stock_en,
+                                        Res.string.pos_workflow_quick_add_saved_with_stock_ar,
+                                    )
+                                    stockAttempted -> posLocalText(
+                                        Res.string.pos_workflow_quick_add_saved_stock_skipped_en,
+                                        Res.string.pos_workflow_quick_add_saved_stock_skipped_ar,
+                                    )
+                                    else -> posLocalText(
+                                        Res.string.pos_workflow_quick_add_saved_live_en,
+                                        Res.string.pos_workflow_quick_add_saved_live_ar,
+                                    )
+                                }
                             } else {
                                 successNotice = null
                                 errorNotice = posLocalText(
@@ -568,6 +725,7 @@ internal fun LocalQuickAddProductCard(
             errorNoticeCode = code
             return
         }
+        lastSubmittedSkuId = draft.skuId
         com.ukkera.pos.diagnostics.PosDiag.info(
             component = "catalog.quick_add",
             event = "start",
@@ -598,7 +756,7 @@ internal fun LocalQuickAddProductCard(
                 val prepMs = prepStarted.elapsedNow().inWholeMilliseconds
                 when (prepared) {
                     is LocalCompanyCatalogReviewResult.Completed -> {
-                        finishActivation(prepared.publication.originalActionId)
+                        finishActivation(prepared.publication.originalActionId, draft.skuId)
                     }
                     is LocalCompanyCatalogReviewResult.Review -> {
                         val review = prepared.review
@@ -616,7 +774,7 @@ internal fun LocalQuickAddProductCard(
                                         event = "auto_approve_ok",
                                         latencyMs = prepMs + approveMs,
                                     )
-                                    finishActivation(approved.publication.originalActionId)
+                                    finishActivation(approved.publication.originalActionId, draft.skuId)
                                 }
                                 is LocalCompanyCatalogApprovalResult.Unavailable -> {
                                     if (approved.problem == LocalServiceProblem.NOT_CONFIGURED) {
@@ -1035,6 +1193,61 @@ internal fun LocalQuickAddProductCard(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
+                if (availableWarehouses.isNotEmpty()) {
+                    OutlinedTextField(
+                        value = initialStockQty,
+                        onValueChange = { if (it.length <= 24) initialStockQty = it },
+                        enabled = ready,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        label = {
+                            Text(
+                                posText(
+                                    Res.string.pos_workflow_quick_add_initial_stock_en,
+                                    Res.string.pos_workflow_quick_add_initial_stock_ar,
+                                ),
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        listOf("10", "50", "100").forEach { preset ->
+                            PosChip(
+                                selected = initialStockQty.trim() == preset,
+                                enabled = ready,
+                                onClick = { initialStockQty = if (initialStockQty.trim() == preset) "" else preset },
+                                label = preset,
+                            )
+                        }
+                    }
+                    if (availableWarehouses.size > 1) {
+                        Text(
+                            posText(
+                                Res.string.pos_workflow_quick_add_warehouse_label_en,
+                                Res.string.pos_workflow_quick_add_warehouse_label_ar,
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Muted,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            availableWarehouses.forEach { warehouse ->
+                                PosChip(
+                                    selected = selectedWarehouseRef?.id == warehouse.reference.id,
+                                    enabled = ready,
+                                    onClick = { selectedWarehouseRef = warehouse.reference },
+                                    label = language.text(warehouse.title),
+                                )
+                            }
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1131,11 +1344,10 @@ internal fun LocalQuickAddProductCard(
                     }
                 }
 
-                if (systemBlocker != null) {
+                if (systemBlocker != null && !loadingOnlyBlocker) {
                     Notice(
                         text = systemBlocker.second,
-                        caution = !loadingOnlyBlocker,
-                        info = loadingOnlyBlocker,
+                        caution = true,
                         code = "POS-CAT-015",
                         screen = "catalog.quick_add",
                     )

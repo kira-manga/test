@@ -25,17 +25,17 @@ import com.ukkera.pos.designsystem.resources.noto_sans_arabic_regular
 import com.ukkera.pos.designsystem.resources.noto_sans_arabic_semibold
 import org.jetbrains.compose.resources.Font
 
-// Every Material 3 role is explicitly bound to Ukkera UXM tokens — zero inherited purple/lavender.
+// Every Material 3 role is explicitly bound to Ukkera architectural warm-neutral + Royal Cobalt tokens.
 private val PosColorScheme = lightColorScheme(
     primary = UkkeraLightTokens.brand.action,
     onPrimary = UkkeraLightTokens.brand.actionOn,
     primaryContainer = UkkeraLightTokens.brand.container,
     onPrimaryContainer = UkkeraLightTokens.brand.onContainer,
-    secondary = UkkeraLightTokens.status.neutral.action,
+    secondary = UkkeraLightTokens.status.success.main,
     onSecondary = UkkeraLightTokens.text.onBrand,
-    secondaryContainer = UkkeraLightTokens.brand.container,
-    onSecondaryContainer = UkkeraLightTokens.brand.onContainer,
-    tertiary = UkkeraLightTokens.brand.primaryDeep,
+    secondaryContainer = UkkeraLightTokens.status.success.surface,
+    onSecondaryContainer = UkkeraLightTokens.status.success.text,
+    tertiary = UkkeraLightTokens.brand.primaryDark,
     onTertiary = UkkeraLightTokens.text.onBrand,
     tertiaryContainer = UkkeraLightTokens.status.info.surface,
     onTertiaryContainer = UkkeraLightTokens.status.info.text,
@@ -70,10 +70,10 @@ private val PosDarkColorScheme = darkColorScheme(
     onPrimary = UkkeraDarkTokens.brand.actionOn,
     primaryContainer = UkkeraDarkTokens.brand.container,
     onPrimaryContainer = UkkeraDarkTokens.brand.onContainer,
-    secondary = UkkeraDarkTokens.status.neutral.action,
+    secondary = UkkeraDarkTokens.status.success.main,
     onSecondary = UkkeraDarkTokens.text.onBrand,
-    secondaryContainer = UkkeraDarkTokens.brand.container,
-    onSecondaryContainer = UkkeraDarkTokens.brand.onContainer,
+    secondaryContainer = UkkeraDarkTokens.status.success.surface,
+    onSecondaryContainer = UkkeraDarkTokens.status.success.text,
     tertiary = UkkeraDarkTokens.brand.primaryDeep,
     onTertiary = UkkeraDarkTokens.text.inverse,
     tertiaryContainer = UkkeraDarkTokens.status.info.surface,
@@ -105,29 +105,29 @@ private val PosDarkColorScheme = darkColorScheme(
 )
 
 private val PosEnglishTypography = Typography(
-    displaySmall = TextStyle(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-    headlineLarge = TextStyle(fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold),
-    headlineMedium = TextStyle(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
-    headlineSmall = TextStyle(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
-    titleLarge = TextStyle(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
+    displaySmall = TextStyle(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp, fontFeatureSettings = "tnum"),
+    headlineLarge = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
+    headlineMedium = TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
+    headlineSmall = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp),
+    titleLarge = TextStyle(fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+    titleMedium = TextStyle(fontSize = 15.5.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.1).sp),
     titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.Normal),
-    bodySmall = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal),
-    labelLarge = TextStyle(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
-    labelMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
-    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold),
+    bodyLarge = TextStyle(fontSize = 15.5.sp, lineHeight = 23.sp, fontWeight = FontWeight.Normal),
+    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+    bodySmall = TextStyle(fontSize = 12.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal),
+    labelLarge = TextStyle(fontSize = 14.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+    labelMedium = TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium),
+    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.25.sp),
 )
 
 // Generous line heights prevent Arabic diacritic/descender clipping across Linux, Windows, macOS, Android, and iOS.
 internal fun posArabicTypography(fontFamily: FontFamily?): Typography {
     val base = Typography(
         displaySmall = TextStyle(fontSize = 32.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-        headlineLarge = TextStyle(fontSize = 28.sp, lineHeight = 42.sp, fontWeight = FontWeight.SemiBold),
-        headlineMedium = TextStyle(fontSize = 24.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold),
-        headlineSmall = TextStyle(fontSize = 20.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
-        titleLarge = TextStyle(fontSize = 20.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
+        headlineLarge = TextStyle(fontSize = 28.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold),
+        headlineMedium = TextStyle(fontSize = 24.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold),
+        headlineSmall = TextStyle(fontSize = 20.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold),
+        titleLarge = TextStyle(fontSize = 19.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold),
         titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
         titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
         bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 28.sp, fontWeight = FontWeight.Normal),

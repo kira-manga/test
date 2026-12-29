@@ -51,8 +51,6 @@ kotlin {
             implementation(project(":adapters:app-gateway"))
             implementation(project(":core:types"))
             implementation(project(":core:security"))
-            implementation(project(":core:database"))
-            implementation(project(":adapters:local-rpc"))
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)
@@ -63,6 +61,7 @@ kotlin {
             implementation(libs.p2pkit.rpc)
         }
         iosTest.dependencies {
+            implementation(project(":adapters:local-rpc"))
             implementation(kotlin("test"))
             implementation(libs.coroutines.test)
         }

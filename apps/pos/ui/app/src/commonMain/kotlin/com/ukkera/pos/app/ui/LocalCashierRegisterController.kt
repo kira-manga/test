@@ -158,6 +158,74 @@ internal data class CashierRegisterContinuation(
     val nextParkedTicketSequence: Int = 1,
 )
 
+internal enum class PosRegisterErrorReason(val code: String) {
+    PARKED_TICKET_LIMIT_REACHED("POS-REG-010"),
+    CART_LINE_LIMIT_EXCEEDED("POS-REG-011"),
+    QUANTITY_OVERFLOW("POS-REG-012"),
+    SESSION_REAUTH_REQUIRED("POS-REG-013"),
+    ORDER_TOTAL_UNVERIFIABLE("POS-REG-014"),
+    ORDER_QUOTE_READ_UNAVAILABLE("POS-REG-015"),
+    ORDER_CREATE_UNAVAILABLE("POS-REG-016"),
+    INVALID_LINE_QUANTITY("POS-REG-017"),
+    CATALOG_REVISION_UNAVAILABLE("POS-REG-018"),
+    INVALID_DISCOUNT_FIXED("POS-REG-019"),
+    INVALID_DISCOUNT_PERCENT("POS-REG-020"),
+    SERIAL_ID_REQUIRED("POS-REG-021"),
+    SERIAL_ID_INVALID("POS-REG-022"),
+    SERIAL_ID_DUPLICATE("POS-REG-023"),
+    ORDER_REPLACE_REJECTED("POS-REG-024"),
+    ORDER_REPLACE_NOT_STAGED("POS-REG-025"),
+    CHANNEL_SWITCH_CANCEL_FAILED("POS-REG-026"),
+    ORDER_CREATE_REJECTED("POS-REG-027"),
+    ORDER_CREATE_NOT_STAGED("POS-REG-028"),
+    ORDER_CREATE_TRANSPORT_ERROR("POS-REG-029"),
+    SALE_FINALIZE_REJECTED("POS-REG-030"),
+    ORDER_STOCK_OR_ROUTE_UNAVAILABLE("POS-REG-031"),
+    SALE_INSUFFICIENT_STOCK("POS-REG-032"),
+    SALE_FINALIZE_NOT_STAGED("POS-REG-033"),
+    SALE_FINALIZE_TRANSPORT_ERROR("POS-REG-034"),
+    RECOVERY_RECORDED_REJECTION("POS-REG-035"),
+    SALE_REVISION_CONFLICT("POS-REG-036"),
+}
+
+internal data class RegisterErrorBanner(
+    val reason: PosRegisterErrorReason,
+    val message: LocalText,
+) {
+    val code: String get() = reason.code
+}
+
+internal fun registerErrorBanner(
+    reason: PosRegisterErrorReason,
+    message: LocalText,
+    detail: String? = null,
+): RegisterErrorBanner {
+    PosDiag.warn(
+        component = "cashier.register",
+        event = "error_banner",
+        fields = buildMap {
+            put("code", reason.code)
+            put("reason", reason.name)
+            if (detail != null) put("detail", detail)
+        },
+    )
+    return RegisterErrorBanner(reason = reason, message = message)
+}
+
+internal fun classifyOrderRejectionReason(message: LocalText, defaultReason: PosRegisterErrorReason): PosRegisterErrorReason {
+    val en = message.english.lowercase()
+    return if ("stock" in en || "route" in en || "warehouse" in en) {
+        PosRegisterErrorReason.ORDER_STOCK_OR_ROUTE_UNAVAILABLE
+    } else defaultReason
+}
+
+internal fun classifySaleFinalizeRejectionReason(message: LocalText): PosRegisterErrorReason {
+    val en = message.english.lowercase()
+    return if ("stock" in en || "route" in en || "warehouse" in en || "insufficient" in en) {
+        PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK
+    } else PosRegisterErrorReason.SALE_FINALIZE_REJECTED
+}
+
 internal data class CashierRegisterUiState(
     val cart: List<RegisterCartItem> = emptyList(),
     val selectedChannel: String = "COUNTER",
@@ -166,7 +234,7 @@ internal data class CashierRegisterUiState(
     val activeDraftOrder: ActiveDraftOrder? = null,
     val mutationInFlight: Boolean = false,
     val printInFlight: Boolean = false,
-    val errorBanner: LocalText? = null,
+    val errorBanner: RegisterErrorBanner? = null,
     val scanBanner: Pair<String, Boolean>? = null,
     val compactTicketOpen: Boolean = false,
     val parkedTickets: List<ParkedRegisterTicket> = emptyList(),
@@ -393,9 +461,12 @@ internal class LocalCashierRegisterController(
             }
             if (current.parkedTickets.size >= MAX_PARKED_REGISTER_TICKETS) {
                 return@updateState current.copy(
-                    errorBanner = posLocalText(
-                        Res.string.pos_register_r2_parked_limit_reached_en,
-                        Res.string.pos_register_r2_parked_limit_reached_ar,
+                    errorBanner = registerErrorBanner(
+                        PosRegisterErrorReason.PARKED_TICKET_LIMIT_REACHED,
+                        posLocalText(
+                            Res.string.pos_register_r2_parked_limit_reached_en,
+                            Res.string.pos_register_r2_parked_limit_reached_ar,
+                        ),
                     ),
                 )
             }
@@ -452,9 +523,12 @@ internal class LocalCashierRegisterController(
             val nextParked = if (current.cart.isNotEmpty()) {
                 if (remaining.size >= MAX_PARKED_REGISTER_TICKETS) {
                     return@updateState current.copy(
-                        errorBanner = posLocalText(
-                            Res.string.pos_register_r2_parked_limit_reached_en,
-                            Res.string.pos_register_r2_parked_limit_reached_ar,
+                        errorBanner = registerErrorBanner(
+                            PosRegisterErrorReason.PARKED_TICKET_LIMIT_REACHED,
+                            posLocalText(
+                                Res.string.pos_register_r2_parked_limit_reached_en,
+                                Res.string.pos_register_r2_parked_limit_reached_ar,
+                            ),
                         ),
                     )
                 }
@@ -632,9 +706,12 @@ internal class LocalCashierRegisterController(
             if (isSerial) {
                 if (current.cart.size >= 256) {
                     return@updateState current.copy(
-                        errorBanner = posLocalText(
-                            Res.string.pos_register_maximum_256_distinct_lines_per_counte_en,
-                            Res.string.pos_register_maximum_256_distinct_lines_per_counte_ar,
+                        errorBanner = registerErrorBanner(
+                            PosRegisterErrorReason.CART_LINE_LIMIT_EXCEEDED,
+                            posLocalText(
+                                Res.string.pos_register_maximum_256_distinct_lines_per_counte_en,
+                                Res.string.pos_register_maximum_256_distinct_lines_per_counte_ar,
+                            ),
                         ),
                     )
                 }
@@ -660,9 +737,12 @@ internal class LocalCashierRegisterController(
                 val nextQty = addCanonicalDecimals(item.quantity, delta, maxOf(item.quantityScale, scale))
                 if (nextQty == null) {
                     return@updateState current.copy(
-                        errorBanner = posLocalText(
-                            Res.string.pos_register_invalid_quantity_overflow_en,
-                            Res.string.pos_register_invalid_quantity_overflow_ar,
+                        errorBanner = registerErrorBanner(
+                            PosRegisterErrorReason.QUANTITY_OVERFLOW,
+                            posLocalText(
+                                Res.string.pos_register_invalid_quantity_overflow_en,
+                                Res.string.pos_register_invalid_quantity_overflow_ar,
+                            ),
                         ),
                     )
                 }
@@ -671,18 +751,24 @@ internal class LocalCashierRegisterController(
             } else {
                 if (current.cart.size >= 256) {
                     return@updateState current.copy(
-                        errorBanner = posLocalText(
-                            Res.string.pos_register_maximum_256_distinct_lines_per_counte_en,
-                            Res.string.pos_register_maximum_256_distinct_lines_per_counte_ar,
+                        errorBanner = registerErrorBanner(
+                            PosRegisterErrorReason.CART_LINE_LIMIT_EXCEEDED,
+                            posLocalText(
+                                Res.string.pos_register_maximum_256_distinct_lines_per_counte_en,
+                                Res.string.pos_register_maximum_256_distinct_lines_per_counte_ar,
+                            ),
                         ),
                     )
                 }
                 val normalizedQty = normalizeCanonicalDecimal(delta, scale)
                 if (normalizedQty == null) {
                     return@updateState current.copy(
-                        errorBanner = posLocalText(
-                            Res.string.pos_register_invalid_quantity_overflow_en,
-                            Res.string.pos_register_invalid_quantity_overflow_ar,
+                        errorBanner = registerErrorBanner(
+                            PosRegisterErrorReason.QUANTITY_OVERFLOW,
+                            posLocalText(
+                                Res.string.pos_register_invalid_quantity_overflow_en,
+                                Res.string.pos_register_invalid_quantity_overflow_ar,
+                            ),
                         ),
                     )
                 }
@@ -713,9 +799,12 @@ internal class LocalCashierRegisterController(
             if (!source.serialTracked) return@updateState current
             if (current.cart.size >= 256) {
                 return@updateState current.copy(
-                    errorBanner = posLocalText(
-                        Res.string.pos_register_maximum_256_distinct_lines_per_counte_en,
-                        Res.string.pos_register_maximum_256_distinct_lines_per_counte_ar,
+                    errorBanner = registerErrorBanner(
+                        PosRegisterErrorReason.CART_LINE_LIMIT_EXCEEDED,
+                        posLocalText(
+                            Res.string.pos_register_maximum_256_distinct_lines_per_counte_en,
+                            Res.string.pos_register_maximum_256_distinct_lines_per_counte_ar,
+                        ),
                     ),
                 )
             }
@@ -753,9 +842,12 @@ internal class LocalCashierRegisterController(
             }
             if (next == null && deltaStep > 0) {
                 return@updateState current.copy(
-                    errorBanner = posLocalText(
-                        Res.string.pos_register_invalid_quantity_overflow_en,
-                        Res.string.pos_register_invalid_quantity_overflow_ar,
+                    errorBanner = registerErrorBanner(
+                        PosRegisterErrorReason.QUANTITY_OVERFLOW,
+                        posLocalText(
+                            Res.string.pos_register_invalid_quantity_overflow_en,
+                            Res.string.pos_register_invalid_quantity_overflow_ar,
+                        ),
                     ),
                 )
             }
@@ -811,9 +903,12 @@ internal class LocalCashierRegisterController(
         if (session == null || !runtime.ownsLocalEntry(session, token) || !session.isCurrent()) {
             updateState {
                 it.copy(
-                    errorBanner = posLocalText(
-                        Res.string.pos_register_sign_in_again_to_continue_en,
-                        Res.string.pos_register_sign_in_again_to_continue_ar,
+                    errorBanner = registerErrorBanner(
+                        PosRegisterErrorReason.SESSION_REAUTH_REQUIRED,
+                        posLocalText(
+                            Res.string.pos_register_sign_in_again_to_continue_en,
+                            Res.string.pos_register_sign_in_again_to_continue_ar,
+                        ),
                     ),
                 )
             }
@@ -918,7 +1013,7 @@ internal class LocalCashierRegisterController(
         session: BranchUiSession,
         targetOrderId: DomainId,
         preferredMethod: String,
-        preservedErrorBanner: LocalText? = null,
+        preservedErrorBanner: RegisterErrorBanner? = null,
     ) {
         val readOrder = session.workflows.read(
             LocalWorkflowQuery(
@@ -957,9 +1052,12 @@ internal class LocalCashierRegisterController(
                 if (payableMinor == null) {
                     updateState {
                         it.copy(
-                            errorBanner = posLocalText(
-                                Res.string.pos_register_order_total_could_not_be_verified_fr_en,
-                                Res.string.pos_register_order_total_could_not_be_verified_fr_ar,
+                            errorBanner = registerErrorBanner(
+                                PosRegisterErrorReason.ORDER_TOTAL_UNVERIFIABLE,
+                                posLocalText(
+                                    Res.string.pos_register_order_total_could_not_be_verified_fr_en,
+                                    Res.string.pos_register_order_total_could_not_be_verified_fr_ar,
+                                ),
                             ),
                             phase = RegisterPhase.Building,
                         )
@@ -994,10 +1092,14 @@ internal class LocalCashierRegisterController(
                 handleSessionProblem(session, readOrder.problem)
                 updateState {
                     it.copy(
-                        errorBanner = posLocalTextWithLocalizedArg(
-                            Res.string.pos_register_order_was_created_but_quote_details_en,
-                            Res.string.pos_register_order_was_created_but_quote_details_ar,
-                            localizedProblemText(readOrder.problem),
+                        errorBanner = registerErrorBanner(
+                            PosRegisterErrorReason.ORDER_QUOTE_READ_UNAVAILABLE,
+                            posLocalTextWithLocalizedArg(
+                                Res.string.pos_register_order_was_created_but_quote_details_en,
+                                Res.string.pos_register_order_was_created_but_quote_details_ar,
+                                localizedProblemText(readOrder.problem),
+                            ),
+                            detail = readOrder.problem.name,
                         ),
                         phase = RegisterPhase.Building,
                     )
@@ -1022,9 +1124,12 @@ internal class LocalCashierRegisterController(
         if (orderCreateForm == null) {
             updateState {
                 it.copy(
-                    errorBanner = posLocalText(
-                        Res.string.pos_register_order_creation_is_unavailable_for_th_en,
-                        Res.string.pos_register_order_creation_is_unavailable_for_th_ar,
+                    errorBanner = registerErrorBanner(
+                        PosRegisterErrorReason.ORDER_CREATE_UNAVAILABLE,
+                        posLocalText(
+                            Res.string.pos_register_order_creation_is_unavailable_for_th_en,
+                            Res.string.pos_register_order_creation_is_unavailable_for_th_ar,
+                        ),
                     ),
                 )
             }
@@ -1034,11 +1139,14 @@ internal class LocalCashierRegisterController(
         if (invalidItem != null) {
             updateState {
                 it.copy(
-                    errorBanner = posLocalText(
-                        Res.string.pos_register_enter_a_valid_positive_quantity_for_en,
-                        Res.string.pos_register_enter_a_valid_positive_quantity_for_ar,
-                        invalidItem.title.english,
-                        invalidItem.title.arabic,
+                    errorBanner = registerErrorBanner(
+                        PosRegisterErrorReason.INVALID_LINE_QUANTITY,
+                        posLocalText(
+                            Res.string.pos_register_enter_a_valid_positive_quantity_for_en,
+                            Res.string.pos_register_enter_a_valid_positive_quantity_for_ar,
+                            invalidItem.title.english,
+                            invalidItem.title.arabic,
+                        ),
                     ),
                 )
             }
@@ -1051,9 +1159,12 @@ internal class LocalCashierRegisterController(
         if (expectedCatalogRev == null) {
             updateState {
                 it.copy(
-                    errorBanner = posLocalText(
-                        Res.string.pos_register_catalog_revision_is_unavailable_tap_en,
-                        Res.string.pos_register_catalog_revision_is_unavailable_tap_ar,
+                    errorBanner = registerErrorBanner(
+                        PosRegisterErrorReason.CATALOG_REVISION_UNAVAILABLE,
+                        posLocalText(
+                            Res.string.pos_register_catalog_revision_is_unavailable_tap_en,
+                            Res.string.pos_register_catalog_revision_is_unavailable_tap_ar,
+                        ),
                     ),
                 )
             }
@@ -1070,18 +1181,21 @@ internal class LocalCashierRegisterController(
                     val curAr = AppLanguage.ARABIC.currencyLabel(basketCurrency)
                     updateState {
                         it.copy(
-                            errorBanner = LocalText(
-                                english = posResolvedText(
-                                    AppLanguage.ENGLISH,
-                                    Res.string.pos_register_r2_invalid_discount_fixed_currency_en,
-                                    Res.string.pos_register_r2_invalid_discount_fixed_currency_ar,
-                                    curEn,
-                                ),
-                                arabic = posResolvedText(
-                                    AppLanguage.ARABIC,
-                                    Res.string.pos_register_r2_invalid_discount_fixed_currency_en,
-                                    Res.string.pos_register_r2_invalid_discount_fixed_currency_ar,
-                                    curAr,
+                            errorBanner = registerErrorBanner(
+                                PosRegisterErrorReason.INVALID_DISCOUNT_FIXED,
+                                LocalText(
+                                    english = posResolvedText(
+                                        AppLanguage.ENGLISH,
+                                        Res.string.pos_register_r2_invalid_discount_fixed_currency_en,
+                                        Res.string.pos_register_r2_invalid_discount_fixed_currency_ar,
+                                        curEn,
+                                    ),
+                                    arabic = posResolvedText(
+                                        AppLanguage.ARABIC,
+                                        Res.string.pos_register_r2_invalid_discount_fixed_currency_en,
+                                        Res.string.pos_register_r2_invalid_discount_fixed_currency_ar,
+                                        curAr,
+                                    ),
                                 ),
                             ),
                         )
@@ -1098,9 +1212,12 @@ internal class LocalCashierRegisterController(
                 if (percentBps == null || percentBps !in 1L..10_000L) {
                     updateState {
                         it.copy(
-                            errorBanner = posLocalText(
-                                Res.string.pos_register_r2_invalid_discount_percent_en,
-                                Res.string.pos_register_r2_invalid_discount_percent_ar,
+                            errorBanner = registerErrorBanner(
+                                PosRegisterErrorReason.INVALID_DISCOUNT_PERCENT,
+                                posLocalText(
+                                    Res.string.pos_register_r2_invalid_discount_percent_en,
+                                    Res.string.pos_register_r2_invalid_discount_percent_ar,
+                                ),
                             ),
                         )
                     }
@@ -1133,11 +1250,14 @@ internal class LocalCashierRegisterController(
                 if (trimmedSerial.isEmpty()) {
                     updateState {
                         it.copy(
-                            errorBanner = posLocalText(
-                                Res.string.pos_register_r2_serial_id_required_en,
-                                Res.string.pos_register_r2_serial_id_required_ar,
-                                item.title.english,
-                                item.title.arabic,
+                            errorBanner = registerErrorBanner(
+                                PosRegisterErrorReason.SERIAL_ID_REQUIRED,
+                                posLocalText(
+                                    Res.string.pos_register_r2_serial_id_required_en,
+                                    Res.string.pos_register_r2_serial_id_required_ar,
+                                    item.title.english,
+                                    item.title.arabic,
+                                ),
                             ),
                         )
                     }
@@ -1147,11 +1267,14 @@ internal class LocalCashierRegisterController(
                 if (parsedSerial == null) {
                     updateState {
                         it.copy(
-                            errorBanner = posLocalText(
-                                Res.string.pos_register_r2_invalid_serial_id_en,
-                                Res.string.pos_register_r2_invalid_serial_id_ar,
-                                item.title.english,
-                                item.title.arabic,
+                            errorBanner = registerErrorBanner(
+                                PosRegisterErrorReason.SERIAL_ID_INVALID,
+                                posLocalText(
+                                    Res.string.pos_register_r2_invalid_serial_id_en,
+                                    Res.string.pos_register_r2_invalid_serial_id_ar,
+                                    item.title.english,
+                                    item.title.arabic,
+                                ),
                             ),
                         )
                     }
@@ -1160,11 +1283,14 @@ internal class LocalCashierRegisterController(
                 if (!seenSerialIds.add(parsedSerial)) {
                     updateState {
                         it.copy(
-                            errorBanner = posLocalText(
-                                Res.string.pos_register_r2_duplicate_serial_id_en,
-                                Res.string.pos_register_r2_duplicate_serial_id_ar,
-                                item.title.english,
-                                item.title.arabic,
+                            errorBanner = registerErrorBanner(
+                                PosRegisterErrorReason.SERIAL_ID_DUPLICATE,
+                                posLocalText(
+                                    Res.string.pos_register_r2_duplicate_serial_id_en,
+                                    Res.string.pos_register_r2_duplicate_serial_id_ar,
+                                    item.title.english,
+                                    item.title.arabic,
+                                ),
                             ),
                         )
                     }
@@ -1176,11 +1302,14 @@ internal class LocalCashierRegisterController(
                 if (parsedSerial == null) {
                     updateState {
                         it.copy(
-                            errorBanner = posLocalText(
-                                Res.string.pos_register_r2_invalid_serial_id_en,
-                                Res.string.pos_register_r2_invalid_serial_id_ar,
-                                item.title.english,
-                                item.title.arabic,
+                            errorBanner = registerErrorBanner(
+                                PosRegisterErrorReason.SERIAL_ID_INVALID,
+                                posLocalText(
+                                    Res.string.pos_register_r2_invalid_serial_id_en,
+                                    Res.string.pos_register_r2_invalid_serial_id_ar,
+                                    item.title.english,
+                                    item.title.arabic,
+                                ),
                             ),
                         )
                     }
@@ -1294,7 +1423,8 @@ internal class LocalCashierRegisterController(
                                                 return@launch
                                             }
                                             if (submitted.decision != LocalRecordedDecision.APPLIED) {
-                                                updateState { it.copy(errorBanner = submitted.message, phase = RegisterPhase.Building) }
+                                                val reason = classifyOrderRejectionReason(submitted.message, PosRegisterErrorReason.ORDER_REPLACE_REJECTED)
+                                                updateState { it.copy(errorBanner = registerErrorBanner(reason, submitted.message, detail = submitted.decision.name), phase = RegisterPhase.Building) }
                                                 return@launch
                                             }
                                             updateState {
@@ -1359,10 +1489,14 @@ internal class LocalCashierRegisterController(
                                     handleSessionProblem(session, staged.problem)
                                     updateState {
                                         it.copy(
-                                            errorBanner = posLocalTextWithLocalizedArg(
-                                                Res.string.pos_register_could_not_update_order_verify_stock_en,
-                                                Res.string.pos_register_could_not_update_order_verify_stock_ar,
-                                                localizedProblemText(staged.problem),
+                                            errorBanner = registerErrorBanner(
+                                                PosRegisterErrorReason.ORDER_REPLACE_NOT_STAGED,
+                                                posLocalTextWithLocalizedArg(
+                                                    Res.string.pos_register_could_not_update_order_verify_stock_en,
+                                                    Res.string.pos_register_could_not_update_order_verify_stock_ar,
+                                                    localizedProblemText(staged.problem),
+                                                ),
+                                                detail = staged.problem.name,
                                             ),
                                             phase = RegisterPhase.Building,
                                         )
@@ -1418,9 +1552,12 @@ internal class LocalCashierRegisterController(
                                         it.copy(
                                             selectedChannel = existingDraft.channel,
                                             selectedActivity = existingDraft.activity,
-                                            errorBanner = posLocalText(
-                                                Res.string.pos_register_channel_switch_active_draft_en,
-                                                Res.string.pos_register_channel_switch_active_draft_ar,
+                                            errorBanner = registerErrorBanner(
+                                                PosRegisterErrorReason.CHANNEL_SWITCH_CANCEL_FAILED,
+                                                posLocalText(
+                                                    Res.string.pos_register_channel_switch_active_draft_en,
+                                                    Res.string.pos_register_channel_switch_active_draft_ar,
+                                                ),
                                             ),
                                             phase = RegisterPhase.Building,
                                         )
@@ -1491,7 +1628,8 @@ internal class LocalCashierRegisterController(
                                     return@launch
                                 }
                                 if (submitted.decision != LocalRecordedDecision.APPLIED) {
-                                    updateState { it.copy(errorBanner = submitted.message, phase = RegisterPhase.Building) }
+                                    val reason = classifyOrderRejectionReason(submitted.message, PosRegisterErrorReason.ORDER_CREATE_REJECTED)
+                                    updateState { it.copy(errorBanner = registerErrorBanner(reason, submitted.message, detail = submitted.decision.name), phase = RegisterPhase.Building) }
                                     return@launch
                                 }
                                 val createdOrderId = submitted.result?.reference?.id ?: orderId
@@ -1554,10 +1692,14 @@ internal class LocalCashierRegisterController(
                         handleSessionProblem(session, staged.problem)
                         updateState {
                             it.copy(
-                                errorBanner = posLocalTextWithLocalizedArg(
-                                    Res.string.pos_register_could_not_prepare_order_verify_stock_en,
-                                    Res.string.pos_register_could_not_prepare_order_verify_stock_ar,
-                                    localizedProblemText(staged.problem),
+                                errorBanner = registerErrorBanner(
+                                    PosRegisterErrorReason.ORDER_CREATE_NOT_STAGED,
+                                    posLocalTextWithLocalizedArg(
+                                        Res.string.pos_register_could_not_prepare_order_verify_stock_en,
+                                        Res.string.pos_register_could_not_prepare_order_verify_stock_ar,
+                                        localizedProblemText(staged.problem),
+                                    ),
+                                    detail = staged.problem.name,
                                 ),
                                 phase = RegisterPhase.Building,
                             )
@@ -1621,9 +1763,12 @@ internal class LocalCashierRegisterController(
                 } else {
                     updateState {
                         it.copy(
-                            errorBanner = posLocalText(
-                                Res.string.pos_register_unable_to_reach_the_local_master_en,
-                                Res.string.pos_register_unable_to_reach_the_local_master_ar,
+                            errorBanner = registerErrorBanner(
+                                PosRegisterErrorReason.ORDER_CREATE_TRANSPORT_ERROR,
+                                posLocalText(
+                                    Res.string.pos_register_unable_to_reach_the_local_master_en,
+                                    Res.string.pos_register_unable_to_reach_the_local_master_ar,
+                                ),
                             ),
                             phase = RegisterPhase.Building,
                         )
@@ -1925,10 +2070,14 @@ internal class LocalCashierRegisterController(
                                             session = session,
                                             targetOrderId = confirm.orderId,
                                             preferredMethod = effectiveMethod,
-                                            preservedErrorBanner = submitted.message,
+                                            preservedErrorBanner = registerErrorBanner(
+                                                PosRegisterErrorReason.SALE_REVISION_CONFLICT,
+                                                submitted.message,
+                                            ),
                                         )
                                     } else {
-                                        updateState { it.copy(errorBanner = submitted.message, phase = confirm) }
+                                        val reason = classifySaleFinalizeRejectionReason(submitted.message)
+                                        updateState { it.copy(errorBanner = registerErrorBanner(reason, submitted.message, detail = submitted.decision.name), phase = confirm) }
                                     }
                                     return@launch
                                 }
@@ -1989,10 +2138,14 @@ internal class LocalCashierRegisterController(
                         handleSessionProblem(session, staged.problem)
                         updateState {
                             it.copy(
-                                errorBanner = posLocalTextWithLocalizedArg(
-                                    Res.string.pos_register_payment_could_not_be_staged_verify_c_en,
-                                    Res.string.pos_register_payment_could_not_be_staged_verify_c_ar,
-                                    localizedProblemText(staged.problem),
+                                errorBanner = registerErrorBanner(
+                                    PosRegisterErrorReason.SALE_FINALIZE_NOT_STAGED,
+                                    posLocalTextWithLocalizedArg(
+                                        Res.string.pos_register_payment_could_not_be_staged_verify_c_en,
+                                        Res.string.pos_register_payment_could_not_be_staged_verify_c_ar,
+                                        localizedProblemText(staged.problem),
+                                    ),
+                                    detail = staged.problem.name,
                                 ),
                                 phase = confirm,
                             )
@@ -2056,9 +2209,12 @@ internal class LocalCashierRegisterController(
                 } else {
                     updateState {
                         it.copy(
-                            errorBanner = posLocalText(
-                                Res.string.pos_register_unable_to_complete_checkout_on_maste_en,
-                                Res.string.pos_register_unable_to_complete_checkout_on_maste_ar,
+                            errorBanner = registerErrorBanner(
+                                PosRegisterErrorReason.SALE_FINALIZE_TRANSPORT_ERROR,
+                                posLocalText(
+                                    Res.string.pos_register_unable_to_complete_checkout_on_maste_en,
+                                    Res.string.pos_register_unable_to_complete_checkout_on_maste_ar,
+                                ),
                             ),
                             phase = confirm,
                         )
@@ -2376,7 +2532,16 @@ internal class LocalCashierRegisterController(
                                 openAdvancedWithRecovery(token, recovery.operationId, onOpenAdvanced)
                             }
                         } else if (looked.decision != LocalRecordedDecision.APPLIED) {
-                            updateState { it.copy(errorBanner = looked.message, phase = RegisterPhase.Building) }
+                            updateState {
+                                it.copy(
+                                    errorBanner = registerErrorBanner(
+                                        PosRegisterErrorReason.RECOVERY_RECORDED_REJECTION,
+                                        looked.message,
+                                        detail = looked.decision.name,
+                                    ),
+                                    phase = RegisterPhase.Building,
+                                )
+                            }
                         } else {
                             updateState { it.copy(phase = recovery.copy(checking = false)) }
                             openAdvancedWithRecovery(token, recovery.operationId, onOpenAdvanced)

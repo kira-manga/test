@@ -26,7 +26,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -184,7 +187,8 @@ internal fun SavedOperationsBody(
     invoiceOnly: Boolean,
     localBusy: Boolean,
 ) {
-    if (state.recoveryRequired) Notice(copy(Copy.RECOVERY_BLOCKS_NEW), caution = true, code = "POS-OPS-038", screen = "workflow.results.and.records.section")
+    if (state.hasConfirmedRecoveryBlocker) Notice(copy(Copy.RECOVERY_BLOCKS_NEW), caution = true, code = "POS-OPS-038", screen = "workflow.results.and.records.section")
+    else if (!state.pendingLoaded) Text(copy(Copy.LOADING_LOCAL), style = MaterialTheme.typography.bodySmall, color = Muted)
     state.pendingProblem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-037", screen = "workflow.results.and.records.section") }
     if (invoiceOnly && state.pendingProblem != null) Notice(
         posText(Res.string.pos_workflow_saved_history_availability_is_unreso_en, Res.string.pos_workflow_saved_history_availability_is_unreso_ar),
@@ -537,6 +541,7 @@ internal fun LazyListScope.workflowIdleFooterItems(
     showSupplierCash: Boolean,
     supplierHasActiveWork: Boolean,
     hasActiveSavedOperations: Boolean,
+    isRegisterRecovery: Boolean = false,
 ) {
     if (showRetailPhysical && !retailHasActiveWork) item(key = "retail-physical-idle") {
         LocalRetailPhysicalScreen(controller.retailPhysical, state, token) { controller.openRetailCollection(token) }
@@ -545,13 +550,46 @@ internal fun LazyListScope.workflowIdleFooterItems(
         LocalSupplierCashPanel(controller.supplierPhysical, state, token)
     }
     if (!state.managerOrderReview && !hasActiveSavedOperations) item(key = "workflow-saved-operations-idle") {
-        ExpandableDetailsSection(
-            title = copy(Copy.PENDING_OPERATIONS),
-            subtitle = posText(Res.string.pos_workflow_check_or_look_up_a_saved_operation_b_en, Res.string.pos_workflow_check_or_look_up_a_saved_operation_b_ar),
-            initiallyExpanded = false,
-            tag = "workflow-saved-operations-disclosure",
-        ) {
-            SavedOperationsBody(state, controller, token, invoiceOnly, localBusy)
+        if (isRegisterRecovery) {
+            ExpandableDetailsSection(
+                title = copy(Copy.PENDING_OPERATIONS),
+                subtitle = posText(Res.string.pos_workflow_check_or_look_up_a_saved_operation_b_en, Res.string.pos_workflow_check_or_look_up_a_saved_operation_b_ar),
+                initiallyExpanded = false,
+                tag = "workflow-saved-operations-disclosure",
+            ) {
+                SavedOperationsBody(state, controller, token, invoiceOnly, localBusy)
+            }
+        } else {
+            var showLookup by remember(state.workflow) { mutableStateOf(false) }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = { showLookup = !showLookup },
+                        modifier = Modifier.touchTarget().testTag("workflow-saved-operations-disclosure"),
+                    ) {
+                        PosIcon(
+                            if (showLookup) Glyph.CHEVRON_DOWN else Glyph.SEARCH,
+                            tint = Muted,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Text(
+                            " " + posText(Res.string.pos_workflow_lookup_operation_en, Res.string.pos_workflow_lookup_operation_ar),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Muted,
+                        )
+                    }
+                }
+                if (showLookup) {
+                    PosCard(padding = PaddingValues(16.dp)) {
+                        CardHeading(copy(Copy.PENDING_OPERATIONS))
+                        SavedOperationsBody(state, controller, token, invoiceOnly, localBusy)
+                    }
+                }
+            }
         }
     }
 }

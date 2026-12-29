@@ -475,6 +475,7 @@ public class DesktopMasterSetupNativeServices(
         fun capture(value: DesktopLocalBranchRuntime) { acquired = value }
         override fun isCurrent(): Boolean = value.isCurrent()
         override fun denyNewWork(): Unit = value.denyNewWork()
+        override fun localBranchGateway(): com.ukkera.pos.app.BranchUiGateway? = acquiredOrNull()?.branchGateway
         override suspend fun close() {
             value.close()
             check(clientTransfer === this)

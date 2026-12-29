@@ -68,9 +68,14 @@ import com.ukkera.pos.app.resources.*
  */
 @Composable
 internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationToken, model: EntryViewModel, route: AppRoute = AppRoute.SetupClosure) {
+    val active = runtime.navigator.isActiveEntry(token)
+    if (!active) return
     val presentation by runtime.presentation.collectAsState()
     val controller = model.setupClosure(runtime, token, presentation.localAttachment)
     if (controller == null) {
+        // Avoid flashing POS-SET-055 during transient sign-out/lock/re-attach frames when no
+        // attached session is currently active for this destination.
+        if (runtime.localSessionFor(token) == null || presentation.localAttachment == null) return
         Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionHeading(posText(Res.string.pos_setup_installed_setup_closure_en, Res.string.pos_setup_installed_setup_closure_ar))
             Notice(
@@ -83,7 +88,6 @@ internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationTo
         return
     }
     val state by controller.state.collectAsState()
-    val active = runtime.navigator.isActiveEntry(token)
     LaunchedEffect(controller, presentation.localAttachment, active) {
         if (active) controller.activate(token, checkpointsOnly = route != AppRoute.SetupClosure)
     }
@@ -91,7 +95,6 @@ internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationTo
         if (!active) controller.deactivate()
         onDispose { if (!runtime.navigator.isActiveEntry(token)) controller.deactivate() }
     }
-    if (!active) return
     Box(Modifier.fillMaxSize().testTag(PosTestTags.SETUP_CLOSURE_SCREEN), contentAlignment = Alignment.TopCenter) {
         LazyColumn(Modifier.widthIn(max = 1100.dp).fillMaxSize().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {

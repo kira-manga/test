@@ -345,6 +345,8 @@ public interface LocalSetupClient {
     public fun isCurrent(): Boolean
     public fun denyNewWork()
     public suspend fun close()
+    /** Returns the co-hosted local BranchUiGateway when available for authorized setup defaults. */
+    public fun localBranchGateway(): com.ukkera.pos.app.BranchUiGateway? = null
     public suspend fun prepareEmployeeEnrollment(requestId: DomainId, definition: LocalAccountProvisioning):
         LocalCompanyAuthorityResult<LocalEmployeeEnrollmentAction>
     public suspend fun approveEmployeeEnrollment(action: LocalEmployeeEnrollmentAction, headLogin: String, headSecret: CharArray):

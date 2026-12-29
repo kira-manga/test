@@ -32,8 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
- * Modern commercial Top App Bar shared across Entry, Setup, Pairing, and Workspace screens.
- * Crisp white surface, subtle hairline bottom divider, balanced 58dp rhythm, and sleek pill/tonal actions.
+ * Architectural pure-white Top App Bar shared across Entry, Setup, Pairing, and Workspace screens.
+ * Crisp white surface, subtle warm hairline bottom divider, bold title, and compact tonal actions.
  */
 @Composable
 public fun PosTopAppBar(
@@ -82,6 +82,7 @@ public fun PosTopAppBar(
                         Text(
                             text = title,
                             style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
                             color = tokens.text.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -126,12 +127,12 @@ public fun PosTopAppBar(
                     content = actions,
                 )
             }
-            HorizontalDivider(thickness = 1.dp, color = tokens.border.subtle)
+            HorizontalDivider(thickness = 1.dp, color = tokens.border.default)
         }
     }
 }
 
-/** Sleek tonal 36dp icon button inside a 48dp accessible hit area for Top App Bars and compact toolbars. */
+/** Sleek tonal icon button inside a 48dp accessible hit area for Top App Bars and compact toolbars. */
 @Composable
 public fun PosTopBarIconButton(
     glyph: Glyph,
@@ -152,7 +153,7 @@ public fun PosTopBarIconButton(
     val border = when {
         !enabled -> tokens.border.default.copy(alpha = 0.6f)
         emphasized -> tokens.brand.containerBorder
-        else -> tokens.border.subtle
+        else -> tokens.border.default
     }
     Box(
         modifier = modifier
@@ -169,13 +170,13 @@ public fun PosTopBarIconButton(
             PosIcon(
                 glyph = glyph,
                 tint = if (enabled) resolvedTint else tokens.text.secondary.copy(alpha = 0.5f),
-                modifier = Modifier.padding(8.dp).size(18.dp),
+                modifier = Modifier.padding(8.dp).size(17.dp),
             )
         }
     }
 }
 
-/** Compact pill-shaped button for Top App Bar text actions (Language switch, Lock setup, Back label). */
+/** Compact pill-shaped button for Top App Bar text actions (Language switch, Split view, Back label). */
 @Composable
 public fun PosTopBarPillButton(
     text: String,
@@ -240,7 +241,7 @@ public fun PosTopBarDivider() {
 }
 
 /**
- * Structured commercial interactive row (Square / Shopify / Linear settings & hub list item).
+ * Structured commercial interactive row (Square / Toast settings & hub list item).
  * Eliminates piles of stacked full-width outlined buttons.
  */
 @Composable
@@ -263,14 +264,14 @@ public fun PosActionRow(
     val iconTint = when {
         !enabled -> tokens.text.secondary.copy(alpha = 0.5f)
         accent -> tokens.brand.action
-        else -> tokens.brand.primaryDark
+        else -> tokens.text.primary
     }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .touchTarget()
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 13.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {

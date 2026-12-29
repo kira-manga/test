@@ -161,7 +161,6 @@ private fun EntryAdapter(
     val training = runtime.rootScope.session.training
     if (route is AppRoute.StationUtility) {
         if (runtime.navigator.isActiveEntry(token)) when (route) {
-            is AppRoute.ConnectionSettings -> ConnectionSettingsScreen(runtime, token)
             is AppRoute.StationSettings -> StationSettingsScreen(runtime, token)
         }
         return

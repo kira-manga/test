@@ -310,6 +310,125 @@ public class LocalSetupCoordinator(
                     fields = mapOf("applied" to (outcome is LocalCredentialAdministrationResult.Applied).toString()),
                 )
             }
+            override suspend fun provisionDefaultStoreDefaults(
+                ownerLogin: String,
+                ownerPassword: CharArray,
+                businessType: com.ukkera.pos.app.setup.LocalBusinessType,
+            ) {
+                try {
+                    val client = withSetupLock(gate) {
+                        (host.native as? Target)?.localClient?.takeIf { !retiring && it.isCurrent() }
+                    } ?: return
+                    val gateway = client.localBranchGateway() ?: return
+                    val signedIn = try {
+                        gateway.signIn(ownerLogin, ownerPassword)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Throwable) {
+                        PosDiag.warn("setup.quick_store", "default_store_signin_failed", error = failure)
+                        return
+                    } as? SignInResult.Authenticated<BranchUiSession> ?: return
+                    val session = signedIn.session
+                    try {
+                        suspend fun submitAndAck(intent: com.ukkera.pos.app.LocalCommandIntent): com.ukkera.pos.app.LocalOperationResult.Recorded? {
+                            val staged = session.workflows.stage(intent) as? com.ukkera.pos.app.LocalStageResult.Staged ?: return null
+                            val result = session.workflows.submit(staged.operation.operationId) as? com.ukkera.pos.app.LocalOperationResult.Recorded ?: return null
+                            session.workflows.acknowledgeRecorded(result.operationId)
+                            return result
+                        }
+                        val existingWarehouses = (session.workflows.read(
+                            com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP, cursor = "cfg|WAREHOUSE|-"),
+                        ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records.orEmpty()
+                        var warehouseRef = existingWarehouses.firstOrNull()?.reference
+                        if (warehouseRef == null) {
+                            val warehouseId = DomainId.random()
+                            val created = submitAndAck(
+                                com.ukkera.pos.app.LocalCommandIntent(
+                                    operationId = com.ukkera.pos.types.OperationId.random(),
+                                    action = com.ukkera.pos.app.LocalAction.WAREHOUSE_CONFIGURE,
+                                    formVersion = 1,
+                                    reference = null,
+                                    values = listOf(
+                                        com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.WAREHOUSE_ID, com.ukkera.pos.app.LocalScalarValue.Identifier(warehouseId)),
+                                        com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.NEW_ITEM, com.ukkera.pos.app.LocalScalarValue.Flag(true)),
+                                        com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.NAME_ENGLISH, com.ukkera.pos.app.LocalScalarValue.Text("Main Store")),
+                                        com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.NAME_ARABIC, com.ukkera.pos.app.LocalScalarValue.Text("المخزن الرئيسي")),
+                                        com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.ACTIVE, com.ukkera.pos.app.LocalScalarValue.Flag(true)),
+                                    ),
+                                ),
+                            )
+                            warehouseRef = created?.result?.reference ?: (session.workflows.read(
+                                com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP, cursor = "cfg|WAREHOUSE|-"),
+                            ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records?.firstOrNull()?.reference
+                        }
+                        val activeWarehouse = warehouseRef ?: return
+                        val existingRoutes = (session.workflows.read(
+                            com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP, cursor = "cfg|SALES_ROUTE|-"),
+                        ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records.orEmpty()
+                        var routesCreated = 0
+                        if (existingRoutes.isEmpty()) {
+                            val primaryActivity = when (businessType) {
+                                com.ukkera.pos.app.setup.LocalBusinessType.RESTAURANT -> "RESTAURANT"
+                                com.ukkera.pos.app.setup.LocalBusinessType.CAFE -> "CAFE"
+                                com.ukkera.pos.app.setup.LocalBusinessType.CLOTHING -> "CLOTHING"
+                                com.ukkera.pos.app.setup.LocalBusinessType.SUPERMARKET,
+                                com.ukkera.pos.app.setup.LocalBusinessType.RETAIL,
+                                -> "SUPERMARKET"
+                            }
+                            val routePairs = buildList {
+                                add("RESTAURANT" to "COUNTER")
+                                add("CAFE" to "COUNTER")
+                                add("CLOTHING" to "COUNTER")
+                                add("SUPERMARKET" to "COUNTER")
+                                add(primaryActivity to "TAKEAWAY")
+                                add(primaryActivity to "DELIVERY")
+                                if (primaryActivity == "RESTAURANT" || primaryActivity == "CAFE") {
+                                    add(primaryActivity to "DINE_IN")
+                                }
+                            }
+                            for ((activity, channel) in routePairs) {
+                                if (!continueWork()) break
+                                val routeOutcome = submitAndAck(
+                                    com.ukkera.pos.app.LocalCommandIntent(
+                                        operationId = com.ukkera.pos.types.OperationId.random(),
+                                        action = com.ukkera.pos.app.LocalAction.SALES_ROUTE_CONFIGURE,
+                                        formVersion = 1,
+                                        reference = null,
+                                        values = listOf(
+                                            com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.DOCUMENT_ID, com.ukkera.pos.app.LocalScalarValue.Identifier(DomainId.random())),
+                                            com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.NEW_ITEM, com.ukkera.pos.app.LocalScalarValue.Flag(true)),
+                                            com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.ACTIVITY, com.ukkera.pos.app.LocalScalarValue.Choice(activity)),
+                                            com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.CHANNEL, com.ukkera.pos.app.LocalScalarValue.Choice(channel)),
+                                            com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.WAREHOUSE_ID, com.ukkera.pos.app.LocalScalarValue.Reference(activeWarehouse)),
+                                            com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.ACTIVE, com.ukkera.pos.app.LocalScalarValue.Flag(true)),
+                                        ),
+                                    ),
+                                )
+                                if (routeOutcome?.decision == com.ukkera.pos.app.LocalRecordedDecision.APPLIED) {
+                                    routesCreated++
+                                }
+                            }
+                        }
+                        PosDiag.info(
+                            "setup.quick_store",
+                            "default_warehouse_and_routes_provisioned",
+                            fields = mapOf(
+                                "warehouseId" to activeWarehouse.id.value,
+                                "routesCreated" to routesCreated.toString(),
+                            ),
+                        )
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Throwable) {
+                        PosDiag.warn("setup.quick_store", "default_store_defaults_failed", error = failure)
+                    } finally {
+                        runCatching { session.close() }
+                        runCatching { session.logout() }
+                    }
+                } finally {
+                    ownerPassword.fill('\u0000')
+                }
+            }
             override fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray) = host.employeeEnrollment.approveEmployeeEnrollment(reviewId, headSecret)
             override fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray) = host.employeePolicy.approveEmployeePolicy(reviewId, headSecret)
             override fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray) = host.deviceAdmission.approveDeviceAdmission(reviewId, headSecret)
@@ -875,63 +994,4 @@ public class LocalSetupCoordinator(
     }
 
     override fun toString(): String = "LocalSetupCoordinator([REDACTED])"
-}
-
-/**
- * Builds a Master-backed manager authority verifier for post-setup custody approvals (#845).
- * When [credentials] are provided, authenticates them transiently via [gateway], verifies that the
- * account holds the required admin [AppArea] (`PEOPLE` or `DEVICES`), and immediately logs out.
- * When [credentials] are omitted, verifies [activeSession] (if currently signed in) against Master.
- */
-public fun localGatewayManagerAuthVerifier(
-    gateway: BranchUiGateway,
-    activeSession: () -> BranchUiSession? = { null },
-    allowUnsignedWhenNoActiveSession: Boolean = false,
-): suspend (SecurityAction, LocalSetupManagerCredentials?) -> Boolean = { requiredAction, credentials ->
-    val requiredArea = when (requiredAction) {
-        SecurityAction.DEVICE_ADMINISTRATION -> AppArea.DEVICES
-        else -> AppArea.PEOPLE
-    }
-    if (credentials != null) {
-        val password = credentials.copyPassword()
-        try {
-            when (val result = gateway.signIn(credentials.login.trim(), password, false)) {
-                is SignInResult.Rejected -> false
-                is SignInResult.Authenticated -> {
-                    val session = result.session
-                    try {
-                        val current = session.current()
-                        current is LocalSessionCheckResult.Current &&
-                            session.isCurrent() &&
-                            requiredArea in current.display.allowedAreas
-                    } finally {
-                        runCatching { session.logout() }
-                        runCatching { session.close() }
-                    }
-                }
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            false
-        } finally {
-            password.fill('\u0000')
-        }
-    } else {
-        val currentSession = activeSession()
-        if (currentSession == null) {
-            allowUnsignedWhenNoActiveSession
-        } else {
-            try {
-                val checked = currentSession.current()
-                checked is LocalSessionCheckResult.Current &&
-                    currentSession.isCurrent() &&
-                    requiredArea in checked.display.allowedAreas
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                false
-            }
-        }
-    }
 }

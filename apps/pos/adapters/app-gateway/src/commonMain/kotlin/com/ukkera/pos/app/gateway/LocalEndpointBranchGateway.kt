@@ -20,6 +20,7 @@ import com.ukkera.pos.app.LocalSessionEndResult
 import com.ukkera.pos.app.LocalSessionLifecycle
 import com.ukkera.pos.app.LocalSessionAttachmentKey
 import com.ukkera.pos.app.LocalSessionDraftEpochs
+import com.ukkera.pos.app.LocalSessionUiHints
 import com.ukkera.pos.app.LocalSessionWorkspaceMode
 import com.ukkera.pos.app.LocalWorkflow
 import com.ukkera.pos.app.LocalWorkflowGateway
@@ -1289,7 +1290,78 @@ private fun display(policy: ActivatedLocalPolicy, login: LocalLoginIdentifier, l
         if (administrationAvailable && hint(SecurityAction.DEVICE_ADMINISTRATION, PermissionVerb.ADMINISTER)) add(AppArea.DEVICES)
         }
     }
+    val uiHints = if (workspaceMode != LocalSessionWorkspaceMode.POLICY_FILTERED) {
+        LocalSessionUiHints.ALL
+    } else {
+        val allowedWorkflows = buildSet {
+            if (AppArea.CASHIER in areas) add(LocalWorkflow.CHECKOUT)
+            if (listOf(SecurityAction.ORDER_READ, SecurityAction.ORDER_HANDOFF,
+                    SecurityAction.ORDER_REASSIGN, SecurityAction.ORDER_CREATE).any { hint(it) }) {
+                add(LocalWorkflow.ORDERS)
+            }
+            if (listOf(SecurityAction.RETURN_CLAIM, SecurityAction.RETURN_RECEIPT_LOOKUP,
+                    SecurityAction.RETURN_ACCEPT, SecurityAction.CUSTOMER_RECEIPT_RECORD).any { hint(it) }) {
+                add(LocalWorkflow.RETURNS)
+            }
+            if (hint(SecurityAction.FLOOR_READ) || hint(SecurityAction.FLOOR_CONFIGURE, PermissionVerb.ADMINISTER) ||
+                hint(SecurityAction.KITCHEN_TASK)) {
+                add(LocalWorkflow.FOOD)
+            }
+            if (hint(SecurityAction.KITCHEN_TASK)) add(LocalWorkflow.KITCHEN)
+            if (hint(SecurityAction.ORDER_HANDOFF) || hint(SecurityAction.KITCHEN_TASK) || hint(SecurityAction.FLOOR_READ)) {
+                add(LocalWorkflow.FULFILLMENT)
+            }
+            if (listOf(SecurityAction.CASH_REVIEW, SecurityAction.COLLECTION_RESOLVE,
+                    SecurityAction.REFUND_RESOLVE, SecurityAction.ORDER_REASSIGN).any { hint(it) }) {
+                add(LocalWorkflow.EXCEPTIONS)
+            }
+            if (AppArea.DRAWER in areas) add(LocalWorkflow.CASH)
+            if (AppArea.STOCK in areas) add(LocalWorkflow.INVENTORY)
+            if (hint(SecurityAction.PURCHASING_READ) || hint(SecurityAction.INVENTORY_ADJUST) ||
+                hint(SecurityAction.PURCHASING_APPROVE)) {
+                add(LocalWorkflow.RECEIVING)
+            }
+            if (AppArea.CATALOG in areas) add(LocalWorkflow.CATALOG)
+            if (AppArea.PURCHASING in areas) add(LocalWorkflow.PURCHASING)
+            if (AppArea.REPORTS in areas) add(LocalWorkflow.REPORTS)
+            if (AppArea.SETUP in areas) add(LocalWorkflow.SETUP)
+            if (AppArea.PEOPLE in areas) add(LocalWorkflow.PEOPLE)
+            if (AppArea.DEVICES in areas) add(LocalWorkflow.DEVICES)
+        }
+        LocalSessionUiHints(
+            allowedWorkflows = allowedWorkflows,
+            canAuthorCatalog = hint(SecurityAction.CATALOG_ACTIVATE, PermissionVerb.ADMINISTER) ||
+                hint(SecurityAction.CATALOG_ACTIVATE),
+            canViewOrderIncomingHandoff = hint(SecurityAction.ORDER_HANDOFF),
+            canViewOrderManagerReview = hint(SecurityAction.ORDER_REASSIGN) || hint(SecurityAction.CASH_REVIEW),
+            canReassignOrder = hint(SecurityAction.ORDER_REASSIGN),
+            canCorrectPayment = hint(SecurityAction.CASH_REVIEW) || hint(SecurityAction.PAYMENT_CLASSIFICATION_CORRECT),
+            canRecordCustomerReceipt = hint(SecurityAction.CUSTOMER_RECEIPT_RECORD),
+            canViewCashClosedReview = hint(SecurityAction.CASH_REVIEW),
+            canViewCashSafeAndTransfers = hint(SecurityAction.CASH_TRANSFER) || hint(SecurityAction.CASH_RECEIVE) ||
+                hint(SecurityAction.CASH_REVIEW),
+            canViewInventoryCosts = hint(SecurityAction.INVENTORY_COST_READ),
+            canManageInventoryOpening = hint(SecurityAction.OPENING_INVENTORY_APPROVE, PermissionVerb.ADMINISTER) ||
+                hint(SecurityAction.OPENING_INVENTORY_APPROVE) || hint(SecurityAction.INVENTORY_ADJUST),
+            canConfigureWarehouse = hint(SecurityAction.WAREHOUSE_CONFIGURE, PermissionVerb.ADMINISTER),
+            canViewPurchasingDocuments = hint(SecurityAction.PURCHASING_DOCUMENT_READ),
+            canManageSupplierCash = hint(SecurityAction.SUPPLIER_CASH_RESOLVE),
+            canViewReturnCases = hint(SecurityAction.RETURN_CLAIM) || hint(SecurityAction.RETURN_ACCEPT),
+            canViewReturnReceipts = hint(SecurityAction.RETURN_RECEIPT_LOOKUP) || hint(SecurityAction.CUSTOMER_RECEIPT_RECORD),
+            canOpenSetupClosure = listOf(
+                SecurityAction.SETUP_RESULT_READ,
+                SecurityAction.SETUP_RESULT_DELIVERY_ACKNOWLEDGE,
+                SecurityAction.SETUP_BUSINESS_GO_LIVE,
+                SecurityAction.SETUP_CHECKPOINTS_READ,
+            ).any { hint(it) } || listOf(
+                SecurityAction.SETUP_CONFIGURATION_SETTLE,
+                SecurityAction.SETUP_CATALOG_IMPORT_SETTLE,
+                SecurityAction.SETUP_OPENING_SETTLE,
+            ).any { hint(it, PermissionVerb.ADMINISTER) },
+            canReceiveDelivery = hint(SecurityAction.INVENTORY_ADJUST) || hint(SecurityAction.PURCHASING_APPROVE),
+        )
+    }
     return SessionDisplayContext(policy.actorId, policy.scope.companyId, policy.scope.branchId,
         login.value, labels.companyName, labels.branchName, areas,
-        workspaceMode = workspaceMode, branchCurrency = labels.branchCurrency)
+        workspaceMode = workspaceMode, branchCurrency = labels.branchCurrency, uiHints = uiHints)
 }

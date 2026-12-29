@@ -291,27 +291,32 @@ internal fun LocalBranchReportScreen(
                 }
             }
 
-            if (state.working && capabilityCurrent) item {
-                PosCard(subtle = true) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    ) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
-                        Text(
-                            if (exporting) reportExportProgress(state.branchReportExport.progress)
-                            else if (remoteMasterClient) copy(Copy.SYNCING_REMOTE_MASTER)
-                            else posText(Res.string.pos_reports_reading_the_authorized_local_page_en, Res.string.pos_reports_reading_the_authorized_local_page_ar),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        if (exporting) {
-                            OutlinedButton(
-                                onClick = cancelExport,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.touchTarget(),
-                            ) {
-                                Text(posText(Res.string.pos_reports_stop_waiting_keep_recovery_evidence_en, Res.string.pos_reports_stop_waiting_keep_recovery_evidence_ar))
-                            }
+            if (state.working && capabilityCurrent) item(key = "branch-report-loading") {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                ) {
+                    if (page == null && !exporting) {
+                        PosSkeletonCardList(rows = 3)
+                    } else {
+                        PosCard(subtle = true) {
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                        }
+                    }
+                    Text(
+                        if (exporting) reportExportProgress(state.branchReportExport.progress)
+                        else if (remoteMasterClient) copy(Copy.SYNCING_REMOTE_MASTER)
+                        else posText(Res.string.pos_reports_reading_the_authorized_local_page_en, Res.string.pos_reports_reading_the_authorized_local_page_ar),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                    )
+                    if (exporting) {
+                        OutlinedButton(
+                            onClick = cancelExport,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.touchTarget(),
+                        ) {
+                            Text(posText(Res.string.pos_reports_stop_waiting_keep_recovery_evidence_en, Res.string.pos_reports_stop_waiting_keep_recovery_evidence_ar))
                         }
                     }
                 }

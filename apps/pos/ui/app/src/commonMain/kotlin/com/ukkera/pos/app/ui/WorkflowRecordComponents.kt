@@ -372,6 +372,7 @@ internal fun ConfirmRow(label: String, checked: Boolean, enabled: Boolean, valid
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, enabled: Boolean, isError: Boolean,
     chooseReference: () -> Unit, change: (LocalDraftValue) -> Unit) {
@@ -392,15 +393,55 @@ internal fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, 
             field.help?.let { Text(language.text(it), style = MaterialTheme.typography.bodySmall, color = Muted) }
         }
         LocalInputKind.CHOICE, LocalInputKind.REFERENCE, LocalInputKind.MULTI_CHOICE, LocalInputKind.MULTI_REFERENCE -> {
+            val inlineChips = field.referenceSource == null &&
+                (field.kind == LocalInputKind.CHOICE || field.kind == LocalInputKind.MULTI_CHOICE) &&
+                field.choices.isNotEmpty() &&
+                field.choices.size <= 8
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(label + if (field.required) " *" else "", style = MaterialTheme.typography.labelLarge)
-                OutlinedButton(onClick = { if (field.referenceSource != null) chooseReference() else choosing = true }, enabled = editable,
-                    modifier = Modifier.fillMaxWidth().touchTarget().semantics {
-                        contentDescription = label
-                        validationError?.let { error(it) }
-                    }) {
-                    val chosen = selectedLabels(field, input).map(language::text)
-                    Text(if (chosen.isEmpty()) copy(Copy.CHOOSE_VALUE) else chosen.joinToString(" · "))
+                Text(label + if (field.required) " *" else "", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+                if (inlineChips) {
+                    val multiple = field.kind == LocalInputKind.MULTI_CHOICE
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().semantics {
+                            contentDescription = label
+                            validationError?.let { error(it) }
+                        },
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        field.choices.forEach { choice ->
+                            val isSelected = when (val value = input.selected) {
+                                is LocalScalarValue.Choice -> value.code == choice.code
+                                is LocalScalarValue.Choices -> choice.code in value.codes
+                                else -> false
+                            }
+                            PosChip(
+                                selected = isSelected,
+                                enabled = editable,
+                                onClick = {
+                                    if (multiple) {
+                                        val before = (input.selected as? LocalScalarValue.Choices)?.codes.orEmpty()
+                                        val next = if (isSelected) before - choice.code else before + choice.code
+                                        if (next.size <= 32) change(LocalDraftValue(selected = LocalScalarValue.Choices(next)))
+                                    } else {
+                                        if (isSelected && !field.required) change(LocalDraftValue())
+                                        else change(LocalDraftValue(selected = LocalScalarValue.Choice(choice.code)))
+                                    }
+                                },
+                                label = language.text(choice.label),
+                            )
+                        }
+                    }
+                } else {
+                    OutlinedButton(onClick = { if (field.referenceSource != null) chooseReference() else choosing = true }, enabled = editable,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth().touchTarget().semantics {
+                            contentDescription = label
+                            validationError?.let { error(it) }
+                        }) {
+                        val chosen = selectedLabels(field, input).map(language::text)
+                        Text(if (chosen.isEmpty()) copy(Copy.CHOOSE_VALUE) else chosen.joinToString(" · "))
+                    }
                 }
                 validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 field.help?.let { Text(language.text(it), style = MaterialTheme.typography.bodySmall, color = Muted) }
@@ -433,7 +474,8 @@ internal fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, 
                     change(LocalDraftValue(normalized))
                 }
             },
-                enabled = enabled, readOnly = field.readOnly, label = { Text(label + if (field.required) " *" else "") },
+                enabled = enabled, readOnly = field.readOnly, shape = RoundedCornerShape(12.dp),
+                label = { Text(label + if (field.required) " *" else "") },
                 singleLine = field.kind != LocalInputKind.MULTILINE, minLines = if (field.kind == LocalInputKind.MULTILINE) 3 else 1,
                 isError = isError, supportingText = {
                     if (validationError != null) Text(validationError)

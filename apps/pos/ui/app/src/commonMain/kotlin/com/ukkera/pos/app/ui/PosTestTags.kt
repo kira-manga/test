@@ -38,8 +38,6 @@ public object PosTestTags {
     public const val WORKFLOW_RETRY_BUTTON: String = "workflow-retry-button"
 
     // Device & Store Setup
-    public const val SETUP_MODE_LIVE_BUTTON: String = "setup-mode-live-button"
-    public const val SETUP_MODE_DEMO_BUTTON: String = "setup-mode-demo-button"
     public const val SETUP_CREATE_STORE_BUTTON: String = "setup-create-store-button"
     public const val SETUP_OPEN_REGISTER_BUTTON: String = "setup-open-register-button"
     public const val SETUP_OPEN_MASTER_ADMIN_BUTTON: String = "setup-open-master-admin-button"
@@ -60,7 +58,6 @@ public object PosTestTags {
 
     // Food Workflow
     public const val FOOD_SCREEN: String = "food-screen"
-    public const val FOOD_REFRESH_BUTTON: String = "food-refresh-button"
 
     // Setup Closure
     public const val SETUP_CLOSURE_SCREEN: String = "setup-closure-screen"

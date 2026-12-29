@@ -71,83 +71,62 @@ import com.ukkera.pos.app.resources.*
 
 @Composable
 internal fun WelcomeScreen(runtime: UkkeraRuntime, token: NavigationToken, onLocalSetupRequest: (() -> Unit)? = null) {
+    val tokens = LocalUkkeraTokens.current
     Surface(Modifier.fillMaxSize(), color = CanvasBg) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val wide = maxWidth.value / LocalDensity.current.fontScale >= 960
-            val minContentHeight = (maxHeight - 72.dp).coerceAtLeast(0.dp)
+            val wide = maxWidth.value / LocalDensity.current.fontScale >= 720
+            val minContentHeight = (maxHeight - 64.dp).coerceAtLeast(0.dp)
             Box(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = if (wide) 36.dp else 16.dp, vertical = if (wide) 36.dp else 16.dp),
+                    .padding(horizontal = if (wide) 32.dp else 16.dp, vertical = if (wide) 32.dp else 20.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                if (wide) {
-                    Box(
-                        Modifier.widthIn(max = 1040.dp).fillMaxWidth().heightIn(min = minContentHeight),
-                        contentAlignment = Alignment.Center,
+                Box(
+                    Modifier
+                        .widthIn(max = 500.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = minContentHeight),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(24.dp),
                     ) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(28.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        // Crisp architectural hero mark + concise 1-line subtitle (zero marketing wall of text)
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            WelcomeBrandPanel(Modifier.weight(0.95f))
-                            WorkspaceChoices(runtime, token, Modifier.weight(1.05f), onLocalSetupRequest)
+                            Surface(
+                                color = tokens.brand.primary,
+                                shape = RoundedCornerShape(16.dp),
+                                shadowElevation = 2.dp,
+                            ) {
+                                PosIcon(
+                                    Glyph.BAG,
+                                    tint = tokens.brand.actionOn,
+                                    modifier = Modifier.padding(14.dp).size(26.dp),
+                                )
+                            }
+                            Text(
+                                text = copy(Copy.BRAND),
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = tokens.text.primary,
+                            )
+                            Text(
+                                text = copy(Copy.CHOOSE_WORKSPACE),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = tokens.text.secondary,
+                            )
                         }
+
+                        WorkspaceChoices(runtime, token, Modifier.fillMaxWidth(), onLocalSetupRequest)
                     }
-                } else {
-                    WorkspaceChoices(
-                        runtime,
-                        token,
-                        Modifier.widthIn(max = 460.dp).fillMaxWidth(),
-                        onLocalSetupRequest,
-                    )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun WelcomeBrandPanel(modifier: Modifier) {
-    Surface(modifier, color = Forest, shape = RoundedCornerShape(20.dp)) {
-        Column(Modifier.padding(32.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-            Surface(color = PrimaryEmerald, shape = RoundedCornerShape(12.dp)) {
-                PosIcon(Glyph.BAG, tint = Color.White, modifier = Modifier.padding(11.dp).size(22.dp))
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(copy(Copy.WELCOME), style = MaterialTheme.typography.headlineLarge, color = Color.White)
-                Text(copy(Copy.WELCOME_BODY), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD6E9DC))
-            }
-            HorizontalDivider(color = Color(0xFF284844))
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                BrandCapabilityItem(
-                    title = posText(Res.string.pos_setup_fast_register_barcode_checkout_en, Res.string.pos_setup_fast_register_barcode_checkout_ar),
-                    subtitle = posText(Res.string.pos_setup_built_for_retail_counters_caf_s_rest_en, Res.string.pos_setup_built_for_retail_counters_caf_s_rest_ar),
-                )
-                BrandCapabilityItem(
-                    title = posText(Res.string.pos_setup_cash_drawer_shift_accountability_en, Res.string.pos_setup_cash_drawer_shift_accountability_ar),
-                    subtitle = posText(Res.string.pos_setup_counted_drawer_closes_role_based_acc_en, Res.string.pos_setup_counted_drawer_closes_role_based_acc_ar),
-                )
-                BrandCapabilityItem(
-                    title = posText(Res.string.pos_setup_local_first_branch_reliability_en, Res.string.pos_setup_local_first_branch_reliability_ar),
-                    subtitle = posText(Res.string.pos_setup_runs_locally_on_your_branch_network_en, Res.string.pos_setup_runs_locally_on_your_branch_network_ar),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun BrandCapabilityItem(title: String, subtitle: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-        Surface(color = Color(0xFF1F4E45), shape = RoundedCornerShape(8.dp)) {
-            PosIcon(Glyph.CHECK, tint = Color(0xFF6EE7B7), modifier = Modifier.padding(5.dp).size(16.dp))
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = Color.White)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFFC5DBCF))
         }
     }
 }
@@ -160,10 +139,9 @@ private fun WorkspaceChoices(
     onLocalSetupRequest: (() -> Unit)?,
 ) {
     val presentation by runtime.presentation.collectAsState()
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        SectionHeading(copy(Copy.CHOOSE_WORKSPACE))
-
-        PosCard {
+    val tokens = LocalUkkeraTokens.current
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        PosCard(padding = PaddingValues(24.dp)) {
             CardHeading(copy(Copy.BRANCH_SIGN_IN), copy(Copy.BRANCH_AUTH_HELP))
             PosPrimaryButton(
                 text = copy(Copy.SIGN_IN),
@@ -174,17 +152,12 @@ private fun WorkspaceChoices(
             onLocalSetupRequest?.let { setup ->
                 HorizontalDivider(color = Outline)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(
+                    PosSecondaryButton(
+                        text = posText(Res.string.pos_setup_device_setup_en, Res.string.pos_setup_device_setup_ar),
                         onClick = { if (!runtime.closed && runtime.navigator.isCurrent(token)) setup() },
-                        modifier = Modifier.fillMaxWidth().touchTarget().testTag(PosTestTags.WELCOME_DEVICE_SETUP_BUTTON),
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        Text(
-                            posText(Res.string.pos_setup_device_setup_en, Res.string.pos_setup_device_setup_ar),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                        glyph = Glyph.SETTINGS,
+                        modifier = Modifier.fillMaxWidth().testTag(PosTestTags.WELCOME_DEVICE_SETUP_BUTTON),
+                    )
                     Text(
                         posText(Res.string.pos_setup_connect_this_device_to_your_branch_en, Res.string.pos_setup_connect_this_device_to_your_branch_ar),
                         style = MaterialTheme.typography.bodySmall,
@@ -196,22 +169,28 @@ private fun WorkspaceChoices(
 
         if (runtime.dependencies.centralServicesEnabled) {
             PosCard(subtle = true) {
-                OutlinedButton(
+                PosSecondaryButton(
+                    text = copy(Copy.COMPANY_SIGN_IN),
                     onClick = { runtime.openSignIn(company = true, token) },
-                    modifier = Modifier.fillMaxWidth().touchTarget(),
-                    shape = RoundedCornerShape(12.dp),
-                ) {
-                    Text(copy(Copy.COMPANY_SIGN_IN))
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Text(copy(Copy.COMPANY_AUTH_HELP), style = MaterialTheme.typography.bodySmall, color = Muted)
             }
         }
 
         if (onLocalSetupRequest == null) {
-            TextButton(
-                onClick = { runtime.openTraining(company = false, token) },
-                modifier = Modifier.fillMaxWidth().touchTarget(),
-            ) { Text(copy(Copy.START_TRAINING)) }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                TextButton(
+                    onClick = { runtime.openTraining(company = false, token) },
+                    modifier = Modifier.touchTarget(),
+                ) {
+                    Text(
+                        copy(Copy.START_TRAINING),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = tokens.brand.action,
+                    )
+                }
+            }
         }
 
         if (presentation.locallyLocked) Notice(copy(Copy.LOCK_NOTICE))

@@ -23,7 +23,6 @@ sealed interface AppRoute : NavKey {
      * branch data and grants nothing, so it is available in every workspace mode.
      */
     @Serializable sealed interface StationUtility : AppRoute { val origin: AppArea }
-    @Serializable @SerialName("connection-settings.v1") data class ConnectionSettings(override val origin: AppArea) : StationUtility
     @Serializable @SerialName("station-settings.v1") data class StationSettings(override val origin: AppArea) : StationUtility
     @Serializable sealed interface Task : AppRoute
     @Serializable @SerialName("quick-add-product.v1") data object QuickAddProduct : Task
@@ -149,7 +148,6 @@ object RouteRegistry {
     fun allows(root: SecurityRoot, route: AppRoute): Boolean =
         if (route == AppRoute.SessionAccess) root == SecurityRoot.BRANCH_WORKSPACE
         else area(route) in areas(root) && when (route) {
-            is AppRoute.ConnectionSettings -> root == SecurityRoot.BRANCH_SIGN_IN || root == SecurityRoot.BRANCH_WORKSPACE
             is AppRoute.StationSettings -> root == SecurityRoot.BRANCH_WORKSPACE
             AppRoute.BranchSignIn -> root == SecurityRoot.BRANCH_SIGN_IN
             AppRoute.LocalEnrollment -> root == SecurityRoot.LOCAL_ENROLLMENT

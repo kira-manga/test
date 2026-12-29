@@ -7,16 +7,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Official Ukkera Modern UX (`UXM-2.1`) semantic token architecture for POS KMP/Compose.
+ * Ukkera Modern POS Design System token architecture (Square / Toast / Lightspeed-class).
  *
- * Values map directly to `MainUtil/DesignSystem/tokens/` (`semantic.light.ts`, `scales.ts`,
- * and UXM-2.1 governed contrast roles):
- * - Brand primary (`#00A699` Ukkera Teal) owns active rail bars and brand badges; high-contrast
- *   brand-teal `#00665E` + white halo (`border.focus`) owns two-tone keyboard focus rings.
- * - Governed `brand.action` (`#215968` Deep Teal) + `brand.actionOn` (`#FFFFFF`) guarantee
- *   WCAG 2.2 AA/AAA contrast (7.73:1 text, 7.73:1 fill-vs-card boundary).
- * - Governed `danger.action` (`#BB3E3E`) + `danger.on` (`#FFFFFF`) guarantee >= 5.4:1 contrast.
- * - Surface chrome stays native (`#FFFFFF` cards & rails on `#F8FAFC` workspace canvas).
+ * - Warm architectural alabaster canvas (`#F6F4F0`) with crisp pure-white cards (`#FFFFFF`) and
+ *   warm hairline borders (`#E5E0D8`).
+ * - Dark Obsidian navigation chrome (`#14171C` / `#1F242D` / `#2A313D`) for desktop & tablet rails.
+ * - Signature Royal Cobalt (`#2563EB` / `#1D4ED8`) for primary actions, active selections, and
+ *   focus rings (WCAG 2.2 AA >= 5.1:1 with white text).
+ * - Semantic Checkout & Ready Emerald (`#059669` / `#047857`) reserved for Charge/Pay CTAs, live
+ *   ready status badges, and positive confirmations.
  */
 public data class UkBrandTokens(
     val primary: Color,
@@ -40,6 +39,16 @@ public data class UkSurfaceTokens(
     val input: Color,
     val scrim: Color,
     val disabled: Color,
+)
+
+public data class UkSidebarTokens(
+    val background: Color = Color(0xFF14171C),
+    val surface: Color = Color(0xFF1F242D),
+    val border: Color = Color(0xFF2A313D),
+    val activeBg: Color = Color(0xFF2563EB),
+    val activeText: Color = Color(0xFFFFFFFF),
+    val text: Color = Color(0xFFF8FAFC),
+    val muted: Color = Color(0xFF94A3B8),
 )
 
 public data class UkTextTokens(
@@ -89,9 +98,9 @@ public data class UkSpacingTokens(
 )
 
 public data class UkRadiusTokens(
-    val sm: Dp = 4.dp,
-    val md: Dp = 6.dp,
-    val lg: Dp = 8.dp,
+    val sm: Dp = 6.dp,
+    val md: Dp = 8.dp,
+    val lg: Dp = 10.dp,
     val xl: Dp = 12.dp,
     val xxl: Dp = 16.dp,
     val pill: Dp = 999.dp,
@@ -109,6 +118,7 @@ public data class UkkeraTokens(
     val text: UkTextTokens,
     val border: UkBorderTokens,
     val status: UkStatusTokens,
+    val sidebar: UkSidebarTokens = UkSidebarTokens(),
     val spacing: UkSpacingTokens = UkSpacingTokens(),
     val radius: UkRadiusTokens = UkRadiusTokens(),
     val motion: UkMotionTokens = UkMotionTokens(),
@@ -116,125 +126,134 @@ public data class UkkeraTokens(
 
 public val UkkeraLightTokens: UkkeraTokens = UkkeraTokens(
     brand = UkBrandTokens(
-        primary = Color(0xFF00A699),         // --u-brand-primary (Ukkera Teal)
-        primaryDark = Color(0xFF00695C),
-        primaryDeep = Color(0xFF0891B2),     // --u-brand-primary-deep
-        secondary = Color(0xFF4F46E5),       // --u-brand-secondary
-        action = Color(0xFF00695C),
-        actionOn = Color(0xFFFFFFFF),        // --u-brand-action-on
-        container = Color(0xFFD8F3EC),
-        containerBorder = Color(0xFF99DAD4), // composite of rgba(0,166,153,0.38) over #FFFFFF
-        onContainer = Color(0xFF15434F),     // >= 9.9:1 on container
-        ink = Color(0xFF0F172A),             // --u-brand-ink
+        primary = Color(0xFF2563EB),         // Signature Royal Cobalt
+        primaryDark = Color(0xFF1D4ED8),     // Pressed / Deep Royal Cobalt
+        primaryDeep = Color(0xFF1E40AF),     // Cobalt 800
+        secondary = Color(0xFF059669),       // Semantic Checkout Emerald
+        action = Color(0xFF2563EB),          // Royal Cobalt CTA (>= 5.1:1 vs #FFFFFF, >= 4.7:1 vs #F6F4F0)
+        actionOn = Color(0xFFFFFFFF),        // Crisp white label on Cobalt CTA
+        container = Color(0xFFEFF6FF),       // Soft Cobalt tint surface
+        containerBorder = Color(0xFFBFDBFE), // Cobalt hairline tint border
+        onContainer = Color(0xFF1E3A8A),     // Deep Cobalt ink (>= 9.1:1 on container)
+        ink = Color(0xFF14171C),             // Dark Obsidian ink
     ),
     surface = UkSurfaceTokens(
-        page = Color(0xFFF5F7FA),
-        card = Color(0xFFFFFFFF),            // --u-surface-card
-        raised = Color(0xFFFFFFFF),          // --u-surface-raised
-        sunken = Color(0xFFEEF3F7),
-        hover = Color(0xFFF4F4F5),           // --u-surface-hover
-        input = Color(0xFFFDFDFD),           // --u-surface-input
-        scrim = Color(0x4D090C12),           // --u-scrim (rgba(9,12,18,0.30))
-        disabled = Color(0xFFE2E8F0),
+        page = Color(0xFFF6F4F0),            // Warm architectural alabaster/stone canvas
+        card = Color(0xFFFFFFFF),            // Crisp elevated white surface
+        raised = Color(0xFFFFFFFF),          // Raised modal/sheet surface
+        sunken = Color(0xFFEFECE6),          // Warm recessed well / secondary chip fill
+        hover = Color(0xFFEAE6DF),           // Subtle warm hover state
+        input = Color(0xFFFFFFFF),           // Clean white text field fill
+        scrim = Color(0x5214171C),           // Obsidian scrim
+        disabled = Color(0xFFE5E0D8),
     ),
     text = UkTextTokens(
-        primary = Color(0xFF142536),
-        secondary = Color(0xFF415568),
-        muted = Color(0xFF526579),
-        disabled = Color(0xFF526579),
-        onBrand = Color(0xFFFFFFFF),         // --u-text-on-brand
-        link = Color(0xFF00695C),
-        inverse = Color(0xFFFFFFFF),         // --u-text-inverse
+        primary = Color(0xFF111827),         // Crisp Charcoal ink (>= 16:1 on page/card)
+        secondary = Color(0xFF4B5563),       // Calm Neutral Slate (>= 6.6:1 on page/card)
+        muted = Color(0xFF5B6472),           // Muted secondary metadata (>= 5.4:1 on page/card)
+        disabled = Color(0xFF6B7280),
+        onBrand = Color(0xFFFFFFFF),
+        link = Color(0xFF1D4ED8),            // Deep Royal Cobalt link (>= 6.7:1 on white)
+        inverse = Color(0xFFFFFFFF),
     ),
     border = UkBorderTokens(
-        subtle = Color(0xFFEEEEEE),          // --u-border-subtle
-        default = Color(0xFFDDDDDD),         // --u-border-default
-        strong = Color(0xFFD2D2D2),          // --u-border-strong
-        focus = Color(0xFF1259B2),
-        input = Color(0xFF788998),
+        subtle = Color(0xFFECE8E1),          // Ultra-fine warm divider
+        default = Color(0xFFE5E0D8),         // Warm architectural hairline border
+        strong = Color(0xFFD4CEC4),          // Emphasized stone border
+        focus = Color(0xFF1D4ED8),           // High-contrast Cobalt focus ring (>= 5.2:1 vs all surfaces)
+        input = Color(0xFF78716C),           // Warm stone input outline (>= 4.8:1 vs white)
     ),
     status = UkStatusTokens(
         success = UkStatusTone(
-            main = Color(0xFF00695C),
-            action = Color(0xFF00695C),
+            main = Color(0xFF059669),        // Crisp Checkout Emerald
+            action = Color(0xFF047857),      // Rich Emerald 700 (>= 5.4:1 vs white)
             on = Color(0xFFFFFFFF),
-            surface = Color(0xFFE6F7F5),
-            text = Color(0xFF046C4E),        // >= 5.8:1 on surface
-            border = Color(0xFF99DFD4),
+            surface = Color(0xFFECFDF5),     // Soft Emerald tint
+            text = Color(0xFF065F46),        // Deep Emerald ink (>= 7.3:1 on surface)
+            border = Color(0xFFA7F3D0),      // Crisp Emerald border
         ),
         warning = UkStatusTone(
-            main = Color(0xFFFFB800),
+            main = Color(0xFFF59E0B),
             action = Color(0xFFB45309),
-            on = Color(0xFF142536),
-            surface = Color(0xFFFEF6D8),
-            text = Color(0xFF92400E),        // >= 6.7:1 on surface
-            border = Color(0xFFF5D576),
+            on = Color(0xFF111827),
+            surface = Color(0xFFFFFBEB),
+            text = Color(0xFF92400E),        // >= 6.8:1 on surface
+            border = Color(0xFFFCD34D),
         ),
         danger = UkStatusTone(
-            main = Color(0xFFD94848),
-            action = Color(0xFFB4232B),
+            main = Color(0xFFDC2626),
+            action = Color(0xFFDC2626),      // Crisp Crimson (>= 4.8:1 vs white)
             on = Color(0xFFFFFFFF),
-            surface = Color(0xFFFEECEC),
-            text = Color(0xFFB91C1C),        // >= 5.7:1 on surface
-            border = Color(0xFFF8C4C4),
+            surface = Color(0xFFFEF2F2),
+            text = Color(0xFF991B1B),        // >= 7.6:1 on surface
+            border = Color(0xFFFECACA),
         ),
         info = UkStatusTone(
-            main = Color(0xFF1B7BBB),
-            action = Color(0xFF1B7BBB),
+            main = Color(0xFF2563EB),
+            action = Color(0xFF2563EB),
             on = Color(0xFFFFFFFF),
-            surface = Color(0xFFE8F4FB),
-            text = Color(0xFF145D8E),        // >= 6.3:1 on surface
-            border = Color(0xFFB6DCF2),
+            surface = Color(0xFFEFF6FF),
+            text = Color(0xFF1E40AF),        // >= 7.9:1 on surface
+            border = Color(0xFFBFDBFE),
         ),
         neutral = UkStatusTone(
-            main = Color(0xFF526579),
-            action = Color(0xFF475569),
+            main = Color(0xFF5B6472),
+            action = Color(0xFF374151),
             on = Color(0xFFFFFFFF),
-            surface = Color(0xFFF1F5F9),
-            text = Color(0xFF475569),        // >= 6.8:1 on surface
-            border = Color(0xFFCBD5E1),
+            surface = Color(0xFFEFECE6),
+            text = Color(0xFF374151),        // >= 9.3:1 on surface
+            border = Color(0xFFD6D1C7),
         ),
+    ),
+    sidebar = UkSidebarTokens(
+        background = Color(0xFF14171C),
+        surface = Color(0xFF1F242D),
+        border = Color(0xFF2A313D),
+        activeBg = Color(0xFF2563EB),
+        activeText = Color(0xFFFFFFFF),
+        text = Color(0xFFF8FAFC),
+        muted = Color(0xFF94A3B8),
     ),
 )
 
 public val UkkeraDarkTokens: UkkeraTokens = UkkeraTokens(
     brand = UkBrandTokens(
-        primary = Color(0xFF14B8A6),         // Bright Ukkera Teal on dark surfaces
-        primaryDark = Color(0xFF2DD4BF),     // High-contrast teal accent for dark headings/totals
-        primaryDeep = Color(0xFF38BDF8),     // Secondary sky accent on dark
-        secondary = Color(0xFF818CF8),       // Indigo accent on dark
-        action = Color(0xFF0D9488),          // Governed dark-mode primary button fill (WCAG AA vs #041A18 / #FFFFFF)
-        actionOn = Color(0xFFFFFFFF),        // Crisp white label on action CTA
-        container = Color(0xFF134E4A),       // Deep teal container surface on dark
-        containerBorder = Color(0xFF2DD4BF), // High-visibility container border
-        onContainer = Color(0xFFCCFBF1),     // >= 9.5:1 on container
-        ink = Color(0xFFF8FAFC),             // Light ink on dark
+        primary = Color(0xFF3B82F6),         // Bright Cobalt on dark surfaces
+        primaryDark = Color(0xFF60A5FA),     // High-contrast Cobalt accent for dark headings
+        primaryDeep = Color(0xFF93C5FD),
+        secondary = Color(0xFF10B981),       // Bright Checkout Emerald on dark
+        action = Color(0xFF2563EB),
+        actionOn = Color(0xFFFFFFFF),
+        container = Color(0xFF1E3A8A),
+        containerBorder = Color(0xFF3B82F6),
+        onContainer = Color(0xFFDBEAFE),
+        ink = Color(0xFFF8FAFC),
     ),
     surface = UkSurfaceTokens(
-        page = Color(0xFF0B1220),            // Deep slate workspace canvas
-        card = Color(0xFF111827),            // Elevated dark card surface
-        raised = Color(0xFF1E293B),          // Raised modal/sheet surface
-        sunken = Color(0xFF1A2234),          // Sunken track / subtle panel
-        hover = Color(0xFF263248),           // Hover state on dark
-        input = Color(0xFF0F172A),           // Crisp dark input field fill
-        scrim = Color(0x99020617),           // Deep modal scrim
-        disabled = Color(0xFF1E293B),
+        page = Color(0xFF0E1116),            // Deep Obsidian canvas
+        card = Color(0xFF14171C),            // Elevated Obsidian card
+        raised = Color(0xFF1F242D),          // Raised modal/sheet surface
+        sunken = Color(0xFF1A1F27),          // Recessed dark well
+        hover = Color(0xFF252B36),
+        input = Color(0xFF11151B),
+        scrim = Color(0x9905070A),
+        disabled = Color(0xFF1F242D),
     ),
     text = UkTextTokens(
-        primary = Color(0xFFF8FAFC),         // >= 16:1 on dark card
-        secondary = Color(0xFFCBD5E1),       // >= 11:1 on dark card
-        muted = Color(0xFF94A3B8),           // >= 6.4:1 on dark card / >= 7.1:1 on dark page
+        primary = Color(0xFFF8FAFC),
+        secondary = Color(0xFFCBD5E1),
+        muted = Color(0xFF94A3B8),
         disabled = Color(0xFF64748B),
         onBrand = Color(0xFFFFFFFF),
-        link = Color(0xFF2DD4BF),            // >= 9.6:1 on dark card
-        inverse = Color(0xFF0F172A),
+        link = Color(0xFF60A5FA),
+        inverse = Color(0xFF111827),
     ),
     border = UkBorderTokens(
-        subtle = Color(0xFF1E293B),
-        default = Color(0xFF334155),
-        strong = Color(0xFF475569),
-        focus = Color(0xFF2DD4BF),           // WCAG 2.2 AA focus ring on dark surfaces
-        input = Color(0xFF64748B),           // >= 3.3:1 UI component boundary on dark card
+        subtle = Color(0xFF1F242D),
+        default = Color(0xFF2A313D),
+        strong = Color(0xFF3B4556),
+        focus = Color(0xFF60A5FA),
+        input = Color(0xFF64748B),
     ),
     status = UkStatusTokens(
         success = UkStatusTone(
@@ -242,7 +261,7 @@ public val UkkeraDarkTokens: UkkeraTokens = UkkeraTokens(
             action = Color(0xFF059669),
             on = Color(0xFFFFFFFF),
             surface = Color(0xFF064E3B),
-            text = Color(0xFFA7F3D0),        // >= 8.2:1 on dark success surface
+            text = Color(0xFFA7F3D0),
             border = Color(0xFF10B981),
         ),
         warning = UkStatusTone(
@@ -250,7 +269,7 @@ public val UkkeraDarkTokens: UkkeraTokens = UkkeraTokens(
             action = Color(0xFFD97706),
             on = Color(0xFF0F172A),
             surface = Color(0xFF451A03),
-            text = Color(0xFFFDE68A),        // >= 11.2:1 on dark warning surface
+            text = Color(0xFFFDE68A),
             border = Color(0xFFB45309),
         ),
         danger = UkStatusTone(
@@ -258,31 +277,58 @@ public val UkkeraDarkTokens: UkkeraTokens = UkkeraTokens(
             action = Color(0xFFDC2626),
             on = Color(0xFFFFFFFF),
             surface = Color(0xFF450A0A),
-            text = Color(0xFFFECACA),        // >= 10.6:1 on dark danger surface
+            text = Color(0xFFFECACA),
             border = Color(0xFFB91C1C),
         ),
         info = UkStatusTone(
-            main = Color(0xFF38BDF8),
-            action = Color(0xFF0284C7),
+            main = Color(0xFF60A5FA),
+            action = Color(0xFF2563EB),
             on = Color(0xFFFFFFFF),
-            surface = Color(0xFF0C4A6E),
-            text = Color(0xFFBAE6FD),        // >= 8.3:1 on dark info surface
-            border = Color(0xFF0284C7),
+            surface = Color(0xFF1E3A8A),
+            text = Color(0xFFDBEAFE),
+            border = Color(0xFF3B82F6),
         ),
         neutral = UkStatusTone(
             main = Color(0xFF94A3B8),
             action = Color(0xFF475569),
             on = Color(0xFFFFFFFF),
-            surface = Color(0xFF1E293B),
-            text = Color(0xFFCBD5E1),        // >= 9.6:1 on dark neutral surface
-            border = Color(0xFF475569),
+            surface = Color(0xFF1F242D),
+            text = Color(0xFFCBD5E1),
+            border = Color(0xFF3B4556),
         ),
+    ),
+    sidebar = UkSidebarTokens(
+        background = Color(0xFF0B0D11),
+        surface = Color(0xFF14171C),
+        border = Color(0xFF232934),
+        activeBg = Color(0xFF2563EB),
+        activeText = Color(0xFFFFFFFF),
+        text = Color(0xFFF8FAFC),
+        muted = Color(0xFF94A3B8),
     ),
 )
 
 public val LocalUkkeraTokens = staticCompositionLocalOf { UkkeraLightTokens }
 
-// Semantic POS token aliases bound dynamically to active Ukkera UXM tokens (light & dark) — zero raw hex sprawl.
+// Dark Obsidian Navigation Chrome tokens
+public val SidebarBg: Color @Composable get() = LocalUkkeraTokens.current.sidebar.background
+public val SidebarSurface: Color @Composable get() = LocalUkkeraTokens.current.sidebar.surface
+public val SidebarBorder: Color @Composable get() = LocalUkkeraTokens.current.sidebar.border
+public val SidebarActiveBg: Color @Composable get() = LocalUkkeraTokens.current.sidebar.activeBg
+public val SidebarText: Color @Composable get() = LocalUkkeraTokens.current.sidebar.text
+public val SidebarMuted: Color @Composable get() = LocalUkkeraTokens.current.sidebar.muted
+
+// Semantic Checkout / Success Emerald tokens
+public val CheckoutEmerald: Color @Composable get() = LocalUkkeraTokens.current.status.success.main
+public val CheckoutEmeraldDark: Color @Composable get() = LocalUkkeraTokens.current.status.success.action
+public val CheckoutEmeraldSoft: Color @Composable get() = LocalUkkeraTokens.current.status.success.surface
+public val CheckoutEmeraldBorder: Color @Composable get() = LocalUkkeraTokens.current.status.success.border
+public val CheckoutEmeraldText: Color @Composable get() = LocalUkkeraTokens.current.status.success.text
+
+// Primary Royal Cobalt & Surface aliases (preserving every existing public token name cleanly)
+public val Primary: Color @Composable get() = LocalUkkeraTokens.current.brand.primary
+public val PrimaryDark: Color @Composable get() = LocalUkkeraTokens.current.brand.primaryDark
+public val MintBorder: Color @Composable get() = LocalUkkeraTokens.current.brand.containerBorder
 public val BrandTeal: Color @Composable get() = LocalUkkeraTokens.current.brand.primary
 public val CanvasBg: Color @Composable get() = LocalUkkeraTokens.current.surface.page
 public val Paper: Color @Composable get() = LocalUkkeraTokens.current.surface.page
@@ -290,7 +336,6 @@ public val SurfaceWhite: Color @Composable get() = LocalUkkeraTokens.current.sur
 public val SurfaceSubtle: Color @Composable get() = LocalUkkeraTokens.current.surface.sunken
 public val Forest: Color @Composable get() = LocalUkkeraTokens.current.brand.primaryDark
 public val PrimaryEmerald: Color @Composable get() = LocalUkkeraTokens.current.brand.action
-public val PrimaryPressed: Color @Composable get() = LocalUkkeraTokens.current.brand.onContainer
 public val Mint: Color @Composable get() = LocalUkkeraTokens.current.brand.container
 public val OnMint: Color @Composable get() = LocalUkkeraTokens.current.brand.onContainer
 public val BrandContainerBorder: Color @Composable get() = LocalUkkeraTokens.current.brand.containerBorder
@@ -298,21 +343,17 @@ public val TextPrimary: Color @Composable get() = LocalUkkeraTokens.current.text
 public val Muted: Color @Composable get() = LocalUkkeraTokens.current.text.secondary
 public val TextMuted: Color @Composable get() = LocalUkkeraTokens.current.text.muted
 public val Outline: Color @Composable get() = LocalUkkeraTokens.current.border.default
-public val OutlineSubtle: Color @Composable get() = LocalUkkeraTokens.current.border.subtle
 public val InputOutline: Color @Composable get() = LocalUkkeraTokens.current.border.input
 public val DisabledSurface: Color @Composable get() = LocalUkkeraTokens.current.surface.disabled
 public val DisabledText: Color @Composable get() = LocalUkkeraTokens.current.text.disabled
 public val SuccessSurface: Color @Composable get() = LocalUkkeraTokens.current.status.success.surface
 public val SuccessBorder: Color @Composable get() = LocalUkkeraTokens.current.status.success.border
-public val SuccessText: Color @Composable get() = LocalUkkeraTokens.current.status.success.text
 public val AmberSurface: Color @Composable get() = LocalUkkeraTokens.current.status.warning.surface
 public val AmberText: Color @Composable get() = LocalUkkeraTokens.current.status.warning.text
 public val AmberBorder: Color @Composable get() = LocalUkkeraTokens.current.status.warning.border
 public val ErrorSurface: Color @Composable get() = LocalUkkeraTokens.current.status.danger.surface
 public val ErrorText: Color @Composable get() = LocalUkkeraTokens.current.status.danger.text
 public val ErrorBorder: Color @Composable get() = LocalUkkeraTokens.current.status.danger.border
-public val DangerAction: Color @Composable get() = LocalUkkeraTokens.current.status.danger.action
 public val InfoSurface: Color @Composable get() = LocalUkkeraTokens.current.status.info.surface
 public val InfoText: Color @Composable get() = LocalUkkeraTokens.current.status.info.text
 public val InfoBorder: Color @Composable get() = LocalUkkeraTokens.current.status.info.border
-

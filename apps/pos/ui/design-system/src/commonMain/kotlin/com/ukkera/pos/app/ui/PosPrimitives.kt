@@ -11,20 +11,25 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,10 +44,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-
 
 @Composable
 public fun SectionHeading(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
@@ -64,7 +69,7 @@ public fun SectionHeading(title: String, subtitle: String? = null, modifier: Mod
 @Composable
 public fun CardHeading(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
     val tokens = LocalUkkeraTokens.current
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(tokens.spacing.space1)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             title,
             style = MaterialTheme.typography.titleLarge,
@@ -77,12 +82,12 @@ public fun CardHeading(title: String, subtitle: String? = null, modifier: Modifi
     }
 }
 
-/** Elevated crisp white commercial POS card container. */
+/** Elevated crisp pure-white commercial POS card container with warm architectural hairline border. */
 @Composable
 public fun PosCard(
     modifier: Modifier = Modifier,
     subtle: Boolean = false,
-    padding: PaddingValues = PaddingValues(14.dp),
+    padding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tokens = LocalUkkeraTokens.current
@@ -90,7 +95,7 @@ public fun PosCard(
         modifier = modifier.fillMaxWidth(),
         color = if (subtle) tokens.surface.sunken else tokens.surface.card,
         shape = RoundedCornerShape(tokens.radius.xxl),
-        border = BorderStroke(1.dp, tokens.border.default),
+        border = BorderStroke(1.dp, if (subtle) tokens.border.subtle else tokens.border.default),
         shadowElevation = if (subtle) 0.dp else 1.dp,
     ) {
         Column(
@@ -101,6 +106,7 @@ public fun PosCard(
     }
 }
 
+/** Calm semantic pill badge: default positive/ready uses Emerald, info uses Cobalt, caution Amber, error Crimson. */
 @Composable
 public fun StatusPill(
     text: String,
@@ -110,31 +116,32 @@ public fun StatusPill(
     maxLines: Int = 1,
 ) {
     val tokens = LocalUkkeraTokens.current
-    val (bg, fg) = when {
-        error -> tokens.status.danger.surface to tokens.status.danger.text
-        caution -> tokens.status.warning.surface to tokens.status.warning.text
-        info -> tokens.status.info.surface to tokens.status.info.text
-        else -> tokens.brand.container to tokens.brand.onContainer
+    val (bg, fg, border) = when {
+        error -> Triple(tokens.status.danger.surface, tokens.status.danger.text, tokens.status.danger.border)
+        caution -> Triple(tokens.status.warning.surface, tokens.status.warning.text, tokens.status.warning.border)
+        info -> Triple(tokens.status.info.surface, tokens.status.info.text, tokens.status.info.border)
+        else -> Triple(tokens.status.success.surface, tokens.status.success.text, tokens.status.success.border)
     }
     val multiLine = maxLines > 1
     Surface(
         color = bg,
         shape = RoundedCornerShape(if (multiLine) tokens.radius.lg else tokens.radius.pill),
+        border = BorderStroke(1.dp, border),
     ) {
         Text(
             text,
             modifier = Modifier.padding(
                 horizontal = 10.dp,
-                vertical = if (multiLine) 6.dp else tokens.spacing.space1,
+                vertical = if (multiLine) 6.dp else 4.dp,
             ),
             style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
             color = fg,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
-
 
 /**
  * Process-wide hook wired by the app module so every displayed caution/error [Notice]
@@ -184,11 +191,13 @@ public fun Notice(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            PosIcon(glyph, tint = fg, modifier = Modifier.padding(top = 1.dp))
-            Column(Modifier.weight(1f)) {
+            PosIcon(glyph, tint = fg, modifier = Modifier.padding(top = 1.dp).size(18.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(displayText, style = MaterialTheme.typography.bodyMedium, color = fg)
                 // A support code belongs to a problem. Healthy guidance keeps it in telemetry only.
-                if ((error || caution) && code != null && inlineCode == null) Text("[$code]", style = MaterialTheme.typography.labelMedium, color = fg)
+                if ((error || caution) && code != null && inlineCode == null) {
+                    Text("[$code]", style = MaterialTheme.typography.labelMedium, color = fg)
+                }
             }
         }
     }
@@ -252,11 +261,12 @@ public fun ExpandableDetailsSection(
                 PosIcon(
                     if (expanded) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
                     tint = tokens.text.secondary,
+                    modifier = Modifier.size(18.dp),
                 )
             }
             AnimatedVisibility(visible = expanded) {
                 Column(Modifier.fillMaxWidth()) {
-                    HorizontalDivider(color = tokens.border.default)
+                    HorizontalDivider(color = tokens.border.subtle)
                     Column(
                         Modifier.fillMaxWidth().padding(tokens.spacing.space4),
                         verticalArrangement = Arrangement.spacedBy(tokens.spacing.space3),
@@ -280,9 +290,10 @@ public fun KpiMetricTile(
     val tokens = LocalUkkeraTokens.current
     Surface(
         modifier = modifier,
-        color = if (accent) tokens.status.success.surface else tokens.surface.card,
-        shape = RoundedCornerShape(tokens.radius.xl),
-        border = BorderStroke(1.dp, if (accent) tokens.status.success.border else tokens.border.default),
+        color = if (accent) tokens.brand.container else tokens.surface.card,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, if (accent) tokens.brand.containerBorder else tokens.border.default),
+        shadowElevation = if (accent) 0.dp else 1.dp,
     ) {
         Column(
             Modifier.padding(horizontal = tokens.spacing.space4, vertical = 14.dp),
@@ -338,7 +349,7 @@ public fun PosEmptyState(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Surface(color = tokens.surface.sunken, shape = CircleShape) {
-                PosIcon(glyph, tint = tokens.text.secondary, modifier = Modifier.padding(14.dp).size(26.dp))
+                PosIcon(glyph, tint = tokens.brand.action, modifier = Modifier.padding(14.dp).size(24.dp))
             }
             Text(title, style = MaterialTheme.typography.titleMedium, color = tokens.text.primary, textAlign = TextAlign.Center)
             if (!subtitle.isNullOrBlank()) {
@@ -349,6 +360,7 @@ public fun PosEmptyState(
                 OutlinedButton(
                     onClick = onAction,
                     shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, tokens.border.default),
                     modifier = Modifier.touchTarget(),
                 ) {
                     Text(actionLabel)
@@ -391,7 +403,8 @@ public fun PosWizardStepper(
                             .size(26.dp)
                             .background(
                                 color = when {
-                                    done || active -> tokens.brand.action
+                                    done -> tokens.status.success.action
+                                    active -> tokens.brand.action
                                     else -> tokens.surface.sunken
                                 },
                                 shape = CircleShape,
@@ -411,8 +424,8 @@ public fun PosWizardStepper(
                     if (active) Text(
                         label,
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (active || done) tokens.text.primary else tokens.text.secondary,
+                        fontWeight = FontWeight.SemiBold,
+                        color = tokens.text.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -422,7 +435,7 @@ public fun PosWizardStepper(
     }
 }
 
-/** Brand-styled emerald filter chip (zero lavender, crisp border, 48dp touch target). */
+/** Crisp Royal Cobalt filter chip colors with warm architectural border hierarchy. */
 @Composable
 public fun posFilterChipColors() = LocalUkkeraTokens.current.let { tokens ->
     FilterChipDefaults.filterChipColors(
@@ -431,7 +444,7 @@ public fun posFilterChipColors() = LocalUkkeraTokens.current.let { tokens ->
         iconColor = tokens.text.secondary,
         selectedContainerColor = tokens.brand.container,
         selectedLabelColor = tokens.brand.onContainer,
-        selectedLeadingIconColor = tokens.brand.onContainer,
+        selectedLeadingIconColor = tokens.brand.action,
         disabledContainerColor = tokens.surface.sunken,
         disabledLabelColor = tokens.text.secondary,
     )
@@ -462,13 +475,22 @@ public fun PosChip(
             selectedBorderWidth = 1.5.dp,
         ),
         leadingIcon = leadingGlyph?.let { g ->
-            { PosIcon(g, tint = if (selected) tokens.brand.onContainer else tokens.text.secondary, modifier = Modifier.size(18.dp)) }
+            { PosIcon(g, tint = if (selected) tokens.brand.action else tokens.text.secondary, modifier = Modifier.size(16.dp)) }
         },
-        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        label = {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         modifier = modifier.touchTarget(),
     )
 }
 
+/** Primary Royal Cobalt CTA button. */
 @Composable
 public fun PosPrimaryButton(
     text: String,
@@ -484,7 +506,7 @@ public fun PosPrimaryButton(
     Button(
         onClick = { PosNoticeTelemetry.onControl?.invoke("primary", true); onClick() },
         enabled = enabled,
-        shape = RoundedCornerShape(tokens.radius.lg),
+        shape = RoundedCornerShape(tokens.radius.xl),
         colors = ButtonDefaults.buttonColors(
             containerColor = tokens.brand.action,
             contentColor = tokens.brand.actionOn,
@@ -507,7 +529,46 @@ public fun PosPrimaryButton(
     }
 }
 
-/** Refined tonal secondary button — clear visual step below PosPrimaryButton without boxy outline noise. */
+/** Semantic Checkout / Charge Emerald CTA button reserved for Pay & positive completion actions. */
+@Composable
+public fun PosSuccessButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    glyph: Glyph? = null,
+) {
+    val tokens = LocalUkkeraTokens.current
+    androidx.compose.runtime.LaunchedEffect(enabled) {
+        if (!enabled) PosNoticeTelemetry.onControl?.invoke("primary", false)
+    }
+    Button(
+        onClick = { PosNoticeTelemetry.onControl?.invoke("primary", true); onClick() },
+        enabled = enabled,
+        shape = RoundedCornerShape(tokens.radius.xl),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = tokens.status.success.action,
+            contentColor = tokens.status.success.on,
+            disabledContainerColor = tokens.surface.disabled,
+            disabledContentColor = tokens.text.disabled,
+        ),
+        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = tokens.spacing.space3),
+        modifier = modifier.touchTarget(),
+    ) {
+        if (glyph != null) {
+            PosIcon(
+                glyph,
+                tint = if (enabled) tokens.status.success.on else tokens.text.disabled,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(tokens.spacing.space2))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Refined tonal secondary button with crisp warm hairline border and zero visual clutter. */
 @Composable
 public fun PosSecondaryButton(
     text: String,
@@ -523,7 +584,7 @@ public fun PosSecondaryButton(
     Button(
         onClick = { PosNoticeTelemetry.onControl?.invoke("secondary", true); onClick() },
         enabled = enabled,
-        shape = RoundedCornerShape(tokens.radius.lg),
+        shape = RoundedCornerShape(tokens.radius.xl),
         colors = ButtonDefaults.buttonColors(
             containerColor = tokens.surface.card,
             contentColor = tokens.text.primary,
@@ -543,3 +604,59 @@ public fun PosSecondaryButton(
     }
 }
 
+@Composable
+public fun PosScreen(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionHeading(title)
+        content()
+    }
+}
+
+@Composable
+public fun PosDestinationRow(title: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val tokens = LocalUkkeraTokens.current
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = tokens.surface.card,
+        border = BorderStroke(1.dp, tokens.border.default),
+        shadowElevation = 1.dp,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = tokens.text.primary, modifier = Modifier.weight(1f))
+            PosIcon(Glyph.CHEVRON_RIGHT, tint = tokens.text.secondary, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+@Composable
+public fun PosTextField(
+    value: String,
+    label: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    keyboard: KeyboardType = KeyboardType.Text,
+    enabled: Boolean = true,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        enabled = enabled,
+        singleLine = true,
+        shape = RoundedCornerShape(12.dp),
+        modifier = modifier.fillMaxWidth(),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+    )
+}
+
+@Composable
+public fun PosLoadingState(modifier: Modifier = Modifier) {
+    LinearProgressIndicator(modifier.fillMaxWidth())
+}

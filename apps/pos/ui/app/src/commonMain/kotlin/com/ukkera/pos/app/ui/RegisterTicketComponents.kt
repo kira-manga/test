@@ -268,12 +268,12 @@ internal fun RegisterTicketPanel(
             }
         }
         Surface(
-            color = SurfaceSubtle,
+            color = SurfaceWhite,
             shape = RoundedCornerShape(12.dp),
             border = BorderStroke(1.dp, Outline),
         ) {
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
@@ -307,7 +307,7 @@ internal fun RegisterTicketPanel(
                             extendedLineText,
                             style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                             fontWeight = FontWeight.Bold,
-                            color = PrimaryEmerald,
+                            color = TextPrimary,
                             textAlign = TextAlign.End,
                             maxLines = 1,
                         )
@@ -319,7 +319,7 @@ internal fun RegisterTicketPanel(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(
-                        color = SurfaceWhite,
+                        color = SurfaceSubtle,
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, Outline),
                     ) {
@@ -735,29 +735,31 @@ internal fun RegisterTicketPanel(
                 )
             }
             val payEnabled = cart.isNotEmpty() && !busy && canSell
+            val tokens = LocalUkkeraTokens.current
             Button(
                 onClick = onPayCash,
                 enabled = payEnabled,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PrimaryEmerald,
-                    contentColor = UkkeraLightTokens.brand.actionOn,
+                    containerColor = tokens.status.success.action,
+                    contentColor = tokens.status.success.on,
                     disabledContainerColor = DisabledSurface,
                     disabledContentColor = DisabledText,
                 ),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CASH_BUTTON),
+                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 13.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CASH_BUTTON),
             ) {
                 PosIcon(
                     Glyph.WALLET,
-                    tint = if (payEnabled) UkkeraLightTokens.brand.actionOn else DisabledText,
+                    tint = if (payEnabled) tokens.status.success.on else DisabledText,
                     modifier = Modifier.size(20.dp),
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     posText(Res.string.pos_register_pay_cash_en, Res.string.pos_register_pay_cash_ar),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                 )
             }
             if (onHoldTicket != null) {

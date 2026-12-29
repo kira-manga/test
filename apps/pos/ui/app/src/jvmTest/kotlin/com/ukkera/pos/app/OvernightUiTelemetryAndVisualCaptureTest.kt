@@ -50,7 +50,6 @@ import com.ukkera.pos.app.setup.LocalSetupNewCompanyInput
 import com.ukkera.pos.app.setup.LocalSetupPhase
 import com.ukkera.pos.app.setup.LocalSetupScreen
 import com.ukkera.pos.app.setup.LocalSetupView
-import com.ukkera.pos.app.setup.QrCodeCard
 import com.ukkera.pos.app.setup.StorageMaintenanceSection
 import com.ukkera.pos.app.training.TrainingWorkspace
 import com.ukkera.pos.app.ui.AppLanguage
@@ -357,6 +356,7 @@ class OvernightUiTelemetryAndVisualCaptureTest {
         }
 
         // Pair 04: Pure-KMP QR Code & Direct LAN Pairing card
+        // Pair 04: Guided LAN Pairing invite verification screen (EN + AR)
         val lanInvite = LocalLanPairingInviteV1(
             scope = BranchScope(ORG_ID, COMPANY_ID, BRANCH_ID),
             hostAddress = "192.168.1.42",
@@ -371,7 +371,16 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                             modifier = Modifier.fillMaxSize().widthIn(max = 880.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
-                            QrCodeCard(invite = lanInvite, qrSize = 240.dp)
+                            com.ukkera.pos.app.ui.PosCard {
+                                com.ukkera.pos.app.ui.SectionHeading(
+                                    title = if (lang == AppLanguage.ENGLISH) "Pair a register on this network" else "ربط جهاز كاشير على نفس الشبكة",
+                                    subtitle = if (lang == AppLanguage.ENGLISH) "Verification code" else "رمز التحقق",
+                                )
+                                androidx.compose.material3.Text(
+                                    text = lanInvite.shortVerificationCode,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                )
+                            }
                         }
                     }
                 }

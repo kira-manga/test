@@ -3,8 +3,23 @@ package com.ukkera.pos.app.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
+import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.resources.Res
+import com.ukkera.pos.app.resources.pos_admin_prepared_ar
+import com.ukkera.pos.app.resources.pos_admin_prepared_en
+import com.ukkera.pos.app.resources.pos_admin_signing_completed_ar
+import com.ukkera.pos.app.resources.pos_admin_signing_completed_en
+import com.ukkera.pos.app.resources.pos_admin_signing_outcome_uncertain_ar
+import com.ukkera.pos.app.resources.pos_admin_signing_outcome_uncertain_en
+import com.ukkera.pos.security.CompanyBusinessPublicationPhase
+
+internal fun CompanyBusinessPublicationPhase.authoringLabel(): LocalText = when (this) {
+    CompanyBusinessPublicationPhase.PREPARED -> posLocalText(Res.string.pos_admin_prepared_en, Res.string.pos_admin_prepared_ar)
+    CompanyBusinessPublicationPhase.SIGNING_INTENT -> posLocalText(Res.string.pos_admin_signing_outcome_uncertain_en, Res.string.pos_admin_signing_outcome_uncertain_ar)
+    CompanyBusinessPublicationPhase.COMPLETED -> posLocalText(Res.string.pos_admin_signing_completed_en, Res.string.pos_admin_signing_completed_ar)
+}
 
 internal enum class PublicationStatusState { Idle, Loading, Ready, Blocked, Failed }
 

@@ -768,10 +768,7 @@ internal class AndroidClientJournalNative(
         // Fail closed if a leftover sidecar or legacy KeyStore head alias exists before enrollment.
         known(absent(file))
         known(absent(File(root, "${file.name}.tmp")))
-        val ks = requireNotNull(keyStore)
-        val names = ks.aliases()
-        while (names.hasMoreElements()) {
-            val alias = names.nextElement()
+        for (alias in loadAliasesSnapshot()) {
             if (isHeadPrefix(alias) && alias.contains(needle)) {
                 known(false)
             }
@@ -839,9 +836,7 @@ internal class AndroidClientJournalNative(
         val ks = requireNotNull(keyStore)
         val needle = "/${journalId.value}/"
         val migrated = ArrayList<String>()
-        val names = ks.aliases()
-        while (names.hasMoreElements()) {
-            val alias = names.nextElement()
+        for (alias in loadAliasesSnapshot()) {
             if (isHeadAlias(alias) && alias.contains(needle)) {
                 headMarkers.add(alias)
                 migrated.add(alias)
@@ -875,6 +870,7 @@ internal class AndroidClientJournalNative(
         holdDirectory(environment.dataDirectory, requireNotNull(ancestors[environment.dataDirectory]))
         holdDirectory(environment.noBackupDirectory, requireNotNull(ancestors[environment.noBackupDirectory]))
         keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null, null) }
+        cachedAliases = null
         if (enroll) {
             if (!absent(root)) requireDirectory(stamp(Os.lstat(root.path)), owned = true)
             verifyHeadMarkersAbsentForEnroll(journalId)
@@ -1013,30 +1009,28 @@ internal class AndroidClientJournalNative(
         }
     }
 
+    private fun loadAliasesSnapshot(): MutableSet<String> {
+        cachedAliases?.let { return it }
+        val started = SystemClock.elapsedRealtime()
+        val names = requireNotNull(keyStore).aliases()
+        val all = HashSet<String>()
+        var count = 0
+        while (names.hasMoreElements()) {
+            known(++count <= 65_536)
+            all.add(names.nextElement())
+        }
+        cachedAliases = all
+        logSlowKeystore("aliases", started)
+        return all
+    }
+
     override fun keyNames(prefix: String): List<String> {
         if (isHeadPrefix(prefix)) {
             if (headMarkersFile != null && (isReadViews == prefix.startsWith(READ_VIEW_HEAD_PREFIX))) {
                 return headMarkers.filter { it.startsWith(prefix) }
             }
         }
-        val cached = cachedAliases
-        if (cached != null) {
-            return cached.filter { it.startsWith(prefix) }
-        }
-        val started = SystemClock.elapsedRealtime()
-        val names = requireNotNull(keyStore).aliases()
-        val all = HashSet<String>()
-        val found = ArrayList<String>()
-        var count = 0
-        while (names.hasMoreElements()) {
-            known(++count <= 65_536)
-            val name = names.nextElement()
-            all.add(name)
-            if (name.startsWith(prefix)) found.add(name)
-        }
-        cachedAliases = all
-        logSlowKeystore("aliases", started)
-        return found
+        return loadAliasesSnapshot().filter { it.startsWith(prefix) }
     }
     override fun keyExists(name: String): Boolean {
         if (isHeadAlias(name) && headMarkersFile != null && (isReadViews == name.startsWith(READ_VIEW_HEAD_PREFIX))) {
@@ -1543,10 +1537,3 @@ private class AndroidClientJournalEnvironment private constructor(
 
 internal val ANDROID_CLIENT_UUID_V1: Regex get() = CLIENT_JOURNAL_UUID_V1
 
-/**
- * Bounded retained-mark engineering profile. Full census refuses excess; nothing is truncated
- * or pruned. The intent adapter reserves one archive slot per active operation BEFORE dispatch.
- * This count bound is NOT a disk-space reservation or a replacement for native enrollment and
- * cross-restart rollback admission. An archive/capacity successor needs its own qualified join.
- */
-internal const val ANDROID_CLIENT_MAX_ARCHIVES_V1: Int = CLIENT_JOURNAL_MAX_ARCHIVES_V1

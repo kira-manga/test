@@ -174,6 +174,53 @@ internal class PhysicalCatalogueGeneration(
         check(result is PhysicalSpoolAccess.Value)
     }
 
+    /**
+     * Verifies a freshly initialized and forced catalogue generation ONCE from disk: authenticates
+     * the anchor and header via live AEAD open and verifies every catalogue page read back from
+     * disk matches the SHA-256 digest of the just-written TEE ciphertext pages.
+     */
+    fun establishInitialized(verification: InitializedCatalogueVerification) {
+        check(verification.root === root &&
+            verification.expectedFrames.size == LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES + 1)
+        val result = anchor.file.access {
+            anchor.cipher.withVerifiedKeyBatch {
+                verifyAnchor()
+                val inner = catalogue.file.access {
+                    catalogue.cipher.withVerifiedKeyBatch {
+                        verifyCatalogueHeader()
+                    }
+                    val slots = LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES
+                    val cellBytes = LocalPhysicalJournalFormatV1.CELL_BYTES
+                    var page = 0
+                    for (first in 0 until slots step PHYSICAL_CATALOGUE_READ_LIMIT) {
+                        val count = minOf(PHYSICAL_CATALOGUE_READ_LIMIT, slots - first)
+                        catalogue.file.readCatalogueEntries(first, count).withSpoolBytes { raw ->
+                            check(raw.size == count * cellBytes && sha256(raw) == verification.expectedPages[page++])
+                        }
+                    }
+                    check(page == verification.expectedPages.size)
+                }
+                when (inner) {
+                    is PhysicalSpoolAccess.Value -> Unit
+                    else -> error("physical.catalogue.open")
+                }
+                verifyAnchor()
+            }
+            true
+        }
+        check(result is PhysicalSpoolAccess.Value)
+        expectedFrames = verification.expectedFrames
+        verifiedPages = verification.expectedPages
+        usedNonces.addAll(verification.usedNonces)
+        verifiedVacancies.fill(true)
+        lastVacantSlot = 0
+        verifiedAllocationSlots = emptyMap()
+    }
+
+    fun isInitializedEmpty(): Boolean =
+        expectedFrames != null && verifiedPages != null && lastVacantSlot == 0 &&
+            verifiedAllocationSlots.isEmpty() && verifiedVacancies.all { it }
+
     fun access(block: () -> LocalPhysicalJournalOpen): LocalPhysicalJournalOpen = when (val outer = anchor.file.access {
         verifyAnchor()
         val result = catalogue.file.access { val value = block(); verifyCatalogueHeader(); value }
@@ -189,7 +236,7 @@ internal class PhysicalCatalogueGeneration(
         PhysicalSpoolAccess.Held -> LocalPhysicalJournalOpen.Held
     }
 
-    fun readEntries(): List<LocalPhysicalJournalReceipt?> {
+    fun readEntries(): List<LocalPhysicalJournalReceipt?> = catalogue.cipher.withVerifiedKeyBatch {
         val digests = mutableListOf(root.headerDigest)
         val nonces = mutableSetOf<String>()
         withVerifiedCatalogueHeader { encrypted -> nonces.add(physicalSpoolNonceIdentity(encrypted)) }
@@ -223,7 +270,7 @@ internal class PhysicalCatalogueGeneration(
         for (slot in entries.indices) verifiedVacancies[slot] = entries[slot] == null
         lastVacantSlot = entries.indexOfFirst { it == null }.takeIf { it >= 0 }
         verifiedAllocationSlots = slots
-        return entries
+        entries
     }
 
     fun knownAllocationIds(): List<DomainId> = verifiedAllocationSlots.entries.sortedBy { it.value }.map { it.key }
@@ -477,6 +524,7 @@ public class LocalPhysicalAllocationCatalogue internal constructor(
     initialDeferredGenerations: Map<Int, PayloadDigest> = emptyMap(),
     initialSkipGen0EntryScan: Boolean = false,
     internal val maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
+    initialEstablishedEmpty: Boolean = false,
 ) {
     private var activeIndex: Int = generations.lastIndex
     private val allocationGenerations = LinkedHashMap<DomainId, PhysicalCatalogueGeneration>()
@@ -493,11 +541,15 @@ public class LocalPhysicalAllocationCatalogue internal constructor(
 
     init {
         require(generations.isNotEmpty() && generations.first().generation == 0)
-        for (generation in generations) {
-            if (generation.generation == 0 && !gen0EntriesMaterialized) continue
-            for (receipt in generation.readEntries().filterNotNull()) {
-                check(allocationGenerations.put(receipt.binding.allocationId, generation) == null)
-                    { "physical.catalogue.duplicate_allocation" }
+        if (initialEstablishedEmpty) {
+            require(generations.size == 1 && generations.single().isInitializedEmpty())
+        } else {
+            for (generation in generations) {
+                if (generation.generation == 0 && !gen0EntriesMaterialized) continue
+                for (receipt in generation.readEntries().filterNotNull()) {
+                    check(allocationGenerations.put(receipt.binding.allocationId, generation) == null)
+                        { "physical.catalogue.duplicate_allocation" }
+                }
             }
         }
     }
@@ -1179,9 +1231,9 @@ public class LocalPhysicalAllocationCatalogue internal constructor(
             val a = anchor ?: error("physical.catalogue.anchor")
             val c = catalogue ?: error("physical.catalogue.file")
             check(c.native.cryptographyIdentity == a.native.cryptographyIdentity && c.native.profile == a.native.profile)
-            val root = initializeCatalogue(binding, a, c, nextGeneration, previous.root.rootDigest, maxGenerations)
-            val value = PhysicalCatalogueGeneration(binding, root, a, c)
-            value.establish()
+            val initialized = initializeCatalogue(binding, a, c, nextGeneration, previous.root.rootDigest, maxGenerations)
+            val value = PhysicalCatalogueGeneration(binding, initialized.root, a, c)
+            value.establishInitialized(initialized)
             transferred = true
             return value
         } catch (_: Exception) {
@@ -1272,13 +1324,26 @@ private fun acquirePhysicalCatalogue(
             }
             val c = catalogue ?: error("physical.catalogue.file")
             check(c.native.cryptographyIdentity == a.native.cryptographyIdentity && c.native.profile == a.native.profile)
-            if (create) root = initializeCatalogue(owner, a, c, maxGenerations = maxGenerations)
+            val initialized = if (create) initializeCatalogue(owner, a, c, maxGenerations = maxGenerations) else null
+            if (initialized != null) root = initialized.root
             // Register each opened generation before discovery can acquire another owner.
-            generations += PhysicalCatalogueGeneration(owner, root ?: error("physical.catalogue.root"), a, c)
-            val maximum = if (!create) discoverSuccessors(owner, files, generations, deferred, sealedClosedGenerations, maxGenerations, pinnedTip) else 0
-            val skipGen0Scan = !create && maximum > 0 && 0 in sealedClosedGenerations
-            val value = LocalPhysicalAllocationCatalogue(owner, files, generations, deferred, skipGen0Scan, maxGenerations)
-            value.establish()
+            val gen0 = PhysicalCatalogueGeneration(owner, root ?: error("physical.catalogue.root"), a, c)
+            generations += gen0
+            val value = if (initialized != null) {
+                gen0.establishInitialized(initialized)
+                LocalPhysicalAllocationCatalogue(
+                    owner, files, generations, deferred,
+                    initialSkipGen0EntryScan = false,
+                    maxGenerations = maxGenerations,
+                    initialEstablishedEmpty = true,
+                )
+            } else {
+                val maximum = discoverSuccessors(owner, files, generations, deferred, sealedClosedGenerations, maxGenerations, pinnedTip)
+                val skipGen0Scan = maximum > 0 && 0 in sealedClosedGenerations
+                LocalPhysicalAllocationCatalogue(owner, files, generations, deferred, skipGen0Scan, maxGenerations).also {
+                    it.establish()
+                }
+            }
             LocalPhysicalCatalogueOpen.Opened(value)
         }
         transferred = result is LocalPhysicalCatalogueOpen.Opened
@@ -1396,6 +1461,21 @@ private fun openCatalogueSuccessor(owner: LocalPhysicalCatalogueBinding, files: 
     }
 }
 
+internal class InitializedCatalogueVerification(
+    val root: PhysicalCatalogueRoot,
+    val expectedFrames: List<PayloadDigest>,
+    val expectedPages: List<PayloadDigest>,
+    val usedNonces: Set<String>,
+)
+
+private class InitializedCatalogueSeed(
+    val root: PhysicalCatalogueRoot,
+    val expectedFrames: List<PayloadDigest>,
+    val expectedPages: List<PayloadDigest>,
+    val catalogueNonces: Set<String>,
+    val allNonces: MutableSet<String>,
+)
+
 private fun initializeCatalogue(
     owner: LocalPhysicalCatalogueBinding,
     anchor: PhysicalNativeOwnedFileV1,
@@ -1403,34 +1483,46 @@ private fun initializeCatalogue(
     generation: Int = 0,
     predecessor: PayloadDigest? = null,
     maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
-): PhysicalCatalogueRoot {
+): InitializedCatalogueVerification {
     val header = catalogueHeader(owner, anchor.native, catalogue.native)
     val digest = sha256(header)
+    val cellBytes = LocalPhysicalJournalFormatV1.CELL_BYTES
+    val slotCount = LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES
     val all = ByteArray(LocalPhysicalJournalFormatV1.CATALOGUE_BYTES)
     var first: ByteArray? = null
     try {
-        val (root, nonces) = catalogue.cipher.withVerifiedKeyBatch {
+        val seed = catalogue.cipher.withVerifiedKeyBatch {
             val sealedHeader = journalSeal(catalogue.cipher, "catalogue", digest, 0, LocalPhysicalJournalFormatV1.MAX_HEADER_BYTES, null, header)
             first = sealedHeader
-            val createdRoot = PhysicalCatalogueRoot(owner, anchor.native, catalogue.native, sha256(sealedHeader), generation, predecessor, maxGenerations)
+            val headerDigest = sha256(sealedHeader)
+            val createdRoot = PhysicalCatalogueRoot(owner, anchor.native, catalogue.native, headerDigest, generation, predecessor, maxGenerations)
             sealedHeader.copyInto(all)
+            val frameDigests = ArrayList<PayloadDigest>(slotCount + 1)
+            frameDigests += headerDigest
             val seen = mutableSetOf(physicalSpoolNonceIdentity(sealedHeader))
-            for (index in 1..LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES) {
+            for (index in 1..slotCount) {
                 journalSeal(catalogue.cipher, "catalogue", digest, index, LocalPhysicalJournalFormatV1.MAX_CATALOGUE_ENTRY_BYTES,
                     createdRoot.headerDigest, null).withSpoolBytes { encrypted ->
                     check(seen.add(physicalSpoolNonceIdentity(encrypted)))
-                    encrypted.copyInto(all, index * LocalPhysicalJournalFormatV1.CELL_BYTES)
+                    frameDigests += sha256(encrypted)
+                    encrypted.copyInto(all, index * cellBytes)
                 }
             }
-            createdRoot to seen
+            val pageDigests = mutableListOf<PayloadDigest>()
+            for (firstSlot in 0 until slotCount step PHYSICAL_CATALOGUE_READ_LIMIT) {
+                val count = minOf(PHYSICAL_CATALOGUE_READ_LIMIT, slotCount - firstSlot)
+                val start = (firstSlot + 1) * cellBytes
+                pageDigests += all.copyOfRange(start, start + count * cellBytes).withSpoolBytes(::sha256)
+            }
+            InitializedCatalogueSeed(createdRoot, frameDigests.toList(), pageDigests.toList(), seen.toSet(), seen)
         }
         check(catalogue.file.access { catalogue.file.initialize(all) } is PhysicalSpoolAccess.Value)
-        journalSeal(anchor.cipher, "catalogue-anchor", root.anchorBinding, 0,
-            LocalPhysicalJournalFormatV1.MAX_CATALOGUE_ENTRY_BYTES, null, root.bytes).withSpoolBytes { bytes ->
-            check(nonces.add(physicalSpoolNonceIdentity(bytes)))
+        journalSeal(anchor.cipher, "catalogue-anchor", seed.root.anchorBinding, 0,
+            LocalPhysicalJournalFormatV1.MAX_CATALOGUE_ENTRY_BYTES, null, seed.root.bytes).withSpoolBytes { bytes ->
+            check(seed.allNonces.add(physicalSpoolNonceIdentity(bytes)))
             check(anchor.file.access { anchor.file.initialize(bytes) } is PhysicalSpoolAccess.Value)
         }
-        return root
+        return InitializedCatalogueVerification(seed.root, seed.expectedFrames, seed.expectedPages, seed.catalogueNonces)
     } finally { header.fill(0); first?.fill(0); all.fill(0) }
 }
 

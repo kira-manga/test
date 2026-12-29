@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -159,7 +160,8 @@ internal fun LazyListScope.workflowHeaderItem(
                     Text(posText(Res.string.pos_workflow_back_to_fast_register_en, Res.string.pos_workflow_back_to_fast_register_ar))
                 }
             }
-            if (area == AppArea.SETUP && !warehouseOnly) OutlinedButton(
+            val uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL
+            if (area == AppArea.SETUP && !warehouseOnly && uiHints.canOpenSetupClosure) OutlinedButton(
                 onClick = { runtime.navigate(NavigationAction.Push(AppRoute.SetupClosure), token) },
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.touchTarget(),
@@ -215,7 +217,7 @@ internal fun LazyListScope.workflowHeaderItem(
                 )
                 if (destinations.isNotEmpty() && (!compact || searchUiState.showCompactSections)) FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     destinations.forEach { workflow ->
@@ -224,9 +226,8 @@ internal fun LazyListScope.workflowHeaderItem(
                             searchUiState.showCompactSections = false
                             openWorkflow(workflow)
                         }
-                        if (policyFiltered) PosSecondaryButton(text = workflowTitle(workflow), onClick = open, enabled = enabled)
-                        else PosChip(
-                            selected = state.workflow == workflow,
+                        PosChip(
+                            selected = !policyFiltered && state.workflow == workflow,
                             enabled = enabled,
                             onClick = open,
                             label = workflowTitle(workflow),
@@ -403,6 +404,7 @@ private fun WorkflowSearchAndFiltersSection(
                 it.reference.kind == LocalRecordKind.CASH_SESSION &&
                     it.status?.english.equals("OPEN", ignoreCase = true)
             } == true
+            val uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL
             LocalCashControls(
                 query = state.cashQuery,
                 enabled = !localBusy && !state.formFrozen,
@@ -417,11 +419,22 @@ private fun WorkflowSearchAndFiltersSection(
                 verifySessionCurrent = { runtime.localSessionFor(token)?.isCurrent() == true },
                 compact = compact,
                 showSections = showSections,
+                canViewClosedReview = uiHints.canViewCashClosedReview,
+                canViewSafeAndTransfers = uiHints.canViewCashSafeAndTransfers,
             )
         }
         if (state.workflow == LocalWorkflow.RETURNS) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                (if (customerReceiptsOnly) listOf(LocalReturnSection.RECEIPTS) else LocalReturnSection.entries).forEach { section ->
+            val uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL
+            val returnSections = if (customerReceiptsOnly) {
+                listOf(LocalReturnSection.RECEIPTS)
+            } else {
+                buildList {
+                    if (uiHints.canViewReturnCases) add(LocalReturnSection.CASES)
+                    if (uiHints.canViewReturnReceipts) add(LocalReturnSection.RECEIPTS)
+                }.ifEmpty { listOf(state.returnQuery.section) }
+            }
+            if (returnSections.size > 1 || customerReceiptsOnly) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                returnSections.forEach { section ->
                     PosChip(
                         selected = state.returnQuery.section == section,
                         enabled = !localBusy && !state.formFrozen,
@@ -470,14 +483,17 @@ private fun WorkflowSearchAndFiltersSection(
                     currentSearch = state.search,
                     enabled = !localBusy && !state.formFrozen,
                     onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
+                    uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL,
                 )
             }
         }
         if (state.workflow == LocalWorkflow.RECEIVING) {
+            val uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL
             LocalReceivingQuickControls(
                 currentSearch = state.search,
                 enabled = !localBusy && !state.formFrozen,
                 onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
+                canReceiveDelivery = uiHints.canReceiveDelivery,
             )
         }
         if (state.workflow == LocalWorkflow.INVENTORY) {
@@ -494,9 +510,11 @@ private fun WorkflowSearchAndFiltersSection(
                 },
                 onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
                 showSections = showSections,
+                uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL,
             )
         }
         if (state.workflow == LocalWorkflow.PURCHASING) {
+            val uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL
             fun openPurchasing(section: LocalPurchasingSection) {
                 if (section == state.purchasingQuery.section) return
                 if (modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED)
@@ -506,7 +524,12 @@ private fun WorkflowSearchAndFiltersSection(
             val purchasingSections = when {
                 invoiceOnly -> invoiceUiSections
                 supplierOnly -> listOf(LocalPurchasingSection.SUPPLIERS)
-                else -> LocalPurchasingSection.entries
+                else -> LocalPurchasingSection.entries.filter { section ->
+                    when (section) {
+                        LocalPurchasingSection.DOCUMENTS -> uiHints.canViewPurchasingDocuments
+                        else -> true
+                    }
+                }
             }
             val primaryPurchasingBase = listOf(
                 LocalPurchasingSection.SUPPLIERS,
@@ -574,7 +597,7 @@ private fun WorkflowSearchAndFiltersSection(
                     }
                 }
             }
-            if (!supplierOnly) {
+            if (!supplierOnly && uiHints.canViewInventoryCosts) {
                 Surface(
                     color = SurfaceSubtle,
                     shape = RoundedCornerShape(10.dp),
@@ -695,6 +718,15 @@ private fun WorkflowSearchAndFiltersSection(
                     state.inventorySection == LocalInventorySection.SETUP),
                 isError = searchUiState.searchValidationError != null,
                 singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = SurfaceWhite,
+                    unfocusedContainerColor = SurfaceWhite,
+                    disabledContainerColor = SurfaceSubtle,
+                    focusedBorderColor = PrimaryEmerald,
+                    unfocusedBorderColor = InputOutline,
+                    disabledBorderColor = Outline,
+                ),
                 label = { Text(searchLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 placeholder = { Text(searchPlaceholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { PosIcon(Glyph.SEARCH) },

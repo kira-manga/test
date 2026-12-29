@@ -36,41 +36,70 @@ public class LocalDeviceAdmissionIntents(private val storage: LocalSetupIntentSt
             Triple(DomainId(match.groupValues[1]), match.groupValues[2], name)
         }
         val records = files.groupBy { it.first }.map { (actionId, group) ->
-            val kinds = group.map { it.second }.toSet()
-            require(kinds.size == group.size && "intent" in kinds)
-            val fields = read(filename(actionId, "intent"))
-            require(fields.size == IDENTITY_FIELDS && fields[1] == "intent")
-            val identity = Identity(Context(DomainId(fields[2]), BranchScope(DomainId(fields[3]),
-                DomainId(fields[4]), DomainId(fields[5])), DomainId(fields[6])), DomainId(fields[7]),
-                DomainId(fields[8]), DomainId(fields[9]), DomainId(fields[10]), DomainId(fields[11]),
-                DomainId(fields[12]), fields[13], fields[14], fields[15], fields[16], fields[17])
-            require(identity.context == context && identity.actionId == actionId)
-            var authority: String? = null
-            var eventId: DomainId? = null
-            for ((_, kind, name) in group) {
-                val actual = read(name)
-                val expected = identityFields(identity, kind)
-                when (kind) {
-                    "approval" -> {
-                        require(actual.size == IDENTITY_FIELDS + 1 && actual.take(IDENTITY_FIELDS) == expected && DIGEST.matches(actual.last()))
-                        authority = actual.last()
-                    }
-                    "applied" -> {
-                        require(actual.size == IDENTITY_FIELDS + 1 && actual.take(IDENTITY_FIELDS) == expected)
-                        eventId = DomainId(actual.last()); require(eventId == identity.requestId)
-                    }
-                    else -> require(actual == expected)
-                }
-            }
-            require("admit" !in kinds || authority != null)
-            require(!("applied" in kinds && "no-effect" in kinds))
-            Record(identity, "head" in kinds, authority, "admit" in kinds,
-                if ("applied" in kinds) Terminal.APPLIED else if ("no-effect" in kinds) Terminal.KNOWN_NO_EFFECT else null, eventId)
+            parseActionGroup(context, actionId, group.map { it.second to it.third })
         }.sortedBy { it.identity.actionId.value }
         require(records.size <= MAXIMUM_RECORDS && records.count { it.unresolvedAttempt } <= 1 &&
             records.map { it.identity.requestId }.distinct().size == records.size)
         storage.verify()
         records
+    }
+
+    /**
+     * Reads and verifies ONLY the files belonging to [identity.actionId] (`<= 6` files, O(1))
+     * while still validating every directory filename against the closed grammar and running
+     * [LocalSetupIntentStorage.verify].
+     */
+    private fun readActionRecord(identity: Identity): Record {
+        val names = storage.names() ?: throw IllegalStateException("Device admission intent is absent")
+        require(names.size <= MAXIMUM_FILES && names.distinct().size == names.size)
+        val prefix = "${identity.actionId.value}."
+        val group = ArrayList<Pair<String, String>>(KINDS.size)
+        for (name in names) {
+            val match = checkNotNull(NAME.matchEntire(name))
+            if (name.startsWith(prefix)) {
+                group += match.groupValues[2] to name
+            }
+        }
+        require(group.isNotEmpty())
+        val record = parseActionGroup(identity.context, identity.actionId, group)
+        require(record.identity == identity)
+        storage.verify()
+        return record
+    }
+
+    private fun parseActionGroup(context: Context, actionId: DomainId, group: List<Pair<String, String>>): Record {
+        val kinds = group.map { it.first }.toSet()
+        require(kinds.size == group.size && "intent" in kinds)
+        val fields = read(filename(actionId, "intent"))
+        require(fields.size == IDENTITY_FIELDS && fields[1] == "intent")
+        val identity = Identity(Context(DomainId(fields[2]), BranchScope(DomainId(fields[3]),
+            DomainId(fields[4]), DomainId(fields[5])), DomainId(fields[6])), DomainId(fields[7]),
+            DomainId(fields[8]), DomainId(fields[9]), DomainId(fields[10]), DomainId(fields[11]),
+            DomainId(fields[12]), fields[13], fields[14], fields[15], fields[16], fields[17])
+        require(identity.context == context && identity.actionId == actionId &&
+            fields == identityFields(identity, "intent"))
+        var authority: String? = null
+        var eventId: DomainId? = null
+        for ((kind, name) in group) {
+            if (kind == "intent") continue
+            val actual = read(name)
+            val expected = identityFields(identity, kind)
+            when (kind) {
+                "approval" -> {
+                    require(actual.size == IDENTITY_FIELDS + 1 && actual.take(IDENTITY_FIELDS) == expected && DIGEST.matches(actual.last()))
+                    authority = actual.last()
+                }
+                "applied" -> {
+                    require(actual.size == IDENTITY_FIELDS + 1 && actual.take(IDENTITY_FIELDS) == expected)
+                    eventId = DomainId(actual.last()); require(eventId == identity.requestId)
+                }
+                else -> require(actual == expected)
+            }
+        }
+        require("admit" !in kinds || authority != null)
+        require(!("applied" in kinds && "no-effect" in kinds))
+        return Record(identity, "head" in kinds, authority, "admit" in kinds,
+            if ("applied" in kinds) Terminal.APPLIED else if ("no-effect" in kinds) Terminal.KNOWN_NO_EFFECT else null, eventId)
     }
 
     /** Adopt only an exact original returned by the actual native review port, not UI bytes. */
@@ -93,13 +122,14 @@ public class LocalDeviceAdmissionIntents(private val storage: LocalSetupIntentSt
         existing.singleOrNull { it.identity.actionId == identity.actionId }?.let {
             require(it.identity == identity); return it
         }
-        require(existing.size < MAXIMUM_RECORDS && existing.none { it.unresolvedAttempt })
+        require(existing.size < MAXIMUM_RECORDS && existing.none { it.unresolvedAttempt } &&
+            existing.none { it.identity.requestId == identity.requestId })
         write(filename(identity.actionId, "intent"), identityFields(identity, "intent"), false)
-        return original(identity)
+        return readActionRecord(identity)
     }
 
     public fun original(identity: Identity): Record = withSetupLock(monitor) {
-        records(identity.context).single { it.identity.actionId == identity.actionId }.also { require(it.identity == identity) }
+        readActionRecord(identity)
     }
 
     /** Force before head verification/signing can become uncertain. Never re-arm on a refusal. */
@@ -109,7 +139,7 @@ public class LocalDeviceAdmissionIntents(private val storage: LocalSetupIntentSt
         require(!before.headAttempted && before.authorityDigest == null && !before.admissionAttempted && before.terminal == null &&
             all.none { it.unresolvedAttempt && it.identity != identity })
         write(filename(identity.actionId, "head"), identityFields(identity, "head"), false)
-        original(identity)
+        readActionRecord(identity)
     }
 
     public fun retainApproval(identity: Identity, approval: LocalDevicePairingApproval): Record = withSetupLock(monitor) {
@@ -117,10 +147,10 @@ public class LocalDeviceAdmissionIntents(private val storage: LocalSetupIntentSt
             approval.requested.definitionDigest.value == identity.definitionDigest &&
             approval.requested.request.contentDigest.value == identity.requestDigest &&
             approval.challengeDigest.value == identity.challengeDigest && approval.requested.sdkIdentity?.descriptorDigest?.value == identity.sdkDigest)
-        val before = original(identity)
+        val before = readActionRecord(identity)
         require(before.authorityDigest == null || before.authorityDigest == approval.authorityDigest.value)
         write(filename(identity.actionId, "approval"), identityFields(identity, "approval") + approval.authorityDigest.value, true)
-        original(identity)
+        readActionRecord(identity)
     }
 
     /** Single-use local dispatch marker. All later/restarted calls remain original lookup only. */
@@ -130,19 +160,19 @@ public class LocalDeviceAdmissionIntents(private val storage: LocalSetupIntentSt
         require(before.authorityDigest != null && !before.admissionAttempted && before.terminal == null &&
             all.none { it.unresolvedAttempt && it.identity != identity })
         write(filename(identity.actionId, "admit"), identityFields(identity, "admit"), false)
-        original(identity)
+        readActionRecord(identity)
     }
 
     /** Call only after the real original native/protected outcome, never from absence/cleanup. */
     public fun retainApplied(identity: Identity, eventId: DomainId): Record = withSetupLock(monitor) {
-        require(eventId == identity.requestId && original(identity).terminal != Terminal.KNOWN_NO_EFFECT)
+        require(eventId == identity.requestId && readActionRecord(identity).terminal != Terminal.KNOWN_NO_EFFECT)
         write(filename(identity.actionId, "applied"), identityFields(identity, "applied") + eventId.value, true)
-        original(identity)
+        readActionRecord(identity)
     }
     public fun retainKnownNoEffect(identity: Identity): Record = withSetupLock(monitor) {
-        require(original(identity).terminal != Terminal.APPLIED)
+        require(readActionRecord(identity).terminal != Terminal.APPLIED)
         write(filename(identity.actionId, "no-effect"), identityFields(identity, "no-effect"), true)
-        original(identity)
+        readActionRecord(identity)
     }
 
     private fun identity(context: Context, action: LocalDevicePairingAction): Identity {
