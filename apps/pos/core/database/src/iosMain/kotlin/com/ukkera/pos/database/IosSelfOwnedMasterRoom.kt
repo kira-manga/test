@@ -339,7 +339,7 @@ public class IosSelfOwnedMasterRoom private constructor(
             entropy = IosLocalAuthenticationEntropy,
             environment = environment,
             peers = peers,
-            maximumConcurrentAuthentication = 8,
+            maximumConcurrentAuthentication = 256,
         )
         val composition = RoomLocalMasterComposition(
             database = database,
@@ -353,11 +353,12 @@ public class IosSelfOwnedMasterRoom private constructor(
             retirement = retirement,
             watchdogDispatcher = Dispatchers.Default,
             dispatcher = dispatcher,
-            workers = 2,
-            maximumQueuedRequests = 192,
-            maximumRequestMillis = 15_000L,
+            workers = 8,
+            maximumQueuedRequests = 512,
+            maximumRequestMillis = 60_000L,
             physicalRecordingGate = physicalRecordingGate,
             stockProjection = stockProjection,
+            rpcSessionFence = LocalMasterRpcSessionFence(maxSessions = 512),
         )
         return composition.endpoint
     }

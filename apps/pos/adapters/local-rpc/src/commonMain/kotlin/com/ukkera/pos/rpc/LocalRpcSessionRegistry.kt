@@ -1,5 +1,6 @@
 package com.ukkera.pos.rpc
 
+import com.ukkera.pos.database.LocalMasterChangesReplyV1
 import com.ukkera.pos.database.LocalMasterRpcPeerRegistration
 import com.ukkera.pos.database.LocalMasterRpcRegisteredPeer
 import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
@@ -35,6 +36,18 @@ internal class VerifiedChangesCut(
     val observedAt: LocalAuthenticationObservation?,
 )
 
+/** One-shot authorized snapshot batch prefetched in authenticateChangesOwned so the immediately
+ * following LAN_BUSINESS changesReply handler skips running an identical second Room query
+ * whenever historyGeneration is unchanged and the session remains live. */
+internal class PrefetchedChangesBatch(
+    val procedure: String,
+    val resource: String,
+    val projection: PayloadDigest,
+    val historyGeneration: Long,
+    val observedAt: LocalAuthenticationObservation?,
+    val snapshots: List<LocalMasterChangesReplyV1.Snapshot>,
+)
+
 /** Active session entry owned by [LocalRpcSessionRegistry]. */
 internal class LocalRpcSessionEntry(
     val physical: RpcPhysicalSession,
@@ -50,6 +63,7 @@ internal class LocalRpcSessionEntry(
     val physicalInteractive: Boolean = false,
 ) {
     val lastVerifiedChangesCut = MutableStateFlow<VerifiedChangesCut?>(null)
+    val prefetchedChangesBatch = MutableStateFlow<PrefetchedChangesBatch?>(null)
     val scoped: Boolean
         get() = operationProfile != null || creation || changesProfile != null || physicalInteractive
 }

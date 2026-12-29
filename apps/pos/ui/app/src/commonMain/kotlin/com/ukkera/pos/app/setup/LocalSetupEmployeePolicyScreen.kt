@@ -64,20 +64,22 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item {
+                            val policyBack: (() -> Unit)? = when {
+                                selected != null && enabled && selected.stage in setOf(
+                                    LocalSetupEmployeePolicyStage.DEFINITION,
+                                    LocalSetupEmployeePolicyStage.APPLIED,
+                                    LocalSetupEmployeePolicyStage.NOT_RECORDED,
+                                ) -> ({ controller.finishEmployeePolicy(selected.reviewId) })
+                                selected == null && enabled -> controller::closeEmployeePolicies
+                                else -> onBack
+                            }
                             SetupToolbar(
                                 controller = controller,
                                 language = language,
                                 change = onLanguageChange,
-                                back = when {
-                                    selected?.stage == LocalSetupEmployeePolicyStage.DEFINITION && enabled -> {
-                                        { controller.finishEmployeePolicy(selected.reviewId) }
-                                    }
-                                    selected == null && view.work == null -> controller::closeEmployeePolicies
-                                    else -> onBack
-                                },
+                                back = policyBack,
                                 title = posText(Res.string.pos_setup_staff_permissions_en, Res.string.pos_setup_staff_permissions_ar),
-                                lockOnBack = !(selected == null && view.work == null) &&
-                                    !(selected?.stage == LocalSetupEmployeePolicyStage.DEFINITION && enabled),
+                                lockOnBack = policyBack === onBack,
                             )
                             LocalSetupCompositionNotice(controller)
                     view.work?.let {

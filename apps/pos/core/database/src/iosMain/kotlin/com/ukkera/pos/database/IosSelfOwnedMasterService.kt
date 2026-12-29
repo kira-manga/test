@@ -2042,6 +2042,7 @@ public class IosSelfOwnedMasterService private constructor(
                 )
                 val rpcSessionFence = LocalMasterRpcSessionFence(
                     onAdmissionInvalidation = { admissionInvalidations.tryEmit(Unit) },
+                    maxSessions = 512,
                 )
                 val securityDeps = LocalMasterSecurityDependencies(
                     protection = protection,
@@ -2051,7 +2052,7 @@ public class IosSelfOwnedMasterService private constructor(
                     entropy = IosLocalAuthenticationEntropy,
                     environment = authEnvironment,
                     peers = peerSource,
-                    maximumConcurrentAuthentication = 8,
+                    maximumConcurrentAuthentication = 256,
                 )
                 val bootstrapSecurity = LocalMasterSecurity(openedRoom.database, c.scope, securityDeps, rpcSessionFence)
                 val existingReceipt = bootstrapSecurity.originalStore.transaction { tx ->
@@ -2133,9 +2134,9 @@ public class IosSelfOwnedMasterService private constructor(
                         },
                         watchdogDispatcher = Dispatchers.Default,
                         dispatcher = dispatcher,
-                        workers = 2,
-                        maximumQueuedRequests = 192,
-                        maximumRequestMillis = 15_000L,
+                        workers = 8,
+                        maximumQueuedRequests = 512,
+                        maximumRequestMillis = 60_000L,
                         physicalRecordingGate = if (lifecycleOnly) UnavailablePhysicalRecordingExecutionGate else physicalRecordingGate,
                         nativeOriginalImports = if (lifecycleOnly) emptyList() else nativeOriginalImports,
                         stockProjection = if (lifecycleOnly) null else stockProjection,

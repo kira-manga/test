@@ -13,6 +13,7 @@ import com.ukkera.pos.security.NativeHistoryRecordedHeadV2
 import com.ukkera.pos.security.PrincipalVerifier
 import com.ukkera.pos.security.ProtectedLocalStorageFormat
 import com.ukkera.pos.security.VerifiedLocalIdentity
+import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.DomainId
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -108,6 +109,57 @@ internal class RoomLocalAccessPrincipalVerifier(
 
     internal fun belongsTo(database: MasterRoomDatabase, source: TransactionAuthorizationSource): Boolean =
         store.database === database && authorization === source
+
+    internal sealed interface RamVerificationResult {
+        data class Hit(val identity: VerifiedLocalIdentity) : RamVerificationResult
+        data object Miss : RamVerificationResult
+        data object Denied : RamVerificationResult
+    }
+
+    /** Generation-fenced RAM fast-path for Master-verified interactive tokens (Tier 2A).
+     * Preserves F35 unborrowed-room fencing, exact exception sanitization, live peer key binding,
+     * monotonic clock continuity & issuedAt lower bound, and post-check generation stability. */
+    internal suspend fun verifyLocalFromRamCache(credentials: LocalGatewayCredentials): RamVerificationResult {
+        val caller = currentCoroutineContext()
+        caller.ensureActive()
+        val owner = store.database.runtimeHistoryOwner
+        if (owner != null) {
+            if (!owner.operational) return RamVerificationResult.Miss
+            owner.originalCustody.requireUnborrowedRoomEntry()
+        }
+        return try {
+            if (!store.isProtectionQualifiedForRamFastPath() || store.currentRamSessionGeneration() < 0L) {
+                return RamVerificationResult.Miss
+            }
+            val digest = credentials.bearer.useBytes(::sha256)
+            val peer = peers.capture(credentials.connectionId) ?: return RamVerificationResult.Miss
+            caller.ensureActive()
+            if (peer.connectionId != credentials.connectionId || peer.scope != scope || !peer.isCurrent()) {
+                return RamVerificationResult.Miss
+            }
+            val cached = store.lookupRamVerifiedSession(
+                connectionId = credentials.connectionId,
+                bearerDigest = digest,
+                expectedScope = scope,
+                peer = peer,
+            ) { authorization.observeCurrent(caller) }
+                ?: return RamVerificationResult.Miss
+            caller.ensureActive()
+            if (!peer.isCurrent() ||
+                !store.isProtectionQualifiedForRamFastPath() ||
+                store.currentRamSessionGeneration() != cached.historyGeneration
+            ) {
+                return RamVerificationResult.Miss
+            }
+            RamVerificationResult.Hit(cached.identity)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: RoomCurrentLocalAuthorizationDenied) {
+            RamVerificationResult.Denied
+        } catch (_: Exception) {
+            localAccessVerificationUnavailable()
+        }
+    }
 
     /** Native operational READ composition only: authenticate in the kernel's actual
      * IMMEDIATE transaction, then run the unchanged query on that SAME writer. No
@@ -228,7 +280,7 @@ internal class RoomLocalAccessPrincipalVerifier(
             if (peer == null || peer.connectionId != credentials.connectionId || peer.scope != scope) return null
 
             stage = LocalAccessVerificationStage.NATIVE_FACTS
-            val result = localSecurityLane(store.database) {
+            val result = localSecurityReadOnlyLane(store.database) {
                 val facts = store.readOnlyTransaction { transaction ->
                     val current = transaction.readVerifiedLocalAccessFacts(scope, bearer.sessionId) ?: return@readOnlyTransaction null
                     stage = LocalAccessVerificationStage.BINDING
@@ -237,13 +289,13 @@ internal class RoomLocalAccessPrincipalVerifier(
                     stage = LocalAccessVerificationStage.AUTHORIZATION_HEALTH
                     transaction.ensureAuthorizationHealthy()
                     current // Never return a provisional identity from the inner transaction.
-                } ?: return@localSecurityLane null
+                } ?: return@localSecurityReadOnlyLane null
 
                 caller.ensureActive()
                 stage = LocalAccessVerificationStage.PEER_CURRENT
                 val peerCurrent = peer.isCurrent()
                 caller.ensureActive()
-                if (!peerCurrent) return@localSecurityLane null
+                if (!peerCurrent) return@localSecurityReadOnlyLane null
                 // Last security observation, not a promise that Room has no later cleanup.
                 stage = LocalAccessVerificationStage.QUALIFIED_ENVIRONMENT
                 val observation = authorization.observeCurrent(caller)

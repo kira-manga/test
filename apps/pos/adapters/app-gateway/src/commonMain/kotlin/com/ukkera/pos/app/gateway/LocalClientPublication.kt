@@ -7,6 +7,8 @@ import com.ukkera.pos.app.SignInFailure
 import com.ukkera.pos.app.SignInResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -22,6 +24,7 @@ public class LocalClientPublication : BranchUiGateway {
     private class Publication(val owner: Any, val gateway: BranchUiGateway, val role: LocalClientRole,
         val isCurrent: () -> Boolean, val deny: () -> Unit)
     private val current = MutableStateFlow<Publication?>(null)
+    private val configuredState = MutableStateFlow(false)
 
     public val currentRole: LocalClientRole?
         get() = current.value?.takeIf { it.isCurrent() }?.role
@@ -32,15 +35,28 @@ public class LocalClientPublication : BranchUiGateway {
 
     public fun publish(owner: Any, gateway: BranchUiGateway, role: LocalClientRole,
         isCurrent: () -> Boolean, denyNewWork: () -> Unit) {
-        check(isCurrent() && current.compareAndSet(null, Publication(owner, gateway, role, isCurrent, denyNewWork)))
+        val wrappedDeny: () -> Unit = {
+            configuredState.value = false
+            denyNewWork()
+        }
+        check(isCurrent() && current.compareAndSet(null, Publication(owner, gateway, role, isCurrent, wrappedDeny)))
+        configuredState.value = gateway.configured
     }
 
     public fun withdraw(owner: Any) {
         val captured = current.value ?: return
-        if (captured.owner === owner && current.compareAndSet(captured, null)) captured.deny()
+        if (captured.owner === owner && current.compareAndSet(captured, null)) {
+            configuredState.value = false
+            captured.deny()
+        }
     }
 
-    override val configured: Boolean get() = current.value?.isCurrent?.invoke() == true
+    override val configured: Boolean get() {
+        val active = current.value?.let { it.isCurrent() && it.gateway.configured } == true
+        if (configuredState.value != active) configuredState.value = active
+        return active
+    }
+    override val configuredFlow: StateFlow<Boolean> = configuredState.asStateFlow()
     override val signInSecretMaxLength: Int get() {
         val captured = current.value?.takeIf { it.isCurrent() } ?: return 256
         val maximum = captured.gateway.signInSecretMaxLength

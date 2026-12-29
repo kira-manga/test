@@ -594,6 +594,7 @@ internal class AtomicMasterChangefeedReader(
                 LocalMasterChangesRpcAccessResultV1.ALLOWED,
                 LocalMasterChangesBindingV1.digest(reply.snapshots.map { it.cursor }),
                 reply.snapshots.singleOrNull()?.cursor?.let(LocalMasterChangesBindingV1::readProjectionDigest),
+                prefetchedSnapshots = reply.snapshots,
             )
             is LocalMasterChangesBatchReplyV1.Unavailable -> LocalMasterChangesRpcAuthorizationV1(
                 when (reply.reason) {

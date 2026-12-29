@@ -222,6 +222,11 @@ public interface LocalSetupController {
     public fun refreshLanAttachment() { }
     /** Retain native custody and reconnect only after confirming full old transport close. */
     public fun recoverLanClient() { }
+    /** Explicit Master IP/port update without re-pairing: confirms old transport close, preserves
+     * approved Master fingerprint/trust and journals, and connects directly to [endpoint]. */
+    public fun recoverLanClientWithEndpoint(endpoint: LocalSetupLanEndpoint) { }
+    /** Immediate foreground-resume transport liveness probe; triggers fast reconnect if dropped. */
+    public fun probeLanClientLiveness() { }
     /** Explicit local-network reselection after old Client transport confirmed CLOSED and the
      * previously approved interface/address disappeared; preserves approved Master pin & pending IDs. */
     public fun recoverLanClientWithNetwork(input: LocalSetupLanInput) { }
@@ -507,6 +512,8 @@ public data class LocalSetupView(
     public val clientRegistrationError: com.ukkera.pos.app.LocalText? = null,
     /** Non-authoritative local on-disk role state for clear incomplete-setup recovery & role switching (#884). */
     public val existingLocalRoleState: LocalSetupExistingRoleState = LocalSetupExistingRoleState.NONE,
+    /** Monotonic 0..4 progress step during single-owner quick-store creation (Company -> Branch -> Employee -> Network -> Ready). */
+    public val quickStoreProgressStep: Int? = null,
 ) {
     override fun toString(): String = "LocalSetupViewV1([REDACTED])"
 }

@@ -115,12 +115,24 @@ enum class SignInFailure {
     AUTHENTICATION_UNRESOLVED, STORAGE_UNCERTAIN,
 }
 
+/** Presentation-only LAN connectivity state for non-blocking POS reconnect banners; never authority. */
+enum class LocalLanConnectionBannerStatus { HIDDEN, RECONNECTING, OFFLINE }
+
+/** Presentation-only LAN banner snapshot for paired Clients; never grants authority or credentials. */
+data class LocalLanConnectionBannerState(
+    val status: LocalLanConnectionBannerStatus = LocalLanConnectionBannerStatus.HIDDEN,
+    val endpointAddress: String? = null,
+    val endpointPort: Int? = null,
+)
+
 /**
  * Adapter owns credentials, current local policy and the actual master connection. Availability is
  * configuration, not proof of network reachability. The UI clears the supplied char array after use.
  */
 interface BranchUiGateway {
     val configured: Boolean
+    /** Optional reactive availability mirror so SignInScreen unlocks automatically after LAN reconnect. */
+    val configuredFlow: StateFlow<Boolean>? get() = null
     /** Entry/transport hint only; native authority and Master authorization are unchanged. */
     val signInSecretMaxLength: Int get() = LOCAL_CREDENTIAL_SECRET_MAX_LENGTH
     suspend fun signIn(account: String, secret: CharArray): SignInResult<BranchUiSession>

@@ -164,6 +164,7 @@ internal sealed interface LocalMasterRpcSessionInvalidation {
  */
 internal class LocalMasterRpcSessionFence(
     private val onAdmissionInvalidation: (() -> Unit)? = null,
+    private val maxSessions: Int = MAXIMUM_SESSIONS,
 ) {
     private val gate = Mutex()
     private val origin = MutableStateFlow<Any?>(null)
@@ -285,7 +286,7 @@ internal class LocalMasterRpcSessionFence(
             else {
                 val key = SessionKey(session)
                 val existing = sessions[key]
-                if (existing == null && sessions.size >= MAXIMUM_SESSIONS) {
+                if (existing == null && sessions.size >= maxSessions) {
                     pruneExpiredSessionsLocked()
                 }
                 when {
@@ -293,7 +294,7 @@ internal class LocalMasterRpcSessionFence(
                         existing.resourceDisclosure == resourceDisclosure && existing.active.value.also { active ->
                             if (!active) refusal = LocalMasterRpcReadStage.RESOURCE_IDENTITY_CONFLICT
                         }
-                    sessions.size >= MAXIMUM_SESSIONS -> {
+                    sessions.size >= maxSessions -> {
                         refusal = LocalMasterRpcReadStage.RESOURCE_CENSUS_FULL
                         false
                     }
@@ -320,13 +321,13 @@ internal class LocalMasterRpcSessionFence(
             if (denied.value || origin.value !== token) false else {
                 val key = SessionKey(session)
                 val existing = sessions[key]
-                if (existing == null && sessions.size >= MAXIMUM_SESSIONS) {
+                if (existing == null && sessions.size >= maxSessions) {
                     pruneExpiredSessionsLocked()
                 }
                 when {
                     existing != null -> existing.active.value && existing.resourceDisclosure &&
                         existing.exchangeDevice == null && existing.resourceCandidate == candidate && existing.identity == null
-                    sessions.size >= MAXIMUM_SESSIONS -> false
+                    sessions.size >= maxSessions -> false
                     else -> { sessions[key] = Entry(session, null, resourceDisclosure = true, resourceCandidate = candidate); true }
                 }
             }
@@ -367,13 +368,13 @@ internal class LocalMasterRpcSessionFence(
             if (denied.value || origin.value !== token) false else {
                 val key = SessionKey(session)
                 val existing = sessions[key]
-                if (existing == null && sessions.size >= MAXIMUM_SESSIONS) {
+                if (existing == null && sessions.size >= maxSessions) {
                     pruneExpiredSessionsLocked()
                 }
                 when {
                     existing != null -> existing.active.value && !existing.resourceDisclosure &&
                         existing.exchangeDevice == null && existing.identityCandidate == candidate && existing.identity == null
-                    sessions.size >= MAXIMUM_SESSIONS -> false
+                    sessions.size >= maxSessions -> false
                     else -> { sessions[key] = Entry(session, null, resourceDisclosure = false, identityCandidate = candidate); true }
                 }
             }
@@ -436,12 +437,12 @@ internal class LocalMasterRpcSessionFence(
             else {
                 val key = SessionKey(session)
                 val existing = sessions[key]
-                if (existing == null && sessions.size >= MAXIMUM_SESSIONS) {
+                if (existing == null && sessions.size >= maxSessions) {
                     pruneExpiredSessionsLocked()
                 }
                 when {
                     existing != null -> existing.exchangeDevice == device
-                    sessions.size >= MAXIMUM_SESSIONS -> false
+                    sessions.size >= maxSessions -> false
                     else -> { sessions[key] = Entry(session, null, exchangeDevice = device); true }
                 }
             }
@@ -473,14 +474,14 @@ internal class LocalMasterRpcSessionFence(
             else {
                 val key = SessionKey(session)
                 val existing = sessions[key]
-                if (existing == null && sessions.size >= MAXIMUM_SESSIONS) {
+                if (existing == null && sessions.size >= maxSessions) {
                     pruneExpiredSessionsLocked()
                 }
                 when {
                     existing != null -> existing.active.value && !existing.resourceDisclosure &&
                         (existing.exchangeOrigin === origin && existing.exchangeDevice != null ||
                             existing.identity == null && existing.pendingExchangeOrigin === origin)
-                    sessions.size >= MAXIMUM_SESSIONS -> false
+                    sessions.size >= maxSessions -> false
                     else -> { sessions[key] = Entry(session, null, pendingExchangeOrigin = origin); true }
                 }
             }
@@ -523,14 +524,14 @@ internal class LocalMasterRpcSessionFence(
             else {
                 val key = SessionKey(session)
                 val existing = sessions[key]
-                if (existing == null && sessions.size >= MAXIMUM_SESSIONS) {
+                if (existing == null && sessions.size >= maxSessions) {
                     pruneExpiredSessionsLocked()
                 }
                 when {
                     existing != null -> existing.active.value && !existing.resourceDisclosure &&
                         (existing.exchangeDevice == device || existing.identity == null &&
                             existing.pendingExchangeDevice == device)
-                    sessions.size >= MAXIMUM_SESSIONS -> false
+                    sessions.size >= maxSessions -> false
                     else -> { sessions[key] = Entry(session, null, pendingExchangeDevice = device); true }
                 }
             }

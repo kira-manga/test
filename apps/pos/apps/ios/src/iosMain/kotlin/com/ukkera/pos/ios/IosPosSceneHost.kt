@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ukkera.pos.app.AppDependencies
 import com.ukkera.pos.app.IosAppHost
+import com.ukkera.pos.app.LocalLanConnectionBannerState
+import com.ukkera.pos.app.LocalLanConnectionBannerStatus
 import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.UkkeraApp
@@ -26,6 +28,7 @@ import com.ukkera.pos.app.setup.LocalMasterOperatingNotice
 import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
 import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
+import com.ukkera.pos.app.setup.LocalSetupLanEndpoint
 import com.ukkera.pos.app.setup.LocalSetupLanRole
 import com.ukkera.pos.app.setup.LocalSetupLanStatus
 import com.ukkera.pos.app.setup.LocalSetupPhase
@@ -324,6 +327,14 @@ public class IosPosSceneHost private constructor(
                             updateLanguage(activePresentation.language)
                         }
                     }
+                    val clientBanner = when {
+                        lan?.role != LocalSetupLanRole.CLIENT -> LocalLanConnectionBannerState()
+                        lan.status == LocalSetupLanStatus.CONNECTING -> LocalLanConnectionBannerState(
+                            LocalLanConnectionBannerStatus.RECONNECTING, lan.endpoint?.address, lan.endpoint?.port)
+                        lan.status == LocalSetupLanStatus.UNAVAILABLE -> LocalLanConnectionBannerState(
+                            LocalLanConnectionBannerStatus.OFFLINE, lan.endpoint?.address, lan.endpoint?.port)
+                        else -> LocalLanConnectionBannerState()
+                    }
                     UkkeraApp(
                         runtime = activeRuntime,
                         onExitRequest = { choose(SceneRoute.CHOICE) },
@@ -334,6 +345,11 @@ public class IosPosSceneHost private constructor(
                         }) else null,
                         preferredInitialArea = preferredLiveArea,
                         onPreferredInitialAreaConsumed = { preferredLiveArea = null },
+                        lanConnectionBanner = clientBanner,
+                        onRetryLanReconnect = coordinator?.let { ctrl -> { ctrl.recoverLanClient() } },
+                        onUpdateMasterEndpoint = coordinator?.let { ctrl ->
+                            { host, port -> ctrl.recoverLanClientWithEndpoint(LocalSetupLanEndpoint(host, port)) }
+                        },
                     )
                 }
                 SceneRoute.TRAINING_EMPLOYEE -> {
@@ -379,6 +395,7 @@ public class IosPosSceneHost private constructor(
         try { appHost.resumeForForeground() } catch (t: Throwable) { record(t) }
         try { trainingAppHost.resumeForForeground() } catch (t: Throwable) { record(t) }
         triggerOrRetryActiveReopen()
+        setupCoordinator?.probeLanClientLiveness()
         refreshHostingProjection()
         PosDiag.info("ios.scene", "resume_for_foreground")
         firstError?.let { throw it }

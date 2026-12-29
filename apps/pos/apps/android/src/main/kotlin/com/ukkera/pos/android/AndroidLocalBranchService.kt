@@ -46,10 +46,12 @@ public class AndroidLocalBranchService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val binder = SetupBinder()
     private var owned: Slot? = null
+    private lateinit var wakeLocks: AndroidMasterHostingWakeLockOwner
 
     override fun onCreate() {
         super.onCreate()
         AndroidColdStartPrewarmer.scheduleOnce()
+        wakeLocks = AndroidMasterHostingWakeLockOwner.forContext(this)
         val acquired = synchronized(processGate) {
             if (retained != null) null
             else Slot(this, AndroidLocalSetupOwner(application, ::beforeOwnerRetirement, ::startLocalHostingNotice)).also {
@@ -113,6 +115,7 @@ public class AndroidLocalBranchService : Service() {
     override fun onDestroy() {
         PosDiag.info("android.service", "service_destroy")
         PosDiag.flushNow()
+        if (::wakeLocks.isInitialized) wakeLocks.release()
         retireOwnedSlot()
         super.onDestroy()
         // Do not cancel the coordinator, clear owned/retained, or infer native close here.
@@ -160,6 +163,7 @@ public class AndroidLocalBranchService : Service() {
             current
         }
         completion.invokeOnCompletion { failure ->
+            if (::wakeLocks.isInitialized) wakeLocks.release()
             if (failure == null) {
                 synchronized(processGate) {
                     // Successful completion is the actual coordinator/native close result,
@@ -201,6 +205,7 @@ public class AndroidLocalBranchService : Service() {
             .build()
         if (Build.VERSION.SDK_INT >= 34) startForeground(HOSTING_NOTIFICATION, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         else startForeground(HOSTING_NOTIFICATION, notification)
+        if (::wakeLocks.isInitialized) wakeLocks.acquire()
     }
 
     private class Slot(val service: AndroidLocalBranchService, val owner: AndroidLocalSetupOwner) {

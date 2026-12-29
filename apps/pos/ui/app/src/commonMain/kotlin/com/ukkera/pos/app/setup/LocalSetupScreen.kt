@@ -25,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -246,21 +247,36 @@ public fun LocalSetupScreen(
                             }
                             return@Column
                         }
-                        if (!clientOnlyMode &&
-                            view.phase !in setOf(
-                                LocalSetupPhase.CHOOSE_ROUTE,
-                                LocalSetupPhase.NEW_COMPANY_DETAILS,
-                                LocalSetupPhase.INSTALLATION_RETAINED,
-                            ) &&
-                            !interrupted
-                        ) {
+                        val progressing = !manual && guide.next != null && !interrupted
+                        var highWaterWizardStep by remember(controller, view.locked) { mutableStateOf(0) }
+                        val rawWizardStep = setupWizardStepIndex(view)
+                        val activeWizardProgress = progressing || view.work != null || view.quickStoreProgressStep != null
+                        val displayedWizardStep = when {
+                            view.phase == LocalSetupPhase.CHOOSE_ROUTE || interrupted -> 0
+                            view.phase == LocalSetupPhase.NEW_COMPANY_DETAILS && !activeWizardProgress -> 0
+                            activeWizardProgress -> maxOf(highWaterWizardStep, rawWizardStep)
+                            else -> rawWizardStep
+                        }
+                        SideEffect {
+                            if (displayedWizardStep != highWaterWizardStep) {
+                                highWaterWizardStep = displayedWizardStep
+                            }
+                        }
+                        val showWizardStepper = !clientOnlyMode && !interrupted && (
+                            (view.quickStoreProgressStep != null && (!view.localClientConnected || progressing)) ||
+                                view.phase !in setOf(
+                                    LocalSetupPhase.CHOOSE_ROUTE,
+                                    LocalSetupPhase.NEW_COMPANY_DETAILS,
+                                    LocalSetupPhase.INSTALLATION_RETAINED,
+                                )
+                            )
+                        if (showWizardStepper) {
                             PosWizardStepper(
                                 steps = listOf(posText(Res.string.pos_setup_company_en, Res.string.pos_setup_company_ar), posText(Res.string.pos_setup_branch_en, Res.string.pos_setup_branch_ar), posText(Res.string.pos_setup_employee_en, Res.string.pos_setup_employee_ar),
                                     posText(Res.string.pos_setup_network_en, Res.string.pos_setup_network_ar), posText(Res.string.pos_food_ready_en, Res.string.pos_food_ready_ar)),
-                                currentStepIndex = setupWizardStepIndex(view),
+                                currentStepIndex = displayedWizardStep,
                             )
                         }
-                        val progressing = !manual && guide.next != null && !interrupted
                         if ((progressing && (lanPermissionGranted || !view.localClientConnected)) || view.work != null) {
                             PosCard {
                                 CircularProgressIndicator(Modifier.size(26.dp))

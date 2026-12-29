@@ -546,8 +546,13 @@ internal class SetupSelfRegistrationCoordinator(
                 var consecutiveNotFoundPolls = 0
                 var showingTransientReconnectNotice = false
                 while (currentStatus == LocalSelfRegistrationStatus.PENDING) {
-                    delay(pollIntervalMillis)
-                    pollElapsedFallbackMillis += pollIntervalMillis
+                    // Adaptive fast initial polling (500ms for first 30s when default interval is used)
+                    // so Master approval appears on the client almost immediately (<500ms).
+                    val currentStepDelay = if (pollIntervalMillis == SELF_REGISTRATION_POLL_INTERVAL_MILLIS &&
+                        pollElapsedFallbackMillis < FAST_POLL_WINDOW_MILLIS
+                    ) FAST_SELF_REGISTRATION_POLL_INTERVAL_MILLIS else pollIntervalMillis
+                    delay(currentStepDelay)
+                    pollElapsedFallbackMillis += currentStepDelay
                     val nowMillis = elapsedOrNull()
                     val timedOut = if (pollStartedAtMillis != null && nowMillis != null) {
                         nowMillis - pollStartedAtMillis >= SELF_REGISTRATION_TTL_MILLIS
@@ -1242,7 +1247,9 @@ internal class SetupSelfRegistrationCoordinator(
         const val MAX_TOTAL_SELF_REGISTRATIONS: Int = 32
         const val SELF_REGISTRATION_TTL_MILLIS: Long = 30L * 60_000L
         const val SELF_REGISTRATION_SWEEP_INTERVAL_MILLIS: Long = 60_000L
-        const val SELF_REGISTRATION_POLL_INTERVAL_MILLIS: Long = 2_000L
+        const val SELF_REGISTRATION_POLL_INTERVAL_MILLIS: Long = 1_500L
+        const val FAST_SELF_REGISTRATION_POLL_INTERVAL_MILLIS: Long = 500L
+        const val FAST_POLL_WINDOW_MILLIS: Long = 30_000L
         const val MAX_CONSECUTIVE_NULL_POLLS: Int = 5
         val DUPLICATE_USERNAME_TEXT: LocalText = LocalText(
             "This username is already taken. Choose a different username and try again.",

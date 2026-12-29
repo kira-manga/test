@@ -535,6 +535,46 @@ internal fun LocalSetupLanSection(
                 ) {
                     Text(posText(Res.string.pos_setup_reconnect_to_this_approved_master_en, Res.string.pos_setup_reconnect_to_this_approved_master_ar))
                 }
+                if (lan.status in setOf(LocalSetupLanStatus.CONNECTED, LocalSetupLanStatus.UNAVAILABLE)) {
+                    var updateHostAddress by remember(controller, lan.endpoint?.address) {
+                        mutableStateOf(lan.endpoint?.address.orEmpty())
+                    }
+                    var updateHostPort by remember(controller, lan.endpoint?.port) {
+                        mutableStateOf(lan.endpoint?.port?.toString().orEmpty())
+                    }
+                    val parsedUpdatePort = lanPort(updateHostPort, 1)
+                    ExpandableDetailsSection(
+                        title = posText(Res.string.pos_setup_use_a_numeric_master_address_instead_en, Res.string.pos_setup_use_a_numeric_master_address_instead_ar),
+                        initiallyExpanded = lan.status == LocalSetupLanStatus.UNAVAILABLE,
+                    ) {
+                        LanTextInput(
+                            updateHostAddress,
+                            { updateHostAddress = it },
+                            posText(Res.string.pos_setup_selected_host_numeric_address_en, Res.string.pos_setup_selected_host_numeric_address_ar),
+                            idle && permissionGranted,
+                        )
+                        LanPortInput(
+                            updateHostPort,
+                            { updateHostPort = it },
+                            posText(Res.string.pos_setup_selected_host_port_1_65535_en, Res.string.pos_setup_selected_host_port_1_65535_ar),
+                            idle && permissionGranted,
+                            invalid = updateHostPort.isNotEmpty() && parsedUpdatePort == null,
+                            hint = posText(Res.string.pos_setup_enter_ascii_digits_only_1_65535_the_en, Res.string.pos_setup_enter_ascii_digits_only_1_65535_the_ar),
+                        )
+                        PosPrimaryButton(
+                            text = posText(Res.string.pos_setup_reconnect_to_this_approved_master_en, Res.string.pos_setup_reconnect_to_this_approved_master_ar),
+                            onClick = {
+                                val port = parsedUpdatePort
+                                val addr = updateHostAddress.trim()
+                                if (port != null && addr.isNotEmpty()) {
+                                    controller.recoverLanClientWithEndpoint(LocalSetupLanEndpoint(addr, port))
+                                }
+                            },
+                            enabled = idle && permissionGranted && updateHostAddress.trim().isNotEmpty() && parsedUpdatePort != null,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
             }
             OutlinedButton(
                 onClick = controller::refreshLanAttachment,

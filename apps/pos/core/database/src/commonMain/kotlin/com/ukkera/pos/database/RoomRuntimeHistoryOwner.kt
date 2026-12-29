@@ -42,7 +42,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
 ) : LocalMasterRpcRuntimeOwner {
     internal enum class Mode { INSTALLING, OPERATIONAL, POLICY_HELD, UNKNOWN, CLOSED }
     private val loans = Mutex()
-    private val accessVerificationWaiters = Semaphore(32)
+    private val accessVerificationWaiters = Semaphore(256)
     private val accessVerificationSlot = Mutex()
     private val admissionGeneration = MutableStateFlow(0L)
     /** Memory-only notifications, including an initial replay for startup races.

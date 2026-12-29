@@ -23,6 +23,8 @@ import androidx.compose.runtime.setValue
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.diagnostics.PosDiagAndroidBootstrap
 import com.ukkera.pos.app.AppDependencies
+import com.ukkera.pos.app.LocalLanConnectionBannerState
+import com.ukkera.pos.app.LocalLanConnectionBannerStatus
 import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.UkkeraApp
@@ -44,6 +46,7 @@ import com.ukkera.pos.app.setup.LocalMasterOperatingNotice
 import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
 import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
+import com.ukkera.pos.app.setup.LocalSetupLanEndpoint
 import com.ukkera.pos.app.setup.LocalSetupScreen
 import com.ukkera.pos.app.setup.LocalSetupLanRole
 import com.ukkera.pos.app.setup.LocalSetupLanStatus
@@ -412,12 +415,76 @@ class MainActivity : ComponentActivity() {
                         employeePolicyTarget = liveEmployeePolicyTarget,
                         onEmployeePolicyTargetCleared = { liveEmployeePolicyTarget = null },
                         lanPermissionGranted = lanPermissionGranted, onRequestLanPermission = ::requestLanPermission)
-                    BackHandler { choose(EntryRoute.CHOICE) }
+                    BackHandler {
+                        val currentView = actual?.state?.value
+                        val enabled = currentView != null && !currentView.locked &&
+                            currentView.work == null && currentView.localClientConnected
+                        when {
+                            actual != null && enabled &&
+                                currentView.phase == com.ukkera.pos.app.setup.LocalSetupPhase.DEVICE_ADMISSION -> {
+                                val selected = currentView.deviceAdmission
+                                val canReturn = currentView.deviceAdmissions?.unresolvedActionId == null &&
+                                    (selected == null ||
+                                        (!selected.headAttempted && !selected.admissionAttempted) ||
+                                        (selected.stage == com.ukkera.pos.app.setup.LocalSetupDeviceAdmissionStage.APPROVED && !selected.admissionAttempted) ||
+                                        selected.stage in setOf(
+                                            com.ukkera.pos.app.setup.LocalSetupDeviceAdmissionStage.APPLIED,
+                                            com.ukkera.pos.app.setup.LocalSetupDeviceAdmissionStage.KNOWN_NO_EFFECT,
+                                        ))
+                                if (canReturn) actual.closeDeviceAdmissions() else choose(EntryRoute.CHOICE)
+                            }
+                            actual != null && enabled &&
+                                currentView.phase == com.ukkera.pos.app.setup.LocalSetupPhase.EMPLOYEE_ENROLLMENT -> {
+                                val selected = currentView.employeeEnrollment
+                                if (selected != null && selected.stage in setOf(
+                                        com.ukkera.pos.app.setup.LocalSetupEmployeeEnrollmentStage.JOURNAL_OPENED,
+                                        com.ukkera.pos.app.setup.LocalSetupEmployeeEnrollmentStage.REJECTED,
+                                    )
+                                ) {
+                                    actual.finishEmployeeEnrollment(selected.reviewId)
+                                } else {
+                                    actual.closeEmployeeEnrollment()
+                                }
+                            }
+                            actual != null && enabled &&
+                                currentView.phase == com.ukkera.pos.app.setup.LocalSetupPhase.EMPLOYEE_POLICY -> {
+                                val selected = currentView.employeePolicy
+                                when {
+                                    selected == null -> actual.closeEmployeePolicies()
+                                    selected.stage in setOf(
+                                        com.ukkera.pos.app.setup.LocalSetupEmployeePolicyStage.DEFINITION,
+                                        com.ukkera.pos.app.setup.LocalSetupEmployeePolicyStage.APPLIED,
+                                        com.ukkera.pos.app.setup.LocalSetupEmployeePolicyStage.NOT_RECORDED,
+                                    ) -> actual.finishEmployeePolicy(selected.reviewId)
+                                    else -> choose(EntryRoute.CHOICE)
+                                }
+                            }
+                            actual != null && currentView != null && !currentView.locked && currentView.work == null &&
+                                currentView.phase == com.ukkera.pos.app.setup.LocalSetupPhase.FRESH_DEVICE_PAIRING &&
+                                currentView.lan.role != LocalSetupLanRole.CLIENT &&
+                                currentView.freshDevicePairing != null &&
+                                currentView.freshDevicePairing?.readmission == null &&
+                                currentView.freshDevicePairing?.retirement == null &&
+                                currentView.freshDevicePairing?.stage in setOf(
+                                    com.ukkera.pos.app.setup.LocalSetupFreshDevicePairingStage.MASTER_IDENTITY_IMPORT,
+                                    com.ukkera.pos.app.setup.LocalSetupFreshDevicePairingStage.TARGET_INPUT,
+                                ) -> actual.closeFreshDevicePairing()
+                            else -> choose(EntryRoute.CHOICE)
+                        }
+                    }
                 }
                 EntryRoute.EMPLOYEE -> {
                     val activePresentation by runtime.presentation.collectAsState()
                     LaunchedEffect(activePresentation.language) {
                         if (activePresentation.language != language) updateLanguage(activePresentation.language)
+                    }
+                    val clientBanner = when {
+                        lan?.role != LocalSetupLanRole.CLIENT -> LocalLanConnectionBannerState()
+                        lan.status == LocalSetupLanStatus.CONNECTING -> LocalLanConnectionBannerState(
+                            LocalLanConnectionBannerStatus.RECONNECTING, lan.endpoint?.address, lan.endpoint?.port)
+                        lan.status == LocalSetupLanStatus.UNAVAILABLE -> LocalLanConnectionBannerState(
+                            LocalLanConnectionBannerStatus.OFFLINE, lan.endpoint?.address, lan.endpoint?.port)
+                        else -> LocalLanConnectionBannerState()
                     }
                     UkkeraApp(runtime, onExitRequest = { choose(EntryRoute.CHOICE) },
                         onLocalSetupRequest = { choose(EntryRoute.SETUP) },
@@ -426,7 +493,12 @@ class MainActivity : ComponentActivity() {
                             liveEmployeePolicyTarget = target
                         }) else null,
                         preferredInitialArea = preferredLiveArea,
-                        onPreferredInitialAreaConsumed = { preferredLiveArea = null })
+                        onPreferredInitialAreaConsumed = { preferredLiveArea = null },
+                        lanConnectionBanner = clientBanner,
+                        onRetryLanReconnect = setupController?.let { ctrl -> { ctrl.recoverLanClient() } },
+                        onUpdateMasterEndpoint = setupController?.let { ctrl ->
+                            { host, port -> ctrl.recoverLanClientWithEndpoint(LocalSetupLanEndpoint(host, port)) }
+                        })
                 }
                 EntryRoute.TRAINING_EMPLOYEE -> {
                     val trainingRuntime = (application as PosApplication).trainingRuntime
@@ -507,6 +579,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         lanPermissionGranted = AndroidLocalNetworkPermission.isGranted(this)
+        setup.controller.value?.probeLanClientLiveness()
         documentFileHost?.onResume()
         trainingDocumentFileHost?.onResume()
         pairingDocumentHost?.onResume()

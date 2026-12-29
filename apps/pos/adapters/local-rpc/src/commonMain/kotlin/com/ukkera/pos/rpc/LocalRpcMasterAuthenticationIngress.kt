@@ -257,6 +257,7 @@ internal class LocalRpcMasterAuthenticationIngress(
 
     private suspend fun authenticateOwned(procedureVersion: Int, context: RpcAuthenticationContext,
         request: LocalRpcAuthenticationRequest): RpcAuthorizationScope? {
+        val authMark = TimeSource.Monotonic.markNow()
         var unretained: RpcApplicationSession? = null
         val trace = LocalMasterRpcAuthenticationTrace(LocalMasterRpcAuthenticationTracePhase.AUTHENTICATE,
             LocalMasterRpcAuthenticationStage.REQUEST_SHAPE)
@@ -328,6 +329,20 @@ internal class LocalRpcMasterAuthenticationIngress(
             return null
         } finally {
             trace.finish()
+            val authMs = authMark.elapsedNow().inWholeMilliseconds
+            if (authMs >= 200L) {
+                PosDiag.warn(
+                    component = "rpc.master.ingress",
+                    event = "slow_stage",
+                    latencyMs = authMs,
+                    fields = mapOf(
+                        "stage" to "authenticate_exchange",
+                        "action" to request.action.name,
+                        "accepted" to accepted.toString(),
+                        "traceStage" to stage.name,
+                    ),
+                )
+            }
             if (!accepted) reportLocalMasterRpcAuthenticationStage(stage)
             withContext(NonCancellable) {
                 unretained?.let { session ->
@@ -344,6 +359,7 @@ internal class LocalRpcMasterAuthenticationIngress(
 
     private suspend fun authorize(procedureVersion: Int, context: RpcAuthorizationContext): Boolean =
         withCallback({ false }) {
+            val authzMark = TimeSource.Monotonic.markNow()
             val trace = LocalMasterRpcAuthenticationTrace(LocalMasterRpcAuthenticationTracePhase.AUTHORIZE,
                 LocalMasterRpcAuthenticationStage.AUTHORIZATION_DESCRIPTOR)
             var stage by trace
@@ -411,6 +427,20 @@ internal class LocalRpcMasterAuthenticationIngress(
             }
             } finally {
                 trace.finish()
+                val authzMs = authzMark.elapsedNow().inWholeMilliseconds
+                if (authzMs >= 200L) {
+                    PosDiag.warn(
+                        component = "rpc.master.ingress",
+                        event = "slow_stage",
+                        latencyMs = authzMs,
+                        fields = mapOf(
+                            "stage" to "authorize_exchange",
+                            "operation" to context.operation.name,
+                            "allowed" to allowed.toString(),
+                            "traceStage" to stage.name,
+                        ),
+                    )
+                }
                 if (!allowed) reportLocalMasterRpcAuthenticationStage(stage)
             }
         }
@@ -852,10 +882,10 @@ internal class LocalRpcMasterAuthenticationIngress(
     private companion object {
         const val RESOURCE = "pos.auth.exchange"
         const val DEVICE_EXCHANGE_PRINCIPAL = "pos.auth.exchange.device"
-        const val MAXIMUM_CALLBACKS = 128
-        const val MAXIMUM_ISSUING_EXCHANGES = 128
-        const val MAXIMUM_CURRENT_EXCHANGES = 128
-        const val MAXIMUM_DECODED_REQUESTS = 256
+        const val MAXIMUM_CALLBACKS = 256
+        const val MAXIMUM_ISSUING_EXCHANGES = 256
+        const val MAXIMUM_CURRENT_EXCHANGES = 256
+        const val MAXIMUM_DECODED_REQUESTS = 512
         const val MAXIMUM_CAS_ATTEMPTS = 128
         const val EXCHANGE_LIFETIME_SECONDS = 120
         const val CURRENT_EXCHANGE_LIFETIME_SECONDS = 10

@@ -48,11 +48,22 @@ class LocalPasswordHasherPortableRegressionTest {
         val hasher = localPasswordRegressionHasher(SyntheticPepper(), deterministicSalt = true)
         val created = assertIs<PasswordHashingResult.Created>(hasher.create(password(), binding, key)).record
         val actual = created.copyVerifier().joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
-        // Independently computed with Python hashlib.pbkdf2_hmac + hmac.new for this synthetic fixture.
-        assertEquals("f420faa178c973f0b3b6b504745f976b4f1402481bfbba58cfe439604ca45e2d", actual)
+        // Independently computed with Python hashlib.pbkdf2_hmac + hmac.new at 100,000 iterations (Tier 2B).
+        assertEquals("2d520770dcede11fcb04fa013a00c3ef1057b390c4f74512b6b76c2349620c01", actual)
         assertContentEquals(ByteArray(16) { (it + 1).toByte() }, created.copySalt())
         assertEquals(PasswordVerificationResult.Match(false), hasher.verify(password(), binding, created))
         assertEquals(PasswordVerificationResult.Mismatch, hasher.verify("synthetic-only-4873".toCharArray(), binding, created))
+        // Legacy 600,000-iteration records remain 100% verifiable against the original Python KAT.
+        val legacy600kVerifier = "f420faa178c973f0b3b6b504745f976b4f1402481bfbba58cfe439604ca45e2d"
+            .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val legacy600kRecord = PasswordHashRecord(
+            binding = binding,
+            parameters = PasswordHashParameters(iterations = 600_000),
+            pepperReference = key,
+            salt = ByteArray(16) { (it + 1).toByte() },
+            verifier = legacy600kVerifier,
+        )
+        assertEquals(PasswordVerificationResult.Match(false), hasher.verify(password(), binding, legacy600kRecord))
     }
 
     @Test
@@ -119,7 +130,7 @@ class LocalPasswordHasherPortableRegressionTest {
 
     @Test
     fun boundsAndRedactionAreEnforcedBeforeCryptographicWork(): Unit = runTest {
-        assertFailsWith<IllegalArgumentException> { PasswordHashParameters(599_999) }
+        assertFailsWith<IllegalArgumentException> { PasswordHashParameters(99_999) }
         assertFailsWith<IllegalArgumentException> { PasswordHashParameters(5_000_001) }
         val pepper = SyntheticPepper()
         val hasher = localPasswordRegressionHasher(pepper)

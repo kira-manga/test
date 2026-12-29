@@ -57,10 +57,14 @@ public data class CredentialBinding(
     public val credentialRevision: Revision,
 )
 
-/** JCA PBKDF2-HMAC-SHA256 baseline; calibrate UP for each real supported service/device. */
-public data class PasswordHashParameters(public val iterations: Int = 600_000) {
+/**
+ * Local-branch PBKDF2-HMAC-SHA256 work factor (100k default, paired with OS/hardware-backed
+ * Master pepper + per-account random salt). Accepts 100k..5M so existing 600k hashes verify
+ * cleanly without breaking compatibility while meeting the <500ms mobile & desktop login target.
+ */
+public data class PasswordHashParameters(public val iterations: Int = 100_000) {
     init {
-        require(iterations in 600_000..5_000_000) { "Unsupported password hash work factor" }
+        require(iterations in 100_000..5_000_000) { "Unsupported password hash work factor" }
     }
 }
 

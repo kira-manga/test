@@ -19,7 +19,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -65,6 +67,9 @@ fun UkkeraApp(
     onMasterServiceRequest: (() -> Unit)? = null,
     preferredInitialArea: AppArea? = null,
     onPreferredInitialAreaConsumed: () -> Unit = {},
+    lanConnectionBanner: LocalLanConnectionBannerState = LocalLanConnectionBannerState(),
+    onRetryLanReconnect: (() -> Unit)? = null,
+    onUpdateMasterEndpoint: ((String, Int) -> Unit)? = null,
 ) {
     val navigation by runtime.navigator.state.collectAsState()
     val presentation by runtime.presentation.collectAsState()
@@ -75,6 +80,13 @@ fun UkkeraApp(
     var stationHardwareOpen by remember(navigation.rootGeneration) { mutableStateOf(false) }
     var stationHardwareDirty by remember(navigation.rootGeneration) { mutableStateOf(false) }
     var confirmDiscardStationHardware by remember(navigation.rootGeneration) { mutableStateOf(false) }
+    var updateEndpointDialogOpen by remember { mutableStateOf(false) }
+    var updateEndpointHost by remember(lanConnectionBanner.endpointAddress) {
+        mutableStateOf(lanConnectionBanner.endpointAddress.orEmpty())
+    }
+    var updateEndpointPort by remember(lanConnectionBanner.endpointPort) {
+        mutableStateOf(lanConnectionBanner.endpointPort?.toString().orEmpty())
+    }
     var appliedPreferredArea by remember(navigation.rootGeneration, preferredInitialArea) { mutableStateOf(false) }
     DisposableEffect(runtime) {
         runtime.attachHost()
@@ -175,6 +187,59 @@ fun UkkeraApp(
                                 onOpenStationHardware = if (stationHardwareAvailable) ({ stationHardwareOpen = true }) else null,
                                 directBackToEntry = onLocalSetupRequest != null && navigation.activeEntry.route == AppRoute.BranchSignIn,
                             )
+                            if (lanConnectionBanner.status != LocalLanConnectionBannerStatus.HIDDEN) {
+                                val isArabic = presentation.language == AppLanguage.ARABIC
+                                val isReconnecting = lanConnectionBanner.status == LocalLanConnectionBannerStatus.RECONNECTING
+                                Surface(color = AmberSurface, modifier = Modifier.fillMaxWidth()) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        if (isReconnecting) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(14.dp),
+                                                strokeWidth = 2.dp,
+                                                color = AmberText,
+                                            )
+                                        } else {
+                                            PosIcon(Glyph.WARNING, tint = AmberText, modifier = Modifier.size(16.dp))
+                                        }
+                                        Text(
+                                            text = if (isReconnecting) {
+                                                if (isArabic) "جاري إعادة الاتصال بالجهاز الرئيسي للفرع…"
+                                                else "Reconnecting to branch Master…"
+                                            } else {
+                                                if (isArabic) "تعذر الوصول للجهاز الرئيسي للفرع"
+                                                else "Branch Master unreachable"
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = AmberText,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        if (!isReconnecting && onRetryLanReconnect != null) {
+                                            TextButton(onClick = onRetryLanReconnect) {
+                                                Text(
+                                                    if (isArabic) "إعادة المحاولة" else "Retry",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = AmberText,
+                                                )
+                                            }
+                                        }
+                                        if (onUpdateMasterEndpoint != null) {
+                                            TextButton(onClick = { updateEndpointDialogOpen = true }) {
+                                                Text(
+                                                    if (isArabic) "تحديث IP/المنفذ" else "Update IP/Port",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = AmberText,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             if (trainingSurface) {
                                 Surface(color = AmberSurface, modifier = Modifier.fillMaxWidth()) {
                                     Row(
@@ -293,6 +358,77 @@ fun UkkeraApp(
                             },
                         )
                     }
+                    if (updateEndpointDialogOpen && onUpdateMasterEndpoint != null) {
+                        val isArabic = presentation.language == AppLanguage.ARABIC
+                        val parsedPort = updateEndpointPort.trim().toIntOrNull()?.takeIf { it in 1..65535 }
+                        val trimmedHost = updateEndpointHost.trim()
+                        val validPrivateIpv4 = isPrivateLanIpv4Address(trimmedHost)
+                        AlertDialog(
+                            onDismissRequest = { updateEndpointDialogOpen = false },
+                            shape = RoundedCornerShape(20.dp),
+                            containerColor = SurfaceWhite,
+                            title = {
+                                Text(
+                                    if (isArabic) "تحديث عنوان IP ومنفذ الجهاز الرئيسي"
+                                    else "Update Master IP & Port",
+                                )
+                            },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(
+                                        if (isArabic) "أدخل عنوان IP والمنفذ الجديدين للجهاز الرئيسي لإعادة الاتصال بدون إعادة الاقتران."
+                                        else "Enter the Master's new LAN IP and port to reconnect using this device's existing pairing.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                    OutlinedTextField(
+                                        value = updateEndpointHost,
+                                        onValueChange = { updateEndpointHost = it },
+                                        label = { Text(if (isArabic) "عنوان IP للجهاز الرئيسي" else "Master LAN IP") },
+                                        isError = trimmedHost.isNotEmpty() && !validPrivateIpv4,
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    if (trimmedHost.isNotEmpty() && !validPrivateIpv4) {
+                                        Text(
+                                            if (isArabic) "يرجى إدخال عنوان IPv4 محلي صالح (مثل 192.168.1.5)"
+                                            else "Enter a valid private LAN IPv4 address (e.g. 192.168.1.5)",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    }
+                                    OutlinedTextField(
+                                        value = updateEndpointPort,
+                                        onValueChange = { updateEndpointPort = it.filter(Char::isDigit).take(5) },
+                                        label = { Text(if (isArabic) "المنفذ (1-65535)" else "Port (1-65535)") },
+                                        isError = updateEndpointPort.isNotEmpty() && parsedPort == null,
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            },
+                            confirmButton = {
+                                Button(
+                                    onClick = {
+                                        val port = parsedPort
+                                        if (validPrivateIpv4 && port != null) {
+                                            updateEndpointDialogOpen = false
+                                            onUpdateMasterEndpoint(trimmedHost, port)
+                                        }
+                                    },
+                                    enabled = validPrivateIpv4 && parsedPort != null,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.touchTarget(),
+                                ) {
+                                    Text(if (isArabic) "إعادة الاتصال" else "Reconnect")
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { updateEndpointDialogOpen = false }, modifier = Modifier.touchTarget()) {
+                                    Text(copy(Copy.CLOSE))
+                                }
+                            },
+                        )
+                    }
                     navigation.confirmation?.let { pending ->
                         AlertDialog(
                             onDismissRequest = { runtime.cancelLeave(pending.id) },
@@ -328,4 +464,16 @@ fun usesSidebar(widthDp: Float, fontScale: Float): Boolean = widthDp / fontScale
 fun usesNavigationRail(widthDp: Float, fontScale: Float): Boolean {
     val effective = widthDp / fontScale.coerceAtLeast(1f)
     return effective >= 600f && effective < 840f
+}
+
+private fun isPrivateLanIpv4Address(host: String): Boolean {
+    val parts = host.split('.')
+    if (parts.size != 4) return false
+    val octets = parts.map { part ->
+        if (part.isEmpty() || part.length > 3 || !part.all(Char::isDigit)) return false
+        part.toIntOrNull()?.takeIf { it in 0..255 } ?: return false
+    }
+    val a = octets[0]
+    val b = octets[1]
+    return a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168) || (a == 169 && b == 254)
 }

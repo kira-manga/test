@@ -225,7 +225,7 @@ class ProtectedLocalSecurityCodecTest {
         val decoded = ProtectedLocalSecurityCodec.decodeAccount(original.binding(), bytes)
         val credential = assertNotNull(decoded.credential)
         assertEquals(CredentialBinding(CODEC_SCOPE, CODEC_ACTOR, Revision(0)), credential.binding)
-        assertEquals(PasswordHashParameters(), credential.parameters)
+        assertEquals(PasswordHashParameters(600_000), credential.parameters)
         assertEquals(ProtectedPepperReference(codecId(6)), credential.pepperReference)
         assertContentEquals(ByteArray(16) { it.toByte() }, credential.copySalt())
         assertContentEquals(ByteArray(32) { (0xa0 + it).toByte() }, credential.copyVerifier())
@@ -278,7 +278,7 @@ class ProtectedLocalSecurityCodecTest {
         val original = codecAccount(credential = codecCredential())
         val bytes = ProtectedLocalSecurityCodec.encodeAccount(original)
         val variants = listOf(bytes.change(JsonPrimitive("PBKDF2"), "credential", "algorithm"),
-            bytes.change(JsonPrimitive(599_999), "credential", "iterations"),
+            bytes.change(JsonPrimitive(99_999), "credential", "iterations"),
             bytes.change(JsonPrimitive(5_000_001), "credential", "iterations"),
             bytes.change(JsonPrimitive("600000"), "credential", "iterations"),
             bytes.change(JsonPrimitive(600000.5), "credential", "iterations"),

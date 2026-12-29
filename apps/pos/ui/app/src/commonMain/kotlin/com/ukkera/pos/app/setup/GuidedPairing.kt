@@ -351,8 +351,17 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                         Text(posText(Res.string.pos_setup_return_to_guided_pairing_en, Res.string.pos_setup_return_to_guided_pairing_ar))
                     }
                 }
-                LocalSetupFreshDevicePairingScreen(controller, view, language, change, Modifier.weight(1f), back,
-                    permission, requestPermission)
+                LocalSetupFreshDevicePairingScreen(
+                    controller = controller,
+                    view = view,
+                    language = language,
+                    onLanguageChange = change,
+                    modifier = Modifier.weight(1f),
+                    onBack = if (idle) ({ journey.manual = false }) else back,
+                    lanPermissionGranted = permission,
+                    onRequestLanPermission = requestPermission,
+                    lockOnBack = !idle,
+                )
             }
         }
         return
@@ -392,24 +401,35 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
             }
             Surface(modifier.fillMaxSize().testTag(PosTestTags.PAIRING_SCREEN), color = CanvasBg) {
                 Column(Modifier.fillMaxSize()) {
+                    val canCloseIdlePairing = idle && selected?.stage in setOf(Stage.MASTER_IDENTITY_IMPORT, Stage.TARGET_INPUT) &&
+                        selected?.readmission == null && selected?.retirement == null
+                    val guidedBack: (() -> Unit)? = when {
+                        connected && showRegisterAccount -> ({ showRegisterAccount = false })
+                        idle && (published || canCloseIdlePairing) &&
+                            view.lan.role != LocalSetupLanRole.CLIENT &&
+                            view.freshDevicePairing != null -> ({
+                                journey.reset()
+                                controller.closeFreshDevicePairing()
+                            })
+                        else -> back
+                    }
                     SetupToolbar(
                         controller = controller,
                         language = language,
                         change = change,
-                        back = back,
+                        back = guidedBack,
                         title = if (journey.master) {
                             posText(Res.string.pos_setup_add_device_lan_en, Res.string.pos_setup_add_device_lan_ar)
                         } else {
                             posText(Res.string.pos_setup_register_device_en, Res.string.pos_setup_register_device_ar)
                         },
+                        lockOnBack = guidedBack === back,
                     )
                     BoxWithConstraints(
                         Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding(),
                         contentAlignment = Alignment.Center,
                     ) {
                         val wide = maxWidth >= 840.dp
-                        val canCloseIdlePairing = idle && selected?.stage in setOf(Stage.MASTER_IDENTITY_IMPORT, Stage.TARGET_INPUT) &&
-                            selected?.readmission == null && selected?.retirement == null
                         Column(Modifier.widthIn(max = if (wide && journey.master) 760.dp else 560.dp)
                             .fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),

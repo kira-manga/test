@@ -165,8 +165,8 @@ class DesktopShutdownCoordinatorTest {
                 edtFenceMillis = 500L,
                 postToEdt = { task ->
                     fakeEdt.execute {
-                        task.run()
                         events.add("edt_completed")
+                        task.run()
                     }
                 },
                 disposeFallbackWindows = { events.add("fallback_dispose") },

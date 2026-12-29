@@ -132,6 +132,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
     private var currentLan: OrganizationLan = lan
     private var recoveryClosedForReselection: Boolean = false
     private var factory: LocalRpcFactoryOwner? = null
+    private var cachedBranchInfoForFactory: Pair<LocalRpcFactoryOwner, LocalRpcBranchInfoResponse>? = null
     private val observedTransport = MutableStateFlow<LocalRpcFactoryOwner?>(null)
     private var remoteAuthentication: LocalRpcRemoteAuthenticationService? = null
     private var remoteDirectory: LocalRpcRemoteDirectoryClient? = null
@@ -736,12 +737,19 @@ internal class LocalRpcOriginalClientOwner private constructor(
         }
     }
 
-    /** Paired-device mTLS branch metadata fetch for zero-config Client employee registration. */
+    /** Paired-device mTLS branch metadata fetch for zero-config Client employee registration.
+     * Caches the first successful response per connected [LocalRpcFactoryOwner] instance so
+     * back-to-back callers during connect (`authentication()` + `publishLanEndpoint()`) do not
+     * fire a duplicate `pos.registration.branch-info` RPC. */
     internal suspend fun fetchSelfRegistrationBranchInfo(): LocalRpcBranchInfoResponse? {
         currentCoroutineContext().ensureActive()
         val retainedFactory = gate.withLock {
             if (!parent.isActive || state.value != LocalRpcFactoryPhase.READY || closing != null) return@withLock null
-            factory
+            val current = factory ?: return@withLock null
+            cachedBranchInfoForFactory?.takeIf { it.first === current }?.second?.let { cached ->
+                return cached
+            }
+            current
         } ?: run {
             PosDiag.warn(
                 component = "rpc.client.self_reg",
@@ -752,6 +760,13 @@ internal class LocalRpcOriginalClientOwner private constructor(
         }
         return try {
             retainedFactory.callSelectedClientBranchInfo().also { resp ->
+                if (resp != null) {
+                    gate.withLock {
+                        if (factory === retainedFactory && closing == null) {
+                            cachedBranchInfoForFactory = retainedFactory to resp
+                        }
+                    }
+                }
                 PosDiag.info(
                     component = "rpc.client.self_reg",
                     event = "branch_info_result",
@@ -875,6 +890,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
             val retainedFactory: LocalRpcFactoryOwner,
             val bridge: LocalMasterClientRpcBridgeV1,
         )
+        val callerTrace = currentCoroutineContext()[com.ukkera.pos.diagnostics.PosActionTrace.Key]
         return directoryQueue.execute(
             isCurrentLocked = { directoryClientCurrent(client) },
             prepareInputLocked = {
@@ -898,7 +914,10 @@ internal class LocalRpcOriginalClientOwner private constructor(
             busy = busy,
             onRetiredWaiterLocked = { failure -> factory?.reportSelectedClientFailure(failure) },
         ) { input, operation ->
-            directoryOwned(client, input.retainedFactory, input.bridge, input.ownedCredentials, access, call, operation)
+            val runWork: suspend () -> Unit = {
+                directoryOwned(client, input.retainedFactory, input.bridge, input.ownedCredentials, access, call, operation)
+            }
+            if (callerTrace != null) withContext(callerTrace) { runWork() } else runWork()
         }
     }
 
@@ -1007,6 +1026,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
             val request: LocalRpcAuthenticationRequest,
             val retainedFactory: LocalRpcFactoryOwner,
         )
+        val callerTrace = currentCoroutineContext()[com.ukkera.pos.diagnostics.PosActionTrace.Key]
         return authenticationQueue.execute(
             isCurrentLocked = { authenticationCurrent(service, connectionId) },
             prepareInputLocked = {
@@ -1031,7 +1051,10 @@ internal class LocalRpcOriginalClientOwner private constructor(
             busy = busy,
             missingResultMessage = "Authentication exchange is unavailable",
         ) { input, operation ->
-            authenticationOwned(service, connectionId, input.retainedFactory, input.request, consume, operation)
+            val runWork: suspend () -> Unit = {
+                authenticationOwned(service, connectionId, input.retainedFactory, input.request, consume, operation)
+            }
+            if (callerTrace != null) withContext(callerTrace) { runWork() } else runWork()
         }
     }
 

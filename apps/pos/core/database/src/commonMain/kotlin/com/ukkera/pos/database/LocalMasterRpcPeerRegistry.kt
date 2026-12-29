@@ -1161,7 +1161,7 @@ internal class LocalMasterRpcPeerRegistry(
     }
 
     private companion object {
-        const val MAX_ENTRIES: Int = 128
+        const val MAX_ENTRIES: Int = 256
         const val MAX_CAS_ATTEMPTS: Int = 32
         const val MAX_CONNECTION_ORDINAL: Long = 0x3fffffffffffffffL
         const val CLEANUP_POLL_MILLIS: Long = 250

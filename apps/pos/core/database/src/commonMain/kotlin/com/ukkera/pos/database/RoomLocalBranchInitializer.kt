@@ -25,7 +25,7 @@ internal class RoomLocalBranchInitializer(
 ) : LocalBranchInitializer {
     private val slots = Semaphore(maximumConcurrentInstallation)
     init {
-        require(maximumConcurrentInstallation in 1..64)
+        require(maximumConcurrentInstallation in 1..256)
         check(source.belongsTo(store) && store.usesInstallationKey(storageKey))
     }
 

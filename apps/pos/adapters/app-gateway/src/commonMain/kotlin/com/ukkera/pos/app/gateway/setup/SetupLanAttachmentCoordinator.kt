@@ -153,12 +153,14 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                 } else {
                     if (!automatic) host.lanLaunchRecord?.retainClient(actionId, settings, endpoint)
                     withSetupLock(host.gate) { attachment.selectedEndpoint = endpoint; attachment.discoveryActive = false }
-                    attachment.value.connect(endpoint)
-                    if (automatic && attachment.original.verifiedMaster != null) {
-                        host.lanLaunchRecord?.retainClient(actionId, settings, endpoint)
+                    com.ukkera.pos.diagnostics.PosActionTrace.trace("PAIRING_CONNECT", detail = "direct") {
+                        attachment.value.connect(endpoint)
+                        if (automatic && attachment.original.verifiedMaster != null) {
+                            host.lanLaunchRecord?.retainClient(actionId, settings, endpoint)
+                        }
+                        publishLanAuthentication(attachment)
+                        publishLanEndpoint(attachment, endpoint)
                     }
-                    publishLanAuthentication(attachment)
-                    publishLanEndpoint(attachment, endpoint)
                     PosDiag.info("setup.lan_client", "direct_connected",
                         fields = mapOf("address" to endpoint.address, "port" to endpoint.port.toString(), "automatic" to automatic.toString()))
                 }
@@ -317,8 +319,48 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
         }
     }
 
-    fun recoverLanClient(): Unit = recoverLanClient(automatic = false, replacementInput = null)
-    fun recoverLanClientWithNetwork(input: LocalSetupLanInput): Unit = recoverLanClient(automatic = false, replacementInput = input)
+    fun recoverLanClient(): Unit = recoverLanClient(automatic = false, replacementInput = null, replacementEndpoint = null)
+    fun recoverLanClientWithEndpoint(endpoint: LocalSetupLanEndpoint): Unit =
+        recoverLanClient(automatic = false, replacementInput = null, replacementEndpoint = endpoint)
+    fun recoverLanClientWithNetwork(input: LocalSetupLanInput): Unit =
+        recoverLanClient(automatic = false, replacementInput = input, replacementEndpoint = null)
+
+    /** Fast foreground-resume liveness probe: checks actual SDK connectivity outside the
+     * coordinator gate and immediately initiates automatic recovery when dropped or offline,
+     * bypassing any background exponential backoff wait. */
+    fun probeLanClientLiveness() {
+        val candidate = withSetupLock(host.gate) {
+            val attachment = host.lanAttachment as? LanClient ?: return@withSetupLock null
+            if (!lanClientRetainedLocked(attachment) || !attachment.captured || host.activeWork) return@withSetupLock null
+            if (attachment.status !in setOf(LocalSetupLanStatus.CONNECTED, LocalSetupLanStatus.UNAVAILABLE)) return@withSetupLock null
+            if (attachment.authenticationDenialFailure != null) return@withSetupLock null
+            attachment to attachment.status
+        } ?: return
+        val (attachment, observedStatus) = candidate
+        attachment.retainedScope.launch {
+            if (observedStatus == LocalSetupLanStatus.CONNECTED) {
+                val connected = runCatching { attachment.value.transportConnectedNow() }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .getOrNull()
+                if (connected == false) {
+                    PosDiag.warn("setup.lan_client", "foreground_probe_detected_disconnect")
+                    lanObservationFailed(attachment)
+                    recoverLanClient(automatic = true, replacementInput = null, replacementEndpoint = null)
+                }
+            } else if (observedStatus == LocalSetupLanStatus.UNAVAILABLE) {
+                val canRecoverNow = withSetupLock(host.gate) {
+                    lanClientRetainedLocked(attachment) && !host.activeWork &&
+                        attachment.status == LocalSetupLanStatus.UNAVAILABLE &&
+                        !attachment.networkReselectionRequired &&
+                        attachment.authenticationDenialFailure == null
+                }
+                if (canRecoverNow) {
+                    PosDiag.info("setup.lan_client", "foreground_probe_trigger_recover")
+                    recoverLanClient(automatic = true, replacementInput = null, replacementEndpoint = null)
+                }
+            }
+        }
+    }
 
     private fun LocalSetupLanSettings.matchesObservedNetwork(observed: List<LocalSetupLanNetwork>): Boolean =
         observed.any { it.interfaceName == lan.interfaceName && it.localAddress == lan.localAddress }
@@ -331,8 +373,16 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
         actorIntentAction = actorIntentAction, advertiseHost = advertiseHost,
     )
 
-    private fun recoverLanClient(automatic: Boolean, replacementInput: LocalSetupLanInput?) {
-        host.start(LocalSetupWork.CONNECTING_LAN_CLIENT, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING), allowLocked = automatic) {
+    private fun recoverLanClient(
+        automatic: Boolean,
+        replacementInput: LocalSetupLanInput?,
+        replacementEndpoint: LocalSetupLanEndpoint? = null,
+    ) {
+        // Reconnecting an already-paired Client (or updating the Master's DHCP IP/port while keeping
+        // the existing approved Master fingerprint) never exposes setup forms or secrets, and MUST
+        // remain callable from UkkeraApp's Reconnecting banner where setup presentation is locked.
+        val allowLockedRecovery = automatic || replacementInput == null
+        host.start(LocalSetupWork.CONNECTING_LAN_CLIENT, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING), allowLocked = allowLockedRecovery) {
             val attachment = host.lanAttachment as? LanClient ?: throw SetupOriginalRequired()
             requireOriginal(lanClientRetainedLocked(attachment) && attachment.captured &&
                 attachment.status in setOf(LocalSetupLanStatus.CONNECTED, LocalSetupLanStatus.UNAVAILABLE) &&
@@ -344,7 +394,10 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                     credentialAction = attachment.settings.credentialAction, workflow = attachment.settings.workflow,
                     actorIntentAction = attachment.settings.actorIntentAction, advertiseHost = attachment.settings.advertiseHost))
             }
-            val endpoint = attachment.selectedEndpoint
+            if (replacementEndpoint != null) {
+                (replacementSettings ?: attachment.settings).validateEndpoint(replacementEndpoint)
+            }
+            val endpoint = replacementEndpoint ?: attachment.selectedEndpoint
             setupOperation {
                 var recovered = false
                 var attemptedDirectReconnect = false
@@ -386,9 +439,13 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                         if (replacementSettings != null) {
                             attachment.settings = replacementSettings; attachment.consecutiveDirectRecoveryFailures = 0
                         }
+                        if (replacementEndpoint != null) {
+                            attachment.selectedEndpoint = replacementEndpoint
+                            attachment.consecutiveDirectRecoveryFailures = 0
+                        }
                         attachment.networkReselectionRequired = false; attachment.authentication = null
                         attachment.selectedCandidateId = null; attachment.observedEndpoint = null
-                        val shouldFallback = automatic && endpoint != null &&
+                        val shouldFallback = automatic && replacementEndpoint == null && endpoint != null &&
                             attachment.consecutiveDirectRecoveryFailures >= SetupCoordinatorConstants.DIRECT_RECOVERY_DISCOVERY_FALLBACK_THRESHOLD
                         host.view = host.view.copy(problem = null, nativeProblem = null); host.publishLocked()
                         attachment.settings to shouldFallback
@@ -399,7 +456,7 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                             "previousAddress" to endpoint?.address.orEmpty(),
                             "failures" to SetupCoordinatorConstants.DIRECT_RECOVERY_DISCOVERY_FALLBACK_THRESHOLD.toString()))
                     }
-                    if (replacementSettings != null) {
+                    if (replacementSettings != null || replacementEndpoint != null) {
                         host.lanLaunchRecord?.retainClient(attachment.actionId, activeSettings, reconnectEndpoint)
                     }
                     if (reconnectEndpoint != null) {
@@ -410,11 +467,15 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                         }
                         publishLanAuthentication(attachment)
                         publishLanEndpoint(attachment, reconnectEndpoint)
-                        PosDiag.info("setup.lan_client", "direct_recover_connected", fields = mapOf(
-                            "address" to reconnectEndpoint.address,
-                            "port" to reconnectEndpoint.port.toString(),
-                            "automatic" to automatic.toString(),
-                        ))
+                        PosDiag.info(
+                            "setup.lan_client",
+                            if (replacementEndpoint != null) "endpoint_update_recover_connected" else "direct_recover_connected",
+                            fields = mapOf(
+                                "address" to reconnectEndpoint.address,
+                                "port" to reconnectEndpoint.port.toString(),
+                                "automatic" to automatic.toString(),
+                            ),
+                        )
                     } else {
                         // Start discovery BEFORE clearing the retained selectedEndpoint on disk or in memory.
                         // If startDiscovery() fails (e.g. OS/P2pKit LAN refusal), keeping selectedEndpoint

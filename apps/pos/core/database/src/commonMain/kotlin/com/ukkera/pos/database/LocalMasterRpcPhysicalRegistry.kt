@@ -69,6 +69,24 @@ internal enum class LocalMasterRpcPhysicalPhase {
     PUBLISHING, PUBLICATION_RETAINED, PUBLICATION_TAKEN, DENIED,
 }
 
+/**
+ * Classifies the wire stage for a physical RPC response. Terminal `START_UNCERTAIN` / `START_HELD`
+ * outcomes MUST take precedence over any earlier completed native stage (e.g. `RESERVE_CLIENT`),
+ * otherwise a client would spin polling stale stage metadata for 128 iterations (~41s) instead of
+ * observing `HELD` / `UNCERTAIN` immediately.
+ */
+internal fun classifyPhysicalRpcResponseStage(
+    entryDenied: Boolean,
+    phase: LocalMasterRpcPhysicalPhase,
+    stage: LocalMasterPhysicalNativeStageV1?,
+): LocalMasterPhysicalNativeStageV1 = when {
+    entryDenied -> LocalMasterPhysicalNativeStageV1.RECOVERY_ONLY
+    phase == LocalMasterRpcPhysicalPhase.START_UNCERTAIN -> LocalMasterPhysicalNativeStageV1.UNCERTAIN
+    phase == LocalMasterRpcPhysicalPhase.START_HELD -> LocalMasterPhysicalNativeStageV1.HELD
+    stage != null -> stage
+    else -> LocalMasterPhysicalNativeStageV1.PENDING
+}
+
 /** Inert bounded status. It contains no offer, publication, native lease or bearer. */
 internal class LocalMasterRpcPhysicalStatus(
     val invocationId: DomainId,
@@ -292,19 +310,26 @@ internal class LocalMasterRpcPhysicalRegistry(
             }
         }
         val native = gate.withLock { entry.native }
-        var stage = native?.let { checkNotNull(nativeGate).remoteStage(it) }
-        val waitStartSettlement = awaitStartSettled || stage == null ||
-            (isNextPoll && stage.stage == LocalMasterPhysicalNativeStageV1.RETAIN_START)
+        val phaseBeforeStage = entry.wakeState.value.phase
+        val terminalBeforeStage = phaseBeforeStage == LocalMasterRpcPhysicalPhase.START_UNCERTAIN ||
+            phaseBeforeStage == LocalMasterRpcPhysicalPhase.START_HELD
+        var stage = if (terminalBeforeStage) null else native?.let { checkNotNull(nativeGate).remoteStage(it) }
+        val waitStartSettlement = !terminalBeforeStage && (awaitStartSettled || stage == null ||
+            (isNextPoll && stage.stage == LocalMasterPhysicalNativeStageV1.RETAIN_START))
         if (waitStartSettlement && entry.wakeState.value.let { !it.denied && it.phase == LocalMasterRpcPhysicalPhase.STARTING }) {
             withTimeoutOrNull(250) {
                 entry.wakeState.first {
                     it.denied || it.phase != LocalMasterRpcPhysicalPhase.STARTING || denied || !origin.stateCurrent()
                 }
             }
-            if (stage == null && native != null) {
+            val settledPhase = entry.wakeState.value.phase
+            if (stage == null && native != null &&
+                settledPhase != LocalMasterRpcPhysicalPhase.START_UNCERTAIN &&
+                settledPhase != LocalMasterRpcPhysicalPhase.START_HELD
+            ) {
                 stage = checkNotNull(nativeGate).remoteStage(native)
             }
-        } else if ((stage == null || stage.stage == LocalMasterPhysicalNativeStageV1.RETAIN_START) && entry.wakeState.value.let {
+        } else if (!terminalBeforeStage && (stage == null || stage.stage == LocalMasterPhysicalNativeStageV1.RETAIN_START) && entry.wakeState.value.let {
                 !it.denied && (it.phase == LocalMasterRpcPhysicalPhase.PUBLISHING ||
                     it.phase == LocalMasterRpcPhysicalPhase.PUBLICATION_RETAINED)
             }) {
@@ -314,7 +339,11 @@ internal class LocalMasterRpcPhysicalRegistry(
                         it.phase != LocalMasterRpcPhysicalPhase.PUBLICATION_RETAINED) || denied || !origin.stateCurrent()
                 }
             }
-            if (native != null) {
+            val settledPhase = entry.wakeState.value.phase
+            if (native != null &&
+                settledPhase != LocalMasterRpcPhysicalPhase.START_UNCERTAIN &&
+                settledPhase != LocalMasterRpcPhysicalPhase.START_HELD
+            ) {
                 stage = checkNotNull(nativeGate).remoteStage(native)
             }
         }
@@ -328,14 +357,10 @@ internal class LocalMasterRpcPhysicalRegistry(
                 LocalMasterRpcRecordedV1(result.operationId, result.originalActorId, result.committed, result.code,
                     StoredBytes(result.result.copyBytes()), result.authorityEpoch, result.sequence, result.recordedAt, result.replayed)
             }
-            val classification = when {
-                entry.denied -> LocalMasterPhysicalNativeStageV1.RECOVERY_ONLY
-                stage != null -> stage.stage
-                entry.phase == LocalMasterRpcPhysicalPhase.START_UNCERTAIN -> LocalMasterPhysicalNativeStageV1.UNCERTAIN
-                entry.phase == LocalMasterRpcPhysicalPhase.START_HELD -> LocalMasterPhysicalNativeStageV1.HELD
-                else -> LocalMasterPhysicalNativeStageV1.PENDING
-            }
-            val availableStage = stage.takeIf { !entry.denied }
+            val terminalStartFailure = entry.phase == LocalMasterRpcPhysicalPhase.START_UNCERTAIN ||
+                entry.phase == LocalMasterRpcPhysicalPhase.START_HELD
+            val classification = classifyPhysicalRpcResponseStage(entry.denied, entry.phase, stage?.stage)
+            val availableStage = stage.takeIf { !entry.denied && !terminalStartFailure }
             val publication = if (classification == LocalMasterPhysicalNativeStageV1.PUBLICATION)
                 entry.publication ?: return@withLock null else null
             val response = LocalMasterPhysicalRpcResponseV1(origin.identity.actorId, entry.request.operationId, entry.id,

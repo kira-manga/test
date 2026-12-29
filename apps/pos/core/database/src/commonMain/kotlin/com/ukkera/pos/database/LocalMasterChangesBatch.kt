@@ -25,10 +25,15 @@ public class LocalMasterChangesRpcAuthorizationV1(
     /** Only a complete authorized single-selector observation supplies this READ binding.
      * Null never authorizes the ordinary READ route; strict cursor routes keep [binding]. */
     public val readProjectionBinding: PayloadDigest? = null,
+    /** In-process prefetched snapshots from the same authorized single-cut observation so the
+     * immediately following LAN_BUSINESS handler can avoid running an identical second Room query
+     * when historyGeneration is unchanged. Never serialized on wire and never an access grant. */
+    public val prefetchedSnapshots: List<LocalMasterChangesReplyV1.Snapshot>? = null,
 ) {
     init {
         require((result == LocalMasterChangesRpcAccessResultV1.ALLOWED) == (binding != null))
         require(readProjectionBinding == null || result == LocalMasterChangesRpcAccessResultV1.ALLOWED)
+        require(prefetchedSnapshots == null || result == LocalMasterChangesRpcAccessResultV1.ALLOWED)
     }
     override fun toString(): String = "LocalMasterChangesRpcAuthorizationV1([REDACTED])"
 }

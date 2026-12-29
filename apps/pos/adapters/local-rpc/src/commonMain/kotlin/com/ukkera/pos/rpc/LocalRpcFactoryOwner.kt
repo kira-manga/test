@@ -1010,6 +1010,7 @@ private sealed interface OwnedRole {
             return try {
                 val res = block()
                 val elapsed = mark.elapsedNow().inWholeMilliseconds
+                com.ukkera.pos.diagnostics.PosActionTrace.recordRpc(procedureName, elapsed, ok = true)
                 if (elapsed >= 200L) {
                     com.ukkera.pos.diagnostics.PosDiag.warn(
                         component = "rpc.client.control",
@@ -1022,10 +1023,12 @@ private sealed interface OwnedRole {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Throwable) {
+                val elapsed = mark.elapsedNow().inWholeMilliseconds
+                com.ukkera.pos.diagnostics.PosActionTrace.recordRpc(procedureName, elapsed, ok = false)
                 com.ukkera.pos.diagnostics.PosDiag.warn(
                     component = "rpc.client.control",
                     event = "call_failed",
-                    latencyMs = mark.elapsedNow().inWholeMilliseconds,
+                    latencyMs = elapsed,
                     fields = buildMap {
                         put("procedure", procedureName)
                         put("sdkState", value.state.value.toString())

@@ -910,4 +910,19 @@ class DesktopSetupIpcReliabilityTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun ipcViewRoundTripsQuickStoreProgressStepMonotonically() {
+        for (step in listOf(null, 0, 1, 2, 3, 4)) {
+            val original = LocalSetupView(
+                phase = LocalSetupPhase.NEW_COMPANY_DETAILS,
+                quickStoreProgressStep = step,
+            )
+            val wire = ByteArrayOutputStream()
+            DesktopSetupIpcWire.write(DataOutputStream(wire), DesktopSetupIpcWire.Frame(IpcMessage.View(IpcView.of(original))))
+            val decoded = DesktopSetupIpcWire.read(DataInputStream(ByteArrayInputStream(wire.toByteArray())))
+            val view = (decoded.message as IpcMessage.View).view.value()
+            assertEquals(step, view.quickStoreProgressStep, "Desktop IPC wire must preserve quickStoreProgressStep=$step")
+        }
+    }
 }

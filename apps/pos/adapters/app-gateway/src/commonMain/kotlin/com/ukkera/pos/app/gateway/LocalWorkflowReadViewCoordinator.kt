@@ -116,11 +116,18 @@ internal class LocalWorkflowReadViewCoordinator(
                 }
             }
         }
+        var discoveredSnapshots: List<LocalMasterChangesReplyV1.Snapshot>? = null
         if (selections.isEmpty()) {
             val fixed = fixedPaidSaleSelection(access, query) ?: fixedWarehouseSelection(access, query)
             if (fixed == null) {
                 try {
-                    discover(access, query, expectedCut, selections, render, pollingAllowed)
+                    val collected = mutableListOf<LocalMasterChangesReplyV1.Snapshot>()
+                    discover(access, query, expectedCut, selections, collected, render, pollingAllowed)
+                    if (collected.size == 1 && selections.size == 1 &&
+                        isCoherentSnapshotList(collected, access)
+                    ) {
+                        discoveredSnapshots = collected
+                    }
                 } catch (localOnly: MasterLocalOnlyRead) {
                     if (!allowMasterLocalFallback) throw localOnly
                     invalidate()
@@ -140,7 +147,9 @@ internal class LocalWorkflowReadViewCoordinator(
         repeat(MAX_CLIENT_READ_VIEW_SELECTORS_V1 + 1) {
             access.checkCurrent()
             requirePolling(pollingAllowed)
-            val snapshots = try {
+            val snapshots = discoveredSnapshots?.takeIf { it.size == selections.size }?.also {
+                discoveredSnapshots = null
+            } ?: try {
                 snapshotBatch(access, selections)
             } catch (failure: GatewayFailure) {
                 val selectorAttributable = failure.problem in setOf(
@@ -156,8 +165,9 @@ internal class LocalWorkflowReadViewCoordinator(
                     // Cached dynamic selector may have been deleted or become unauthorized/stale;
                     // evict and fall back cleanly to fresh discovery (#901).
                     selections.clear()
+                    val recovered = mutableListOf<LocalMasterChangesReplyV1.Snapshot>()
                     try {
-                        discover(access, query, expectedCut, selections, render, pollingAllowed)
+                        discover(access, query, expectedCut, selections, recovered, render, pollingAllowed)
                     } catch (localOnly: MasterLocalOnlyRead) {
                         if (!allowMasterLocalFallback) throw localOnly
                         invalidate()
@@ -167,7 +177,11 @@ internal class LocalWorkflowReadViewCoordinator(
                         invalidate()
                         return render(access, query)
                     }
-                    snapshotBatch(access, selections)
+                    if (recovered.size == 1 && selections.size == 1 && isCoherentSnapshotList(recovered, access)) {
+                        recovered
+                    } else {
+                        snapshotBatch(access, selections)
+                    }
                 } else {
                     throw failure
                 }
@@ -262,7 +276,13 @@ internal class LocalWorkflowReadViewCoordinator(
                     changed = true; break
                 }
                 is LocalMasterChangesReplyV1.Unavailable -> {
-                    if (reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED) { changed = true; break }
+                    if (reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED) {
+                        access.lease.invalidateCachedView()
+                        changed = true; break
+                    }
+                    if (reply.reason == LocalMasterChangesFailureV1.AUTHORIZATION_DENIED) {
+                        access.lease.invalidateCachedView()
+                    }
                     throw GatewayFailure(changesProblem(reply.reason))
                 }
             }
@@ -307,6 +327,7 @@ internal class LocalWorkflowReadViewCoordinator(
 
     private suspend fun discover(access: GatewayAccess, query: LocalWorkflowQuery,
         expected: LocalMasterChangeCursorV1?, selections: MutableList<ReadRequest>,
+        collected: MutableList<LocalMasterChangesReplyV1.Snapshot>,
         render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage,
         pollingAllowed: () -> Boolean) {
         var cut = expected
@@ -319,16 +340,25 @@ internal class LocalWorkflowReadViewCoordinator(
             }
             requireInstalled(access, request)
             checkMasterLocalOnly(access, request)
+            val existingIdx = selections.indexOfFirst { sameSelection(it, request) }
+            if (existingIdx >= 0 && existingIdx < collected.size) {
+                return@withReadOverride LocalMasterProjectionCacheV1.copy(collected[existingIdx]).data
+            }
             addSelection(selections, request)
             when (val reply = client.snapshot(access.lease.credentials, profile, request, cut)) {
                 is LocalMasterChangesReplyV1.Snapshot -> {
                     if (cut != null && !sameClientReadCut(checkNotNull(cut), reply.cursor))
                         throw MissingCut()
                     cut = reply.cursor
+                    collected += reply
                     LocalMasterProjectionCacheV1.copy(reply).data
                 }
                 is LocalMasterChangesReplyV1.Unchanged -> throw MissingCut()
                 is LocalMasterChangesReplyV1.Unavailable -> {
+                    if (reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED ||
+                        reply.reason == LocalMasterChangesFailureV1.AUTHORIZATION_DENIED) {
+                        access.lease.invalidateCachedView()
+                    }
                     if (reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED) throw MissingCut()
                     val refused = GatewayFailure(changesProblem(reply.reason))
                     failure = refused
@@ -340,6 +370,30 @@ internal class LocalWorkflowReadViewCoordinator(
         // Such a page is not eligible for publication as one complete synchronized view.
         failure?.let { throw it }
         access.checkCurrent()
+    }
+
+    private fun isCoherentSnapshotList(
+        snapshots: List<LocalMasterChangesReplyV1.Snapshot>,
+        access: GatewayAccess,
+    ): Boolean {
+        if (snapshots.isEmpty()) return false
+        val first = snapshots.first()
+        return snapshots.all { snapshot ->
+            try {
+                LocalMasterProjectionCacheV1.copy(snapshot)
+                sameClientReadCut(first.cursor, snapshot.cursor) &&
+                    snapshot.data.observedAt == first.data.observedAt &&
+                    snapshot.cursor.profile == profile &&
+                    snapshot.cursor.scope == store.owner.scope &&
+                    snapshot.cursor.actorId == store.owner.actorId &&
+                    snapshot.cursor.deviceId == store.owner.deviceId &&
+                    snapshot.cursor.sessionId == access.view.sessionId &&
+                    snapshot.cursor.sessionGeneration == access.view.generation &&
+                    snapshot.cursor.policyRevision == access.view.policy.revision
+            } catch (_: Exception) {
+                false
+            }
+        }
     }
 
     /** The root paid-sale search has exactly one selector even before any data is read.
@@ -369,6 +423,10 @@ internal class LocalWorkflowReadViewCoordinator(
             when (val reply = batchClient.snapshotBatch(access.lease.credentials, profile, selections.toList())) {
                 is LocalMasterChangesBatchReplyV1.Snapshot -> reply.snapshots
                 is LocalMasterChangesBatchReplyV1.Unavailable -> {
+                    if (reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED ||
+                        reply.reason == LocalMasterChangesFailureV1.AUTHORIZATION_DENIED) {
+                        access.lease.invalidateCachedView()
+                    }
                     if (reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED) throw MissingCut()
                     throw GatewayFailure(changesProblem(reply.reason))
                 }
@@ -380,6 +438,10 @@ internal class LocalWorkflowReadViewCoordinator(
             when (val reply = client.snapshot(access.lease.credentials, profile, selections.single())) {
                 is LocalMasterChangesReplyV1.Snapshot -> listOf(reply)
                 is LocalMasterChangesReplyV1.Unavailable -> {
+                    if (reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED ||
+                        reply.reason == LocalMasterChangesFailureV1.AUTHORIZATION_DENIED) {
+                        access.lease.invalidateCachedView()
+                    }
                     if (reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED) throw MissingCut()
                     throw GatewayFailure(changesProblem(reply.reason))
                 }

@@ -134,7 +134,7 @@ public class LocalMasterEndpoint internal constructor(
     private val originalReadAccess: RoomLocalAccessPrincipalVerifier? = null,
 ) : LocalMasterClient, LocalMasterChangesClient, LocalMasterChangesBatchClient, LocalMasterEnrollmentClient, LocalMasterApprovalClient, LocalMasterAdministrationClient, LocalMasterSerialPublications {
     init {
-        require(workers in 1..16 && maximumQueuedRequests in 1..256)
+        require(workers in 1..32 && maximumQueuedRequests in 1..1024)
         require(maximumRequestMillis in 1_000..300_000)
     }
 
@@ -223,6 +223,7 @@ public class LocalMasterEndpoint internal constructor(
     }
     private val readRequests = Channel<Work<*>>(maximumQueuedRequests, onUndeliveredElement = { it.abandon() })
     private val requests = Channel<Work<*>>(maximumQueuedRequests, onUndeliveredElement = { it.abandon() })
+    private val pollRequests = Channel<Work<*>>(maximumQueuedRequests, onUndeliveredElement = { it.abandon() })
     private val backgroundRequests = Channel<Work<*>>(maximumQueuedRequests, onUndeliveredElement = { it.abandon() })
     private val foregroundIdleMark = MutableStateFlow<TimeSource.Monotonic.ValueTimeMark?>(null)
     private data class BackgroundDeferralState(
@@ -235,6 +236,26 @@ public class LocalMasterEndpoint internal constructor(
         val deferredSince: TimeSource.Monotonic.ValueTimeMark? = null,
     )
     private val writeDeferral = MutableStateFlow(WriteDeferralState())
+    private val pollDeferral = MutableStateFlow(WriteDeferralState())
+
+    private fun noteInteractiveOverPoll(pollPending: Boolean) {
+        if (!pollPending) {
+            pollDeferral.value = WriteDeferralState()
+            return
+        }
+        while (true) {
+            val current = pollDeferral.value
+            val next = WriteDeferralState(
+                consecutiveReads = (current.consecutiveReads + 1).coerceAtMost(MAX_FOREGROUND_STREAK_BEFORE_POLL),
+                deferredSince = current.deferredSince ?: TimeSource.Monotonic.markNow(),
+            )
+            if (pollDeferral.compareAndSet(current, next)) return
+        }
+    }
+
+    private fun notePollSelected() {
+        pollDeferral.value = WriteDeferralState()
+    }
 
     private fun noteReadSelected(writePending: Boolean) {
         if (!writePending) {
@@ -306,35 +327,66 @@ public class LocalMasterEndpoint internal constructor(
             if (mustYieldToWrite) {
                 requests.tryReceive().getOrNull()?.let {
                     noteWriteSelected()
+                    noteInteractiveOverPoll(!pollRequests.isEmpty)
+                    noteForegroundSelected(!backgroundRequests.isEmpty)
+                    return it to true
+                }
+            }
+            val pollPending = !pollRequests.isEmpty
+            val pDeferral = if (pollPending) pollDeferral.value else {
+                if (pollDeferral.value.deferredSince != null) pollDeferral.value = WriteDeferralState()
+                WriteDeferralState()
+            }
+            val pollDeferElapsedMs = pDeferral.deferredSince?.elapsedNow()?.inWholeMilliseconds ?: 0L
+            val mustYieldToPoll = pollPending && (
+                pDeferral.consecutiveReads >= MAX_FOREGROUND_STREAK_BEFORE_POLL ||
+                    (pDeferral.deferredSince != null && pollDeferElapsedMs >= MAX_POLL_DEFER_MS)
+                )
+            if (mustYieldToPoll) {
+                pollRequests.tryReceive().getOrNull()?.let {
+                    notePollSelected()
                     noteForegroundSelected(!backgroundRequests.isEmpty)
                     return it to true
                 }
             }
             readRequests.tryReceive().getOrNull()?.let {
                 noteReadSelected(!requests.isEmpty)
+                noteInteractiveOverPoll(!pollRequests.isEmpty)
                 noteForegroundSelected(!backgroundRequests.isEmpty)
                 return it to true
             }
             requests.tryReceive().getOrNull()?.let {
                 noteWriteSelected()
+                noteInteractiveOverPoll(!pollRequests.isEmpty)
+                noteForegroundSelected(!backgroundRequests.isEmpty)
+                return it to true
+            }
+            pollRequests.tryReceive().getOrNull()?.let {
+                notePollSelected()
                 noteForegroundSelected(!backgroundRequests.isEmpty)
                 return it to true
             }
             val readClosed = readRequests.isClosedForReceive
             val reqClosed = requests.isClosedForReceive
+            val pollClosed = pollRequests.isClosedForReceive
             val bgClosed = backgroundRequests.isClosedForReceive
-            if (readClosed && reqClosed && bgClosed) return null
-            if (readClosed && reqClosed) return backgroundRequests.receiveCatching().getOrNull()?.let {
+            if (readClosed && reqClosed && pollClosed && bgClosed) return null
+            if (readClosed && reqClosed && pollClosed) return backgroundRequests.receiveCatching().getOrNull()?.let {
                 noteBackgroundSelected()
                 it to false
             }
-            if (readClosed && bgClosed) return requests.receiveCatching().getOrNull()?.let {
+            if (readClosed && pollClosed && bgClosed) return requests.receiveCatching().getOrNull()?.let {
                 noteWriteSelected()
                 noteForegroundSelected(false)
                 it to true
             }
-            if (reqClosed && bgClosed) return readRequests.receiveCatching().getOrNull()?.let {
+            if (reqClosed && pollClosed && bgClosed) return readRequests.receiveCatching().getOrNull()?.let {
                 noteReadSelected(false)
+                noteForegroundSelected(false)
+                it to true
+            }
+            if (readClosed && reqClosed && bgClosed) return pollRequests.receiveCatching().getOrNull()?.let {
+                notePollSelected()
                 noteForegroundSelected(false)
                 it to true
             }
@@ -353,14 +405,25 @@ public class LocalMasterEndpoint internal constructor(
                 (MAX_BACKGROUND_DEFER_MS - currentDeferral.deferredSince.elapsedNow().inWholeMilliseconds).coerceAtLeast(0L)
             } else Long.MAX_VALUE
             val waitGraceMs = minOf(remainingGraceMs, remainingDeferMs)
-            if (waitGraceMs > 0L && (!readClosed || !reqClosed)) {
-                val fg = select<Pair<Work<*>, Boolean>?> {
-                    if (!readClosed) readRequests.onReceiveCatching { it.getOrNull()?.let { w -> w to true } }
-                    if (!reqClosed) requests.onReceiveCatching { it.getOrNull()?.let { w -> w to false } }
+            if (waitGraceMs > 0L && (!readClosed || !reqClosed || !pollClosed)) {
+                val fg = select<Pair<Work<*>, Int>?> {
+                    if (!readClosed) readRequests.onReceiveCatching { it.getOrNull()?.let { w -> w to 0 } }
+                    if (!reqClosed) requests.onReceiveCatching { it.getOrNull()?.let { w -> w to 1 } }
+                    if (!pollClosed) pollRequests.onReceiveCatching { it.getOrNull()?.let { w -> w to 2 } }
                     onTimeout(waitGraceMs) { null }
                 }
                 if (fg != null) {
-                    if (fg.second) noteReadSelected(!requests.isEmpty) else noteWriteSelected()
+                    when (fg.second) {
+                        0 -> {
+                            noteReadSelected(!requests.isEmpty)
+                            noteInteractiveOverPoll(!pollRequests.isEmpty)
+                        }
+                        1 -> {
+                            noteWriteSelected()
+                            noteInteractiveOverPoll(!pollRequests.isEmpty)
+                        }
+                        else -> notePollSelected()
+                    }
                     noteForegroundSelected(!backgroundRequests.isEmpty)
                     return fg.first to true
                 }
@@ -370,17 +433,25 @@ public class LocalMasterEndpoint internal constructor(
             val selected = select<Pair<Work<*>, Int>?> {
                 if (!readClosed) readRequests.onReceiveCatching { it.getOrNull()?.let { w -> w to 0 } }
                 if (!reqClosed) requests.onReceiveCatching { it.getOrNull()?.let { w -> w to 1 } }
-                if (!bgClosed) backgroundRequests.onReceiveCatching { it.getOrNull()?.let { w -> w to 2 } }
+                if (!pollClosed) pollRequests.onReceiveCatching { it.getOrNull()?.let { w -> w to 2 } }
+                if (!bgClosed) backgroundRequests.onReceiveCatching { it.getOrNull()?.let { w -> w to 3 } }
             }
             if (selected != null) {
                 when (selected.second) {
                     0 -> {
                         noteReadSelected(!requests.isEmpty)
+                        noteInteractiveOverPoll(!pollRequests.isEmpty)
                         noteForegroundSelected(!backgroundRequests.isEmpty)
                         return selected.first to true
                     }
                     1 -> {
                         noteWriteSelected()
+                        noteInteractiveOverPoll(!pollRequests.isEmpty)
+                        noteForegroundSelected(!backgroundRequests.isEmpty)
+                        return selected.first to true
+                    }
+                    2 -> {
+                        notePollSelected()
                         noteForegroundSelected(!backgroundRequests.isEmpty)
                         return selected.first to true
                     }
@@ -969,6 +1040,7 @@ public class LocalMasterEndpoint internal constructor(
             nativeOriginalScanScheduler?.cancel() // scheduling only; do not cancel accepted native custody work
             readRequests.close()
             requests.close()
+            pollRequests.close()
             backgroundRequests.close()
         }
     }
@@ -995,7 +1067,11 @@ public class LocalMasterEndpoint internal constructor(
                 work.abandon()
                 return work.notAdmitted(LocalActionApprovalNoAdmissionReason.ENDPOINT_UNAVAILABLE)
             }
-            val targetChannel = if (work.readOnly) readRequests else requests
+            val targetChannel = when {
+                work.isPoll -> pollRequests
+                work.readOnly -> readRequests
+                else -> requests
+            }
             if (!targetChannel.trySend(work).isSuccess) {
                 work.abandon()
                 return work.notAdmitted(if (mutableHealth.value == LocalMasterEndpointHealth.ACTIVE)
@@ -1035,6 +1111,7 @@ public class LocalMasterEndpoint internal constructor(
             try { afterMarked?.invoke() } finally {
                 readRequests.cancel(CancellationException("Local master retired"))
                 requests.cancel(CancellationException("Local master retired"))
+                pollRequests.cancel(CancellationException("Local master retired"))
                 backgroundRequests.cancel(CancellationException("Local master retired"))
                 serviceJob.cancel(CancellationException("Local master retired"))
             }
@@ -1044,6 +1121,7 @@ public class LocalMasterEndpoint internal constructor(
     private abstract inner class Work<T> {
         open val kind: WorkKind get() = WorkKind.OPERATIONAL
         open val readOnly: Boolean get() = false
+        open val isPoll: Boolean get() = false
         val response = Channel<T>(1, onUndeliveredElement = { discard(it) })
         abstract fun unavailable(): T
         open fun busy(): T = unavailable()
@@ -1419,6 +1497,7 @@ public class LocalMasterEndpoint internal constructor(
         val audience: RoomLocalDisplayRpcAudience? = null,
         val resource: LocalMasterRpcResourceSession? = null) : Work<LocalMasterChangesReplyV1>() {
         override val readOnly: Boolean get() = true
+        override val isPoll: Boolean get() = !snapshot
         override fun unavailable(): LocalMasterChangesReplyV1 =
             LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN)
         override fun busy(): LocalMasterChangesReplyV1 =
@@ -1896,6 +1975,8 @@ public class LocalMasterEndpoint internal constructor(
         const val MAX_FOREGROUND_STREAK_BEFORE_BACKGROUND = 8
         const val MAX_WRITE_DEFER_MS = 250L
         const val MAX_READ_STREAK_BEFORE_WRITE = 4
+        const val MAX_POLL_DEFER_MS = 200L
+        const val MAX_FOREGROUND_STREAK_BEFORE_POLL = 8
     }
 }
 
