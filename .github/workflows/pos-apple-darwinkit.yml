@@ -1041,6 +1041,12 @@ jobs:
           export PATH="$XTOOL_SHIMS:$LLVM_HOME/bin:$PATH"
           start_ts="$(date +%s)"
 
+          # Purge any unpatched kotlin-native-utils cached by non-DarwinKit (JVM/Android/Desktop) jobs
+          # so Gradle always resolves DarwinKit's patched HostManager overlayJar.
+          rm -rf "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-native-utils" \
+            "$HOME/.gradle/caches/modules-2"/metadata-*/descriptors/org.jetbrains.kotlin/kotlin-native-utils \
+            "$HOME/.gradle/caches"/jars-* 2>/dev/null || true
+
           COMPILE_TASKS=(
             ":core:types:compileKotlinIosSimulatorArm64"
             ":core:security:compileKotlinIosSimulatorArm64"
@@ -1612,6 +1618,12 @@ jobs:
           set -euo pipefail
           export PATH="$XTOOL_SHIMS:$LLVM_HOME/bin:$PATH"
           start_ts="$(date +%s)"
+
+          # Purge any unpatched kotlin-native-utils cached by non-DarwinKit (JVM/Android/Desktop) jobs
+          # so Gradle always resolves DarwinKit's patched HostManager overlayJar.
+          rm -rf "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-native-utils" \
+            "$HOME/.gradle/caches/modules-2"/metadata-*/descriptors/org.jetbrains.kotlin/kotlin-native-utils \
+            "$HOME/.gradle/caches"/jars-* 2>/dev/null || true
 
           if [[ "${IOS_ARM64_BUILD_TYPE:-release}" == "debug" ]]; then
             FRAMEWORK_TASK=":apps:ios:linkDebugFrameworkIosArm64"
