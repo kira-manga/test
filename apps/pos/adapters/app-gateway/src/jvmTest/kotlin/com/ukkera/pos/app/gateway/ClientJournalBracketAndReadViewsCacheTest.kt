@@ -42,7 +42,7 @@ class ClientJournalBracketAndReadViewsCacheTest {
 
             // A read task should verify the witness ONCE (plus 1 payload decrypt = 2 total decrypts).
             val readOutcome = assertIs<ClientJournalOutcome.Value<ByteArray>>(
-                file.owned { task { file.readManifest(4096) } },
+                file.owned { task { file.readManifest(MAX_CLIENT_INTENT_MANIFEST_BYTES) } },
             )
             assertContentEquals(byteArrayOf(1), readOutcome.value)
             assertTrue(fixture.keys.decryptCalls.get() <= 2, "Expected <=2 decrypts on read, got ${fixture.keys.decryptCalls.get()}")
@@ -51,7 +51,7 @@ class ClientJournalBracketAndReadViewsCacheTest {
             // A write task should verify witness at entry + exit + payload check (<= 4 total decrypts, down from ~18+).
             fixture.keys.resetCounters()
             assertIs<ClientJournalOutcome.Value<Unit>>(
-                file.owned { task { file.replaceManifest(byteArrayOf(2, 3, 4), 4096) } },
+                file.owned { task { file.replaceManifest(byteArrayOf(2, 3, 4), MAX_CLIENT_INTENT_MANIFEST_BYTES) } },
             )
             assertTrue(fixture.keys.decryptCalls.get() <= 4, "Expected <=4 decrypts on write, got ${fixture.keys.decryptCalls.get()}")
             assertTrue(fixture.keys.keyNameCalls.get() <= 8, "Expected <=8 keyNames calls on write, got ${fixture.keys.keyNameCalls.get()}")
