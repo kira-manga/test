@@ -192,9 +192,10 @@ internal fun LazyListScope.catalogPublicationItems(
     onSelectStep: (CatalogPublicationStep) -> Unit,
     employeeAccessDenied: () -> Unit,
 ) {
+    if (!showCatalogPublicationCards) return
     val baseParentReady = !state.attachmentReviewRequired && !otherBusy && state.form == null && !state.formFrozen
     val catalogGw = runtime.localSessionFor(token)?.companyCatalog
-    val canAuthorCatalog = showCatalogPublicationCards && catalogGw?.configured == true
+    val canAuthorCatalog = catalogGw?.configured == true
     val availableSections = CatalogAvailableSections(
         canAuthorCatalog = canAuthorCatalog,
         showDetailedForm = canAuthorCatalog,

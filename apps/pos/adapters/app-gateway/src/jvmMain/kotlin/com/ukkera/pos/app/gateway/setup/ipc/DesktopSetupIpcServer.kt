@@ -227,7 +227,11 @@ public class DesktopSetupIpcServer(
                     if (lanDiscoveryExtension.get()) send(IpcMessage.LanDiscoveryV2(IpcLanDiscoveryV2.of(it.lan)))
                 }
             } catch (io: IOException) {
-                PosDiag.info("desktop.ipc.server", "view_stream_peer_disconnected", error = io)
+                PosDiag.info(
+                    component = "desktop.ipc.server",
+                    event = "view_stream_peer_disconnected",
+                    fields = mapOf("reason" to (io::class.simpleName ?: "IOException")),
+                )
                 // Bind peer disconnect during view writes strictly to this IPC connection.
                 runCatching { connection.close() }
             }
