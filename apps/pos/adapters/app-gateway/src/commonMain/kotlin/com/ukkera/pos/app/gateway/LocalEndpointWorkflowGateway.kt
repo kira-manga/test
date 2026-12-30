@@ -1120,9 +1120,12 @@ public class LocalEndpointWorkflowGateway(
             access.requireOriginal(entry)
             val result = body(access, entry)
             if (selectedFinalize != null && result is LocalOperationResult.Unresolved &&
-                result.problem == LocalServiceProblem.DENIED &&
-                access.lease.observeSession(endpoint) == LocalSessionViewResult.Denied) {
-                throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                result.problem == LocalServiceProblem.DENIED) {
+                when (access.lease.observeSession(endpoint)) {
+                    LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                    LocalSessionViewResult.Busy -> throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
+                    else -> Unit
+                }
             }
             result
         }
@@ -1237,8 +1240,10 @@ public class LocalEndpointWorkflowGateway(
             if (acquired != null && result is LocalOperationResult.Unresolved &&
                 result.problem == LocalServiceProblem.DENIED) {
                 lease.invalidateCachedView()
-                if (lease.observeSession(endpoint) == LocalSessionViewResult.Denied) {
-                    throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                when (lease.observeSession(endpoint)) {
+                    LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
+                    LocalSessionViewResult.Busy -> throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
+                    else -> Unit
                 }
             }
             access.checkCurrent()

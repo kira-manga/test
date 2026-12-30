@@ -555,7 +555,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             navigator.state.value.rootGeneration == generation && navigator.state.value.root == SecurityRoot.BRANCH_WORKSPACE
         if (lifecycle != null) launch {
             lifecycle.collect { state ->
-                if (currentOwner() && state != LocalSessionLifecycle.ACTIVE) localSessionEnded(session, when (state) {
+                if (currentOwner() && state != LocalSessionLifecycle.ACTIVE) endLocalSessionImmediately(session, when (state) {
                     LocalSessionLifecycle.STORAGE_UNCERTAIN -> LocalServiceProblem.STORAGE_UNCERTAIN
                     LocalSessionLifecycle.AUTHORITY_UNAVAILABLE -> LocalServiceProblem.UNAVAILABLE
                     else -> LocalServiceProblem.SESSION_ENDED
@@ -565,7 +565,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         if (attachments != null) launch {
             attachments.collect { attachment ->
                 if (!currentOwner()) return@collect
-                if (attachment == null) localSessionEnded(session)
+                if (attachment == null) endLocalSessionImmediately(session, LocalServiceProblem.SESSION_ENDED)
                 else if (attachment != presentation.value.localAttachment) {
                     // This is a read, never another refresh. The adapter serializes it with
                     // credential replacement; a flow/presentation key is not Current evidence.
@@ -719,7 +719,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                 return
             }
             mutablePresentation.update { it.copy(sessionReconnecting = false) }
-            localSessionEnded(session, result.problem)
+            endLocalSessionImmediately(session, result.problem)
             return
         }
         result as LocalSessionCheckResult.Current
@@ -729,7 +729,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         // A concurrent transition can retire this read before delivery. Do not adopt it and do
         // not mistake an in-progress known refresh for logout; the root monitor observes its end.
         val current = try { session.isCurrent() } catch (_: Exception) {
-            if (next == session.attachmentKey) localSessionEnded(session, LocalServiceProblem.UNAVAILABLE)
+            if (next == session.attachmentKey) endLocalSessionImmediately(session, LocalServiceProblem.UNAVAILABLE)
             return
         }
         if (!current || next != session.attachmentKey) return
@@ -737,23 +737,23 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         if (before == null || result.display.actorId != before.actorId || result.display.companyId != before.companyId ||
             result.display.branchId != before.branchId) {
             // A same-owner attachment cannot transfer private state to a different principal.
-            localSessionEnded(session)
+            endLocalSessionImmediately(session, LocalServiceProblem.SESSION_ENDED)
             return
         }
         val previous = presentation.value.localAttachment
         if (session.attachmentUpdates == null && next != null || session.attachmentUpdates != null &&
             (next == null || previous == null || next.ownerId != previous.ownerId || next.generation < previous.generation)) {
-            localSessionEnded(session)
+            endLocalSessionImmediately(session, LocalServiceProblem.SESSION_ENDED)
             return
         }
         if (next == previous) {
-            if (result.display != before) localSessionEnded(session) // inconsistent same-attachment projection
+            if (result.display != before) endLocalSessionImmediately(session, LocalServiceProblem.SESSION_ENDED) // inconsistent same-attachment projection
             return
         }
         val oldEpochs = before.localDraftEpochs
         val newEpochs = result.display.localDraftEpochs
         if (oldEpochs != null && (newEpochs == null || newEpochs.general < oldEpochs.general || newEpochs.cashier < oldEpochs.cashier)) {
-            localSessionEnded(session)
+            endLocalSessionImmediately(session, LocalServiceProblem.SESSION_ENDED)
             return
         }
         val retainGeneral = if (oldEpochs != null && newEpochs != null) oldEpochs.general == newEpochs.general
@@ -776,7 +776,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             return
         }
         val stillCurrent = try { session.isCurrent() } catch (_: Exception) {
-            if (next == session.attachmentKey) localSessionEnded(session, LocalServiceProblem.UNAVAILABLE)
+            if (next == session.attachmentKey) endLocalSessionImmediately(session, LocalServiceProblem.UNAVAILABLE)
             return
         }
         if (closed || branchSession !== session || !stillCurrent || next != session.attachmentKey) return
@@ -1028,13 +1028,17 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
 
     internal fun localSessionEnded(session: BranchUiSession, problem: LocalServiceProblem = LocalServiceProblem.SESSION_ENDED) {
         if (!closed && branchSession === session) {
+            val previousAttachment = presentation.value.localAttachment
             val liveAttachment = runCatching { session.attachmentKey }.getOrNull()
             val liveCurrent = runCatching { session.isCurrent() }.getOrDefault(false)
-            if (problem == LocalServiceProblem.SESSION_ENDED && liveCurrent && liveAttachment != null &&
-                liveAttachment != presentation.value.localAttachment
-            ) {
-                // A concurrent silent token rotation already advanced the session to a live successor
-                // attachment; reconcile asynchronously via session.current() instead of locking out.
+            val monotonicSuccessor = previousAttachment != null && liveAttachment != null &&
+                liveAttachment.ownerId == previousAttachment.ownerId &&
+                liveAttachment.generation > previousAttachment.generation
+            if (problem == LocalServiceProblem.SESSION_ENDED && liveCurrent && monotonicSuccessor) {
+                // A concurrent silent token rotation already advanced the session to a strictly
+                // monotonic same-owner successor attachment; reconcile asynchronously via
+                // session.current() instead of locking out. Internal invariant violations bypass
+                // this path and call endLocalSessionImmediately directly.
                 cleanupScope.launch {
                     val checked = try { session.current() }
                     catch (cancelled: CancellationException) { throw cancelled }
@@ -1043,6 +1047,12 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                 }
                 return
             }
+            endLocalSessionImmediately(session, problem)
+        }
+    }
+
+    private fun endLocalSessionImmediately(session: BranchUiSession, problem: LocalServiceProblem) {
+        if (!closed && branchSession === session) {
             val wasRemote = session.isRemoteMasterClient
             com.ukkera.pos.diagnostics.PosDiag.warn(
                 component = "ui.session",
@@ -1067,7 +1077,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     }
 
     private fun localSessionRetirementFailed(session: BranchUiSession, failure: Throwable) {
-        try { localSessionEnded(session, LocalServiceProblem.STORAGE_UNCERTAIN) }
+        try { endLocalSessionImmediately(session, LocalServiceProblem.STORAGE_UNCERTAIN) }
         catch (cleanupFailure: Throwable) {
             if (cleanupFailure !== failure) failure.addSuppressed(cleanupFailure)
         }

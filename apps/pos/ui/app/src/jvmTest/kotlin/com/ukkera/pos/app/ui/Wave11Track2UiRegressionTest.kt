@@ -971,6 +971,94 @@ class Wave11Track2UiRegressionTest {
     }
 
     @Test
+    fun f05AcceptLocalSessionCheckFailsClosedImmediatelyWithoutLoopOnInvariantViolationsWhileCurrent() = runBlocking {
+        // Verify principal mismatch, owner/generation rollback, and draft-epoch rollback all fail closed
+        // immediately (zero infinite reconciliation loop) even when session.isCurrent() remains true.
+        val baseActor = DomainId.random()
+        val companyId = DomainId.random()
+        val branchId = DomainId.random()
+        val ownerId = DomainId.random()
+        val baseDisplay = SessionDisplayContext(
+            actorId = baseActor,
+            companyId = companyId,
+            branchId = branchId,
+            actorName = "Cashier",
+            companyName = "Test Co",
+            branchName = "Main Branch",
+            allowedAreas = setOf(AppArea.CASHIER, AppArea.STOCK),
+            localDraftEpochs = LocalSessionDraftEpochs(general = 5L, cashier = 5L),
+        )
+
+        data class ViolationCase(
+            val name: String,
+            val nextAttachment: LocalSessionAttachmentKey,
+            val nextDisplay: SessionDisplayContext,
+        )
+
+        val cases = listOf(
+            ViolationCase(
+                name = "principal_mismatch",
+                nextAttachment = LocalSessionAttachmentKey(ownerId, 3L),
+                nextDisplay = baseDisplay.copy(actorId = DomainId.random()),
+            ),
+            ViolationCase(
+                name = "foreign_owner_id",
+                nextAttachment = LocalSessionAttachmentKey(DomainId.random(), 3L),
+                nextDisplay = baseDisplay,
+            ),
+            ViolationCase(
+                name = "generation_rollback",
+                nextAttachment = LocalSessionAttachmentKey(ownerId, 1L),
+                nextDisplay = baseDisplay,
+            ),
+            ViolationCase(
+                name = "draft_epoch_rollback",
+                nextAttachment = LocalSessionAttachmentKey(ownerId, 3L),
+                nextDisplay = baseDisplay.copy(localDraftEpochs = LocalSessionDraftEpochs(general = 4L, cashier = 5L)),
+            ),
+        )
+
+        for (case in cases) {
+            val initialAttachment = LocalSessionAttachmentKey(ownerId, 2L)
+            val attachmentFlow = MutableStateFlow<LocalSessionAttachmentKey?>(initialAttachment)
+            val currentCalls = AtomicInteger(0)
+            var activeDisplay = baseDisplay
+            val session = object : BranchUiSession {
+                override val display get() = activeDisplay
+                override val attachmentUpdates: StateFlow<LocalSessionAttachmentKey?> = attachmentFlow
+                override val attachmentKey: LocalSessionAttachmentKey? get() = attachmentFlow.value
+                override val lifecycle = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
+                override fun isCurrent(): Boolean = true
+                override suspend fun current(): LocalSessionCheckResult {
+                    val count = currentCalls.incrementAndGet()
+                    assertTrue(count <= 4, "${case.name}: detected infinite reconciliation loop (calls=$count)")
+                    return LocalSessionCheckResult.Current(activeDisplay, attachmentFlow.value)
+                }
+                override suspend fun mayRestore(route: AppRoute): Boolean = true
+                override fun close() = Unit
+            }
+            val runtime = testSignedInRuntime(session)
+            try {
+                assertEquals(SecurityRoot.BRANCH_WORKSPACE, runtime.navigator.state.value.root)
+                activeDisplay = case.nextDisplay
+                attachmentFlow.value = case.nextAttachment
+                // Also fire external localSessionEnded on non-monotonic / foreign owner cases
+                runtime.localSessionEnded(session, LocalServiceProblem.SESSION_ENDED)
+                delay(150)
+                assertEquals(
+                    SecurityRoot.BOOTSTRAP,
+                    runtime.navigator.state.value.root,
+                    "${case.name}: must fail closed immediately to BOOTSTRAP",
+                )
+                assertTrue(runtime.presentation.value.locallyLocked, "${case.name}: must set locallyLocked=true")
+                assertTrue(currentCalls.get() <= 2, "${case.name}: must not spin on session.current() (calls=${currentCalls.get()})")
+            } finally {
+                runtime.close()
+            }
+        }
+    }
+
+    @Test
     fun f21QuickStockInRendersLocalizedArabicDeniedCopyWarehouseRefFallbackAndNoWarehouseCode() = runComposeUiTest {
         val skuRef = LocalRecordReference(LocalRecordKind.SKU, DomainId.random(), Revision(1))
         val fallbackWhRef = LocalRecordReference(LocalRecordKind.WAREHOUSE, DomainId.random(), Revision(1))
