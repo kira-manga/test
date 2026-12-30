@@ -222,14 +222,17 @@ class ScopedMediaProductionViewUiTest {
     private fun openDocumentsSection() {
         scrollToText("Suppliers")
         if (compose.onAllNodesWithText("Original supplier documents").fetchSemanticsNodes().isEmpty()) {
-            val moreToggle = compose.onAllNodes(hasText("More purchasing", substring = true))
-            if (moreToggle.fetchSemanticsNodes().isNotEmpty()) {
-                moreToggle.onFirst().performScrollTo().performClick()
+            val invoicesTab = compose.onAllNodes(hasText("Invoices & Docs", substring = true) and hasClickAction())
+            if (invoicesTab.fetchSemanticsNodes().isNotEmpty()) {
+                invoicesTab.onFirst().performScrollTo().performClick()
                 compose.waitForIdle()
-            } else {
-                val row = compose.onNode(hasScrollToKeyAction() and hasAnyChild(hasText("Suppliers")))
-                row.performScrollToKey("DOCUMENTS")
-                compose.waitForIdle()
+            }
+            if (compose.onAllNodesWithText("Original supplier documents").fetchSemanticsNodes().isEmpty()) {
+                val moreToggle = compose.onAllNodes(hasText("More", substring = true) and hasClickAction())
+                if (moreToggle.fetchSemanticsNodes().isNotEmpty()) {
+                    moreToggle.onFirst().performScrollTo().performClick()
+                    compose.waitForIdle()
+                }
             }
         }
         scrollToText("Original supplier documents")

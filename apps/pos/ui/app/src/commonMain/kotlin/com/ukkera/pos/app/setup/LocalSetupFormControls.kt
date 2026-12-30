@@ -11,10 +11,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
@@ -25,12 +30,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.PosBackHandler
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Muted
+import com.ukkera.pos.app.ui.PosIcon
 import com.ukkera.pos.app.ui.PosSecondaryButton
 import com.ukkera.pos.app.ui.PosTopAppBar
 import com.ukkera.pos.app.ui.PosTopBarIconButton
@@ -57,6 +64,7 @@ internal fun SetupToolbar(
     statusPill: (@Composable () -> Unit)? = null,
     lockOnBack: Boolean = true,
     backLabel: String? = null,
+    onLock: (() -> Unit)? = controller::lockPresentation,
 ) {
     val goBack: (() -> Unit)? = back?.let { action -> { if (lockOnBack) controller.lockPresentation(); action() } }
     PosBackHandler(goBack)
@@ -91,19 +99,19 @@ internal fun SetupToolbar(
                 }
             },
             actions = {
-                if (!locked) {
+                if (!locked && onLock != null) {
                     val lockLabel = posText(Res.string.pos_setup_lock_setup_en, Res.string.pos_setup_lock_setup_ar)
                     if (narrowPhone && back != null) {
                         PosTopBarIconButton(
                             glyph = Glyph.LOCK,
                             contentDescription = lockLabel,
-                            onClick = controller::lockPresentation,
+                            onClick = onLock,
                         )
                     } else {
                         PosTopBarPillButton(
                             text = lockLabel,
                             glyph = if (compact) null else Glyph.LOCK,
-                            onClick = controller::lockPresentation,
+                            onClick = onLock,
                         )
                     }
                 }
@@ -125,6 +133,7 @@ internal fun SetupInput(
     maximum: Int,
     error: String? = null,
     externalLabel: Boolean = false,
+    keyboardType: KeyboardType = KeyboardType.Text,
 ) {
     val focus = LocalFocusManager.current
     val field: @Composable () -> Unit = {
@@ -139,7 +148,7 @@ internal fun SetupInput(
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
         )
     }
@@ -164,6 +173,12 @@ internal fun SetupSecret(
     externalLabel: Boolean = false,
 ) {
     val focus = LocalFocusManager.current
+    var passwordVisible by remember { mutableStateOf(false) }
+    val toggleDescription = if (passwordVisible) {
+        posText(Res.string.pos_w12_b1_hide_password_en, Res.string.pos_w12_b1_hide_password_ar)
+    } else {
+        posText(Res.string.pos_w12_b1_show_password_en, Res.string.pos_w12_b1_show_password_ar)
+    }
     val field: @Composable () -> Unit = {
         OutlinedTextField(
             value = value,
@@ -176,7 +191,21 @@ internal fun SetupSecret(
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
-            visualTransformation = PasswordVisualTransformation(),
+            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = {
+                IconButton(
+                    onClick = { passwordVisible = !passwordVisible },
+                    enabled = enabled,
+                    modifier = Modifier.touchTarget(),
+                ) {
+                    PosIcon(
+                        glyph = if (passwordVisible) Glyph.EYE_OFF else Glyph.EYE,
+                        description = toggleDescription,
+                        tint = Muted,
+                        size = 20.dp,
+                    )
+                }
+            },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Password,
                 imeAction = if (submit == null) ImeAction.Next else ImeAction.Done,

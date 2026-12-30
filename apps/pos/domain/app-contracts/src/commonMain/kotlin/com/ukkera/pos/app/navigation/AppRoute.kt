@@ -156,8 +156,9 @@ object RouteRegistry {
         }
 
     fun restorable(route: AppRoute): Boolean = when (route) {
-        // Quotes and setup edits require durable application state, not a route-only restoration.
-        is AppRoute.StationUtility, is AppRoute.Task, AppRoute.QuotePreview, is AppRoute.SetupStep, AppRoute.SessionAccess -> false
+        // Quotes, setup edits, and setup closure require durable application state or explicit entry,
+        // never a route-only restoration after lock or restart.
+        is AppRoute.StationUtility, is AppRoute.Task, AppRoute.QuotePreview, is AppRoute.SetupStep, AppRoute.SetupClosure, AppRoute.SessionAccess -> false
         else -> true
     }
 }

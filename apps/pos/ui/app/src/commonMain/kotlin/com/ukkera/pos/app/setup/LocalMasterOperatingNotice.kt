@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -19,6 +18,23 @@ import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posText
 
+/** Process-level holder so the master operating notice does not re-popup across navigation transitions in the same run. */
+private object MasterOperatingNoticeSessionState {
+    var acknowledgedStandard by mutableStateOf(false)
+    var acknowledgedIosForeground by mutableStateOf(false)
+
+    fun isAcknowledged(iosForegroundOnly: Boolean): Boolean =
+        if (iosForegroundOnly) acknowledgedIosForeground else acknowledgedStandard
+
+    fun acknowledge(iosForegroundOnly: Boolean) {
+        if (iosForegroundOnly) {
+            acknowledgedIosForeground = true
+        } else {
+            acknowledgedStandard = true
+        }
+    }
+}
+
 /** Shown for actual master publication, never client-only use or a saved startup hint. */
 @Composable
 public fun LocalMasterOperatingNotice(
@@ -27,8 +43,8 @@ public fun LocalMasterOperatingNotice(
     iosForegroundOnly: Boolean = false,
 ) {
     if (!hosting) return
-    var acknowledged by remember { mutableStateOf(false) }
-    if (acknowledged) return
+    if (MasterOperatingNoticeSessionState.isAcknowledged(iosForegroundOnly)) return
+    val dismiss = { MasterOperatingNoticeSessionState.acknowledge(iosForegroundOnly) }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
             val body = if (iosForegroundOnly) {
@@ -44,7 +60,7 @@ public fun LocalMasterOperatingNotice(
                 posText(Res.string.pos_setup_keep_this_device_powered_and_the_app_en, Res.string.pos_setup_keep_this_device_powered_and_the_app_ar)
             }
             AlertDialog(
-                onDismissRequest = { acknowledged = true },
+                onDismissRequest = dismiss,
                 title = {
                     Text(
                         if (iosForegroundOnly) {
@@ -57,7 +73,7 @@ public fun LocalMasterOperatingNotice(
                 },
                 text = { Text(body) },
                 confirmButton = {
-                    TextButton(onClick = { acknowledged = true }, modifier = Modifier.touchTarget()) {
+                    TextButton(onClick = dismiss, modifier = Modifier.touchTarget()) {
                         Text(posText(Res.string.pos_setup_understood_en, Res.string.pos_setup_understood_ar))
                     }
                 },

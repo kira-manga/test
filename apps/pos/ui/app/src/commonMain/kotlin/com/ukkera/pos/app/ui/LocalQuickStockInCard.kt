@@ -48,6 +48,7 @@ import com.ukkera.pos.app.LocalRecord
 import com.ukkera.pos.app.LocalRecordKind
 import com.ukkera.pos.app.LocalRecordReference
 import com.ukkera.pos.app.LocalRecordedDecision
+import com.ukkera.pos.app.LocalReferenceChoice
 import com.ukkera.pos.app.LocalReferenceQuery
 import com.ukkera.pos.app.LocalReferenceResult
 import com.ukkera.pos.app.LocalReferenceSource
@@ -211,6 +212,7 @@ internal suspend fun executeQuickStockIn(
     normalizedUnitCost: String,
     reasonCode: String,
     now: UtcInstant = UtcInstant(Clock.System.now() - 1.minutes),
+    supplierRefOverride: LocalRecordReference? = null,
 ): QuickStockInOutcome {
     suspend fun stageSubmitAndAck(
         stageLabel: String,
@@ -405,7 +407,7 @@ internal suspend fun executeQuickStockIn(
     }
 
     // Path B: Item already has stock storage -> receive additional stock via LOCAL_PURCHASE + RECEIPT_POST.
-    val supplierRef = resolveFirstActiveSupplier(workflows) ?: return QuickStockInOutcome.SupplierRequired
+    val supplierRef = supplierRefOverride ?: resolveFirstActiveSupplier(workflows) ?: return QuickStockInOutcome.SupplierRequired
     val (approved, approveError) = stageSubmitAndAck(
         "receiving_approve_purchase",
         LocalCommandIntent(
@@ -497,12 +499,12 @@ internal suspend fun executeQuickStockIn(
     }
 }
 
-private suspend fun resolveFirstActiveSupplier(workflows: LocalWorkflowGateway): LocalRecordReference? {
+private suspend fun resolveActiveSuppliers(workflows: LocalWorkflowGateway): List<LocalReferenceChoice> {
     val refs = runCatching {
         workflows.references(LocalReferenceQuery(LocalReferenceSource(LocalRecordKind.SUPPLIER)))
     }.onFailure { if (it is CancellationException) throw it }.getOrNull()
     if (refs is LocalReferenceResult.Available && refs.page.choices.isNotEmpty()) {
-        return refs.page.choices.first().reference
+        return refs.page.choices.filter { it.reference.kind == LocalRecordKind.SUPPLIER }
     }
     val read = runCatching {
         workflows.read(
@@ -512,12 +514,16 @@ private suspend fun resolveFirstActiveSupplier(workflows: LocalWorkflowGateway):
             ),
         )
     }.onFailure { if (it is CancellationException) throw it }.getOrNull()
-    return (read as? LocalReadResult.Available)?.page?.records
-        ?.firstOrNull {
+    return (read as? LocalReadResult.Available)?.page?.records.orEmpty()
+        .filter {
             it.reference.kind == LocalRecordKind.SUPPLIER &&
                 !it.status?.english.equals("Inactive", ignoreCase = true)
-        }?.reference
+        }
+        .map { LocalReferenceChoice(it.reference, it.title) }
 }
+
+private suspend fun resolveFirstActiveSupplier(workflows: LocalWorkflowGateway): LocalRecordReference? =
+    resolveActiveSuppliers(workflows).firstOrNull()?.reference
 
 @Composable
 internal fun LocalStockQuickActionBar(
@@ -571,6 +577,7 @@ internal fun LocalQuickStockInCard(
     onStockPosted: () -> Unit,
     onPendingRecovery: () -> Unit,
     onClose: () -> Unit,
+    showHeader: Boolean = true,
 ) {
     val session = runtime.localSessionFor(token) ?: return
     val presentation by runtime.presentation.collectAsState()
@@ -579,13 +586,20 @@ internal fun LocalQuickStockInCard(
     val scope = rememberCoroutineScope()
 
     var loadingSources by remember(session, attachmentKey) { mutableStateOf(true) }
+    var loadingMoreProducts by remember(session, attachmentKey) { mutableStateOf(false) }
+    var catalogNextCursor by remember(session, attachmentKey) { mutableStateOf<String?>(null) }
     var catalogLoadProblem by remember(session, attachmentKey) { mutableStateOf<LocalServiceProblem?>(null) }
     var products by remember(session, attachmentKey) { mutableStateOf<List<LocalRecord>>(emptyList()) }
+    var searchedProducts by remember(session, attachmentKey) { mutableStateOf<List<LocalRecord>?>(null) }
+    var searchingCatalog by remember(session, attachmentKey) { mutableStateOf(false) }
     var warehouses by remember(session, attachmentKey) { mutableStateOf<List<LocalRecord>>(emptyList()) }
+    var suppliers by remember(session, attachmentKey) { mutableStateOf<List<LocalReferenceChoice>>(emptyList()) }
 
     var productSearch by remember(session, attachmentKey) { mutableStateOf("") }
     var selectedProduct by remember(session, attachmentKey) { mutableStateOf<LocalRecord?>(null) }
+    var selectedProductHasExistingStock by remember(session, attachmentKey) { mutableStateOf(false) }
     var selectedWarehouse by remember(session, attachmentKey) { mutableStateOf<LocalRecord?>(null) }
+    var selectedSupplier by remember(session, attachmentKey) { mutableStateOf<LocalReferenceChoice?>(null) }
     var quantityInput by remember(session, attachmentKey) { mutableStateOf("") }
     var unitCostInput by remember(session, attachmentKey) { mutableStateOf("") }
     var noteInput by remember(session, attachmentKey) { mutableStateOf("") }
@@ -593,6 +607,7 @@ internal fun LocalQuickStockInCard(
 
     var saving by remember(session, attachmentKey) { mutableStateOf(false) }
     var successBanner by remember(session, attachmentKey) { mutableStateOf<LocalText?>(null) }
+    var lastPreservedNote by remember(session, attachmentKey) { mutableStateOf<String?>(null) }
     var errorNotice by remember(session, attachmentKey) { mutableStateOf<QuickStockNotice?>(null) }
 
     LaunchedEffect(session, attachmentKey) {
@@ -625,6 +640,7 @@ internal fun LocalQuickStockInCard(
             }
             pages++
         }
+        catalogNextCursor = cursor
         products = loadedProducts.distinctBy { it.reference.id }
         if (selectedProduct == null || products.none { it.reference.id == selectedProduct?.reference?.id }) {
             selectedProduct = products.firstOrNull()
@@ -658,16 +674,107 @@ internal fun LocalQuickStockInCard(
         if (selectedWarehouse == null || activeWarehouses.none { it.reference.id == selectedWarehouse?.reference?.id }) {
             selectedWarehouse = selectDefaultQuickStockWarehouse(activeWarehouses)
         }
+
+        val activeSuppliers = resolveActiveSuppliers(session.workflows)
+        suppliers = activeSuppliers
+        if (selectedSupplier == null || activeSuppliers.none { it.reference.id == selectedSupplier?.reference?.id }) {
+            selectedSupplier = activeSuppliers.firstOrNull()
+        }
         loadingSources = false
     }
 
-    val filteredProducts = remember(products, productSearch) {
+    // Detect whether selected product already has stock storage (Path B) so Supplier selector surfaces proactively.
+    LaunchedEffect(session, attachmentKey, selectedProduct?.reference?.id) {
+        val skuId = selectedProduct?.reference?.id ?: run {
+            selectedProductHasExistingStock = false
+            return@LaunchedEffect
+        }
+        val stockRead = runCatching {
+            session.workflows.read(
+                LocalWorkflowQuery(LocalWorkflow.INVENTORY, reference = LocalRecordReference(LocalRecordKind.SKU, skuId)),
+            )
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+        selectedProductHasExistingStock = (stockRead as? LocalReadResult.Available)?.page?.records?.isNotEmpty() == true
+    }
+
+    // Server-backed search when typing in the picker so stores with >100 SKUs can find any product.
+    LaunchedEffect(session, attachmentKey, productSearch, catalogNextCursor) {
+        val trimmed = productSearch.trim()
+        if (trimmed.isEmpty() || catalogNextCursor == null) {
+            searchedProducts = null
+            searchingCatalog = false
+            return@LaunchedEffect
+        }
+        searchingCatalog = true
+        val read = runCatching {
+            session.workflows.read(LocalWorkflowQuery(LocalWorkflow.CATALOG, search = trimmed))
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+        searchedProducts = (read as? LocalReadResult.Available)?.page?.records?.filter {
+            it.reference.kind == LocalRecordKind.SKU &&
+                !it.status?.english.equals("Inactive", ignoreCase = true)
+        }
+        searchingCatalog = false
+    }
+
+    fun loadMoreCatalogProducts() {
+        val next = catalogNextCursor ?: return
+        if (loadingMoreProducts || loadingSources) return
+        loadingMoreProducts = true
+        scope.launch {
+            try {
+                val read = runCatching {
+                    session.workflows.read(LocalWorkflowQuery(LocalWorkflow.CATALOG, cursor = next))
+                }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+                if (read is LocalReadResult.Available) {
+                    val more = read.page.records.filter {
+                        it.reference.kind == LocalRecordKind.SKU &&
+                            !it.status?.english.equals("Inactive", ignoreCase = true)
+                    }
+                    products = (products + more).distinctBy { it.reference.id }
+                    catalogNextCursor = read.page.nextCursor
+                }
+            } finally {
+                loadingMoreProducts = false
+            }
+        }
+    }
+
+    val displayedProducts = remember(products, searchedProducts, productSearch) {
         val needle = productSearch.trim().lowercase()
-        if (needle.isEmpty()) products
-        else products.filter { record ->
+        val localMatches = if (needle.isEmpty()) products else products.filter { record ->
             record.title.english.lowercase().contains(needle) ||
                 record.title.arabic.lowercase().contains(needle) ||
                 (extractSkuCodeFromRecord(record)?.lowercase()?.contains(needle) == true)
+        }
+        val remote = searchedProducts
+        if (remote == null) localMatches else (localMatches + remote).distinctBy { it.reference.id }
+    }
+
+    val productPickerOptions = remember(displayedProducts, language) {
+        displayedProducts.map { record ->
+            val skuCode = extractSkuCodeFromRecord(record)
+            val title = language.text(record.title)
+            val fullTitle = if (skuCode != null) "$title · $skuCode" else title
+            PosPickerOption(
+                id = record.reference.id.value,
+                value = record,
+                title = fullTitle,
+                badge = skuCode,
+            )
+        }
+    }
+
+    val selectedProductOption = remember(selectedProduct, language) {
+        selectedProduct?.let { record ->
+            val skuCode = extractSkuCodeFromRecord(record)
+            val title = language.text(record.title)
+            val fullTitle = if (skuCode != null) "$title · $skuCode" else title
+            PosPickerOption(
+                id = record.reference.id.value,
+                value = record,
+                title = fullTitle,
+                badge = skuCode,
+            )
         }
     }
 
@@ -719,10 +826,12 @@ internal fun LocalQuickStockInCard(
             )
             return
         }
-        val reason = sanitizeQuickStockReason(noteInput)
+        val trimmedNote = noteInput.trim()
+        val reason = sanitizeQuickStockReason(trimmedNote)
         saving = true
         errorNotice = null
         successBanner = null
+        lastPreservedNote = null
         scope.launch {
             try {
                 when (
@@ -733,12 +842,15 @@ internal fun LocalQuickStockInCard(
                         rawQuantity = quantityInput,
                         normalizedUnitCost = normalizedCost,
                         reasonCode = reason,
+                        supplierRefOverride = selectedSupplier?.reference,
                     )
                 ) {
                     is QuickStockInOutcome.Posted -> {
+                        val preservedNote = trimmedNote.takeIf { it.isNotEmpty() }
                         quantityInput = ""
                         unitCostInput = ""
                         noteInput = ""
+                        lastPreservedNote = preservedNote
                         successBanner = LocalText(
                             english = posResolvedText(
                                 AppLanguage.ENGLISH,
@@ -757,6 +869,7 @@ internal fun LocalQuickStockInCard(
                                 warehouse.title.arabic.ifBlank { warehouse.title.english },
                             ),
                         )
+                        runtime.notifyPendingChanged()
                         onStockPosted()
                     }
                     is QuickStockInOutcome.Rejected -> {
@@ -798,6 +911,7 @@ internal fun LocalQuickStockInCard(
                                 Res.string.pos_workflow_quick_stock_in_pending_recovery_ar,
                             ),
                         )
+                        runtime.notifyPendingChanged()
                         onPendingRecovery()
                     }
                 }
@@ -829,16 +943,18 @@ internal fun LocalQuickStockInCard(
             modifier = Modifier.fillMaxWidth().padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CardHeading(
-                title = posText(
-                    Res.string.pos_workflow_quick_stock_in_card_title_en,
-                    Res.string.pos_workflow_quick_stock_in_card_title_ar,
-                ),
-                subtitle = posText(
-                    Res.string.pos_workflow_quick_stock_in_card_subtitle_en,
-                    Res.string.pos_workflow_quick_stock_in_card_subtitle_ar,
-                ),
-            )
+            if (showHeader) {
+                CardHeading(
+                    title = posText(
+                        Res.string.pos_workflow_quick_stock_in_card_title_en,
+                        Res.string.pos_workflow_quick_stock_in_card_title_ar,
+                    ),
+                    subtitle = posText(
+                        Res.string.pos_workflow_quick_stock_in_card_subtitle_en,
+                        Res.string.pos_workflow_quick_stock_in_card_subtitle_ar,
+                    ),
+                )
+            }
 
             PosFixedProgressSlot(visible = loadingSources || saving)
             if (loadingSources) {
@@ -862,9 +978,17 @@ internal fun LocalQuickStockInCard(
                 )
             }
 
-            successBanner?.let {
+            successBanner?.let { banner ->
+                val text = language.text(banner)
+                val fullText = lastPreservedNote?.let { note ->
+                    text + " — " + posText(
+                        Res.string.pos_w12_b4_quick_stock_in_note_kept_en,
+                        Res.string.pos_w12_b4_quick_stock_in_note_kept_ar,
+                        note,
+                    )
+                } ?: text
                 Notice(
-                    language.text(it),
+                    fullText,
                     info = true,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
@@ -921,34 +1045,32 @@ internal fun LocalQuickStockInCard(
                 }
             }
 
-            // 1. Product Picker
-            Text(
-                posText(
+            // 1. Product Picker (searchable sheet with pagination for stores with >100 SKUs)
+            PosSearchablePickerField(
+                selected = selectedProductOption,
+                options = productPickerOptions,
+                onSelect = { picked ->
+                    selectedProduct = picked?.value
+                    errorNotice = null
+                },
+                label = posText(
                     Res.string.pos_workflow_quick_stock_in_select_product_en,
                     Res.string.pos_workflow_quick_stock_in_select_product_ar,
                 ),
-                style = MaterialTheme.typography.labelLarge,
-                color = TextPrimary,
-            )
-            OutlinedTextField(
-                value = productSearch,
-                onValueChange = { if (it.length <= 96) productSearch = it },
+                placeholder = posText(
+                    Res.string.pos_workflow_quick_stock_in_search_product_en,
+                    Res.string.pos_workflow_quick_stock_in_search_product_ar,
+                ),
                 enabled = ready,
-                singleLine = true,
-                leadingIcon = { PosIcon(Glyph.SEARCH) },
-                label = {
-                    Text(
-                        posText(
-                            Res.string.pos_workflow_quick_stock_in_search_product_en,
-                            Res.string.pos_workflow_quick_stock_in_search_product_ar,
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                modifier = Modifier.fillMaxWidth().testTag(PosTestTags.QUICK_STOCK_IN_SEARCH_INPUT),
+                query = productSearch,
+                onQueryChange = { if (it.length <= 96) productSearch = it },
+                loading = loadingSources || searchingCatalog,
+                hasMore = catalogNextCursor != null,
+                loadingMore = loadingMoreProducts,
+                onLoadMore = ::loadMoreCatalogProducts,
+                testTag = PosTestTags.QUICK_STOCK_IN_SEARCH_INPUT,
             )
-            if (!loadingSources && filteredProducts.isEmpty()) {
+            if (!loadingSources && products.isEmpty()) {
                 Text(
                     posText(
                         Res.string.pos_workflow_quick_stock_in_no_products_en,
@@ -957,27 +1079,45 @@ internal fun LocalQuickStockInCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = Muted,
                 )
-            } else {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    filteredProducts.take(16).forEach { record ->
-                        val skuCode = extractSkuCodeFromRecord(record)
-                        val title = language.text(record.title)
-                        val label = if (skuCode != null) "$title · $skuCode" else title
-                        PosChip(
-                            selected = selectedProduct?.reference?.id == record.reference.id,
-                            enabled = ready,
-                            onClick = {
-                                selectedProduct = record
-                                errorNotice = null
-                            },
-                            label = label,
+            }
+
+            // Supplier Picker when Path B (restocking an already-stocked item) applies
+            if (selectedProductHasExistingStock && suppliers.isNotEmpty()) {
+                val supplierOptions = remember(suppliers, language) {
+                    suppliers.map { choice ->
+                        PosPickerOption(
+                            id = choice.reference.id.value,
+                            value = choice,
+                            title = language.text(choice.label),
                         )
                     }
                 }
+                val selectedSupplierOption = remember(selectedSupplier, language) {
+                    selectedSupplier?.let { choice ->
+                        PosPickerOption(
+                            id = choice.reference.id.value,
+                            value = choice,
+                            title = language.text(choice.label),
+                        )
+                    }
+                }
+                PosSearchablePickerField(
+                    selected = selectedSupplierOption,
+                    options = supplierOptions,
+                    onSelect = { picked ->
+                        selectedSupplier = picked?.value
+                        errorNotice = null
+                    },
+                    label = posText(
+                        Res.string.pos_w12_b4_quick_stock_in_supplier_en,
+                        Res.string.pos_w12_b4_quick_stock_in_supplier_ar,
+                    ),
+                    placeholder = posText(
+                        Res.string.pos_w12_b4_quick_stock_in_supplier_placeholder_en,
+                        Res.string.pos_w12_b4_quick_stock_in_supplier_placeholder_ar,
+                    ),
+                    enabled = ready,
+                )
             }
 
             // 2. Warehouse Picker (auto-defaults to Main Store / first active warehouse)
@@ -1072,6 +1212,7 @@ internal fun LocalQuickStockInCard(
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    val hasArabicNote = noteInput.any { it in '\u0600'..'\u06FF' }
                     OutlinedTextField(
                         value = noteInput,
                         onValueChange = { if (it.length <= 96) noteInput = it },
@@ -1085,6 +1226,14 @@ internal fun LocalQuickStockInCard(
                                 ),
                             )
                         },
+                        supportingText = if (hasArabicNote) ({
+                            Text(
+                                posText(
+                                    Res.string.pos_w12_b4_quick_stock_in_arabic_note_hint_en,
+                                    Res.string.pos_w12_b4_quick_stock_in_arabic_note_hint_ar,
+                                ),
+                            )
+                        }) else null,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

@@ -1,20 +1,15 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,7 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
@@ -62,10 +57,10 @@ internal class LocalPricePolicyEntryDrafts {
 private val PRICE_POLICY_REVISION_REGEX = Regex("0|[1-9][0-9]*")
 private val PRICE_POLICY_SCALE_REGEX = Regex("[0-6]")
 
-/** Literal unsigned choices. Only the publication coordinate is generated, once per new draft. */
+/** Literal unsigned choices. Publication and default entry IDs are generated once per new draft. */
 internal data class PricePolicyEditor(
     val publicationId: DomainId = DomainId.random(),
-    val entryId: String = "",
+    val entryId: String = DomainId.random().value,
     val revision: String = "",
     val skuId: String = "",
     val ruleId: String = "",
@@ -89,24 +84,63 @@ internal data class PricePolicyEditor(
 
 @Composable
 private fun PricePolicyEditorFields(input: PricePolicyEditor, enabled: Boolean, change: (PricePolicyEditor) -> Unit) {
-    PricePolicyField(input.entryId, posText(Res.string.pos_admin_price_policy_entry_id_explicit_exist_en, Res.string.pos_admin_price_policy_entry_id_explicit_exist_ar), enabled) { change(input.copy(entryId = it)) }
-    PricePolicyField(input.revision, posText(Res.string.pos_admin_policy_entry_revision_exact_decimal_en, Res.string.pos_admin_policy_entry_revision_exact_decimal_ar), enabled) { change(input.copy(revision = it)) }
+    ExpandableDetailsSection(
+        title = posText(Res.string.pos_w12_b3_advanced_id_en, Res.string.pos_w12_b3_advanced_id_ar),
+        subtitle = input.entryId.takeLast(12),
+        initiallyExpanded = false,
+    ) {
+        PricePolicyField(input.entryId, posText(Res.string.pos_admin_price_policy_entry_id_explicit_exist_en, Res.string.pos_admin_price_policy_entry_id_explicit_exist_ar), enabled) { change(input.copy(entryId = it)) }
+        PosSecondaryButton(
+            text = posText(Res.string.pos_w12_b3_regenerate_id_en, Res.string.pos_w12_b3_regenerate_id_ar),
+            glyph = Glyph.REFRESH,
+            onClick = { if (enabled) change(input.copy(entryId = DomainId.random().value)) },
+            enabled = enabled,
+        )
+    }
+    PricePolicyField(input.revision, posText(Res.string.pos_admin_policy_entry_revision_exact_decimal_en, Res.string.pos_admin_policy_entry_revision_exact_decimal_ar), enabled, KeyboardType.Number) { change(input.copy(revision = it)) }
     PricePolicyField(input.skuId, posText(Res.string.pos_admin_exact_existing_sku_id_en, Res.string.pos_admin_exact_existing_sku_id_ar), enabled) { change(input.copy(skuId = it)) }
     PricePolicyField(input.ruleId, posText(Res.string.pos_admin_exact_existing_company_price_rule_id_en, Res.string.pos_admin_exact_existing_company_price_rule_id_ar), enabled) { change(input.copy(ruleId = it)) }
     ConfirmRow(posText(Res.string.pos_admin_policy_permits_branch_overrides_en, Res.string.pos_admin_policy_permits_branch_overrides_ar), input.branchOverridesEnabled, enabled) {
         change(input.copy(branchOverridesEnabled = it))
     }
     PricePolicyField(input.referenceUnitId, posText(Res.string.pos_admin_authorization_reference_base_unit_id_en, Res.string.pos_admin_authorization_reference_base_unit_id_ar), enabled) { change(input.copy(referenceUnitId = it)) }
-    PricePolicyField(input.referenceScale, posText(Res.string.pos_admin_exact_sku_quantity_precision_0_6_en, Res.string.pos_admin_exact_sku_quantity_precision_0_6_ar), enabled) { change(input.copy(referenceScale = it)) }
-    PricePolicyField(input.referenceQuantity, posText(Res.string.pos_admin_positive_authorization_reference_qua_en, Res.string.pos_admin_positive_authorization_reference_qua_ar), enabled) { change(input.copy(referenceQuantity = it)) }
-    PricePolicyField(input.effectiveFrom, posText(Res.string.pos_admin_policy_effective_from_canonical_utc_en, Res.string.pos_admin_policy_effective_from_canonical_utc_ar), enabled) { change(input.copy(effectiveFrom = it)) }
-    PricePolicyField(input.effectiveUntil, posText(Res.string.pos_admin_policy_effective_until_blank_for_no_en, Res.string.pos_admin_policy_effective_until_blank_for_no_ar), enabled) { change(input.copy(effectiveUntil = it)) }
+    PricePolicyField(input.referenceScale, posText(Res.string.pos_admin_exact_sku_quantity_precision_0_6_en, Res.string.pos_admin_exact_sku_quantity_precision_0_6_ar), enabled, KeyboardType.Number) { change(input.copy(referenceScale = it)) }
+    PricePolicyField(input.referenceQuantity, posText(Res.string.pos_admin_positive_authorization_reference_qua_en, Res.string.pos_admin_positive_authorization_reference_qua_ar), enabled, KeyboardType.Decimal) { change(input.copy(referenceQuantity = it)) }
+    PosDateTimePickerField(
+        valueIso = input.effectiveFrom.takeIf { it.isNotBlank() },
+        onValueChange = { change(input.copy(effectiveFrom = it.orEmpty())) },
+        label = posText(Res.string.pos_w12_b3_effective_from_label_en, Res.string.pos_w12_b3_effective_from_label_ar),
+        enabled = enabled,
+        allowNoExpiry = false,
+        showNowChip = true,
+    )
+    PosDateTimePickerField(
+        valueIso = input.effectiveUntil.takeIf { it.isNotBlank() },
+        onValueChange = { change(input.copy(effectiveUntil = it.orEmpty())) },
+        label = posText(Res.string.pos_w12_b3_effective_until_label_en, Res.string.pos_w12_b3_effective_until_label_ar),
+        enabled = enabled,
+        allowNoExpiry = true,
+        showNowChip = true,
+    )
 }
 
 @Composable
-private fun PricePolicyField(value: String, title: String, enabled: Boolean, change: (String) -> Unit) {
-    OutlinedTextField(value, onValueChange = { if (enabled && it.length <= 96) change(it) }, enabled = enabled,
-        singleLine = true, label = { Text(title) }, modifier = Modifier.fillMaxWidth())
+private fun PricePolicyField(
+    value: String,
+    title: String,
+    enabled: Boolean,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    change: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { if (enabled && it.length <= 96) change(it) },
+        enabled = enabled,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        label = { Text(title) },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -176,6 +210,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
     var exactApproved by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
     var page by remember(session, token.entryId, attachment, identity) { mutableIntStateOf(0) }
     var refreshPending by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
+    var stagedNeedsPending by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
     var editor by drafts.editor
     var original by drafts.retainedActionId
     var approvalHeld by drafts.approvalHeld
@@ -325,73 +360,102 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
     val loadingStatus = statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading
 
 
-    Surface(shape = MaterialTheme.shapes.medium, tonalElevation = 1.dp) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(posText(Res.string.pos_admin_company_price_policy_publication_en, Res.string.pos_admin_company_price_policy_publication_ar), style = MaterialTheme.typography.titleMedium)
-            Notice(posText(Res.string.pos_admin_proposing_and_signing_a_company_pric_en, Res.string.pos_admin_proposing_and_signing_a_company_pric_ar), info = true, screen = "catalog.price_policy")
-            PosFixedProgressSlot(visible = working || loadingStatus)
-            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.price_policy", code = "POS-CAT-013") }
-            notice?.let { Notice(language.text(it), info = true, screen = "catalog.price_policy") }
-            OutlinedButton(onClick = ::readStatus, enabled = ready(), modifier = Modifier.touchTarget()) {
-                Text(posText(Res.string.pos_admin_refresh_current_access_retained_publ_en, Res.string.pos_admin_refresh_current_access_retained_publ_ar))
-            }
+    PosCard {
+        Text(posText(Res.string.pos_admin_company_price_policy_publication_en, Res.string.pos_admin_company_price_policy_publication_ar), style = MaterialTheme.typography.titleMedium)
+        Notice(posText(Res.string.pos_admin_proposing_and_signing_a_company_pric_en, Res.string.pos_admin_proposing_and_signing_a_company_pric_ar), info = true, screen = "catalog.price_policy")
+        PosFixedProgressSlot(visible = working || loadingStatus)
+        problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.price_policy", code = "POS-CAT-013") }
+        notice?.let { Notice(language.text(it), info = true, screen = "catalog.price_policy") }
+        if (stagedNeedsPending) {
+            PosPrimaryButton(
+                text = posText(Res.string.pos_w12_b3_open_pending_actions_en, Res.string.pos_w12_b3_open_pending_actions_ar),
+                glyph = Glyph.PENDING,
+                onClick = { runtime.openPendingDrawer() },
+                enabled = !working,
+            )
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (editor == null && review == null && completed == null) {
-                Button(onClick = {
-                    if (ready() && latestMayStart && status?.mayPrepare == true) {
-                        editor = PricePolicyEditor(); original = null; approvalHeld = false; notice = null; syncGuard()
-                    }
-                }, enabled = ready() && mayStartNew && status?.mayPrepare == true, modifier = Modifier.touchTarget()) {
-                    Text(posText(Res.string.pos_admin_propose_company_price_policy_en, Res.string.pos_admin_propose_company_price_policy_ar))
-                }
-            }
-            editor?.let { input ->
-                PricePolicyEditorFields(input, ready() && !input.frozen) { changed ->
-                    if (ready() && editor?.frozen == false) { editor = changed; syncGuard() }
-                }
-                Text(posResolvedText(language, Res.string.pos_admin_original_publication_id_en, Res.string.pos_admin_original_publication_id_ar, input.publicationId.value))
-                Button(onClick = {
-                    val draft = try { editor?.toDraft() } catch (_: IllegalArgumentException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
-                        catch (_: ArithmeticException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
-                    if (draft != null && ready() && latestMayStart && status?.mayPrepare == true) {
-                        // Preserve the exact proposal whenever retention may have started, including cancellation.
-                        editor = input.copy(frozen = true)
-                        runAction {
-                            val result = gateway.prepare(draft)
-                            currentCoroutineContext().ensureActive()
-                            if (owns()) adopt(result, expectedDraft = draft)
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_admin_propose_company_price_policy_en, Res.string.pos_admin_propose_company_price_policy_ar),
+                    glyph = Glyph.PLUS,
+                    onClick = {
+                        if (ready() && latestMayStart && status?.mayPrepare == true) {
+                            editor = PricePolicyEditor(); original = null; approvalHeld = false; notice = null; stagedNeedsPending = false; syncGuard()
                         }
-                    }
-                }, enabled = ready() && mayStartNew && status?.mayPrepare == true, modifier = Modifier.touchTarget()) {
-                    Text((if (input.frozen) posResolvedText(language, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_en, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_ar) else posResolvedText(language, Res.string.pos_admin_retain_exact_proposal_and_review_en, Res.string.pos_admin_retain_exact_proposal_and_review_ar)))
-                }
-                if (input.frozen) Notice(posResolvedText(language, Res.string.pos_admin_input_is_frozen_after_retention_was_en, Res.string.pos_admin_input_is_frozen_after_retention_was_ar), info = true, screen = "catalog.price_policy")
-                OutlinedButton(onClick = { if (ready()) { editor = null; syncGuard() } }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                    Text(posResolvedText(language, Res.string.pos_admin_dismiss_input_preserve_any_native_re_en, Res.string.pos_admin_dismiss_input_preserve_any_native_re_ar))
-                }
+                    },
+                    enabled = ready() && mayStartNew && status?.mayPrepare == true,
+                )
             }
-            original?.let { id ->
-                Text(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, id.value))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { runAction {
-                        val result = gateway.review(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result, expectedOriginal = id)
-                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_re_read_original_review_en, Res.string.pos_admin_re_read_original_review_ar)) }
-                    OutlinedButton(onClick = { runAction {
-                        val result = gateway.completed(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result, expectedOriginal = id)
-                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_recover_original_signing_output_en, Res.string.pos_admin_recover_original_signing_output_ar)) }
-                }
+            PosSecondaryButton(
+                text = posText(Res.string.pos_admin_refresh_current_access_retained_publ_en, Res.string.pos_admin_refresh_current_access_retained_publ_ar),
+                glyph = Glyph.REFRESH,
+                onClick = ::readStatus,
+                enabled = ready(),
+            )
+        }
+        editor?.let { input ->
+            PricePolicyEditorFields(input, ready() && !input.frozen) { changed ->
+                if (ready() && editor?.frozen == false) { editor = changed; syncGuard() }
             }
-            review?.let { exact ->
-                PricePolicyPreview(exact.preview)
-                Text(posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName))
-                Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, exact.displayAction.rootFingerprint))
-                Text(posResolvedText(language, Res.string.pos_admin_exact_content_digest_en, Res.string.pos_admin_exact_content_digest_ar, exact.displayAction.proposal.contentDigest.value))
-                if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_an_approval_was_attempted_recover_or_en, Res.string.pos_admin_an_approval_was_attempted_recover_or_ar), caution = true, code = "POS-CAT-012", screen = "price.policy.publication.card")
-                OutlinedTextField(headLogin, { if (ready() && !approvalHeld) headLogin = it }, enabled = ready() && !approvalHeld,
-                    singleLine = true, label = { Text(posText(Res.string.pos_admin_original_company_head_login_en, Res.string.pos_admin_original_company_head_login_ar)) }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(headSecret, { if (ready() && !approvalHeld) headSecret = it }, enabled = ready() && !approvalHeld,
-                    singleLine = true, visualTransformation = PasswordVisualTransformation(), label = { Text(posText(Res.string.pos_admin_head_password_transient_en, Res.string.pos_admin_head_password_transient_ar)) }, modifier = Modifier.fillMaxWidth())
-                ConfirmRow(posResolvedText(language, Res.string.pos_admin_i_reviewed_these_exact_policy_values_en, Res.string.pos_admin_i_reviewed_these_exact_policy_values_ar), exactApproved, ready() && !approvalHeld) { exactApproved = it }
-                Button(onClick = {
+            Text(posResolvedText(language, Res.string.pos_admin_original_publication_id_en, Res.string.pos_admin_original_publication_id_ar, input.publicationId.value), style = MaterialTheme.typography.bodySmall, color = Muted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PosPrimaryButton(
+                    text = if (input.frozen) posResolvedText(language, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_en, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_ar) else posResolvedText(language, Res.string.pos_admin_retain_exact_proposal_and_review_en, Res.string.pos_admin_retain_exact_proposal_and_review_ar),
+                    glyph = Glyph.CHECK,
+                    onClick = {
+                        val draft = try { editor?.toDraft() } catch (_: IllegalArgumentException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
+                            catch (_: ArithmeticException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
+                        if (draft != null && ready() && latestMayStart && status?.mayPrepare == true) {
+                            // Preserve the exact proposal whenever retention may have started, including cancellation.
+                            editor = input.copy(frozen = true)
+                            runAction {
+                                val result = gateway.prepare(draft)
+                                currentCoroutineContext().ensureActive()
+                                if (owns()) adopt(result, expectedDraft = draft)
+                            }
+                        }
+                    },
+                    enabled = ready() && mayStartNew && status?.mayPrepare == true,
+                )
+                PosSecondaryButton(
+                    text = posResolvedText(language, Res.string.pos_admin_dismiss_input_preserve_any_native_re_en, Res.string.pos_admin_dismiss_input_preserve_any_native_re_ar),
+                    onClick = { if (ready()) { editor = null; syncGuard() } },
+                    enabled = ready(),
+                )
+            }
+            if (input.frozen) Notice(posResolvedText(language, Res.string.pos_admin_input_is_frozen_after_retention_was_en, Res.string.pos_admin_input_is_frozen_after_retention_was_ar), info = true, screen = "catalog.price_policy")
+        }
+        original?.let { id ->
+            Text(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, id.value), style = MaterialTheme.typography.bodySmall, color = Muted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_re_read_original_review_en, Res.string.pos_admin_re_read_original_review_ar), onClick = { runAction {
+                    val result = gateway.review(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result, expectedOriginal = id)
+                } }, enabled = ready())
+                PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_recover_original_signing_output_en, Res.string.pos_admin_recover_original_signing_output_ar), onClick = { runAction {
+                    val result = gateway.completed(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result, expectedOriginal = id)
+                } }, enabled = ready())
+            }
+        }
+        review?.let { exact ->
+            PricePolicyPreview(exact.preview)
+            Text(posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName))
+            Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, exact.displayAction.rootFingerprint))
+            Text(posResolvedText(language, Res.string.pos_admin_exact_content_digest_en, Res.string.pos_admin_exact_content_digest_ar, exact.displayAction.proposal.contentDigest.value))
+            if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_an_approval_was_attempted_recover_or_en, Res.string.pos_admin_an_approval_was_attempted_recover_or_ar), caution = true, code = "POS-CAT-012", screen = "price.policy.publication.card")
+            OutlinedTextField(headLogin, { if (ready() && !approvalHeld) headLogin = it }, enabled = ready() && !approvalHeld,
+                singleLine = true, label = { Text(posText(Res.string.pos_admin_original_company_head_login_en, Res.string.pos_admin_original_company_head_login_ar)) }, modifier = Modifier.fillMaxWidth())
+            PosPasswordField(
+                value = headSecret,
+                onValueChange = { if (ready() && !approvalHeld) headSecret = it },
+                label = posText(Res.string.pos_admin_head_password_transient_en, Res.string.pos_admin_head_password_transient_ar),
+                enabled = ready() && !approvalHeld,
+            )
+            ConfirmRow(posResolvedText(language, Res.string.pos_admin_i_reviewed_these_exact_policy_values_en, Res.string.pos_admin_i_reviewed_these_exact_policy_values_ar), exactApproved, ready() && !approvalHeld) { exactApproved = it }
+            PosPrimaryButton(
+                text = posResolvedText(language, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_en, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_ar),
+                glyph = Glyph.SHIELD,
+                onClick = {
                     if (ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty()) {
                         val login = headLogin; val secret = headSecret.toCharArray(); headSecret = ""; exactApproved = false; approvalHeld = true
                         runAction(secret) {
@@ -400,65 +464,135 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                             if (owns()) adopt(result, expectedOriginal = exact.displayAction.originalActionId, expectedDraft = exact.preview.definition)
                         }
                     }
-                }, enabled = ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty(), modifier = Modifier.touchTarget()) {
-                    Text(posResolvedText(language, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_en, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_ar))
-                }
-            }
-            completed?.let { output ->
-                PricePolicyPreview(output.preview)
-                Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, output.rootFingerprint))
-                Button(onClick = { runAction { markStaged ->
-                    val result = gateway.stageReceipt(output.originalActionId)
-                    currentCoroutineContext().ensureActive()
-                    val entryOwned = entryOwns()
-                    when (result) {
-                        is LocalStageResult.Staged -> {
-                            if (result.operation.action != LocalAction.PRICE_POLICY_RECEIVE ||
-                                result.operation.operationId != OperationId(output.originalActionId.value)) {
-                                if (owns()) unavailable(LocalServiceProblem.UNAVAILABLE)
-                                return@runAction
+                },
+                enabled = ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty(),
+            )
+        }
+        completed?.let { output ->
+            PricePolicyPreview(output.preview)
+            Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, output.rootFingerprint))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_w12_b3_receive_now_en, Res.string.pos_w12_b3_receive_now_ar),
+                    glyph = Glyph.CHECK,
+                    onClick = { runAction { markStaged ->
+                        val result = gateway.stageReceipt(output.originalActionId)
+                        currentCoroutineContext().ensureActive()
+                        val entryOwned = entryOwns()
+                        when (result) {
+                            is LocalStageResult.Staged -> {
+                                if (result.operation.action != LocalAction.PRICE_POLICY_RECEIVE ||
+                                    result.operation.operationId != OperationId(output.originalActionId.value)) {
+                                    if (owns()) unavailable(LocalServiceProblem.UNAVAILABLE)
+                                    return@runAction
+                                }
+                                val submitted = session.workflows.submit(result.operation.operationId)
+                                currentCoroutineContext().ensureActive()
+                                val liveDone = submitted is LocalOperationResult.Recorded &&
+                                    session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged &&
+                                    submitted.decision == LocalRecordedDecision.APPLIED
+                                runtime.notifyPendingChanged()
+                                if (entryOwned) {
+                                    notice = if (liveDone) {
+                                        posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
+                                    } else {
+                                        posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                    }
+                                    markStaged()
+                                }
+                                if (owns()) {
+                                    review = null; completed = null
+                                    stagedNeedsPending = !liveDone
+                                    refreshPending = true
+                                }
                             }
-                            if (entryOwned) {
-                                notice = posLocalText(Res.string.pos_admin_original_receipt_request_saved_expli_en, Res.string.pos_admin_original_receipt_request_saved_expli_ar)
-                                markStaged()
+                            is LocalStageResult.Uncertain -> {
+                                if (result.operationId != OperationId(output.originalActionId.value)) {
+                                    if (owns()) unavailable(LocalServiceProblem.UNAVAILABLE)
+                                    return@runAction
+                                }
+                                runtime.notifyPendingChanged()
+                                if (entryOwned) {
+                                    notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_ar, result.operationId.value)
+                                    markStaged()
+                                }
+                                if (owns()) {
+                                    review = null; completed = null
+                                    stagedNeedsPending = true
+                                    refreshPending = true
+                                }
                             }
-                            if (owns()) {
-                                review = null; completed = null
-                                refreshPending = true
-                            }
+                            is LocalStageResult.NotStaged -> if (owns()) unavailable(result.problem)
                         }
-                        is LocalStageResult.Uncertain -> {
-                            if (result.operationId != OperationId(output.originalActionId.value)) {
-                                if (owns()) unavailable(LocalServiceProblem.UNAVAILABLE)
-                                return@runAction
+                    } },
+                    enabled = ready(),
+                )
+                PosSecondaryButton(
+                    text = posResolvedText(language, Res.string.pos_admin_save_separate_policy_receipt_request_en, Res.string.pos_admin_save_separate_policy_receipt_request_ar),
+                    onClick = { runAction { markStaged ->
+                        val result = gateway.stageReceipt(output.originalActionId)
+                        currentCoroutineContext().ensureActive()
+                        val entryOwned = entryOwns()
+                        when (result) {
+                            is LocalStageResult.Staged -> {
+                                if (result.operation.action != LocalAction.PRICE_POLICY_RECEIVE ||
+                                    result.operation.operationId != OperationId(output.originalActionId.value)) {
+                                    if (owns()) unavailable(LocalServiceProblem.UNAVAILABLE)
+                                    return@runAction
+                                }
+                                runtime.notifyPendingChanged()
+                                if (entryOwned) {
+                                    notice = posLocalText(Res.string.pos_admin_original_receipt_request_saved_expli_en, Res.string.pos_admin_original_receipt_request_saved_expli_ar)
+                                    markStaged()
+                                }
+                                if (owns()) {
+                                    review = null; completed = null
+                                    stagedNeedsPending = true
+                                    refreshPending = true
+                                }
                             }
-                            if (entryOwned) {
-                                notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_ar, result.operationId.value)
-                                markStaged()
+                            is LocalStageResult.Uncertain -> {
+                                if (result.operationId != OperationId(output.originalActionId.value)) {
+                                    if (owns()) unavailable(LocalServiceProblem.UNAVAILABLE)
+                                    return@runAction
+                                }
+                                runtime.notifyPendingChanged()
+                                if (entryOwned) {
+                                    notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_ar, result.operationId.value)
+                                    markStaged()
+                                }
+                                if (owns()) {
+                                    review = null; completed = null
+                                    stagedNeedsPending = true
+                                    refreshPending = true
+                                }
                             }
-                            if (owns()) {
-                                review = null; completed = null
-                                refreshPending = true
-                            }
+                            is LocalStageResult.NotStaged -> if (owns()) unavailable(result.problem)
                         }
-                        is LocalStageResult.NotStaged -> if (owns()) unavailable(result.problem)
-                    }
-                } }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                    Text(posResolvedText(language, Res.string.pos_admin_save_separate_policy_receipt_request_en, Res.string.pos_admin_save_separate_policy_receipt_request_ar))
-                }
+                    } },
+                    enabled = ready(),
+                )
             }
-            if (editor == null && review == null && completed == null) status?.references?.let { references ->
-                references.drop(page * 8).take(8).forEach { ref ->
-                    OutlinedButton(onClick = { runAction {
+        }
+        if (editor == null && review == null && completed == null) status?.references?.let { references ->
+            references.drop(page * 8).take(8).forEach { ref ->
+                val itemLabel = posResolvedText(
+                    language,
+                    Res.string.pos_w12_b3_price_policy_item_label_en,
+                    Res.string.pos_w12_b3_price_policy_item_label_ar,
+                    ref.publicationId.value.takeLast(6).uppercase(),
+                )
+                PosSecondaryButton(
+                    text = "$itemLabel · ${language.text(ref.phase.authoringLabel())}",
+                    onClick = { runAction {
                         val result = gateway.review(ref.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result, expectedOriginal = ref.originalActionId)
-                    } }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                        Text("${ref.publicationId.value} · ${language.text(ref.phase.authoringLabel())}")
-                    }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (page > 0) OutlinedButton(onClick = { if (ready()) page-- }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar)) }
-                    if ((page + 1) * 8 < references.size) OutlinedButton(onClick = { if (ready()) page++ }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_next_en, Res.string.pos_admin_next_ar)) }
-                }
+                    } },
+                    enabled = ready(),
+                )
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (page > 0) PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar), onClick = { if (ready()) page-- }, enabled = ready())
+                if ((page + 1) * 8 < references.size) PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_next_en, Res.string.pos_admin_next_ar), onClick = { if (ready()) page++ }, enabled = ready())
             }
         }
     }

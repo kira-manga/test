@@ -433,8 +433,14 @@ internal class LocalCashierRegisterController(
 
     private fun updateState(transform: (CashierRegisterUiState) -> CashierRegisterUiState) {
         if (closed) return
+        val previous = mutableState.value
         val next = mutableState.updateAndGetCompat(transform)
         workflowController.updateFastRegisterLeaveGuard(computeLeaveGuard(next))
+        val prevRecovery = previous.phase as? RegisterPhase.NeedsRecovery
+        val nextRecovery = next.phase as? RegisterPhase.NeedsRecovery
+        if (prevRecovery?.operationId != nextRecovery?.operationId) {
+            runtime.notifyPendingChanged()
+        }
     }
 
     private inline fun MutableStateFlow<CashierRegisterUiState>.updateAndGetCompat(

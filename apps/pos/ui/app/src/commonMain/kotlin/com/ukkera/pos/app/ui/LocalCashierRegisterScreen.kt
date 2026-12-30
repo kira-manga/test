@@ -121,10 +121,19 @@ internal fun LocalCashierRegisterScreen(
 
     var searchEnterHeld by remember(controller) { mutableStateOf(false) }
     var pendingWeightScan by remember(controller) { mutableStateOf<PendingScanAutoAdd?>(null) }
+    var selectedCategory by remember(controller) { mutableStateOf<String?>(null) }
 
     val page = state.page
     val skus = remember(page) {
         page?.records?.filter { it.reference.kind == LocalRecordKind.SKU && it.selectable }.orEmpty()
+    }
+    val categoryIndex = remember(skus, language) {
+        extractRegisterCategories(skus, language)
+    }
+    val activeCategory = selectedCategory?.takeIf { it in categoryIndex.categories }
+    val filteredSkus = remember(skus, activeCategory, categoryIndex) {
+        if (activeCategory == null) skus
+        else skus.filter { categoryIndex.categoryBySkuId[it.reference.id] == activeCategory }
     }
     val basketCurrency = remember(registerState.cart, skus) {
         val catalogFallback = skus.firstOrNull { extractSkuSellingPriceValue(it) != null }
@@ -392,6 +401,7 @@ internal fun LocalCashierRegisterScreen(
                 sessionProblem = runtimePresentation.sessionProblem,
                 parkedCount = registerState.parkedTickets.size,
                 onOpenParked = { registerController.setParkedDrawerOpen(true) },
+                onResolvePending = { runtime.openPendingDrawer() },
             )
 
             PosFixedProgressSlot(visible = busy)
@@ -450,7 +460,7 @@ internal fun LocalCashierRegisterScreen(
                         if (!routineCheckOnly) {
                             val tokens = LocalUkkeraTokens.current
                             Button(
-                                onClick = { registerController.openAdvancedWithRecovery(token, null, onOpenAdvanced) },
+                                onClick = { runtime.openPendingDrawer() },
                                 shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = tokens.brand.action,
@@ -488,6 +498,7 @@ internal fun LocalCashierRegisterScreen(
                         completed = currentPhase,
                         onReprint = { registerController.reprintCompletedReceipt(currentPhase) },
                         onNewSale = { registerController.startNewSale(token) },
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
                     )
                 }
                 is RegisterPhase.NeedsCashSession -> {
@@ -559,7 +570,13 @@ internal fun LocalCashierRegisterScreen(
                                 color = AmberText,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
-                            IdentifierText(copy(Copy.OPERATION_ID), currentPhase.operationId.value)
+                            ExpandableDetailsSection(
+                                title = posText(Res.string.pos_w12_b2_support_details_en, Res.string.pos_w12_b2_support_details_ar),
+                                initiallyExpanded = false,
+                                tag = "register-recovery-support-details",
+                            ) {
+                                IdentifierText(copy(Copy.OPERATION_ID), currentPhase.operationId.value)
+                            }
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 PosPrimaryButton(
                                     text = posText(Res.string.pos_register_check_outcome_en, Res.string.pos_register_check_outcome_ar),
@@ -567,6 +584,17 @@ internal fun LocalCashierRegisterScreen(
                                     enabled = !currentPhase.checking,
                                     glyph = Glyph.REFRESH,
                                 )
+                                OutlinedButton(
+                                    onClick = { runtime.openPendingDrawer() },
+                                    enabled = !currentPhase.checking,
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
+                                    modifier = Modifier.touchTarget(),
+                                ) {
+                                    PosIcon(Glyph.PENDING, tint = PrimaryEmerald, size = 18.dp)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(posText(Res.string.pos_w12_b2_open_pending_actions_en, Res.string.pos_w12_b2_open_pending_actions_ar))
+                                }
                                 OutlinedButton(
                                     onClick = { registerController.openAdvancedWithRecovery(token, currentPhase.operationId, onOpenAdvanced) },
                                     enabled = !currentPhase.checking,
@@ -601,16 +629,25 @@ internal fun LocalCashierRegisterScreen(
                                             setEnterHeld = { searchEnterHeld = it },
                                             onSubmit = submitScanOrSearch,
                                         )
-                                        if (skus.isEmpty()) {
+                                        if (categoryIndex.categories.size >= 2) {
+                                            RegisterCategoryFilterBar(
+                                                categories = categoryIndex.categories,
+                                                selectedCategory = activeCategory,
+                                                enabled = !busy,
+                                                onSelect = { selectedCategory = it },
+                                            )
+                                        }
+                                        if (filteredSkus.isEmpty()) {
                                             Box(
                                                 Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp),
                                                 contentAlignment = Alignment.TopCenter,
                                             ) {
                                                 RegisterCatalogEmptyOrUnavailableState(
                                                     readProblem = state.readProblem,
-                                                    searchQuery = state.search,
+                                                    searchQuery = state.search.ifBlank { activeCategory.orEmpty() },
                                                     onRefresh = { controller.refresh(token) },
                                                     onClearSearch = {
+                                                        selectedCategory = null
                                                         lastRegisterAutoSearch = ""
                                                         controller.changeSearch("", token)
                                                         controller.refresh(token)
@@ -629,7 +666,7 @@ internal fun LocalCashierRegisterScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                             ) {
                                                 items(
-                                                    skus,
+                                                    filteredSkus,
                                                     key = { it.reference.id.value },
                                                     contentType = { "register-sku-tile" },
                                                 ) { sku ->
@@ -748,13 +785,24 @@ internal fun LocalCashierRegisterScreen(
                                                 onSubmit = submitScanOrSearch,
                                             )
                                         }
-                                        if (skus.isEmpty()) {
+                                        if (categoryIndex.categories.size >= 2) {
+                                            item(key = "reg-categories", contentType = "categories", span = { GridItemSpan(maxLineSpan) }) {
+                                                RegisterCategoryFilterBar(
+                                                    categories = categoryIndex.categories,
+                                                    selectedCategory = activeCategory,
+                                                    enabled = !busy,
+                                                    onSelect = { selectedCategory = it },
+                                                )
+                                            }
+                                        }
+                                        if (filteredSkus.isEmpty()) {
                                             item(key = "reg-empty", contentType = "empty", span = { GridItemSpan(maxLineSpan) }) {
                                                 RegisterCatalogEmptyOrUnavailableState(
                                                     readProblem = state.readProblem,
-                                                    searchQuery = state.search,
+                                                    searchQuery = state.search.ifBlank { activeCategory.orEmpty() },
                                                     onRefresh = { controller.refresh(token) },
                                                     onClearSearch = {
+                                                        selectedCategory = null
                                                         lastRegisterAutoSearch = ""
                                                         controller.changeSearch("", token)
                                                         controller.refresh(token)
@@ -765,7 +813,7 @@ internal fun LocalCashierRegisterScreen(
                                             }
                                         }
                                         items(
-                                            skus,
+                                            filteredSkus,
                                             key = { it.reference.id.value },
                                             contentType = { "register-sku-tile" },
                                         ) { sku ->

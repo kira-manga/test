@@ -50,6 +50,7 @@ import com.ukkera.pos.app.ui.Mint
 import com.ukkera.pos.app.ui.Notice
 import com.ukkera.pos.app.ui.OnMint
 import com.ukkera.pos.app.ui.PosCard
+import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.PosSecondaryButton
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.PrimaryEmerald
@@ -59,6 +60,7 @@ import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.StatusPill
 import com.ukkera.pos.app.ui.SurfaceWhite
 import com.ukkera.pos.app.ui.touchTarget
+import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.LocalDeviceAdmission
 import com.ukkera.pos.security.LocalDevicePairingPhase
 import com.ukkera.pos.types.DomainId
@@ -203,12 +205,24 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                 if (selected != null) {
                     item(key = "admission-selected-original") {
                         val shortDevice = BilingualRtlFormatting.isolateCode(selected.deviceId.value.takeLast(8))
-                        val verificationCode = remember(selected.challengeDigest, selected.authorityDigest, selected.requested) {
-                            formatSixDigitVerificationCode(
-                                selected.challengeDigest
-                                    ?: selected.authorityDigest
-                                    ?: selected.requested?.target?.descriptorDigest?.value
-                                    ?: selected.deviceId.value,
+                        val activeCourier = view.freshDevicePairing?.lanCourier
+                        val courierMatchesSelected = activeCourier != null &&
+                            view.freshDevicePairing?.challenge?.originalActionId == selected.originalActionId
+                        val verificationCode = remember(
+                            selected.deviceId,
+                            selected.originalActionId,
+                            selected.challengeDigest,
+                            selected.authorityDigest,
+                            selected.requested,
+                            view.native,
+                            activeCourier,
+                            courierMatchesSelected,
+                        ) {
+                            computeAdmissionVerificationCode(
+                                selected = selected,
+                                view = view,
+                                activeCourier = activeCourier,
+                                courierMatchesSelected = courierMatchesSelected,
                             )
                         }
                         PosCard {
@@ -229,33 +243,35 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                                     )
                                 }
                             }
-                            Surface(
-                                color = Mint,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                            if (verificationCode != null) {
+                                Surface(
+                                    color = Mint,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Text(
-                                        text = posText(Res.string.pos_setup_confirm_6digit_code_title_en, Res.string.pos_setup_confirm_6digit_code_title_ar),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = OnMint,
-                                    )
-                                    Text(
-                                        text = BilingualRtlFormatting.isolateCode(verificationCode),
-                                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
-                                        color = PrimaryEmerald,
-                                        textAlign = TextAlign.Center,
-                                    )
-                                    Text(
-                                        text = posText(Res.string.pos_setup_verification_code_match_hint_en, Res.string.pos_setup_verification_code_match_hint_ar),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = OnMint,
-                                        textAlign = TextAlign.Center,
-                                    )
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Text(
+                                            text = posText(Res.string.pos_setup_confirm_6digit_code_title_en, Res.string.pos_setup_confirm_6digit_code_title_ar),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = OnMint,
+                                        )
+                                        Text(
+                                            text = BilingualRtlFormatting.isolateCode(verificationCode),
+                                            style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                                            color = PrimaryEmerald,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                        Text(
+                                            text = posText(Res.string.pos_setup_verification_code_match_hint_en, Res.string.pos_setup_verification_code_match_hint_ar),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = OnMint,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    }
                                 }
                             }
                             Notice(deviceAdmissionStageText(selected.stage), caution = selected.stage in setOf(
@@ -271,8 +287,14 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                                 Notice(posText(Res.string.pos_setup_this_original_has_no_sdk_bound_v2_id_en, Res.string.pos_setup_this_original_has_no_sdk_bound_v2_id_ar), caution = true, code = "POS-SET-007", screen = "setup.device.admission.screen")
                             }
                             when (selected.stage) {
-                                LocalSetupDeviceAdmissionStage.HEAD_REVIEW -> if (selected.requested?.sdkIdentity != null && selected.headLogin != null) {
-                                    DeviceAdmissionHeadApproval(selected, enabled, controller::approveDeviceAdmission)
+                                LocalSetupDeviceAdmissionStage.HEAD_REVIEW -> if (selected.requested?.sdkIdentity != null && (view.quickOwnerCustodyAvailable || selected.headLogin != null)) {
+                                    DeviceAdmissionHeadApproval(
+                                        review = selected,
+                                        enabled = enabled,
+                                        useOneClickCustody = view.quickOwnerCustodyAvailable,
+                                        approve = controller::approveDeviceAdmission,
+                                        approveWithCustody = controller::approveDeviceAdmissionWithCustody,
+                                    )
                                     if (canReturn) {
                                         PosSecondaryButton(
                                             text = posText(Res.string.pos_setup_reject_btn_en, Res.string.pos_setup_reject_btn_ar),
@@ -390,8 +412,22 @@ private fun DeviceAdmissionData(admission: LocalDeviceAdmission, title: String) 
 }
 
 @Composable
-private fun DeviceAdmissionHeadApproval(review: LocalSetupDeviceAdmissionView, enabled: Boolean,
-    approve: (DomainId, CharArray) -> Unit) {
+private fun DeviceAdmissionHeadApproval(
+    review: LocalSetupDeviceAdmissionView,
+    enabled: Boolean,
+    useOneClickCustody: Boolean,
+    approve: (DomainId, CharArray) -> Unit,
+    approveWithCustody: (DomainId) -> Unit,
+) {
+    if (useOneClickCustody) {
+        PosPrimaryButton(
+            text = posText(Res.string.pos_setup_accept_device_btn_en, Res.string.pos_setup_accept_device_btn_ar),
+            onClick = { approveWithCustody(review.reviewId) },
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        return
+    }
     var secret by remember(review.reviewId) { mutableStateOf("") }
     var consent by remember(review.reviewId) { mutableStateOf(false) }
     DisposableEffect(review.reviewId, enabled) { onDispose { secret = ""; consent = false } }
@@ -456,11 +492,29 @@ private fun deviceAdmissionPublicHex(bytes: ByteArray): String = try {
     } }
 } finally { bytes.fill(0) }
 
-private fun formatSixDigitVerificationCode(source: String): String {
-    var acc = 0L
-    for (ch in source) {
-        acc = (acc * 31L + ch.code.toLong()) and 0x7FFF_FFFFL
+private fun computeAdmissionVerificationCode(
+    selected: LocalSetupDeviceAdmissionView,
+    view: LocalSetupView,
+    activeCourier: LocalLanPairingCourierView?,
+    courierMatchesSelected: Boolean,
+): String? {
+    if (courierMatchesSelected) {
+        activeCourier?.matchCode?.takeIf { it.isNotBlank() }?.let { return it }
     }
-    val digits = (acc % 1_000_000L).toString().padStart(6, '0')
-    return "${digits.substring(0, 3)} ${digits.substring(3, 6)}"
+    val invite = if (courierMatchesSelected) activeCourier?.invite else null
+    val scope = invite?.scope
+        ?: selected.requested?.request?.scope
+        ?: view.native?.let { BranchScope(it.organizationId, it.companyId, it.branchId) }
+        ?: return null
+    val sessionTag = invite?.pairingToken ?: selected.originalActionId.value
+    val materialDigestHex = selected.challengeDigest
+        ?.takeIf { it.isNotBlank() }
+        ?: selected.authorityDigest?.takeIf { it.isNotBlank() }
+        ?: selected.requested?.target?.descriptorDigest?.value.orEmpty()
+    return computePairingMatchCodeV1(
+        scope = scope,
+        sessionTag = sessionTag,
+        deviceId = selected.deviceId,
+        materialDigestHex = materialDigestHex,
+    )
 }

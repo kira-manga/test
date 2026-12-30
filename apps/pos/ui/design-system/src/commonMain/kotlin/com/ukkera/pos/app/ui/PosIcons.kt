@@ -20,6 +20,8 @@ public enum class Glyph {
     BAG, ORDER, WALLET, BOX, CHART, SETTINGS, PERSON, SEARCH, PLUS, MINUS,
     BACK, EXIT, INFO, CHECK, MENU, LOCK, REFRESH,
     CHEVRON_DOWN, CHEVRON_RIGHT, WARNING, PRINTER, TRUCK, GRID, SHIELD, DEVICES,
+    CALENDAR, CLOCK, CLOSE, FILTER, TRASH, EDIT, PENDING, EYE, EYE_OFF,
+    ARROW_DROP_DOWN, COPY, UPLOAD, DOWNLOAD, CHECK_CIRCLE,
 }
 
 /** Small code-native icon set; no font glyph tricks, bitmap downloads or image-cache identity. */
@@ -59,6 +61,20 @@ private val vectors: Map<Glyph, ImageVector> = Glyph.entries.associateWith { gly
                 Glyph.GRID -> { moveTo(4f, 4f); lineTo(10f, 4f); lineTo(10f, 10f); lineTo(4f, 10f); close(); moveTo(14f, 4f); lineTo(20f, 4f); lineTo(20f, 10f); lineTo(14f, 10f); close(); moveTo(4f, 14f); lineTo(10f, 14f); lineTo(10f, 20f); lineTo(4f, 20f); close(); moveTo(14f, 14f); lineTo(20f, 14f); lineTo(20f, 20f); lineTo(14f, 20f); close() }
                 Glyph.SHIELD -> { moveTo(12f, 3f); lineTo(20f, 6f); lineTo(20f, 12f); curveTo(20f, 17f, 16f, 20f, 12f, 21f); curveTo(8f, 20f, 4f, 17f, 4f, 12f); lineTo(4f, 6f); close() }
                 Glyph.DEVICES -> { moveTo(3f, 5f); lineTo(16f, 5f); lineTo(16f, 15f); lineTo(3f, 15f); close(); moveTo(6f, 18f); lineTo(13f, 18f); moveTo(15f, 9f); lineTo(21f, 9f); lineTo(21f, 20f); lineTo(15f, 20f); close(); moveTo(17.5f, 17.5f); lineTo(18.5f, 17.5f) }
+                Glyph.CALENDAR -> { moveTo(3f, 6f); lineTo(21f, 6f); lineTo(21f, 20f); lineTo(3f, 20f); close(); moveTo(3f, 10f); lineTo(21f, 10f); moveTo(8f, 3f); lineTo(8f, 7f); moveTo(16f, 3f); lineTo(16f, 7f); moveTo(8f, 14f); lineTo(8.1f, 14f); moveTo(12f, 14f); lineTo(12.1f, 14f); moveTo(16f, 14f); lineTo(16.1f, 14f); moveTo(8f, 17.5f); lineTo(8.1f, 17.5f); moveTo(12f, 17.5f); lineTo(12.1f, 17.5f) }
+                Glyph.CLOCK -> { circle(12f, 12f, 9f); moveTo(12f, 7f); lineTo(12f, 12f); lineTo(15.5f, 14f) }
+                Glyph.CLOSE -> { moveTo(6f, 6f); lineTo(18f, 18f); moveTo(18f, 6f); lineTo(6f, 18f) }
+                Glyph.FILTER -> { moveTo(3f, 5f); lineTo(21f, 5f); lineTo(14f, 13f); lineTo(14f, 19f); lineTo(10f, 21f); lineTo(10f, 13f); close() }
+                Glyph.TRASH -> { moveTo(3f, 6f); lineTo(21f, 6f); moveTo(8f, 6f); lineTo(8f, 4f); lineTo(16f, 4f); lineTo(16f, 6f); moveTo(5f, 6f); lineTo(6.5f, 20f); lineTo(17.5f, 20f); lineTo(19f, 6f); moveTo(10f, 10f); lineTo(10f, 16f); moveTo(14f, 10f); lineTo(14f, 16f) }
+                Glyph.EDIT -> { moveTo(4f, 20f); lineTo(8.5f, 19f); lineTo(19.5f, 8f); lineTo(16f, 4.5f); lineTo(5f, 15.5f); close(); moveTo(13.5f, 7f); lineTo(17f, 10.5f) }
+                Glyph.PENDING -> { moveTo(6f, 3f); lineTo(18f, 3f); moveTo(6f, 21f); lineTo(18f, 21f); moveTo(7f, 3f); lineTo(7f, 7f); lineTo(12f, 12f); lineTo(7f, 17f); lineTo(7f, 21f); moveTo(17f, 3f); lineTo(17f, 7f); lineTo(12f, 12f); lineTo(17f, 17f); lineTo(17f, 21f) }
+                Glyph.EYE -> { moveTo(2f, 12f); curveTo(5f, 6f, 19f, 6f, 22f, 12f); curveTo(19f, 18f, 5f, 18f, 2f, 12f); close(); circle(12f, 12f, 3f) }
+                Glyph.EYE_OFF -> { moveTo(2f, 12f); curveTo(5f, 6f, 19f, 6f, 22f, 12f); curveTo(19f, 18f, 5f, 18f, 2f, 12f); close(); circle(12f, 12f, 3f); moveTo(4f, 4f); lineTo(20f, 20f) }
+                Glyph.ARROW_DROP_DOWN -> { moveTo(7f, 10f); lineTo(12f, 15f); lineTo(17f, 10f); close() }
+                Glyph.COPY -> { moveTo(9f, 9f); lineTo(20f, 9f); lineTo(20f, 20f); lineTo(9f, 20f); close(); moveTo(15f, 9f); lineTo(15f, 4f); lineTo(4f, 4f); lineTo(4f, 15f); lineTo(9f, 15f) }
+                Glyph.UPLOAD -> { moveTo(12f, 15f); lineTo(12f, 4f); moveTo(7.5f, 8.5f); lineTo(12f, 4f); lineTo(16.5f, 8.5f); moveTo(4f, 16f); lineTo(4f, 20f); lineTo(20f, 20f); lineTo(20f, 16f) }
+                Glyph.DOWNLOAD -> { moveTo(12f, 4f); lineTo(12f, 15f); moveTo(7.5f, 10.5f); lineTo(12f, 15f); lineTo(16.5f, 10.5f); moveTo(4f, 16f); lineTo(4f, 20f); lineTo(20f, 20f); lineTo(20f, 16f) }
+                Glyph.CHECK_CIRCLE -> { circle(12f, 12f, 9f); moveTo(8f, 12.5f); lineTo(10.8f, 15.2f); lineTo(16.5f, 9.5f) }
             }
         }
     }.build()

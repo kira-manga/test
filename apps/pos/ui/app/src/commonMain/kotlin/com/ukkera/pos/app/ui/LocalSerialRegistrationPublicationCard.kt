@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
@@ -110,6 +109,7 @@ internal suspend fun verifySerialPublicationReviewPayload(
     }.getOrDefault(false)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, token: NavigationToken,
     drafts: LocalSerialRegistrationEntryDrafts, parentReady: Boolean, mayStartNew: Boolean,
@@ -121,7 +121,18 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     val identity = drafts.lifetime.identity
     val gateway = remember(session, attachment) { session.companyCatalog.serialRegistrations }
     val language = LocalAppLanguage.current
-    if (!gateway.configured) return
+    if (!gateway.configured) {
+        PosCard {
+            Notice(
+                posText(
+                    Res.string.pos_w12_b3_serial_unavailable_en,
+                    Res.string.pos_w12_b3_serial_unavailable_ar,
+                ),
+                info = true,
+            )
+        }
+        return
+    }
     val fallbackScope = rememberCoroutineScope()
     val effectiveWorkHost = workHost ?: remember(fallbackScope) { PublicationCardWorkHost(fallbackScope) }
     val cardWorkKey = "serial-registration"
@@ -143,20 +154,49 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     var secret by remember(identity) { mutableStateOf("") }
     var confirmed by remember(identity) { mutableStateOf(false) }
     var refreshPending by remember(identity) { mutableStateOf(false) }
+    var problem by remember(identity) { mutableStateOf<LocalServiceProblem?>(null) }
     var notice by remember(identity) { mutableStateOf<LocalText?>(null) }
+    var stagedNeedsPending by remember(identity) { mutableStateOf(false) }
+    var generatedRegistrationId by remember(identity) { mutableStateOf(DomainId.random()) }
+    var skuPickerVisible by remember(identity) { mutableStateOf(false) }
+    var skuOptions by remember(identity) { mutableStateOf<List<PosPickerOption<LocalRecord>>>(emptyList()) }
+    var skuOptionsLoading by remember(identity) { mutableStateOf(false) }
+    var selectedSkuLabel by remember(identity) { mutableStateOf<String?>(null) }
     var page by remember(identity) { mutableIntStateOf(0) }
     var editor by drafts.editor
     var original by drafts.original
     var held by drafts.approvalHeld
+    val effectiveRegistrationId = editor.registrationId.ifBlank { generatedRegistrationId.value }
+
+    LaunchedEffect(skuPickerVisible, session, attachment) {
+        if (!skuPickerVisible) return@LaunchedEffect
+        skuOptionsLoading = true
+        val loaded = runCatching {
+            session.workflows.read(LocalWorkflowQuery(LocalWorkflow.CATALOG))
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+        val skus = (loaded as? LocalReadResult.Available)?.page?.records.orEmpty()
+            .filter { it.reference.kind == LocalRecordKind.SKU }
+        skuOptions = skus.map { rec ->
+            PosPickerOption(
+                id = rec.reference.id.value,
+                value = rec,
+                title = language.text(rec.title),
+                subtitle = rec.values.firstOrNull()?.let { "${language.text(it.label)}: ${language.text(it.value)}" },
+                badge = rec.status?.let { language.text(it) },
+            )
+        }
+        skuOptionsLoading = false
+    }
+
     // Our own leave-guard updates change navigation revision without replacing this entry.
     fun entryOwns() = drafts.lifetime.isCurrent(identity) && runtime.ownsLocalAttachment(session, latestToken, attachment)
     fun owns() = alive && entryOwns()
     fun ready() = owns() && runtime.navigator.isCurrent(latestToken) && latestParent && !working
-    fun failure(problem: LocalServiceProblem, native: SelfOwnedInstallationFailureV1? = null) {
+    fun failure(value: LocalServiceProblem, native: SelfOwnedInstallationFailureV1? = null) {
         secret = ""; confirmed = false
-        if (problem == LocalServiceProblem.DENIED && native != SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED) { latestDenied(); return }
-        if (problem == LocalServiceProblem.SESSION_ENDED) runtime.localSessionEnded(session)
-        notice = posLocalText(Res.string.pos_admin_serial_publication_unavailable_recov_en, Res.string.pos_admin_serial_publication_unavailable_recov_ar, problem)
+        if (value == LocalServiceProblem.DENIED && native != SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED) { latestDenied(); return }
+        if (value == LocalServiceProblem.SESSION_ENDED) runtime.localSessionEnded(session)
+        problem = value
     }
     suspend fun adopt(result: LocalSerialPublicationResult, expected: DomainId? = null) {
         val id = when (result) {
@@ -200,6 +240,7 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     fun run(statusRead: Boolean = false, body: suspend (markStaged: () -> Unit) -> Unit) {
         if (!statusRead && !ready()) return
         var stagedCompleted = false
+        problem = null
         localWorking = true
         latestGuard(drafts.hasDraft || review != null, true)
         work = effectiveWorkHost.launch(
@@ -226,13 +267,13 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     }
     fun retire() {
         alive = false; val job = work; work = null
-        secret = ""; login = ""; confirmed = false; review = null; completed = null; status = null; notice = null; localWorking = false; refreshPending = false
+        secret = ""; login = ""; confirmed = false; review = null; completed = null; status = null; problem = null; notice = null; localWorking = false; refreshPending = false
         effectiveWorkHost.cancel(cardWorkKey)
         job?.cancel()
     }
     fun detachOnScroll() {
         alive = false
-        secret = ""; login = ""; confirmed = false; review = null; completed = null; status = null; notice = null; localWorking = false; refreshPending = false
+        secret = ""; login = ""; confirmed = false; review = null; completed = null; status = null; problem = null; notice = null; localWorking = false; refreshPending = false
     }
     DisposableEffect(session, token.entryId, attachment, identity) {
         alive = true
@@ -268,129 +309,371 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     ) { readStatus() }
     val loadingStatus = statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading
     PosCard {
-        Text(posText(Res.string.pos_admin_original_local_serial_registration_en, Res.string.pos_admin_original_local_serial_registration_ar), style = MaterialTheme.typography.titleMedium)
-        Text(posText(Res.string.pos_admin_signing_does_not_activate_or_receive_en, Res.string.pos_admin_signing_does_not_activate_or_receive_ar))
-        notice?.let { Text(language.text(it)) }
+        CardHeading(
+            title = posText(Res.string.pos_admin_original_local_serial_registration_en, Res.string.pos_admin_original_local_serial_registration_ar),
+            subtitle = posText(Res.string.pos_admin_signing_does_not_activate_or_receive_en, Res.string.pos_admin_signing_does_not_activate_or_receive_ar),
+        )
+        problem?.let { Notice(localProblem(it), caution = true, code = "POS-CAT-027", screen = "catalog.serial_registration") }
+        notice?.let { Notice(language.text(it), info = true, screen = "catalog.serial_registration") }
+        if (stagedNeedsPending) {
+            PosPrimaryButton(
+                text = posText(Res.string.pos_w12_b3_open_pending_actions_en, Res.string.pos_w12_b3_open_pending_actions_ar),
+                glyph = Glyph.PENDING,
+                onClick = { runtime.openPendingDrawer() },
+                enabled = !working,
+            )
+        }
         PosFixedProgressSlot(visible = working || loadingStatus)
         if (review == null && completed == null && original == null) {
-            OutlinedButton(onClick = { readStatus() }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_read_retained_originals_en, Res.string.pos_admin_read_retained_originals_ar)) }
-            OutlinedButton(onClick = { run { val result = gateway.prepareAuthority(); if (owns()) adopt(result) } }, enabled = ready() && latestStart && !drafts.lifetime.accessDenied && !editor.dirty, modifier = Modifier.touchTarget()) {
-                Text(posText(Res.string.pos_admin_review_the_sole_original_company_aut_en, Res.string.pos_admin_review_the_sole_original_company_aut_ar))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_admin_read_retained_originals_en, Res.string.pos_admin_read_retained_originals_ar),
+                    glyph = Glyph.REFRESH,
+                    onClick = { readStatus() },
+                    enabled = ready(),
+                )
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_admin_review_the_sole_original_company_aut_en, Res.string.pos_admin_review_the_sole_original_company_aut_ar),
+                    onClick = { run { val result = gateway.prepareAuthority(); if (owns()) adopt(result) } },
+                    enabled = ready() && latestStart && !drafts.lifetime.accessDenied && !editor.dirty,
+                )
             }
-            OutlinedTextField(editor.registrationId, { if (ready() && editor.frozen == null) editor = editor.copy(registrationId = it, source = null) }, label = { Text(posText(Res.string.pos_admin_registration_id_en, Res.string.pos_admin_registration_id_ar)) }, enabled = ready() && editor.frozen == null, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(editor.skuId, { if (ready() && editor.frozen == null) editor = editor.copy(skuId = it, source = null) }, label = { Text(posText(Res.string.pos_admin_current_serial_tracked_sku_id_en, Res.string.pos_admin_current_serial_tracked_sku_id_ar)) }, enabled = ready() && editor.frozen == null, modifier = Modifier.fillMaxWidth())
-            OutlinedButton(onClick = { run {
-                val input = editor
-                val result = gateway.status(DomainId(input.registrationId), DomainId(input.skuId))
-                currentCoroutineContext().ensureActive()
-                if (owns() && editor == input) when (result) {
-                    is LocalSerialPublicationStatusResult.Available -> {
-                        val source = result.status.source ?: return@run
-                        if (source.registrationId != DomainId(input.registrationId) || source.skuId != DomainId(input.skuId)) { failure(LocalServiceProblem.UNAVAILABLE); return@run }
-                        editor = input.copy(source = source, serialCode = source.previousDefinition?.serialCode ?: input.serialCode)
-                        status = result.status; drafts.lifetime.accessObserved()
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w12_b3_pick_product_en, Res.string.pos_w12_b3_pick_product_ar),
+                    glyph = Glyph.SEARCH,
+                    onClick = { if (ready() && editor.frozen == null) skuPickerVisible = true },
+                    enabled = ready() && editor.frozen == null,
+                )
+                selectedSkuLabel?.let { label ->
+                    StatusPill(
+                        text = posResolvedText(language, Res.string.pos_w12_b3_selected_product_label_en, Res.string.pos_w12_b3_selected_product_label_ar, label),
+                        info = true,
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = editor.skuId,
+                onValueChange = { if (ready() && editor.frozen == null) { editor = editor.copy(skuId = it, source = null); selectedSkuLabel = null } },
+                label = { Text(posText(Res.string.pos_admin_current_serial_tracked_sku_id_en, Res.string.pos_admin_current_serial_tracked_sku_id_ar)) },
+                enabled = ready() && editor.frozen == null,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w12_b3_advanced_id_en, Res.string.pos_w12_b3_advanced_id_ar),
+                subtitle = effectiveRegistrationId.takeLast(12),
+                initiallyExpanded = false,
+            ) {
+                OutlinedTextField(
+                    value = effectiveRegistrationId,
+                    onValueChange = { if (ready() && editor.frozen == null) editor = editor.copy(registrationId = it, source = null) },
+                    label = { Text(posText(Res.string.pos_admin_registration_id_en, Res.string.pos_admin_registration_id_ar)) },
+                    enabled = ready() && editor.frozen == null,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w12_b3_regenerate_id_en, Res.string.pos_w12_b3_regenerate_id_ar),
+                    glyph = Glyph.REFRESH,
+                    onClick = {
+                        if (ready() && editor.frozen == null) {
+                            val fresh = DomainId.random()
+                            generatedRegistrationId = fresh
+                            editor = editor.copy(registrationId = fresh.value, source = null)
+                        }
+                    },
+                    enabled = ready() && editor.frozen == null,
+                )
+            }
+            PosSecondaryButton(
+                text = posText(Res.string.pos_admin_load_exact_native_current_sku_and_pr_en, Res.string.pos_admin_load_exact_native_current_sku_and_pr_ar),
+                onClick = {
+                    val regId = editor.registrationId.ifBlank { generatedRegistrationId.value }
+                    val preparedEditor = if (editor.registrationId.isBlank()) editor.copy(registrationId = regId) else editor
+                    if (preparedEditor != editor) editor = preparedEditor
+                    run {
+                        val input = preparedEditor
+                        val parsedReg = try { DomainId(input.registrationId) } catch (_: IllegalArgumentException) { failure(LocalServiceProblem.INVALID_INPUT); return@run }
+                        val parsedSku = try { DomainId(input.skuId) } catch (_: IllegalArgumentException) { failure(LocalServiceProblem.INVALID_INPUT); return@run }
+                        val result = gateway.status(parsedReg, parsedSku)
+                        currentCoroutineContext().ensureActive()
+                        if (owns() && editor == input) when (result) {
+                            is LocalSerialPublicationStatusResult.Available -> {
+                                val source = result.status.source ?: return@run
+                                if (source.registrationId != parsedReg || source.skuId != parsedSku) { failure(LocalServiceProblem.UNAVAILABLE); return@run }
+                                editor = input.copy(source = source, serialCode = source.previousDefinition?.serialCode ?: input.serialCode)
+                                status = result.status; drafts.lifetime.accessObserved()
+                            }
+                            is LocalSerialPublicationStatusResult.Unavailable -> failure(result.problem)
+                        }
                     }
-                    is LocalSerialPublicationStatusResult.Unavailable -> failure(result.problem)
-                }
-            } }, enabled = ready() && latestStart && !drafts.lifetime.accessDenied && editor.frozen == null, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_load_exact_native_current_sku_and_pr_en, Res.string.pos_admin_load_exact_native_current_sku_and_pr_ar)) }
+                },
+                enabled = ready() && latestStart && !drafts.lifetime.accessDenied && editor.frozen == null && editor.skuId.isNotBlank(),
+            )
             editor.source?.let { source ->
-                Text(posResolvedText(language, Res.string.pos_admin_pinned_sku_publication_next_revision_en, Res.string.pos_admin_pinned_sku_publication_next_revision_ar, source.skuPublicationId.value, source.nextRevision?.value))
+                Notice(
+                    posResolvedText(language, Res.string.pos_admin_pinned_sku_publication_next_revision_en, Res.string.pos_admin_pinned_sku_publication_next_revision_ar, source.skuPublicationId.value, source.nextRevision?.value),
+                    info = true,
+                )
             }
-            OutlinedTextField(editor.serialCode, { if (ready() && editor.frozen == null && editor.source?.previous == null) editor = editor.copy(serialCode = it) }, label = { Text(posText(Res.string.pos_admin_exact_serial_code_case_and_zeros_pre_en, Res.string.pos_admin_exact_serial_code_case_and_zeros_pre_ar)) }, enabled = ready() && editor.frozen == null && editor.source?.previous == null, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(editor.from, { if (ready() && editor.frozen == null) editor = editor.copy(from = it) }, label = { Text(posText(Res.string.pos_admin_valid_from_utc_epoch_milliseconds_en, Res.string.pos_admin_valid_from_utc_epoch_milliseconds_ar)) }, enabled = ready() && editor.frozen == null, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(editor.until, { if (ready() && editor.frozen == null) editor = editor.copy(until = it) }, label = { Text(posText(Res.string.pos_admin_exclusive_end_utc_milliseconds_optio_en, Res.string.pos_admin_exclusive_end_utc_milliseconds_optio_ar)) }, enabled = ready() && editor.frozen == null, modifier = Modifier.fillMaxWidth())
-            Button(onClick = { run {
-                val draft = try { editor.draft() } catch (_: IllegalArgumentException) { failure(LocalServiceProblem.INVALID_INPUT); return@run }
-                editor = editor.copy(frozen = draft)
-                val result = gateway.prepare(draft); currentCoroutineContext().ensureActive()
-                if (owns()) {
-                    if (result is LocalSerialPublicationResult.Unavailable && result.unsignedInputMayChange && original == null)
-                        editor = editor.copy(frozen = null)
-                    adopt(result)
-                }
-            } }, enabled = ready() && latestStart && !drafts.lifetime.accessDenied && editor.source?.nextRevision != null, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_prepare_exact_registration_review_en, Res.string.pos_admin_prepare_exact_registration_review_ar)) }
-            if (editor.frozen == null) OutlinedButton(onClick = { if (ready()) editor = SerialRegistrationEditor() }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_discard_unsigned_input_en, Res.string.pos_admin_discard_unsigned_input_ar)) }
+            OutlinedTextField(
+                value = editor.serialCode,
+                onValueChange = { if (ready() && editor.frozen == null && editor.source?.previous == null) editor = editor.copy(serialCode = it) },
+                label = { Text(posText(Res.string.pos_admin_exact_serial_code_case_and_zeros_pre_en, Res.string.pos_admin_exact_serial_code_case_and_zeros_pre_ar)) },
+                enabled = ready() && editor.frozen == null && editor.source?.previous == null,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            PosEpochMillisDateTimePickerField(
+                valueEpochMillis = editor.from.toLongOrNull(),
+                onValueChange = { millis ->
+                    if (ready() && editor.frozen == null) editor = editor.copy(from = millis?.toString().orEmpty())
+                },
+                label = posText(Res.string.pos_w12_b3_valid_from_label_en, Res.string.pos_w12_b3_valid_from_label_ar),
+                enabled = ready() && editor.frozen == null,
+                allowNoExpiry = false,
+                showNowChip = true,
+            )
+            PosEpochMillisDateTimePickerField(
+                valueEpochMillis = editor.until.toLongOrNull(),
+                onValueChange = { millis ->
+                    if (ready() && editor.frozen == null) editor = editor.copy(until = millis?.toString().orEmpty())
+                },
+                label = posText(Res.string.pos_w12_b3_valid_until_label_en, Res.string.pos_w12_b3_valid_until_label_ar),
+                enabled = ready() && editor.frozen == null,
+                allowNoExpiry = true,
+                showNowChip = true,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_admin_prepare_exact_registration_review_en, Res.string.pos_admin_prepare_exact_registration_review_ar),
+                    glyph = Glyph.CHECK,
+                    onClick = {
+                        val regId = editor.registrationId.ifBlank { generatedRegistrationId.value }
+                        val preparedEditor = if (editor.registrationId.isBlank()) editor.copy(registrationId = regId) else editor
+                        if (preparedEditor != editor) editor = preparedEditor
+                        run {
+                            val draft = try { preparedEditor.draft() } catch (_: IllegalArgumentException) { failure(LocalServiceProblem.INVALID_INPUT); return@run }
+                            editor = preparedEditor.copy(frozen = draft)
+                            val result = gateway.prepare(draft); currentCoroutineContext().ensureActive()
+                            if (owns()) {
+                                if (result is LocalSerialPublicationResult.Unavailable && result.unsignedInputMayChange && original == null)
+                                    editor = editor.copy(frozen = null)
+                                adopt(result)
+                            }
+                        }
+                    },
+                    enabled = ready() && latestStart && !drafts.lifetime.accessDenied && editor.source?.nextRevision != null,
+                )
+                if (editor.frozen == null) PosSecondaryButton(
+                    text = posText(Res.string.pos_admin_discard_unsigned_input_en, Res.string.pos_admin_discard_unsigned_input_ar),
+                    onClick = {
+                        if (ready()) {
+                            editor = SerialRegistrationEditor()
+                            generatedRegistrationId = DomainId.random()
+                            selectedSkuLabel = null
+                        }
+                    },
+                    enabled = ready(),
+                )
+            }
             status?.references?.drop(page * 8)?.take(8)?.forEach { ref ->
-                OutlinedButton(onClick = { run { original = ref.originalActionId; held = ref.phase != CompanyBusinessPublicationPhase.PREPARED; val result = gateway.review(ref.originalActionId); if (owns()) adopt(result, ref.originalActionId) } }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                    Text("${ref.kind} / ${ref.entityId.value} / ${ref.phase}")
+                val kindLabel = if (ref.kind == CompanyBusinessPublicationKind.SERIAL_AUTHORITY_V1) {
+                    posResolvedText(language, Res.string.pos_w12_b3_serial_kind_authority_en, Res.string.pos_w12_b3_serial_kind_authority_ar)
+                } else {
+                    posResolvedText(language, Res.string.pos_w12_b3_serial_kind_registration_en, Res.string.pos_w12_b3_serial_kind_registration_ar)
                 }
+                PosSecondaryButton(
+                    text = "$kindLabel #${ref.entityId.value.takeLast(6).uppercase()} · ${language.text(ref.phase.authoringLabel())}",
+                    onClick = { run { original = ref.originalActionId; held = ref.phase != CompanyBusinessPublicationPhase.PREPARED; val result = gateway.review(ref.originalActionId); if (owns()) adopt(result, ref.originalActionId) } },
+                    enabled = ready(),
+                )
             }
-            if (page > 0) OutlinedButton(onClick = { if (ready()) page-- }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar)) }
-            if ((page + 1) * 8 < (status?.references?.size ?: 0)) OutlinedButton(onClick = { if (ready()) page++ }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_next_en, Res.string.pos_admin_next_ar)) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (page > 0) PosSecondaryButton(text = posText(Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar), onClick = { if (ready()) page-- }, enabled = ready())
+                if ((page + 1) * 8 < (status?.references?.size ?: 0)) PosSecondaryButton(text = posText(Res.string.pos_admin_next_en, Res.string.pos_admin_next_ar), onClick = { if (ready()) page++ }, enabled = ready())
+            }
         }
         review?.let { selected ->
             Text(posResolvedText(language, Res.string.pos_admin_original_action_signing_key_en, Res.string.pos_admin_original_action_signing_key_ar, selected.displayAction.originalActionId.value, selected.displayAction.signingKeyId.value))
             Text(posResolvedText(language, Res.string.pos_admin_content_digest_root_fingerprint_en, Res.string.pos_admin_content_digest_root_fingerprint_ar, selected.displayAction.proposal.contentDigest.value, selected.displayAction.rootFingerprint))
             SerialPublicationPreview(selected.preview)
-            OutlinedTextField(login, { if (ready() && !held) login = it }, label = { Text(posText(Res.string.pos_admin_head_login_en, Res.string.pos_admin_head_login_ar)) }, enabled = ready() && !held, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(secret, { if (ready() && !held) secret = it }, label = { Text(posText(Res.string.pos_admin_head_password_never_saved_en, Res.string.pos_admin_head_password_never_saved_ar)) }, visualTransformation = PasswordVisualTransformation(), enabled = ready() && !held, modifier = Modifier.fillMaxWidth())
-            Row { Checkbox(confirmed, { if (ready() && !held) confirmed = it }); Text(posResolvedText(language, Res.string.pos_admin_i_reviewed_this_exact_immutable_publ_en, Res.string.pos_admin_i_reviewed_this_exact_immutable_publ_ar)) }
-            Button(onClick = {
-                val selectedLogin = login
-                val buffer = secret.toCharArray()
-                secret = ""; confirmed = false
-                var launched = false
-                try {
-                    run {
-                        held = true
-                        try {
-                            val result = gateway.approve(selected, selectedLogin, buffer)
-                            currentCoroutineContext().ensureActive()
-                            if (owns()) adopt(result, selected.displayAction.originalActionId)
-                        } finally {
-                            buffer.fill('\u0000')
+            OutlinedTextField(login, { if (ready() && !held) login = it }, label = { Text(posText(Res.string.pos_admin_head_login_en, Res.string.pos_admin_head_login_ar)) }, enabled = ready() && !held, singleLine = true, modifier = Modifier.fillMaxWidth())
+            PosPasswordField(
+                value = secret,
+                onValueChange = { if (ready() && !held) secret = it },
+                label = posText(Res.string.pos_admin_head_password_never_saved_en, Res.string.pos_admin_head_password_never_saved_ar),
+                enabled = ready() && !held,
+            )
+            ConfirmRow(
+                label = posResolvedText(language, Res.string.pos_admin_i_reviewed_this_exact_immutable_publ_en, Res.string.pos_admin_i_reviewed_this_exact_immutable_publ_ar),
+                checked = confirmed,
+                enabled = ready() && !held,
+            ) { confirmed = it }
+            PosPrimaryButton(
+                text = posResolvedText(language, Res.string.pos_admin_approve_exact_original_en, Res.string.pos_admin_approve_exact_original_ar),
+                glyph = Glyph.SHIELD,
+                onClick = {
+                    val selectedLogin = login
+                    val buffer = secret.toCharArray()
+                    secret = ""; confirmed = false
+                    var launched = false
+                    try {
+                        run {
+                            held = true
+                            try {
+                                val result = gateway.approve(selected, selectedLogin, buffer)
+                                currentCoroutineContext().ensureActive()
+                                if (owns()) adopt(result, selected.displayAction.originalActionId)
+                            } finally {
+                                buffer.fill('\u0000')
+                            }
                         }
+                        val active = work
+                        if (active != null) {
+                            launched = true
+                            active.invokeOnCompletion { buffer.fill('\u0000') }
+                        }
+                    } finally {
+                        if (!launched) buffer.fill('\u0000')
                     }
-                    val active = work
-                    if (active != null) {
-                        launched = true
-                        active.invokeOnCompletion { buffer.fill('\u0000') }
-                    }
-                } finally {
-                    if (!launched) buffer.fill('\u0000')
-                }
-            }, enabled = ready() && !held && confirmed && login.isNotBlank() && secret.isNotEmpty(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_approve_exact_original_en, Res.string.pos_admin_approve_exact_original_ar)) }
+                },
+                enabled = ready() && !held && confirmed && login.isNotBlank() && secret.isNotEmpty(),
+            )
         }
         original?.let { id ->
-            OutlinedButton(onClick = { run { val result = gateway.review(id); if (owns()) adopt(result, id) } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_re_read_original_en, Res.string.pos_admin_re_read_original_ar, id)) }
-            OutlinedButton(onClick = { run { val result = gateway.completed(id); if (owns()) adopt(result, id) } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_recover_original_completion_only_en, Res.string.pos_admin_recover_original_completion_only_ar)) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_re_read_original_en, Res.string.pos_admin_re_read_original_ar, id), onClick = { run { val result = gateway.review(id); if (owns()) adopt(result, id) } }, enabled = ready())
+                PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_recover_original_completion_only_en, Res.string.pos_admin_recover_original_completion_only_ar), onClick = { run { val result = gateway.completed(id); if (owns()) adopt(result, id) } }, enabled = ready())
+            }
         }
         completed?.let { selected ->
             SerialPublicationPreview(selected.preview)
-            if (selected.preview is LocalSerialPublicationPreview.Registration) Button(onClick = { run { markStaged ->
-                val result = gateway.stageActivation(selected.originalActionId); currentCoroutineContext().ensureActive()
-                val entryOwned = entryOwns()
-                when (result) {
-                    is LocalStageResult.Staged -> {
-                        if (result.operation.operationId != OperationId(selected.originalActionId.value) || result.operation.action != LocalAction.SERIAL_REGISTRATION_ACTIVATE) {
-                            if (owns()) failure(LocalServiceProblem.UNAVAILABLE)
-                            return@run
-                        }
-                        if (entryOwned) {
-                            original = null; editor = SerialRegistrationEditor()
-                            markStaged()
-                        }
-                        if (owns()) {
-                            review = null; completed = null
-                            notice = posLocalText(Res.string.pos_admin_exact_activation_saved_explicitly_re_en, Res.string.pos_admin_exact_activation_saved_explicitly_re_ar)
-                            refreshPending = true
-                        }
-                    }
-                    is LocalStageResult.Uncertain -> {
-                        if (result.operationId != OperationId(selected.originalActionId.value)) {
-                            if (owns()) failure(LocalServiceProblem.UNAVAILABLE)
-                        } else {
-                            if (owns()) failure(result.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN)
-                            if (result.accessProblem == null) {
-                                if (entryOwned) markStaged()
-                                if (owns()) refreshPending = true
+            if (selected.preview is LocalSerialPublicationPreview.Registration) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PosPrimaryButton(
+                        text = posText(Res.string.pos_w12_b3_activate_now_en, Res.string.pos_w12_b3_activate_now_ar),
+                        glyph = Glyph.CHECK,
+                        onClick = {
+                            run { markStaged ->
+                                val result = gateway.stageActivation(selected.originalActionId); currentCoroutineContext().ensureActive()
+                                val entryOwned = entryOwns()
+                                when (result) {
+                                    is LocalStageResult.Staged -> {
+                                        if (result.operation.operationId != OperationId(selected.originalActionId.value) || result.operation.action != LocalAction.SERIAL_REGISTRATION_ACTIVATE) {
+                                            if (owns()) failure(LocalServiceProblem.UNAVAILABLE)
+                                            return@run
+                                        }
+                                        val submitted = session.workflows.submit(result.operation.operationId)
+                                        currentCoroutineContext().ensureActive()
+                                        val liveDone = submitted is LocalOperationResult.Recorded &&
+                                            session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged &&
+                                            submitted.decision == LocalRecordedDecision.APPLIED
+                                        runtime.notifyPendingChanged()
+                                        if (entryOwned) {
+                                            original = null; editor = SerialRegistrationEditor()
+                                            generatedRegistrationId = DomainId.random(); selectedSkuLabel = null
+                                            markStaged()
+                                        }
+                                        if (owns()) {
+                                            review = null; completed = null
+                                            stagedNeedsPending = !liveDone
+                                            notice = if (liveDone) {
+                                                posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
+                                            } else {
+                                                posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                            }
+                                            refreshPending = true
+                                        }
+                                    }
+                                    is LocalStageResult.Uncertain -> {
+                                        if (result.operationId != OperationId(selected.originalActionId.value)) {
+                                            if (owns()) failure(LocalServiceProblem.UNAVAILABLE)
+                                        } else {
+                                            runtime.notifyPendingChanged()
+                                            if (owns()) {
+                                                failure(result.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN)
+                                                stagedNeedsPending = result.accessProblem == null
+                                            }
+                                            if (result.accessProblem == null) {
+                                                if (entryOwned) markStaged()
+                                                if (owns()) refreshPending = true
+                                            }
+                                        }
+                                    }
+                                    is LocalStageResult.NotStaged -> if (owns()) failure(result.problem)
+                                }
                             }
-                        }
-                    }
-                    is LocalStageResult.NotStaged -> if (owns()) failure(result.problem)
+                        },
+                        enabled = ready(),
+                    )
+                    PosSecondaryButton(
+                        text = posResolvedText(language, Res.string.pos_admin_save_separate_exact_activation_en, Res.string.pos_admin_save_separate_exact_activation_ar),
+                        onClick = { run { markStaged ->
+                            val result = gateway.stageActivation(selected.originalActionId); currentCoroutineContext().ensureActive()
+                            val entryOwned = entryOwns()
+                            when (result) {
+                                is LocalStageResult.Staged -> {
+                                    if (result.operation.operationId != OperationId(selected.originalActionId.value) || result.operation.action != LocalAction.SERIAL_REGISTRATION_ACTIVATE) {
+                                        if (owns()) failure(LocalServiceProblem.UNAVAILABLE)
+                                        return@run
+                                    }
+                                    runtime.notifyPendingChanged()
+                                    if (entryOwned) {
+                                        original = null; editor = SerialRegistrationEditor()
+                                        generatedRegistrationId = DomainId.random(); selectedSkuLabel = null
+                                        markStaged()
+                                    }
+                                    if (owns()) {
+                                        review = null; completed = null
+                                        stagedNeedsPending = true
+                                        notice = posLocalText(Res.string.pos_admin_exact_activation_saved_explicitly_re_en, Res.string.pos_admin_exact_activation_saved_explicitly_re_ar)
+                                        refreshPending = true
+                                    }
+                                }
+                                is LocalStageResult.Uncertain -> {
+                                    if (result.operationId != OperationId(selected.originalActionId.value)) {
+                                        if (owns()) failure(LocalServiceProblem.UNAVAILABLE)
+                                    } else {
+                                        runtime.notifyPendingChanged()
+                                        if (owns()) {
+                                            failure(result.accessProblem ?: LocalServiceProblem.STORAGE_UNCERTAIN)
+                                            stagedNeedsPending = result.accessProblem == null
+                                        }
+                                        if (result.accessProblem == null) {
+                                            if (entryOwned) markStaged()
+                                            if (owns()) refreshPending = true
+                                        }
+                                    }
+                                }
+                                is LocalStageResult.NotStaged -> if (owns()) failure(result.problem)
+                            }
+                        } },
+                        enabled = ready(),
+                    )
                 }
-            } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_save_separate_exact_activation_en, Res.string.pos_admin_save_separate_exact_activation_ar)) }
-            else OutlinedButton(onClick = { if (ready()) { original = null; completed = null; editor = SerialRegistrationEditor(); held = false } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_continue_to_registration_en, Res.string.pos_admin_continue_to_registration_ar)) }
+            } else PosSecondaryButton(
+                text = posResolvedText(language, Res.string.pos_admin_continue_to_registration_en, Res.string.pos_admin_continue_to_registration_ar),
+                onClick = { if (ready()) { original = null; completed = null; editor = SerialRegistrationEditor(); held = false } },
+                enabled = ready(),
+            )
         }
     }
+
+    PosSearchablePickerSheet(
+        visible = skuPickerVisible,
+        title = posText(Res.string.pos_w12_b3_pick_serial_sku_title_en, Res.string.pos_w12_b3_pick_serial_sku_title_ar),
+        options = skuOptions,
+        selectedIds = editor.skuId.takeIf { it.isNotBlank() }?.let { setOf(it) } ?: emptySet(),
+        onOptionClick = { opt ->
+            if (ready() && editor.frozen == null) {
+                editor = editor.copy(skuId = opt.value.reference.id.value, source = null)
+                selectedSkuLabel = opt.title
+            }
+        },
+        onDismissRequest = { skuPickerVisible = false },
+        loading = skuOptionsLoading,
+        emptyTitle = posText(Res.string.pos_w12_b3_no_serial_products_en, Res.string.pos_w12_b3_no_serial_products_ar),
+    )
 }

@@ -41,7 +41,7 @@ import com.ukkera.pos.app.resources.*
 
 internal fun formatFoodObservedTime(observedAt: UtcInstant): String {
     val iso = observedAt.canonicalString()
-    val short = if (iso.length >= 16 && iso[10] == 'T') "${iso.substring(11, 16)} UTC" else iso
+    val short = if (iso.length >= 16 && iso[10] == 'T') iso.substring(11, 16) else iso
     return BilingualRtlFormatting.isolateCode(short)
 }
 
@@ -76,12 +76,18 @@ private fun formatFoodItemCount(count: Int, language: AppLanguage): String =
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FoodCheckHeader(check: LocalFoodUiCheck, compact: Boolean = false) {
+internal fun FoodCheckHeader(
+    check: LocalFoodUiCheck,
+    compact: Boolean = false,
+    showReferenceDetails: Boolean = false,
+) {
     val language = LocalAppLanguage.current
-    val itemsCountLabel = if (compact) {
-        formatFoodItemCount(check.portionCount, language)
-    } else {
-        "${foodCopy(FoodCopy.PORTION_COUNT)}: ${language.digits(check.portionCount.toString())}"
+    val itemsCountLabel = formatFoodItemCount(check.portionCount, language)
+    val checkStatusText = when {
+        check.workClosed -> posResolvedText(language, Res.string.pos_w12_b5_check_status_closed_en, Res.string.pos_w12_b5_check_status_closed_ar)
+        check.handoffId != null -> posResolvedText(language, Res.string.pos_w12_b5_check_status_handoff_en, Res.string.pos_w12_b5_check_status_handoff_ar)
+        check.collectionId != null -> posResolvedText(language, Res.string.pos_w12_b5_check_status_collection_en, Res.string.pos_w12_b5_check_status_collection_ar)
+        else -> posResolvedText(language, Res.string.pos_w12_b5_check_status_open_en, Res.string.pos_w12_b5_check_status_open_ar)
     }
     if (compact) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -98,6 +104,11 @@ internal fun FoodCheckHeader(check: LocalFoodUiCheck, compact: Boolean = false) 
             ) {
                 StatusPill(language.text(foodChannelText(check.service.channel)), info = true)
                 StatusPill(itemsCountLabel)
+                StatusPill(
+                    text = checkStatusText,
+                    caution = check.handoffId != null,
+                    info = check.collectionId != null && !check.workClosed,
+                )
             }
         }
     } else {
@@ -115,10 +126,12 @@ internal fun FoodCheckHeader(check: LocalFoodUiCheck, compact: Boolean = false) 
             )
             StatusPill(language.text(foodChannelText(check.service.channel)), info = true)
             StatusPill(itemsCountLabel)
+            StatusPill(
+                text = checkStatusText,
+                caution = check.handoffId != null,
+                info = check.collectionId != null && !check.workClosed,
+            )
         }
-    }
-    if (!compact) {
-        Text(foodCopy(FoodCopy.TABLE_REFERENCE), style = MaterialTheme.typography.bodySmall, color = Muted)
     }
     if (check.service.seatNote.isNotEmpty()) {
         val seatNoteDisplay = isolateIdentifiersInRtl(check.service.seatNote, language)
@@ -128,45 +141,60 @@ internal fun FoodCheckHeader(check: LocalFoodUiCheck, compact: Boolean = false) 
             color = if (compact) Muted else TextPrimary,
         )
     }
-    if (!compact) {
+    if (!compact && showReferenceDetails) {
         FoodDisclosure {
-            FoodIdentifier(foodCopy(FoodCopy.ORDER_ID), check.orderId.value)
-            FoodIdentifier(foodCopy(FoodCopy.OWNER_ID), check.ownerId.value)
-            check.handoffId?.let { FoodIdentifier(foodCopy(FoodCopy.HANDOFF_ID), it.value) }
-            check.recipientId?.let { FoodIdentifier(foodCopy(FoodCopy.RECIPIENT_ID), it.value) }
-            check.collectionId?.let { FoodIdentifier(foodCopy(FoodCopy.COLLECTION_ID), it.value) }
-            Text("${foodCopy(FoodCopy.ORDER_STORAGE)}: ${language.digits(check.orderStorageRevision.value.toString())}", style = MaterialTheme.typography.bodySmall, color = Muted)
+            Text(foodCopy(FoodCopy.TABLE_REFERENCE), style = MaterialTheme.typography.bodySmall, color = Muted)
+            FoodCheckReferenceIds(check)
         }
     }
 }
 
 @Composable
-internal fun FoodCurrentUnpaid(amount: Money?) {
-    val value = amount?.let { LocalAppLanguage.current.foodMoney(it) } ?: foodCopy(FoodCopy.CURRENT_UNPAID_UNKNOWN)
-    Text("${foodCopy(FoodCopy.CURRENT_UNPAID)}: $value", style = MaterialTheme.typography.titleMedium)
-    if (amount != null) Text(foodCopy(FoodCopy.CURRENT_UNPAID_WARNING), style = MaterialTheme.typography.bodySmall)
+internal fun FoodCheckReferenceIds(check: LocalFoodUiCheck) {
+    val language = LocalAppLanguage.current
+    FoodIdentifier(foodCopy(FoodCopy.ORDER_ID), check.orderId.value)
+    FoodIdentifier(foodCopy(FoodCopy.OWNER_ID), check.ownerId.value)
+    check.handoffId?.let { FoodIdentifier(foodCopy(FoodCopy.HANDOFF_ID), it.value) }
+    check.recipientId?.let { FoodIdentifier(foodCopy(FoodCopy.RECIPIENT_ID), it.value) }
+    check.collectionId?.let { FoodIdentifier(foodCopy(FoodCopy.COLLECTION_ID), it.value) }
+    Text("${foodCopy(FoodCopy.ORDER_STORAGE)}: ${language.digits(check.orderStorageRevision.value.toString())}", style = MaterialTheme.typography.bodySmall, color = Muted)
 }
 
 @Composable
-internal fun FoodQuote(total: Money, chargeDecision: Boolean) {
+internal fun FoodCurrentUnpaid(amount: Money?, showDisclaimer: Boolean = true) {
+    val value = amount?.let { LocalAppLanguage.current.foodMoney(it) } ?: foodCopy(FoodCopy.CURRENT_UNPAID_UNKNOWN)
+    Text("${foodCopy(FoodCopy.CURRENT_UNPAID)}: $value", style = MaterialTheme.typography.titleMedium)
+    if (showDisclaimer && amount != null) Text(foodCopy(FoodCopy.CURRENT_UNPAID_WARNING), style = MaterialTheme.typography.bodySmall, color = Muted)
+}
+
+@Composable
+internal fun FoodQuote(total: Money, chargeDecision: Boolean, showDisclaimer: Boolean = true) {
     Text("${foodCopy(FoodCopy.QUOTE)}: ${LocalAppLanguage.current.foodMoney(total)}", style = MaterialTheme.typography.titleMedium)
-    Text(foodCopy(FoodCopy.QUOTE_WARNING), style = MaterialTheme.typography.bodySmall)
+    if (showDisclaimer) Text(foodCopy(FoodCopy.QUOTE_WARNING), style = MaterialTheme.typography.bodySmall, color = Muted)
     if (chargeDecision) Notice(foodCopy(FoodCopy.CHARGE_REQUIRED), caution = true, code = "POS-FOD-003", screen = "food.check.components")
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FoodFinancialResponsibility(value: LocalFoodUiFinancial) {
+internal fun FoodFinancialResponsibility(value: LocalFoodUiFinancial, showDisclosure: Boolean = true) {
     val language = LocalAppLanguage.current
-    Text("${foodCopy(FoodCopy.COLLECTION_STATUS)}: ${language.text(foodCollectionStatusText(value.status))}",
-        style = MaterialTheme.typography.titleMedium)
-    Text("${foodCopy(FoodCopy.COLLECTED)}: ${language.foodMoney(value.collected)}")
-    Text("${foodCopy(FoodCopy.REMAINING)}: ${language.foodMoney(value.remaining)}")
-    value.refundDue?.let { Text("${foodCopy(FoodCopy.REFUND_DUE)}: ${language.foodMoney(it)}") }
-    if (value.pendingClaimCount > 0) Text("${foodCopy(FoodCopy.CLAIM_COUNT)}: ${language.digits(value.pendingClaimCount.toString())}")
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        StatusPill(language.text(foodCollectionStatusText(value.status)), info = true, caution = value.paymentUnresolved)
+        Text("${foodCopy(FoodCopy.COLLECTED)}: ${language.foodMoney(value.collected)}", style = MaterialTheme.typography.bodyMedium)
+        Text("${foodCopy(FoodCopy.REMAINING)}: ${language.foodMoney(value.remaining)}", style = MaterialTheme.typography.bodyMedium)
+        value.refundDue?.let { Text("${foodCopy(FoodCopy.REFUND_DUE)}: ${language.foodMoney(it)}", style = MaterialTheme.typography.bodyMedium) }
+        if (value.pendingClaimCount > 0) StatusPill("${foodCopy(FoodCopy.CLAIM_COUNT)}: ${language.digits(value.pendingClaimCount.toString())}", caution = true)
+    }
     if (value.paymentUnresolved) Notice(language.text(foodUnavailableText(LocalFoodUnavailable.PAYMENT_UNRESOLVED)), caution = true, code = "POS-FOD-002", screen = "food.check.components")
-    FoodDisclosure {
-        FoodIdentifier(foodCopy(FoodCopy.COLLECTION_ID), value.collectionId.value)
-        Text("${foodCopy(FoodCopy.COLLECTION_REVISION)}: ${language.digits(value.collectionDomainRevision.value.toString())}")
+    if (showDisclosure) {
+        FoodDisclosure {
+            FoodIdentifier(foodCopy(FoodCopy.COLLECTION_ID), value.collectionId.value)
+            Text("${foodCopy(FoodCopy.COLLECTION_REVISION)}: ${language.digits(value.collectionDomainRevision.value.toString())}")
+        }
     }
 }
 
@@ -185,35 +213,65 @@ internal fun foodCourseText(course: Int?): String {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FoodPortion(portion: LocalFoodUiPortion) {
+internal fun FoodPortion(portion: LocalFoodUiPortion, showTitle: Boolean = true, showDisclosure: Boolean = true) {
     val language = LocalAppLanguage.current
-    Text(portion.description, style = MaterialTheme.typography.titleMedium)
-    if (portion.course != null || portion.held) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            portion.course?.let { StatusPill(foodCourseText(it), info = true) }
-            if (portion.held && portion.preparation == LocalFoodPreparation.NOT_SENT) {
-                StatusPill(posResolvedText(language, Res.string.pos_r2_food_held_badge_en, Res.string.pos_r2_food_held_badge_ar), caution = true)
-            }
+    if (showTitle) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(portion.description, style = MaterialTheme.typography.titleMedium, color = TextPrimary, modifier = Modifier.weight(1f))
+            FoodQuantity(portion.quantity)
         }
     }
-    FoodQuantity(portion.quantity)
-    Text("${foodCopy(FoodCopy.PREPARATION)}: ${language.text(foodPreparationText(portion.preparation))}")
-    Text("${foodCopy(FoodCopy.FULFILLMENT)}: ${language.text(foodFulfillmentText(portion.fulfillment))}")
-    if (portion.started) Text(foodCopy(FoodCopy.STARTED))
-    if (portion.cancellationRequested) Text(foodCopy(FoodCopy.CANCEL_REQUESTED))
-    if (portion.itemNote.isNotEmpty()) Text("${foodCopy(FoodCopy.ITEM_NOTE)}: ${portion.itemNote}")
-    if (portion.seatNote.isNotEmpty()) Text("${posText(Res.string.pos_food_line_seat_note_en, Res.string.pos_food_line_seat_note_ar)}: ${isolateIdentifiersInRtl(portion.seatNote, language)}")
-    FoodDisclosure {
-        FoodIdentifier(posText(Res.string.pos_food_original_commercial_line_id_en, Res.string.pos_food_original_commercial_line_id_ar), portion.commercialLineId.value)
-        FoodIdentifier(foodCopy(FoodCopy.PORTION_ID), portion.portionId.value)
-        Text("${foodCopy(FoodCopy.PORTION_DOMAIN)}: ${language.digits(portion.preparationDomainRevision.value.toString())}")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        StatusPill(
+            text = language.text(foodPreparationText(portion.preparation)),
+            info = portion.preparation in setOf(LocalFoodPreparation.QUEUED, LocalFoodPreparation.PREPARING),
+            caution = portion.preparation == LocalFoodPreparation.CANCEL_PENDING,
+            error = portion.preparation in setOf(LocalFoodPreparation.CANCELLED_BEFORE_START, LocalFoodPreparation.WASTE_AFTER_START),
+        )
+        if (portion.fulfillment != LocalFoodFulfillment.NOT_HANDED_OVER) {
+            StatusPill(language.text(foodFulfillmentText(portion.fulfillment)))
+        }
+        portion.course?.let { StatusPill(foodCourseText(it), info = true) }
+        if (portion.held && portion.preparation == LocalFoodPreparation.NOT_SENT) {
+            StatusPill(posResolvedText(language, Res.string.pos_r2_food_held_badge_en, Res.string.pos_r2_food_held_badge_ar), caution = true)
+        }
+        if (portion.cancellationRequested) {
+            StatusPill(foodCopy(FoodCopy.CANCEL_REQUESTED), caution = true)
+        }
+    }
+    if (portion.started && portion.preparation !in setOf(LocalFoodPreparation.PREPARING, LocalFoodPreparation.READY)) {
+        Text(foodCopy(FoodCopy.STARTED), style = MaterialTheme.typography.bodySmall, color = Muted)
+    }
+    if (portion.itemNote.isNotEmpty()) Text("${foodCopy(FoodCopy.ITEM_NOTE)}: ${portion.itemNote}", style = MaterialTheme.typography.bodySmall, color = Muted)
+    if (portion.seatNote.isNotEmpty()) Text("${posText(Res.string.pos_food_line_seat_note_en, Res.string.pos_food_line_seat_note_ar)}: ${isolateIdentifiersInRtl(portion.seatNote, language)}", style = MaterialTheme.typography.bodySmall, color = Muted)
+    if (showDisclosure) {
+        FoodDisclosure {
+            FoodPortionReferenceIds(portion)
+        }
     }
 }
 
 @Composable
+internal fun FoodPortionReferenceIds(portion: LocalFoodUiPortion) {
+    val language = LocalAppLanguage.current
+    FoodIdentifier(posText(Res.string.pos_food_original_commercial_line_id_en, Res.string.pos_food_original_commercial_line_id_ar), portion.commercialLineId.value)
+    FoodIdentifier(foodCopy(FoodCopy.PORTION_ID), portion.portionId.value)
+    FoodIdentifier(foodCopy(FoodCopy.UNIT_ID), portion.quantity.unitId.value)
+    Text("${foodCopy(FoodCopy.PORTION_DOMAIN)}: ${language.digits(portion.preparationDomainRevision.value.toString())}", style = MaterialTheme.typography.bodySmall, color = Muted)
+}
+
+@Composable
 internal fun FoodQuantity(quantity: Quantity) {
-    Text(LocalAppLanguage.current.foodQuantity(quantity), style = MaterialTheme.typography.titleMedium)
-    FoodIdentifier(foodCopy(FoodCopy.UNIT_ID), quantity.unitId.value)
+    val language = LocalAppLanguage.current
+    Text(
+        BilingualRtlFormatting.isolateCode("${language.foodQuantity(quantity)} ×"),
+        style = MaterialTheme.typography.titleMedium,
+        color = TextPrimary,
+    )
 }
 
 @Composable
@@ -292,7 +350,6 @@ internal fun FoodDraftSelectionHeader(line: LocalDraftLine) {
         style = MaterialTheme.typography.titleMedium)
     Text(posText(Res.string.pos_food_configured_quantity_per_serving_en, Res.string.pos_food_configured_quantity_per_serving_ar, line.values[LocalField.QUANTITY]?.text.orEmpty(), language.digits(line.values[LocalField.QUANTITY]?.text.orEmpty())))
     Text(posText(Res.string.pos_food_configured_serving_count_en, Res.string.pos_food_configured_serving_count_ar, line.values[LocalField.FOOD_SERVING_COUNT]?.text.orEmpty(), language.digits(line.values[LocalField.FOOD_SERVING_COUNT]?.text.orEmpty())))
-    FoodIdentifier(foodCopy(FoodCopy.UNIT_ID), line.values[LocalField.UNIT]?.text.orEmpty())
 }
 
 @Composable

@@ -91,7 +91,6 @@ internal fun DesktopMasterConsole(
     var serviceAgentMessage by remember { mutableStateOf<com.ukkera.pos.app.LocalText?>(null) }
     var fixJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var employee by remember { mutableStateOf(false) }
-    var demoCounterRegister by remember { mutableStateOf(false) }
     var pairThisPc by remember(controller) { mutableStateOf(false) }
     var preferredAdminArea by remember { mutableStateOf<AppArea?>(null) }
     var policyTarget by remember(controller) { mutableStateOf<LocalSetupEmployeePolicyTarget?>(null) }
@@ -99,7 +98,6 @@ internal fun DesktopMasterConsole(
         fixJob?.cancel()
         fixJob = null
         employee = false
-        demoCounterRegister = false
         pairThisPc = false
         preferredAdminArea = null
         unavailable = false
@@ -125,7 +123,7 @@ internal fun DesktopMasterConsole(
             }
         }
         unavailable = controller == null
-        if (unavailable && slot == null) {
+        if (unavailable) {
             diagnostics = withContext(Dispatchers.IO) {
                 runCatching { DesktopMasterDiagnostics.probe() }
                     .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
@@ -136,19 +134,6 @@ internal fun DesktopMasterConsole(
     DisposableEffect(Unit) { onDispose { controller?.close() } }
     val current = controller
     if (current == null) {
-        if (unavailable && slot != null) {
-            // Desktop Client-only PC without a local Master service: launch the standalone
-            // in-memory TrainingWorkspace instead of stranding Demo Mode in UNAVAILABLE (#858 F-14).
-            DesktopStandaloneDemoWorkspace(
-                key = slot,
-                language = language,
-                onLanguageChange = onLanguageChange,
-                window = window,
-                onRuntime = onRuntime,
-                onExitRequest = onBack,
-            )
-            return
-        }
         CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
             PosTheme {
                 Surface(Modifier.fillMaxSize(), color = CanvasBg) {
@@ -243,12 +228,10 @@ internal fun DesktopMasterConsole(
                 current.close()
                 // Probe diagnostics BEFORE clearing controller so exiting this branch cannot
                 // cancel the probe and leave the Start/Restart recovery action hidden.
-                if (slot == null) {
-                    diagnostics = withContext(Dispatchers.IO) {
-                        runCatching { DesktopMasterDiagnostics.probe() }
-                            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
-                            .getOrNull()
-                    }
+                diagnostics = withContext(Dispatchers.IO) {
+                    runCatching { DesktopMasterDiagnostics.probe() }
+                        .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                        .getOrNull()
                 }
                 controller = null
                 unavailable = true
@@ -262,16 +245,7 @@ internal fun DesktopMasterConsole(
                 diagnostics = diagnostics,
             )
         } else {
-            if (demoCounterRegister && slot != null) {
-                DesktopStandaloneDemoWorkspace(
-                    key = current to slot,
-                    language = language,
-                    onLanguageChange = onLanguageChange,
-                    window = window,
-                    onRuntime = onRuntime,
-                    onExitRequest = { demoCounterRegister = false },
-                )
-            } else if (employee) {
+            if (employee) {
                 val mode = if (slot == null) LocalSetupCompositionMode.LIVE else LocalSetupCompositionMode.TRAINING
                 val host = remember(current, mode) {
                     DesktopAppHost(
@@ -348,7 +322,10 @@ internal fun DesktopMasterConsole(
                                 Row(Modifier.weight(1f).fillMaxWidth()) {
                                     val localClientRole = composition?.localClient?.role?.collectAsState(initial = null)?.value
                                     val openCounterRegister: (() -> Unit)? = when {
-                                        slot != null -> ({ demoCounterRegister = true })
+                                        slot != null -> if (current.employeeConsoleSupported) ({
+                                            preferredAdminArea = null
+                                            employee = true
+                                        }) else null
                                         localClientRole != null -> ({ pairThisPc = false; onOpenCounterCheckout() })
                                         else -> null
                                     }
@@ -403,48 +380,6 @@ internal fun DesktopMasterConsole(
             }
         }
     }
-}
-
-/**
- * Standalone in-memory TrainingWorkspace shell (zero Master service, zero real peripherals).
- * Used for both Demo Counter Register and Client-only PC Demo Mode when Master IPC is unavailable.
- */
-@Composable
-private fun DesktopStandaloneDemoWorkspace(
-    key: Any?,
-    language: AppLanguage,
-    onLanguageChange: (AppLanguage) -> Unit,
-    window: java.awt.Window,
-    onRuntime: (UkkeraRuntime?) -> Unit,
-    onExitRequest: () -> Unit,
-) {
-    val host = remember(key) {
-        DesktopAppHost(
-            AppDependencies(
-                platform = PlatformCapabilities(PlatformFamily.DESKTOP),
-                centralServicesEnabled = false,
-                compositionMode = LocalSetupCompositionMode.TRAINING,
-                peripherals = UnavailableLocalPeripheralHardware,
-            ),
-        ).also {
-            it.runtime.changeLanguage(language)
-            it.runtime.openTraining(company = false, token = it.runtime.navigator.token())
-        }
-    }
-    DisposableEffect(host, window) {
-        val binding = host.bind(window)
-        onRuntime(host.runtime)
-        onDispose { onRuntime(null); binding.close(); host.close() }
-    }
-    val hostPresentation by host.runtime.presentation.collectAsState()
-    LaunchedEffect(language, host) { host.runtime.changeLanguage(language) }
-    LaunchedEffect(hostPresentation.language) {
-        if (hostPresentation.language != language) onLanguageChange(hostPresentation.language)
-    }
-    UkkeraApp(
-        host.runtime,
-        onExitRequest = onExitRequest,
-    )
 }
 
 /** macOS (test only): register or remove the per-user LaunchAgent that runs the service mode. */

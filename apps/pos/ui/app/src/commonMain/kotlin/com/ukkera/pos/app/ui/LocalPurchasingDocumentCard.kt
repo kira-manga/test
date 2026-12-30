@@ -19,8 +19,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -32,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.security.PurchasingEvidencePurposeV1
+import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.app.resources.*
 
 /** Uses the existing entry/controller owner; lazy-list disposal never retains a second form. */
@@ -51,6 +56,31 @@ internal fun LocalPurchasingDocumentCard(
     val documents = state.purchasingDocuments
     val ready = controller.purchasingDocumentReady(token)
     val fileBound = controller.purchasingDocumentFilesBound()
+    var autoTransferDocId by remember(controller) { mutableStateOf<DomainId?>(null) }
+
+    // 1-click "Upload document" chains durable private save -> immediate branch transfer once saved.
+    LaunchedEffect(
+        autoTransferDocId,
+        documents.saveResult,
+        documents.sources,
+        documents.inputIssue,
+        documents.hasDraft,
+        ready,
+    ) {
+        val targetId = autoTransferDocId ?: return@LaunchedEffect
+        if (documents.inputIssue != null || documents.saveResult is LocalPurchasingDocumentSourceResult.Unavailable) {
+            autoTransferDocId = null
+            return@LaunchedEffect
+        }
+        val saved = documents.saveResult as? LocalPurchasingDocumentSourceResult.Saved
+        val sourceListed = (documents.sources as? LocalPurchasingDocumentSourcesResult.Available)
+            ?.sources?.any { it.documentId == targetId } == true
+        if (saved?.documentId == targetId && !documents.hasDraft && ready && sourceListed) {
+            autoTransferDocId = null
+            controller.transferPurchasingDocument(targetId, token)
+        }
+    }
+
     Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionHeading(posText(Res.string.pos_workflow_original_supplier_document_intake_en, Res.string.pos_workflow_original_supplier_document_intake_ar))
@@ -64,7 +94,24 @@ internal fun LocalPurchasingDocumentCard(
                     }
                 }
             }
-            documents.draft?.let { draft -> DocumentaryForm(draft, documents, ready, fileBound, controller, token) }
+            documents.draft?.let { draft ->
+                DocumentaryForm(
+                    draft = draft,
+                    documents = documents,
+                    ready = ready,
+                    fileBound = fileBound,
+                    controller = controller,
+                    token = token,
+                    onUploadDocument = { docId ->
+                        autoTransferDocId = docId
+                        controller.savePurchasingDocument(token)
+                    },
+                    onSaveOnly = {
+                        autoTransferDocId = null
+                        controller.savePurchasingDocument(token)
+                    },
+                )
+            }
             documents.completionRetry?.let { retry ->
                 SectionHeading(posText(Res.string.pos_workflow_review_an_attachment_completion_retr_en, Res.string.pos_workflow_review_an_attachment_completion_retr_ar))
                 IdentifierText(posText(Res.string.pos_workflow_saved_child_document_id_en, Res.string.pos_workflow_saved_child_document_id_ar), retry.documentId.value)
@@ -213,19 +260,38 @@ internal fun LocalPurchasingDocumentCard(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DocumentaryForm(draft: LocalPurchasingDocumentDraft, documents: LocalPurchasingDocumentPresentation, ready: Boolean,
-    fileBound: Boolean, controller: LocalWorkflowController, token: NavigationToken) {
+private fun DocumentaryForm(
+    draft: LocalPurchasingDocumentDraft,
+    documents: LocalPurchasingDocumentPresentation,
+    ready: Boolean,
+    fileBound: Boolean,
+    controller: LocalWorkflowController,
+    token: NavigationToken,
+    onUploadDocument: (DomainId?) -> Unit,
+    onSaveOnly: () -> Unit,
+) {
     val editable = ready && !draft.saveAttempted
+    LaunchedEffect(draft.kind, draft.documentId, editable) {
+        if (editable && draft.documentId.isEmpty()) {
+            controller.newPurchasingDocumentId(token)
+        }
+    }
     SectionHeading(documentaryKind(draft.kind))
     val issueField = documents.inputIssue?.field
     val edit: (LocalPurchasingDocumentField, String) -> Unit = { field, value -> controller.editPurchasingDocument(field, value, token) }
-    DocumentaryDraftField(draft.documentId, LocalPurchasingDocumentField.DOCUMENT_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_document_id_lowercase_uuid_en, Res.string.pos_workflow_document_id_lowercase_uuid_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_document_id_lowercase_uuid_en, Res.string.pos_workflow_document_id_lowercase_uuid_ar), editable, issueField, edit)
-    if (draft.documentId.isEmpty()) OutlinedButton(onClick = { controller.newPurchasingDocumentId(token) }, enabled = editable,
-        modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_create_a_new_document_id_en, Res.string.pos_workflow_create_a_new_document_id_ar)) }
     DocumentaryDraftField(draft.supplierId, LocalPurchasingDocumentField.SUPPLIER_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_exact_supplier_id_en, Res.string.pos_workflow_exact_supplier_id_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_exact_supplier_id_en, Res.string.pos_workflow_exact_supplier_id_ar), editable, issueField, edit)
     DocumentaryDraftField(draft.supplierRevision, LocalPurchasingDocumentField.SUPPLIER_REVISION, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_current_supplier_revision_en, Res.string.pos_workflow_current_supplier_revision_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_current_supplier_revision_en, Res.string.pos_workflow_current_supplier_revision_ar), editable, issueField, edit, integer = true)
     DocumentaryDraftField(draft.supplierReferenceOriginal, LocalPurchasingDocumentField.SUPPLIER_REFERENCE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_original_supplier_reference_retained_en, Res.string.pos_workflow_original_supplier_reference_retained_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_original_supplier_reference_retained_en, Res.string.pos_workflow_original_supplier_reference_retained_ar), editable, issueField, edit, ltr = false)
-    DocumentaryDraftField(draft.documentDate, LocalPurchasingDocumentField.DOCUMENT_DATE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_document_date_yyyy_mm_dd_optional_en, Res.string.pos_workflow_document_date_yyyy_mm_dd_optional_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_document_date_yyyy_mm_dd_optional_en, Res.string.pos_workflow_document_date_yyyy_mm_dd_optional_ar), editable, issueField, edit)
+    PosDatePickerField(
+        valueIso = draft.documentDate.ifBlank { null },
+        onValueChange = { iso -> edit(LocalPurchasingDocumentField.DOCUMENT_DATE, iso.orEmpty()) },
+        label = posText(Res.string.pos_w12_b4_doc_date_label_en, Res.string.pos_w12_b4_doc_date_label_ar),
+        enabled = editable,
+        clearable = true,
+        errorText = if (issueField == LocalPurchasingDocumentField.DOCUMENT_DATE) {
+            documents.inputIssue.message.let { LocalAppLanguage.current.text(it) }
+        } else null,
+    )
     Text(posText(Res.string.pos_workflow_declared_purpose_en, Res.string.pos_workflow_declared_purpose_ar), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         PurchasingEvidencePurposeV1.entries.forEach { purpose ->
@@ -255,14 +321,32 @@ private fun DocumentaryForm(draft: LocalPurchasingDocumentDraft, documents: Loca
         Text(posText(Res.string.pos_workflow_chosen_original_exact_bytes_en, Res.string.pos_workflow_chosen_original_exact_bytes_ar, file.media.name, file.byteCount),
             style = MaterialTheme.typography.bodySmall)
     }
+    ExpandableDetailsSection(
+        title = posText(Res.string.pos_w12_b4_advanced_en, Res.string.pos_w12_b4_advanced_ar),
+        initiallyExpanded = issueField == LocalPurchasingDocumentField.DOCUMENT_ID,
+    ) {
+        DocumentaryDraftField(draft.documentId, LocalPurchasingDocumentField.DOCUMENT_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_document_id_lowercase_uuid_en, Res.string.pos_workflow_document_id_lowercase_uuid_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_document_id_lowercase_uuid_en, Res.string.pos_workflow_document_id_lowercase_uuid_ar), editable, issueField, edit)
+        if (draft.documentId.isEmpty()) OutlinedButton(onClick = { controller.newPurchasingDocumentId(token) }, enabled = editable,
+            modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_create_a_new_document_id_en, Res.string.pos_workflow_create_a_new_document_id_ar)) }
+    }
     Text((if (draft.kind == LocalPurchasingDocumentKind.ATTACHMENT) posText(Res.string.pos_workflow_attachment_limit_256_kib_the_origina_en, Res.string.pos_workflow_attachment_limit_256_kib_the_origina_ar) else posText(Res.string.pos_workflow_original_file_limit_512_kib_the_orig_en, Res.string.pos_workflow_original_file_limit_512_kib_the_orig_ar)), style = MaterialTheme.typography.bodySmall)
     documents.fileProblem?.let { Notice(documentaryFileProblem(it), caution = true, code = "POS-PUR-003", screen = "purchasing.document.card") }
     if (documents.importCancelled) Text(posText(Res.string.pos_workflow_file_choice_cancelled_no_transfer_wa_en, Res.string.pos_workflow_file_choice_cancelled_no_transfer_wa_ar), style = MaterialTheme.typography.bodySmall)
     documents.inputIssue?.let { Notice(LocalAppLanguage.current.text(it.message), caution = true, code = "POS-PUR-002", screen = "purchasing.document.card") }
     if (draft.saveAttempted) Notice(posText(Res.string.pos_workflow_this_save_attempt_fixes_the_metadata_en, Res.string.pos_workflow_this_save_attempt_fixes_the_metadata_ar))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { controller.savePurchasingDocument(token) }, enabled = ready && documents.selectedFile != null,
-            modifier = Modifier.touchTarget()) { Text((if (draft.saveAttempted) posText(Res.string.pos_workflow_retry_private_save_of_same_id_and_by_en, Res.string.pos_workflow_retry_private_save_of_same_id_and_by_ar) else posText(Res.string.pos_workflow_save_original_privately_no_transfer_en, Res.string.pos_workflow_save_original_privately_no_transfer_ar))) }
+        PosPrimaryButton(
+            text = if (draft.saveAttempted) posText(Res.string.pos_workflow_retry_private_save_of_same_id_and_by_en, Res.string.pos_workflow_retry_private_save_of_same_id_and_by_ar)
+            else posText(Res.string.pos_w12_b4_upload_document_en, Res.string.pos_w12_b4_upload_document_ar),
+            onClick = { onUploadDocument(runCatching { DomainId(draft.documentId.trim()) }.getOrNull()) },
+            enabled = ready && documents.selectedFile != null,
+            glyph = Glyph.UPLOAD,
+        )
+        if (!draft.saveAttempted) OutlinedButton(
+            onClick = onSaveOnly,
+            enabled = ready && documents.selectedFile != null,
+            modifier = Modifier.touchTarget(),
+        ) { Text(posText(Res.string.pos_w12_b4_save_only_en, Res.string.pos_w12_b4_save_only_ar)) }
         OutlinedButton(onClick = { controller.discardPurchasingDocument(token) }, enabled = ready,
             modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_clear_private_form_and_file_en, Res.string.pos_workflow_clear_private_form_and_file_ar)) }
     }

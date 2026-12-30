@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Switch
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +18,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,7 +30,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalAdministrationController
 import com.ukkera.pos.app.LocalAdministrationWorkspace
@@ -50,6 +50,7 @@ import com.ukkera.pos.security.RequiredLimits
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.app.resources.*
 
@@ -74,48 +75,50 @@ internal fun LocalRoleTemplatesSection(
     token: NavigationToken,
 ) {
     val language = LocalAppLanguage.current
+    val branchCurrency = controller.branchCurrency
     val ws = state.roleTemplates
     val enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput
     var editingExisting by remember { mutableStateOf<BranchRoleTemplateV1?>(null) }
     var editorOpen by remember { mutableStateOf(false) }
     var draftId by remember { mutableStateOf(DomainId.random()) }
     var draftName by remember { mutableStateOf("") }
-    var draftSessions by remember { mutableStateOf("1") }
-    var draftApprovalMs by remember { mutableStateOf("60000") }
+    var draftSessions by remember { mutableIntStateOf(1) }
+    var draftApprovalMs by remember { mutableLongStateOf(60_000L) }
     var draftGrants by remember { mutableStateOf<List<BranchRoleGrantTemplateV1>>(emptyList()) }
     var draftValidationError by remember { mutableStateOf<String?>(null) }
+    var lastSavedTemplateName by remember { mutableStateOf<String?>(null) }
 
     // Inline grant-adder fields
     var selectedAction by remember { mutableStateOf(SecurityAction.ORDER_CREATE) }
     var selectedVerb by remember { mutableStateOf(PermissionVerb.PERFORM) }
     var selectedEffect by remember { mutableStateOf(GrantEffect.ALLOW) }
     var selectedOwnerAccess by remember { mutableStateOf(OwnerAccess.OWN_ONLY) }
-    var selectedCurrency by remember { mutableStateOf(Currency.EGP) }
+    var selectedCurrency by remember(branchCurrency) { mutableStateOf(branchCurrency) }
     var useNoCeiling by remember { mutableStateOf(false) }
-    var maxAmountMinorText by remember { mutableStateOf("500000") }
-    var maxPercentBpsText by remember { mutableStateOf("2500") }
+    var maxAmountMajorText by remember(branchCurrency) {
+        mutableStateOf(minorUnitsToMajor(500_000L, branchCurrency.fractionDigits))
+    }
+    var maxPercentText by remember { mutableStateOf(basisPointsToPercent(2500)) }
     var targetIdsText by remember { mutableStateOf("") }
 
     fun openEditorFrom(template: BranchRoleTemplateV1?, existing: Boolean) {
         editingExisting = if (existing) template else null
         draftId = template?.templateId ?: DomainId.random()
         draftName = template?.displayName.orEmpty()
-        draftSessions = (template?.maximumConcurrentSessions ?: 1).toString()
-        draftApprovalMs = (template?.approvalValidityMillis ?: 60_000L).toString()
+        draftSessions = (template?.maximumConcurrentSessions ?: 1).coerceIn(1, 16)
+        draftApprovalMs = template?.approvalValidityMillis ?: 60_000L
         draftGrants = template?.grants.orEmpty()
-        selectedCurrency = template?.grants
+        val resolvedCurrency = template?.grants
             ?.firstNotNullOfOrNull { it.maximumAmountCurrency ?: it.noMonetaryCeilingCurrency }
-            ?: selectedCurrency
+            ?: branchCurrency
+        selectedCurrency = resolvedCurrency
+        maxAmountMajorText = minorUnitsToMajor(500_000L, resolvedCurrency.fractionDigits)
         targetIdsText = ""
         draftValidationError = null
         editorOpen = true
     }
 
     PosCard {
-        CardHeading(
-            title = posText(Res.string.pos_admin_role_templates_en, Res.string.pos_admin_role_templates_ar),
-            subtitle = posText(Res.string.pos_admin_set_permissions_and_spending_limits_en, Res.string.pos_admin_set_permissions_and_spending_limits_ar),
-        )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PosPrimaryButton(
                 text = posText(Res.string.pos_admin_new_custom_template_en, Res.string.pos_admin_new_custom_template_ar),
@@ -168,8 +171,15 @@ internal fun LocalRoleTemplatesSection(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-ADM-022", screen = "role.template.editor.section")
         }
         ws.lastSavedTemplateId?.let { savedId ->
+            val savedName = ws.templates.firstOrNull { it.templateId == savedId }?.displayName
+                ?: lastSavedTemplateName
+                ?: BilingualRtlFormatting.isolateCode("…${savedId.value.takeLast(6)}")
             Notice(
-                posText(Res.string.pos_admin_saved_role_template_en, Res.string.pos_admin_saved_role_template_ar, savedId.value, BilingualRtlFormatting.isolateCode(savedId.value)),
+                posText(
+                    Res.string.pos_w12_b6_adm_saved_template_named_en,
+                    Res.string.pos_w12_b6_adm_saved_template_named_ar,
+                    savedName,
+                ),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
@@ -250,26 +260,22 @@ internal fun LocalRoleTemplatesSection(
                     label = { Text(posText(Res.string.pos_admin_template_name_en, Res.string.pos_admin_template_name_ar)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = draftSessions,
-                        onValueChange = { if (it.length <= 2) draftSessions = it.filter(Char::isDigit) },
-                        singleLine = true,
-                        enabled = enabled,
-                        label = { Text(posText(Res.string.pos_admin_max_sessions_1_16_en, Res.string.pos_admin_max_sessions_1_16_ar)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = draftApprovalMs,
-                        onValueChange = { if (it.length <= 6) draftApprovalMs = it.filter(Char::isDigit) },
-                        singleLine = true,
-                        enabled = enabled,
-                        label = { Text(posText(Res.string.pos_admin_approval_validity_ms_ae15af_en, Res.string.pos_admin_approval_validity_ms_ae15af_ar)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                PosQuantityStepper(
+                    value = draftSessions,
+                    onValueChange = { draftSessions = it },
+                    label = posText(Res.string.pos_w12_b6_adm_max_sessions_label_en, Res.string.pos_w12_b6_adm_max_sessions_label_ar),
+                    min = 1,
+                    max = 16,
+                    quickPresets = listOf(1, 2, 4, 8),
+                    enabled = enabled,
+                )
+                PosDurationPickerField(
+                    millis = draftApprovalMs,
+                    onValueChange = { if (it != null) draftApprovalMs = it },
+                    label = posText(Res.string.pos_w12_b6_adm_approval_validity_label_en, Res.string.pos_w12_b6_adm_approval_validity_label_ar),
+                    presetsMillis = listOf(30_000L, 60_000L, 120_000L, 300_000L, 900_000L),
+                    enabled = enabled,
+                )
 
                 HorizontalDivider(color = Outline)
                 Text(
@@ -287,7 +293,7 @@ internal fun LocalRoleTemplatesSection(
                                 selected = selectedAction == action,
                                 enabled = enabled,
                                 onClick = { selectedAction = action },
-                                label = BilingualRtlFormatting.isolateCode(action.name),
+                                label = humanRolePermissionLabel(action, PermissionVerb.PERFORM),
                             )
                         }
                     }
@@ -326,59 +332,53 @@ internal fun LocalRoleTemplatesSection(
                     val limits = selectedAction.requiredLimits
                     if (selectedEffect == GrantEffect.ALLOW && limits != RequiredLimits.NONE) {
                         HorizontalDivider(color = Outline)
-                        Text(
-                            posText(Res.string.pos_r2_currency_store_currency_en, Res.string.pos_r2_currency_store_currency_ar),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Muted,
-                        )
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Currency.entries.forEach { option ->
-                                PosChip(
-                                    selected = selectedCurrency == option,
-                                    enabled = enabled,
-                                    onClick = { selectedCurrency = option },
-                                    label = option.name,
+                        val currencyOptions = remember(language) {
+                            Currency.entries.map { cur ->
+                                PosDropdownOption(
+                                    value = cur,
+                                    label = "${cur.name} — ${language.currencyLabel(cur)}",
                                 )
                             }
                         }
+                        PosDropdownField(
+                            selected = selectedCurrency,
+                            options = currencyOptions,
+                            onSelect = { nextCurrency ->
+                                val prevMinor = majorToMinorUnits(maxAmountMajorText, selectedCurrency.fractionDigits)
+                                selectedCurrency = nextCurrency
+                                if (prevMinor != null) {
+                                    maxAmountMajorText = minorUnitsToMajor(prevMinor, nextCurrency.fractionDigits)
+                                }
+                            },
+                            label = posText(Res.string.pos_r2_currency_store_currency_en, Res.string.pos_r2_currency_store_currency_ar),
+                            enabled = enabled,
+                        )
                         val roleNoCeilingLabel = if (selectedCurrency == Currency.EGP) {
                             posText(Res.string.pos_admin_explicit_no_monetary_ceiling_egp_en, Res.string.pos_admin_explicit_no_monetary_ceiling_egp_ar)
                         } else {
                             posText(Res.string.pos_r2_currency_role_no_ceiling_en, Res.string.pos_r2_currency_role_no_ceiling_ar, language.currencyLabel(selectedCurrency))
-                        }
-                        val roleMaxMinorLabel = if (selectedCurrency == Currency.EGP) {
-                            posText(Res.string.pos_admin_max_amount_minor_egp_en, Res.string.pos_admin_max_amount_minor_egp_ar)
-                        } else {
-                            posText(Res.string.pos_r2_currency_role_max_minor_en, Res.string.pos_r2_currency_role_max_minor_ar, language.currencyLabel(selectedCurrency))
                         }
                         RoleCheckRow(
                             label = roleNoCeilingLabel,
                             checked = useNoCeiling,
                             enabled = enabled,
                         ) { useNoCeiling = it }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            if (!useNoCeiling) {
-                                OutlinedTextField(
-                                    value = maxAmountMinorText,
-                                    onValueChange = { if (it.length <= 12) maxAmountMinorText = it.filter(Char::isDigit) },
-                                    singleLine = true,
-                                    enabled = enabled,
-                                    label = { Text(roleMaxMinorLabel) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            if (limits == RequiredLimits.AMOUNT_AND_PERCENTAGE) {
-                                OutlinedTextField(
-                                    value = maxPercentBpsText,
-                                    onValueChange = { if (it.length <= 5) maxPercentBpsText = it.filter(Char::isDigit) },
-                                    singleLine = true,
-                                    enabled = enabled,
-                                    label = { Text(posText(Res.string.pos_admin_max_basis_points_0_10000_en, Res.string.pos_admin_max_basis_points_0_10000_ar)) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
+                        if (!useNoCeiling) {
+                            PosMoneyField(
+                                value = maxAmountMajorText,
+                                onValueChange = { maxAmountMajorText = it },
+                                label = posText(Res.string.pos_w12_b6_adm_max_amount_label_en, Res.string.pos_w12_b6_adm_max_amount_label_ar),
+                                currency = selectedCurrency,
+                                enabled = enabled,
+                            )
+                        }
+                        if (limits == RequiredLimits.AMOUNT_AND_PERCENTAGE) {
+                            PosPercentField(
+                                value = maxPercentText,
+                                onValueChange = { maxPercentText = it },
+                                label = posText(Res.string.pos_w12_b6_adm_max_percent_label_en, Res.string.pos_w12_b6_adm_max_percent_label_ar),
+                                enabled = enabled,
+                            )
                         }
                     }
 
@@ -416,8 +416,12 @@ internal fun LocalRoleTemplatesSection(
                             try {
                                 val needsAmount = selectedEffect == GrantEffect.ALLOW && limits != RequiredLimits.NONE
                                 val needsPct = selectedEffect == GrantEffect.ALLOW && limits == RequiredLimits.AMOUNT_AND_PERCENTAGE
-                                val amountMinor = if (needsAmount && !useNoCeiling) maxAmountMinorText.toLongOrNull() else null
-                                val pctBps = if (needsPct) maxPercentBpsText.toIntOrNull() else null
+                                val amountMinor = if (needsAmount && !useNoCeiling) {
+                                    majorToMinorUnits(maxAmountMajorText, selectedCurrency.fractionDigits)
+                                } else {
+                                    null
+                                }
+                                val pctBps = if (needsPct) percentToBasisPoints(maxPercentText) else null
                                 val parsedTargetIds: Set<DomainId>? = if (requiresTargetIds) {
                                     val rawTokens = targetIdsText
                                         .split(',', '\n', '\r', ';', ' ')
@@ -478,16 +482,16 @@ internal fun LocalRoleTemplatesSection(
                             ) {
                                 val ceilingLabel = when {
                                     grant.noMonetaryCeilingCurrency != null -> posText(Res.string.pos_admin_no_ceiling_en, Res.string.pos_admin_no_ceiling_ar, grant.noMonetaryCeilingCurrency, BilingualRtlFormatting.isolateCode(grant.noMonetaryCeilingCurrency.toString()))
-                                    grant.maximumAmountMinor != null -> BilingualRtlFormatting.isolateCode(
-                                        "${grant.maximumAmountMinor} ${grant.maximumAmountCurrency}",
-                                    )
+                                    grant.maximumAmountMinor != null && grant.maximumAmountCurrency != null ->
+                                        formatMoneyGrouped(Money(grant.maximumAmountCurrency!!, grant.maximumAmountMinor!!), language)
                                     else -> "—"
                                 }
                                 val pctLabel = grant.maximumPercentageBasisPoints?.let {
-                                    " · ${BilingualRtlFormatting.isolateCode("${it}bps")}"
+                                    " · ${BilingualRtlFormatting.isolateCode("${basisPointsToPercent(it)}%")}"
                                 }.orEmpty()
+                                val permLabel = humanRolePermissionLabel(grant.action, grant.verb)
                                 Text(
-                                    "${effectLabel(grant.effect)} ${BilingualRtlFormatting.isolateCode("${grant.action}/${grant.verb}")} (${ownerAccessLabel(grant.ownerAccess)}) · $ceilingLabel$pctLabel",
+                                    "${effectLabel(grant.effect)} · $permLabel (${ownerAccessLabel(grant.ownerAccess)}) · $ceilingLabel$pctLabel",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextPrimary,
                                     modifier = Modifier.weight(1f),
@@ -524,20 +528,21 @@ internal fun LocalRoleTemplatesSection(
                         onClick = {
                             val existing = editingExisting
                             val nextRevision = existing?.revision?.next() ?: Revision(1)
-                            val sessions = draftSessions.toIntOrNull()
-                            if (sessions == null || sessions !in 1..16) {
+                            val sessions = draftSessions
+                            if (sessions !in 1..16) {
                                 draftValidationError = invalidSessionsText
                                 return@PosPrimaryButton
                             }
-                            val approvalMs = draftApprovalMs.toLongOrNull()
-                            if (approvalMs == null) {
+                            val approvalMs = draftApprovalMs
+                            if (approvalMs <= 0L) {
                                 draftValidationError = invalidApprovalText
                                 return@PosPrimaryButton
                             }
                             try {
+                                val trimmedName = draftName.trim()
                                 val template = BranchRoleTemplateV1(
                                     templateId = existing?.templateId ?: draftId,
-                                    displayName = draftName.trim(),
+                                    displayName = trimmedName,
                                     revision = nextRevision,
                                     grants = draftGrants,
                                     maximumConcurrentSessions = sessions,
@@ -546,6 +551,7 @@ internal fun LocalRoleTemplatesSection(
                                     archived = false,
                                 )
                                 draftValidationError = null
+                                lastSavedTemplateName = trimmedName
                                 controller.saveRoleTemplate(token, template, expectedRevision = existing?.revision)
                                 editorOpen = false
                             } catch (error: IllegalArgumentException) {
@@ -601,10 +607,21 @@ internal fun LocalLiveEmployeePolicyEditorCard(
         return
     }
     val language = LocalAppLanguage.current
+    val branchCurrency = controller.branchCurrency
     val ws = state.roleTemplates
     val customTemplates = remember(ws.templates) { ws.templates.filterNot { it.archived } }
-    val starterCashier = remember { BranchRoleTemplateDefaultsV1.cashierTemplate(DomainId("00000000-0000-4000-8000-000000000001")) }
-    val starterManager = remember { BranchRoleTemplateDefaultsV1.branchManagerTemplate(DomainId("00000000-0000-4000-8000-000000000002")) }
+    val starterCashier = remember(branchCurrency) {
+        BranchRoleTemplateDefaultsV1.cashierTemplate(
+            DomainId("00000000-0000-4000-8000-000000000001"),
+            currency = branchCurrency,
+        )
+    }
+    val starterManager = remember(branchCurrency) {
+        BranchRoleTemplateDefaultsV1.branchManagerTemplate(
+            DomainId("00000000-0000-4000-8000-000000000002"),
+            currency = branchCurrency,
+        )
+    }
     val selectableTemplates = remember(customTemplates, starterCashier, starterManager) {
         if (customTemplates.isNotEmpty()) customTemplates else listOf(starterCashier, starterManager)
     }

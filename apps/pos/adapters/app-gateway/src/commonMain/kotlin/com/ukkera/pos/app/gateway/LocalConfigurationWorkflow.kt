@@ -263,13 +263,16 @@ internal suspend fun configurationWorkflow(access: GatewayAccess, query: LocalWo
         }
     }
     val next = if (reference != null || barcode != null) null else cut.page.nextAfter?.let { "cfg|$kind|${it.value}" }
-        ?: if (query.workflow == LocalWorkflow.SETUP) null else kinds.getOrNull(kinds.indexOf(kind) + 1)?.let { "cfg|$it|-" }
+        ?: kinds.getOrNull(kinds.indexOf(kind) + 1)?.let { "cfg|$it|-" }
     val notice = if (access.installed.isWarehouseOnly) text(
         "Warehouse directory. Only this current page is shown. Changes and original-result recovery require their own current Master permission. ${readCut(cut.reply).english}",
         "دليل المخازن. تُعرض هذه الصفحة الحالية فقط. يتطلب التعديل واستعادة النتيجة الأصلية إذنًا ساريًا خاصًا من الجهاز الرئيسي. ${readCut(cut.reply).arabic}")
     else if (query.workflow == LocalWorkflow.CATALOG) text(
         "Installed, locally authorized catalog only. New company publications require an authentic signed import; recipes/variant authoring is not supplied by this view. ${readCut(cut.reply).english}",
         "الكتالوج المثبت والمصرح به محليًا فقط. تتطلب منشورات الشركة الجديدة استيرادًا موقعًا أصليًا؛ هذا العرض لا يوفر تحرير الوصفات أو المتغيرات. ${readCut(cut.reply).arabic}")
+    else if (query.workflow == LocalWorkflow.SETUP) text(
+        "${kindLabel(kind).english}. Only this current page is shown. Manage branch warehouses, payment tenders, and sales stock routes here. ${readCut(cut.reply).english}",
+        "${kindLabel(kind).arabic}. تُعرض الصفحة الحالية فقط. أدر هنا مخازن الفرع ووسائل الدفع ومسارات مخزون المبيعات. ${readCut(cut.reply).arabic}")
     else text("${kindLabel(kind).english}. Only this current page is shown; receiving allowances are not invoices or supplier settlement. ${readCut(cut.reply).english}",
         "${kindLabel(kind).arabic}. تُعرض الصفحة الحالية فقط؛ سماح الاستلام ليس فاتورة أو تسوية مورد. ${readCut(cut.reply).arabic}")
     val pricingSku = (detail as? LocalConfigurationDetailV1.Sku)?.takeIf {

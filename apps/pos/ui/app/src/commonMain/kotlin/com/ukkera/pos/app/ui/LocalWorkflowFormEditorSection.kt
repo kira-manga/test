@@ -25,8 +25,10 @@ import com.ukkera.pos.app.LocalDraftValue
 import com.ukkera.pos.app.LocalField
 import com.ukkera.pos.app.LocalFormDraft
 import com.ukkera.pos.app.LocalFormField
+import com.ukkera.pos.app.LocalInputKind
 import com.ukkera.pos.app.LocalOpeningAllocationPage
 import com.ukkera.pos.app.LocalOperationResult
+import com.ukkera.pos.app.LocalScalarValue
 import com.ukkera.pos.app.LocalWorkBusy
 import com.ukkera.pos.app.LocalWorkflow
 import com.ukkera.pos.app.LocalWorkflowController
@@ -35,6 +37,45 @@ import com.ukkera.pos.app.foodDraftFields
 import com.ukkera.pos.app.foodSelectionActions
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.supportsRoutineAutoComplete
+
+private fun LocalFormField.Scalar.isTechnicalPlumbingField(): Boolean =
+    readOnly && (
+        kind == LocalInputKind.IDENTIFIER ||
+            field == LocalField.NEW_ITEM ||
+            (field.name.startsWith("EXPECTED_") && field.name.endsWith("_REVISION"))
+        )
+
+@androidx.compose.runtime.Composable
+private fun TechnicalPlumbingSummary(
+    fields: List<LocalFormField.Scalar>,
+    values: Map<LocalField, LocalDraftValue>,
+) {
+    val language = LocalAppLanguage.current
+    ExpandableDetailsSection(
+        title = posText(Res.string.pos_w12_b4_technical_references_en, Res.string.pos_w12_b4_technical_references_ar),
+        subtitle = posText(Res.string.pos_w12_b4_technical_references_sub_en, Res.string.pos_w12_b4_technical_references_sub_ar),
+        initiallyExpanded = false,
+    ) {
+        fields.forEach { field ->
+            val draft = values[field.field] ?: LocalDraftValue()
+            val display = when (val sel = draft.selected) {
+                is LocalScalarValue.Flag -> if (sel.value) posText(Res.string.pos_w12_b4_yes_en, Res.string.pos_w12_b4_yes_ar)
+                    else posText(Res.string.pos_w12_b4_no_en, Res.string.pos_w12_b4_no_ar)
+                else -> draft.text.ifEmpty { "—" }
+            }
+            if (field.kind == LocalInputKind.IDENTIFIER) {
+                IdentifierText(language.text(field.label), display)
+            } else {
+                Text(
+                    "${language.text(field.label)}: $display",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                )
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 internal fun LazyListScope.workflowFormEditorItems(
@@ -47,7 +88,12 @@ internal fun LazyListScope.workflowFormEditorItems(
     remoteMasterClient: Boolean = false,
 ) {
     val foodForm = form.descriptor.action.workflow == LocalWorkflow.FOOD
+    val routineAutoComplete = form.supportsRoutineAutoComplete()
     val scalars = form.foodDraftFields()
+    val technicalScalars = if (foodForm) emptyList() else scalars.filter {
+        it.isTechnicalPlumbingField() && state.issue?.let { issue -> issue.field == it.field && issue.lineId == null } != true
+    }
+    val visibleScalars = if (foodForm) scalars.filterNot { it.readOnly } else scalars.filterNot { it in technicalScalars }
     val group = form.descriptor.fields.filterIsInstance<LocalFormField.Lines>().singleOrNull()
     val openingSource = form.descriptor.openingAllocations
     val openingCounts = state.openingCounts
@@ -55,17 +101,20 @@ internal fun LazyListScope.workflowFormEditorItems(
     item {
         val language = LocalAppLanguage.current
         SectionHeading(language.text(form.descriptor.title))
-        Notice(copy(when {
-            !state.formFrozen -> Copy.FORM_EDIT_HELP
-            state.busy == LocalWorkBusy.STAGING -> Copy.STAGING_OPERATION
-            state.operation is LocalOperationResult.Pending -> Copy.SAVED_NOT_SUBMITTED
-            else -> Copy.OPERATION_UNKNOWN
-        }))
+        Notice(when {
+            !state.formFrozen && routineAutoComplete -> posText(Res.string.pos_w12_b4_form_save_help_en, Res.string.pos_w12_b4_form_save_help_ar)
+            !state.formFrozen -> copy(Copy.FORM_EDIT_HELP)
+            state.busy == LocalWorkBusy.STAGING -> copy(Copy.STAGING_OPERATION)
+            state.busy == LocalWorkBusy.SUBMITTING -> copy(Copy.SUBMITTING_OPERATION)
+            state.busy == LocalWorkBusy.ACKNOWLEDGING -> copy(Copy.ACKNOWLEDGING_RESULT)
+            state.operation is LocalOperationResult.Pending -> copy(Copy.SAVED_NOT_SUBMITTED)
+            else -> copy(Copy.OPERATION_UNKNOWN)
+        })
         form.descriptor.explanation?.let { Text(language.text(it), Modifier.padding(top = 8.dp)) }
     }
     if (foodForm) item { FoodDraftDetails(scalars, form.values) }
     items(
-        scalars.filterNot { foodForm && it.readOnly },
+        visibleScalars,
         key = { "field-${it.field.name}" },
         contentType = { it.kind },
     ) { field ->
@@ -163,7 +212,11 @@ internal fun LazyListScope.workflowFormEditorItems(
                     FoodDraftSelectionHeader(line)
                     FoodDraftDetails(group.columns, line.values, line.lineId)
                 }
-                group.columns.filterNot { foodForm && it.readOnly }.forEach { field ->
+                val lineTechnical = if (foodForm) emptyList() else group.columns.filter {
+                    it.isTechnicalPlumbingField() && state.issue?.let { issue -> issue.field == it.field && issue.lineId == line.lineId } != true
+                }
+                val lineVisible = if (foodForm) group.columns.filterNot { it.readOnly } else group.columns.filterNot { it in lineTechnical }
+                lineVisible.forEach { field ->
                     key(field.field) {
                         ScalarEditor(
                             field,
@@ -174,6 +227,9 @@ internal fun LazyListScope.workflowFormEditorItems(
                             change = { controller.edit(field.field, it, token, line.lineId) },
                         )
                     }
+                }
+                if (lineTechnical.isNotEmpty()) {
+                    TechnicalPlumbingSummary(lineTechnical, line.values)
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
@@ -223,7 +279,10 @@ internal fun LazyListScope.workflowFormEditorItems(
             remoteMasterClient = remoteMasterClient,
         ) { controller.previewFood(token) }
     }
-    form.descriptor.confirmation?.let { confirmation ->
+    if (technicalScalars.isNotEmpty()) item(key = "form-technical-references") {
+        TechnicalPlumbingSummary(technicalScalars, form.values)
+    }
+    if (!routineAutoComplete) form.descriptor.confirmation?.let { confirmation ->
         item {
             val language = LocalAppLanguage.current
             ConfirmRow(
@@ -247,11 +306,21 @@ internal fun LazyListScope.workflowFormEditorItems(
             }
             state.stageProblem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-024", screen = "workflow.form.editor.section") }
             if (!state.formFrozen) FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { controller.stage(token) },
-                    enabled = !localBusy && !state.recoveryRequired && (openingSource == null || state.openingCanSave),
-                    modifier = Modifier.touchTarget().testTag(PosTestTags.WORKFLOW_STAGE_SUBMIT_BUTTON),
-                ) { Text(copy(Copy.STAGE_OPERATION)) }
+                if (routineAutoComplete) {
+                    PosPrimaryButton(
+                        text = posText(Res.string.pos_w12_b4_save_en, Res.string.pos_w12_b4_save_ar),
+                        onClick = { controller.stageSubmitAndAcknowledge(token) },
+                        enabled = !localBusy && !state.recoveryRequired && (openingSource == null || state.openingCanSave),
+                        glyph = Glyph.CHECK,
+                        modifier = Modifier.testTag(PosTestTags.WORKFLOW_STAGE_SUBMIT_BUTTON),
+                    )
+                } else {
+                    Button(
+                        onClick = { controller.stage(token) },
+                        enabled = !localBusy && !state.recoveryRequired && (openingSource == null || state.openingCanSave),
+                        modifier = Modifier.touchTarget().testTag(PosTestTags.WORKFLOW_STAGE_SUBMIT_BUTTON),
+                    ) { Text(copy(Copy.STAGE_OPERATION)) }
+                }
                 OutlinedButton(
                     onClick = {
                         if (form.dirty) onRequestDiscardForm() else controller.discardForm(token)

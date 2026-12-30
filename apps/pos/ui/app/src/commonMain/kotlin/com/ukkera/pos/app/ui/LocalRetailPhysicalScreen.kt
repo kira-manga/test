@@ -145,16 +145,20 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                     LocalRetailPhysicalCapture.Uncertain -> posText(Res.string.pos_workflow_capture_disposition_is_uncertain_its_en, Res.string.pos_workflow_capture_disposition_is_uncertain_its_ar)
                 }, caution = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-OPS-017", screen = "retail.physical.screen")
                 state.operationId?.let { id ->
-                    IdentifierText(posText(Res.string.pos_workflow_original_observation_operation_en, Res.string.pos_workflow_original_observation_operation_ar), id.value)
                     OutlinedButton(onClick = { controller.recover(id, token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                         Text(posText(Res.string.pos_workflow_read_authenticated_sql_progress_only_en, Res.string.pos_workflow_read_authenticated_sql_progress_only_ar))
+                    }
+                    ExpandableDetailsSection(
+                        title = posText(Res.string.pos_w12_b2_technical_references_en, Res.string.pos_w12_b2_technical_references_ar),
+                        initiallyExpanded = false,
+                    ) {
+                        IdentifierText(posText(Res.string.pos_workflow_original_observation_operation_en, Res.string.pos_workflow_original_observation_operation_ar), id.value)
                     }
                 }
             }
             state.preview?.let { preview ->
                 PosCard(subtle = true, padding = PaddingValues(14.dp)) {
                     Text(language.text(preview.title), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                    IdentifierText(posText(Res.string.pos_workflow_immutable_operation_id_en, Res.string.pos_workflow_immutable_operation_id_ar), preview.operationId.value)
                     RetailValues(preview.summary)
                     Notice(posText(Res.string.pos_workflow_saving_does_not_submit_this_command_en, Res.string.pos_workflow_saving_does_not_submit_this_command_ar))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -166,6 +170,12 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                         )
                         if (!preview.saveAttempted) OutlinedButton(onClick = { controller.discardPreview(token) }, enabled = !state.working,
                             shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_discard_unsaved_preview_en, Res.string.pos_workflow_discard_unsaved_preview_ar)) }
+                    }
+                    ExpandableDetailsSection(
+                        title = posText(Res.string.pos_w12_b2_technical_references_en, Res.string.pos_w12_b2_technical_references_ar),
+                        initiallyExpanded = false,
+                    ) {
+                        IdentifierText(posText(Res.string.pos_workflow_immutable_operation_id_en, Res.string.pos_workflow_immutable_operation_id_ar), preview.operationId.value)
                     }
                 }
             }
@@ -185,7 +195,7 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                 RetailApplicationAction(progress, controller, token, ready)
                 if (state.selected?.recorded == true && state.selected?.operationId == progress.operationId) OutlinedButton(
                     onClick = { controller.acknowledge(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                    Text(posText(Res.string.pos_workflow_acknowledge_displayed_result_on_this_en, Res.string.pos_workflow_acknowledge_displayed_result_on_this_ar))
+                    Text(posText(Res.string.pos_w12_b2_confirm_and_clear_en, Res.string.pos_w12_b2_confirm_and_clear_ar))
                 }
             }
             if (foodRefundLane) {
@@ -195,7 +205,7 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                 CardHeading(posText(Res.string.pos_workflow_current_authorized_read_controls_en, Res.string.pos_workflow_current_authorized_read_controls_ar))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!refundOnly && parent.reference?.kind == LocalRecordKind.ORDER) OutlinedButton(onClick = { controller.beginCollection(token) }, enabled = ready,
-                        shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_prepare_positive_collection_stock_re_en, Res.string.pos_workflow_prepare_positive_collection_stock_re_ar)) }
+                        shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_w12_b2_start_payment_collection_en, Res.string.pos_w12_b2_start_payment_collection_ar)) }
                     if (!refundOnly && (parent.reference?.kind in setOf(LocalRecordKind.COLLECTION, LocalRecordKind.FOOD_COLLECTION) ||
                         parent.workflow == LocalWorkflow.FOOD && parent.foodQuery is LocalFoodUiQuery.Collection || state.progress?.collectionId != null)) OutlinedButton(
                         onClick = { controller.loadPayment(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
@@ -209,10 +219,7 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                         Text(posText(Res.string.pos_workflow_read_this_accepted_return_s_actual_p_en, Res.string.pos_workflow_read_this_accepted_return_s_actual_p_ar))
                     }
                     OutlinedButton(onClick = { controller.loadPending(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                        Text(if (parent.workflow == LocalWorkflow.FOOD)
-                            posText(Res.string.pos_workflow_read_saved_food_requests_own_origina_en, Res.string.pos_workflow_read_saved_food_requests_own_origina_ar)
-                        else if (refundOnly) posText(Res.string.pos_workflow_read_refund_requests_own_refund_sql_en, Res.string.pos_workflow_read_refund_requests_own_refund_sql_ar)
-                        else posText(Res.string.pos_workflow_read_saved_requests_own_sql_pending_en, Res.string.pos_workflow_read_saved_requests_own_sql_pending_ar))
+                        Text(posText(Res.string.pos_w12_b2_refresh_pending_payments_en, Res.string.pos_w12_b2_refresh_pending_payments_ar))
                     }
                     if (parent.workflow == LocalWorkflow.FOOD) OutlinedButton(
                         onClick = { controller.loadPending(token, resolutions = true) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
@@ -230,7 +237,6 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                 }
                 if (!refundOnly) state.payment?.let { context ->
                     HorizontalDivider(color = Outline)
-                    IdentifierText(posText(Res.string.pos_workflow_current_collection_en, Res.string.pos_workflow_current_collection_ar), context.collectionId.value)
                     Text(posText(Res.string.pos_workflow_remaining_en, Res.string.pos_workflow_remaining_ar, retailMoney(context.remaining), BilingualRtlFormatting.isolateCode(retailMoney(context.remaining))),
                         style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                     RetailInput(state.paymentAmount, posText(Res.string.pos_workflow_this_partial_split_payment_amount_en, Res.string.pos_workflow_this_partial_split_payment_amount_ar), ready, decimal = true) {
@@ -256,10 +262,16 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                     if (context.nextAfter != null) OutlinedButton(onClick = { controller.loadPayment(token, true) }, enabled = ready,
                         shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_next_current_tender_page_replaces_ch_en, Res.string.pos_workflow_next_current_tender_page_replaces_ch_ar)) }
                     PosPrimaryButton(
-                        text = posText(Res.string.pos_workflow_prepare_one_payment_request_no_actio_en, Res.string.pos_workflow_prepare_one_payment_request_no_actio_ar),
+                        text = posText(Res.string.pos_w12_b2_add_payment_en, Res.string.pos_w12_b2_add_payment_ar),
                         onClick = { controller.preparePayment(token) },
                         enabled = ready && context.remaining.minor > 0L,
                     )
+                    ExpandableDetailsSection(
+                        title = posText(Res.string.pos_w12_b2_technical_references_en, Res.string.pos_w12_b2_technical_references_ar),
+                        initiallyExpanded = false,
+                    ) {
+                        IdentifierText(posText(Res.string.pos_workflow_current_collection_en, Res.string.pos_workflow_current_collection_ar), context.collectionId.value)
+                    }
                 }
                 if (state.duesLoaded) RetailRefundReadPage(state, controller, token, ready)
                 if (state.pendingLoaded && parent.workflow == LocalWorkflow.FOOD) Text(if (state.resolutionPendingPage)
@@ -276,56 +288,68 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                         RetailApplicationAction(fact, controller, token, ready)
                     }
                 }
-                HorizontalDivider(color = Outline)
-                CardHeading(posText(Res.string.pos_workflow_same_id_recovery_separately_audited_en, Res.string.pos_workflow_same_id_recovery_separately_audited_ar))
-                RetailInput(state.recoveryId, if (refundOnly)
-                    posText(Res.string.pos_workflow_existing_refund_observation_id_or_sa_en, Res.string.pos_workflow_existing_refund_observation_id_or_sa_ar)
-                else posText(Res.string.pos_workflow_original_observation_id_or_saved_ope_en, Res.string.pos_workflow_original_observation_id_or_saved_ope_ar), ready) { controller.changeInput(LocalRetailInput.RECOVERY_ID, it, token) }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { controller.recoverInput(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                        Text(posText(Res.string.pos_workflow_read_own_sql_result_fact_only_en, Res.string.pos_workflow_read_own_sql_result_fact_only_ar))
+                ExpandableDetailsSection(
+                    title = posText(Res.string.pos_w12_b2_support_id_lookup_en, Res.string.pos_w12_b2_support_id_lookup_ar),
+                    subtitle = posText(Res.string.pos_w12_b2_support_id_lookup_sub_en, Res.string.pos_w12_b2_support_id_lookup_sub_ar),
+                    initiallyExpanded = state.review != null || state.recoveryId.isNotBlank(),
+                    tag = "retail-support-id-lookup-disclosure",
+                ) {
+                    RetailInput(state.recoveryId, if (refundOnly)
+                        posText(Res.string.pos_workflow_existing_refund_observation_id_or_sa_en, Res.string.pos_workflow_existing_refund_observation_id_or_sa_ar)
+                    else posText(Res.string.pos_workflow_original_observation_id_or_saved_ope_en, Res.string.pos_workflow_original_observation_id_or_saved_ope_ar), ready) { controller.changeInput(LocalRetailInput.RECOVERY_ID, it, token) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { controller.recoverInput(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                            Text(posText(Res.string.pos_workflow_read_own_sql_result_fact_only_en, Res.string.pos_workflow_read_own_sql_result_fact_only_ar))
+                        }
+                        OutlinedButton(onClick = { controller.reviewOriginal(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                            Text(if (parent.workflow == LocalWorkflow.FOOD)
+                                posText(Res.string.pos_workflow_prepare_audited_food_supervisor_revi_en, Res.string.pos_workflow_prepare_audited_food_supervisor_revi_ar)
+                            else posText(Res.string.pos_workflow_prepare_audited_supervisor_review_en, Res.string.pos_workflow_prepare_audited_supervisor_review_ar))
+                        }
+                        if (parent.workflow == LocalWorkflow.FOOD) OutlinedButton(onClick = { controller.reviewFoodRefundOriginal(token) }, enabled = ready,
+                            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                            Text(posText(Res.string.pos_workflow_prepare_audited_food_refund_supervis_en, Res.string.pos_workflow_prepare_audited_food_refund_supervis_ar))
+                        }
+                        if (state.reviewedOriginalId != null && state.reviewedSubject != null) OutlinedButton(onClick = { controller.reviewOriginal(token, true) }, enabled = ready,
+                            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                            Text(if (state.reviewedSubject == LocalPaymentSubject.FOOD)
+                                posText(Res.string.pos_workflow_prepare_fresh_audited_food_review_of_en, Res.string.pos_workflow_prepare_fresh_audited_food_review_of_ar)
+                            else posText(Res.string.pos_workflow_prepare_fresh_audited_review_of_orig_en, Res.string.pos_workflow_prepare_fresh_audited_review_of_orig_ar))
+                        }
                     }
-                    OutlinedButton(onClick = { controller.reviewOriginal(token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                        Text(if (parent.workflow == LocalWorkflow.FOOD)
-                            posText(Res.string.pos_workflow_prepare_audited_food_supervisor_revi_en, Res.string.pos_workflow_prepare_audited_food_supervisor_revi_ar)
-                        else posText(Res.string.pos_workflow_prepare_audited_supervisor_review_en, Res.string.pos_workflow_prepare_audited_supervisor_review_ar))
-                    }
-                    if (parent.workflow == LocalWorkflow.FOOD) OutlinedButton(onClick = { controller.reviewFoodRefundOriginal(token) }, enabled = ready,
-                        shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                        Text(posText(Res.string.pos_workflow_prepare_audited_food_refund_supervis_en, Res.string.pos_workflow_prepare_audited_food_refund_supervis_ar))
-                    }
-                    if (state.reviewedOriginalId != null && state.reviewedSubject != null) OutlinedButton(onClick = { controller.reviewOriginal(token, true) }, enabled = ready,
-                        shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                        Text(if (state.reviewedSubject == LocalPaymentSubject.FOOD)
-                            posText(Res.string.pos_workflow_prepare_fresh_audited_food_review_of_en, Res.string.pos_workflow_prepare_fresh_audited_food_review_of_ar)
-                        else posText(Res.string.pos_workflow_prepare_fresh_audited_review_of_orig_en, Res.string.pos_workflow_prepare_fresh_audited_review_of_orig_ar))
-                    }
-                }
-                state.review?.let { review ->
-                    PosCard(subtle = true, padding = PaddingValues(14.dp)) {
-                        Text(posText(Res.string.pos_workflow_historical_audited_review_not_an_ins_en, Res.string.pos_workflow_historical_audited_review_not_an_ins_ar), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                        review.reviewDisplay?.let { RetailInstructionDetails(it) }
-                        review.originalActorId?.let { IdentifierText(posText(Res.string.pos_workflow_immutable_original_custodian_en, Res.string.pos_workflow_immutable_original_custodian_ar), it.value) }
-                        review.recordingActorId?.let { IdentifierText(posText(Res.string.pos_workflow_actual_observation_recorder_en, Res.string.pos_workflow_actual_observation_recorder_ar), it.value) }
-                        RetailValues(review.reviewValues)
-                        val usable = !refundOnly || review.financialKind == LocalRetailFinancialKind.REFUND &&
-                            review.subject == LocalPaymentSubject.RETAIL && review.reviewDisplay?.kind == LocalRetailPhysicalKind.REFUND
-                        if (!usable) Notice(posText(Res.string.pos_workflow_the_audited_target_is_not_a_retail_r_en, Res.string.pos_workflow_the_audited_target_is_not_a_retail_r_ar), caution = true, code = "POS-OPS-015", screen = "retail.physical.screen")
-                        if (usable && !review.originalApplied) OutlinedButton(onClick = { controller.supervisorApply(LocalRetailObservationPhase.ORIGINAL, token) }, enabled = ready,
-                            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_prepare_supervised_original_applicat_en, Res.string.pos_workflow_prepare_supervised_original_applicat_ar)) }
-                        if (usable && review.resolutionRecorded && review.originalApplied) OutlinedButton(onClick = { controller.supervisorApply(LocalRetailObservationPhase.RESOLUTION, token) }, enabled = ready,
-                            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_prepare_supervised_resolution_applic_en, Res.string.pos_workflow_prepare_supervised_resolution_applic_ar)) }
-                        val display = review.reviewDisplay
-                        if (usable && review.originalUnknown && !review.resolutionRecorded && display != null) {
-                            Notice(posText(Res.string.pos_workflow_resolve_evidence_about_the_old_actio_en, Res.string.pos_workflow_resolve_evidence_about_the_old_actio_ar), caution = true, code = "POS-OPS-014", screen = "retail.physical.screen")
-                            RetailObservationEditor(display, state.observation, ready, resolution = true,
-                                choose = { controller.chooseObservation(it, token) }, change = { field, value -> controller.changeInput(field, value, token) },
-                                confirm = { controller.confirmObservation(it, token) })
-                            PosPrimaryButton(
-                                text = posText(Res.string.pos_workflow_prepare_this_fixed_id_resolution_no_en, Res.string.pos_workflow_prepare_this_fixed_id_resolution_no_ar),
-                                onClick = { controller.resolve(token) },
-                                enabled = ready && state.observation.confirmed,
-                            )
+                    state.review?.let { review ->
+                        PosCard(subtle = true, padding = PaddingValues(14.dp)) {
+                            Text(posText(Res.string.pos_workflow_historical_audited_review_not_an_ins_en, Res.string.pos_workflow_historical_audited_review_not_an_ins_ar), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                            review.reviewDisplay?.let { RetailInstructionDetails(it) }
+                            RetailValues(review.reviewValues)
+                            val usable = !refundOnly || review.financialKind == LocalRetailFinancialKind.REFUND &&
+                                review.subject == LocalPaymentSubject.RETAIL && review.reviewDisplay?.kind == LocalRetailPhysicalKind.REFUND
+                            if (!usable) Notice(posText(Res.string.pos_workflow_the_audited_target_is_not_a_retail_r_en, Res.string.pos_workflow_the_audited_target_is_not_a_retail_r_ar), caution = true, code = "POS-OPS-015", screen = "retail.physical.screen")
+                            if (usable && !review.originalApplied) OutlinedButton(onClick = { controller.supervisorApply(LocalRetailObservationPhase.ORIGINAL, token) }, enabled = ready,
+                                shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_prepare_supervised_original_applicat_en, Res.string.pos_workflow_prepare_supervised_original_applicat_ar)) }
+                            if (usable && review.resolutionRecorded && review.originalApplied) OutlinedButton(onClick = { controller.supervisorApply(LocalRetailObservationPhase.RESOLUTION, token) }, enabled = ready,
+                                shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_prepare_supervised_resolution_applic_en, Res.string.pos_workflow_prepare_supervised_resolution_applic_ar)) }
+                            val display = review.reviewDisplay
+                            if (usable && review.originalUnknown && !review.resolutionRecorded && display != null) {
+                                Notice(posText(Res.string.pos_workflow_resolve_evidence_about_the_old_actio_en, Res.string.pos_workflow_resolve_evidence_about_the_old_actio_ar), caution = true, code = "POS-OPS-014", screen = "retail.physical.screen")
+                                RetailObservationEditor(display, state.observation, ready, resolution = true,
+                                    choose = { controller.chooseObservation(it, token) }, change = { field, value -> controller.changeInput(field, value, token) },
+                                    confirm = { controller.confirmObservation(it, token) })
+                                PosPrimaryButton(
+                                    text = posText(Res.string.pos_workflow_prepare_this_fixed_id_resolution_no_en, Res.string.pos_workflow_prepare_this_fixed_id_resolution_no_ar),
+                                    onClick = { controller.resolve(token) },
+                                    enabled = ready && state.observation.confirmed,
+                                )
+                            }
+                            if (review.originalActorId != null || review.recordingActorId != null) {
+                                ExpandableDetailsSection(
+                                    title = posText(Res.string.pos_w12_b2_technical_references_en, Res.string.pos_w12_b2_technical_references_ar),
+                                    initiallyExpanded = false,
+                                ) {
+                                    review.originalActorId?.let { IdentifierText(posText(Res.string.pos_workflow_immutable_original_custodian_en, Res.string.pos_workflow_immutable_original_custodian_ar), it.value) }
+                                    review.recordingActorId?.let { IdentifierText(posText(Res.string.pos_workflow_actual_observation_recorder_en, Res.string.pos_workflow_actual_observation_recorder_ar), it.value) }
+                                }
+                            }
                         }
                     }
                 }
@@ -417,28 +441,38 @@ private fun RetailRefundReadPage(state: LocalRetailWorkspace, controller: LocalR
         style = MaterialTheme.typography.bodySmall, color = Muted)
     state.dues.forEach { due -> key(due.returnId.value, due.originalPaymentId.value) {
         PosCard(subtle = true, padding = PaddingValues(14.dp)) {
-            IdentifierText(posText(Res.string.pos_workflow_accepted_return_en, Res.string.pos_workflow_accepted_return_ar), due.returnId.value)
-            IdentifierText(posText(Res.string.pos_workflow_original_sale_en, Res.string.pos_workflow_original_sale_ar), due.saleId.value)
-            IdentifierText(posText(Res.string.pos_workflow_original_payment_en, Res.string.pos_workflow_original_payment_ar), due.originalPaymentId.value)
             Text("\u2066${retailMoney(due.amount)} · ${due.tender}\u2069", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
             if (due.unresolved) Notice(posText(Res.string.pos_workflow_an_earlier_refund_attempt_is_unresol_en, Res.string.pos_workflow_an_earlier_refund_attempt_is_unresol_ar), caution = true, code = "POS-OPS-012", screen = "retail.physical.screen")
             OutlinedButton(onClick = { controller.prepareRefund(due.returnId, due.originalPaymentId, token) }, enabled = enabled && !due.unresolved,
                 shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_prepare_refund_of_this_actual_due_en, Res.string.pos_workflow_prepare_refund_of_this_actual_due_ar)) }
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w12_b2_technical_references_en, Res.string.pos_w12_b2_technical_references_ar),
+                initiallyExpanded = false,
+            ) {
+                IdentifierText(posText(Res.string.pos_workflow_accepted_return_en, Res.string.pos_workflow_accepted_return_ar), due.returnId.value)
+                IdentifierText(posText(Res.string.pos_workflow_original_sale_en, Res.string.pos_workflow_original_sale_ar), due.saleId.value)
+                IdentifierText(posText(Res.string.pos_workflow_original_payment_en, Res.string.pos_workflow_original_payment_ar), due.originalPaymentId.value)
+            }
         }
     } }
     if (state.dues.any { it.unresolved } && state.refundRecoveries.isEmpty()) Notice(posText(Res.string.pos_workflow_this_read_exposes_no_own_unresolved_en, Res.string.pos_workflow_this_read_exposes_no_own_unresolved_ar), caution = true, code = "POS-OPS-011", screen = "retail.physical.screen")
     if (state.refundRecoveries.isNotEmpty()) CardHeading(posText(Res.string.pos_workflow_own_existing_attempts_read_only_same_en, Res.string.pos_workflow_own_existing_attempts_read_only_same_ar))
     state.refundRecoveries.forEach { recovery -> key(recovery.returnId.value, recovery.attemptId.value) {
         PosCard(subtle = true, padding = PaddingValues(14.dp)) {
-            IdentifierText(posText(Res.string.pos_workflow_existing_refund_attempt_en, Res.string.pos_workflow_existing_refund_attempt_ar), recovery.attemptId.value)
-            IdentifierText(posText(Res.string.pos_workflow_original_intent_operation_en, Res.string.pos_workflow_original_intent_operation_ar), recovery.intentOperationId.value)
-            IdentifierText(posText(Res.string.pos_workflow_existing_attempt_s_paying_session_en, Res.string.pos_workflow_existing_attempt_s_paying_session_ar), recovery.cashSessionId.value)
-            recovery.recordingOperationId?.let { IdentifierText(posText(Res.string.pos_workflow_original_reserved_observation_en, Res.string.pos_workflow_original_reserved_observation_ar), it.value) }
             Text("\u2066${retailMoney(recovery.amount)} · ${recovery.tender} · ${recovery.status}\u2069", style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
             if (recovery.protocolVersion == 3 && recovery.recordingOperationId != null) OutlinedButton(
                 onClick = { controller.recoverRefund(recovery, token) }, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                 Text(posText(Res.string.pos_workflow_read_this_existing_v3_refund_attempt_en, Res.string.pos_workflow_read_this_existing_v3_refund_attempt_ar))
             } else Notice(posText(Res.string.pos_workflow_this_attempt_exposes_legacy_or_no_ge_en, Res.string.pos_workflow_this_attempt_exposes_legacy_or_no_ge_ar), caution = true, code = "POS-OPS-010", screen = "retail.physical.screen")
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w12_b2_technical_references_en, Res.string.pos_w12_b2_technical_references_ar),
+                initiallyExpanded = false,
+            ) {
+                IdentifierText(posText(Res.string.pos_workflow_existing_refund_attempt_en, Res.string.pos_workflow_existing_refund_attempt_ar), recovery.attemptId.value)
+                IdentifierText(posText(Res.string.pos_workflow_original_intent_operation_en, Res.string.pos_workflow_original_intent_operation_ar), recovery.intentOperationId.value)
+                IdentifierText(posText(Res.string.pos_workflow_existing_attempt_s_paying_session_en, Res.string.pos_workflow_existing_attempt_s_paying_session_ar), recovery.cashSessionId.value)
+                recovery.recordingOperationId?.let { IdentifierText(posText(Res.string.pos_workflow_original_reserved_observation_en, Res.string.pos_workflow_original_reserved_observation_ar), it.value) }
+            }
         }
     } }
     if (!state.duesForSelectedReturn && state.nextDueAfter != null) OutlinedButton(onClick = { controller.loadRefunds(token, true) }, enabled = enabled,
@@ -452,7 +486,6 @@ private fun RetailSavedCard(value: LocalRetailSavedOperation, enabled: Boolean, 
     val language = LocalAppLanguage.current
     PosCard(subtle = true, padding = PaddingValues(14.dp)) {
         Text(language.text(value.label), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-        IdentifierText(posText(Res.string.pos_workflow_saved_operation_id_en, Res.string.pos_workflow_saved_operation_id_ar), value.operationId.value)
         RetailValues(value.summary)
         Notice(when {
             value.recorded -> posText(Res.string.pos_workflow_result_recorded_read_its_exact_state_en, Res.string.pos_workflow_result_recorded_read_its_exact_state_ar)
@@ -463,12 +496,18 @@ private fun RetailSavedCard(value: LocalRetailSavedOperation, enabled: Boolean, 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = recover, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_recover_same_id_only_en, Res.string.pos_workflow_recover_same_id_only_ar)) }
             if (value.isPhysicalStart && !value.dispatched && !value.recorded) Button(onClick = { confirmation = true },
-                enabled = enabled && value.summary.isNotEmpty(), shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_start_once_wait_for_live_instruction_en, Res.string.pos_workflow_start_once_wait_for_live_instruction_ar)) }
+                enabled = enabled && value.summary.isNotEmpty(), shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_w12_b2_start_payment_collection_en, Res.string.pos_w12_b2_start_payment_collection_ar)) }
             if (!value.isPhysicalStart && !value.recorded) Button(onClick = sql, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                 Text(if (value.requiresNativeRetention)
                     posText(Res.string.pos_workflow_retain_saved_linked_resolution_no_ne_en, Res.string.pos_workflow_retain_saved_linked_resolution_no_ne_ar)
                 else posText(Res.string.pos_workflow_submit_saved_sql_only_command_en, Res.string.pos_workflow_submit_saved_sql_only_command_ar))
             }
+        }
+        ExpandableDetailsSection(
+            title = posText(Res.string.pos_w12_b2_technical_references_en, Res.string.pos_w12_b2_technical_references_ar),
+            initiallyExpanded = false,
+        ) {
+            IdentifierText(posText(Res.string.pos_workflow_saved_operation_id_en, Res.string.pos_workflow_saved_operation_id_ar), value.operationId.value)
         }
     }
     if (confirmation) AlertDialog(
@@ -478,7 +517,7 @@ private fun RetailSavedCard(value: LocalRetailSavedOperation, enabled: Boolean, 
         title = { Text(posText(Res.string.pos_workflow_start_this_exact_saved_attempt_once_en, Res.string.pos_workflow_start_this_exact_saved_attempt_once_ar)) },
         text = { Text(posText(Res.string.pos_workflow_this_call_alone_is_not_an_instructio_en, Res.string.pos_workflow_this_call_alone_is_not_an_instructio_ar)) },
         confirmButton = { Button(onClick = { confirmation = false; start() }, enabled = enabled, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-            Text(posText(Res.string.pos_workflow_start_exact_saved_request_en, Res.string.pos_workflow_start_exact_saved_request_ar))
+            Text(posText(Res.string.pos_w12_b2_start_payment_collection_en, Res.string.pos_w12_b2_start_payment_collection_ar))
         } },
         dismissButton = { TextButton(onClick = { confirmation = false }, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar)) } },
     )
@@ -486,13 +525,18 @@ private fun RetailSavedCard(value: LocalRetailSavedOperation, enabled: Boolean, 
 
 @Composable
 internal fun RetailInstructionDetails(value: LocalRetailInstructionDisplay) {
-    IdentifierText(posText(Res.string.pos_workflow_original_start_operation_en, Res.string.pos_workflow_original_start_operation_ar), value.operationId.value)
-    IdentifierText(posText(Res.string.pos_workflow_document_attempt_target_en, Res.string.pos_workflow_document_attempt_target_ar), value.documentId.value)
-    IdentifierText(posText(Res.string.pos_workflow_original_cash_session_unchanged_en, Res.string.pos_workflow_original_cash_session_unchanged_ar), value.cashSessionId.value)
-    IdentifierText(posText(Res.string.pos_food_original_observation_id_en, Res.string.pos_food_original_observation_id_ar), value.recordingOperationId.value)
-    IdentifierText(posText(Res.string.pos_workflow_pre_reserved_resolution_id_en, Res.string.pos_workflow_pre_reserved_resolution_id_ar), value.resolutionOperationId.value)
     Text("\u2066${retailMoney(value.amount)} · ${value.tender}\u2069", style = MaterialTheme.typography.titleLarge)
     Text(posText(Res.string.pos_workflow_external_payments_are_cashier_attest_en, Res.string.pos_workflow_external_payments_are_cashier_attest_ar))
+    ExpandableDetailsSection(
+        title = posText(Res.string.pos_w12_b2_technical_references_en, Res.string.pos_w12_b2_technical_references_ar),
+        initiallyExpanded = false,
+    ) {
+        IdentifierText(posText(Res.string.pos_workflow_original_start_operation_en, Res.string.pos_workflow_original_start_operation_ar), value.operationId.value)
+        IdentifierText(posText(Res.string.pos_workflow_document_attempt_target_en, Res.string.pos_workflow_document_attempt_target_ar), value.documentId.value)
+        IdentifierText(posText(Res.string.pos_workflow_original_cash_session_unchanged_en, Res.string.pos_workflow_original_cash_session_unchanged_ar), value.cashSessionId.value)
+        IdentifierText(posText(Res.string.pos_food_original_observation_id_en, Res.string.pos_food_original_observation_id_ar), value.recordingOperationId.value)
+        IdentifierText(posText(Res.string.pos_workflow_pre_reserved_resolution_id_en, Res.string.pos_workflow_pre_reserved_resolution_id_ar), value.resolutionOperationId.value)
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -537,7 +581,79 @@ internal fun RetailObservationEditor(display: LocalRetailInstructionDisplay, dra
             RetailInput(draft.received, posText(Res.string.pos_workflow_actually_received_en, Res.string.pos_workflow_actually_received_ar, display.amount.currency.name), enabled, true) { change(LocalRetailInput.RECEIVED, it) }
             RetailInput(draft.change, posText(Res.string.pos_workflow_change_actually_given_en, Res.string.pos_workflow_change_actually_given_ar, display.amount.currency.name), enabled, true) { change(LocalRetailInput.CHANGE, it) }
         }
-        LocalRetailObserved.NOT_PAID -> RetailInput(draft.reason, posText(Res.string.pos_workflow_reason_for_actual_non_payment_en, Res.string.pos_workflow_reason_for_actual_non_payment_ar), enabled, ltr = false) { change(LocalRetailInput.REASON, it) }
+        LocalRetailObserved.NOT_PAID -> {
+            val presetCancelled = posText(Res.string.pos_w12_b2_not_paid_customer_cancelled_en, Res.string.pos_w12_b2_not_paid_customer_cancelled_ar)
+            val presetDeclined = posText(Res.string.pos_w12_b2_not_paid_card_declined_en, Res.string.pos_w12_b2_not_paid_card_declined_ar)
+            val presetInsufficient = posText(Res.string.pos_w12_b2_not_paid_insufficient_cash_en, Res.string.pos_w12_b2_not_paid_insufficient_cash_ar)
+            val presetOther = posText(Res.string.pos_w12_b2_not_paid_other_en, Res.string.pos_w12_b2_not_paid_other_ar)
+            val presets = listOf(
+                "CANCELLED" to presetCancelled,
+                "DECLINED" to presetDeclined,
+                "INSUFFICIENT" to presetInsufficient,
+                "OTHER" to presetOther,
+            )
+            var selectedNotPaidPreset by remember(display.operationId) {
+                mutableStateOf<String?>(
+                    when {
+                        draft.reason.startsWith(presetCancelled) -> "CANCELLED"
+                        draft.reason.startsWith(presetDeclined) -> "DECLINED"
+                        draft.reason.startsWith(presetInsufficient) -> "INSUFFICIENT"
+                        draft.reason.isNotBlank() -> "OTHER"
+                        else -> null
+                    },
+                )
+            }
+            var notPaidNote by remember(display.operationId) {
+                mutableStateOf(
+                    if (selectedNotPaidPreset == "OTHER") draft.reason else "",
+                )
+            }
+            Text(
+                posText(Res.string.pos_w12_b2_not_paid_reason_label_en, Res.string.pos_w12_b2_not_paid_reason_label_ar),
+                style = MaterialTheme.typography.labelMedium,
+                color = TextPrimary,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                presets.forEach { (presetKey, presetLabel) ->
+                    PosChip(
+                        selected = selectedNotPaidPreset == presetKey,
+                        enabled = enabled,
+                        onClick = {
+                            selectedNotPaidPreset = presetKey
+                            if (presetKey == "OTHER") {
+                                change(LocalRetailInput.REASON, notPaidNote.trim())
+                            } else {
+                                val combined = if (notPaidNote.isBlank()) presetLabel else "$presetLabel — ${notPaidNote.trim()}"
+                                change(LocalRetailInput.REASON, combined.take(256))
+                            }
+                        },
+                        label = presetLabel,
+                    )
+                }
+            }
+            RetailInput(
+                value = notPaidNote,
+                label = if (selectedNotPaidPreset == "OTHER" || selectedNotPaidPreset == null) {
+                    posText(Res.string.pos_workflow_reason_for_actual_non_payment_en, Res.string.pos_workflow_reason_for_actual_non_payment_ar)
+                } else {
+                    posText(Res.string.pos_w12_b2_not_paid_note_optional_en, Res.string.pos_w12_b2_not_paid_note_optional_ar)
+                },
+                enabled = enabled,
+                ltr = false,
+            ) { rawNote ->
+                notPaidNote = rawNote.take(200)
+                val activePresetLabel = presets.firstOrNull { it.first == selectedNotPaidPreset && it.first != "OTHER" }?.second
+                val combined = when {
+                    activePresetLabel == null -> rawNote
+                    rawNote.isBlank() -> activePresetLabel
+                    else -> "$activePresetLabel — ${rawNote.trim()}"
+                }
+                change(LocalRetailInput.REASON, combined.take(256))
+            }
+        }
         LocalRetailObserved.CASH_PAID -> if (display.subject == LocalPaymentSubject.FOOD) {
             RetailInput(draft.paid, posText(Res.string.pos_workflow_actually_paid_no_default_en, Res.string.pos_workflow_actually_paid_no_default_ar, display.amount.currency.name),
                 enabled, decimal = true) { change(LocalRetailInput.PAID, it) }
@@ -599,9 +715,14 @@ internal fun RetailProgress(value: LocalRetailPhysicalProgress) {
             error = value.state == LocalRetailDurableState.REJECTED,
         )
         Notice(language.text(value.message), caution = !isGoodState, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, code = "POS-OPS-007", screen = "retail.physical.screen")
-        IdentifierText(posText(Res.string.pos_workflow_operation_being_viewed_en, Res.string.pos_workflow_operation_being_viewed_ar), value.operationId.value)
-        value.originalRecordingOperationId?.let { IdentifierText(posText(Res.string.pos_workflow_immutable_original_observation_opera_en, Res.string.pos_workflow_immutable_original_observation_opera_ar), it.value) }
-        value.recordingOperationId?.let { IdentifierText(posText(Res.string.pos_workflow_recorded_observation_operation_en, Res.string.pos_workflow_recorded_observation_operation_ar), it.value) }
-        value.resolutionOperationId?.let { IdentifierText(posText(Res.string.pos_workflow_reserved_resolution_operation_en, Res.string.pos_workflow_reserved_resolution_operation_ar), it.value) }
+        ExpandableDetailsSection(
+            title = posText(Res.string.pos_w12_b2_technical_references_en, Res.string.pos_w12_b2_technical_references_ar),
+            initiallyExpanded = false,
+        ) {
+            IdentifierText(posText(Res.string.pos_workflow_operation_being_viewed_en, Res.string.pos_workflow_operation_being_viewed_ar), value.operationId.value)
+            value.originalRecordingOperationId?.let { IdentifierText(posText(Res.string.pos_workflow_immutable_original_observation_opera_en, Res.string.pos_workflow_immutable_original_observation_opera_ar), it.value) }
+            value.recordingOperationId?.let { IdentifierText(posText(Res.string.pos_workflow_recorded_observation_operation_en, Res.string.pos_workflow_recorded_observation_operation_ar), it.value) }
+            value.resolutionOperationId?.let { IdentifierText(posText(Res.string.pos_workflow_reserved_resolution_operation_en, Res.string.pos_workflow_reserved_resolution_operation_ar), it.value) }
+        }
     }
 }

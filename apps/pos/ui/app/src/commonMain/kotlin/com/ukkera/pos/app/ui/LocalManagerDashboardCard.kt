@@ -83,6 +83,7 @@ internal fun LocalManagerDashboardCard(
     context: ManagerDashboardContext,
     summary: LocalBranchWholePeriodSummary?,
     capabilityCurrent: Boolean = true,
+    onViewReports: (() -> Unit)? = null,
 ) {
     val language = LocalAppLanguage.current
     var accountsSnapshot by remember(context.administration, capabilityCurrent) {
@@ -225,6 +226,62 @@ internal fun LocalManagerDashboardCard(
                 else -> StatusPill(
                     text = posText(Res.string.pos_dashboard_live_badge_en, Res.string.pos_dashboard_live_badge_ar),
                 )
+            }
+        }
+
+        // Featured Paid Sales KPI + View Financial Reports CTA
+        val canOpenReports = onViewReports != null || AppArea.REPORTS in context.allowedAreas
+        val paidSalesValue = effectiveSummary?.let { formatMoneyGrouped(it.paidSalesTotal, language) } ?: "—"
+        val paidSalesCountCaption = effectiveSummary?.let {
+            posText(
+                Res.string.pos_reports_paid_sale_count_en,
+                Res.string.pos_reports_paid_sale_count_ar,
+            ) + ": " + BilingualRtlFormatting.isolateCode(language.digits(it.paidSaleCount.toString()))
+        }
+        Surface(
+            color = Mint.copy(alpha = 0.35f),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, Outline),
+            modifier = Modifier.fillMaxWidth().testTag("dashboard-kpi-sales"),
+        ) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = posText(Res.string.pos_w12_b6_rpt_todays_paid_sales_en, Res.string.pos_w12_b6_rpt_todays_paid_sales_ar),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Muted,
+                    )
+                    Text(
+                        text = paidSalesValue,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold,
+                        color = PrimaryEmerald,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!paidSalesCountCaption.isNullOrBlank()) {
+                        Text(
+                            text = paidSalesCountCaption,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (canOpenReports) {
+                    PosPrimaryButton(
+                        text = posText(Res.string.pos_w12_b6_rpt_view_financial_reports_en, Res.string.pos_w12_b6_rpt_view_financial_reports_ar),
+                        glyph = Glyph.CHART,
+                        onClick = { onViewReports?.invoke() ?: context.onNavigateArea(AppArea.REPORTS) },
+                        modifier = Modifier.testTag("dashboard-view-reports"),
+                    )
+                }
             }
         }
 

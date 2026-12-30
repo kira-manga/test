@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -41,21 +42,30 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryViewModel
 import com.ukkera.pos.app.LocalAdministrationBusy
+import com.ukkera.pos.app.LocalEmployeeCreationObservation
 import com.ukkera.pos.app.LocalServiceProblem
-import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.AppRoute
-import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
 import com.ukkera.pos.security.LocalAdministrationAction
 import com.ukkera.pos.security.LocalAdministrationDirectory
 import com.ukkera.pos.security.LocalSetupCompositionMode
+import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+
+private enum class StaffDevicesTab { STAFF, ROLE_TEMPLATES, DEVICES_HARDWARE }
+private enum class DevicesHardwareSegment { PAIRED_DEVICES, STATION_HARDWARE }
+
+private data class DirectAdminConfirmRequest(
+    val action: LocalAdministrationAction,
+    val targetLabel: String,
+    val sessionId: DomainId? = null,
+)
 
 /**
  * On a remote LAN client, the full employee/device directory is Master-only: directory reads
@@ -131,11 +141,24 @@ internal fun LocalAdministrationScreen(
     var showGrants by remember(view?.snapshot) { mutableStateOf(false) }
     var showIdlePending by remember(directory) { mutableStateOf(false) }
     var showIdleIdLookup by remember(directory) { mutableStateOf(false) }
-    val expandPending = state.displayedOriginal != null ||
-        state.pendingProblem != null ||
-        state.operationProblem != null ||
-        state.originalDetailsRestricted
-    val forceIdLookupOpen = state.invalidTarget || state.targetInput.isNotEmpty()
+    var directorySearch by remember(directory) { mutableStateOf("") }
+    var confirmRequest by remember(controller, view?.snapshot, state.query.targetId) {
+        mutableStateOf<DirectAdminConfirmRequest?>(null)
+    }
+
+    val showStaffSection = directory == LocalAdministrationDirectory.ACCOUNTS && route == AppRoute.People
+    val showRolesSection = directory == LocalAdministrationDirectory.ACCOUNTS && route == AppRoute.RoleTemplates
+    val showDevicesListSection = directory == LocalAdministrationDirectory.DEVICES && route == AppRoute.Devices
+    val showHardwareSection = directory == LocalAdministrationDirectory.DEVICES && route == AppRoute.StationHardware
+    val supportsDirectoryUtilities = showStaffSection || showDevicesListSection
+
+    val expandPending = supportsDirectoryUtilities && (
+        state.displayedOriginal != null ||
+            state.pendingProblem != null ||
+            state.operationProblem != null ||
+            state.originalDetailsRestricted
+        )
+    val forceIdLookupOpen = supportsDirectoryUtilities && (state.invalidTarget || state.targetInput.isNotEmpty())
 
     // One thing at a time: an open employee, device or new-employee form replaces the directory,
     // and every Back returns to the directory instead of leaving the workspace.
@@ -148,9 +171,28 @@ internal fun LocalAdministrationScreen(
         if (creationClosable) discardCreation = true else controller.refresh(token, firstPage = true)
     }
 
+    val allowedAreas = runtimePresentation.display?.allowedAreas.orEmpty()
+    val hasPeopleArea = AppArea.PEOPLE in allowedAreas || area == AppArea.PEOPLE
+    val hasDevicesArea = AppArea.DEVICES in allowedAreas || area == AppArea.DEVICES
+    val availableTabs = remember(hasPeopleArea, hasDevicesArea, controller.roleTemplatesConfigured, route) {
+        buildList {
+            if (hasPeopleArea) add(StaffDevicesTab.STAFF)
+            if (hasPeopleArea && (controller.roleTemplatesConfigured || route == AppRoute.RoleTemplates)) {
+                add(StaffDevicesTab.ROLE_TEMPLATES)
+            }
+            if (hasDevicesArea) add(StaffDevicesTab.DEVICES_HARDWARE)
+        }
+    }
+    val currentTab = when (route) {
+        AppRoute.RoleTemplates -> StaffDevicesTab.ROLE_TEMPLATES
+        AppRoute.Devices, AppRoute.StationHardware -> StaffDevicesTab.DEVICES_HARDWARE
+        else -> StaffDevicesTab.STAFF
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize().testTag(PosTestTags.ADMIN_SCREEN), contentAlignment = Alignment.TopCenter) {
         val compact = maxWidth < 600.dp
         PosContentTransition(targetState = view == null && !creating && state.original == null &&
+            !showHardwareSection && !showRolesSection &&
             state.busy in setOf(LocalAdministrationBusy.READING, LocalAdministrationBusy.RECOVERING)) { loading ->
             if (loading) {
                 PosSkeletonCardList(rows = 4, modifier = Modifier.padding(20.dp))
@@ -160,45 +202,115 @@ internal fun LocalAdministrationScreen(
                 modifier = Modifier.widthIn(max = 1040.dp).fillMaxSize().padding(if (compact) 12.dp else 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                // Unified Staff & Devices top tabs
+                if (availableTabs.size > 1 && !detailOpen && !creating) {
+                    item(key = "staff-devices-tab-bar") {
+                        val tabItems = availableTabs.map { tab ->
+                            when (tab) {
+                                StaffDevicesTab.STAFF -> PosTabItem(
+                                    id = "staff",
+                                    label = posText(Res.string.pos_w12_b6_adm_tab_staff_en, Res.string.pos_w12_b6_adm_tab_staff_ar),
+                                    glyph = Glyph.PERSON,
+                                )
+                                StaffDevicesTab.ROLE_TEMPLATES -> PosTabItem(
+                                    id = "roles",
+                                    label = posText(Res.string.pos_w12_b6_adm_tab_roles_en, Res.string.pos_w12_b6_adm_tab_roles_ar),
+                                    glyph = Glyph.SHIELD,
+                                )
+                                StaffDevicesTab.DEVICES_HARDWARE -> PosTabItem(
+                                    id = "devices",
+                                    label = posText(Res.string.pos_w12_b6_adm_tab_devices_en, Res.string.pos_w12_b6_adm_tab_devices_ar),
+                                    glyph = Glyph.DEVICES,
+                                )
+                            }
+                        }
+                        val selectedIdx = availableTabs.indexOf(currentTab).coerceAtLeast(0)
+                        PosTabBar(
+                            tabs = tabItems,
+                            selectedIndex = selectedIdx,
+                            onSelect = { idx ->
+                                when (availableTabs[idx]) {
+                                    StaffDevicesTab.STAFF -> runtime.selectPrimaryArea(AppArea.PEOPLE, token)
+                                    StaffDevicesTab.ROLE_TEMPLATES -> runtime.openDestination(AppRoute.RoleTemplates, token)
+                                    StaffDevicesTab.DEVICES_HARDWARE -> runtime.selectPrimaryArea(AppArea.DEVICES, token)
+                                }
+                            },
+                            scrollable = compact,
+                        )
+                    }
+                }
+
+                // Devices & Hardware clean segmented toggle
+                if ((showDevicesListSection || showHardwareSection) && !detailOpen) {
+                    item(key = "devices-hardware-segment") {
+                        val segments = listOf(
+                            PosSegmentOption(
+                                value = DevicesHardwareSegment.PAIRED_DEVICES,
+                                label = posText(Res.string.pos_w12_b6_adm_seg_paired_devices_en, Res.string.pos_w12_b6_adm_seg_paired_devices_ar),
+                                glyph = Glyph.DEVICES,
+                            ),
+                            PosSegmentOption(
+                                value = DevicesHardwareSegment.STATION_HARDWARE,
+                                label = posText(Res.string.pos_w12_b6_adm_seg_station_hardware_en, Res.string.pos_w12_b6_adm_seg_station_hardware_ar),
+                                glyph = Glyph.PRINTER,
+                            ),
+                        )
+                        PosSegmentedControl(
+                            options = segments,
+                            selected = if (showHardwareSection) DevicesHardwareSegment.STATION_HARDWARE else DevicesHardwareSegment.PAIRED_DEVICES,
+                            onSelect = { seg ->
+                                when (seg) {
+                                    DevicesHardwareSegment.PAIRED_DEVICES -> runtime.selectPrimaryArea(AppArea.DEVICES, token)
+                                    DevicesHardwareSegment.STATION_HARDWARE -> runtime.openDestination(AppRoute.StationHardware, token)
+                                }
+                            },
+                        )
+                    }
+                }
+
+                // Exact route-matched section header
                 item {
+                    val headerTitle = when (route) {
+                        AppRoute.RoleTemplates -> posText(Res.string.pos_admin_role_templates_en, Res.string.pos_admin_role_templates_ar)
+                        AppRoute.StationHardware -> posText(Res.string.pos_w12_b6_adm_header_hardware_title_en, Res.string.pos_w12_b6_adm_header_hardware_title_ar)
+                        AppRoute.Devices -> posText(Res.string.pos_admin_branch_devices_en, Res.string.pos_admin_branch_devices_ar)
+                        else -> posText(Res.string.pos_admin_branch_employees_en, Res.string.pos_admin_branch_employees_ar)
+                    }
+                    val headerSubtitle = when (route) {
+                        AppRoute.RoleTemplates -> posText(Res.string.pos_admin_set_permissions_and_spending_limits_en, Res.string.pos_admin_set_permissions_and_spending_limits_ar)
+                        AppRoute.StationHardware -> posText(Res.string.pos_w12_b6_adm_header_hardware_subtitle_en, Res.string.pos_w12_b6_adm_header_hardware_subtitle_ar)
+                        AppRoute.Devices -> posText(Res.string.pos_w12_b6_adm_header_devices_subtitle_en, Res.string.pos_w12_b6_adm_header_devices_subtitle_ar)
+                        else -> posText(Res.string.pos_admin_select_an_employee_to_manage_access_en, Res.string.pos_admin_select_an_employee_to_manage_access_ar)
+                    }
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
-                        SectionHeading(
-                            title = if (directory == LocalAdministrationDirectory.ACCOUNTS) {
-                                posText(Res.string.pos_admin_branch_employees_en, Res.string.pos_admin_branch_employees_ar)
-                            } else {
-                                posText(Res.string.pos_admin_branch_devices_en, Res.string.pos_admin_branch_devices_ar)
-                            },
-                            subtitle = if (directory == LocalAdministrationDirectory.ACCOUNTS) {
-                                posText(Res.string.pos_admin_select_an_employee_to_manage_access_en, Res.string.pos_admin_select_an_employee_to_manage_access_ar)
-                            } else {
-                                posText(Res.string.pos_admin_configure_station_peripherals_and_ma_en, Res.string.pos_admin_configure_station_peripherals_and_ma_ar)
-                            },
-                        )
-                        val remoteMasterOnlyDirectory = isRemoteMasterOnlyDirectoryUnavailable(
-                            remoteMasterClient = runtimePresentation.remoteMasterClient,
-                            readProblem = state.readProblem,
-                            employeeCreationConfigured = controller.employeeCreationConfigured,
-                            creationLoaded = state.creation.loaded,
-                            creationProblem = state.creation.problem,
-                            pendingLoaded = state.pendingLoaded,
-                            pendingProblem = state.pendingProblem,
-                        )
-                        LiveSyncStatusPill(
-                            readProblem = if (remoteMasterOnlyDirectory) null else state.readProblem,
-                            sessionProblem = runtimePresentation.sessionProblem,
-                            working = state.working,
-                            onlineText = posText(Res.string.pos_admin_auto_syncing_en, Res.string.pos_admin_auto_syncing_ar),
-                            wasOffline = state.reconnectingFromOffline,
-                        )
+                        SectionHeading(title = headerTitle, subtitle = headerSubtitle)
+                        if (supportsDirectoryUtilities) {
+                            val remoteMasterOnlyDirectory = isRemoteMasterOnlyDirectoryUnavailable(
+                                remoteMasterClient = runtimePresentation.remoteMasterClient,
+                                readProblem = state.readProblem,
+                                employeeCreationConfigured = controller.employeeCreationConfigured,
+                                creationLoaded = state.creation.loaded,
+                                creationProblem = state.creation.problem,
+                                pendingLoaded = state.pendingLoaded,
+                                pendingProblem = state.pendingProblem,
+                            )
+                            LiveSyncStatusPill(
+                                readProblem = if (remoteMasterOnlyDirectory) null else state.readProblem,
+                                sessionProblem = runtimePresentation.sessionProblem,
+                                working = state.working,
+                                onlineText = posText(Res.string.pos_admin_auto_syncing_en, Res.string.pos_admin_auto_syncing_ar),
+                                wasOffline = state.reconnectingFromOffline,
+                            )
+                        }
                     }
                 }
 
-                if (detailOpen) item(key = "back-to-directory") {
+                if (detailOpen && supportsDirectoryUtilities) item(key = "back-to-directory") {
                     PosSecondaryButton(
                         text = if (directory == LocalAdministrationDirectory.ACCOUNTS) {
                             posText(Res.string.pos_admin_back_to_employees_en, Res.string.pos_admin_back_to_employees_ar)
@@ -211,94 +323,96 @@ internal fun LocalAdministrationScreen(
                     )
                 }
 
-                item { PosFixedProgressSlot(visible = state.working) }
-                if (state.working && state.busy != LocalAdministrationBusy.READING) item {
-                    PosCard(subtle = true) {
-                        Column(
-                            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                when (state.busy) {
-                                    LocalAdministrationBusy.PREPARING -> posText(Res.string.pos_admin_saving_the_exact_request_before_conf_en, Res.string.pos_admin_saving_the_exact_request_before_conf_ar)
-                                    LocalAdministrationBusy.SUBMITTING -> posText(Res.string.pos_admin_submitting_the_original_request_en, Res.string.pos_admin_submitting_the_original_request_ar)
-                                    LocalAdministrationBusy.CANCELLING -> posText(Res.string.pos_admin_resolving_or_fencing_the_original_re_en, Res.string.pos_admin_resolving_or_fencing_the_original_re_ar)
-                                    LocalAdministrationBusy.ACKNOWLEDGING -> posText(Res.string.pos_admin_acknowledging_only_the_terminal_clie_en, Res.string.pos_admin_acknowledging_only_the_terminal_clie_ar)
-                                    LocalAdministrationBusy.RECOVERING -> posText(Res.string.pos_admin_recovering_the_original_protected_re_en, Res.string.pos_admin_recovering_the_original_protected_re_ar)
-                                    else -> if (runtimePresentation.remoteMasterClient) copy(Copy.SYNCING_REMOTE_MASTER)
-                                    else posText(Res.string.pos_admin_reading_the_current_local_master_en, Res.string.pos_admin_reading_the_current_local_master_ar)
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
-                }
-
-                state.readProblem?.let { problem ->
-                    val remoteMasterOnlyDirectory = isRemoteMasterOnlyDirectoryUnavailable(
-                        remoteMasterClient = runtimePresentation.remoteMasterClient,
-                        readProblem = problem,
-                        employeeCreationConfigured = controller.employeeCreationConfigured,
-                        creationLoaded = state.creation.loaded,
-                        creationProblem = state.creation.problem,
-                        pendingLoaded = state.pendingLoaded,
-                        pendingProblem = state.pendingProblem,
-                    )
-                    if (remoteMasterOnlyDirectory) {
-                        item(key = "remote-master-only-directory-info") {
-                            Notice(
-                                posText(
-                                    Res.string.pos_admin_remote_master_only_directory_en,
-                                    Res.string.pos_admin_remote_master_only_directory_ar,
-                                ),
-                                info = true,
-                            )
-                        }
-                    } else {
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Notice(localReadProblem(problem, runtimePresentation.remoteMasterClient), caution = true, code = "POS-ADM-009", screen = "administration.screen")
-                                OutlinedButton(
-                                    onClick = { controller.refresh(token) },
-                                    enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.touchTarget().testTag(PosTestTags.ADMIN_REFRESH_BUTTON),
-                                ) {
-                                    Text(posText(Res.string.pos_admin_retry_en, Res.string.pos_admin_retry_ar))
-                                }
+                if (!showHardwareSection) {
+                    item { PosFixedProgressSlot(visible = state.working) }
+                    if (state.working && state.busy != LocalAdministrationBusy.READING) item {
+                        PosCard(subtle = true) {
+                            Column(
+                                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    when (state.busy) {
+                                        LocalAdministrationBusy.PREPARING -> posText(Res.string.pos_admin_saving_the_exact_request_before_conf_en, Res.string.pos_admin_saving_the_exact_request_before_conf_ar)
+                                        LocalAdministrationBusy.SUBMITTING -> posText(Res.string.pos_admin_submitting_the_original_request_en, Res.string.pos_admin_submitting_the_original_request_ar)
+                                        LocalAdministrationBusy.CANCELLING -> posText(Res.string.pos_admin_resolving_or_fencing_the_original_re_en, Res.string.pos_admin_resolving_or_fencing_the_original_re_ar)
+                                        LocalAdministrationBusy.ACKNOWLEDGING -> posText(Res.string.pos_admin_acknowledging_only_the_terminal_clie_en, Res.string.pos_admin_acknowledging_only_the_terminal_clie_ar)
+                                        LocalAdministrationBusy.RECOVERING -> posText(Res.string.pos_admin_recovering_the_original_protected_re_en, Res.string.pos_admin_recovering_the_original_protected_re_ar)
+                                        else -> if (runtimePresentation.remoteMasterClient) copy(Copy.SYNCING_REMOTE_MASTER)
+                                        else posText(Res.string.pos_admin_reading_the_current_local_master_en, Res.string.pos_admin_reading_the_current_local_master_ar)
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
                             }
                         }
                     }
                 }
-                if (state.restartRequired) item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+
+                if (supportsDirectoryUtilities && state.lastDirectSuccess != null) {
+                    item(key = "direct-action-success") {
                         Notice(
-                            posText(Res.string.pos_admin_the_directory_or_your_authorization_en, Res.string.pos_admin_the_directory_or_your_authorization_ar),
-                            caution = true, code = "POS-ADM-008", screen = "administration.screen")
-                        OutlinedButton(
-                            onClick = { controller.refresh(token) },
-                            enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.touchTarget(),
-                        ) {
-                            Text(posText(Res.string.pos_admin_retry_en, Res.string.pos_admin_retry_ar))
+                            posText(Res.string.pos_w12_b6_adm_action_done_en, Res.string.pos_w12_b6_adm_action_done_ar),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                }
+
+                if (supportsDirectoryUtilities) {
+                    state.readProblem?.let { problem ->
+                        val remoteMasterOnlyDirectory = isRemoteMasterOnlyDirectoryUnavailable(
+                            remoteMasterClient = runtimePresentation.remoteMasterClient,
+                            readProblem = problem,
+                            employeeCreationConfigured = controller.employeeCreationConfigured,
+                            creationLoaded = state.creation.loaded,
+                            creationProblem = state.creation.problem,
+                            pendingLoaded = state.pendingLoaded,
+                            pendingProblem = state.pendingProblem,
+                        )
+                        if (remoteMasterOnlyDirectory) {
+                            item(key = "remote-master-only-directory-info") {
+                                Notice(
+                                    posText(
+                                        Res.string.pos_admin_remote_master_only_directory_en,
+                                        Res.string.pos_admin_remote_master_only_directory_ar,
+                                    ),
+                                    info = true,
+                                )
+                            }
+                        } else {
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Notice(localReadProblem(problem, runtimePresentation.remoteMasterClient), caution = true, code = "POS-ADM-009", screen = "administration.screen")
+                                    OutlinedButton(
+                                        onClick = { controller.refresh(token) },
+                                        enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.touchTarget().testTag(PosTestTags.ADMIN_REFRESH_BUTTON),
+                                    ) {
+                                        Text(posText(Res.string.pos_admin_retry_en, Res.string.pos_admin_retry_ar))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (state.restartRequired) item {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Notice(
+                                posText(Res.string.pos_admin_the_directory_or_your_authorization_en, Res.string.pos_admin_the_directory_or_your_authorization_ar),
+                                caution = true, code = "POS-ADM-008", screen = "administration.screen")
+                            OutlinedButton(
+                                onClick = { controller.refresh(token) },
+                                enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.touchTarget(),
+                            ) {
+                                Text(posText(Res.string.pos_admin_retry_en, Res.string.pos_admin_retry_ar))
+                            }
                         }
                     }
                 }
 
-                if (route == AppRoute.Devices && !detailOpen) item {
-                    PosDestinationRow(posText(Res.string.pos_workflow_devices_tab_hardware_en, Res.string.pos_workflow_devices_tab_hardware_ar)) {
-                        runtime.navigate(NavigationAction.Push(AppRoute.StationHardware), token)
-                    }
-                }
-                if (route == AppRoute.People && !detailOpen && !creating && controller.roleTemplatesConfigured) item {
-                    PosDestinationRow(posText(Res.string.pos_workflow_people_tab_roles_en, Res.string.pos_workflow_people_tab_roles_ar)) {
-                        runtime.navigate(NavigationAction.Push(AppRoute.RoleTemplates), token)
-                    }
-                }
-
-                // --- PRIMARY WORK FIRST (ABOVE THE FOLD) ---
-                if (directory == LocalAdministrationDirectory.DEVICES && route == AppRoute.StationHardware) {
+                // --- STATION HARDWARE ROUTE ---
+                if (showHardwareSection) {
                     val trainingSurface = runtimePresentation.training ||
                         runtime.dependencies.compositionMode == LocalSetupCompositionMode.TRAINING
                     item(key = "station-peripherals-settings") {
@@ -322,39 +436,114 @@ internal fun LocalAdministrationScreen(
                     }
                 }
 
-                val creationHasActiveWork = state.creation.displayed != null ||
+                // --- DEDICATED ROLE TEMPLATES TAB ---
+                if (showRolesSection && controller.roleTemplatesConfigured) {
+                    item(key = "staff-roles") {
+                        LocalRoleTemplatesSection(controller, state, token)
+                    }
+                }
+
+                // --- 1-STEP ADD STAFF & RECOVERY (ONLY ON INTERRUPTED/FAILED) ---
+                val creationNeedsRecovery = state.creation.displayed != null ||
                     state.creation.original != null ||
                     state.creation.problem != null ||
-                    state.creation.observation != null
+                    (state.creation.observation != null &&
+                        state.creation.observation != LocalEmployeeCreationObservation.TERMINAL_ACKNOWLEDGED)
 
-                val showStaffSection = directory == LocalAdministrationDirectory.ACCOUNTS && route == AppRoute.People
-                val showDevicesListSection = directory == LocalAdministrationDirectory.DEVICES && route == AppRoute.Devices
-
-                if (showStaffSection && controller.employeeCreationConfigured && (!detailOpen || creationHasActiveWork || creating)) {
+                if (showStaffSection && controller.employeeCreationConfigured && (!detailOpen || creationNeedsRecovery || creating)) {
                     item(key = "employee-creation-primary") {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (state.creation.observation == LocalEmployeeCreationObservation.TERMINAL_ACKNOWLEDGED && !creationNeedsRecovery) {
+                                Notice(
+                                    posText(Res.string.pos_w12_b6_adm_employee_created_en, Res.string.pos_w12_b6_adm_employee_created_ar),
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                )
+                            }
                             LocalEmployeeCreationInputs(controller, state, token)
-                            if (creationHasActiveWork) {
+                            if (creationNeedsRecovery) {
                                 LocalEmployeeCreationRecoveryCard(controller, state, token)
                             }
                         }
                     }
                 }
 
-                // Directory entries (Employees or Devices) — shown immediately above the fold!
-                if (view != null && !creating && (showStaffSection || showDevicesListSection)) {
+                // --- LIVE NAME/LOGIN SEARCH BAR ON STAFF & DEVICES DIRECTORIES ---
+                if (view != null && !creating && !detailOpen && supportsDirectoryUtilities &&
+                    (view.accounts.isNotEmpty() || view.devices.isNotEmpty())
+                ) {
+                    item(key = "directory-live-search") {
+                        OutlinedTextField(
+                            value = directorySearch,
+                            onValueChange = { if (it.length <= 128) directorySearch = it },
+                            singleLine = true,
+                            placeholder = {
+                                Text(
+                                    if (showStaffSection) {
+                                        posText(Res.string.pos_w12_b6_adm_search_staff_placeholder_en, Res.string.pos_w12_b6_adm_search_staff_placeholder_ar)
+                                    } else {
+                                        posText(Res.string.pos_w12_b6_adm_search_devices_placeholder_en, Res.string.pos_w12_b6_adm_search_devices_placeholder_ar)
+                                    },
+                                )
+                            },
+                            leadingIcon = { PosIcon(Glyph.SEARCH, tint = Muted, size = 18.dp) },
+                            trailingIcon = if (directorySearch.isNotEmpty()) {
+                                {
+                                    IconButton(
+                                        onClick = { directorySearch = "" },
+                                        modifier = Modifier.touchTarget(),
+                                    ) {
+                                        PosIcon(
+                                            Glyph.CLOSE,
+                                            description = posText(Res.string.pos_w12_b6_adm_clear_search_en, Res.string.pos_w12_b6_adm_clear_search_ar),
+                                            tint = Muted,
+                                            size = 18.dp,
+                                        )
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+
+                // --- DIRECTORY ENTRIES (STAFF OR PAIRED DEVICES) ---
+                if (view != null && !creating && supportsDirectoryUtilities) {
+                    val q = directorySearch.trim()
+                    val filteredAccounts = if (detailOpen || q.isEmpty()) view.accounts
+                    else view.accounts.filter {
+                        it.login.value.contains(q, ignoreCase = true) ||
+                            it.actorId.value.contains(q, ignoreCase = true)
+                    }
+                    val filteredDevices = if (detailOpen || q.isEmpty()) view.devices
+                    else view.devices.filter {
+                        it.deviceId.value.contains(q, ignoreCase = true) ||
+                            (it.publicKeyIdentifier?.contains(q, ignoreCase = true) == true)
+                    }
+
                     if (view.accounts.isEmpty() && view.devices.isEmpty()) {
                         item {
                             PosEmptyState(
-                                glyph = if (directory == LocalAdministrationDirectory.ACCOUNTS) Glyph.PERSON else Glyph.PRINTER,
+                                glyph = if (directory == LocalAdministrationDirectory.ACCOUNTS) Glyph.PERSON else Glyph.DEVICES,
                                 title = posText(Res.string.pos_admin_no_entries_in_this_authorized_page_en, Res.string.pos_admin_no_entries_in_this_authorized_page_ar),
                                 subtitle = posText(Res.string.pos_admin_use_directory_first_page_or_exact_uu_en, Res.string.pos_admin_use_directory_first_page_or_exact_uu_ar),
+                            )
+                        }
+                    } else if (filteredAccounts.isEmpty() && filteredDevices.isEmpty() && q.isNotEmpty()) {
+                        item(key = "directory-search-empty") {
+                            PosEmptyState(
+                                glyph = Glyph.SEARCH,
+                                title = posText(Res.string.pos_w12_b6_adm_no_search_matches_en, Res.string.pos_w12_b6_adm_no_search_matches_ar),
+                                actionLabel = posText(Res.string.pos_w12_b6_adm_clear_search_en, Res.string.pos_w12_b6_adm_clear_search_ar),
+                                onAction = { directorySearch = "" },
                             )
                         }
                     }
 
                     items(
-                        view.accounts,
+                        filteredAccounts,
                         key = { "account/${it.actorId.value}" },
                         contentType = { if (state.query.targetId == null) "account-row" else "account-detail" },
                     ) { account ->
@@ -371,13 +560,32 @@ internal fun LocalAdministrationScreen(
                         }
                     }
 
-                    items(
-                        view.devices,
-                        key = { "device/${it.deviceId.value}" },
-                        contentType = { "device-card" },
-                    ) { device ->
+                    itemsIndexed(
+                        filteredDevices,
+                        key = { _, d -> "device/${d.deviceId.value}" },
+                        contentType = { _, _ -> "device-card" },
+                    ) { idx, device ->
+                        val shortCode = "…${device.deviceId.value.takeLast(6)}"
+                        val deviceLabel = if (state.query.targetId == null) {
+                            posText(
+                                Res.string.pos_w12_b6_adm_device_numbered_en,
+                                Res.string.pos_w12_b6_adm_device_numbered_ar,
+                                LocalAppLanguage.current.digits((idx + 1).toString()),
+                                BilingualRtlFormatting.isolateCode(shortCode),
+                            )
+                        } else {
+                            posText(
+                                Res.string.pos_w12_b6_adm_device_short_en,
+                                Res.string.pos_w12_b6_adm_device_short_ar,
+                                BilingualRtlFormatting.isolateCode(shortCode),
+                            )
+                        }
                         PosCard {
-                            DeviceSummary(device, selected = state.query.targetId != null)
+                            DeviceSummary(
+                                device = device,
+                                selected = state.query.targetId != null,
+                                index = if (state.query.targetId == null) idx else null,
+                            )
                             if (state.query.targetId == null) {
                                 OutlinedButton(
                                     onClick = { controller.select(device.deviceId, view, token) },
@@ -389,12 +597,17 @@ internal fun LocalAdministrationScreen(
                                 }
                             } else if (device.admitted) {
                                 OutlinedButton(
-                                    onClick = { controller.prepare(LocalAdministrationAction.REVOKE_DEVICE, view, token) },
+                                    onClick = {
+                                        confirmRequest = DirectAdminConfirmRequest(
+                                            action = LocalAdministrationAction.REVOKE_DEVICE,
+                                            targetLabel = deviceLabel,
+                                        )
+                                    },
                                     enabled = state.canPrepare,
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.touchTarget(),
                                 ) {
-                                    Text(posText(Res.string.pos_admin_prepare_device_revocation_en, Res.string.pos_admin_prepare_device_revocation_ar))
+                                    Text(posText(Res.string.pos_w12_b6_adm_remove_device_en, Res.string.pos_w12_b6_adm_remove_device_ar))
                                 }
                             }
                         }
@@ -430,6 +643,7 @@ internal fun LocalAdministrationScreen(
 
                     // Selected Employee Details & Actions — Live Permission Editor FIRST!
                     if (detail != null) {
+                        val targetLogin = detail.account.login.value
                         if (area == AppArea.PEOPLE && controller.roleTemplatesConfigured) {
                             item { LocalLiveEmployeePolicyEditorCard(controller, state, view, detail, token) }
                         }
@@ -445,7 +659,12 @@ internal fun LocalAdministrationScreen(
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     OutlinedButton(
-                                        onClick = { controller.prepare(LocalAdministrationAction.RESET_CREDENTIAL, view, token) },
+                                        onClick = {
+                                            confirmRequest = DirectAdminConfirmRequest(
+                                                action = LocalAdministrationAction.RESET_CREDENTIAL,
+                                                targetLabel = targetLogin,
+                                            )
+                                        },
                                         enabled = state.canPrepare && detail.account.enabled,
                                         shape = RoundedCornerShape(10.dp),
                                         modifier = Modifier.touchTarget(),
@@ -459,7 +678,12 @@ internal fun LocalAdministrationScreen(
                                         )
                                     }
                                     OutlinedButton(
-                                        onClick = { controller.prepare(LocalAdministrationAction.ACTIVATE_ACCOUNT, view, token) },
+                                        onClick = {
+                                            confirmRequest = DirectAdminConfirmRequest(
+                                                action = LocalAdministrationAction.ACTIVATE_ACCOUNT,
+                                                targetLabel = targetLogin,
+                                            )
+                                        },
                                         enabled = state.canPrepare && !detail.account.enabled && !detail.account.credentialPresent &&
                                             detail.account.actorId != controller.operatorId && detail.account.activeSessionCount == 0,
                                         shape = RoundedCornerShape(10.dp),
@@ -468,7 +692,12 @@ internal fun LocalAdministrationScreen(
                                         Text(posText(Res.string.pos_admin_activate_account_en, Res.string.pos_admin_activate_account_ar))
                                     }
                                     OutlinedButton(
-                                        onClick = { controller.prepare(LocalAdministrationAction.REACTIVATE_ACCOUNT, view, token) },
+                                        onClick = {
+                                            confirmRequest = DirectAdminConfirmRequest(
+                                                action = LocalAdministrationAction.REACTIVATE_ACCOUNT,
+                                                targetLabel = targetLogin,
+                                            )
+                                        },
                                         enabled = state.canPrepare && !detail.account.enabled && detail.account.credentialPresent &&
                                             detail.account.actorId != controller.operatorId && detail.account.activeSessionCount == 0,
                                         shape = RoundedCornerShape(10.dp),
@@ -477,7 +706,12 @@ internal fun LocalAdministrationScreen(
                                         Text(posText(Res.string.pos_admin_reactivate_account_en, Res.string.pos_admin_reactivate_account_ar))
                                     }
                                     OutlinedButton(
-                                        onClick = { controller.prepare(LocalAdministrationAction.DISABLE_ACCOUNT, view, token) },
+                                        onClick = {
+                                            confirmRequest = DirectAdminConfirmRequest(
+                                                action = LocalAdministrationAction.DISABLE_ACCOUNT,
+                                                targetLabel = targetLogin,
+                                            )
+                                        },
                                         enabled = state.canPrepare && detail.account.enabled,
                                         shape = RoundedCornerShape(10.dp),
                                         modifier = Modifier.touchTarget(),
@@ -560,7 +794,20 @@ internal fun LocalAdministrationScreen(
                             key = { "session/${it.sessionId.value}" },
                             contentType = { "retained-session" },
                         ) { session ->
-                            RetainedSession(session, view, state, controller, token)
+                            RetainedSession(
+                                session = session,
+                                view = view,
+                                state = state,
+                                controller = controller,
+                                token = token,
+                                onRevokeSession = { sessionId ->
+                                    confirmRequest = DirectAdminConfirmRequest(
+                                        action = LocalAdministrationAction.REVOKE_SESSION,
+                                        targetLabel = targetLogin,
+                                        sessionId = sessionId,
+                                    )
+                                },
+                            )
                         }
 
                         item {
@@ -581,169 +828,133 @@ internal fun LocalAdministrationScreen(
                     }
                 }
 
-                // --- DEDICATED ROLE TEMPLATES TAB ---
-                if (directory == LocalAdministrationDirectory.ACCOUNTS && controller.roleTemplatesConfigured && route == AppRoute.RoleTemplates) {
-                    item(key = "staff-roles") {
-                        LocalRoleTemplatesSection(controller, state, token)
-                    }
-                }
-
-                if (showStaffSection && controller.employeeCreationConfigured && !creationHasActiveWork) {
-                    item(key = "employee-creation-recovery-idle") {
-                        ExpandableDetailsSection(
-                            title = posText(Res.string.pos_admin_employee_creation_recovery_en, Res.string.pos_admin_employee_creation_recovery_ar),
-                            subtitle = posText(Res.string.pos_admin_no_saved_employee_creation_request_i_en, Res.string.pos_admin_no_saved_employee_creation_request_i_ar),
-                            initiallyExpanded = false,
-                        ) {
-                            LocalEmployeeCreationRecoveryCard(controller, state, token)
-                        }
-                    }
-                }
-
-                // --- PROGRESSIVE DISCLOSURE: PENDING REQUEST & ADVANCED LOOKUP BY ID ---
-                if (expandPending || showIdlePending) {
-                    item(key = "admin-pending-panel") {
-                        ExpandableDetailsSection(
-                            title = posText(Res.string.pos_admin_pending_administration_requests_en, Res.string.pos_admin_pending_administration_requests_ar),
-                            subtitle = if (expandPending) {
-                                posText(Res.string.pos_admin_active_or_unresolved_request_require_en, Res.string.pos_admin_active_or_unresolved_request_require_ar)
-                            } else {
-                                posText(Res.string.pos_admin_no_pending_request_inspect_or_recove_en, Res.string.pos_admin_no_pending_request_inspect_or_recove_ar)
-                            },
-                            initiallyExpanded = true,
-                        ) {
-                            AdministrationPendingContent(state, controller, token)
-                        }
-                    }
-                }
-
-                if (forceIdLookupOpen || showIdleIdLookup) {
-                    item(key = "admin-id-lookup-panel") {
-                        ExpandableDetailsSection(
-                            title = posText(Res.string.pos_admin_find_by_reference_en, Res.string.pos_admin_find_by_reference_ar),
-                            subtitle = posText(Res.string.pos_admin_look_up_a_specific_employee_or_devic_en, Res.string.pos_admin_look_up_a_specific_employee_or_devic_ar),
-                            initiallyExpanded = true,
-                        ) {
-                            if (view != null && !detailOpen && !state.passwordEntryOpen && !state.creationOwnsInput) {
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    view.accounts.forEach { account ->
-                                        PosChip(
-                                            selected = false, enabled = !state.working,
-                                            label = account.login.value,
-                                            onClick = { controller.select(account.actorId, view, token) },
-                                        )
-                                    }
-                                    view.devices.forEach { device ->
-                                        PosChip(
-                                            selected = false, enabled = !state.working,
-                                            label = posText(Res.string.pos_admin_device_en, Res.string.pos_admin_device_ar) +
-                                                " · " + device.deviceId.value.takeLast(8),
-                                            onClick = { controller.select(device.deviceId, view, token) },
-                                        )
-                                    }
-                                }
-                            }
-                            OutlinedTextField(
-                                state.targetInput,
-                                { controller.changeTarget(it, token) },
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
-                                label = { Text(posText(Res.string.pos_admin_employee_or_device_reference_en, Res.string.pos_admin_employee_or_device_reference_ar)) },
-                                enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
-                                modifier = Modifier.fillMaxWidth(),
-                                isError = state.invalidTarget,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                keyboardActions = KeyboardActions(onSearch = { controller.selectExactTarget(token) }),
-                            )
-                            if (state.invalidTarget) {
-                                Text(
-                                    posText(Res.string.pos_admin_check_reference_try_again_en, Res.string.pos_admin_check_reference_try_again_ar),
-                                    color = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                )
-                            }
-                            Text(
-                                posText(Res.string.pos_admin_a_target_specific_grant_may_allow_th_en, Res.string.pos_admin_a_target_specific_grant_may_allow_th_ar),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Muted,
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                // --- PROGRESSIVE DISCLOSURE: PENDING REQUEST & FIND BY ID (NEVER ON ROLE TEMPLATES OR STATION HARDWARE!) ---
+                if (supportsDirectoryUtilities) {
+                    if (expandPending || showIdlePending) {
+                        item(key = "admin-pending-panel") {
+                            ExpandableDetailsSection(
+                                title = posText(Res.string.pos_admin_pending_administration_requests_en, Res.string.pos_admin_pending_administration_requests_ar),
+                                subtitle = if (expandPending) {
+                                    posText(Res.string.pos_admin_active_or_unresolved_request_require_en, Res.string.pos_admin_active_or_unresolved_request_require_ar)
+                                } else {
+                                    posText(Res.string.pos_admin_no_pending_request_inspect_or_recove_en, Res.string.pos_admin_no_pending_request_inspect_or_recove_ar)
+                                },
+                                initiallyExpanded = true,
                             ) {
-                                PosPrimaryButton(
-                                    text = posText(Res.string.pos_admin_open_exact_target_en, Res.string.pos_admin_open_exact_target_ar),
-                                    glyph = Glyph.SEARCH,
-                                    onClick = { controller.selectExactTarget(token) },
-                                    enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput && state.targetInput.isNotEmpty(),
-                                )
-                                OutlinedButton(
-                                    onClick = { controller.refresh(token, firstPage = true) },
+                                AdministrationPendingContent(state, controller, token)
+                            }
+                        }
+                    }
+
+                    if (forceIdLookupOpen || showIdleIdLookup) {
+                        item(key = "admin-id-lookup-panel") {
+                            ExpandableDetailsSection(
+                                title = posText(Res.string.pos_w12_b6_adm_find_by_id_short_en, Res.string.pos_w12_b6_adm_find_by_id_short_ar),
+                                subtitle = posText(Res.string.pos_admin_look_up_a_specific_employee_or_devic_en, Res.string.pos_admin_look_up_a_specific_employee_or_devic_ar),
+                                initiallyExpanded = true,
+                            ) {
+                                OutlinedTextField(
+                                    state.targetInput,
+                                    { controller.changeTarget(it, token) },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(12.dp),
+                                    label = { Text(posText(Res.string.pos_admin_employee_or_device_reference_en, Res.string.pos_admin_employee_or_device_reference_ar)) },
                                     enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.touchTarget(),
-                                ) {
-                                    Text(posText(Res.string.pos_admin_directory_first_page_en, Res.string.pos_admin_directory_first_page_ar))
+                                    modifier = Modifier.fillMaxWidth(),
+                                    isError = state.invalidTarget,
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                    keyboardActions = KeyboardActions(onSearch = { controller.selectExactTarget(token) }),
+                                )
+                                if (state.invalidTarget) {
+                                    Text(
+                                        posText(Res.string.pos_admin_check_reference_try_again_en, Res.string.pos_admin_check_reference_try_again_ar),
+                                        color = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                    )
                                 }
-                                if (view?.next != null) {
+                                Text(
+                                    posText(Res.string.pos_admin_a_target_specific_grant_may_allow_th_en, Res.string.pos_admin_a_target_specific_grant_may_allow_th_ar),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Muted,
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    PosPrimaryButton(
+                                        text = posText(Res.string.pos_admin_open_exact_target_en, Res.string.pos_admin_open_exact_target_ar),
+                                        glyph = Glyph.SEARCH,
+                                        onClick = { controller.selectExactTarget(token) },
+                                        enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput && state.targetInput.isNotEmpty(),
+                                    )
                                     OutlinedButton(
-                                        onClick = { controller.refresh(token, nextPage = true) },
+                                        onClick = { controller.refresh(token, firstPage = true) },
                                         enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
                                         shape = RoundedCornerShape(10.dp),
                                         modifier = Modifier.touchTarget(),
                                     ) {
-                                        Text(posText(Res.string.pos_admin_next_page_in_this_snapshot_en, Res.string.pos_admin_next_page_in_this_snapshot_ar))
+                                        Text(posText(Res.string.pos_admin_directory_first_page_en, Res.string.pos_admin_directory_first_page_ar))
+                                    }
+                                    if (view?.next != null) {
+                                        OutlinedButton(
+                                            onClick = { controller.refresh(token, nextPage = true) },
+                                            enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
+                                            shape = RoundedCornerShape(10.dp),
+                                            modifier = Modifier.touchTarget(),
+                                        ) {
+                                            Text(posText(Res.string.pos_admin_next_page_in_this_snapshot_en, Res.string.pos_admin_next_page_in_this_snapshot_ar))
+                                        }
                                     }
                                 }
-                            }
-                            if (view != null && detail == null) {
-                                HorizontalDivider(color = Outline)
-                                ScopeDetails(view.scope)
-                                ReviewField(posText(Res.string.pos_admin_snapshot_identity_en, Res.string.pos_admin_snapshot_identity_ar), view.snapshot.value)
+                                if (view != null && detail == null) {
+                                    HorizontalDivider(color = Outline)
+                                    ScopeDetails(view.scope)
+                                    ReviewField(posText(Res.string.pos_admin_snapshot_identity_en, Res.string.pos_admin_snapshot_identity_ar), view.snapshot.value)
+                                }
                             }
                         }
                     }
-                }
 
-                if (!expandPending || !forceIdLookupOpen) {
-                    item(key = "admin-idle-utility-links") {
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            if (!forceIdLookupOpen) {
-                                TextButton(
-                                    onClick = { showIdleIdLookup = !showIdleIdLookup },
-                                    modifier = Modifier.touchTarget(),
-                                ) {
-                                    PosIcon(
-                                        if (showIdleIdLookup) Glyph.CHEVRON_DOWN else Glyph.SEARCH,
-                                        tint = Muted,
-                                        modifier = Modifier.size(15.dp),
-                                    )
-                                    Text(
-                                        " " + posText(Res.string.pos_admin_find_by_reference_en, Res.string.pos_admin_find_by_reference_ar),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = Muted,
-                                    )
+                    if (!expandPending || !forceIdLookupOpen) {
+                        item(key = "admin-idle-utility-links") {
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                if (!forceIdLookupOpen) {
+                                    TextButton(
+                                        onClick = { showIdleIdLookup = !showIdleIdLookup },
+                                        modifier = Modifier.touchTarget(),
+                                    ) {
+                                        PosIcon(
+                                            if (showIdleIdLookup) Glyph.CHEVRON_DOWN else Glyph.SEARCH,
+                                            tint = Muted,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                        Text(
+                                            " " + posText(Res.string.pos_w12_b6_adm_find_by_id_short_en, Res.string.pos_w12_b6_adm_find_by_id_short_ar),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = Muted,
+                                        )
+                                    }
                                 }
-                            }
-                            if (!expandPending) {
-                                TextButton(
-                                    onClick = { showIdlePending = !showIdlePending },
-                                    modifier = Modifier.touchTarget(),
-                                ) {
-                                    PosIcon(
-                                        if (showIdlePending) Glyph.CHEVRON_DOWN else Glyph.INFO,
-                                        tint = Muted,
-                                        modifier = Modifier.size(15.dp),
-                                    )
-                                    Text(
-                                        " " + posText(Res.string.pos_admin_pending_requests_short_en, Res.string.pos_admin_pending_requests_short_ar),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = Muted,
-                                    )
+                                if (!expandPending) {
+                                    TextButton(
+                                        onClick = { showIdlePending = !showIdlePending },
+                                        modifier = Modifier.touchTarget(),
+                                    ) {
+                                        PosIcon(
+                                            if (showIdlePending) Glyph.CHEVRON_DOWN else Glyph.INFO,
+                                            tint = Muted,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                        Text(
+                                            " " + posText(Res.string.pos_admin_pending_requests_short_en, Res.string.pos_admin_pending_requests_short_ar),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = Muted,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -752,12 +963,39 @@ internal fun LocalAdministrationScreen(
             }
         }
     }
+
+    // 1-Click Direct Admin Confirmation Modal
+    val activeConfirm = confirmRequest
+    if (activeConfirm != null && view != null && state.canPrepare) {
+        DirectAdminConfirmModal(
+            request = activeConfirm,
+            onDismiss = { confirmRequest = null },
+            onConfirm = { password ->
+                confirmRequest = null
+                controller.executeDirectAdminAction(
+                    action = activeConfirm.action,
+                    displayed = view,
+                    token = token,
+                    sessionId = activeConfirm.sessionId,
+                    password = password,
+                )
+            },
+        )
+    }
+
+    // Recovery password modal for any pre-prepared password request (passes resolved username!)
     if (state.passwordEntryOpen && state.canSubmit) {
         state.original?.let { original ->
+            val resolvedTargetName = remember(state.view, original.targetId) {
+                state.view?.accountDetail?.account?.takeIf { it.actorId == original.targetId }?.login?.value
+                    ?: state.view?.accounts?.firstOrNull { it.actorId == original.targetId }?.login?.value
+                    ?: "…${original.targetId.value.takeLast(8)}"
+            }
             AdministrationPassword(
-                original,
+                command = original,
                 dismiss = { controller.closePasswordEntry(token) },
                 submit = { controller.submit(token, it) },
+                targetDisplayName = resolvedTargetName,
             )
         }
     }
@@ -766,4 +1004,106 @@ internal fun LocalAdministrationScreen(
         onConfirm = { discardCreation = false; controller.discardCreationInputs(token) },
         onDismiss = { discardCreation = false },
     )
+}
+
+@Composable
+private fun DirectAdminConfirmModal(
+    request: DirectAdminConfirmRequest,
+    onDismiss: () -> Unit,
+    onConfirm: (CharArray?) -> Unit,
+) {
+    val requiresPassword = request.action.requiresNewPassword
+    var password by remember(request) { mutableStateOf("") }
+    var confirmation by remember(request) { mutableStateOf("") }
+    val valid = !requiresPassword || (password.length in 4..1024 && password == confirmation)
+    fun clear() {
+        password = ""
+        confirmation = ""
+    }
+    DisposableEffect(request) { onDispose { clear() } }
+
+    val bodyText = when (request.action) {
+        LocalAdministrationAction.DISABLE_ACCOUNT -> posText(
+            Res.string.pos_w12_b6_adm_confirm_disable_body_en,
+            Res.string.pos_w12_b6_adm_confirm_disable_body_ar,
+            request.targetLabel,
+        )
+        LocalAdministrationAction.ACTIVATE_ACCOUNT -> posText(
+            Res.string.pos_w12_b6_adm_confirm_activate_body_en,
+            Res.string.pos_w12_b6_adm_confirm_activate_body_ar,
+            request.targetLabel,
+        )
+        LocalAdministrationAction.REACTIVATE_ACCOUNT -> posText(
+            Res.string.pos_w12_b6_adm_confirm_reactivate_body_en,
+            Res.string.pos_w12_b6_adm_confirm_reactivate_body_ar,
+            request.targetLabel,
+        )
+        LocalAdministrationAction.RESET_CREDENTIAL -> posText(
+            Res.string.pos_w12_b6_adm_confirm_reset_pw_body_en,
+            Res.string.pos_w12_b6_adm_confirm_reset_pw_body_ar,
+            request.targetLabel,
+        )
+        LocalAdministrationAction.REVOKE_SESSION -> posText(
+            Res.string.pos_w12_b6_adm_confirm_revoke_session_body_en,
+            Res.string.pos_w12_b6_adm_confirm_revoke_session_body_ar,
+            request.targetLabel,
+        )
+        LocalAdministrationAction.REVOKE_DEVICE -> posText(
+            Res.string.pos_w12_b6_adm_confirm_revoke_device_body_en,
+            Res.string.pos_w12_b6_adm_confirm_revoke_device_body_ar,
+            request.targetLabel,
+        )
+    }
+
+    PosModalSheet(
+        visible = true,
+        onDismissRequest = { clear(); onDismiss() },
+        title = posText(Res.string.pos_w12_b6_adm_confirm_action_title_en, Res.string.pos_w12_b6_adm_confirm_action_title_ar),
+        subtitle = request.targetLabel,
+        footer = {
+            PosSecondaryButton(
+                text = posText(Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar),
+                onClick = { clear(); onDismiss() },
+            )
+            PosPrimaryButton(
+                text = posText(Res.string.pos_w12_b6_adm_confirm_cta_en, Res.string.pos_w12_b6_adm_confirm_cta_ar),
+                glyph = Glyph.CHECK,
+                enabled = valid,
+                onClick = {
+                    if (!valid) return@PosPrimaryButton
+                    if (requiresPassword) {
+                        val chars = password.toCharArray()
+                        clear()
+                        try {
+                            onConfirm(chars)
+                        } finally {
+                            chars.fill('\u0000')
+                        }
+                    } else {
+                        clear()
+                        onConfirm(null)
+                    }
+                },
+            )
+        },
+    ) {
+        Text(bodyText, style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
+        if (requiresPassword) {
+            PosPasswordField(
+                value = password,
+                onValueChange = { if (it.length <= 1024) password = it },
+                label = posText(Res.string.pos_admin_new_password_4_1024_characters_en, Res.string.pos_admin_new_password_4_1024_characters_ar),
+            )
+            PosPasswordField(
+                value = confirmation,
+                onValueChange = { if (it.length <= 1024) confirmation = it },
+                label = posText(Res.string.pos_admin_repeat_new_password_en, Res.string.pos_admin_repeat_new_password_ar),
+                errorText = if (confirmation.isNotEmpty() && password != confirmation) {
+                    posText(Res.string.pos_admin_passwords_do_not_match_en, Res.string.pos_admin_passwords_do_not_match_ar)
+                } else {
+                    null
+                },
+            )
+        }
+    }
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,17 +19,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -37,7 +39,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -46,17 +47,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.navigation.AppArea
+import com.ukkera.pos.app.navigation.AppRoute
 import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationState
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.navigation.RouteRegistry
 import com.ukkera.pos.app.navigation.SecurityRoot
+import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.*
 import com.ukkera.pos.security.LocalSetupCompositionMode
-import com.ukkera.pos.app.resources.*
-import com.ukkera.pos.app.ui.posText
-import com.ukkera.pos.app.ui.posResolvedText
 
-private enum class NavGroup(val enRes: org.jetbrains.compose.resources.StringResource, val arRes: org.jetbrains.compose.resources.StringResource) {
+private enum class NavGroup(
+    val enRes: org.jetbrains.compose.resources.StringResource,
+    val arRes: org.jetbrains.compose.resources.StringResource,
+) {
     OPERATIONS(Res.string.pos_platform_operations_en, Res.string.pos_platform_operations_ar),
     INVENTORY(Res.string.pos_platform_catalog_stock_en, Res.string.pos_platform_catalog_stock_ar),
     MANAGEMENT(Res.string.pos_platform_management_en, Res.string.pos_platform_management_ar),
@@ -67,6 +71,20 @@ private fun navGroupFor(area: AppArea): NavGroup = when (area) {
     AppArea.CATALOG, AppArea.STOCK, AppArea.PURCHASING -> NavGroup.INVENTORY
     else -> NavGroup.MANAGEMENT
 }
+
+/**
+ * Consolidates PEOPLE + DEVICES into a single "Staff & Devices" primary entry when both are
+ * present (yielding 9 clean primary areas: Sell, Orders, Cash Drawer, Catalog, Stock, Purchasing,
+ * Reports, Staff & Devices, Settings). Restricted roles with DEVICES only still see Devices.
+ */
+internal fun visibleChromeAreas(areas: Collection<AppArea>): List<AppArea> {
+    val hasPeople = AppArea.PEOPLE in areas
+    return areas.filterNot { it == AppArea.DEVICES && hasPeople }
+}
+
+private fun isChromeAreaSelected(state: NavigationState, area: AppArea): Boolean =
+    state.selectedArea == area ||
+        (area == AppArea.PEOPLE && AppArea.DEVICES in state.stacks && state.selectedArea == AppArea.DEVICES)
 
 /** Up to 4 primary bottom-bar tabs on compact phones; overflow moves into the More sheet. */
 internal fun partitionCompactAreas(areas: List<AppArea>): Pair<List<AppArea>, List<AppArea>> {
@@ -97,6 +115,8 @@ internal fun Header(
     hasSideNav: Boolean,
     exit: () -> Unit,
     trainingSurface: Boolean,
+    pendingState: GlobalPendingState = GlobalPendingState(),
+    onOpenPendingDrawer: (() -> Unit)? = null,
     onOpenStationHardware: (() -> Unit)? = null,
     onBack: () -> Unit,
 ) {
@@ -105,12 +125,22 @@ internal fun Header(
     } else {
         presentation.display?.branchName ?: presentation.display?.companyName ?: copy(Copy.BRAND)
     }
+    val activeRoute = state.activeEntry.route
+    val currentScreenTitle = routeTitle(activeRoute)
+    val parentAreaTitle = areaTitle(RouteRegistry.area(activeRoute))
+    val isSubRoute = state.activeStack.size > 1 && activeRoute != AppRoute.QuotePreview
     val barTitle = when {
-        state.isWorkspace -> branchLabel
-        else -> copy(Copy.BRAND)
+        !state.isWorkspace -> copy(Copy.BRAND)
+        isSubRoute -> currentScreenTitle
+        hasSideNav && activeRoute != AppRoute.SessionAccess -> {
+            val contextSuffix = presentation.display?.companyName?.takeIf { it != branchLabel } ?: branchLabel
+            "$parentAreaTitle · $contextSuffix"
+        }
+        else -> branchLabel
     }
     val barSubtitle = when {
-        state.isWorkspace && hasSideNav -> presentation.display?.companyName?.takeIf { it != branchLabel }
+        state.isWorkspace && isSubRoute && parentAreaTitle != currentScreenTitle -> parentAreaTitle
+        state.isWorkspace && !hasSideNav && isSubRoute -> branchLabel
         !state.isWorkspace && !trainingSurface -> copy(Copy.LOCAL_BUILD)
         else -> null
     }
@@ -118,10 +148,13 @@ internal fun Header(
     val showBranchActions = !presentation.training &&
         runtime.dependencies.compositionMode != LocalSetupCompositionMode.TRAINING &&
         state.root == SecurityRoot.BRANCH_WORKSPACE
+    val compactPendingCrowded = !hasSideNav && showBranchActions && pendingState.hasPending && onOpenPendingDrawer != null
+    val effectiveBarTitle = if (compactPendingCrowded && !isSubRoute) "" else barTitle
+    val effectiveBarSubtitle = if (compactPendingCrowded && !isSubRoute) null else barSubtitle
 
     PosTopAppBar(
-        title = barTitle,
-        subtitle = barSubtitle,
+        title = effectiveBarTitle,
+        subtitle = effectiveBarSubtitle,
         showBrandMark = !hasSideNav,
         compact = !hasSideNav,
         statusPill = if (trainingSurface) {
@@ -138,6 +171,13 @@ internal fun Header(
             }
         } else null,
         actions = {
+            if (showBranchActions && pendingState.hasPending && onOpenPendingDrawer != null) {
+                GlobalPendingBadgeButton(
+                    count = pendingState.totalCount,
+                    hasUnresolved = pendingState.unresolvedCount > 0,
+                    onClick = onOpenPendingDrawer,
+                )
+            }
             val languageLabel = copy(Copy.LANGUAGE)
             PosTopBarPillButton(
                 text = copy(if (presentation.language == AppLanguage.ARABIC) Copy.ENGLISH else Copy.ARABIC),
@@ -147,9 +187,13 @@ internal fun Header(
             )
             if (showBranchActions) {
                 if (hasSideNav && onOpenStationHardware != null) {
-                    val hardwareLabel = posResolvedText(presentation.language, Res.string.pos_platform_station_hardware_en, Res.string.pos_platform_station_hardware_ar)
+                    val hardwareLabel = posResolvedText(
+                        presentation.language,
+                        Res.string.pos_platform_station_hardware_en,
+                        Res.string.pos_platform_station_hardware_ar,
+                    )
                     PosTopBarIconButton(
-                        glyph = Glyph.SETTINGS,
+                        glyph = Glyph.PRINTER,
                         contentDescription = hardwareLabel,
                         onClick = onOpenStationHardware,
                         modifier = Modifier.testTag("header-station-hardware"),
@@ -199,7 +243,7 @@ internal fun Sidebar(
 ) {
     val language = LocalAppLanguage.current
     val grouped = remember(state.stacks.keys.toList()) {
-        val areas = state.stacks.keys.toList()
+        val areas = visibleChromeAreas(state.stacks.keys)
         NavGroup.entries.mapNotNull { group ->
             val items = areas.filter { navGroupFor(it) == group }
             if (items.isEmpty()) null else group to items
@@ -278,9 +322,9 @@ internal fun Sidebar(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
                     )
                     areas.forEach { area ->
-                        val isSelected = state.selectedArea == area
+                        val isSelected = isChromeAreaSelected(state, area)
                         Surface(
-                            onClick = { runtime.navigate(NavigationAction.SelectArea(area), token) },
+                            onClick = { runtime.selectPrimaryArea(area, token) },
                             color = if (isSelected) sb.activeBg else Color.Transparent,
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
@@ -401,6 +445,7 @@ internal fun NavigationRailBar(
 ) {
     val tokens = LocalUkkeraTokens.current
     val sb = tokens.sidebar
+    val visibleAreas = remember(state.stacks.keys.toList()) { visibleChromeAreas(state.stacks.keys) }
     Row(Modifier.fillMaxHeight()) {
         Column(
             Modifier
@@ -422,19 +467,19 @@ internal fun NavigationRailBar(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                state.stacks.keys.forEach { area ->
-                    val isSelected = state.selectedArea == area
+                visibleAreas.forEach { area ->
+                    val isSelected = isChromeAreaSelected(state, area)
                     val railLabel = when (area) {
                         AppArea.DRAWER -> posResolvedText(language, Res.string.pos_platform_drawer_en, Res.string.pos_platform_drawer_ar)
                         AppArea.CATALOG -> posResolvedText(language, Res.string.pos_platform_catalog_en, Res.string.pos_platform_catalog_ar)
                         AppArea.PURCHASING -> posResolvedText(language, Res.string.pos_platform_buying_en, Res.string.pos_platform_buying_ar)
                         AppArea.REPORTS -> posResolvedText(language, Res.string.pos_platform_dashboard_short_en, Res.string.pos_platform_dashboard_short_ar)
-                        AppArea.PEOPLE -> posResolvedText(language, Res.string.pos_platform_people_en, Res.string.pos_platform_people_ar)
+                        AppArea.PEOPLE -> posResolvedText(language, Res.string.pos_nav_staff_short_en, Res.string.pos_nav_staff_short_ar)
                         AppArea.COMPANY_SETTINGS -> posResolvedText(language, Res.string.pos_setup_company_en, Res.string.pos_setup_company_ar)
                         else -> areaTitle(area)
                     }
                     Surface(
-                        onClick = { runtime.navigate(NavigationAction.SelectArea(area), token) },
+                        onClick = { runtime.selectPrimaryArea(area, token) },
                         color = if (isSelected) sb.activeBg else Color.Transparent,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
@@ -492,8 +537,9 @@ internal fun CompactBottomBar(
     onOpenMore: () -> Unit,
 ) {
     val language = LocalAppLanguage.current
-    val (primary, overflow) = remember(state.stacks.keys) { partitionCompactAreas(state.stacks.keys.toList()) }
-    val selectedInOverflow = state.selectedArea in overflow
+    val visibleAreas = remember(state.stacks.keys.toList()) { visibleChromeAreas(state.stacks.keys) }
+    val (primary, overflow) = remember(visibleAreas) { partitionCompactAreas(visibleAreas) }
+    val selectedInOverflow = overflow.any { isChromeAreaSelected(state, it) }
 
     val tokens = LocalUkkeraTokens.current
     Surface(color = tokens.surface.card, shadowElevation = 2.dp) {
@@ -504,12 +550,12 @@ internal fun CompactBottomBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 primary.forEach { area ->
-                    val isSelected = state.selectedArea == area
+                    val isSelected = isChromeAreaSelected(state, area)
                     val compactLabel = when (area) {
                         AppArea.DRAWER -> posResolvedText(language, Res.string.pos_platform_drawer_en, Res.string.pos_platform_drawer_ar)
                         AppArea.CATALOG -> posResolvedText(language, Res.string.pos_platform_catalog_en, Res.string.pos_platform_catalog_ar)
                         AppArea.REPORTS -> posResolvedText(language, Res.string.pos_platform_dashboard_short_en, Res.string.pos_platform_dashboard_short_ar)
-                        AppArea.PEOPLE -> posResolvedText(language, Res.string.pos_platform_people_en, Res.string.pos_platform_people_ar)
+                        AppArea.PEOPLE -> posResolvedText(language, Res.string.pos_nav_staff_short_en, Res.string.pos_nav_staff_short_ar)
                         AppArea.PURCHASING -> posResolvedText(language, Res.string.pos_platform_buying_en, Res.string.pos_platform_buying_ar)
                         else -> areaTitle(area)
                     }
@@ -579,6 +625,8 @@ private fun BottomNavItem(
     }
 }
 
+/** Thumb-reachable bottom sheet for overflow workspaces & station actions on compact phones (<600dp). */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CompactMoreWorkspacesDialog(
     runtime: UkkeraRuntime,
@@ -588,19 +636,33 @@ internal fun CompactMoreWorkspacesDialog(
     onDismiss: () -> Unit,
     onSelect: (AppArea) -> Unit,
     onOpenStationHardware: (() -> Unit)? = null,
+    pendingState: GlobalPendingState = GlobalPendingState(),
+    onOpenPendingDrawer: (() -> Unit)? = null,
 ) {
-    val (_, overflow) = remember(state.stacks.keys) { partitionCompactAreas(state.stacks.keys.toList()) }
+    val visibleAreas = remember(state.stacks.keys.toList()) { visibleChromeAreas(state.stacks.keys) }
+    val (_, overflow) = remember(visibleAreas) { partitionCompactAreas(visibleAreas) }
     val grouped = remember(overflow) {
         NavGroup.entries.mapNotNull { group ->
             val items = overflow.filter { navGroupFor(it) == group }
             if (items.isEmpty()) null else group to items
         }
     }
-    AlertDialog(
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(20.dp),
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         containerColor = SurfaceWhite,
-        title = {
+        modifier = Modifier.testTag("nav-more-sheet"),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 8.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -615,101 +677,126 @@ internal fun CompactMoreWorkspacesDialog(
                     Text(copy(Copy.CLOSE))
                 }
             }
-        },
-        text = {
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                grouped.forEach { (group, areas) ->
-                    Text(
-                        posText(group.enRes, group.arRes),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Muted,
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        areas.forEach { area ->
-                            val isSelected = state.selectedArea == area
-                            Surface(
-                                onClick = { onSelect(area) },
-                                color = if (isSelected) Mint else SurfaceSubtle,
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, if (isSelected) PrimaryEmerald else Outline),
-                                modifier = Modifier.fillMaxWidth().touchTarget().testTag("nav-more-${area.name}"),
-                            ) {
-                                Row(
-                                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    PosIcon(areaGlyph(area), tint = if (isSelected) OnMint else TextPrimary)
-                                    Text(
-                                        areaTitle(area),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = if (isSelected) OnMint else TextPrimary,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    PosIcon(Glyph.CHEVRON_RIGHT, tint = Muted, modifier = Modifier.size(18.dp))
-                                }
-                            }
-                        }
-                    }
-                }
-                if (!presentation.training &&
-                    runtime.dependencies.compositionMode != LocalSetupCompositionMode.TRAINING &&
-                    state.root == SecurityRoot.BRANCH_WORKSPACE
-                ) {
-                    HorizontalDivider(color = Outline)
-                    if (onOpenStationHardware != null) {
+            grouped.forEach { (group, areas) ->
+                Text(
+                    posText(group.enRes, group.arRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Muted,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    areas.forEach { area ->
+                        val isSelected = isChromeAreaSelected(state, area)
                         Surface(
-                            onClick = onOpenStationHardware,
-                            color = SurfaceSubtle,
+                            onClick = { onSelect(area) },
+                            color = if (isSelected) Mint else SurfaceSubtle,
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, Outline),
-                            modifier = Modifier.fillMaxWidth().touchTarget().testTag("nav-more-station-hardware"),
+                            border = BorderStroke(1.dp, if (isSelected) PrimaryEmerald else Outline),
+                            modifier = Modifier.fillMaxWidth().touchTarget().testTag("nav-more-${area.name}"),
                         ) {
                             Row(
                                 Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                PosIcon(Glyph.PRINTER, tint = TextPrimary)
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                    Text(
-                                        posText(Res.string.pos_platform_station_hardware_en, Res.string.pos_platform_station_hardware_ar),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = TextPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        posText(Res.string.pos_platform_printers_scanners_drawers_en, Res.string.pos_platform_printers_scanners_drawers_ar),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Muted,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
+                                PosIcon(areaGlyph(area), tint = if (isSelected) OnMint else TextPrimary)
+                                Text(
+                                    areaTitle(area),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (isSelected) OnMint else TextPrimary,
+                                    modifier = Modifier.weight(1f),
+                                )
                                 PosIcon(Glyph.CHEVRON_RIGHT, tint = Muted, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
-                    OutlinedButton(
-                        onClick = {
-                            runtime.refreshActiveWorkspace(token)
-                            onDismiss()
-                        },
-                        enabled = !presentation.refreshingSession,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().touchTarget().testTag("nav-more-renew-session"),
-                    ) {
-                        PosIcon(Glyph.REFRESH, tint = TextPrimary, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(copy(Copy.REFRESH), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
                 }
             }
-        },
-        confirmButton = {},
-    )
+            if (!presentation.training &&
+                runtime.dependencies.compositionMode != LocalSetupCompositionMode.TRAINING &&
+                state.root == SecurityRoot.BRANCH_WORKSPACE
+            ) {
+                HorizontalDivider(color = Outline)
+                if (pendingState.hasPending && onOpenPendingDrawer != null) {
+                    val language = LocalAppLanguage.current
+                    Surface(
+                        onClick = onOpenPendingDrawer,
+                        color = if (pendingState.unresolvedCount > 0) AmberSurface else Mint,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, if (pendingState.unresolvedCount > 0) AmberBorder else PrimaryEmerald),
+                        modifier = Modifier.fillMaxWidth().touchTarget().testTag("nav-more-pending-ops"),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PosIcon(
+                                Glyph.PENDING,
+                                tint = if (pendingState.unresolvedCount > 0) AmberText else OnMint,
+                            )
+                            Text(
+                                posText(
+                                    Res.string.pos_pending_badge_label_en,
+                                    Res.string.pos_pending_badge_label_ar,
+                                    language.digits(pendingState.totalCount.toString()),
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (pendingState.unresolvedCount > 0) AmberText else OnMint,
+                                modifier = Modifier.weight(1f),
+                            )
+                            PosIcon(Glyph.CHEVRON_RIGHT, tint = Muted, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+                if (onOpenStationHardware != null) {
+                    Surface(
+                        onClick = onOpenStationHardware,
+                        color = SurfaceSubtle,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Outline),
+                        modifier = Modifier.fillMaxWidth().touchTarget().testTag("nav-more-station-hardware"),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PosIcon(Glyph.PRINTER, tint = TextPrimary)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Text(
+                                    posText(Res.string.pos_platform_station_hardware_en, Res.string.pos_platform_station_hardware_ar),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    posText(Res.string.pos_platform_printers_scanners_drawers_en, Res.string.pos_platform_printers_scanners_drawers_ar),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Muted,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            PosIcon(Glyph.CHEVRON_RIGHT, tint = Muted, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+                OutlinedButton(
+                    onClick = {
+                        runtime.refreshActiveWorkspace(token)
+                        onDismiss()
+                    },
+                    enabled = !presentation.refreshingSession,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth().touchTarget().testTag("nav-more-renew-session"),
+                ) {
+                    PosIcon(Glyph.REFRESH, tint = TextPrimary, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(copy(Copy.REFRESH), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
 }

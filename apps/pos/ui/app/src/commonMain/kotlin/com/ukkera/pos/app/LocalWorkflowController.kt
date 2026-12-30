@@ -22,6 +22,14 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+internal val purchasingFinancialSections: Set<LocalPurchasingSection> = setOf(
+    LocalPurchasingSection.PAYABLES,
+    LocalPurchasingSection.ADVANCES,
+    LocalPurchasingSection.NON_CASH_SETTLEMENTS,
+    LocalPurchasingSection.OPENING_OBLIGATIONS,
+    LocalPurchasingSection.INVOICES,
+)
+
 internal enum class ConfigurationCardKind {
     COMPANY_CATALOG,
     FOOD_CONFIGURATION,
@@ -130,7 +138,11 @@ internal class LocalWorkflowController(
         accepts = { accepts(it) }, isTicketCurrent = { current(it) },
         isActiveAndOpen = { ticket -> !closed && active && ticket == activation },
         load = { liveReads.load() }, runWork = { kind, block -> run(kind, block = block) },
-        cancelActiveWork = { work?.cancel() },
+        cancelActiveWork = {
+            work?.cancel()
+            work = null
+            mutableState.update { it.copy(busy = LocalWorkBusy.NONE) }
+        },
     )
     private val liveReads: WorkflowLiveReadCoordinator = WorkflowLiveReadCoordinator(
         context = coordinatorContext, stateFlow = state, retailPhysical = retailPhysical, supplierPhysical = supplierPhysical,
@@ -230,8 +242,11 @@ internal class LocalWorkflowController(
         mutableState.value = resumed?.workspace?.copy(purchasingDocuments = LocalPurchasingDocumentPresentation(),
             originalLookupInput = "", originalLookupProblem = null) ?: LocalWorkspaceState(workflow = workflow, reference = reference,
             foodQuery = food ?: workflow.defaultFoodQuery(),
-            purchasingQuery = (destination as? AppRoute.PurchaseSection)?.let { LocalPurchasingUiQuery(it.section, it.includeCosts) }
-                ?: modePolicy.defaultPurchasingQuery(reference),
+            purchasingQuery = (destination as? AppRoute.PurchaseSection)?.let {
+                val autoCosts = it.includeCosts || (modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
+                    session.display.uiHints.canViewInventoryCosts && it.section in purchasingFinancialSections)
+                LocalPurchasingUiQuery(it.section, autoCosts)
+            } ?: modePolicy.defaultPurchasingQuery(reference),
             inventorySection = (destination as? AppRoute.StockSection)?.section ?: LocalInventorySection.QUANTITIES,
             cashQuery = (destination as? AppRoute.CashSection)?.let { LocalCashUiQuery(it.section, it.closeToSafe, it.showCounts) }
                 ?: LocalCashUiQuery(),
@@ -483,7 +498,25 @@ internal class LocalWorkflowController(
     fun applyQuickSelector(value: String, token: NavigationToken) = liveReads.applyQuickSelector(value, token)
     fun selectWorkflow(workflow: LocalWorkflow, token: NavigationToken) = liveReads.selectWorkflow(workflow, token)
     fun refresh(token: NavigationToken, nextPage: Boolean = false) = liveReads.refresh(token, nextPage)
-    fun selectPurchasing(query: LocalPurchasingUiQuery, token: NavigationToken) = liveReads.selectPurchasing(query, token)
+    fun selectPurchasing(query: LocalPurchasingUiQuery, token: NavigationToken) {
+        val changedSection = query.section != state.value.purchasingQuery.section
+        val effectiveQuery = if (changedSection &&
+            modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
+            session.display.uiHints.canViewInventoryCosts &&
+            query.section in purchasingFinancialSections
+        ) {
+            query.copy(includeCosts = true)
+        } else {
+            query
+        }
+        liveReads.selectPurchasing(effectiveQuery, token)
+    }
+    fun selectSetupConfigurationKind(kindCursor: String?, token: NavigationToken) {
+        val cur = state.value
+        if (cur.workflow != LocalWorkflow.SETUP || !accepts(token) || cur.working || cur.form != null || cur.formFrozen) return
+        mutableState.update { it.copy(reference = null, search = "") }
+        liveReads.load(kindCursor)
+    }
     fun selectCash(query: LocalCashUiQuery, token: NavigationToken) = liveReads.selectCash(query, token)
     fun selectInventory(section: LocalInventorySection, token: NavigationToken) = liveReads.selectInventory(section, token)
     fun browseCashSafes(token: NavigationToken) = liveReads.browseCashSafes(token)
@@ -646,6 +679,7 @@ internal class LocalWorkflowController(
 
     // Operation lifecycle delegates
     fun stage(token: NavigationToken) = operations.stage(token)
+    fun stageSubmitAndAcknowledge(token: NavigationToken) = operations.stageSubmitAndAcknowledge(token)
     fun retryStage(token: NavigationToken) = operations.retryStage(token)
     fun submit(operationId: OperationId, token: NavigationToken) = operations.submit(operationId, token)
     fun changeOriginalOperationId(value: String, token: NavigationToken) = operations.changeOriginalOperationId(value, token)
@@ -775,10 +809,11 @@ internal class LocalWorkflowController(
                     else readUnavailable(LocalServiceProblem.UNAVAILABLE)
                 }
             } finally {
-                if (kind == LocalWorkBusy.ACTION_APPROVAL_RETIRE && work === currentCoroutineContext()[Job]) {
+                val isCurrentWork = work === currentCoroutineContext()[Job]
+                if (kind == LocalWorkBusy.ACTION_APPROVAL_RETIRE && isCurrentWork) {
                     actionApprovals.onRetireWorkFinished(ticket.activation)
                 }
-                if (current(ticket.activation)) {
+                if (current(ticket.activation) && isCurrentWork) {
                     if (!runtime.navigator.isStructurallyCurrent(ticket.navigation)) {
                         if (kind !in setOf(LocalWorkBusy.READING, LocalWorkBusy.PENDING, LocalWorkBusy.REFERENCES, LocalWorkBusy.FOOD_PREVIEW)) {
                             discardStaleNavigation(kind)

@@ -14,10 +14,40 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalBranchWholePeriodSummary
 import com.ukkera.pos.app.resources.*
+
+@Composable
+private fun ReportMetricRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = Muted,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+            fontWeight = FontWeight.Medium,
+            color = TextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
 
 @Immutable
 private data class ReportKpiItem(
@@ -229,46 +259,47 @@ internal fun ReportWholePeriodSummaryCard(summary: LocalBranchWholePeriodSummary
             subtitle = posText(Res.string.pos_reports_paid_sales_returns_cash_custody_safe_en, Res.string.pos_reports_paid_sales_returns_cash_custody_safe_ar),
             initiallyExpanded = false,
         ) {
-            ReportScalar(posText(Res.string.pos_reports_period_window_utc_en, Res.string.pos_reports_period_window_utc_ar), periodLabel)
+            ReportMetricRow(posText(Res.string.pos_reports_period_window_utc_en, Res.string.pos_reports_period_window_utc_ar), periodLabel)
             HorizontalDivider(color = Outline)
             Text(posText(Res.string.pos_reports_paid_sales_immutable_paid_documents_en, Res.string.pos_reports_paid_sales_immutable_paid_documents_ar), style = MaterialTheme.typography.titleSmall)
-            ReportScalar(posText(Res.string.pos_reports_paid_sale_count_en, Res.string.pos_reports_paid_sale_count_ar), language.digits(summary.paidSaleCount.toString()))
-            ReportScalar(posText(Res.string.pos_reports_paid_sales_total_en, Res.string.pos_reports_paid_sales_total_ar), formatMoneyGrouped(summary.paidSalesTotal, language))
-            ReportScalar(posText(Res.string.pos_food_before_discount_en, Res.string.pos_food_before_discount_ar), formatMoneyGrouped(summary.paidSalesBeforeDiscount, language))
-            ReportScalar(posText(Res.string.pos_reports_advertised_discount_en, Res.string.pos_reports_advertised_discount_ar), formatMoneyGrouped(summary.paidSalesAdvertisedDiscount, language))
-            ReportScalar(posText(Res.string.pos_reports_item_net_tax_en, Res.string.pos_reports_item_net_tax_ar), "${formatMoneyGrouped(summary.paidSalesItemNet, language)} / ${formatMoneyGrouped(summary.paidSalesItemTax, language)}")
-            ReportScalar(posText(Res.string.pos_reports_charge_net_tax_en, Res.string.pos_reports_charge_net_tax_ar), "${formatMoneyGrouped(summary.paidSalesChargeNet, language)} / ${formatMoneyGrouped(summary.paidSalesChargeTax, language)}")
+            ReportMetricRow(posText(Res.string.pos_reports_paid_sale_count_en, Res.string.pos_reports_paid_sale_count_ar), language.digits(summary.paidSaleCount.toString()))
+            ReportMetricRow(posText(Res.string.pos_reports_paid_sales_total_en, Res.string.pos_reports_paid_sales_total_ar), formatMoneyGrouped(summary.paidSalesTotal, language))
+            ReportMetricRow(posText(Res.string.pos_food_before_discount_en, Res.string.pos_food_before_discount_ar), formatMoneyGrouped(summary.paidSalesBeforeDiscount, language))
+            ReportMetricRow(posText(Res.string.pos_reports_advertised_discount_en, Res.string.pos_reports_advertised_discount_ar), formatMoneyGrouped(summary.paidSalesAdvertisedDiscount, language))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_item_net_en, Res.string.pos_w12_b6_rpt_item_net_ar), formatMoneyGrouped(summary.paidSalesItemNet, language))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_item_tax_en, Res.string.pos_w12_b6_rpt_item_tax_ar), formatMoneyGrouped(summary.paidSalesItemTax, language))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_charge_net_en, Res.string.pos_w12_b6_rpt_charge_net_ar), formatMoneyGrouped(summary.paidSalesChargeNet, language))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_charge_tax_en, Res.string.pos_w12_b6_rpt_charge_tax_ar), formatMoneyGrouped(summary.paidSalesChargeTax, language))
             HorizontalDivider(color = Outline)
             Text(posText(Res.string.pos_reports_accepted_returns_refunds_separate_fr_en, Res.string.pos_reports_accepted_returns_refunds_separate_fr_ar), style = MaterialTheme.typography.titleSmall)
-            ReportScalar(posText(Res.string.pos_reports_accepted_returns_en, Res.string.pos_reports_accepted_returns_ar), language.digits(summary.acceptedReturnCount.toString()))
-            ReportScalar(posText(Res.string.pos_reports_accepted_return_amount_en, Res.string.pos_reports_accepted_return_amount_ar), formatMoneyGrouped(summary.acceptedReturnAmount, language))
-            ReportScalar(posText(Res.string.pos_reports_actual_refunds_due_en, Res.string.pos_reports_actual_refunds_due_ar), "${formatMoneyGrouped(summary.actualRefunds, language)} / ${formatMoneyGrouped(summary.refundDue, language)}")
-            ReportScalar(posText(Res.string.pos_reports_cash_external_refunds_en, Res.string.pos_reports_cash_external_refunds_ar), "${formatMoneyGrouped(summary.cashRefunds, language)} / ${formatMoneyGrouped(summary.externalRefunds, language)}")
+            ReportMetricRow(posText(Res.string.pos_reports_accepted_returns_en, Res.string.pos_reports_accepted_returns_ar), language.digits(summary.acceptedReturnCount.toString()))
+            ReportMetricRow(posText(Res.string.pos_reports_accepted_return_amount_en, Res.string.pos_reports_accepted_return_amount_ar), formatMoneyGrouped(summary.acceptedReturnAmount, language))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_actual_refunds_en, Res.string.pos_w12_b6_rpt_actual_refunds_ar), formatMoneyGrouped(summary.actualRefunds, language))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_refund_due_label_en, Res.string.pos_w12_b6_rpt_refund_due_label_ar), formatMoneyGrouped(summary.refundDue, language))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_cash_refunds_en, Res.string.pos_w12_b6_rpt_cash_refunds_ar), formatMoneyGrouped(summary.cashRefunds, language))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_external_refunds_en, Res.string.pos_w12_b6_rpt_external_refunds_ar), formatMoneyGrouped(summary.externalRefunds, language))
             HorizontalDivider(color = Outline)
             Text(posText(Res.string.pos_reports_cash_custody_safe_transfers_separate_en, Res.string.pos_reports_cash_custody_safe_transfers_separate_ar), style = MaterialTheme.typography.titleSmall)
-            ReportScalar(
-                posText(Res.string.pos_reports_cash_sessions_open_closed_en, Res.string.pos_reports_cash_sessions_open_closed_ar),
-                "${language.digits(summary.cashSessionCount.toString())} (${language.digits(summary.openCashSessionCount.toString())} / ${language.digits(summary.closedCashSessionCount.toString())})",
-            )
-            ReportScalar(
-                posText(Res.string.pos_reports_expected_cash_variance_safe_drops_en, Res.string.pos_reports_expected_cash_variance_safe_drops_ar),
-                "${formatMoneyGrouped(summary.totalExpectedCash, language)} / ${formatMoneyGrouped(summary.totalClosingVariance, language)} / ${formatMoneyGrouped(summary.totalSafeDrops, language)}",
-            )
-            ReportScalar(
-                posText(Res.string.pos_reports_safe_transfers_pending_en, Res.string.pos_reports_safe_transfers_pending_ar),
-                "${language.digits(summary.safeTransferCount.toString())} (${language.digits(summary.pendingSafeTransferCount.toString())}) · ${formatMoneyGrouped(summary.totalSafeTransferAmount, language)}",
-            )
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_total_cash_sessions_en, Res.string.pos_w12_b6_rpt_total_cash_sessions_ar), language.digits(summary.cashSessionCount.toString()))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_open_sessions_en, Res.string.pos_w12_b6_rpt_open_sessions_ar), language.digits(summary.openCashSessionCount.toString()))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_closed_sessions_en, Res.string.pos_w12_b6_rpt_closed_sessions_ar), language.digits(summary.closedCashSessionCount.toString()))
+            ReportMetricRow(posText(Res.string.pos_reports_expected_cash_en, Res.string.pos_reports_expected_cash_ar), formatMoneyGrouped(summary.totalExpectedCash, language))
+            ReportMetricRow(posText(Res.string.pos_reports_closing_variance_en, Res.string.pos_reports_closing_variance_ar), formatMoneyGrouped(summary.totalClosingVariance, language))
+            ReportMetricRow(posText(Res.string.pos_reports_safe_drops_en, Res.string.pos_reports_safe_drops_ar), formatMoneyGrouped(summary.totalSafeDrops, language))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_safe_transfers_count_en, Res.string.pos_w12_b6_rpt_safe_transfers_count_ar), language.digits(summary.safeTransferCount.toString()))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_pending_safe_transfers_en, Res.string.pos_w12_b6_rpt_pending_safe_transfers_ar), language.digits(summary.pendingSafeTransferCount.toString()))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_safe_transfers_total_en, Res.string.pos_w12_b6_rpt_safe_transfers_total_ar), formatMoneyGrouped(summary.totalSafeTransferAmount, language))
             HorizontalDivider(color = Outline)
             Text(posText(Res.string.pos_reports_container_deposits_liability_never_r_en, Res.string.pos_reports_container_deposits_liability_never_r_ar), style = MaterialTheme.typography.titleSmall)
-            ReportScalar(
-                posText(Res.string.pos_reports_deposits_collected_refunded_outstand_en, Res.string.pos_reports_deposits_collected_refunded_outstand_ar),
-                "${language.digits(summary.containerDepositCount.toString())} · ${formatMoneyGrouped(summary.containerDepositCollected, language)} / ${formatMoneyGrouped(summary.containerDepositRefunded, language)} / ${formatMoneyGrouped(summary.containerDepositOutstanding, language)}",
-            )
-            ReportScalar(
-                posText(Res.string.pos_reports_collections_locked_collected_remaini_en, Res.string.pos_reports_collections_locked_collected_remaini_ar),
-                "${language.digits(summary.collectionCount.toString())} · ${formatMoneyGrouped(summary.collectionsLockedPayable, language)} / ${formatMoneyGrouped(summary.collectionsActualCollected, language)} / ${formatMoneyGrouped(summary.collectionsRemainingPayable, language)}",
-            )
-            ReportScalar(posText(Res.string.pos_reports_unresolved_collection_attempts_en, Res.string.pos_reports_unresolved_collection_attempts_ar), language.digits(summary.unresolvedCollectionAttempts.toString()))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_deposits_count_en, Res.string.pos_w12_b6_rpt_deposits_count_ar), language.digits(summary.containerDepositCount.toString()))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_deposits_collected_en, Res.string.pos_w12_b6_rpt_deposits_collected_ar), formatMoneyGrouped(summary.containerDepositCollected, language))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_deposits_refunded_en, Res.string.pos_w12_b6_rpt_deposits_refunded_ar), formatMoneyGrouped(summary.containerDepositRefunded, language))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_deposits_outstanding_en, Res.string.pos_w12_b6_rpt_deposits_outstanding_ar), formatMoneyGrouped(summary.containerDepositOutstanding, language))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_collections_count_en, Res.string.pos_w12_b6_rpt_collections_count_ar), language.digits(summary.collectionCount.toString()))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_collections_locked_en, Res.string.pos_w12_b6_rpt_collections_locked_ar), formatMoneyGrouped(summary.collectionsLockedPayable, language))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_collections_collected_en, Res.string.pos_w12_b6_rpt_collections_collected_ar), formatMoneyGrouped(summary.collectionsActualCollected, language))
+            ReportMetricRow(posText(Res.string.pos_w12_b6_rpt_collections_remaining_en, Res.string.pos_w12_b6_rpt_collections_remaining_ar), formatMoneyGrouped(summary.collectionsRemainingPayable, language))
+            ReportMetricRow(posText(Res.string.pos_reports_unresolved_collection_attempts_en, Res.string.pos_reports_unresolved_collection_attempts_ar), language.digits(summary.unresolvedCollectionAttempts.toString()))
         }
     }
 }

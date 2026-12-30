@@ -55,7 +55,6 @@ import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.setup.LocalEntryScreen
 import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
 import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
-import com.ukkera.pos.app.setup.LocalSetupLanEndpoint
 import com.ukkera.pos.app.setup.LocalSetupLanRole
 import com.ukkera.pos.app.setup.LocalSetupLanStatus
 import com.ukkera.pos.app.setup.LocalSetupScreen
@@ -212,6 +211,13 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
         loadBootstrap = null,
     )
 
+internal fun defaultDesktopLanguage(): AppLanguage =
+    if (java.util.Locale.getDefault().language.equals("ar", ignoreCase = true)) {
+        AppLanguage.ARABIC
+    } else {
+        AppLanguage.ENGLISH
+    }
+
 private fun runUkkeraDesktopShell(
     args: Array<String>,
     initialBootstrap: DesktopBootstrapResult?,
@@ -219,6 +225,7 @@ private fun runUkkeraDesktopShell(
     shutdownCoordinator: DesktopShutdownCoordinator? = null,
 ) = try {
     application(exitProcessOnExit = false) {
+        val initialLanguage = remember { defaultDesktopLanguage() }
         var bootstrap by remember { mutableStateOf(initialBootstrap) }
         var closingBeforeReady by remember { mutableStateOf(false) }
         val startupExitTriggered = remember { AtomicBoolean(false) }
@@ -226,7 +233,7 @@ private fun runUkkeraDesktopShell(
         var windowTitle by remember {
             mutableStateOf(
                 posResolvedText(
-                    AppLanguage.ENGLISH,
+                    initialLanguage,
                     Res.string.pos_setup_ukkera_pos_en,
                     Res.string.pos_setup_ukkera_pos_ar,
                 ),
@@ -284,11 +291,12 @@ private fun runUkkeraDesktopShell(
             LaunchedEffect(focused) { if (!focused) escapeGuard.reset() }
             val ready = bootstrap
             if (ready == null) {
-                DesktopColdStartLoadingFrame()
+                DesktopColdStartLoadingFrame(language = initialLanguage)
             } else {
                 DesktopReadyShell(
                     dependencies = ready.dependencies,
                     composition = ready.composition,
+                    initialLanguage = initialLanguage,
                     window = window,
                     callbacks = callbacks,
                     onWindowTitleChange = { windowTitle = it },
@@ -305,7 +313,7 @@ private fun runUkkeraDesktopShell(
 }
 
 @Composable
-private fun DesktopColdStartLoadingFrame(language: AppLanguage = AppLanguage.ENGLISH) {
+private fun DesktopColdStartLoadingFrame(language: AppLanguage = defaultDesktopLanguage()) {
     CompositionLocalProvider(
         LocalAppLanguage provides language,
         LocalLayoutDirection provides language.direction,
@@ -380,13 +388,16 @@ private fun DesktopColdStartLoadingFrame(language: AppLanguage = AppLanguage.ENG
 private fun DesktopReadyShell(
     dependencies: AppDependencies,
     composition: DesktopClientComposition?,
+    initialLanguage: AppLanguage = defaultDesktopLanguage(),
     window: java.awt.Frame,
     callbacks: DesktopWindowCallbacks,
     onWindowTitleChange: (String) -> Unit,
     exitApplication: () -> Unit,
     shutdownCoordinator: DesktopShutdownCoordinator? = null,
 ) {
-    val host = remember(dependencies) { DesktopAppHost(dependencies) }
+    val host = remember(dependencies) {
+        DesktopAppHost(dependencies).also { it.runtime.changeLanguage(initialLanguage) }
+    }
     val runtime = host.runtime
     val presentation by runtime.presentation.collectAsState()
     val scope = rememberCoroutineScope()
@@ -521,9 +532,6 @@ private fun DesktopReadyShell(
                 onMasterServiceRequest = composition?.let { { trainingSlot = null; choose(DesktopEntryRoute.MASTER) } },
                 lanConnectionBanner = clientBanner,
                 onRetryLanReconnect = setupController?.let { ctrl -> { ctrl.recoverLanClient() } },
-                onUpdateMasterEndpoint = setupController?.let { ctrl ->
-                    { host, port -> ctrl.recoverLanClientWithEndpoint(LocalSetupLanEndpoint(host, port)) }
-                },
             )
         }
     }

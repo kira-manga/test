@@ -15,6 +15,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -42,6 +43,7 @@ import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.catalog.CatalogUnit
+import com.ukkera.pos.catalog.ProductUnitConversion
 import com.ukkera.pos.catalog.UnitDimension
 import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
 import com.ukkera.pos.types.CanonicalSha256
@@ -50,6 +52,8 @@ import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.OperationId
+import com.ukkera.pos.types.Revision
+import com.ukkera.pos.types.UnitConversionRate
 import com.ukkera.pos.types.UtcInstant
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -154,6 +158,13 @@ internal fun buildQuickProductSkuDraft(
     baseUnitId: DomainId = canonicalStandardUnitId(companyId ?: DEFAULT_STANDARD_UNIT_NAMESPACE, baseUnitCode),
     priceRuleId: DomainId = DomainId.random(),
     taxPolicyId: DomainId = DomainId.random(),
+    tracking: LocalCompanyStockTracking = LocalCompanyStockTracking.QUANTITY,
+    requiresExpiry: Boolean = false,
+    packEnabled: Boolean = false,
+    packUnitCode: String = "PACK",
+    unitsPerPack: Int = 12,
+    packUnitId: DomainId = DomainId.random(),
+    conversionId: DomainId = DomainId.random(),
 ): LocalCompanySkuDraft? {
     val cleanEn = englishName.trim()
     val cleanAr = arabicName.trim()
@@ -166,12 +177,43 @@ internal fun buildQuickProductSkuDraft(
         .map { normalizeLocalDigits(it).trim() }
         .filter { it.isNotEmpty() }
         .distinct()
+    val effectiveDimension = if (tracking == LocalCompanyStockTracking.SERIAL) UnitDimension.COUNT else unitDimension
+    val effectiveScale = if (tracking == LocalCompanyStockTracking.SERIAL) 0 else quantityScale
+    val effectiveRequiresExpiry = requiresExpiry && tracking == LocalCompanyStockTracking.LOT
     val unit = CatalogUnit(
         id = baseUnitId,
         code = Code.exact(baseUnitCode),
-        dimension = unitDimension,
-        maximumScale = quantityScale,
+        dimension = effectiveDimension,
+        maximumScale = effectiveScale,
     )
+    val cleanPackCode = packUnitCode.trim().uppercase()
+    val includePack = packEnabled && unitsPerPack >= 2 && cleanPackCode.isNotEmpty() &&
+        !cleanPackCode.equals(baseUnitCode.trim(), ignoreCase = true)
+    val packUnit = if (includePack) {
+        val resolvedPackId = if (packUnitId == baseUnitId) DomainId.random() else packUnitId
+        CatalogUnit(
+            id = resolvedPackId,
+            code = Code.exact(cleanPackCode),
+            dimension = effectiveDimension,
+            maximumScale = 0,
+        )
+    } else {
+        null
+    }
+    val conversions = if (packUnit != null) {
+        listOf(
+            ProductUnitConversion(
+                id = conversionId,
+                revision = Revision(0),
+                productId = productId,
+                sourceUnitId = packUnit.id,
+                targetUnitId = baseUnitId,
+                rate = UnitConversionRate.ratio(unitsPerPack.toLong(), 1L),
+            ),
+        )
+    } else {
+        emptyList()
+    }
     return try {
         LocalCompanySkuDraft(
             publicationId = publicationId,
@@ -189,10 +231,11 @@ internal fun buildQuickProductSkuDraft(
             taxPercent = cleanTaxPercent,
             taxInclusion = taxInclusion,
             canPurchase = canPurchase,
-            quantityScale = quantityScale,
-            tracking = LocalCompanyStockTracking.QUANTITY,
-            requiresExpiry = false,
-            unitDefinitions = listOf(unit),
+            quantityScale = effectiveScale,
+            tracking = tracking,
+            requiresExpiry = effectiveRequiresExpiry,
+            unitDefinitions = listOfNotNull(unit, packUnit),
+            conversions = conversions,
         ).also { it.validatePublicationInput() }
     } catch (_: IllegalArgumentException) {
         null
@@ -291,6 +334,12 @@ internal fun LocalQuickAddProductCard(
     var taxPercent by remember(session, attachmentKey) { mutableStateOf("14") }
     var taxInclusion by remember(session, attachmentKey) { mutableStateOf(LocalCompanyPriceTaxInclusion.INCLUDED) }
     var canPurchase by remember(session, attachmentKey) { mutableStateOf(true) }
+    var productTemplate by remember(session, attachmentKey) { mutableStateOf(CompanySkuTemplate.RETAIL) }
+    var stockTracking by remember(session, attachmentKey) { mutableStateOf(LocalCompanyStockTracking.QUANTITY) }
+    var requiresExpiry by remember(session, attachmentKey) { mutableStateOf(false) }
+    var packEnabled by remember(session, attachmentKey) { mutableStateOf(false) }
+    var unitsPerPack by remember(session, attachmentKey) { mutableIntStateOf(12) }
+    var packUnitCode by remember(session, attachmentKey) { mutableStateOf("PACK") }
     var initialStockQty by remember(session, attachmentKey) { mutableStateOf("") }
     var availableWarehouses by remember(session, attachmentKey) { mutableStateOf<List<LocalRecord>>(emptyList()) }
     var selectedWarehouseRef by remember(session, attachmentKey) { mutableStateOf<LocalRecordReference?>(null) }
@@ -611,6 +660,7 @@ internal fun LocalQuickAddProductCard(
                                 errorNoticeCode = PosUiNoticeCodes.CAT_PENDING_RECOVERY
                                 localWorking = false
                                 latestGuard(false, false)
+                                runtime.notifyPendingChanged()
                                 latestPendingRecovery(runtime.navigator.token())
                                 return
                             }
@@ -622,6 +672,12 @@ internal fun LocalQuickAddProductCard(
                             skuCode = ""
                             barcode = ""
                             initialStockQty = ""
+                            productTemplate = CompanySkuTemplate.RETAIL
+                            stockTracking = LocalCompanyStockTracking.QUANTITY
+                            requiresExpiry = false
+                            packEnabled = false
+                            unitsPerPack = 12
+                            packUnitCode = "PACK"
                             lastSubmittedSkuId = null
                             pendingReview = null
                             ownerPassword = ""
@@ -664,6 +720,7 @@ internal fun LocalQuickAddProductCard(
                             // FRESH navigation token (releasing the guard increments navigator revision).
                             localWorking = false
                             latestGuard(false, false)
+                            runtime.notifyPendingChanged()
                             latestPublished(runtime.navigator.token())
                         } else {
                             val rejectionCode = if (ackConfirmed) PosUiNoticeCodes.CAT_SUBMIT_REJECTED else PosUiNoticeCodes.CAT_PENDING_RECOVERY
@@ -684,6 +741,7 @@ internal fun LocalQuickAddProductCard(
                             errorNoticeCode = rejectionCode
                             localWorking = false
                             latestGuard(if (ackConfirmed) latestHasUnsavedInput else false, false)
+                            runtime.notifyPendingChanged()
                             if (!ackConfirmed) {
                                 latestPendingRecovery(runtime.navigator.token())
                             }
@@ -707,6 +765,7 @@ internal fun LocalQuickAddProductCard(
                         errorNoticeCode = PosUiNoticeCodes.CAT_PENDING_RECOVERY
                         localWorking = false
                         latestGuard(false, false)
+                        runtime.notifyPendingChanged()
                         latestPendingRecovery(runtime.navigator.token())
                     }
                 }
@@ -728,6 +787,7 @@ internal fun LocalQuickAddProductCard(
                 errorNoticeCode = PosUiNoticeCodes.CAT_PENDING_RECOVERY
                 localWorking = false
                 latestGuard(false, false)
+                runtime.notifyPendingChanged()
                 latestPendingRecovery(runtime.navigator.token())
             }
         }
@@ -766,6 +826,17 @@ internal fun LocalQuickAddProductCard(
             errorNoticeCode = PosUiNoticeCodes.CAT_INVALID_SKU_BARCODE
             return
         }
+        val effectiveCanPurchase = when (productTemplate) {
+            CompanySkuTemplate.INGREDIENT -> true
+            CompanySkuTemplate.FOOD_OUTPUT -> false
+            CompanySkuTemplate.RETAIL -> canPurchase
+        }
+        val effectiveTracking = when (productTemplate) {
+            CompanySkuTemplate.FOOD_OUTPUT -> LocalCompanyStockTracking.QUANTITY
+            CompanySkuTemplate.INGREDIENT -> if (stockTracking == LocalCompanyStockTracking.SERIAL) LocalCompanyStockTracking.QUANTITY else stockTracking
+            CompanySkuTemplate.RETAIL -> stockTracking
+        }
+        val effectiveExpiry = requiresExpiry && effectiveTracking == LocalCompanyStockTracking.LOT && productTemplate != CompanySkuTemplate.FOOD_OUTPUT
         val draft = buildQuickProductSkuDraft(
             englishName = englishName,
             arabicName = arabicName,
@@ -778,8 +849,13 @@ internal fun LocalQuickAddProductCard(
             taxCategory = taxCategory,
             taxPercent = taxPercent,
             taxInclusion = taxInclusion,
-            canPurchase = canPurchase,
+            canPurchase = effectiveCanPurchase,
             companyId = session.display.companyId,
+            tracking = effectiveTracking,
+            requiresExpiry = effectiveExpiry,
+            packEnabled = packEnabled,
+            packUnitCode = packUnitCode,
+            unitsPerPack = unitsPerPack,
         )
         if (draft == null) {
             val code = if (!isValidQuickPrice(priceEgp)) PosUiNoticeCodes.CAT_INVALID_PRICE else PosUiNoticeCodes.CAT_INVALID_SKU_BARCODE
@@ -834,6 +910,7 @@ internal fun LocalQuickAddProductCard(
         errorNotice = null
         errorNoticeCode = null
         successNotice = null
+        val selectedTemplate = productTemplate
         val launched = effectiveWorkHost.launch(
             cardKey = cardWorkKey,
             onFinally = {
@@ -846,7 +923,13 @@ internal fun LocalQuickAddProductCard(
                 val prepared = retryTransientBusy(
                     stage = "prepare",
                     isRetryLater = { it is LocalCompanyCatalogReviewResult.Unavailable && it.problem == LocalServiceProblem.RETRY_LATER },
-                ) { gateway.prepare(draft) }
+                ) {
+                    when (selectedTemplate) {
+                        CompanySkuTemplate.RETAIL -> gateway.prepare(draft)
+                        CompanySkuTemplate.INGREDIENT -> gateway.prepareIngredient(LocalCompanyIngredientSkuDraft(draft))
+                        CompanySkuTemplate.FOOD_OUTPUT -> gateway.prepareFoodOutput(LocalCompanyFoodOutputSkuDraft(draft))
+                    }
+                }
                 val prepMs = prepStarted.elapsedNow().inWholeMilliseconds
                 when (prepared) {
                     is LocalCompanyCatalogReviewResult.Completed -> {
@@ -1038,6 +1121,15 @@ internal fun LocalQuickAddProductCard(
                 ) {
                     PosPrimaryButton(
                         text = posText(
+                            Res.string.pos_w12_b3_open_pending_actions_en,
+                            Res.string.pos_w12_b3_open_pending_actions_ar,
+                        ),
+                        glyph = Glyph.PENDING,
+                        onClick = { runtime.openPendingDrawer() },
+                        enabled = !working,
+                    )
+                    PosSecondaryButton(
+                        text = posText(
                             Res.string.pos_workflow_quick_add_open_recovery_en,
                             Res.string.pos_workflow_quick_add_open_recovery_ar,
                         ),
@@ -1075,22 +1167,14 @@ internal fun LocalQuickAddProductCard(
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                PosPasswordField(
                     value = ownerPassword,
                     onValueChange = { if (it.length <= 256) ownerPassword = it },
                     enabled = ready,
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    label = {
-                        Text(
-                            posText(
-                                Res.string.pos_workflow_quick_add_owner_password_en,
-                                Res.string.pos_workflow_quick_add_owner_password_ar,
-                            ),
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
+                    label = posText(
+                        Res.string.pos_workflow_quick_add_owner_password_en,
+                        Res.string.pos_workflow_quick_add_owner_password_ar,
+                    ),
                 )
                 val ownerConfirmEnabled = ready && ownerLogin.isNotBlank() && ownerPassword.length in 4..256
                 if (!ownerConfirmEnabled && ready) {
@@ -1185,35 +1269,56 @@ internal fun LocalQuickAddProductCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    val serialOnlyCount = stockTracking == LocalCompanyStockTracking.SERIAL
+                    fun selectUnit(code: String, dim: UnitDimension, scale: Int) {
+                        baseUnitCode = code
+                        unitDimension = dim
+                        quantityScale = scale
+                        if (packUnitCode.equals(code, ignoreCase = true)) {
+                            packUnitCode = if (code.equals("CASE", ignoreCase = true)) "CARTON" else "CASE"
+                        }
+                    }
                     PosChip(
                         selected = baseUnitCode == "EA" && unitDimension == UnitDimension.COUNT,
                         enabled = ready,
-                        onClick = {
-                            baseUnitCode = "EA"
-                            unitDimension = UnitDimension.COUNT
-                            quantityScale = 0
-                        },
+                        onClick = { selectUnit("EA", UnitDimension.COUNT, 0) },
                         label = posText(Res.string.pos_admin_piece_each_en, Res.string.pos_admin_piece_each_ar),
                     )
                     PosChip(
                         selected = baseUnitCode == "KG" && unitDimension == UnitDimension.MASS,
-                        enabled = ready,
-                        onClick = {
-                            baseUnitCode = "KG"
-                            unitDimension = UnitDimension.MASS
-                            quantityScale = 3
-                        },
+                        enabled = ready && !serialOnlyCount,
+                        onClick = { selectUnit("KG", UnitDimension.MASS, 3) },
                         label = posText(Res.string.pos_admin_kilogram_kg_en, Res.string.pos_admin_kilogram_kg_ar),
                     )
                     PosChip(
+                        selected = baseUnitCode == "G" && unitDimension == UnitDimension.MASS,
+                        enabled = ready && !serialOnlyCount,
+                        onClick = { selectUnit("G", UnitDimension.MASS, 3) },
+                        label = posText(Res.string.pos_w12_b3_unit_gram_en, Res.string.pos_w12_b3_unit_gram_ar),
+                    )
+                    PosChip(
                         selected = baseUnitCode == "L" && unitDimension == UnitDimension.VOLUME,
-                        enabled = ready,
-                        onClick = {
-                            baseUnitCode = "L"
-                            unitDimension = UnitDimension.VOLUME
-                            quantityScale = 3
-                        },
+                        enabled = ready && !serialOnlyCount,
+                        onClick = { selectUnit("L", UnitDimension.VOLUME, 3) },
                         label = posText(Res.string.pos_admin_liter_l_en, Res.string.pos_admin_liter_l_ar),
+                    )
+                    PosChip(
+                        selected = baseUnitCode == "ML" && unitDimension == UnitDimension.VOLUME,
+                        enabled = ready && !serialOnlyCount,
+                        onClick = { selectUnit("ML", UnitDimension.VOLUME, 3) },
+                        label = posText(Res.string.pos_w12_b3_unit_ml_en, Res.string.pos_w12_b3_unit_ml_ar),
+                    )
+                    PosChip(
+                        selected = baseUnitCode == "BOX" && unitDimension == UnitDimension.COUNT,
+                        enabled = ready,
+                        onClick = { selectUnit("BOX", UnitDimension.COUNT, 0) },
+                        label = posText(Res.string.pos_w12_b3_unit_box_en, Res.string.pos_w12_b3_unit_box_ar),
+                    )
+                    PosChip(
+                        selected = baseUnitCode == "PACK" && unitDimension == UnitDimension.COUNT,
+                        enabled = ready,
+                        onClick = { selectUnit("PACK", UnitDimension.COUNT, 0) },
+                        label = posText(Res.string.pos_w12_b3_unit_pack_en, Res.string.pos_w12_b3_unit_pack_ar),
                     )
                 }
 
@@ -1284,14 +1389,24 @@ internal fun LocalQuickAddProductCard(
                 )
                 OutlinedTextField(
                     value = barcode,
-                    onValueChange = { if (it.length <= 128) barcode = it },
+                    onValueChange = { if (it.length <= 1024) barcode = it },
                     enabled = ready,
-                    singleLine = true,
+                    singleLine = false,
+                    minLines = 1,
+                    maxLines = 3,
                     label = {
                         Text(
                             posText(
                                 Res.string.pos_admin_barcode_optional_en,
                                 Res.string.pos_admin_barcode_optional_ar,
+                            ),
+                        )
+                    },
+                    supportingText = {
+                        Text(
+                            posText(
+                                Res.string.pos_w12_b3_barcode_hint_en,
+                                Res.string.pos_w12_b3_barcode_hint_ar,
                             ),
                         )
                     },
@@ -1353,30 +1468,262 @@ internal fun LocalQuickAddProductCard(
                     }
                 }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .touchTarget()
-                        .toggleable(
-                            value = canPurchase,
-                            enabled = ready,
-                            role = Role.Checkbox,
-                            onValueChange = { canPurchase = it },
+                if (productTemplate == CompanySkuTemplate.RETAIL) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .touchTarget()
+                            .toggleable(
+                                value = canPurchase,
+                                enabled = ready,
+                                role = Role.Checkbox,
+                                onValueChange = { canPurchase = it },
+                            )
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Checkbox(checked = canPurchase, onCheckedChange = null, enabled = ready)
+                        Text(
+                            posText(
+                                Res.string.pos_workflow_quick_add_can_purchase_en,
+                                Res.string.pos_workflow_quick_add_can_purchase_ar,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextPrimary,
                         )
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    }
+                }
+
+                ExpandableDetailsSection(
+                    title = posText(
+                        Res.string.pos_w12_b3_more_options_title_en,
+                        Res.string.pos_w12_b3_more_options_title_ar,
+                    ),
+                    subtitle = posText(
+                        Res.string.pos_w12_b3_more_options_subtitle_en,
+                        Res.string.pos_w12_b3_more_options_subtitle_ar,
+                    ),
+                    initiallyExpanded = false,
                 ) {
-                    Checkbox(checked = canPurchase, onCheckedChange = null, enabled = ready)
                     Text(
                         posText(
-                            Res.string.pos_workflow_quick_add_can_purchase_en,
-                            Res.string.pos_workflow_quick_add_can_purchase_ar,
+                            Res.string.pos_w12_b3_product_type_label_en,
+                            Res.string.pos_w12_b3_product_type_label_ar,
                         ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextPrimary,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Muted,
                     )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        PosChip(
+                            selected = productTemplate == CompanySkuTemplate.RETAIL,
+                            enabled = ready,
+                            onClick = { productTemplate = CompanySkuTemplate.RETAIL },
+                            label = posText(
+                                Res.string.pos_w12_b3_product_type_retail_en,
+                                Res.string.pos_w12_b3_product_type_retail_ar,
+                            ),
+                        )
+                        PosChip(
+                            selected = productTemplate == CompanySkuTemplate.INGREDIENT,
+                            enabled = ready,
+                            onClick = {
+                                productTemplate = CompanySkuTemplate.INGREDIENT
+                                canPurchase = true
+                                if (stockTracking == LocalCompanyStockTracking.SERIAL) {
+                                    stockTracking = LocalCompanyStockTracking.QUANTITY
+                                }
+                            },
+                            label = posText(
+                                Res.string.pos_w12_b3_product_type_ingredient_en,
+                                Res.string.pos_w12_b3_product_type_ingredient_ar,
+                            ),
+                        )
+                        PosChip(
+                            selected = productTemplate == CompanySkuTemplate.FOOD_OUTPUT,
+                            enabled = ready,
+                            onClick = {
+                                productTemplate = CompanySkuTemplate.FOOD_OUTPUT
+                                canPurchase = false
+                                stockTracking = LocalCompanyStockTracking.QUANTITY
+                                requiresExpiry = false
+                            },
+                            label = posText(
+                                Res.string.pos_w12_b3_product_type_dish_en,
+                                Res.string.pos_w12_b3_product_type_dish_ar,
+                            ),
+                        )
+                    }
+
+                    Text(
+                        posText(
+                            Res.string.pos_w12_b3_tracking_label_en,
+                            Res.string.pos_w12_b3_tracking_label_ar,
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Muted,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        PosChip(
+                            selected = stockTracking == LocalCompanyStockTracking.QUANTITY,
+                            enabled = ready,
+                            onClick = {
+                                stockTracking = LocalCompanyStockTracking.QUANTITY
+                                requiresExpiry = false
+                            },
+                            label = posText(
+                                Res.string.pos_w12_b3_tracking_qty_en,
+                                Res.string.pos_w12_b3_tracking_qty_ar,
+                            ),
+                        )
+                        PosChip(
+                            selected = stockTracking == LocalCompanyStockTracking.LOT,
+                            enabled = ready && productTemplate != CompanySkuTemplate.FOOD_OUTPUT,
+                            onClick = { stockTracking = LocalCompanyStockTracking.LOT },
+                            label = posText(
+                                Res.string.pos_w12_b3_tracking_lot_en,
+                                Res.string.pos_w12_b3_tracking_lot_ar,
+                            ),
+                        )
+                        PosChip(
+                            selected = stockTracking == LocalCompanyStockTracking.SERIAL,
+                            enabled = ready && productTemplate == CompanySkuTemplate.RETAIL,
+                            onClick = {
+                                stockTracking = LocalCompanyStockTracking.SERIAL
+                                requiresExpiry = false
+                                if (unitDimension != UnitDimension.COUNT) {
+                                    baseUnitCode = "EA"
+                                    unitDimension = UnitDimension.COUNT
+                                    quantityScale = 0
+                                }
+                            },
+                            label = posText(
+                                Res.string.pos_w12_b3_tracking_serial_en,
+                                Res.string.pos_w12_b3_tracking_serial_ar,
+                            ),
+                        )
+                    }
+
+                    val expirySwitchEnabled = ready && productTemplate != CompanySkuTemplate.FOOD_OUTPUT
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .touchTarget()
+                            .toggleable(
+                                value = requiresExpiry,
+                                enabled = expirySwitchEnabled,
+                                role = Role.Switch,
+                                onValueChange = { enabledExpiry ->
+                                    requiresExpiry = enabledExpiry
+                                    if (enabledExpiry) {
+                                        stockTracking = LocalCompanyStockTracking.LOT
+                                    }
+                                },
+                            )
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            posText(
+                                Res.string.pos_w12_b3_track_expiry_en,
+                                Res.string.pos_w12_b3_track_expiry_ar,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(
+                            checked = requiresExpiry,
+                            onCheckedChange = null,
+                            enabled = expirySwitchEnabled,
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .touchTarget()
+                            .toggleable(
+                                value = packEnabled,
+                                enabled = ready,
+                                role = Role.Switch,
+                                onValueChange = { enabledPack ->
+                                    packEnabled = enabledPack
+                                    if (enabledPack && packUnitCode.equals(baseUnitCode, ignoreCase = true)) {
+                                        packUnitCode = if (baseUnitCode.equals("CASE", ignoreCase = true)) "CARTON" else "CASE"
+                                    }
+                                },
+                            )
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            posText(
+                                Res.string.pos_w12_b3_pack_toggle_en,
+                                Res.string.pos_w12_b3_pack_toggle_ar,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(
+                            checked = packEnabled,
+                            onCheckedChange = null,
+                            enabled = ready,
+                        )
+                    }
+
+                    if (packEnabled) {
+                        PosQuantityStepper(
+                            value = unitsPerPack,
+                            onValueChange = { unitsPerPack = it },
+                            label = posText(
+                                Res.string.pos_w12_b3_units_per_pack_en,
+                                Res.string.pos_w12_b3_units_per_pack_ar,
+                            ),
+                            min = 2,
+                            max = 10_000,
+                            enabled = ready,
+                            quickPresets = listOf(6, 12, 24),
+                        )
+                        Text(
+                            posText(
+                                Res.string.pos_w12_b3_pack_unit_label_en,
+                                Res.string.pos_w12_b3_pack_unit_label_ar,
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Muted,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            listOf(
+                                "PACK" to (Res.string.pos_w12_b3_pack_unit_pack_en to Res.string.pos_w12_b3_pack_unit_pack_ar),
+                                "BOX" to (Res.string.pos_w12_b3_pack_unit_box_en to Res.string.pos_w12_b3_pack_unit_box_ar),
+                                "CASE" to (Res.string.pos_w12_b3_pack_unit_case_en to Res.string.pos_w12_b3_pack_unit_case_ar),
+                                "CARTON" to (Res.string.pos_w12_b3_pack_unit_carton_en to Res.string.pos_w12_b3_pack_unit_carton_ar),
+                            ).forEach { (code, resPair) ->
+                                PosChip(
+                                    selected = packUnitCode == code,
+                                    enabled = ready && !baseUnitCode.equals(code, ignoreCase = true),
+                                    onClick = { packUnitCode = code },
+                                    label = posText(resPair.first, resPair.second),
+                                )
+                            }
+                        }
+                    }
                 }
 
                 val hasName = englishName.isNotBlank() || arabicName.isNotBlank()
@@ -1460,12 +1807,26 @@ internal fun LocalQuickAddProductCard(
                         screen = "catalog.quick_add",
                     )
                     if ((blockedByRecovery || recoveryHandoffActive) && onRefreshBlocked != null) {
-                        PosSecondaryButton(
-                            text = posText(Res.string.pos_workflow_retry_en, Res.string.pos_workflow_retry_ar),
-                            glyph = Glyph.REFRESH,
-                            onClick = onRefreshBlocked,
-                            enabled = !working,
-                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            PosPrimaryButton(
+                                text = posText(
+                                    Res.string.pos_w12_b3_open_pending_actions_en,
+                                    Res.string.pos_w12_b3_open_pending_actions_ar,
+                                ),
+                                glyph = Glyph.PENDING,
+                                onClick = { runtime.openPendingDrawer() },
+                                enabled = !working,
+                            )
+                            PosSecondaryButton(
+                                text = posText(Res.string.pos_workflow_retry_en, Res.string.pos_workflow_retry_ar),
+                                glyph = Glyph.REFRESH,
+                                onClick = onRefreshBlocked,
+                                enabled = !working,
+                            )
+                        }
                     }
                 } else if (fieldBlocker != null) {
                     Notice(

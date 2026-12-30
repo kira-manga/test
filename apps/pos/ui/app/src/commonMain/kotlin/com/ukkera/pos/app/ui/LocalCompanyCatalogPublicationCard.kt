@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
@@ -140,6 +139,7 @@ internal fun LocalCompanyCatalogPublicationCard(
     var nativeProblem by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf<SelfOwnedInstallationFailureV1?>(null) }
     var notice by drafts.notice
     var page by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableIntStateOf(0) }
+    var stagedNeedsPending by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
     // NEVER saveable, journaled, logged or submitted as a branch employee password.
     var headLogin by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf("") }
     var headSecret by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf("") }
@@ -305,6 +305,14 @@ internal fun LocalCompanyCatalogPublicationCard(
                 )
             }
             notice?.let { Notice(language.text(it), info = true, screen = "catalog.full_form") }
+            if (stagedNeedsPending) {
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_w12_b3_open_pending_actions_en, Res.string.pos_w12_b3_open_pending_actions_ar),
+                    glyph = Glyph.PENDING,
+                    onClick = { runtime.openPendingDrawer() },
+                    enabled = !working,
+                )
+            }
             val addNewEnabled = ready && mayStartNew && status?.mayPrepareNewItem == true && editor == null && review == null
             if (statusPhase == PublicationStatusState.Ready && !addNewEnabled && editor == null && review == null && !working) {
                 LaunchedEffect(ready, mayStartNew, status?.mayPrepareNewItem) {
@@ -348,7 +356,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                             )
                             review = null; completed = null; headSecret = ""; approvedExact = false
                             retainedActionId = null
-                            notice = null; problem = null; nativeProblem = null; syncGuard()
+                            notice = null; problem = null; nativeProblem = null; stagedNeedsPending = false; syncGuard()
                         }
                     },
                     enabled = ready && mayStartNew && status?.mayPrepareNewItem == true && editor == null && review == null,
@@ -479,13 +487,15 @@ internal fun LocalCompanyCatalogPublicationCard(
                 OutlinedTextField(headLogin, { if (callbackCurrent() && ready && it.length <= 128) headLogin = it },
                     label = { Text(posText(Res.string.pos_admin_company_head_login_en, Res.string.pos_admin_company_head_login_ar)) }, singleLine = true,
                     enabled = ready, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(headSecret, { if (callbackCurrent() && ready && it.length <= 256) headSecret = it },
-                    label = { Text(posText(Res.string.pos_admin_company_head_password_en, Res.string.pos_admin_company_head_password_ar)) }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    enabled = ready, modifier = Modifier.fillMaxWidth())
+                PosPasswordField(
+                    value = headSecret,
+                    onValueChange = { if (callbackCurrent() && ready && it.length <= 256) headSecret = it },
+                    label = posText(Res.string.pos_admin_company_head_password_en, Res.string.pos_admin_company_head_password_ar),
+                    enabled = ready,
+                )
                 CompanyCheck(posResolvedText(language, Res.string.pos_admin_i_approve_this_product_price_and_tax_en, Res.string.pos_admin_i_approve_this_product_price_and_tax_ar), approvedExact, ready) { approvedExact = it }
                 val approveEnabled = ready && approvedExact && headSecret.length in 4..256 && headLogin.isNotBlank()
-                if (!approveEnabled && ready) {
+                if (!approveEnabled && ready && !gateway.supportsAutoSign) {
                     LaunchedEffect(approvedExact, headLogin.isBlank(), headSecret.length in 4..256) {
                         PosUiNoticeCodes.logDisabledBlocker(
                             screen = "catalog.full_form",
@@ -506,6 +516,63 @@ internal fun LocalCompanyCatalogPublicationCard(
                     )
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (gateway.supportsAutoSign) {
+                        PosPrimaryButton(
+                            text = posText(Res.string.pos_w12_b3_approve_and_activate_en, Res.string.pos_w12_b3_approve_and_activate_ar),
+                            glyph = Glyph.CHECK,
+                            onClick = {
+                                runAction { markStaged ->
+                                    when (val approved = gateway.autoApprove(exact)) {
+                                        is LocalCompanyCatalogApprovalResult.Completed -> {
+                                            val staged = gateway.stageActivation(approved.publication.originalActionId)
+                                            currentCoroutineContext().ensureActive()
+                                            when (staged) {
+                                                is LocalStageResult.Staged -> {
+                                                    val submitted = session.workflows.submit(staged.operation.operationId)
+                                                    currentCoroutineContext().ensureActive()
+                                                    val liveDone = submitted is LocalOperationResult.Recorded &&
+                                                        session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged &&
+                                                        submitted.decision == LocalRecordedDecision.APPLIED
+                                                    runtime.notifyPendingChanged()
+                                                    if (entryOwns()) {
+                                                        notice = if (liveDone) {
+                                                            posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
+                                                        } else {
+                                                            posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                                        }
+                                                        markStaged()
+                                                    }
+                                                    if (owns()) {
+                                                        review = null; completed = null
+                                                        stagedNeedsPending = !liveDone
+                                                        pendingRefreshRequested = true
+                                                    }
+                                                }
+                                                is LocalStageResult.Uncertain -> {
+                                                    runtime.notifyPendingChanged()
+                                                    if (entryOwns()) {
+                                                        notice = posLocalText(Res.string.pos_admin_activation_retention_is_uncertain_ch_en, Res.string.pos_admin_activation_retention_is_uncertain_ch_ar)
+                                                        markStaged()
+                                                    }
+                                                    if (owns()) {
+                                                        review = null; completed = approved.publication
+                                                        stagedNeedsPending = true
+                                                        pendingRefreshRequested = true
+                                                    }
+                                                }
+                                                is LocalStageResult.NotStaged -> if (owns()) {
+                                                    adopt(LocalCompanyCatalogReviewResult.Completed(approved.publication))
+                                                    unavailable(staged.problem)
+                                                }
+                                            }
+                                        }
+                                        is LocalCompanyCatalogApprovalResult.Unavailable -> if (owns()) unavailable(approved.problem, approved.nativeReason)
+                                    }
+                                }
+                            },
+                            enabled = ready,
+                        )
+                    }
                     PosPrimaryButton(
                         text = posResolvedText(language, Res.string.pos_admin_approve_sign_product_en, Res.string.pos_admin_approve_sign_product_ar),
                         glyph = Glyph.SHIELD,
@@ -545,38 +612,93 @@ internal fun LocalCompanyCatalogPublicationCard(
                     subtitle = posResolvedText(language, Res.string.pos_admin_stage_branch_activation_below_to_mak_en, Res.string.pos_admin_stage_branch_activation_below_to_mak_ar),
                 )
                 CompanySkuPreview(signed.preview)
-                PosPrimaryButton(
-                    text = posResolvedText(language, Res.string.pos_admin_stage_branch_activation_no_signing_o_en, Res.string.pos_admin_stage_branch_activation_no_signing_o_ar),
-                    glyph = Glyph.CHECK,
-                    onClick = {
-                        runAction { markStaged ->
-                            val result = gateway.stageActivation(signed.originalActionId)
-                            currentCoroutineContext().ensureActive()
-                            val entryOwned = entryOwns()
-                            when (result) {
-                                is LocalStageResult.Staged -> {
-                                    if (entryOwned) {
-                                        notice = posLocalText(Res.string.pos_admin_branch_activation_staged_submit_it_i_en, Res.string.pos_admin_branch_activation_staged_submit_it_i_ar)
-                                        markStaged()
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PosPrimaryButton(
+                        text = posText(Res.string.pos_w12_b3_activate_now_en, Res.string.pos_w12_b3_activate_now_ar),
+                        glyph = Glyph.CHECK,
+                        onClick = {
+                            runAction { markStaged ->
+                                val result = gateway.stageActivation(signed.originalActionId)
+                                currentCoroutineContext().ensureActive()
+                                val entryOwned = entryOwns()
+                                when (result) {
+                                    is LocalStageResult.Staged -> {
+                                        val submitted = session.workflows.submit(result.operation.operationId)
+                                        currentCoroutineContext().ensureActive()
+                                        val liveDone = submitted is LocalOperationResult.Recorded &&
+                                            session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged &&
+                                            submitted.decision == LocalRecordedDecision.APPLIED
+                                        runtime.notifyPendingChanged()
+                                        if (entryOwned) {
+                                            notice = if (liveDone) {
+                                                posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
+                                            } else {
+                                                posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                            }
+                                            markStaged()
+                                        }
+                                        if (owns()) {
+                                            completed = null
+                                            stagedNeedsPending = !liveDone
+                                            pendingRefreshRequested = true
+                                        }
                                     }
-                                    if (owns()) pendingRefreshRequested = true
-                                }
-                                is LocalStageResult.NotStaged -> if (owns()) unavailable(result.problem)
-                                is LocalStageResult.Uncertain -> {
-                                    if (entryOwned) {
-                                        notice = posLocalText(Res.string.pos_admin_activation_retention_is_uncertain_ch_en, Res.string.pos_admin_activation_retention_is_uncertain_ch_ar)
-                                        markStaged()
-                                    }
-                                    if (owns()) {
-                                        unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
-                                        pendingRefreshRequested = true
+                                    is LocalStageResult.NotStaged -> if (owns()) unavailable(result.problem)
+                                    is LocalStageResult.Uncertain -> {
+                                        runtime.notifyPendingChanged()
+                                        if (entryOwned) {
+                                            notice = posLocalText(Res.string.pos_admin_activation_retention_is_uncertain_ch_en, Res.string.pos_admin_activation_retention_is_uncertain_ch_ar)
+                                            markStaged()
+                                        }
+                                        if (owns()) {
+                                            unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
+                                            stagedNeedsPending = true
+                                            pendingRefreshRequested = true
+                                        }
                                     }
                                 }
                             }
-                        }
-                    },
-                    enabled = ready,
-                )
+                        },
+                        enabled = ready,
+                    )
+                    PosSecondaryButton(
+                        text = posResolvedText(language, Res.string.pos_admin_stage_branch_activation_no_signing_o_en, Res.string.pos_admin_stage_branch_activation_no_signing_o_ar),
+                        onClick = {
+                            runAction { markStaged ->
+                                val result = gateway.stageActivation(signed.originalActionId)
+                                currentCoroutineContext().ensureActive()
+                                val entryOwned = entryOwns()
+                                when (result) {
+                                    is LocalStageResult.Staged -> {
+                                        runtime.notifyPendingChanged()
+                                        if (entryOwned) {
+                                            notice = posLocalText(Res.string.pos_admin_branch_activation_staged_submit_it_i_en, Res.string.pos_admin_branch_activation_staged_submit_it_i_ar)
+                                            markStaged()
+                                        }
+                                        if (owns()) {
+                                            stagedNeedsPending = true
+                                            pendingRefreshRequested = true
+                                        }
+                                    }
+                                    is LocalStageResult.NotStaged -> if (owns()) unavailable(result.problem)
+                                    is LocalStageResult.Uncertain -> {
+                                        runtime.notifyPendingChanged()
+                                        if (entryOwned) {
+                                            notice = posLocalText(Res.string.pos_admin_activation_retention_is_uncertain_ch_en, Res.string.pos_admin_activation_retention_is_uncertain_ch_ar)
+                                            markStaged()
+                                        }
+                                        if (owns()) {
+                                            unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
+                                            stagedNeedsPending = true
+                                            pendingRefreshRequested = true
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        enabled = ready,
+                    )
+                }
             }
 
             status?.takeIf { it.references.isNotEmpty() }?.let { retained ->
@@ -591,7 +713,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f)) {
-                                StatusPill(reference.phase.name.replace('_', ' '), caution = reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT, info = reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT)
+                                StatusPill(language.text(reference.phase.authoringLabel()), caution = reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT, info = reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT)
                                 Text(reference.publicationId.value.takeLast(12), style = MaterialTheme.typography.bodySmall, color = Muted)
                             }
                             if (reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT) {
@@ -978,7 +1100,15 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, companyId: DomainId, e
             }
         }
         CompanyCheck(posText(Res.string.pos_admin_add_a_same_dimension_pack_source_con_en, Res.string.pos_admin_add_a_same_dimension_pack_source_con_ar),
-            value.packEnabled, enabled) { edit(value.copy(packEnabled = it)) }
+            value.packEnabled, enabled) { enabledPack ->
+            edit(
+                value.copy(
+                    packEnabled = enabledPack,
+                    packUnitIdentity = value.packUnitIdentity.ifBlank { DomainId.random().value },
+                    conversionIdentity = value.conversionIdentity.ifBlank { DomainId.random().value },
+                ),
+            )
+        }
         if (value.packEnabled) {
             CompanyField(posText(Res.string.pos_admin_exact_source_unit_identity_different_en, Res.string.pos_admin_exact_source_unit_identity_different_ar),
                 value.packUnitIdentity, 36, enabled) { edit(value.copy(packUnitIdentity = it)) }
@@ -993,9 +1123,9 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, companyId: DomainId, e
             CompanyField(posText(Res.string.pos_admin_exact_conversion_identity_new_versio_en, Res.string.pos_admin_exact_conversion_identity_new_versio_ar),
                 value.conversionIdentity, 36, enabled) { edit(value.copy(conversionIdentity = it)) }
             CompanyField(posText(Res.string.pos_admin_base_units_per_source_unit_positive_en, Res.string.pos_admin_base_units_per_source_unit_positive_ar),
-                value.conversionNumerator, 19, enabled) { edit(value.copy(conversionNumerator = it)) }
+                value.conversionNumerator, 19, enabled, number = true) { edit(value.copy(conversionNumerator = it)) }
             CompanyField(posText(Res.string.pos_admin_positive_integer_denominator_en, Res.string.pos_admin_positive_integer_denominator_ar),
-                value.conversionDenominator, 19, enabled) { edit(value.copy(conversionDenominator = it)) }
+                value.conversionDenominator, 19, enabled, number = true) { edit(value.copy(conversionDenominator = it)) }
         }
         CompanyField(posText(Res.string.pos_admin_custom_tax_category_en, Res.string.pos_admin_custom_tax_category_ar), value.taxCategory, 128, enabled) { edit(value.copy(taxCategory = it, taxConfirmed = false)) }
         CompanyField(posText(Res.string.pos_admin_custom_tax_percentage_en, Res.string.pos_admin_custom_tax_percentage_ar), value.taxPercent, 64, enabled, decimal = true) { edit(value.copy(taxPercent = it, taxConfirmed = false)) }
@@ -1128,7 +1258,7 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, companyId: DomainId, e
                 CompanyField(posText(Res.string.pos_admin_commercial_policy_identity_uuid_en, Res.string.pos_admin_commercial_policy_identity_uuid_ar),
                     value.returnPolicyId, 36, enabled) { edit(value.copy(returnPolicyId = it)) }
                 CompanyField(posText(Res.string.pos_admin_commercial_policy_revision_en, Res.string.pos_admin_commercial_policy_revision_ar),
-                    value.returnPolicyRevision, 19, enabled) { edit(value.copy(returnPolicyRevision = it)) }
+                    value.returnPolicyRevision, 19, enabled, number = true) { edit(value.copy(returnPolicyRevision = it)) }
                 CompanyField(posText(Res.string.pos_admin_return_category_code_en, Res.string.pos_admin_return_category_code_ar), value.returnCategory, 128, enabled) { edit(value.copy(returnCategory = it)) }
                 CompanyOptionalDaysField(posText(Res.string.pos_admin_change_of_mind_window_days_14_en, Res.string.pos_admin_change_of_mind_window_days_14_ar),
                     value.changeOfMindReceiptWindowDays, enabled, !validOptionalReturnPromiseDays(value.changeOfMindReceiptWindowDays, 14)) {
@@ -1240,9 +1370,14 @@ private fun unitDimensionText(value: UnitDimension, language: AppLanguage): Stri
 
 @Composable
 private fun CompanyField(title: String, content: String, bound: Int, enabled: Boolean,
-    decimal: Boolean = false, change: (String) -> Unit) {
+    decimal: Boolean = false, number: Boolean = false, change: (String) -> Unit) {
+    val keyboardType = when {
+        number -> KeyboardType.Number
+        decimal -> KeyboardType.Decimal
+        else -> KeyboardType.Text
+    }
     OutlinedTextField(content, { if (it.length <= bound) change(it) }, label = { Text(title) }, enabled = enabled,
-        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Text),
+        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         modifier = Modifier.fillMaxWidth())
 }
 

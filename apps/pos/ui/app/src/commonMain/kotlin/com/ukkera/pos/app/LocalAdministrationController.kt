@@ -23,6 +23,7 @@ import com.ukkera.pos.security.LocalAdministrationQuery
 import com.ukkera.pos.security.LocalAdministrationReadResult
 import com.ukkera.pos.security.LocalAdministrationView
 import com.ukkera.pos.security.SessionStatus
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -61,6 +62,7 @@ internal data class LocalAdministrationWorkspace(
     val originalDetailsRestricted: Boolean = false,
     val creation: LocalEmployeeCreationWorkspace = LocalEmployeeCreationWorkspace(),
     val roleTemplates: LocalRoleTemplatesWorkspace = LocalRoleTemplatesWorkspace(),
+    val lastDirectSuccess: LocalAdministrationAction? = null,
 ) {
     val displayedOriginal: LocalAdministrationCommand? get() = original.takeUnless { originalDetailsRestricted }
     val working: Boolean get() = busy != LocalAdministrationBusy.NONE
@@ -92,6 +94,7 @@ internal class LocalAdministrationController(
     val employeeCreationConfigured: Boolean get() = creationGateway.configured
     val roleTemplatesConfigured: Boolean get() = roleTemplatesGateway.configured
     val operatorId: DomainId get() = session.display.actorId
+    val branchCurrency: Currency get() = session.display.branchCurrency
     private val mutableState = MutableStateFlow(continuation ?: LocalAdministrationWorkspace())
     val state: StateFlow<LocalAdministrationWorkspace> = mutableState.asStateFlow()
     private var active = false
@@ -179,7 +182,8 @@ internal class LocalAdministrationController(
             // retains its exact original request. No credential input crosses attachments.
             operationProblem = before.original?.let { LocalServiceProblem.STORAGE_UNCERTAIN },
             creation = before.creation.retire(),
-            roleTemplates = before.roleTemplates.retire())
+            roleTemplates = before.roleTemplates.retire(),
+            lastDirectSuccess = null)
         close()
         return retained
     }
@@ -246,11 +250,120 @@ internal class LocalAdministrationController(
                         )
                     }
                     val prepared = creationGateway.prepare(original)
-                    if (current(ticket)) adoptCreationControl(prepared, original)
+                    if (current(ticket)) {
+                        adoptCreationControl(prepared, original)
+                        runtime.notifyPendingChanged()
+                    }
                 }
                 is LocalEmployeeCreationDefinitionResult.Refused -> if (current(ticket)) creationFailed(LocalServiceProblem.INVALID_INPUT)
                 is LocalEmployeeCreationDefinitionResult.Unavailable -> if (current(ticket)) creationFailed(result.problem)
             }
+        }
+    }
+
+    /**
+     * 1-step employee creation: captures canonical definition, prepares locally, submits once
+     * (with optional transient initial password), and auto-acknowledges terminal APPLIED outcome,
+     * then refreshes the directory. On interruption or failure, the exact captured original stays
+     * retained so [com.ukkera.pos.app.ui.LocalEmployeeCreationRecoveryCard] surfaces automatically.
+     */
+    fun createEmployeeDirect(
+        token: NavigationToken,
+        definition: LocalAccountProvisioning,
+        password: CharArray? = null,
+    ) {
+        var owned: CharArray? = null
+        try {
+            if (!creationActionAvailable(token) || state.value.original != null || state.value.creation.original != null) return
+            val context = state.value.creation.context ?: return
+            if (context.scope != definition.policy.scope || context.target.actorId != definition.actorId ||
+                context.admittedDeviceIds != definition.admittedDeviceIds) return
+            val credentialWasProvided = password != null
+            if (password != null && password.size !in 4..1024) return
+            owned = password?.copyOf()
+            val input = owned
+            val draft = LocalEmployeeCreationDraftV1(context.target.requestId, definition, credentialWasProvided)
+            launchCreationWork(LocalAdministrationBusy.SUBMITTING, secret = input) { ticket ->
+                when (val captured = creationGateway.capture(draft)) {
+                    is LocalEmployeeCreationDefinitionResult.Captured -> if (current(ticket)) {
+                        val original = captured.original
+                        if (original.operatorId != operatorId || !draft.matchesRequested(original)) {
+                            creationFailed(LocalServiceProblem.INVALID_INPUT)
+                            return@launchCreationWork
+                        }
+                        mutableState.update {
+                            it.copy(
+                                creation = it.creation.copy(
+                                    original = original,
+                                    target = null,
+                                    context = null,
+                                    pending = null,
+                                    loaded = false,
+                                    restricted = true,
+                                ),
+                            )
+                        }
+                        val prepared = creationGateway.prepare(original)
+                        if (!current(ticket)) return@launchCreationWork
+                        adoptCreationControl(prepared, original)
+                        if (!state.value.creation.canSubmit) {
+                            runtime.notifyPendingChanged()
+                            return@launchCreationWork
+                        }
+                        val submitted = creationGateway.submit(original, input)
+                        if (!current(ticket)) return@launchCreationWork
+                        when (submitted) {
+                            is LocalEmployeeCreationSubmissionResult.Inserted -> adoptCreationKnown(submitted.operation, original)
+                            is LocalEmployeeCreationSubmissionResult.Existing -> adoptCreationKnown(submitted.operation, original)
+                            is LocalEmployeeCreationSubmissionResult.NeedsRecovery -> adoptCreationKnown(submitted.operation, original)
+                            is LocalEmployeeCreationSubmissionResult.NotDispatched -> {
+                                creationFailed(submitted.problem)
+                                runtime.notifyPendingChanged()
+                                return@launchCreationWork
+                            }
+                            is LocalEmployeeCreationSubmissionResult.Refused -> {
+                                creationFailed(
+                                    if (submitted.requestId == original.requestId) LocalServiceProblem.INVALID_INPUT
+                                    else LocalServiceProblem.STORAGE_UNCERTAIN,
+                                )
+                                runtime.notifyPendingChanged()
+                                return@launchCreationWork
+                            }
+                            is LocalEmployeeCreationSubmissionResult.Unresolved -> {
+                                creationFailed(
+                                    if (submitted.requestId == original.requestId) submitted.problem
+                                    else LocalServiceProblem.STORAGE_UNCERTAIN,
+                                )
+                                runtime.notifyPendingChanged()
+                                return@launchCreationWork
+                            }
+                        }
+                        if (state.value.creation.displayed?.phase == LocalEmployeeCreationPhase.APPLIED) {
+                            mutableState.update {
+                                it.copy(
+                                    creation = it.creation.copy(
+                                        acknowledgementAttempted = true,
+                                        terminalBeforeAcknowledgement = true,
+                                    ),
+                                )
+                            }
+                            val acked = creationGateway.acknowledge(original)
+                            if (current(ticket)) {
+                                adoptCreationControl(acked, original)
+                                val refreshed = gateway.read(state.value.query)
+                                if (current(ticket)) adoptRead(refreshed)
+                            }
+                        }
+                        runtime.notifyPendingChanged()
+                    }
+                    is LocalEmployeeCreationDefinitionResult.Refused -> if (current(ticket)) creationFailed(LocalServiceProblem.INVALID_INPUT)
+                    is LocalEmployeeCreationDefinitionResult.Unavailable -> if (current(ticket)) creationFailed(captured.problem)
+                }
+            }
+            owned = null
+        } finally {
+            password?.fill('\u0000')
+            owned?.fill('\u0000')
         }
     }
 
@@ -292,15 +405,18 @@ internal class LocalAdministrationController(
             val input = owned
             launchCreationWork(LocalAdministrationBusy.SUBMITTING, secret = input) { ticket ->
                 val result = creationGateway.submit(selected.original, input)
-                if (current(ticket)) when (result) {
-                    is LocalEmployeeCreationSubmissionResult.Inserted -> adoptCreationKnown(result.operation, selected.original)
-                    is LocalEmployeeCreationSubmissionResult.Existing -> adoptCreationKnown(result.operation, selected.original)
-                    is LocalEmployeeCreationSubmissionResult.NeedsRecovery -> adoptCreationKnown(result.operation, selected.original)
-                    is LocalEmployeeCreationSubmissionResult.NotDispatched -> creationFailed(result.problem)
-                    is LocalEmployeeCreationSubmissionResult.Refused -> creationFailed(
-                        if (result.requestId == selected.original.requestId) LocalServiceProblem.INVALID_INPUT else LocalServiceProblem.STORAGE_UNCERTAIN)
-                    is LocalEmployeeCreationSubmissionResult.Unresolved -> creationFailed(
-                        if (result.requestId == selected.original.requestId) result.problem else LocalServiceProblem.STORAGE_UNCERTAIN)
+                if (current(ticket)) {
+                    when (result) {
+                        is LocalEmployeeCreationSubmissionResult.Inserted -> adoptCreationKnown(result.operation, selected.original)
+                        is LocalEmployeeCreationSubmissionResult.Existing -> adoptCreationKnown(result.operation, selected.original)
+                        is LocalEmployeeCreationSubmissionResult.NeedsRecovery -> adoptCreationKnown(result.operation, selected.original)
+                        is LocalEmployeeCreationSubmissionResult.NotDispatched -> creationFailed(result.problem)
+                        is LocalEmployeeCreationSubmissionResult.Refused -> creationFailed(
+                            if (result.requestId == selected.original.requestId) LocalServiceProblem.INVALID_INPUT else LocalServiceProblem.STORAGE_UNCERTAIN)
+                        is LocalEmployeeCreationSubmissionResult.Unresolved -> creationFailed(
+                            if (result.requestId == selected.original.requestId) result.problem else LocalServiceProblem.STORAGE_UNCERTAIN)
+                    }
+                    runtime.notifyPendingChanged()
                 }
             }
             owned = null
@@ -331,7 +447,10 @@ internal class LocalAdministrationController(
         val selected = state.value.creation.displayed?.takeUnless { it.terminal } ?: return
         launchCreationWork(LocalAdministrationBusy.CANCELLING) { ticket ->
             val result = creationGateway.stop(selected.original)
-            if (current(ticket)) adoptCreationControl(result, selected.original)
+            if (current(ticket)) {
+                adoptCreationControl(result, selected.original)
+                runtime.notifyPendingChanged()
+            }
         }
     }
 
@@ -341,7 +460,10 @@ internal class LocalAdministrationController(
             it.phase == LocalEmployeeCreationPhase.DISPATCHED && it.stopRequested } ?: return
         launchCreationWork(LocalAdministrationBusy.CANCELLING) { ticket ->
             val result = creationGateway.cancel(selected.original)
-            if (current(ticket)) adoptCreationRecovery(result, selected.original)
+            if (current(ticket)) {
+                adoptCreationRecovery(result, selected.original)
+                runtime.notifyPendingChanged()
+            }
         }
     }
 
@@ -358,7 +480,10 @@ internal class LocalAdministrationController(
         }
         launchCreationWork(LocalAdministrationBusy.ACKNOWLEDGING) { ticket ->
             val result = creationGateway.acknowledge(selected.original)
-            if (current(ticket)) adoptCreationControl(result, selected.original)
+            if (current(ticket)) {
+                adoptCreationControl(result, selected.original)
+                runtime.notifyPendingChanged()
+            }
         }
     }
 
@@ -560,6 +685,7 @@ internal class LocalAdministrationController(
                 restartRequired = false,
                 targetInput = query.targetId?.value.orEmpty(),
                 invalidTarget = false,
+                lastDirectSuccess = if (preserveView) it.lastDirectSuccess else null,
             )
         }
         launchWork(LocalAdministrationBusy.READING) { ticket ->
@@ -568,32 +694,38 @@ internal class LocalAdministrationController(
         }
     }
 
+    private fun buildCommand(
+        action: LocalAdministrationAction,
+        displayed: LocalAdministrationView,
+        sessionId: DomainId?,
+    ): LocalAdministrationCommand? = if (action == LocalAdministrationAction.REVOKE_DEVICE) {
+        val device = displayed.devices.singleOrNull()?.takeIf { it.admitted } ?: return null
+        if (displayed.directory != LocalAdministrationDirectory.DEVICES || sessionId != null) return null
+        LocalAdministrationCommand(DomainId.random(), action, device.deviceId, device.revision)
+    } else {
+        val detail = displayed.accountDetail ?: return null
+        if (displayed.directory != LocalAdministrationDirectory.ACCOUNTS) return null
+        if (action == LocalAdministrationAction.REVOKE_SESSION) {
+            if (detail.retainedSessions.none { it.sessionId == sessionId && it.status == SessionStatus.ACTIVE }) return null
+        } else if (action == LocalAdministrationAction.ACTIVATE_ACCOUNT) {
+            if (detail.account.enabled || detail.account.credentialPresent || detail.account.actorId == operatorId ||
+                sessionId != null || detail.retainedSessions.any { it.status == SessionStatus.ACTIVE }) return null
+        } else if (action == LocalAdministrationAction.REACTIVATE_ACCOUNT) {
+            if (detail.account.enabled || !detail.account.credentialPresent || detail.account.actorId == operatorId ||
+                sessionId != null || detail.retainedSessions.any { it.status == SessionStatus.ACTIVE }) return null
+        } else if (!detail.account.enabled || sessionId != null) return null
+        LocalAdministrationCommand(DomainId.random(), action, detail.account.actorId, detail.account.accountRevision,
+            sessionId, detail.account.credentialRevision.takeIf { action.requiresNewPassword },
+            if (action == LocalAdministrationAction.REACTIVATE_ACCOUNT) LocalAdministrationReactivationRevisions(
+                detail.account.credentialRevision, detail.account.policyRevision, detail.account.configurationRevision) else null,
+            if (action == LocalAdministrationAction.ACTIVATE_ACCOUNT) LocalAdministrationActivationRevisions(
+                detail.account.policyRevision, detail.account.configurationRevision) else null)
+    }
+
     fun prepare(action: LocalAdministrationAction, displayed: LocalAdministrationView, token: NavigationToken,
         sessionId: DomainId? = null) {
         if (!accepts(token) || !state.value.canPrepare || state.value.view !== displayed || state.value.query.targetId == null) return
-        val command = if (action == LocalAdministrationAction.REVOKE_DEVICE) {
-            val device = displayed.devices.singleOrNull()?.takeIf { it.admitted } ?: return
-            if (displayed.directory != LocalAdministrationDirectory.DEVICES || sessionId != null) return
-            LocalAdministrationCommand(DomainId.random(), action, device.deviceId, device.revision)
-        } else {
-            val detail = displayed.accountDetail ?: return
-            if (displayed.directory != LocalAdministrationDirectory.ACCOUNTS) return
-            if (action == LocalAdministrationAction.REVOKE_SESSION) {
-                if (detail.retainedSessions.none { it.sessionId == sessionId && it.status == SessionStatus.ACTIVE }) return
-            } else if (action == LocalAdministrationAction.ACTIVATE_ACCOUNT) {
-                if (detail.account.enabled || detail.account.credentialPresent || detail.account.actorId == operatorId ||
-                    sessionId != null || detail.retainedSessions.any { it.status == SessionStatus.ACTIVE }) return
-            } else if (action == LocalAdministrationAction.REACTIVATE_ACCOUNT) {
-                if (detail.account.enabled || !detail.account.credentialPresent || detail.account.actorId == operatorId ||
-                    sessionId != null || detail.retainedSessions.any { it.status == SessionStatus.ACTIVE }) return
-            } else if (!detail.account.enabled || sessionId != null) return
-            LocalAdministrationCommand(DomainId.random(), action, detail.account.actorId, detail.account.accountRevision,
-                sessionId, detail.account.credentialRevision.takeIf { action.requiresNewPassword },
-                if (action == LocalAdministrationAction.REACTIVATE_ACCOUNT) LocalAdministrationReactivationRevisions(
-                    detail.account.credentialRevision, detail.account.policyRevision, detail.account.configurationRevision) else null,
-                if (action == LocalAdministrationAction.ACTIVATE_ACCOUNT) LocalAdministrationActivationRevisions(
-                    detail.account.policyRevision, detail.account.configurationRevision) else null)
-        }
+        val command = buildCommand(action, displayed, sessionId) ?: return
         mutableState.update {
             it.copy(
                 original = command,
@@ -601,9 +733,90 @@ internal class LocalAdministrationController(
                 operationProblem = null,
                 preparationUncertain = true,
                 acknowledgementAttempted = false,
+                lastDirectSuccess = null,
             )
         }
         prepareOriginal(command)
+    }
+
+    /**
+     * 1-click confirmed admin action: prepares, submits (with transient password if required),
+     * and auto-acknowledges terminal APPLIED outcome, then refreshes the current view. If any
+     * step is interrupted or fails, the exact original remains retained for recovery.
+     */
+    fun executeDirectAdminAction(
+        action: LocalAdministrationAction,
+        displayed: LocalAdministrationView,
+        token: NavigationToken,
+        sessionId: DomainId? = null,
+        password: CharArray? = null,
+    ) {
+        var owned: CharArray? = null
+        try {
+            if (!accepts(token) || !state.value.canPrepare || state.value.view !== displayed || state.value.query.targetId == null) return
+            val secretRequired = action.requiresNewPassword
+            if (secretRequired != (password != null) || (secretRequired && password!!.size !in 4..1024)) return
+            val command = buildCommand(action, displayed, sessionId) ?: return
+            owned = password?.copyOf()
+            val input = owned
+            mutableState.update {
+                it.copy(
+                    original = command,
+                    pending = null,
+                    operationProblem = null,
+                    preparationUncertain = true,
+                    acknowledgementAttempted = false,
+                    passwordEntryOpen = false,
+                    lastDirectSuccess = null,
+                )
+            }
+            launchWork(LocalAdministrationBusy.SUBMITTING, secret = input) { ticket ->
+                val prepared = gateway.prepare(command)
+                if (!current(ticket)) return@launchWork
+                adopt(prepared, command)
+                if (prepared !is LocalAdministrationResult.Known || prepared.operation.terminal || prepared.operation.cancellationRequested) {
+                    runtime.notifyPendingChanged()
+                    return@launchWork
+                }
+                val submitted = gateway.submit(command.requestId, input)
+                if (!current(ticket)) return@launchWork
+                adopt(submitted, command)
+                if (submitted !is LocalAdministrationResult.Known || !submitted.operation.terminal) {
+                    runtime.notifyPendingChanged()
+                    return@launchWork
+                }
+                if (submitted.operation.phase == LocalAdministrationPhase.APPLIED) {
+                    mutableState.update { it.copy(acknowledgementAttempted = true) }
+                    val acknowledged = gateway.acknowledge(command.requestId)
+                    if (!current(ticket)) return@launchWork
+                    if (acknowledged) {
+                        mutableState.update { current ->
+                            current.copy(
+                                original = null,
+                                pending = null,
+                                pendingLoaded = true,
+                                pendingProblem = null,
+                                operationProblem = null,
+                                acknowledgementAttempted = false,
+                                originalDetailsRestricted = false,
+                                lastDirectSuccess = action,
+                            )
+                        }
+                        val refreshed = gateway.read(state.value.query)
+                        if (current(ticket)) adoptRead(refreshed)
+                    } else {
+                        mutableState.update { current ->
+                            current.copy(operationProblem = LocalServiceProblem.STORAGE_UNCERTAIN, view = null)
+                        }
+                    }
+                }
+                runtime.notifyPendingChanged()
+            }
+            owned = null
+        } finally {
+            password?.fill('\u0000')
+            owned?.fill('\u0000')
+        }
     }
 
     /** Uncertain staging is retried only with the exact metadata and ID already selected. */
@@ -615,7 +828,10 @@ internal class LocalAdministrationController(
     private fun prepareOriginal(command: LocalAdministrationCommand) {
         launchWork(LocalAdministrationBusy.PREPARING) { ticket ->
             val result = gateway.prepare(command)
-            if (current(ticket)) adopt(result, command)
+            if (current(ticket)) {
+                adopt(result, command)
+                runtime.notifyPendingChanged()
+            }
         }
     }
 
@@ -644,7 +860,10 @@ internal class LocalAdministrationController(
             val input = owned
             launchWork(LocalAdministrationBusy.SUBMITTING, secret = input) { ticket ->
                 val result = gateway.submit(original.requestId, input)
-                if (current(ticket)) adopt(result, original)
+                if (current(ticket)) {
+                    adopt(result, original)
+                    runtime.notifyPendingChanged()
+                }
             }
             owned = null // The job/completion hook now owns this transient copy.
         } finally { password?.fill('\u0000'); owned?.fill('\u0000') }
@@ -669,7 +888,10 @@ internal class LocalAdministrationController(
         val original = state.value.original ?: return
         launchWork(LocalAdministrationBusy.CANCELLING) { ticket ->
             val result = gateway.cancel(original.requestId)
-            if (current(ticket)) adopt(result, original)
+            if (current(ticket)) {
+                adopt(result, original)
+                runtime.notifyPendingChanged()
+            }
         }
     }
 
@@ -697,6 +919,7 @@ internal class LocalAdministrationController(
                         current.copy(operationProblem = LocalServiceProblem.STORAGE_UNCERTAIN, view = null)
                     }
                 }
+                runtime.notifyPendingChanged()
             }
         }
     }
@@ -820,6 +1043,7 @@ internal class LocalAdministrationController(
                     passwordEntryOpen = false,
                 ),
                 roleTemplates = LocalRoleTemplatesWorkspace(problem = problem),
+                lastDirectSuccess = null,
             )
         }
         if (problem == LocalServiceProblem.SESSION_ENDED) endSession(problem)

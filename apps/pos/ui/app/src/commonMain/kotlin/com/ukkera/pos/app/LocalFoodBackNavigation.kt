@@ -1,11 +1,17 @@
 package com.ukkera.pos.app
 
+import com.ukkera.pos.types.DomainId
+
 /**
  * The food page Back returns to, or null when [this] is already the destination's own page
  * ([root]) and Back should leave the destination. This only chooses the next protected read;
  * the Master still authorizes it.
  */
-internal fun LocalFoodUiQuery.backTarget(root: LocalFoodUiQuery, workflow: LocalWorkflow): LocalFoodUiQuery? {
+internal fun LocalFoodUiQuery.backTarget(
+    root: LocalFoodUiQuery,
+    workflow: LocalWorkflow,
+    floorId: DomainId? = null,
+): LocalFoodUiQuery? {
     if (this == root) return null
     val target = when (this) {
         is LocalFoodUiQuery.MyChecks -> root
@@ -40,7 +46,9 @@ internal fun LocalFoodUiQuery.backTarget(root: LocalFoodUiQuery, workflow: Local
         }
         is LocalFoodUiQuery.FloorTables ->
             if (after != null) copy(after = null) else LocalFoodUiQuery.FloorDirectory(assignment = assignment)
-        is LocalFoodUiQuery.TableDefinition -> LocalFoodUiQuery.FloorDirectory(assignment = assignment)
+        is LocalFoodUiQuery.TableDefinition ->
+            if (floorId != null) LocalFoodUiQuery.FloorTables(floorId, assignment = assignment)
+            else LocalFoodUiQuery.FloorDirectory(assignment = assignment)
         is LocalFoodUiQuery.Collection, is LocalFoodUiQuery.Receipt, is LocalFoodUiQuery.PaymentOriginal,
         is LocalFoodUiQuery.Refund, is LocalFoodUiQuery.Claim -> root
     }

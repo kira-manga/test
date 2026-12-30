@@ -53,6 +53,13 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.app.resources.*
 
+private const val TERMINAL_PRESET_NONE = "__NONE__"
+private const val TERMINAL_PRESET_MAIN = "Main Terminal"
+private const val TERMINAL_PRESET_COUNTER_2 = "Counter 2 Terminal"
+private const val TERMINAL_PRESET_MOBILE = "Mobile Card Reader"
+private const val TERMINAL_PRESET_CUSTOM = "__CUSTOM__"
+private const val PAYMENT_MODE_SPLIT = "SPLIT"
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RegisterPaymentConfirmationDialog(
@@ -81,23 +88,79 @@ internal fun RegisterPaymentConfirmationDialog(
     var tenderedText by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod, currency, language) {
         mutableStateOf(formatTenderInputForLocale(confirm.payableMinor, language, currency))
     }
+    var splitCashText by remember(confirm.orderId, confirm.payableMinor, currency, language) {
+        val defaultCashHalf = (confirm.payableMinor / 2L).coerceAtLeast(0L)
+        mutableStateOf(formatTenderInputForLocale(defaultCashHalf, language, currency))
+    }
     var selectedTenderId by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf(externalTenders.firstOrNull()?.code) }
-    var terminal by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
-    var externalRef by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
-
     val selectedTenderChoice = externalTenders.firstOrNull { it.code == selectedTenderId }
     val requiresTerminal = (selectedTenderChoice?.requiresTerminal == true) || (terminalField?.required == true)
     val requiresReference = (selectedTenderChoice?.requiresReference == true) || (referenceField?.required == true)
-    val terminalValid = !requiresTerminal || terminal.isNotBlank()
+
+    var selectedTerminalPreset by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod, requiresTerminal) {
+        mutableStateOf(if (requiresTerminal) TERMINAL_PRESET_MAIN else TERMINAL_PRESET_MAIN)
+    }
+    var customTerminal by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
+    var externalRef by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
+
+    val effectiveTerminal = when (selectedTerminalPreset) {
+        TERMINAL_PRESET_NONE -> ""
+        TERMINAL_PRESET_CUSTOM -> customTerminal.trim()
+        else -> selectedTerminalPreset
+    }
+    val terminalValid = !requiresTerminal || effectiveTerminal.isNotBlank()
     val referenceValid = !requiresReference || externalRef.isNotBlank()
 
     val tenderedMinor = parseMoneyMinor(tenderedText, currency)
+    val splitCashMinor = parseMoneyMinor(splitCashText, currency)
+    val splitCashValid = splitCashMinor != null && splitCashMinor in 0L..confirm.payableMinor
+    val splitRemainingMinor = if (splitCashValid) {
+        (confirm.payableMinor - splitCashMinor).coerceAtLeast(0L)
+    } else {
+        confirm.payableMinor
+    }
+    val isSplitMode = confirm.requiresPayment && method == PAYMENT_MODE_SPLIT && onOpenAdvanced != null
     val cashSufficient = !confirm.requiresPayment || method != "CASH" || (tenderedMinor != null && tenderedMinor >= confirm.payableMinor)
     val externalReady = !confirm.requiresPayment || method != "EXTERNAL" ||
         (!selectedTenderId.isNullOrBlank() && terminalValid && referenceValid)
     val changeMinor = if (confirm.requiresPayment && method == "CASH" && tenderedMinor != null && tenderedMinor > confirm.payableMinor) {
         tenderedMinor - confirm.payableMinor
     } else 0L
+
+    val terminalOptions = buildList {
+        if (!requiresTerminal) {
+            add(
+                PosDropdownOption(
+                    value = TERMINAL_PRESET_NONE,
+                    label = posText(Res.string.pos_w12_b2_terminal_none_en, Res.string.pos_w12_b2_terminal_none_ar),
+                ),
+            )
+        }
+        add(
+            PosDropdownOption(
+                value = TERMINAL_PRESET_MAIN,
+                label = posText(Res.string.pos_w12_b2_terminal_main_en, Res.string.pos_w12_b2_terminal_main_ar),
+            ),
+        )
+        add(
+            PosDropdownOption(
+                value = TERMINAL_PRESET_COUNTER_2,
+                label = posText(Res.string.pos_w12_b2_terminal_counter_2_en, Res.string.pos_w12_b2_terminal_counter_2_ar),
+            ),
+        )
+        add(
+            PosDropdownOption(
+                value = TERMINAL_PRESET_MOBILE,
+                label = posText(Res.string.pos_w12_b2_terminal_mobile_en, Res.string.pos_w12_b2_terminal_mobile_ar),
+            ),
+        )
+        add(
+            PosDropdownOption(
+                value = TERMINAL_PRESET_CUSTOM,
+                label = posText(Res.string.pos_w12_b2_terminal_custom_en, Res.string.pos_w12_b2_terminal_custom_ar),
+            ),
+        )
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -169,7 +232,7 @@ internal fun RegisterPaymentConfirmationDialog(
                         posText(Res.string.pos_register_no_payment_due_confirm_to_finalize_t_en, Res.string.pos_register_no_payment_due_confirm_to_finalize_t_ar, formatMoneyGrouped(Money(currency, 0L), language)),
                     )
                 } else {
-                    if (methods.size > 1) {
+                    if (methods.size > 1 || onOpenAdvanced != null) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             methods.forEach { choice ->
                                 PosChip(
@@ -178,9 +241,58 @@ internal fun RegisterPaymentConfirmationDialog(
                                     label = language.text(choice.label),
                                 )
                             }
+                            if (onOpenAdvanced != null) {
+                                PosChip(
+                                    selected = method == PAYMENT_MODE_SPLIT,
+                                    onClick = { method = PAYMENT_MODE_SPLIT },
+                                    label = posText(Res.string.pos_w12_b2_split_mode_en, Res.string.pos_w12_b2_split_mode_ar),
+                                )
+                            }
                         }
                     }
-                    if (method == "CASH") {
+                    if (isSplitMode) {
+                        PosMoneyField(
+                            value = splitCashText,
+                            onValueChange = { splitCashText = it.take(16) },
+                            label = posText(Res.string.pos_w12_b2_split_cash_part_en, Res.string.pos_w12_b2_split_cash_part_ar),
+                            currency = currency,
+                            errorText = if (!splitCashValid) {
+                                posText(
+                                    Res.string.pos_register_enter_at_least_en,
+                                    Res.string.pos_register_enter_at_least_ar,
+                                    formatMoneyGrouped(Money(currency, 0L), language),
+                                )
+                            } else null,
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = SurfaceSubtle,
+                            border = BorderStroke(1.dp, Outline),
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    posText(Res.string.pos_w12_b2_split_card_remaining_en, Res.string.pos_w12_b2_split_card_remaining_ar),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextPrimary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    formatMoneyGrouped(Money(currency, splitRemainingMinor), language),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.Bold,
+                                    color = PrimaryEmerald,
+                                )
+                            }
+                        }
+                        Notice(
+                            posText(Res.string.pos_w12_b2_split_guidance_en, Res.string.pos_w12_b2_split_guidance_ar),
+                            info = true,
+                        )
+                    } else if (method == "CASH") {
                         val cashSupportingText: (@Composable () -> Unit)? = if (!cashSufficient) {
                             @Composable {
                                 Text(
@@ -258,6 +370,7 @@ internal fun RegisterPaymentConfirmationDialog(
                                 (20L * majorUnitMinor) to "+${language.digits("20")}",
                                 (50L * majorUnitMinor) to "+${language.digits("50")}",
                                 (100L * majorUnitMinor) to "+${language.digits("100")}",
+                                (200L * majorUnitMinor) to "+${language.digits("200")}",
                             ).forEach { (addMinor, label) ->
                                 OutlinedButton(
                                     onClick = {
@@ -323,23 +436,41 @@ internal fun RegisterPaymentConfirmationDialog(
                                 )
                             }
                         }
-                        OutlinedTextField(
-                            value = terminal,
-                            onValueChange = { terminal = it.take(128) },
-                            singleLine = true,
-                            isError = requiresTerminal && terminal.isBlank(),
-                            shape = RoundedCornerShape(12.dp),
-                            label = {
-                                Text(
-                                    if (requiresTerminal) posText(Res.string.pos_register_terminal_id_required_en, Res.string.pos_register_terminal_id_required_ar)
-                                    else posText(Res.string.pos_register_terminal_id_optional_en, Res.string.pos_register_terminal_id_optional_ar),
-                                )
+                        PosDropdownField(
+                            selected = selectedTerminalPreset,
+                            options = terminalOptions,
+                            onSelect = { selectedTerminalPreset = it },
+                            label = if (requiresTerminal) {
+                                posText(Res.string.pos_register_terminal_id_required_en, Res.string.pos_register_terminal_id_required_ar)
+                            } else {
+                                posText(Res.string.pos_w12_b2_terminal_select_en, Res.string.pos_w12_b2_terminal_select_ar)
                             },
-                            supportingText = if (requiresTerminal && terminal.isBlank()) ({
-                                Text(posText(Res.string.pos_register_field_required_en, Res.string.pos_register_field_required_ar), color = ErrorText)
-                            }) else null,
-                            modifier = Modifier.fillMaxWidth(),
+                            errorText = if (requiresTerminal && effectiveTerminal.isBlank()) {
+                                posText(Res.string.pos_register_field_required_en, Res.string.pos_register_field_required_ar)
+                            } else null,
                         )
+                        if (selectedTerminalPreset == TERMINAL_PRESET_CUSTOM) {
+                            OutlinedTextField(
+                                value = customTerminal,
+                                onValueChange = { customTerminal = it.take(128) },
+                                singleLine = true,
+                                isError = requiresTerminal && customTerminal.isBlank(),
+                                shape = RoundedCornerShape(12.dp),
+                                label = {
+                                    Text(
+                                        if (requiresTerminal) posText(Res.string.pos_register_terminal_id_required_en, Res.string.pos_register_terminal_id_required_ar)
+                                        else posText(Res.string.pos_register_terminal_id_optional_en, Res.string.pos_register_terminal_id_optional_ar),
+                                    )
+                                },
+                                placeholder = {
+                                    Text(posText(Res.string.pos_w12_b2_terminal_custom_placeholder_en, Res.string.pos_w12_b2_terminal_custom_placeholder_ar))
+                                },
+                                supportingText = if (requiresTerminal && customTerminal.isBlank()) ({
+                                    Text(posText(Res.string.pos_register_field_required_en, Res.string.pos_register_field_required_ar), color = ErrorText)
+                                }) else null,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                         OutlinedTextField(
                             value = externalRef,
                             onValueChange = { externalRef = it.take(128) },
@@ -358,32 +489,31 @@ internal fun RegisterPaymentConfirmationDialog(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    if (onOpenAdvanced != null) {
-                        OutlinedButton(
-                            onClick = onOpenAdvanced,
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, Outline),
-                            colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceSubtle, contentColor = TextPrimary),
-                            modifier = Modifier.fillMaxWidth().touchTarget(),
-                        ) {
-                            Text(posText(Res.string.pos_register_split_payment_multi_stage_en, Res.string.pos_register_split_payment_multi_stage_ar))
-                        }
-                    }
                 }
             }
         },
         confirmButton = {
-            PosSuccessButton(
-                text = posText(Res.string.pos_register_complete_sale_en, Res.string.pos_register_complete_sale_ar),
-                onClick = {
-                    val commitMethod = if (!confirm.requiresPayment) "NONE" else method
-                    val paidMinor = if (commitMethod == "CASH") (tenderedMinor ?: confirm.payableMinor) else confirm.payableMinor
-                    onCommit(commitMethod, paidMinor, selectedTenderId, terminal, externalRef)
-                },
-                enabled = cashSufficient && externalReady,
-                glyph = Glyph.CHECK,
-                modifier = Modifier.heightIn(min = 52.dp).testTag(PosTestTags.REGISTER_CONFIRM_PAYMENT_BUTTON),
-            )
+            if (isSplitMode) {
+                PosSuccessButton(
+                    text = posText(Res.string.pos_w12_b2_continue_split_payment_en, Res.string.pos_w12_b2_continue_split_payment_ar),
+                    onClick = { onOpenAdvanced.invoke() },
+                    enabled = splitCashValid,
+                    glyph = Glyph.CHECK,
+                    modifier = Modifier.heightIn(min = 52.dp).testTag(PosTestTags.REGISTER_CONFIRM_PAYMENT_BUTTON),
+                )
+            } else {
+                PosSuccessButton(
+                    text = posText(Res.string.pos_register_complete_sale_en, Res.string.pos_register_complete_sale_ar),
+                    onClick = {
+                        val commitMethod = if (!confirm.requiresPayment) "NONE" else method
+                        val paidMinor = if (commitMethod == "CASH") (tenderedMinor ?: confirm.payableMinor) else confirm.payableMinor
+                        onCommit(commitMethod, paidMinor, selectedTenderId, effectiveTerminal, externalRef)
+                    },
+                    enabled = cashSufficient && externalReady,
+                    glyph = Glyph.CHECK,
+                    modifier = Modifier.heightIn(min = 52.dp).testTag(PosTestTags.REGISTER_CONFIRM_PAYMENT_BUTTON),
+                )
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.touchTarget()) {
@@ -399,146 +529,161 @@ internal fun RegisterCompletedReceiptCard(
     completed: RegisterPhase.Completed,
     onReprint: () -> Unit,
     onNewSale: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val language = LocalAppLanguage.current
     val receipt = completed.receipt
 
     Surface(
+        modifier = modifier,
         color = SurfaceWhite,
         shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, Outline),
         shadowElevation = 2.dp,
     ) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        Column(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Surface(color = CheckoutEmeraldSoft, shape = CircleShape) {
-                    PosIcon(Glyph.CHECK, tint = CheckoutEmeraldDark, modifier = Modifier.padding(14.dp).size(28.dp))
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    StatusPill(posText(Res.string.pos_register_sale_completed_en, Res.string.pos_register_sale_completed_ar))
-                    CardHeading(
-                        posText(Res.string.pos_register_receipt_en, Res.string.pos_register_receipt_ar, receipt.receiptNumber, BilingualRtlFormatting.isolateCode(receipt.receiptNumber)),
-                        "${receipt.branchNameEn} · ${receipt.cashierName}",
-                    )
-                }
-            }
-            Surface(
-                color = SuccessSurface,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, SuccessBorder),
-            ) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(posText(Res.string.pos_register_total_en, Res.string.pos_register_total_ar), style = MaterialTheme.typography.titleMedium, color = CheckoutEmeraldText)
-                        Text(
-                            formatAmountForLocale(receipt.totalText, language),
-                            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Bold,
-                            color = CheckoutEmeraldText,
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(color = CheckoutEmeraldSoft, shape = CircleShape) {
+                        PosIcon(Glyph.CHECK, tint = CheckoutEmeraldDark, modifier = Modifier.padding(14.dp).size(28.dp))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        StatusPill(posText(Res.string.pos_register_sale_completed_en, Res.string.pos_register_sale_completed_ar))
+                        CardHeading(
+                            posText(Res.string.pos_register_receipt_en, Res.string.pos_register_receipt_ar, receipt.receiptNumber, BilingualRtlFormatting.isolateCode(receipt.receiptNumber)),
+                            "${receipt.branchNameEn} · ${receipt.cashierName}",
                         )
                     }
-                    receipt.paidText?.let { TotalRow(posResolvedText(language, Res.string.pos_register_paid_en, Res.string.pos_register_paid_ar), formatAmountForLocale(it, language)) }
-                    receipt.changeText?.let { TotalRow(posResolvedText(language, Res.string.pos_register_change_en, Res.string.pos_register_change_ar), formatAmountForLocale(it, language), prominent = true) }
-                }
-            }
-            if (receipt.lines.isNotEmpty()) {
-                val showLineAmounts = receipt.lines.all { line ->
-                    val trimmed = line.amountText.trim()
-                    trimmed.isNotEmpty() && trimmed != "—" && trimmed != "-"
                 }
                 Surface(
-                    color = SurfaceSubtle,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Outline),
+                    color = SuccessSurface,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, SuccessBorder),
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        receipt.lines.forEachIndexed { idx, line ->
-                            val displayName = if (language == AppLanguage.ARABIC && !line.nameAr.isNullOrBlank()) line.nameAr else line.nameEn
-                            val qtyDisplay = if (language == AppLanguage.ARABIC) {
-                                BilingualRtlFormatting.isolateCode(language.digits(line.quantityText.replace('.', '٫')))
-                            } else {
-                                line.quantityText
-                            }
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    "$qtyDisplay × $displayName",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                                    color = TextPrimary,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                if (showLineAmounts) {
-                                    Text(
-                                        formatAmountForLocale(line.amountText, language),
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                                        fontWeight = FontWeight.Medium,
-                                        color = TextPrimary,
-                                    )
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(posText(Res.string.pos_register_total_en, Res.string.pos_register_total_ar), style = MaterialTheme.typography.titleMedium, color = CheckoutEmeraldText)
+                            Text(
+                                formatAmountForLocale(receipt.totalText, language),
+                                style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.Bold,
+                                color = CheckoutEmeraldText,
+                            )
+                        }
+                        receipt.paidText?.let { TotalRow(posResolvedText(language, Res.string.pos_register_paid_en, Res.string.pos_register_paid_ar), formatAmountForLocale(it, language)) }
+                        receipt.changeText?.let { TotalRow(posResolvedText(language, Res.string.pos_register_change_en, Res.string.pos_register_change_ar), formatAmountForLocale(it, language), prominent = true) }
+                    }
+                }
+                if (receipt.lines.isNotEmpty()) {
+                    val showLineAmounts = receipt.lines.all { line ->
+                        val trimmed = line.amountText.trim()
+                        trimmed.isNotEmpty() && trimmed != "—" && trimmed != "-"
+                    }
+                    Surface(
+                        color = SurfaceSubtle,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Outline),
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            receipt.lines.forEachIndexed { idx, line ->
+                                val displayName = if (language == AppLanguage.ARABIC && !line.nameAr.isNullOrBlank()) line.nameAr else line.nameEn
+                                val qtyDisplay = if (language == AppLanguage.ARABIC) {
+                                    BilingualRtlFormatting.isolateCode(language.digits(line.quantityText.replace('.', '٫')))
+                                } else {
+                                    line.quantityText
                                 }
-                            }
-                            if (idx < receipt.lines.lastIndex) {
-                                HorizontalDivider(color = Outline)
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        "$qtyDisplay × $displayName",
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                        color = TextPrimary,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (showLineAmounts) {
+                                        Text(
+                                            formatAmountForLocale(line.amountText, language),
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                            fontWeight = FontWeight.Medium,
+                                            color = TextPrimary,
+                                        )
+                                    }
+                                }
+                                if (idx < receipt.lines.lastIndex) {
+                                    HorizontalDivider(color = Outline)
+                                }
                             }
                         }
                     }
                 }
-            }
-            PosFixedProgressSlot(visible = completed.hardwareBusy)
-            if (completed.hardwareBusy) {
-                Text(
-                    posText(Res.string.pos_register_sending_receipt_to_thermal_printer_en, Res.string.pos_register_sending_receipt_to_thermal_printer_ar),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
-                )
-            }
-            completed.hardwareStatus?.let { hw ->
-                val noticeText = when (hw) {
-                    is LocalReceiptDispatchStatus.Dispatched -> when {
-                        completed.reprintCount > 0 -> posResolvedText(language, Res.string.pos_register_receipt_copy_printed_en, Res.string.pos_register_receipt_copy_printed_ar, completed.reprintCount, language.digits(completed.reprintCount.toString()))
-                        hw.drawerKicked -> posResolvedText(language, Res.string.pos_register_receipt_printed_cash_drawer_opened_en, Res.string.pos_register_receipt_printed_cash_drawer_opened_ar)
-                        else -> posResolvedText(language, Res.string.pos_register_receipt_printed_en, Res.string.pos_register_receipt_printed_ar)
-                    }
-                    is LocalReceiptDispatchStatus.NotConfigured,
-                    is LocalReceiptDispatchStatus.HardwareFault,
-                    -> language.text(hw.message)
-                }
-                Notice(noticeText, caution = hw.caution, code = "POS-REG-004", screen = "register.checkout.dialogs")
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PosPrimaryButton(
-                    text = posText(Res.string.pos_register_new_sale_en, Res.string.pos_register_new_sale_ar),
-                    onClick = onNewSale,
-                    glyph = Glyph.PLUS,
-                    modifier = Modifier.heightIn(min = 52.dp).testTag(PosTestTags.REGISTER_NEW_SALE_BUTTON),
-                )
-                OutlinedButton(
-                    onClick = onReprint,
-                    enabled = !completed.hardwareBusy,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Outline),
-                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
-                    modifier = Modifier.heightIn(min = 52.dp).touchTarget().testTag(PosTestTags.REGISTER_REPRINT_RECEIPT_BUTTON),
-                ) {
-                    PosIcon(Glyph.PRINTER, tint = Muted, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
+                PosFixedProgressSlot(visible = completed.hardwareBusy)
+                if (completed.hardwareBusy) {
                     Text(
-                        if (completed.reprintCount == 0) posText(Res.string.pos_register_reprint_receipt_en, Res.string.pos_register_reprint_receipt_ar)
-                        else posText(Res.string.pos_register_reprint_receipt_b0a370_en, Res.string.pos_register_reprint_receipt_b0a370_ar, completed.reprintCount + 1),
+                        posText(Res.string.pos_register_sending_receipt_to_thermal_printer_en, Res.string.pos_register_sending_receipt_to_thermal_printer_ar),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
                     )
+                }
+                completed.hardwareStatus?.let { hw ->
+                    val noticeText = when (hw) {
+                        is LocalReceiptDispatchStatus.Dispatched -> when {
+                            completed.reprintCount > 0 -> posResolvedText(language, Res.string.pos_register_receipt_copy_printed_en, Res.string.pos_register_receipt_copy_printed_ar, completed.reprintCount, language.digits(completed.reprintCount.toString()))
+                            hw.drawerKicked -> posResolvedText(language, Res.string.pos_register_receipt_printed_cash_drawer_opened_en, Res.string.pos_register_receipt_printed_cash_drawer_opened_ar)
+                            else -> posResolvedText(language, Res.string.pos_register_receipt_printed_en, Res.string.pos_register_receipt_printed_ar)
+                        }
+                        is LocalReceiptDispatchStatus.NotConfigured,
+                        is LocalReceiptDispatchStatus.HardwareFault,
+                        -> language.text(hw.message)
+                    }
+                    Notice(noticeText, caution = hw.caution, code = "POS-REG-004", screen = "register.checkout.dialogs")
+                }
+            }
+            HorizontalDivider(color = Outline)
+            Surface(color = SurfaceWhite) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PosPrimaryButton(
+                        text = posText(Res.string.pos_register_new_sale_en, Res.string.pos_register_new_sale_ar),
+                        onClick = onNewSale,
+                        glyph = Glyph.PLUS,
+                        modifier = Modifier.heightIn(min = 52.dp).testTag(PosTestTags.REGISTER_NEW_SALE_BUTTON),
+                    )
+                    OutlinedButton(
+                        onClick = onReprint,
+                        enabled = !completed.hardwareBusy,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Outline),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
+                        modifier = Modifier.heightIn(min = 52.dp).touchTarget().testTag(PosTestTags.REGISTER_REPRINT_RECEIPT_BUTTON),
+                    ) {
+                        PosIcon(Glyph.PRINTER, tint = Muted, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (completed.reprintCount == 0) posText(Res.string.pos_register_reprint_receipt_en, Res.string.pos_register_reprint_receipt_ar)
+                            else posText(Res.string.pos_register_reprint_receipt_b0a370_en, Res.string.pos_register_reprint_receipt_b0a370_ar, completed.reprintCount + 1),
+                        )
+                    }
                 }
             }
         }
@@ -583,6 +728,56 @@ internal fun ParkedTicketsDialog(
     defaultCurrency: Currency = Currency.EGP,
 ) {
     val language = LocalAppLanguage.current
+    var pendingDiscardTicket by remember { mutableStateOf<Pair<DomainId, String>?>(null) }
+
+    pendingDiscardTicket?.let { (ticketId, ticketDisplayLabel) ->
+        AlertDialog(
+            onDismissRequest = { pendingDiscardTicket = null },
+            containerColor = SurfaceWhite,
+            shape = RoundedCornerShape(20.dp),
+            title = {
+                Text(
+                    posText(Res.string.pos_w12_b2_discard_ticket_title_en, Res.string.pos_w12_b2_discard_ticket_title_ar),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = TextPrimary,
+                )
+            },
+            text = {
+                Text(
+                    posText(
+                        Res.string.pos_w12_b2_discard_ticket_body_en,
+                        Res.string.pos_w12_b2_discard_ticket_body_ar,
+                        ticketDisplayLabel,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextPrimary,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingDiscardTicket = null
+                        onDiscard(ticketId)
+                    },
+                    enabled = !busy,
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ErrorText,
+                        contentColor = SurfaceWhite,
+                    ),
+                    modifier = Modifier.touchTarget(),
+                ) {
+                    Text(posText(Res.string.pos_w12_b2_confirm_discard_en, Res.string.pos_w12_b2_confirm_discard_ar))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDiscardTicket = null }, modifier = Modifier.touchTarget()) {
+                    Text(copy(Copy.CLOSE), color = Muted)
+                }
+            },
+        )
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = SurfaceWhite,
@@ -616,6 +811,41 @@ internal fun ParkedTicketsDialog(
                             computeProvisionalBasketMinor(ticket.cart, ticketCurrency)
                         }
                         val lineCountText = parkedTicketLineCountLabel(ticket.cart.size, language)
+                        val parkedAtDisplay = remember(ticket.parkedAtEpochMillis, language) {
+                            formatDisplayDateTime(ticket.parkedAtEpochMillis, language)
+                        }
+                        val itemPreview = remember(ticket.cart, language) {
+                            val firstTwo = when {
+                                ticket.cart.isEmpty() -> ""
+                                ticket.cart.size == 1 -> language.text(ticket.cart[0].title)
+                                else -> posResolvedText(
+                                    language,
+                                    Res.string.pos_w12_b2_two_item_preview_en,
+                                    Res.string.pos_w12_b2_two_item_preview_ar,
+                                    language.text(ticket.cart[0].title),
+                                    language.text(ticket.cart[1].title),
+                                )
+                            }
+                            val extra = ticket.cart.size - 2
+                            if (extra > 0) {
+                                val moreLabel = posResolvedText(
+                                    language,
+                                    Res.string.pos_w12_b2_parked_more_items_en,
+                                    Res.string.pos_w12_b2_parked_more_items_ar,
+                                    language.digits(extra.toString()),
+                                )
+                                "$firstTwo $moreLabel"
+                            } else {
+                                firstTwo
+                            }
+                        }
+                        val displayLabel = ticket.defaultSequenceNumber?.let { seq ->
+                            posText(
+                                Res.string.pos_register_r2_default_ticket_label_en,
+                                Res.string.pos_register_r2_default_ticket_label_ar,
+                                language.digits(seq.toString()),
+                            )
+                        } ?: ticket.label
                         Surface(
                             color = SurfaceSubtle,
                             shape = RoundedCornerShape(14.dp),
@@ -630,13 +860,6 @@ internal fun ParkedTicketsDialog(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    val displayLabel = ticket.defaultSequenceNumber?.let { seq ->
-                                        posText(
-                                            Res.string.pos_register_r2_default_ticket_label_en,
-                                            Res.string.pos_register_r2_default_ticket_label_ar,
-                                            language.digits(seq.toString()),
-                                        )
-                                    } ?: ticket.label
                                     val channelLabel = when (ticket.channel.uppercase()) {
                                         "COUNTER" -> posText(Res.string.pos_register_r2_channel_counter_en, Res.string.pos_register_r2_channel_counter_ar)
                                         "TAKEAWAY" -> posText(Res.string.pos_register_r2_channel_takeaway_en, Res.string.pos_register_r2_channel_takeaway_ar)
@@ -654,6 +877,22 @@ internal fun ParkedTicketsDialog(
                                         modifier = Modifier.weight(1f),
                                     )
                                     StatusPill(text = channelLabel, info = true)
+                                }
+                                Text(
+                                    posText(Res.string.pos_w12_b2_parked_at_en, Res.string.pos_w12_b2_parked_at_ar, parkedAtDisplay),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Muted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (itemPreview.isNotBlank()) {
+                                    Text(
+                                        itemPreview,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextPrimary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                                 Row(
                                     Modifier.fillMaxWidth(),
@@ -692,7 +931,7 @@ internal fun ParkedTicketsDialog(
                                         Text(posText(Res.string.pos_register_r2_resume_en, Res.string.pos_register_r2_resume_ar))
                                     }
                                     TextButton(
-                                        onClick = { onDiscard(ticket.id) },
+                                        onClick = { pendingDiscardTicket = ticket.id to displayLabel },
                                         enabled = !busy,
                                         colors = ButtonDefaults.textButtonColors(contentColor = ErrorText),
                                         modifier = Modifier.touchTarget(),

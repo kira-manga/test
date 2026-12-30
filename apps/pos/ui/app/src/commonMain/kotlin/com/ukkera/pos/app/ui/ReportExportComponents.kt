@@ -68,14 +68,28 @@ internal fun ReportExportResult(result: LocalBranchReportExportResult, enabled: 
 internal fun ReportExportRecord(record: LocalBranchReportExportRecord, enabled: Boolean, recover: (DomainId) -> Unit, detailed: Boolean) {
     val language = LocalAppLanguage.current
     val receipt = record.receipt
+    val cleanSuccess = receipt.phase == LocalBranchReportFilePhase.PUBLISHED && record.verifiedLocally && record.auditAcknowledged
     PosCard {
-        CardHeading(posText(Res.string.pos_reports_local_file_and_audit_outcome_en, Res.string.pos_reports_local_file_and_audit_outcome_ar))
+        CardHeading(
+            title = if (cleanSuccess) {
+                posText(
+                    Res.string.pos_w12_b6_rpt_saved_file_title_en,
+                    Res.string.pos_w12_b6_rpt_saved_file_title_ar,
+                    BilingualRtlFormatting.isolateCode(receipt.fileName),
+                )
+            } else {
+                posText(Res.string.pos_reports_local_file_and_audit_outcome_en, Res.string.pos_reports_local_file_and_audit_outcome_ar)
+            },
+            subtitle = if (cleanSuccess) {
+                reportSectionTitle(LocalBranchReportSection.valueOf(receipt.query.section))
+            } else {
+                receipt.fileName
+            },
+        )
         Notice(
             reportExportOutcome(record),
             caution = !record.verifiedLocally || !record.auditAcknowledged,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, code = "POS-RPT-006", screen = "report.export.components")
-        ReportScalar(posText(Res.string.pos_reports_chosen_local_csv_name_en, Res.string.pos_reports_chosen_local_csv_name_ar), receipt.fileName)
-        ReportScalar(posText(Res.string.pos_reports_original_export_id_en, Res.string.pos_reports_original_export_id_ar), receipt.exportId.value)
         Text(
             if (receipt.query.selectedSaleId != null) {
                 posText(Res.string.pos_reports_requested_coverage_exactly_one_selec_en, Res.string.pos_reports_requested_coverage_exactly_one_selec_ar)
@@ -87,31 +101,38 @@ internal fun ReportExportRecord(record: LocalBranchReportExportRecord, enabled: 
             style = MaterialTheme.typography.bodySmall,
             color = Muted,
         )
-        receipt.query.selectedSaleId?.let { ReportScalar(posText(Res.string.pos_reports_retained_selected_paid_sale_id_en, Res.string.pos_reports_retained_selected_paid_sale_id_ar), it.value) }
         Text(reportAuditStage(record.masterStage), style = MaterialTheme.typography.bodySmall, color = Muted)
-        if (detailed) {
-            ReportScalar(posText(Res.string.pos_reports_native_receipt_id_en, Res.string.pos_reports_native_receipt_id_ar), receipt.receiptId.value)
-            Text(reportSectionTitle(LocalBranchReportSection.valueOf(receipt.query.section)), style = MaterialTheme.typography.bodyMedium)
-            receipt.query.after?.let { ReportScalar(posText(Res.string.pos_reports_export_query_after_document_id_en, Res.string.pos_reports_export_query_after_document_id_ar), it.value) }
-            receipt.source?.let { source ->
-                HorizontalDivider(color = Outline)
-                Text(
-                    posText(Res.string.pos_reports_actual_fresh_export_source_not_the_d_en, Res.string.pos_reports_actual_fresh_export_source_not_the_d_ar),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                ReportScalar(posText(Res.string.pos_reports_export_source_branch_revision_en, Res.string.pos_reports_export_source_branch_revision_ar), language.digits(source.branchRevision.value.toString()))
-                ReportScalar(posText(Res.string.pos_reports_export_source_observed_at_utc_en, Res.string.pos_reports_export_source_observed_at_utc_ar), source.observedAt.canonicalString())
-                ReportScalar(posText(Res.string.pos_reports_csv_byte_count_en, Res.string.pos_reports_csv_byte_count_ar), language.digits(source.byteCount.toString()))
-                ReportScalar(posText(Res.string.pos_reports_original_csv_sha_256_en, Res.string.pos_reports_original_csv_sha_256_ar), source.contentSha256)
+        record.serviceProblem?.let { Notice(localProblem(it), caution = true, code = "POS-RPT-005", screen = "report.export.components") }
+        ExpandableDetailsSection(
+            title = posText(Res.string.pos_w12_b6_rpt_export_details_toggle_en, Res.string.pos_w12_b6_rpt_export_details_toggle_ar),
+            initiallyExpanded = false,
+        ) {
+            ReportScalar(posText(Res.string.pos_reports_chosen_local_csv_name_en, Res.string.pos_reports_chosen_local_csv_name_ar), receipt.fileName)
+            ReportScalar(posText(Res.string.pos_reports_original_export_id_en, Res.string.pos_reports_original_export_id_ar), receipt.exportId.value)
+            receipt.query.selectedSaleId?.let { ReportScalar(posText(Res.string.pos_reports_retained_selected_paid_sale_id_en, Res.string.pos_reports_retained_selected_paid_sale_id_ar), it.value) }
+            if (detailed) {
+                ReportScalar(posText(Res.string.pos_reports_native_receipt_id_en, Res.string.pos_reports_native_receipt_id_ar), receipt.receiptId.value)
+                Text(reportSectionTitle(LocalBranchReportSection.valueOf(receipt.query.section)), style = MaterialTheme.typography.bodyMedium)
+                receipt.query.after?.let { ReportScalar(posText(Res.string.pos_reports_export_query_after_document_id_en, Res.string.pos_reports_export_query_after_document_id_ar), it.value) }
+                receipt.source?.let { source ->
+                    HorizontalDivider(color = Outline)
+                    Text(
+                        posText(Res.string.pos_reports_actual_fresh_export_source_not_the_d_en, Res.string.pos_reports_actual_fresh_export_source_not_the_d_ar),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    ReportScalar(posText(Res.string.pos_reports_export_source_branch_revision_en, Res.string.pos_reports_export_source_branch_revision_ar), language.digits(source.branchRevision.value.toString()))
+                    ReportScalar(posText(Res.string.pos_reports_export_source_observed_at_utc_en, Res.string.pos_reports_export_source_observed_at_utc_ar), source.observedAt.canonicalString())
+                    ReportScalar(posText(Res.string.pos_reports_csv_byte_count_en, Res.string.pos_reports_csv_byte_count_ar), language.digits(source.byteCount.toString()))
+                    ReportScalar(posText(Res.string.pos_reports_original_csv_sha_256_en, Res.string.pos_reports_original_csv_sha_256_ar), source.contentSha256)
+                }
+                val audit = receipt.recovery?.acknowledgement ?: receipt.finish?.acknowledgement ?: receipt.begin?.acknowledgement
+                audit?.auditRevision?.let {
+                    ReportScalar(
+                        posText(Res.string.pos_reports_logical_audit_revision_separate_from_en, Res.string.pos_reports_logical_audit_revision_separate_from_ar),
+                        language.digits(it.value.toString()),
+                    )
+                }
             }
-            val audit = receipt.recovery?.acknowledgement ?: receipt.finish?.acknowledgement ?: receipt.begin?.acknowledgement
-            audit?.auditRevision?.let {
-                ReportScalar(
-                    posText(Res.string.pos_reports_logical_audit_revision_separate_from_en, Res.string.pos_reports_logical_audit_revision_separate_from_ar),
-                    language.digits(it.value.toString()),
-                )
-            }
-            record.serviceProblem?.let { Notice(localProblem(it), caution = true, code = "POS-RPT-005", screen = "report.export.components") }
         }
         OutlinedButton(
             onClick = { recover(receipt.exportId) },

@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import com.ukkera.pos.app.ui.Mint
 import com.ukkera.pos.app.ui.Muted
@@ -741,7 +742,7 @@ private fun RegisterDeviceDiscoveryCard(
                             )
                         }
                         if (isSelected) {
-                            StatusPill(posText(Res.string.pos_food_ready_en, Res.string.pos_food_ready_ar))
+                            StatusPill(posText(Res.string.pos_w12_b1_selected_en, Res.string.pos_w12_b1_selected_ar))
                         } else {
                             PosSecondaryButton(
                                 text = posText(Res.string.pos_setup_connect_to_store_en, Res.string.pos_setup_connect_to_store_ar),
@@ -810,6 +811,7 @@ private fun RegisterDeviceDiscoveryCard(
                 label = posText(Res.string.pos_setup_manual_master_port_en, Res.string.pos_setup_manual_master_port_ar),
                 enabled = enabled,
                 maximum = 5,
+                keyboardType = KeyboardType.Number,
             )
             view.manualProbeStatus?.let { Notice(LocalAppLanguage.current.text(it), info = true) }
             val parsedPort = manualPort.toIntOrNull()

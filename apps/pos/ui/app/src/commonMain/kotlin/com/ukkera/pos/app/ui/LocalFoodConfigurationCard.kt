@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
@@ -125,6 +124,8 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
     var initialStatusRequested by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(drafts.lifetime.accessDenied) }
     var status by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf<LocalFoodConfigurationStatus?>(null) }
     var retainedPage by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableIntStateOf(0) }
+    var selectedTab by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableIntStateOf(0) }
+    var stagedNeedsPending by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
     var recipeEditor by drafts.recipeEditor
     var stationEditor by drafts.stationEditor
     var routeEditor by drafts.routeEditor
@@ -141,6 +142,14 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
     var headLogin by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf("") }
     var headSecret by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf("") }
     var exactApproved by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
+
+    LaunchedEffect(recipeEditor != null, review != null, completed != null, stationEditor?.hidden, routeEditor?.hidden) {
+        when {
+            stationEditor?.hidden == false -> selectedTab = 1
+            routeEditor?.hidden == false -> selectedTab = 2
+            recipeEditor != null || review != null || completed != null -> selectedTab = 0
+        }
+    }
 
     fun entryOwns(): Boolean = drafts.lifetime.isCurrent(presentationIdentity) &&
         runtime.ownsLocalAttachment(session, latestToken, attachmentKey)
@@ -246,7 +255,7 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
             is LocalFoodConfigurationReadResult.Page -> throw FoodSetupReadFailure(LocalServiceProblem.UNAVAILABLE)
         }
     }
-    fun readPicker(selection: FoodSetupSelection, after: DomainId? = null) {
+    fun readPicker(selection: FoodSetupSelection, after: DomainId? = null, append: Boolean = false) {
         if (!editorReady() || !selectionAllowed(selection)) return
         runAction {
             val result = gateway.sources(selection.kind, after)
@@ -254,7 +263,11 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
             if (owns()) when (result) {
                 is LocalFoodConfigurationReadResult.Page -> {
                     if (result.page.kind != selection.kind) unavailable(LocalServiceProblem.UNAVAILABLE)
-                    else picker = FoodSetupPicker(selection, result.page)
+                    else {
+                        val existing = if (append && picker?.selection == selection) picker?.page?.labels.orEmpty() else emptyList()
+                        val merged = (existing + result.page.labels).distinctBy { it.id }
+                        picker = FoodSetupPicker(selection, result.page.copy(labels = merged))
+                    }
                 }
                 is LocalFoodConfigurationReadResult.Unavailable -> unavailable(result.problem)
                 is LocalFoodConfigurationReadResult.Detail -> unavailable(LocalServiceProblem.UNAVAILABLE)
@@ -336,14 +349,31 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
             if (owns()) { picker = null; notice = null }
         }
     }
-    fun staged(result: LocalStageResult, station: Boolean? = null, markStaged: () -> Unit = {}) {
+    suspend fun finishStagedDirect(result: LocalStageResult, station: Boolean? = null, markStaged: () -> Unit = {}) {
         val active = owns()
         when (result) {
             is LocalStageResult.Staged -> {
-                if (station == true) stationEditor = null else if (station == false) routeEditor = null else activationHeld = false
-                if (active) picker = null
-                notice = posLocalText(Res.string.pos_food_the_original_request_is_retained_not_en, Res.string.pos_food_the_original_request_is_retained_not_ar)
-                if (active) { syncGuard(); pendingRefreshRequested = true }
+                val submitted = session.workflows.submit(result.operation.operationId)
+                currentCoroutineContext().ensureActive()
+                val liveDone = submitted is LocalOperationResult.Recorded &&
+                    session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged &&
+                    submitted.decision == LocalRecordedDecision.APPLIED
+                runtime.notifyPendingChanged()
+                if (station == true) stationEditor = null else if (station == false) routeEditor = null else {
+                    activationHeld = false
+                    completed = null
+                }
+                if (owns()) picker = null
+                notice = if (liveDone) {
+                    posLocalText(Res.string.pos_w12_b3_food_saved_live_en, Res.string.pos_w12_b3_food_saved_live_ar)
+                } else {
+                    posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                }
+                if (owns()) {
+                    stagedNeedsPending = !liveDone
+                    syncGuard()
+                    pendingRefreshRequested = true
+                }
                 markStaged()
             }
             is LocalStageResult.NotStaged -> {
@@ -353,8 +383,39 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                 if (active) unavailable(result.problem)
             }
             is LocalStageResult.Uncertain -> {
+                runtime.notifyPendingChanged()
                 notice = posLocalText(Res.string.pos_food_retention_is_uncertain_keep_original_en, Res.string.pos_food_retention_is_uncertain_keep_original_ar, result.operationId.value)
                 if (active) {
+                    stagedNeedsPending = true
+                    unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
+                    pendingRefreshRequested = true
+                }
+                markStaged()
+            }
+        }
+    }
+    fun staged(result: LocalStageResult, station: Boolean? = null, markStaged: () -> Unit = {}) {
+        val active = owns()
+        when (result) {
+            is LocalStageResult.Staged -> {
+                runtime.notifyPendingChanged()
+                if (station == true) stationEditor = null else if (station == false) routeEditor = null else activationHeld = false
+                if (active) picker = null
+                notice = posLocalText(Res.string.pos_food_the_original_request_is_retained_not_en, Res.string.pos_food_the_original_request_is_retained_not_ar)
+                if (active) { stagedNeedsPending = true; syncGuard(); pendingRefreshRequested = true }
+                markStaged()
+            }
+            is LocalStageResult.NotStaged -> {
+                if (station == true) stationEditor = stationEditor?.copy(frozen = false, confirmed = false)
+                else if (station == false) routeEditor = routeEditor?.copy(frozen = false, confirmed = false)
+                else activationHeld = false
+                if (active) unavailable(result.problem)
+            }
+            is LocalStageResult.Uncertain -> {
+                runtime.notifyPendingChanged()
+                notice = posLocalText(Res.string.pos_food_retention_is_uncertain_keep_original_en, Res.string.pos_food_retention_is_uncertain_keep_original_ar, result.operationId.value)
+                if (active) {
+                    stagedNeedsPending = true
                     unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
                     pendingRefreshRequested = true
                 }
@@ -402,192 +463,384 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
 
     val ready = parentReady && !working && owns()
     val canCreate = mayCreate()
-    Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Outline)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionHeading(posText(Res.string.pos_food_local_restaurant_caf_configuration_en, Res.string.pos_food_local_restaurant_caf_configuration_ar))
-            Notice(posText(Res.string.pos_food_finite_template_one_complete_recipe_en, Res.string.pos_food_finite_template_one_complete_recipe_ar))
-            PosFixedProgressSlot(visible = working || loadingStatus)
-            if (working) {
-                Text(posText(Res.string.pos_food_waiting_for_the_original_native_read_en, Res.string.pos_food_waiting_for_the_original_native_read_ar),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            }
-            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.food_config", code = "POS-FOD-008") }
-            nativeProblem?.let {
-                com.ukkera.pos.diagnostics.PosDiag.warn("catalog.food_config", "native_problem", fields = mapOf("reason" to it.name))
-                Notice(posResolvedText(language, Res.string.pos_food_native_result_continue_only_the_exac_en, Res.string.pos_food_native_result_continue_only_the_exac_ar, it.name), caution = true, code = "POS-FOD-007", screen = "catalog.food_config")
-            }
-            notice?.let { Notice(language.text(it), info = true, screen = "catalog.food_config") }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { readStatus() }, enabled = ready, modifier = Modifier.touchTarget()) {
-                    Text(posText(Res.string.pos_food_read_original_recipe_publications_en, Res.string.pos_food_read_original_recipe_publications_ar)) }
-                Button(onClick = { if (mayCreate()) { recipeEditor = FoodRecipeEditor(); completed = null; syncGuard() } },
-                    enabled = canCreate, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_food_new_recipe_proposal_en, Res.string.pos_food_new_recipe_proposal_ar)) }
-                OutlinedButton(onClick = { if (mayCreate()) { stationEditor = FoodStationEditor(); syncGuard() } },
-                    enabled = canCreate, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_food_new_kitchen_station_en, Res.string.pos_food_new_kitchen_station_ar)) }
-                OutlinedButton(onClick = { readPicker(FoodSetupSelection.EditStation) }, enabled = canCreate, modifier = Modifier.touchTarget()) {
-                    Text(posText(Res.string.pos_food_read_rename_existing_station_en, Res.string.pos_food_read_rename_existing_station_ar)) }
-                OutlinedButton(onClick = { if (mayCreate()) { routeEditor = FoodRouteEditor(); syncGuard() } },
-                    enabled = canCreate, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_food_new_complete_recipe_route_en, Res.string.pos_food_new_complete_recipe_route_ar)) }
-                OutlinedButton(onClick = { readPicker(FoodSetupSelection.EditRoute) }, enabled = canCreate, modifier = Modifier.touchTarget()) {
-                    Text(posText(Res.string.pos_food_read_update_existing_route_en, Res.string.pos_food_read_update_existing_route_ar)) }
-            }
+    val tabs = listOf(
+        PosTabItem(
+            id = "recipes",
+            label = posText(Res.string.pos_w12_b3_food_tab_recipes_en, Res.string.pos_w12_b3_food_tab_recipes_ar),
+            badgeCount = status?.references?.size ?: 0,
+        ),
+        PosTabItem(
+            id = "stations",
+            label = posText(Res.string.pos_w12_b3_food_tab_stations_en, Res.string.pos_w12_b3_food_tab_stations_ar),
+        ),
+        PosTabItem(
+            id = "routing",
+            label = posText(Res.string.pos_w12_b3_food_tab_routing_en, Res.string.pos_w12_b3_food_tab_routing_ar),
+        ),
+    )
 
-            recipeEditor?.let { editor ->
-                FoodRecipeTemplate(editor, ready && !editor.frozen, edit = { if (editorReady() && recipeEditor?.publicationId == editor.publicationId && recipeEditor?.frozen == false) recipeEditor = it },
-                    output = { readPicker(FoodSetupSelection.Output) },
-                    pricingSku = { choiceId -> readPicker(FoodSetupSelection.ChoicePricingSku(choiceId)) },
-                    ingredient = { choiceId, componentId -> readPicker(FoodSetupSelection.Ingredient(choiceId, componentId)) })
-                IdentifierText(posResolvedText(language, Res.string.pos_food_stable_native_publication_draft_en, Res.string.pos_food_stable_native_publication_draft_ar), editor.publicationId.value)
-                Button(onClick = {
-                    if (!editorReady()) return@Button
-                    val exact = try { editor.toDraft() } catch (_: Exception) { unavailable(LocalServiceProblem.INVALID_INPUT); return@Button }
-                    recipeEditor = editor.copy(frozen = true)
-                    runAction { val result = gateway.prepare(exact); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
-                }, enabled = ready && editor.complete && mayStartNew, modifier = Modifier.touchTarget()) {
-                    Text((if (editor.frozen) posResolvedText(language, Res.string.pos_food_retry_retaining_exact_original_propo_en, Res.string.pos_food_retry_retaining_exact_original_propo_ar) else posResolvedText(language, Res.string.pos_food_retain_exact_proposal_and_review_not_en, Res.string.pos_food_retain_exact_proposal_and_review_not_ar))) }
-                if (editor.frozen) Notice(posResolvedText(language, Res.string.pos_food_this_original_recipe_draft_is_frozen_en, Res.string.pos_food_this_original_recipe_draft_is_frozen_ar), info = true, screen = "catalog.food_config")
-                else OutlinedButton(onClick = { if (callbackCurrent() && ready) { recipeEditor = null; picker = null; syncGuard() } },
-                    enabled = ready, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_dismiss_unsigned_editor_en, Res.string.pos_food_dismiss_unsigned_editor_ar)) }
-            }
-            stationEditor?.let { editor ->
-                if (editor.hidden) OutlinedButton(onClick = { if (callbackCurrent() && ready) { stationEditor = editor.copy(hidden = false); syncGuard() } },
-                    enabled = ready, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_restore_same_original_station_draft_en, Res.string.pos_food_restore_same_original_station_draft_ar)) }
-                else {
-                    FoodStationTemplate(editor, ready && !editor.frozen) { if (editorReady() && stationEditor?.operationId == editor.operationId && stationEditor?.frozen == false) stationEditor = it }
-                    IdentifierText(posResolvedText(language, Res.string.pos_food_original_station_operation_en, Res.string.pos_food_original_station_operation_ar), editor.operationId.value)
-                    Button(onClick = {
-                        if (!editorReady()) return@Button
-                        val exact = try { editor.toDraft() } catch (_: Exception) { unavailable(LocalServiceProblem.INVALID_INPUT); return@Button }
-                        stationEditor = editor.copy(frozen = true)
-                        runAction { markStaged -> val result = gateway.stageStation(exact); currentCoroutineContext().ensureActive(); if (entryOwns()) staged(result, true, markStaged) }
-                    }, enabled = ready && editor.complete, modifier = Modifier.touchTarget()) { Text((if (editor.frozen) posResolvedText(language, Res.string.pos_food_retry_same_station_retention_en, Res.string.pos_food_retry_same_station_retention_ar) else posResolvedText(language, Res.string.pos_food_stage_station_configuration_not_prin_en, Res.string.pos_food_stage_station_configuration_not_prin_ar))) }
-                    OutlinedButton(onClick = { if (callbackCurrent() && ready) {
-                        if (editor.frozen) stationEditor = editor.copy(hidden = true) else stationEditor = null
-                        picker = null; syncGuard()
-                    } }, enabled = ready, modifier = Modifier.touchTarget()) { Text((if (editor.frozen) posResolvedText(language, Res.string.pos_food_hide_frozen_editor_recover_original_en, Res.string.pos_food_hide_frozen_editor_recover_original_ar) else posResolvedText(language, Res.string.pos_food_dismiss_station_editor_en, Res.string.pos_food_dismiss_station_editor_ar))) }
-                }
-            }
-            routeEditor?.let { editor ->
-                if (editor.hidden) OutlinedButton(onClick = { if (callbackCurrent() && ready) { routeEditor = editor.copy(hidden = false); syncGuard() } },
-                    enabled = ready, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_restore_same_original_route_draft_en, Res.string.pos_food_restore_same_original_route_draft_ar)) }
-                else {
-                    FoodRouteTemplate(editor, ready && !editor.frozen, edit = { if (editorReady() && routeEditor?.operationId == editor.operationId && routeEditor?.frozen == false) routeEditor = it },
-                        recipe = { readPicker(FoodSetupSelection.RouteRecipe) }, warehouse = { readPicker(FoodSetupSelection.Warehouse) },
-                        station = { readPicker(FoodSetupSelection.RouteStation(it)) })
-                    IdentifierText(posResolvedText(language, Res.string.pos_food_original_route_operation_en, Res.string.pos_food_original_route_operation_ar), editor.operationId.value)
-                    Button(onClick = {
-                        if (!editorReady()) return@Button
-                        val exact = try { editor.toDraft() } catch (_: Exception) { unavailable(LocalServiceProblem.INVALID_INPUT); return@Button }
-                        routeEditor = editor.copy(frozen = true)
-                        runAction { markStaged -> val result = gateway.stageRoute(exact); currentCoroutineContext().ensureActive(); if (entryOwns()) staged(result, false, markStaged) }
-                    }, enabled = ready && editor.complete, modifier = Modifier.touchTarget()) { Text((if (editor.frozen) posResolvedText(language, Res.string.pos_food_retry_same_complete_route_retention_en, Res.string.pos_food_retry_same_complete_route_retention_ar) else posResolvedText(language, Res.string.pos_food_stage_complete_routing_no_send_or_st_en, Res.string.pos_food_stage_complete_routing_no_send_or_st_ar))) }
-                    OutlinedButton(onClick = { if (callbackCurrent() && ready) {
-                        if (editor.frozen) routeEditor = editor.copy(hidden = true) else routeEditor = null
-                        picker = null; syncGuard()
-                    } }, enabled = ready, modifier = Modifier.touchTarget()) { Text((if (editor.frozen) posResolvedText(language, Res.string.pos_food_hide_frozen_editor_recover_original_en, Res.string.pos_food_hide_frozen_editor_recover_original_ar) else posResolvedText(language, Res.string.pos_food_dismiss_route_editor_en, Res.string.pos_food_dismiss_route_editor_ar))) }
-                }
-            }
+    PosCard {
+        SectionHeading(posText(Res.string.pos_food_local_restaurant_caf_configuration_en, Res.string.pos_food_local_restaurant_caf_configuration_ar))
+        Notice(posText(Res.string.pos_food_finite_template_one_complete_recipe_en, Res.string.pos_food_finite_template_one_complete_recipe_ar), info = true)
+        PosFixedProgressSlot(visible = working || loadingStatus)
+        if (working) {
+            Text(posText(Res.string.pos_food_waiting_for_the_original_native_read_en, Res.string.pos_food_waiting_for_the_original_native_read_ar),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.food_config", code = "POS-FOD-008") }
+        nativeProblem?.let {
+            com.ukkera.pos.diagnostics.PosDiag.warn("catalog.food_config", "native_problem", fields = mapOf("reason" to it.name))
+            Notice(posResolvedText(language, Res.string.pos_food_native_result_continue_only_the_exac_en, Res.string.pos_food_native_result_continue_only_the_exac_ar, it.name), caution = true, code = "POS-FOD-007", screen = "catalog.food_config")
+        }
+        notice?.let { Notice(language.text(it), info = true, screen = "catalog.food_config") }
+        if (stagedNeedsPending) {
+            PosPrimaryButton(
+                text = posText(Res.string.pos_w12_b3_open_pending_actions_en, Res.string.pos_w12_b3_open_pending_actions_ar),
+                glyph = Glyph.PENDING,
+                onClick = { runtime.openPendingDrawer() },
+                enabled = !working,
+            )
+        }
 
-            picker?.let { selected ->
-                SectionHeading(posResolvedText(language, Res.string.pos_food_protected_source_selection_en, Res.string.pos_food_protected_source_selection_ar, selected.selection.kind.name))
-                Notice(posResolvedText(language, Res.string.pos_food_labels_are_actual_bounded_branch_rea_en, Res.string.pos_food_labels_are_actual_bounded_branch_rea_ar))
-                if (selected.page.labels.isEmpty()) Text(posResolvedText(language, Res.string.pos_food_no_sources_in_this_page_configure_an_en, Res.string.pos_food_no_sources_in_this_page_configure_an_ar))
-                selected.page.labels.forEach { row ->
-                    OutlinedButton(onClick = { choose(selected.selection, row) }, enabled = ready && row.active, modifier = Modifier.fillMaxWidth().touchTarget()) {
-                        Column { Text(language.text(row.names)); Text("${row.id.value} · r${row.revision.value} · storage ${row.storageRevision.value}",
-                            style = MaterialTheme.typography.bodySmall) }
+        PosTabBar(
+            tabs = tabs,
+            selectedIndex = selectedTab,
+            onSelect = { selectedTab = it },
+            scrollable = false,
+        )
+
+        when (selectedTab) {
+            0 -> {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PosPrimaryButton(
+                        text = posText(Res.string.pos_food_new_recipe_proposal_en, Res.string.pos_food_new_recipe_proposal_ar),
+                        glyph = Glyph.PLUS,
+                        onClick = { if (mayCreate()) { recipeEditor = FoodRecipeEditor(); completed = null; stagedNeedsPending = false; syncGuard() } },
+                        enabled = canCreate,
+                    )
+                    PosSecondaryButton(
+                        text = posText(Res.string.pos_food_read_original_recipe_publications_en, Res.string.pos_food_read_original_recipe_publications_ar),
+                        glyph = Glyph.REFRESH,
+                        onClick = { readStatus() },
+                        enabled = ready,
+                    )
+                }
+
+                recipeEditor?.let { editor ->
+                    FoodRecipeTemplate(
+                        value = editor,
+                        companyId = session.display.companyId,
+                        enabled = ready && !editor.frozen,
+                        edit = { if (editorReady() && recipeEditor?.publicationId == editor.publicationId && recipeEditor?.frozen == false) recipeEditor = it },
+                        output = { readPicker(FoodSetupSelection.Output) },
+                        pricingSku = { choiceId -> readPicker(FoodSetupSelection.ChoicePricingSku(choiceId)) },
+                        ingredient = { choiceId, componentId -> readPicker(FoodSetupSelection.Ingredient(choiceId, componentId)) },
+                    )
+                    ExpandableDetailsSection(
+                        title = posText(Res.string.pos_w12_b3_technical_ids_en, Res.string.pos_w12_b3_technical_ids_ar),
+                        initiallyExpanded = false,
+                    ) {
+                        IdentifierText(posResolvedText(language, Res.string.pos_food_stable_native_publication_draft_en, Res.string.pos_food_stable_native_publication_draft_ar), editor.publicationId.value)
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PosPrimaryButton(
+                            text = if (editor.frozen) posResolvedText(language, Res.string.pos_food_retry_retaining_exact_original_propo_en, Res.string.pos_food_retry_retaining_exact_original_propo_ar) else posResolvedText(language, Res.string.pos_food_retain_exact_proposal_and_review_not_en, Res.string.pos_food_retain_exact_proposal_and_review_not_ar),
+                            glyph = Glyph.CHECK,
+                            onClick = {
+                                if (!editorReady()) return@PosPrimaryButton
+                                val exact = try { editor.toDraft() } catch (_: Exception) { unavailable(LocalServiceProblem.INVALID_INPUT); return@PosPrimaryButton }
+                                recipeEditor = editor.copy(frozen = true)
+                                runAction { val result = gateway.prepare(exact); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
+                            },
+                            enabled = ready && editor.complete && mayStartNew,
+                        )
+                        if (!editor.frozen) PosSecondaryButton(
+                            text = posResolvedText(language, Res.string.pos_food_dismiss_unsigned_editor_en, Res.string.pos_food_dismiss_unsigned_editor_ar),
+                            onClick = { if (callbackCurrent() && ready) { recipeEditor = null; picker = null; syncGuard() } },
+                            enabled = ready,
+                        )
+                    }
+                    if (editor.frozen) Notice(posResolvedText(language, Res.string.pos_food_this_original_recipe_draft_is_frozen_en, Res.string.pos_food_this_original_recipe_draft_is_frozen_ar), info = true, screen = "catalog.food_config")
+                }
+
+                if (review == null && completed == null) retainedActionId?.let { original ->
+                    ExpandableDetailsSection(
+                        title = posText(Res.string.pos_w12_b3_technical_ids_en, Res.string.pos_w12_b3_technical_ids_ar),
+                        initiallyExpanded = false,
+                    ) {
+                        IdentifierText(posResolvedText(language, Res.string.pos_food_original_publication_retained_across_en, Res.string.pos_food_original_publication_retained_across_ar), original.value)
+                    }
+                    PosSecondaryButton(
+                        text = posResolvedText(language, Res.string.pos_admin_read_same_original_publication_befor_en, Res.string.pos_admin_read_same_original_publication_befor_ar),
+                        onClick = {
+                            runAction {
+                                val result = gateway.review(original)
+                                currentCoroutineContext().ensureActive()
+                                if (owns()) adopt(result)
+                            }
+                        },
+                        enabled = ready,
+                    )
+                }
+
+                review?.let { exact ->
+                    SectionHeading(posResolvedText(language, Res.string.pos_food_exact_native_company_head_recipe_rev_en, Res.string.pos_food_exact_native_company_head_recipe_rev_ar))
+                    FoodRecipePreview(exact.preview)
+                    ExpandableDetailsSection(
+                        title = posText(Res.string.pos_w12_b3_technical_ids_en, Res.string.pos_w12_b3_technical_ids_ar),
+                        initiallyExpanded = false,
+                    ) {
+                        IdentifierText(posResolvedText(language, Res.string.pos_admin_original_native_action_cb1175_en, Res.string.pos_admin_original_native_action_cb1175_ar), exact.displayAction.originalActionId.value)
+                        IdentifierText(posResolvedText(language, Res.string.pos_food_company_organization_en, Res.string.pos_food_company_organization_ar),
+                            "${exact.displayAction.proposal.company.companyId.value} / ${exact.displayAction.proposal.company.organizationId.value}")
+                        IdentifierText(posResolvedText(language, Res.string.pos_food_endorsed_signing_key_en, Res.string.pos_food_endorsed_signing_key_ar), exact.displayAction.signingKeyId.value)
+                        IdentifierText(posResolvedText(language, Res.string.pos_food_original_root_fingerprint_en, Res.string.pos_food_original_root_fingerprint_ar), exact.displayAction.rootFingerprint)
+                        IdentifierText(posResolvedText(language, Res.string.pos_food_exact_content_sha_256_en, Res.string.pos_food_exact_content_sha_256_ar), exact.displayAction.proposal.contentDigest.value)
+                    }
+                    Text(posResolvedText(language, Res.string.pos_food_company_separate_head_en, Res.string.pos_food_company_separate_head_ar, exact.displayAction.companyName, exact.displayAction.headName, exact.displayAction.headLogin))
+                    Notice(posResolvedText(language, Res.string.pos_food_the_original_native_head_endorses_on_en, Res.string.pos_food_the_original_native_head_endorses_on_ar), info = true, screen = "catalog.food_config")
+                    FoodSetupField(posResolvedText(language, Res.string.pos_food_separate_company_head_login_en, Res.string.pos_food_separate_company_head_login_ar), headLogin, 128, ready) { if (editorReady()) headLogin = it }
+                    PosPasswordField(
+                        value = headSecret,
+                        onValueChange = { if (editorReady() && it.length <= 256) headSecret = it },
+                        label = posText(Res.string.pos_food_company_head_password_not_employee_p_en, Res.string.pos_food_company_head_password_not_employee_p_ar),
+                        enabled = ready,
+                    )
+                    FoodSetupCheck(posResolvedText(language, Res.string.pos_food_i_approve_the_exact_recipe_ingredien_en, Res.string.pos_food_i_approve_the_exact_recipe_ingredien_ar), exactApproved, ready) { if (editorReady()) exactApproved = it }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PosPrimaryButton(
+                            text = posResolvedText(language, Res.string.pos_food_authenticate_head_and_sign_exact_rec_en, Res.string.pos_food_authenticate_head_and_sign_exact_rec_ar),
+                            glyph = Glyph.SHIELD,
+                            onClick = {
+                                val password = headSecret.toCharArray(); val login = headLogin; headSecret = ""; exactApproved = false
+                                if (!runAction(secret = password) {
+                                    try { val result = gateway.approve(exact, login, password); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
+                                    finally { password.fill('\u0000') }
+                                }) password.fill('\u0000')
+                            },
+                            enabled = ready && exactApproved && headLogin.isNotBlank() && headSecret.length in 4..256,
+                        )
+                        PosSecondaryButton(
+                            text = posResolvedText(language, Res.string.pos_food_read_original_exact_review_en, Res.string.pos_food_read_original_exact_review_ar),
+                            onClick = {
+                                headSecret = ""; exactApproved = false
+                                runAction { val result = gateway.review(exact.displayAction.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
+                            },
+                            enabled = ready,
+                        )
+                        PosSecondaryButton(
+                            text = posResolvedText(language, Res.string.pos_food_close_review_preserve_original_nativ_en, Res.string.pos_food_close_review_preserve_original_nativ_ar),
+                            onClick = {
+                                if (callbackCurrent() && ready) {
+                                    headSecret = ""; headLogin = ""; exactApproved = false; review = null; syncGuard()
+                                }
+                            },
+                            enabled = ready,
+                        )
                     }
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { readPicker(selected.selection) }, enabled = ready, modifier = Modifier.touchTarget()) {
-                        Text(posResolvedText(language, Res.string.pos_food_refresh_first_source_page_en, Res.string.pos_food_refresh_first_source_page_ar)) }
-                    OutlinedButton(onClick = { readPicker(selected.selection, selected.page.nextAfter) }, enabled = ready && selected.page.nextAfter != null,
-                        modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_read_next_source_page_en, Res.string.pos_food_read_next_source_page_ar)) }
-                    OutlinedButton(onClick = { if (callbackCurrent() && ready) { picker = null; syncGuard() } }, enabled = ready,
-                        modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_close_source_selector_en, Res.string.pos_food_close_source_selector_ar)) }
-                }
-            }
-
-            if (review == null && completed == null) retainedActionId?.let { original ->
-                IdentifierText(posResolvedText(language, Res.string.pos_food_original_publication_retained_across_en, Res.string.pos_food_original_publication_retained_across_ar), original.value)
-                OutlinedButton(onClick = {
-                    runAction {
-                        val result = gateway.review(original)
-                        currentCoroutineContext().ensureActive()
-                        if (owns()) adopt(result)
+                completed?.let { signed ->
+                    SectionHeading(posResolvedText(language, Res.string.pos_food_head_signed_separate_branch_activati_en, Res.string.pos_food_head_signed_separate_branch_activati_ar))
+                    FoodRecipePreview(signed.preview)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PosPrimaryButton(
+                            text = posText(Res.string.pos_w12_b3_activate_now_en, Res.string.pos_w12_b3_activate_now_ar),
+                            glyph = Glyph.CHECK,
+                            onClick = {
+                                if (!editorReady()) return@PosPrimaryButton
+                                activationHeld = true
+                                runAction { markStaged -> val result = gateway.stageActivation(signed.originalActionId); currentCoroutineContext().ensureActive(); if (entryOwns()) finishStagedDirect(result, markStaged = markStaged) }
+                            },
+                            enabled = ready && recipeEditor == null && stationEditor == null && routeEditor == null && picker == null,
+                        )
+                        PosSecondaryButton(
+                            text = posResolvedText(language, Res.string.pos_food_stage_same_exact_recipe_activation_n_en, Res.string.pos_food_stage_same_exact_recipe_activation_n_ar),
+                            onClick = {
+                                if (!editorReady()) return@PosSecondaryButton
+                                activationHeld = true
+                                runAction { markStaged -> val result = gateway.stageActivation(signed.originalActionId); currentCoroutineContext().ensureActive(); if (entryOwns()) staged(result, markStaged = markStaged) }
+                            },
+                            enabled = ready && recipeEditor == null && stationEditor == null && routeEditor == null && picker == null,
+                        )
                     }
-                }, enabled = ready, modifier = Modifier.touchTarget()) {
-                    Text(posResolvedText(language, Res.string.pos_admin_read_same_original_publication_befor_en, Res.string.pos_admin_read_same_original_publication_befor_ar))
+                    if (activationHeld) Notice(posResolvedText(language, Res.string.pos_food_original_activation_may_be_retained_en, Res.string.pos_food_original_activation_may_be_retained_ar), caution = true, code = "POS-FOD-006", screen = "food.configuration.card")
+                }
+                status?.let { retained ->
+                    Text(posResolvedText(language, Res.string.pos_food_native_recipe_publications_master_ob_en, Res.string.pos_food_native_recipe_publications_master_ob_ar, retained.references.size, retained.observedAt.canonicalString()), style = MaterialTheme.typography.bodySmall, color = Muted)
+                    retained.references.drop(retainedPage * 8).take(8).forEach { reference ->
+                        val phaseLabel = language.text(reference.phase.authoringLabel())
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                StatusPill(phaseLabel, caution = reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT, info = reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT)
+                                Text(reference.publicationId.value.takeLast(12), style = MaterialTheme.typography.bodySmall, color = Muted)
+                            }
+                            if (reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT) {
+                                PosSecondaryButton(
+                                    text = posResolvedText(language, Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar),
+                                    onClick = {
+                                        if (activationHeld && completed?.originalActionId != reference.originalActionId) return@PosSecondaryButton
+                                        runAction { val result = gateway.review(reference.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
+                                    },
+                                    enabled = ready && (!activationHeld || completed?.originalActionId == reference.originalActionId) &&
+                                        stationEditor == null && routeEditor == null && picker == null &&
+                                        (recipeEditor == null || recipeEditor?.frozen == true && recipeEditor?.publicationId == reference.publicationId),
+                                )
+                            }
+                        }
+                        if (reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT) {
+                            Notice(posResolvedText(language, Res.string.pos_food_held_signing_intent_a_key_signature_en, Res.string.pos_food_held_signing_intent_a_key_signature_ar), caution = true, code = "POS-FOD-005", screen = "food.configuration.card")
+                        }
+                    }
+                    if (retained.references.size > 8) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PosSecondaryButton(text = posResolvedText(language, Res.string.pos_food_previous_retained_page_en, Res.string.pos_food_previous_retained_page_ar), onClick = { if (callbackCurrent() && ready) retainedPage-- }, enabled = ready && retainedPage > 0)
+                        PosSecondaryButton(text = posResolvedText(language, Res.string.pos_food_next_retained_page_en, Res.string.pos_food_next_retained_page_ar), onClick = { if (callbackCurrent() && ready) retainedPage++ }, enabled = ready && (retainedPage + 1) * 8 < retained.references.size)
+                    }
                 }
             }
 
-            review?.let { exact ->
-                SectionHeading(posResolvedText(language, Res.string.pos_food_exact_native_company_head_recipe_rev_en, Res.string.pos_food_exact_native_company_head_recipe_rev_ar))
-                FoodRecipePreview(exact.preview)
-                IdentifierText(posResolvedText(language, Res.string.pos_admin_original_native_action_cb1175_en, Res.string.pos_admin_original_native_action_cb1175_ar), exact.displayAction.originalActionId.value)
-                IdentifierText(posResolvedText(language, Res.string.pos_food_company_organization_en, Res.string.pos_food_company_organization_ar),
-                    "${exact.displayAction.proposal.company.companyId.value} / ${exact.displayAction.proposal.company.organizationId.value}")
-                IdentifierText(posResolvedText(language, Res.string.pos_food_endorsed_signing_key_en, Res.string.pos_food_endorsed_signing_key_ar), exact.displayAction.signingKeyId.value)
-                IdentifierText(posResolvedText(language, Res.string.pos_food_original_root_fingerprint_en, Res.string.pos_food_original_root_fingerprint_ar), exact.displayAction.rootFingerprint)
-                IdentifierText(posResolvedText(language, Res.string.pos_food_exact_content_sha_256_en, Res.string.pos_food_exact_content_sha_256_ar), exact.displayAction.proposal.contentDigest.value)
-                Text(posResolvedText(language, Res.string.pos_food_company_separate_head_en, Res.string.pos_food_company_separate_head_ar, exact.displayAction.companyName, exact.displayAction.headName, exact.displayAction.headLogin))
-                Notice(posResolvedText(language, Res.string.pos_food_the_original_native_head_endorses_on_en, Res.string.pos_food_the_original_native_head_endorses_on_ar), info = true, screen = "catalog.food_config")
-                FoodSetupField(posResolvedText(language, Res.string.pos_food_separate_company_head_login_en, Res.string.pos_food_separate_company_head_login_ar), headLogin, 128, ready) { if (editorReady()) headLogin = it }
-                OutlinedTextField(headSecret, { if (editorReady() && it.length <= 256) headSecret = it }, singleLine = true,
-                    label = { Text(posText(Res.string.pos_food_company_head_password_not_employee_p_en, Res.string.pos_food_company_head_password_not_employee_p_ar)) },
-                    visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    enabled = ready, modifier = Modifier.fillMaxWidth())
-                FoodSetupCheck(posResolvedText(language, Res.string.pos_food_i_approve_the_exact_recipe_ingredien_en, Res.string.pos_food_i_approve_the_exact_recipe_ingredien_ar), exactApproved, ready) { if (editorReady()) exactApproved = it }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = {
-                        val password = headSecret.toCharArray(); val login = headLogin; headSecret = ""; exactApproved = false
-                        if (!runAction(secret = password) {
-                            try { val result = gateway.approve(exact, login, password); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
-                            finally { password.fill('\u0000') }
-                        }) password.fill('\u0000')
-                    }, enabled = ready && exactApproved && headLogin.isNotBlank() && headSecret.length in 4..256,
-                        modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_authenticate_head_and_sign_exact_rec_en, Res.string.pos_food_authenticate_head_and_sign_exact_rec_ar)) }
-                    OutlinedButton(onClick = { headSecret = ""; exactApproved = false
-                        runAction { val result = gateway.review(exact.displayAction.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
-                    }, enabled = ready, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_read_original_exact_review_en, Res.string.pos_food_read_original_exact_review_ar)) }
-                    OutlinedButton(onClick = { if (callbackCurrent() && ready) {
-                        headSecret = ""; headLogin = ""; exactApproved = false; review = null; syncGuard()
-                    } }, enabled = ready, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_close_review_preserve_original_nativ_en, Res.string.pos_food_close_review_preserve_original_nativ_ar)) }
+            1 -> {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PosPrimaryButton(
+                        text = posText(Res.string.pos_food_new_kitchen_station_en, Res.string.pos_food_new_kitchen_station_ar),
+                        glyph = Glyph.PLUS,
+                        onClick = { if (mayCreate()) { stationEditor = FoodStationEditor(); stagedNeedsPending = false; syncGuard() } },
+                        enabled = canCreate,
+                    )
+                    PosSecondaryButton(
+                        text = posText(Res.string.pos_food_read_rename_existing_station_en, Res.string.pos_food_read_rename_existing_station_ar),
+                        glyph = Glyph.EDIT,
+                        onClick = { readPicker(FoodSetupSelection.EditStation) },
+                        enabled = canCreate,
+                    )
+                }
+                stationEditor?.let { editor ->
+                    if (editor.hidden) PosSecondaryButton(
+                        text = posResolvedText(language, Res.string.pos_food_restore_same_original_station_draft_en, Res.string.pos_food_restore_same_original_station_draft_ar),
+                        onClick = { if (callbackCurrent() && ready) { stationEditor = editor.copy(hidden = false); syncGuard() } },
+                        enabled = ready,
+                    ) else {
+                        FoodStationTemplate(editor, ready && !editor.frozen) { if (editorReady() && stationEditor?.operationId == editor.operationId && stationEditor?.frozen == false) stationEditor = it }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PosPrimaryButton(
+                                text = if (editor.frozen) posResolvedText(language, Res.string.pos_food_retry_same_station_retention_en, Res.string.pos_food_retry_same_station_retention_ar) else posText(Res.string.pos_w12_b3_station_save_apply_en, Res.string.pos_w12_b3_station_save_apply_ar),
+                                glyph = Glyph.CHECK,
+                                onClick = {
+                                    if (!editorReady()) return@PosPrimaryButton
+                                    val exact = try { editor.toDraft() } catch (_: Exception) { unavailable(LocalServiceProblem.INVALID_INPUT); return@PosPrimaryButton }
+                                    stationEditor = editor.copy(frozen = true)
+                                    runAction { markStaged -> val result = gateway.stageStation(exact); currentCoroutineContext().ensureActive(); if (entryOwns()) finishStagedDirect(result, true, markStaged) }
+                                },
+                                enabled = ready && editor.complete,
+                            )
+                            PosSecondaryButton(
+                                text = if (editor.frozen) posResolvedText(language, Res.string.pos_food_hide_frozen_editor_recover_original_en, Res.string.pos_food_hide_frozen_editor_recover_original_ar) else posResolvedText(language, Res.string.pos_food_dismiss_station_editor_en, Res.string.pos_food_dismiss_station_editor_ar),
+                                onClick = {
+                                    if (callbackCurrent() && ready) {
+                                        if (editor.frozen) stationEditor = editor.copy(hidden = true) else stationEditor = null
+                                        picker = null; syncGuard()
+                                    }
+                                },
+                                enabled = ready,
+                            )
+                        }
+                    }
                 }
             }
-            completed?.let { signed ->
-                SectionHeading(posResolvedText(language, Res.string.pos_food_head_signed_separate_branch_activati_en, Res.string.pos_food_head_signed_separate_branch_activati_ar))
-                FoodRecipePreview(signed.preview)
-                IdentifierText(posResolvedText(language, Res.string.pos_food_original_signing_activation_identity_en, Res.string.pos_food_original_signing_activation_identity_ar), signed.originalActionId.value)
-                Button(onClick = {
-                    if (!editorReady()) return@Button
-                    activationHeld = true
-                    runAction { markStaged -> val result = gateway.stageActivation(signed.originalActionId); currentCoroutineContext().ensureActive(); if (entryOwns()) staged(result, markStaged = markStaged) }
-                }, enabled = ready && recipeEditor == null && stationEditor == null && routeEditor == null && picker == null,
-                    modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_stage_same_exact_recipe_activation_n_en, Res.string.pos_food_stage_same_exact_recipe_activation_n_ar)) }
-                if (activationHeld) Notice(posResolvedText(language, Res.string.pos_food_original_activation_may_be_retained_en, Res.string.pos_food_original_activation_may_be_retained_ar), caution = true, code = "POS-FOD-006", screen = "food.configuration.card")
-            }
-            status?.let { retained ->
-                Text(posResolvedText(language, Res.string.pos_food_native_recipe_publications_master_ob_en, Res.string.pos_food_native_recipe_publications_master_ob_ar, retained.references.size, retained.observedAt.canonicalString()), style = MaterialTheme.typography.bodySmall)
-                retained.references.drop(retainedPage * 8).take(8).forEach { reference ->
-                    IdentifierText(posResolvedText(language, Res.string.pos_food_recipe_publication_en, Res.string.pos_food_recipe_publication_ar, reference.phase.name), reference.publicationId.value)
-                    if (reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT) Notice(posResolvedText(language, Res.string.pos_food_held_signing_intent_a_key_signature_en, Res.string.pos_food_held_signing_intent_a_key_signature_ar), caution = true, code = "POS-FOD-005", screen = "food.configuration.card")
-                    else OutlinedButton(onClick = {
-                        if (activationHeld && completed?.originalActionId != reference.originalActionId) return@OutlinedButton
-                        runAction { val result = gateway.review(reference.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
-                    }, enabled = ready && (!activationHeld || completed?.originalActionId == reference.originalActionId) &&
-                        stationEditor == null && routeEditor == null && picker == null &&
-                        (recipeEditor == null || recipeEditor?.frozen == true && recipeEditor?.publicationId == reference.publicationId),
-                        modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_read_exact_original_action_completed_en, Res.string.pos_food_read_exact_original_action_completed_ar)) }
+
+            else -> {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PosPrimaryButton(
+                        text = posText(Res.string.pos_food_new_complete_recipe_route_en, Res.string.pos_food_new_complete_recipe_route_ar),
+                        glyph = Glyph.PLUS,
+                        onClick = { if (mayCreate()) { routeEditor = FoodRouteEditor(); stagedNeedsPending = false; syncGuard() } },
+                        enabled = canCreate,
+                    )
+                    PosSecondaryButton(
+                        text = posText(Res.string.pos_food_read_update_existing_route_en, Res.string.pos_food_read_update_existing_route_ar),
+                        glyph = Glyph.EDIT,
+                        onClick = { readPicker(FoodSetupSelection.EditRoute) },
+                        enabled = canCreate,
+                    )
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { if (callbackCurrent() && ready) retainedPage-- }, enabled = ready && retainedPage > 0,
-                        modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_previous_retained_page_en, Res.string.pos_food_previous_retained_page_ar)) }
-                    OutlinedButton(onClick = { if (callbackCurrent() && ready) retainedPage++ }, enabled = ready && (retainedPage + 1) * 8 < retained.references.size,
-                        modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_food_next_retained_page_en, Res.string.pos_food_next_retained_page_ar)) }
+                routeEditor?.let { editor ->
+                    if (editor.hidden) PosSecondaryButton(
+                        text = posResolvedText(language, Res.string.pos_food_restore_same_original_route_draft_en, Res.string.pos_food_restore_same_original_route_draft_ar),
+                        onClick = { if (callbackCurrent() && ready) { routeEditor = editor.copy(hidden = false); syncGuard() } },
+                        enabled = ready,
+                    ) else {
+                        FoodRouteTemplate(
+                            value = editor,
+                            enabled = ready && !editor.frozen,
+                            edit = { if (editorReady() && routeEditor?.operationId == editor.operationId && routeEditor?.frozen == false) routeEditor = it },
+                            recipe = { readPicker(FoodSetupSelection.RouteRecipe) },
+                            warehouse = { readPicker(FoodSetupSelection.Warehouse) },
+                            station = { readPicker(FoodSetupSelection.RouteStation(it)) },
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PosPrimaryButton(
+                                text = if (editor.frozen) posResolvedText(language, Res.string.pos_food_retry_same_complete_route_retention_en, Res.string.pos_food_retry_same_complete_route_retention_ar) else posText(Res.string.pos_w12_b3_route_save_apply_en, Res.string.pos_w12_b3_route_save_apply_ar),
+                                glyph = Glyph.CHECK,
+                                onClick = {
+                                    if (!editorReady()) return@PosPrimaryButton
+                                    val exact = try { editor.toDraft() } catch (_: Exception) { unavailable(LocalServiceProblem.INVALID_INPUT); return@PosPrimaryButton }
+                                    routeEditor = editor.copy(frozen = true)
+                                    runAction { markStaged -> val result = gateway.stageRoute(exact); currentCoroutineContext().ensureActive(); if (entryOwns()) finishStagedDirect(result, false, markStaged) }
+                                },
+                                enabled = ready && editor.complete,
+                            )
+                            PosSecondaryButton(
+                                text = if (editor.frozen) posResolvedText(language, Res.string.pos_food_hide_frozen_editor_recover_original_en, Res.string.pos_food_hide_frozen_editor_recover_original_ar) else posResolvedText(language, Res.string.pos_food_dismiss_route_editor_en, Res.string.pos_food_dismiss_route_editor_ar),
+                                onClick = {
+                                    if (callbackCurrent() && ready) {
+                                        if (editor.frozen) routeEditor = editor.copy(hidden = true) else routeEditor = null
+                                        picker = null; syncGuard()
+                                    }
+                                },
+                                enabled = ready,
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+
+    picker?.let { selected ->
+        val sheetTitle = when (selected.selection.kind) {
+            LocalFoodConfigurationSourceKind.SKU -> posText(Res.string.pos_w12_b3_picker_sku_en, Res.string.pos_w12_b3_picker_sku_ar)
+            LocalFoodConfigurationSourceKind.RECIPE -> posText(Res.string.pos_w12_b3_picker_recipe_en, Res.string.pos_w12_b3_picker_recipe_ar)
+            LocalFoodConfigurationSourceKind.STATION -> posText(Res.string.pos_w12_b3_picker_station_en, Res.string.pos_w12_b3_picker_station_ar)
+            LocalFoodConfigurationSourceKind.WAREHOUSE -> posText(Res.string.pos_w12_b3_picker_warehouse_en, Res.string.pos_w12_b3_picker_warehouse_ar)
+            LocalFoodConfigurationSourceKind.ROUTE -> posText(Res.string.pos_w12_b3_picker_route_en, Res.string.pos_w12_b3_picker_route_ar)
+        }
+        val activeBadge = posText(Res.string.pos_w12_b3_picker_active_badge_en, Res.string.pos_w12_b3_picker_active_badge_ar)
+        val inactiveBadge = posText(Res.string.pos_w12_b3_picker_inactive_badge_en, Res.string.pos_w12_b3_picker_inactive_badge_ar)
+        val options = selected.page.labels.map { row ->
+            PosPickerOption(
+                id = row.id.value,
+                value = row,
+                title = language.text(row.names),
+                badge = if (row.active) activeBadge else inactiveBadge,
+                enabled = ready && row.active,
+            )
+        }
+        PosSearchablePickerSheet(
+            visible = true,
+            title = sheetTitle,
+            options = options,
+            selectedIds = emptySet(),
+            onOptionClick = { opt -> choose(selected.selection, opt.value) },
+            onDismissRequest = { if (callbackCurrent() && ready) { picker = null; syncGuard() } },
+            loading = working,
+            hasMore = selected.page.nextAfter != null,
+            loadingMore = working,
+            onLoadMore = { selected.page.nextAfter?.let { next -> readPicker(selected.selection, next, append = true) } },
+            emptyTitle = posResolvedText(language, Res.string.pos_food_no_sources_in_this_page_configure_an_en, Res.string.pos_food_no_sources_in_this_page_configure_an_ar),
+        )
     }
 }
 
@@ -734,10 +987,45 @@ private fun LocalFoodConfigurationDetail.storageRevision(): Revision = when (thi
     is LocalFoodConfigurationDetail.Route -> source.storageRevision
 }
 
+private val STANDARD_FOOD_UNIT_CODES = listOf("EA", "KG", "G", "L", "ML", "BOX", "PACK")
+
+private fun resolveFoodSkuUnitLabel(sku: LocalFoodSkuSource, companyId: DomainId, language: AppLanguage): String {
+    val matched = STANDARD_FOOD_UNIT_CODES.firstOrNull { code ->
+        canonicalStandardUnitId(companyId, code) == sku.baseUnitId
+    }
+    return matched ?: posResolvedText(
+        language,
+        Res.string.pos_w12_b3_ingredient_unit_decimals_en,
+        Res.string.pos_w12_b3_ingredient_unit_decimals_ar,
+        sku.quantityScale,
+    )
+}
+
+@Composable
+private fun stationModeLabel(mode: LocalFoodConfigurationStationMode): String = when (mode) {
+    LocalFoodConfigurationStationMode.DISPLAY -> posText(Res.string.pos_w12_b3_station_mode_display_en, Res.string.pos_w12_b3_station_mode_display_ar)
+    LocalFoodConfigurationStationMode.PAPER -> posText(Res.string.pos_w12_b3_station_mode_paper_en, Res.string.pos_w12_b3_station_mode_paper_ar)
+}
+
+@Composable
+private fun foodActivityLabel(activity: LocalFoodConfigurationActivity): String = when (activity) {
+    LocalFoodConfigurationActivity.RESTAURANT -> posText(Res.string.pos_w12_b3_activity_restaurant_en, Res.string.pos_w12_b3_activity_restaurant_ar)
+    LocalFoodConfigurationActivity.CAFE -> posText(Res.string.pos_w12_b3_activity_cafe_en, Res.string.pos_w12_b3_activity_cafe_ar)
+}
+
+@Composable
+private fun foodChannelLabel(channel: LocalFoodConfigurationChannel): String = when (channel) {
+    LocalFoodConfigurationChannel.DINE_IN -> posText(Res.string.pos_w12_b3_channel_dine_in_en, Res.string.pos_w12_b3_channel_dine_in_ar)
+    LocalFoodConfigurationChannel.COUNTER -> posText(Res.string.pos_w12_b3_channel_counter_en, Res.string.pos_w12_b3_channel_counter_ar)
+    LocalFoodConfigurationChannel.TAKEAWAY -> posText(Res.string.pos_w12_b3_channel_takeaway_en, Res.string.pos_w12_b3_channel_takeaway_ar)
+    LocalFoodConfigurationChannel.DELIVERY -> posText(Res.string.pos_w12_b3_channel_delivery_en, Res.string.pos_w12_b3_channel_delivery_ar)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FoodRecipeTemplate(
     value: FoodRecipeEditor,
+    companyId: DomainId,
     enabled: Boolean,
     edit: (FoodRecipeEditor) -> Unit,
     output: () -> Unit,
@@ -751,8 +1039,12 @@ private fun FoodRecipeTemplate(
         edit(value.copy(english = first.english, arabic = first.arabic, ingredients = first.ingredients, choices = nextChoices))
     }
     SectionHeading(posText(Res.string.pos_r2_food_recipe_choices_heading_en, Res.string.pos_r2_food_recipe_choices_heading_ar))
-    OutlinedButton(onClick = output, enabled = enabled, modifier = Modifier.touchTarget()) {
-        Text(posText(Res.string.pos_food_choose_actually_activated_made_to_or_en, Res.string.pos_food_choose_actually_activated_made_to_or_ar)) }
+    PosSecondaryButton(
+        text = posText(Res.string.pos_food_choose_actually_activated_made_to_or_en, Res.string.pos_food_choose_actually_activated_made_to_or_ar),
+        glyph = Glyph.SEARCH,
+        onClick = output,
+        enabled = enabled,
+    )
     value.output?.let { FoodSetupSku(it) }
     FoodSetupField(posText(Res.string.pos_food_recipe_yield_in_output_base_unit_exa_en, Res.string.pos_food_recipe_yield_in_output_base_unit_exa_ar), value.yield, 64, enabled, true) { edit(value.copy(yield = it)) }
     FoodSetupField(posText(Res.string.pos_food_one_portion_in_same_output_base_unit_en, Res.string.pos_food_one_portion_in_same_output_base_unit_ar), value.portion, 64, enabled, true) { edit(value.copy(portion = it)) }
@@ -761,126 +1053,173 @@ private fun FoodRecipeTemplate(
     }
     value.choices.forEachIndexed { index, choice ->
         val num = (index + 1).toString()
-        Surface(shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Outline), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        posResolvedText(language, Res.string.pos_r2_food_choice_number_en, Res.string.pos_r2_food_choice_number_ar, num, language.digits(num)),
-                        style = MaterialTheme.typography.titleMedium,
+        PosCard(subtle = true) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    posResolvedText(language, Res.string.pos_r2_food_choice_number_en, Res.string.pos_r2_food_choice_number_ar, num, language.digits(num)),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                if (value.choices.size > 1) {
+                    PosSecondaryButton(
+                        text = posResolvedText(language, Res.string.pos_r2_food_remove_choice_en, Res.string.pos_r2_food_remove_choice_ar),
+                        onClick = {
+                            val nextChoices = value.choices.filterNot { it.choiceId == choice.choiceId }
+                            val first = nextChoices.first()
+                            edit(value.copy(english = first.english, arabic = first.arabic, ingredients = first.ingredients, choices = nextChoices))
+                        },
+                        enabled = enabled,
                     )
-                    if (value.choices.size > 1) {
-                        OutlinedButton(
-                            onClick = {
-                                val nextChoices = value.choices.filterNot { it.choiceId == choice.choiceId }
-                                val first = nextChoices.first()
-                                edit(value.copy(english = first.english, arabic = first.arabic, ingredients = first.ingredients, choices = nextChoices))
-                            },
-                            enabled = enabled,
-                            modifier = Modifier.touchTarget(),
-                        ) { Text(posResolvedText(language, Res.string.pos_r2_food_remove_choice_en, Res.string.pos_r2_food_remove_choice_ar)) }
-                    }
                 }
-                FoodSetupField(posText(Res.string.pos_food_choice_name_in_english_en, Res.string.pos_food_choice_name_in_english_ar), choice.english, 160, enabled) {
-                    updateChoice(choice.choiceId) { cur -> cur.copy(english = it) }
+            }
+            FoodSetupField(posText(Res.string.pos_food_choice_name_in_english_en, Res.string.pos_food_choice_name_in_english_ar), choice.english, 160, enabled) {
+                updateChoice(choice.choiceId) { cur -> cur.copy(english = it) }
+            }
+            FoodSetupField(posText(Res.string.pos_food_choice_name_in_arabic_en, Res.string.pos_food_choice_name_in_arabic_ar), choice.arabic, 160, enabled) {
+                updateChoice(choice.choiceId) { cur -> cur.copy(arabic = it) }
+            }
+            val parsedMods = choice.parsedModifierIds().orEmpty()
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                parsedMods.forEachIndexed { modIndex, modId ->
+                    val modLabel = posResolvedText(
+                        language,
+                        Res.string.pos_w12_b3_modifier_option_tag_en,
+                        Res.string.pos_w12_b3_modifier_option_tag_ar,
+                        modIndex + 1,
+                    )
+                    PosChip(
+                        selected = true,
+                        onClick = {
+                            if (enabled) updateChoice(choice.choiceId) { cur ->
+                                val next = cur.parsedModifierIds().orEmpty().filterNot { it == modId }
+                                cur.copy(modifierIdsText = next.joinToString(",") { it.value })
+                            }
+                        },
+                        enabled = enabled,
+                        label = "$modLabel ×",
+                    )
                 }
-                FoodSetupField(posText(Res.string.pos_food_choice_name_in_arabic_en, Res.string.pos_food_choice_name_in_arabic_ar), choice.arabic, 160, enabled) {
-                    updateChoice(choice.choiceId) { cur -> cur.copy(arabic = it) }
-                }
+                PosSecondaryButton(
+                    text = posResolvedText(language, Res.string.pos_r2_food_add_modifier_chip_en, Res.string.pos_r2_food_add_modifier_chip_ar),
+                    glyph = Glyph.PLUS,
+                    onClick = {
+                        updateChoice(choice.choiceId) { cur ->
+                            val current = cur.parsedModifierIds() ?: return@updateChoice cur
+                            if (current.size >= 16) cur
+                            else cur.copy(modifierIdsText = (current + DomainId.random()).joinToString(",") { it.value })
+                        }
+                    },
+                    enabled = enabled && parsedMods.size < 16,
+                )
+            }
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w12_b3_advanced_id_en, Res.string.pos_w12_b3_advanced_id_ar),
+                initiallyExpanded = false,
+            ) {
                 FoodSetupField(posText(Res.string.pos_r2_food_choice_modifiers_label_en, Res.string.pos_r2_food_choice_modifiers_label_ar), choice.modifierIdsText, 640, enabled) {
                     updateChoice(choice.choiceId) { cur -> cur.copy(modifierIdsText = it) }
                 }
-                val parsedMods = choice.parsedModifierIds().orEmpty()
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    parsedMods.forEach { modId ->
-                        FilterChip(
-                            selected = true,
-                            onClick = {
-                                if (enabled) updateChoice(choice.choiceId) { cur ->
-                                    val next = cur.parsedModifierIds().orEmpty().filterNot { it == modId }
-                                    cur.copy(modifierIdsText = next.joinToString(",") { it.value })
-                                }
-                            },
-                            enabled = enabled,
-                            label = { Text("${BilingualRtlFormatting.isolateCode(modId.value.take(8))} ×") },
-                            modifier = Modifier.touchTarget(),
-                        )
-                    }
-                    OutlinedButton(
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                PosSecondaryButton(
+                    text = posResolvedText(language, Res.string.pos_r2_food_choice_pricing_sku_en, Res.string.pos_r2_food_choice_pricing_sku_ar),
+                    glyph = Glyph.SEARCH,
+                    onClick = { pricingSku(choice.choiceId) },
+                    enabled = enabled && value.output != null,
+                )
+                if (choice.pricingSku != null) {
+                    PosSecondaryButton(
+                        text = posResolvedText(language, Res.string.pos_r2_food_reset_pricing_sku_en, Res.string.pos_r2_food_reset_pricing_sku_ar),
+                        onClick = { updateChoice(choice.choiceId) { cur -> cur.copy(pricingSku = null) } },
+                        enabled = enabled,
+                    )
+                }
+            }
+            (choice.pricingSku ?: value.output)?.let { FoodSetupSku(it) }
+            Text(posResolvedText(language, Res.string.pos_r2_food_choice_route_keys_en, Res.string.pos_r2_food_choice_route_keys_ar), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                choice.routeKeys.forEachIndexed { rkIdx, rk ->
+                    val slotLabel = posResolvedText(language, Res.string.pos_w12_b3_route_slot_label_en, Res.string.pos_w12_b3_route_slot_label_ar, rkIdx + 1)
+                    PosChip(
+                        selected = true,
                         onClick = {
-                            updateChoice(choice.choiceId) { cur ->
-                                val current = cur.parsedModifierIds() ?: return@updateChoice cur
-                                if (current.size >= 16) cur
-                                else cur.copy(modifierIdsText = (current + DomainId.random()).joinToString(",") { it.value })
+                            if (enabled && choice.routeKeys.size > 1) {
+                                updateChoice(choice.choiceId) { cur -> cur.copy(routeKeys = cur.routeKeys.filterNot { it == rk }) }
                             }
                         },
-                        enabled = enabled && parsedMods.size < 16,
-                        modifier = Modifier.touchTarget(),
-                    ) { Text(posResolvedText(language, Res.string.pos_r2_food_add_modifier_chip_en, Res.string.pos_r2_food_add_modifier_chip_ar)) }
+                        enabled = enabled,
+                        label = if (choice.routeKeys.size > 1) "$slotLabel ×" else slotLabel,
+                    )
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(
-                        onClick = { pricingSku(choice.choiceId) },
-                        enabled = enabled && value.output != null,
-                        modifier = Modifier.touchTarget(),
-                    ) { Text(posResolvedText(language, Res.string.pos_r2_food_choice_pricing_sku_en, Res.string.pos_r2_food_choice_pricing_sku_ar)) }
-                    if (choice.pricingSku != null) {
-                        OutlinedButton(
-                            onClick = { updateChoice(choice.choiceId) { cur -> cur.copy(pricingSku = null) } },
-                            enabled = enabled,
-                            modifier = Modifier.touchTarget(),
-                        ) { Text(posResolvedText(language, Res.string.pos_r2_food_reset_pricing_sku_en, Res.string.pos_r2_food_reset_pricing_sku_ar)) }
-                    }
-                }
-                (choice.pricingSku ?: value.output)?.let { FoodSetupSku(it) }
-                Text(posResolvedText(language, Res.string.pos_r2_food_choice_route_keys_en, Res.string.pos_r2_food_choice_route_keys_ar), style = MaterialTheme.typography.labelLarge)
-                choice.routeKeys.forEach { rk ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(rk.value, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        if (choice.routeKeys.size > 1) {
-                            OutlinedButton(
-                                onClick = { updateChoice(choice.choiceId) { cur -> cur.copy(routeKeys = cur.routeKeys.filterNot { it == rk }) } },
-                                enabled = enabled,
-                                modifier = Modifier.touchTarget(),
-                            ) { Text(posResolvedText(language, Res.string.pos_r2_food_remove_route_key_en, Res.string.pos_r2_food_remove_route_key_ar)) }
-                        }
-                    }
-                }
-                OutlinedButton(
+                PosSecondaryButton(
+                    text = posResolvedText(language, Res.string.pos_r2_food_add_route_key_en, Res.string.pos_r2_food_add_route_key_ar),
+                    glyph = Glyph.PLUS,
                     onClick = {
                         updateChoice(choice.choiceId) { cur ->
                             if (cur.routeKeys.size >= 4) cur else cur.copy(routeKeys = cur.routeKeys + DomainId.random())
                         }
                     },
                     enabled = enabled && choice.routeKeys.size < 4 && value.choices.flatMap { it.routeKeys }.distinct().size < 8,
-                    modifier = Modifier.touchTarget(),
-                ) { Text(posResolvedText(language, Res.string.pos_r2_food_add_route_key_en, Res.string.pos_r2_food_add_route_key_ar)) }
-                choice.ingredients.forEach { component ->
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = { ingredient(choice.choiceId, component.id) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-                            Text(posResolvedText(language, Res.string.pos_food_choose_actual_purchasable_raw_quanti_en, Res.string.pos_food_choose_actual_purchasable_raw_quanti_ar)) }
-                        component.sku?.let { FoodSetupSku(it) }
-                        FoodSetupField(posResolvedText(language, Res.string.pos_food_ingredient_quantity_per_complete_rec_en, Res.string.pos_food_ingredient_quantity_per_complete_rec_ar),
-                            component.quantity, 64, enabled, true) { quantity ->
-                            updateChoice(choice.choiceId) { cur ->
-                                cur.copy(ingredients = cur.ingredients.map { if (it.id == component.id) it.copy(quantity = quantity) else it })
+                )
+            }
+            choice.ingredients.forEach { component ->
+                val unitLabel = component.sku?.let { resolveFoodSkuUnitLabel(it, companyId, language) }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PosSecondaryButton(
+                        text = posResolvedText(language, Res.string.pos_food_choose_actual_purchasable_raw_quanti_en, Res.string.pos_food_choose_actual_purchasable_raw_quanti_ar),
+                        glyph = Glyph.SEARCH,
+                        onClick = { ingredient(choice.choiceId, component.id) },
+                        enabled = enabled,
+                    )
+                    component.sku?.let { FoodSetupSku(it) }
+                    val qtyFieldLabel = if (unitLabel != null) {
+                        posResolvedText(language, Res.string.pos_w12_b3_ingredient_qty_with_unit_en, Res.string.pos_w12_b3_ingredient_qty_with_unit_ar, unitLabel)
+                    } else {
+                        posResolvedText(language, Res.string.pos_food_ingredient_quantity_per_complete_rec_en, Res.string.pos_food_ingredient_quantity_per_complete_rec_ar)
+                    }
+                    OutlinedTextField(
+                        value = component.quantity,
+                        onValueChange = { quantity ->
+                            if (enabled && quantity.length <= 64) {
+                                updateChoice(choice.choiceId) { cur ->
+                                    cur.copy(ingredients = cur.ingredients.map { if (it.id == component.id) it.copy(quantity = quantity) else it })
+                                }
                             }
-                        }
-                        OutlinedButton(onClick = {
-                            updateChoice(choice.choiceId) { cur -> cur.copy(ingredients = cur.ingredients.filterNot { it.id == component.id }) }
-                        }, enabled = enabled && choice.ingredients.size > 1, modifier = Modifier.touchTarget()) {
-                            Text(posResolvedText(language, Res.string.pos_food_remove_this_unsigned_ingredient_line_en, Res.string.pos_food_remove_this_unsigned_ingredient_line_ar))
-                        }
+                        },
+                        label = { Text(qtyFieldLabel) },
+                        trailingIcon = unitLabel?.let { code ->
+                            {
+                                StatusPill(text = code, info = true, modifier = Modifier.padding(end = 8.dp))
+                            }
+                        },
+                        enabled = enabled,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (choice.ingredients.size > 1) {
+                        PosSecondaryButton(
+                            text = posResolvedText(language, Res.string.pos_food_remove_this_unsigned_ingredient_line_en, Res.string.pos_food_remove_this_unsigned_ingredient_line_ar),
+                            onClick = {
+                                updateChoice(choice.choiceId) { cur -> cur.copy(ingredients = cur.ingredients.filterNot { it.id == component.id }) }
+                            },
+                            enabled = enabled,
+                        )
                     }
                 }
-                OutlinedButton(onClick = {
-                    updateChoice(choice.choiceId) { cur -> cur.copy(ingredients = cur.ingredients + FoodIngredientEditor()) }
-                }, enabled = enabled && choice.ingredients.size < 16, modifier = Modifier.touchTarget()) {
-                    Text(posText(Res.string.pos_food_add_ingredient_up_to_16_en, Res.string.pos_food_add_ingredient_up_to_16_ar))
-                }
             }
+            PosSecondaryButton(
+                text = posText(Res.string.pos_food_add_ingredient_up_to_16_en, Res.string.pos_food_add_ingredient_up_to_16_ar),
+                glyph = Glyph.PLUS,
+                onClick = {
+                    updateChoice(choice.choiceId) { cur -> cur.copy(ingredients = cur.ingredients + FoodIngredientEditor()) }
+                },
+                enabled = enabled && choice.ingredients.size < 16,
+            )
         }
     }
-    OutlinedButton(
+    PosSecondaryButton(
+        text = posText(Res.string.pos_r2_food_add_choice_en, Res.string.pos_r2_food_add_choice_ar),
+        glyph = Glyph.PLUS,
         onClick = {
             if (value.choices.size < 8) {
                 val baseRouteKey = value.choices.firstOrNull()?.routeKeys?.firstOrNull() ?: DomainId.random()
@@ -892,8 +1231,7 @@ private fun FoodRecipeTemplate(
             }
         },
         enabled = enabled && value.choices.size < 8,
-        modifier = Modifier.touchTarget(),
-    ) { Text(posText(Res.string.pos_r2_food_add_choice_en, Res.string.pos_r2_food_add_choice_ar)) }
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -902,12 +1240,18 @@ private fun FoodStationTemplate(value: FoodStationEditor, enabled: Boolean, edit
     SectionHeading(posText(Res.string.pos_food_kitchen_station_configuration_en, Res.string.pos_food_kitchen_station_configuration_ar))
     FoodSetupField(posText(Res.string.pos_food_english_name_en, Res.string.pos_food_english_name_ar), value.english, 160, enabled) { edit(value.copy(english = it, confirmed = false)) }
     FoodSetupField(posText(Res.string.pos_food_arabic_name_en, Res.string.pos_food_arabic_name_ar), value.arabic, 160, enabled) { edit(value.copy(arabic = it, confirmed = false)) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        LocalFoodConfigurationStationMode.entries.forEach { mode -> FilterChip(value.mode == mode,
-            { edit(value.copy(mode = mode, confirmed = false)) }, enabled = enabled && value.expectedStorageRevision == null,
-            label = { Text(mode.name) }, modifier = Modifier.touchTarget()) }
+    Text(posText(Res.string.pos_w12_b3_food_station_mode_label_en, Res.string.pos_w12_b3_food_station_mode_label_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LocalFoodConfigurationStationMode.entries.forEach { mode ->
+            PosChip(
+                selected = value.mode == mode,
+                enabled = enabled && value.expectedStorageRevision == null,
+                onClick = { edit(value.copy(mode = mode, confirmed = false)) },
+                label = stationModeLabel(mode),
+            )
+        }
     }
-    Text(posText(Res.string.pos_food_existing_modes_retirement_require_dr_en, Res.string.pos_food_existing_modes_retirement_require_dr_ar))
+    Text(posText(Res.string.pos_food_existing_modes_retirement_require_dr_en, Res.string.pos_food_existing_modes_retirement_require_dr_ar), style = MaterialTheme.typography.bodySmall, color = Muted)
     FoodSetupCheck(posText(Res.string.pos_food_i_confirm_this_station_name_mode_bra_en, Res.string.pos_food_i_confirm_this_station_name_mode_bra_ar), value.confirmed, enabled) { edit(value.copy(confirmed = it)) }
 }
 
@@ -917,31 +1261,57 @@ private fun FoodRouteTemplate(value: FoodRouteEditor, enabled: Boolean, edit: (F
     recipe: () -> Unit, warehouse: () -> Unit, station: (DomainId) -> Unit) {
     val language = LocalAppLanguage.current
     SectionHeading(posText(Res.string.pos_food_complete_recipe_station_warehouse_ro_en, Res.string.pos_food_complete_recipe_station_warehouse_ro_ar))
-    OutlinedButton(onClick = recipe, enabled = enabled && value.expectedStorageRevision == null, modifier = Modifier.touchTarget()) {
-        Text(posText(Res.string.pos_food_choose_actually_activated_current_re_en, Res.string.pos_food_choose_actually_activated_current_re_ar)) }
+    PosSecondaryButton(
+        text = posText(Res.string.pos_food_choose_actually_activated_current_re_en, Res.string.pos_food_choose_actually_activated_current_re_ar),
+        glyph = Glyph.SEARCH,
+        onClick = recipe,
+        enabled = enabled && value.expectedStorageRevision == null,
+    )
     value.recipe?.let { selected ->
-        Text(language.text(selected.names))
-        IdentifierText(posResolvedText(language, Res.string.pos_food_recipe_domain_revision_storage_revis_en, Res.string.pos_food_recipe_domain_revision_storage_revis_ar),
-            "${selected.id.value} / ${selected.revision.value} / ${selected.storageRevision.value}")
+        StatusPill(text = language.text(selected.names), info = true)
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        LocalFoodConfigurationActivity.entries.forEach { activity -> FilterChip(value.activity == activity,
-            { edit(value.copy(activity = activity, confirmed = false)) }, enabled = enabled && value.expectedStorageRevision == null,
-            label = { Text(activity.name) }, modifier = Modifier.touchTarget()) }
-        LocalFoodConfigurationChannel.entries.forEach { channel -> FilterChip(value.channel == channel,
-            { edit(value.copy(channel = channel, confirmed = false)) }, enabled = enabled && value.expectedStorageRevision == null,
-            label = { Text(channel.name) }, modifier = Modifier.touchTarget()) }
+    Text(posText(Res.string.pos_w12_b3_activity_label_en, Res.string.pos_w12_b3_activity_label_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LocalFoodConfigurationActivity.entries.forEach { activity ->
+            PosChip(
+                selected = value.activity == activity,
+                enabled = enabled && value.expectedStorageRevision == null,
+                onClick = { edit(value.copy(activity = activity, confirmed = false)) },
+                label = foodActivityLabel(activity),
+            )
+        }
     }
-    OutlinedButton(onClick = warehouse, enabled = enabled, modifier = Modifier.touchTarget()) {
-        Text(posText(Res.string.pos_food_choose_actual_ingredient_stock_wareh_en, Res.string.pos_food_choose_actual_ingredient_stock_wareh_ar)) }
-    value.warehouse?.let { Text(language.text(it.names)); IdentifierText(posResolvedText(language, Res.string.pos_food_warehouse_storage_revision_en, Res.string.pos_food_warehouse_storage_revision_ar), "${it.id.value} / ${it.storageRevision.value}") }
-    value.recipe?.routeKeys?.forEach { routeKey ->
-        IdentifierText(posResolvedText(language, Res.string.pos_food_required_route_key_en, Res.string.pos_food_required_route_key_ar), routeKey.value)
-        value.targets[routeKey]?.let { Text(language.text(it.names)); IdentifierText(posResolvedText(language, Res.string.pos_food_station_storage_revision_en, Res.string.pos_food_station_storage_revision_ar), "${it.id.value} / ${it.storageRevision.value}") }
-        OutlinedButton(onClick = { station(routeKey) }, enabled = enabled, modifier = Modifier.touchTarget()) {
-            Text(posResolvedText(language, Res.string.pos_food_choose_actual_station_for_this_exact_en, Res.string.pos_food_choose_actual_station_for_this_exact_ar)) }
+    Text(posText(Res.string.pos_w12_b3_channel_label_en, Res.string.pos_w12_b3_channel_label_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LocalFoodConfigurationChannel.entries.forEach { channel ->
+            PosChip(
+                selected = value.channel == channel,
+                enabled = enabled && value.expectedStorageRevision == null,
+                onClick = { edit(value.copy(channel = channel, confirmed = false)) },
+                label = foodChannelLabel(channel),
+            )
+        }
     }
-    Notice(posText(Res.string.pos_food_every_route_key_is_required_at_most_en, Res.string.pos_food_every_route_key_is_required_at_most_ar))
+    PosSecondaryButton(
+        text = posText(Res.string.pos_food_choose_actual_ingredient_stock_wareh_en, Res.string.pos_food_choose_actual_ingredient_stock_wareh_ar),
+        glyph = Glyph.SEARCH,
+        onClick = warehouse,
+        enabled = enabled,
+    )
+    value.warehouse?.let { StatusPill(text = language.text(it.names), info = true) }
+    value.recipe?.routeKeys?.forEachIndexed { idx, routeKey ->
+        PosCard(subtle = true) {
+            Text(posResolvedText(language, Res.string.pos_w12_b3_route_slot_label_en, Res.string.pos_w12_b3_route_slot_label_ar, idx + 1), style = MaterialTheme.typography.titleSmall)
+            value.targets[routeKey]?.let { StatusPill(text = language.text(it.names), info = true) }
+            PosSecondaryButton(
+                text = posResolvedText(language, Res.string.pos_food_choose_actual_station_for_this_exact_en, Res.string.pos_food_choose_actual_station_for_this_exact_ar),
+                glyph = Glyph.SEARCH,
+                onClick = { station(routeKey) },
+                enabled = enabled,
+            )
+        }
+    }
+    Notice(posText(Res.string.pos_food_every_route_key_is_required_at_most_en, Res.string.pos_food_every_route_key_is_required_at_most_ar), info = true)
     FoodSetupCheck(posText(Res.string.pos_food_i_confirm_all_selected_recipe_keys_s_en, Res.string.pos_food_i_confirm_all_selected_recipe_keys_s_ar),
         value.confirmed, enabled) { edit(value.copy(confirmed = it)) }
 }
@@ -967,14 +1337,36 @@ private fun FoodRecipePreview(value: LocalFoodRecipePreview) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FoodSetupSku(value: LocalFoodSkuSource) {
     val language = LocalAppLanguage.current
-    Text(language.text(value.names))
-    IdentifierText(posText(Res.string.pos_food_actual_sku_signed_revision_storage_r_en, Res.string.pos_food_actual_sku_signed_revision_storage_r_ar),
-        "${value.id.value} / ${value.skuRevision.value} / ${value.storageRevision.value}")
-    IdentifierText(posText(Res.string.pos_food_exact_base_unit_precision_en, Res.string.pos_food_exact_base_unit_precision_ar), "${value.baseUnitId.value} / ${value.quantityScale}")
-    Text("${value.fulfillment?.name ?: "UNSUPPORTED"} · ${value.tracking?.name ?: "UNSUPPORTED"} · canSell=${value.canSell} · canPurchase=${value.canPurchase}")
+    val fulfillmentLabel = when (value.fulfillment) {
+        LocalCompanySkuFulfillment.RETAIL -> posText(Res.string.pos_w12_b3_food_fulfillment_retail_en, Res.string.pos_w12_b3_food_fulfillment_retail_ar)
+        LocalCompanySkuFulfillment.MADE_TO_ORDER -> posText(Res.string.pos_w12_b3_food_fulfillment_mto_en, Res.string.pos_w12_b3_food_fulfillment_mto_ar)
+        null -> null
+    }
+    val trackingLabel = when (value.tracking) {
+        LocalCompanyStockTracking.QUANTITY -> posText(Res.string.pos_w12_b3_tracking_qty_en, Res.string.pos_w12_b3_tracking_qty_ar)
+        LocalCompanyStockTracking.LOT -> posText(Res.string.pos_w12_b3_tracking_lot_en, Res.string.pos_w12_b3_tracking_lot_ar)
+        LocalCompanyStockTracking.SERIAL -> posText(Res.string.pos_w12_b3_tracking_serial_en, Res.string.pos_w12_b3_tracking_serial_ar)
+        null -> null
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(language.text(value.names), style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            fulfillmentLabel?.let { StatusPill(text = it, info = true) }
+            trackingLabel?.let { StatusPill(text = it, info = true) }
+        }
+        ExpandableDetailsSection(
+            title = posText(Res.string.pos_w12_b3_technical_ids_en, Res.string.pos_w12_b3_technical_ids_ar),
+            initiallyExpanded = false,
+        ) {
+            IdentifierText(posText(Res.string.pos_food_actual_sku_signed_revision_storage_r_en, Res.string.pos_food_actual_sku_signed_revision_storage_r_ar),
+                "${value.id.value} / ${value.skuRevision.value} / ${value.storageRevision.value}")
+            IdentifierText(posText(Res.string.pos_food_exact_base_unit_precision_en, Res.string.pos_food_exact_base_unit_precision_ar), "${value.baseUnitId.value} / ${value.quantityScale}")
+        }
+    }
 }
 @Composable
 private fun FoodSetupField(title: String, value: String, maximum: Int, enabled: Boolean, decimal: Boolean = false, change: (String) -> Unit) {

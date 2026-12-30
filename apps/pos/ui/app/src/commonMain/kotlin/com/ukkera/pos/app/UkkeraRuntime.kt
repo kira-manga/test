@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.AppNavigator
 import com.ukkera.pos.app.navigation.AppRoute
+import com.ukkera.pos.app.navigation.LeaveGuard
 import com.ukkera.pos.app.navigation.NavigationEntry
 import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationResult
@@ -118,6 +119,42 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     private var centralSession: CentralUiSession? = null
     private var retailRootLifetime = LocalRetailPhysicalLifetime()
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    internal val globalPendingCoordinator: GlobalPendingOperationsCoordinator = GlobalPendingOperationsCoordinator(
+        scope = cleanupScope,
+        activeSession = { branchSession },
+        isOperationalSession = {
+            !closed &&
+                !presentation.value.training &&
+                navigator.state.value.root == SecurityRoot.BRANCH_WORKSPACE &&
+                navigator.state.value.selectedArea != AppArea.SESSION &&
+                presentation.value.display?.allowedAreas?.isNotEmpty() == true
+        },
+        onSessionMutated = {
+            if (!closed && navigator.state.value.root == SecurityRoot.BRANCH_WORKSPACE) {
+                rootScope.refreshActiveEntry(navigator.token())
+            }
+        },
+        onNavigateToOrigin = { area, route, token ->
+            if (route != null && area in navigator.state.value.stacks) {
+                openDestination(route, token)
+            } else if (area in navigator.state.value.stacks) {
+                selectPrimaryArea(area, token)
+            }
+        },
+    )
+    val globalPending: StateFlow<GlobalPendingState> get() = globalPendingCoordinator.state
+    val pendingDrawerOpen: StateFlow<Boolean> get() = globalPendingCoordinator.drawerOpen
+    fun openPendingDrawer() = globalPendingCoordinator.openDrawer()
+    fun closePendingDrawer() = globalPendingCoordinator.closeDrawer()
+    fun notifyPendingChanged() {
+        if (!closed && !presentation.value.training &&
+            navigator.state.value.root == SecurityRoot.BRANCH_WORKSPACE &&
+            navigator.state.value.selectedArea != AppArea.SESSION &&
+            presentation.value.display?.allowedAreas?.isNotEmpty() == true
+        ) {
+            globalPendingCoordinator.refreshAll()
+        }
+    }
     @OptIn(ExperimentalCoroutinesApi::class)
     private val checkpointScope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
     private val checkpointChannel = Channel<Pair<Long, String?>>(Channel.CONFLATED)
@@ -650,6 +687,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                         navigator.isCurrent(token)
                     ) {
                         rootScope.refreshActiveEntry(token)
+                        notifyPendingChanged()
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -781,6 +819,9 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         }
         if (closed || branchSession !== session || !stillCurrent || next != session.attachmentKey) return
         rootScope.session.display = result.display
+        if (result.display.allowedAreas.isEmpty()) {
+            globalPendingCoordinator.reset()
+        }
         mutablePresentation.update {
             it.copy(
                 display = result.display,
@@ -906,6 +947,35 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                 exitPlatform()
             }
             else -> Unit
+        }
+    }
+
+    /**
+     * Primary tab selection from navigation chrome (sidebar, rail, compact bottom bar, More sheet).
+     * Respects LeaveGuard.DIRTY / CRITICAL on the outgoing screen; once switched cleanly, resets
+     * any stale clean sub-route (such as SetupClosure or StationSettings) back to that area's root.
+     */
+    internal fun selectPrimaryArea(area: AppArea, token: NavigationToken) {
+        if (closed || !navigator.isCurrent(token)) return
+        val before = navigator.state.value
+        if (area !in before.stacks) return
+        if (before.selectedArea == area) {
+            if (before.activeStack.size > 1) {
+                navigate(NavigationAction.SelectArea(area), token)
+            }
+            return
+        }
+        navigate(NavigationAction.SelectArea(area), token)
+        val after = navigator.state.value
+        if (after.selectedArea == area &&
+            after.confirmation == null &&
+            after.activeStack.size > 1 &&
+            after.guard == LeaveGuard.CLEAN
+        ) {
+            navigate(NavigationAction.SelectArea(area), navigator.token())
+        }
+        if (navigator.state.value.selectedArea != AppArea.SESSION) {
+            notifyPendingChanged()
         }
     }
 
@@ -1096,6 +1166,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     }
 
     private fun changeRoot(root: SecurityRoot, display: SessionDisplayContext? = null, training: TrainingWorkspace? = null): Boolean {
+        globalPendingCoordinator.reset()
         pendingExitPlatform = null
         activeMediaTicket = null
         retainCurrentUiCleanup()
@@ -1182,6 +1253,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         val wasClosed = closed
         if (!wasClosed) syncPersistedRouteCheckpoint()
         closed = true // Fence reentrant and late UI callbacks before any negative traversal.
+        globalPendingCoordinator.reset()
         pendingExitPlatform = null
         activeMediaTicket = null
         val cleanup = LocalSessionCleanup()

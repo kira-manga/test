@@ -3,6 +3,7 @@ package com.ukkera.pos.app.setup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -68,16 +70,16 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
         PosTheme {
             Surface(modifier.fillMaxSize(), color = CanvasBg) {
-                // The toolbar scrolls with the list; platform Back must keep working when it is off screen.
                 PosBackHandler(policyBack?.let { action ->
                     { if (action === onBack) controller.lockPresentation(); action() }
                 })
-                Box(Modifier.fillMaxSize().navigationBarsPadding().imePadding(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
-                    LazyColumn(
-                        Modifier.widthIn(max = 680.dp).fillMaxSize().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        item {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().navigationBarsPadding().imePadding(),
+                    contentPadding = PaddingValues(bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item(key = "policy-toolbar", contentType = "toolbar") {
+                        Surface(Modifier.fillMaxWidth(), color = CanvasBg) {
                             SetupToolbar(
                                 controller = controller,
                                 language = language,
@@ -86,6 +88,14 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                                 title = posText(Res.string.pos_setup_staff_permissions_en, Res.string.pos_setup_staff_permissions_ar),
                                 lockOnBack = policyBack === onBack,
                             )
+                        }
+                    }
+                    item {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                            Column(
+                                Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
                             LocalSetupCompositionNotice(controller)
                     view.work?.let {
                         CircularProgressIndicator()
@@ -146,6 +156,7 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                                 currency = currency,
                                 employeeChoices = knownEmployees,
                                 targetChoices = knownTargets,
+                                initialHumanFriendlyUnits = view.quickOwnerCustodyAvailable,
                             )
                             OutlinedButton(onClick = { controller.finishEmployeePolicy(selected.reviewId) }, enabled = enabled,
                                 modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_setup_cancel_this_unsubmitted_editor_en, Res.string.pos_setup_cancel_this_unsubmitted_editor_ar)) }
@@ -172,25 +183,45 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                             if (policy.grants.isEmpty()) Notice(posText(Res.string.pos_setup_no_grants_are_included_no_current_gr_en, Res.string.pos_setup_no_grants_are_included_no_current_gr_ar), caution = true, code = "POS-SET-019", screen = "setup.employee.policy.screen")
                         }
                     }
-                }
+                            }
+                        }
+                    }
                 if (selected == null) items(
                     view.employeePolicies?.originals.orEmpty(),
                     key = { it.originalActionId.value },
                     contentType = { "policy-original" },
                 ) { original ->
-                    ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value)
-                    ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), original.actorId.value)
-                    ReviewField(posText(Res.string.pos_setup_original_phase_en, Res.string.pos_setup_original_phase_ar), policyNativePhaseText(original.phase), code = false)
-                    OutlinedButton(onClick = { controller.inspectEmployeePolicy(original.originalRequestId) }, enabled = enabled,
-                        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_inspect_only_this_original_en, Res.string.pos_setup_inspect_only_this_original_ar)) }
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                        Column(
+                            Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value)
+                            ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), original.actorId.value)
+                            ReviewField(posText(Res.string.pos_setup_original_phase_en, Res.string.pos_setup_original_phase_ar), policyNativePhaseText(original.phase), code = false)
+                            OutlinedButton(onClick = { controller.inspectEmployeePolicy(original.originalRequestId) }, enabled = enabled,
+                                modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_inspect_only_this_original_en, Res.string.pos_setup_inspect_only_this_original_ar)) }
+                        }
+                    }
                 }
                 itemsIndexed(
                     policy?.grants.orEmpty(),
                     key = { index, grant -> "grant-$index-${grant.hashCode()}" },
                     contentType = { _, _ -> "policy-grant" },
-                ) { index, grant -> GrantDetails(index, grant) }
+                ) { index, grant ->
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                        Box(Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+                            GrantDetails(index, grant, limitsInitiallyExpanded = !view.quickOwnerCustodyAvailable)
+                        }
+                    }
+                }
                 item {
-                    if (policy != null) LocalSetupPolicyConfigurationReview(policy)
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                        Column(
+                            Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                    if (policy != null) LocalSetupPolicyConfigurationReview(policy, humanFriendlyDurations = view.quickOwnerCustodyAvailable)
                     if (selected != null) {
                         when (selected.stage) {
                             LocalSetupEmployeePolicyStage.REVIEW -> if (selected.requested != null && selected.headLogin != null)
@@ -214,8 +245,9 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                             Text(posText(Res.string.pos_setup_inspect_look_up_only_this_original_en, Res.string.pos_setup_inspect_look_up_only_this_original_ar))
                         }
                     }
-                }
+                        }
                     }
+                }
                 }
             }
         }

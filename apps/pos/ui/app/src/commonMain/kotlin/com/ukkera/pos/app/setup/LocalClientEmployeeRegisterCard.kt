@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,12 +24,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Muted
 import com.ukkera.pos.app.ui.Notice
 import com.ukkera.pos.app.ui.PosCard
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.PosSecondaryButton
+import com.ukkera.pos.app.ui.PrimaryEmerald
 import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.StatusPill
 import com.ukkera.pos.app.ui.posFilterChipColors
@@ -87,6 +91,29 @@ internal fun ClientEmployeeRegisterCard(
                 SectionHeading(
                     title = posText(Res.string.pos_setup_waiting_manager_approval_en, Res.string.pos_setup_waiting_manager_approval_ar),
                     subtitle = posText(Res.string.pos_setup_waiting_manager_approval_sub_en, Res.string.pos_setup_waiting_manager_approval_sub_ar),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = PrimaryEmerald,
+                    )
+                    Text(
+                        text = posText(Res.string.pos_w12_b1_checking_approval_en, Res.string.pos_w12_b1_checking_approval_ar),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Muted,
+                    )
+                }
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w12_b1_refresh_status_en, Res.string.pos_w12_b1_refresh_status_ar),
+                    glyph = Glyph.REFRESH,
+                    onClick = controller::refreshPendingEmployeeRegistrations,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = enabled,
                 )
                 PosSecondaryButton(
                     text = posText(Res.string.pos_setup_done_en, Res.string.pos_setup_done_ar),
@@ -197,7 +224,11 @@ internal fun ClientEmployeeRegisterCard(
                     change = { password = it },
                     label = posText(Res.string.pos_setup_password_en, Res.string.pos_setup_password_ar),
                     enabled = enabled,
-                    error = passwordError(password, min = 6),
+                    error = if (submitted && password.length < 6) {
+                        posText(Res.string.pos_setup_at_least_characters_en, Res.string.pos_setup_at_least_characters_ar, 6)
+                    } else {
+                        passwordError(password, min = 6)
+                    },
                 )
                 SetupSecret(
                     value = confirm,
@@ -254,7 +285,7 @@ internal fun ClientEmployeeRegisterCard(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = ready,
+                    enabled = enabled,
                 )
             }
         }

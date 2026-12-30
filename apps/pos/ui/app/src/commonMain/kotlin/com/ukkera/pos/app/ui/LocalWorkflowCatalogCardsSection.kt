@@ -14,6 +14,7 @@ import com.ukkera.pos.app.RuntimePresentation
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.resources.*
 
 internal class CatalogCardGuardFlags {
     var draft by mutableStateOf(false)
@@ -185,6 +186,29 @@ internal fun LazyListScope.catalogPublicationItems(
         !state.attachmentReviewRequired && !state.recoveryRequired && state.form == null &&
         state.formInput == null && !state.purchasingDocuments.hasDraft
 
+    if (catalogStep != CatalogPublicationStep.NONE) item(key = "catalog-subview-breadcrumb") {
+        val currentTitle = when (catalogStep) {
+            CatalogPublicationStep.QUICK_ADD -> posText(Res.string.pos_w12_b3_step_quick_add_en, Res.string.pos_w12_b3_step_quick_add_ar)
+            CatalogPublicationStep.PRODUCT_SKU -> posText(Res.string.pos_w12_b3_step_product_sku_en, Res.string.pos_w12_b3_step_product_sku_ar)
+            CatalogPublicationStep.PRICE_POLICY -> posText(Res.string.pos_w12_b3_step_price_policy_en, Res.string.pos_w12_b3_step_price_policy_ar)
+            CatalogPublicationStep.FOOD_CONFIG -> posText(Res.string.pos_w12_b3_step_food_config_en, Res.string.pos_w12_b3_step_food_config_ar)
+            CatalogPublicationStep.RETURN_RIGHTS -> posText(Res.string.pos_w12_b3_step_return_rights_en, Res.string.pos_w12_b3_step_return_rights_ar)
+            CatalogPublicationStep.CATALOG_RELEASE -> posText(Res.string.pos_w12_b3_step_catalog_release_en, Res.string.pos_w12_b3_step_catalog_release_ar)
+            CatalogPublicationStep.SERIAL_REGISTRATION -> posText(Res.string.pos_w12_b3_step_serial_registration_en, Res.string.pos_w12_b3_step_serial_registration_ar)
+            CatalogPublicationStep.NONE -> ""
+        }
+        PosBreadcrumbHeader(
+            parentTitle = posText(Res.string.pos_w12_b3_catalog_parent_title_en, Res.string.pos_w12_b3_catalog_parent_title_ar),
+            currentTitle = currentTitle,
+            onBack = {
+                if (catalogStep == CatalogPublicationStep.QUICK_ADD && !guards.quickAdd.working) {
+                    guards.quickAdd.draft = false
+                    controller.companyCatalogGuard(guards.companyHasDraft, guards.quickAdd.working || guards.companyCatalog.working)
+                }
+                onSelectStep(CatalogPublicationStep.NONE)
+            },
+        )
+    }
     if (catalogStep == CatalogPublicationStep.NONE) item(key = "catalog-quick-guide-stepper") {
         LocalCatalogQuickGuideCard(
             onOpen = onSelectStep,
@@ -209,8 +233,8 @@ internal fun LazyListScope.catalogPublicationItems(
                 controller.companyCatalogGuard(guards.companyHasDraft, guards.quickAdd.working || guards.companyCatalog.working)
             },
             employeeAccessDenied = employeeAccessDenied,
-            onPublished = { activeToken -> invalidateParent(activeToken); controller.refresh(activeToken) },
-            onPendingRecovery = { activeToken -> invalidateParent(activeToken); controller.refreshConfigurationPending(activeToken) },
+            onPublished = { activeToken -> runtime.notifyPendingChanged(); invalidateParent(activeToken); controller.refresh(activeToken) },
+            onPendingRecovery = { activeToken -> runtime.notifyPendingChanged(); invalidateParent(activeToken); controller.refreshConfigurationPending(activeToken) },
             onClose = {
                 guards.quickAdd.draft = false
                 controller.companyCatalogGuard(guards.companyHasDraft, guards.quickAdd.working || guards.companyCatalog.working)
@@ -230,7 +254,7 @@ internal fun LazyListScope.catalogPublicationItems(
                 guards.companyCatalog.working = working
                 controller.companyCatalogGuard(guards.companyHasDraft, guards.quickAdd.working || guards.companyCatalog.working)
             },
-            activationStaged = { invalidateParent(it); controller.refreshConfigurationPending(it) },
+            activationStaged = { runtime.notifyPendingChanged(); invalidateParent(it); controller.refreshConfigurationPending(it) },
             workHost = model.publicationWorkHost,
         )
     }
@@ -245,7 +269,7 @@ internal fun LazyListScope.catalogPublicationItems(
                 guards.foodConfiguration.working = working
                 controller.foodConfigurationGuard(draft || model.foodConfigurationDrafts.hasDraft, working)
             },
-            activationStaged = { invalidateParent(it); controller.refreshConfigurationPending(it) },
+            activationStaged = { runtime.notifyPendingChanged(); invalidateParent(it); controller.refreshConfigurationPending(it) },
             workHost = model.publicationWorkHost,
         )
     }
@@ -260,7 +284,7 @@ internal fun LazyListScope.catalogPublicationItems(
                 guards.returnRights.working = working
                 controller.returnRightsGuard(draft || model.returnRightsDrafts.hasDraft, working)
             },
-            activationStaged = { invalidateParent(it); controller.refreshConfigurationPending(it) },
+            activationStaged = { runtime.notifyPendingChanged(); invalidateParent(it); controller.refreshConfigurationPending(it) },
             workHost = model.publicationWorkHost,
         )
     }
@@ -275,7 +299,7 @@ internal fun LazyListScope.catalogPublicationItems(
                 guards.pricePolicy.working = working
                 controller.pricePolicyGuard(draft || model.pricePolicyDrafts.hasDraft, working)
             },
-            receiptStaged = { controller.refreshConfigurationPending(it) },
+            receiptStaged = { runtime.notifyPendingChanged(); invalidateParent(it); controller.refreshConfigurationPending(it) },
             workHost = model.publicationWorkHost,
         )
     }
@@ -290,7 +314,7 @@ internal fun LazyListScope.catalogPublicationItems(
                 guards.catalogRelease.working = working
                 controller.catalogReleaseGuard(draft || model.catalogReleaseDrafts.hasDraft, working)
             },
-            activationStaged = { invalidateParent(it); controller.refreshConfigurationPending(it) },
+            activationStaged = { runtime.notifyPendingChanged(); invalidateParent(it); controller.refreshConfigurationPending(it) },
             workHost = model.publicationWorkHost,
         )
     }
@@ -305,7 +329,7 @@ internal fun LazyListScope.catalogPublicationItems(
                 guards.serialRegistration.working = working
                 controller.serialRegistrationGuard(draft || model.serialRegistrationDrafts.hasDraft, working)
             },
-            activationStaged = { invalidateParent(it); controller.refreshConfigurationPending(it) },
+            activationStaged = { runtime.notifyPendingChanged(); invalidateParent(it); controller.refreshConfigurationPending(it) },
             workHost = model.publicationWorkHost,
         )
     }

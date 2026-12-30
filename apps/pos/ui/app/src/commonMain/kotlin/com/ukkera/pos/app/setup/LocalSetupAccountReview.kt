@@ -34,6 +34,10 @@ internal fun LocalSetupAccountConfigurationReview(account: LocalAccountProvision
 
 /** Complete scalar policy review shared by account enrollment and policy replacement. */
 @Composable
-internal fun LocalSetupPolicyConfigurationReview(policy: ActivatedLocalPolicy, tokenPolicy: LocalTokenPolicy? = null) {
-    PolicyConfigurationDetails(policy, tokenPolicy)
+internal fun LocalSetupPolicyConfigurationReview(
+    policy: ActivatedLocalPolicy,
+    tokenPolicy: LocalTokenPolicy? = null,
+    humanFriendlyDurations: Boolean = true,
+) {
+    PolicyConfigurationDetails(policy, tokenPolicy, humanFriendlyDurations = humanFriendlyDurations)
 }

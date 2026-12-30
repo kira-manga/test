@@ -64,6 +64,7 @@ import com.ukkera.pos.app.LocalPendingOperation
 import com.ukkera.pos.app.LocalPendingPhase
 import com.ukkera.pos.app.LocalPricePreviewDraft
 import com.ukkera.pos.app.LocalRecord
+import com.ukkera.pos.app.LocalRecordKind
 import com.ukkera.pos.app.LocalRecordedDecision
 import com.ukkera.pos.app.LocalRecordValue
 import com.ukkera.pos.app.LocalScalarValue
@@ -193,15 +194,47 @@ internal fun IdentifierText(label: String, identifier: String) {
 }
 
 @Composable
-internal fun RecordContents(record: LocalRecord, selected: Boolean = false, actionHint: String? = null) {
+internal fun RecordContents(
+    record: LocalRecord,
+    selected: Boolean = false,
+    actionHint: String? = null,
+    collapseTechnicalIds: Boolean = false,
+) {
     val language = LocalAppLanguage.current
     val rawTitle = language.text(record.title)
+    val shortId = "#" + record.reference.id.value.take(8).uppercase()
+    val humanizedBaseTitle = when {
+        record.reference.kind == LocalRecordKind.ORDER &&
+            (record.title.english.trim().equals("Local order", ignoreCase = true) ||
+                record.title.arabic.trim() == "طلب محلي") -> {
+            val payable = record.values.firstOrNull {
+                it.label.english.equals("Exact payable", ignoreCase = true) ||
+                    it.label.english.equals("Total", ignoreCase = true) ||
+                    it.label.arabic == "المستحق الدقيق"
+            }?.value?.let { formatLocalizedMoneyText(language.text(it), language) }
+            val channel = record.values.firstOrNull {
+                it.label.english.equals("Channel", ignoreCase = true) ||
+                    it.label.arabic == "القناة"
+            }?.value?.let { language.text(it) }
+            val baseOrder = posText(
+                Res.string.pos_w12_b4_order_card_title_en,
+                Res.string.pos_w12_b4_order_card_title_ar,
+                shortId,
+            )
+            val summary = payable ?: channel
+            if (!summary.isNullOrBlank()) "$baseOrder · $summary" else baseOrder
+        }
+        collapseTechnicalIds &&
+            (record.title.english.trim().equals("Stock item", ignoreCase = true) ||
+                record.title.arabic.trim() == "صنف مخزون") -> "$rawTitle · $shortId"
+        else -> rawTitle
+    }
     val polishedTitle = if (language == AppLanguage.ARABIC) {
-        rawTitle
+        humanizedBaseTitle
             .replace("المطالبة بمرتجع", "طلب إرجاع")
             .replace("مطالبة مرتجع", "طلب إرجاع")
     } else {
-        rawTitle
+        humanizedBaseTitle
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val statusPillData = record.status?.let { status ->
@@ -254,7 +287,22 @@ internal fun RecordContents(record: LocalRecord, selected: Boolean = false, acti
                 }
             }
         }
-        RecordValues(record.values)
+        if (collapseTechnicalIds) {
+            val (technicalValues, primaryValues) = remember(record.values) {
+                record.values.partition { isTechnicalRecordValue(it) }
+            }
+            if (primaryValues.isNotEmpty()) RecordValues(primaryValues)
+            if (technicalValues.isNotEmpty()) {
+                ExpandableDetailsSection(
+                    title = posText(Res.string.pos_w12_b4_technical_ids_en, Res.string.pos_w12_b4_technical_ids_ar),
+                    initiallyExpanded = false,
+                ) {
+                    RecordValues(technicalValues)
+                }
+            }
+        } else {
+            RecordValues(record.values)
+        }
         if (selected || actionHint != null) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -296,6 +344,57 @@ private val signedNumericPattern = Regex("""(?<![A-Za-z0-9_\u2066\u2067\u2068])[
 private val decimalDotBetweenDigitsPattern = Regex("""(\d)\.(\d)""")
 
 private val isoDateOrUuidPattern = Regex("""\d{4}-\d{2}-\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-""")
+
+private val exactUuidPattern = Regex("""^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$""")
+
+private fun isTechnicalRecordValue(entry: LocalRecordValue): Boolean {
+    val raw = entry.value.english.trim()
+    if (exactUuidPattern.matches(raw)) return true
+    val label = entry.label.english.lowercase()
+    return "storage revision" in label ||
+        "quantity precision" in label ||
+        "quantity scale" in label ||
+        label == "sku id" ||
+        label == "unit" ||
+        label == "base unit"
+}
+
+private val INSTANT_TIMESTAMP_FIELDS: Set<LocalField> = setOf(
+    LocalField.VALID_FROM,
+    LocalField.VALID_UNTIL,
+    LocalField.EXPIRY_AT,
+    LocalField.OCCURRED_AT,
+    LocalField.DELIVERY_OCCURRED_AT,
+    LocalField.CUSTOMER_RECEIVED_AT,
+    LocalField.CLAIMED_AT,
+    LocalField.ASSERTED_RECEIVED_AT,
+    LocalField.ORDINARY_INSPECTION_OCCURRED_AT,
+)
+
+@Composable
+private fun standardTimezoneOptions(currentValue: String): List<PosDropdownOption<String>> {
+    val presets = listOf(
+        "Africa/Cairo" to posText(Res.string.pos_w12_b4_tz_cairo_en, Res.string.pos_w12_b4_tz_cairo_ar),
+        "Asia/Riyadh" to posText(Res.string.pos_w12_b4_tz_riyadh_en, Res.string.pos_w12_b4_tz_riyadh_ar),
+        "Asia/Dubai" to posText(Res.string.pos_w12_b4_tz_dubai_en, Res.string.pos_w12_b4_tz_dubai_ar),
+        "Asia/Kuwait" to posText(Res.string.pos_w12_b4_tz_kuwait_en, Res.string.pos_w12_b4_tz_kuwait_ar),
+        "Asia/Qatar" to posText(Res.string.pos_w12_b4_tz_qatar_en, Res.string.pos_w12_b4_tz_qatar_ar),
+        "Asia/Bahrain" to posText(Res.string.pos_w12_b4_tz_bahrain_en, Res.string.pos_w12_b4_tz_bahrain_ar),
+        "Asia/Amman" to posText(Res.string.pos_w12_b4_tz_amman_en, Res.string.pos_w12_b4_tz_amman_ar),
+        "Asia/Beirut" to posText(Res.string.pos_w12_b4_tz_beirut_en, Res.string.pos_w12_b4_tz_beirut_ar),
+        "Africa/Casablanca" to posText(Res.string.pos_w12_b4_tz_casablanca_en, Res.string.pos_w12_b4_tz_casablanca_ar),
+        "Africa/Tunis" to posText(Res.string.pos_w12_b4_tz_tunis_en, Res.string.pos_w12_b4_tz_tunis_ar),
+        "Europe/Istanbul" to posText(Res.string.pos_w12_b4_tz_istanbul_en, Res.string.pos_w12_b4_tz_istanbul_ar),
+        "Europe/London" to posText(Res.string.pos_w12_b4_tz_london_en, Res.string.pos_w12_b4_tz_london_ar),
+        "America/New_York" to posText(Res.string.pos_w12_b4_tz_new_york_en, Res.string.pos_w12_b4_tz_new_york_ar),
+        "UTC" to posText(Res.string.pos_w12_b4_tz_utc_en, Res.string.pos_w12_b4_tz_utc_ar),
+    )
+    val base = presets.map { (zone, display) -> PosDropdownOption(value = zone, label = display) }
+    val trimmed = currentValue.trim()
+    return if (trimmed.isNotEmpty() && presets.none { it.first == trimmed }) {
+        listOf(PosDropdownOption(value = trimmed, label = trimmed)) + base
+    } else base
+}
 
 @Composable
 internal fun RecordValues(values: List<LocalRecordValue>) {
@@ -414,108 +513,170 @@ internal fun ScalarEditor(field: LocalFormField.Scalar, input: LocalDraftValue, 
             validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             field.help?.let { Text(language.text(it), style = MaterialTheme.typography.bodySmall, color = Muted) }
         }
+        LocalInputKind.DATE -> {
+            val supporting = field.help?.let { language.text(it) } ?: if (!field.required) copy(Copy.OPTIONAL) else null
+            PosDatePickerField(
+                valueIso = input.text.ifBlank { null },
+                onValueChange = { iso -> change(LocalDraftValue(iso.orEmpty())) },
+                label = label + if (field.required) " *" else "",
+                supportingText = supporting,
+                errorText = validationError,
+                enabled = editable,
+                clearable = !field.required,
+            )
+        }
         LocalInputKind.CHOICE, LocalInputKind.REFERENCE, LocalInputKind.MULTI_CHOICE, LocalInputKind.MULTI_REFERENCE -> {
+            val useDropdownChoice = field.referenceSource == null &&
+                field.kind == LocalInputKind.CHOICE &&
+                field.choices.size > 6
             val inlineChips = field.referenceSource == null &&
-                (field.kind == LocalInputKind.CHOICE || field.kind == LocalInputKind.MULTI_CHOICE) &&
-                field.choices.isNotEmpty() &&
-                field.choices.size <= 8
+                ((field.kind == LocalInputKind.CHOICE && field.choices.size in 1..6) ||
+                    (field.kind == LocalInputKind.MULTI_CHOICE && field.choices.size in 1..8))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(label + if (field.required) " *" else "", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
-                if (inlineChips) {
-                    val multiple = field.kind == LocalInputKind.MULTI_CHOICE
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth().semantics {
-                            contentDescription = label
-                            validationError?.let { error(it) }
-                        },
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        field.choices.forEach { choice ->
-                            val isSelected = when (val value = input.selected) {
-                                is LocalScalarValue.Choice -> value.code == choice.code
-                                is LocalScalarValue.Choices -> choice.code in value.codes
-                                else -> false
-                            }
-                            PosChip(
-                                selected = isSelected,
-                                enabled = editable,
-                                onClick = {
-                                    if (multiple) {
-                                        val before = (input.selected as? LocalScalarValue.Choices)?.codes.orEmpty()
-                                        val next = if (isSelected) before - choice.code else before + choice.code
-                                        if (next.size <= 32) change(LocalDraftValue(selected = LocalScalarValue.Choices(next)))
-                                    } else {
-                                        if (isSelected && !field.required) change(LocalDraftValue())
-                                        else change(LocalDraftValue(selected = LocalScalarValue.Choice(choice.code)))
-                                    }
-                                },
-                                label = language.text(choice.label),
-                            )
+                if (useDropdownChoice) {
+                    val selectedCode = (input.selected as? LocalScalarValue.Choice)?.code
+                    val dropdownOptions = remember(field.choices, language) {
+                        field.choices.map { PosDropdownOption(value = it.code, label = language.text(it.label)) }
+                    }
+                    PosDropdownField(
+                        selected = selectedCode,
+                        options = dropdownOptions,
+                        onSelect = { code -> change(LocalDraftValue(selected = LocalScalarValue.Choice(code))) },
+                        label = label + if (field.required) " *" else "",
+                        placeholder = copy(Copy.CHOOSE_VALUE),
+                        supportingText = field.help?.let { language.text(it) },
+                        errorText = validationError,
+                        enabled = editable,
+                    )
+                    if (!field.required && selectedCode != null) {
+                        TextButton(onClick = { change(LocalDraftValue()) }, enabled = editable, modifier = Modifier.touchTarget()) {
+                            Text(posText(Res.string.pos_workflow_clear_selection_en, Res.string.pos_workflow_clear_selection_ar))
                         }
                     }
                 } else {
-                    OutlinedButton(onClick = { if (field.referenceSource != null) chooseReference() else choosing = true }, enabled = editable,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().touchTarget().semantics {
-                            contentDescription = label
-                            validationError?.let { error(it) }
-                        }) {
-                        val chosen = selectedLabels(field, input).map(language::text)
-                        Text(if (chosen.isEmpty()) copy(Copy.CHOOSE_VALUE) else chosen.joinToString(" · "))
+                    Text(label + if (field.required) " *" else "", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+                    if (inlineChips) {
+                        val multiple = field.kind == LocalInputKind.MULTI_CHOICE
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth().semantics {
+                                contentDescription = label
+                                validationError?.let { error(it) }
+                            },
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            field.choices.forEach { choice ->
+                                val isSelected = when (val value = input.selected) {
+                                    is LocalScalarValue.Choice -> value.code == choice.code
+                                    is LocalScalarValue.Choices -> choice.code in value.codes
+                                    else -> false
+                                }
+                                PosChip(
+                                    selected = isSelected,
+                                    enabled = editable,
+                                    onClick = {
+                                        if (multiple) {
+                                            val before = (input.selected as? LocalScalarValue.Choices)?.codes.orEmpty()
+                                            val next = if (isSelected) before - choice.code else before + choice.code
+                                            if (next.size <= 32) change(LocalDraftValue(selected = LocalScalarValue.Choices(next)))
+                                        } else {
+                                            if (isSelected && !field.required) change(LocalDraftValue())
+                                            else change(LocalDraftValue(selected = LocalScalarValue.Choice(choice.code)))
+                                        }
+                                    },
+                                    label = language.text(choice.label),
+                                )
+                            }
+                        }
+                    } else {
+                        OutlinedButton(onClick = { if (field.referenceSource != null) chooseReference() else choosing = true }, enabled = editable,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth().touchTarget().semantics {
+                                contentDescription = label
+                                validationError?.let { error(it) }
+                            }) {
+                            val chosen = selectedLabels(field, input).map(language::text)
+                            Text(if (chosen.isEmpty()) copy(Copy.CHOOSE_VALUE) else chosen.joinToString(" · "))
+                        }
                     }
+                    validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    field.help?.let { Text(language.text(it), style = MaterialTheme.typography.bodySmall, color = Muted) }
+                    if (field.referenceSource != null && !field.required && input.selected != null)
+                        TextButton(onClick = { change(LocalDraftValue()) }, enabled = editable, modifier = Modifier.touchTarget()) {
+                            Text(posText(Res.string.pos_workflow_clear_selection_en, Res.string.pos_workflow_clear_selection_ar))
+                        }
                 }
-                validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                field.help?.let { Text(language.text(it), style = MaterialTheme.typography.bodySmall, color = Muted) }
-                if (field.referenceSource != null && !field.required && input.selected != null)
-                    TextButton(onClick = { change(LocalDraftValue()) }, enabled = editable, modifier = Modifier.touchTarget()) {
-                        Text(posText(Res.string.pos_workflow_clear_selection_en, Res.string.pos_workflow_clear_selection_ar))
-                    }
             }
             if (choosing) ScalarSelectionDialog(field, input, close = { choosing = false }, change = change)
         }
         else -> {
-            LaunchedEffect(isError) { if (isError && editable) focus.requestFocus() }
-            val numeric = field.kind in setOf(LocalInputKind.INTEGER, LocalInputKind.DECIMAL, LocalInputKind.DATE, LocalInputKind.IDENTIFIER)
-            val machineCode = numeric || field.field in setOf(
-                LocalField.SERIAL_CODE,
-                LocalField.REASON,
-                LocalField.VARIANCE_REASON,
-                LocalField.SKU_CODE,
-                LocalField.BARCODE,
-                LocalField.CHARGE_CODE,
-                LocalField.TAX_CATEGORY,
-            )
-            OutlinedTextField(value = input.text, onValueChange = { raw ->
-                if (raw.length <= field.maximumCharacters) {
-                    val normalized = when {
-                        field.kind in setOf(LocalInputKind.INTEGER, LocalInputKind.DECIMAL, LocalInputKind.DATE) -> normalizeLocalNumber(raw)
-                        field.field == LocalField.BARCODE -> normalizeLocalDigits(raw)
-                        else -> raw
+            val supporting = field.help?.let { language.text(it) } ?: if (!field.required) copy(Copy.OPTIONAL) else null
+            if (field.field in INSTANT_TIMESTAMP_FIELDS && field.kind == LocalInputKind.TEXT) {
+                PosDateTimePickerField(
+                    valueIso = input.text.ifBlank { null },
+                    onValueChange = { iso -> change(LocalDraftValue(iso.orEmpty())) },
+                    label = label + if (field.required) " *" else "",
+                    supportingText = supporting,
+                    errorText = validationError,
+                    enabled = editable,
+                    allowNoExpiry = !field.required,
+                    showNowChip = true,
+                )
+            } else if (field.field == LocalField.CLAIM_TIME_ZONE && field.kind == LocalInputKind.TEXT) {
+                val tzOptions = standardTimezoneOptions(input.text)
+                PosDropdownField(
+                    selected = input.text.ifBlank { null },
+                    options = tzOptions,
+                    onSelect = { zone -> change(LocalDraftValue(zone)) },
+                    label = label + if (field.required) " *" else "",
+                    placeholder = copy(Copy.CHOOSE_VALUE),
+                    supportingText = supporting,
+                    errorText = validationError,
+                    enabled = editable,
+                )
+            } else {
+                LaunchedEffect(isError) { if (isError && editable) focus.requestFocus() }
+                val numeric = field.kind in setOf(LocalInputKind.INTEGER, LocalInputKind.DECIMAL, LocalInputKind.IDENTIFIER)
+                val machineCode = numeric || field.field in setOf(
+                    LocalField.SERIAL_CODE,
+                    LocalField.REASON,
+                    LocalField.VARIANCE_REASON,
+                    LocalField.SKU_CODE,
+                    LocalField.BARCODE,
+                    LocalField.CHARGE_CODE,
+                    LocalField.TAX_CATEGORY,
+                )
+                OutlinedTextField(value = input.text, onValueChange = { raw ->
+                    if (raw.length <= field.maximumCharacters) {
+                        val normalized = when {
+                            field.kind in setOf(LocalInputKind.INTEGER, LocalInputKind.DECIMAL) -> normalizeLocalNumber(raw)
+                            field.field == LocalField.BARCODE -> normalizeLocalDigits(raw)
+                            else -> raw
+                        }
+                        change(LocalDraftValue(normalized))
                     }
-                    change(LocalDraftValue(normalized))
-                }
-            },
-                enabled = enabled, readOnly = field.readOnly, shape = RoundedCornerShape(12.dp),
-                label = { Text(label + if (field.required) " *" else "") },
-                singleLine = field.kind != LocalInputKind.MULTILINE, minLines = if (field.kind == LocalInputKind.MULTILINE) 3 else 1,
-                isError = isError, supportingText = {
-                    if (validationError != null) Text(validationError)
-                    else field.help?.let { Text(language.text(it)) } ?: if (!field.required) Text(copy(Copy.OPTIONAL)) else Unit
                 },
-                textStyle = MaterialTheme.typography.bodyLarge.let { if (machineCode) it.copy(textDirection = TextDirection.Ltr) else it },
-                keyboardOptions = KeyboardOptions(
-                    capitalization = if (machineCode) KeyboardCapitalization.None else KeyboardCapitalization.Unspecified,
-                    autoCorrectEnabled = if (machineCode) false else null,
-                    keyboardType = when (field.kind) {
-                        LocalInputKind.DECIMAL -> KeyboardType.Decimal
-                        LocalInputKind.INTEGER -> KeyboardType.Number
-                        else -> KeyboardType.Text
+                    enabled = enabled, readOnly = field.readOnly, shape = RoundedCornerShape(12.dp),
+                    label = { Text(label + if (field.required) " *" else "") },
+                    singleLine = field.kind != LocalInputKind.MULTILINE, minLines = if (field.kind == LocalInputKind.MULTILINE) 3 else 1,
+                    isError = isError, supportingText = {
+                        if (validationError != null) Text(validationError)
+                        else field.help?.let { Text(language.text(it)) } ?: if (!field.required) Text(copy(Copy.OPTIONAL)) else Unit
                     },
-                    imeAction = if (field.kind == LocalInputKind.MULTILINE) ImeAction.Default else ImeAction.Next,
-                ),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { validationError?.let { error(it) } })
+                    textStyle = MaterialTheme.typography.bodyLarge.let { if (machineCode) it.copy(textDirection = TextDirection.Ltr) else it },
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = if (machineCode) KeyboardCapitalization.None else KeyboardCapitalization.Unspecified,
+                        autoCorrectEnabled = if (machineCode) false else null,
+                        keyboardType = when (field.kind) {
+                            LocalInputKind.DECIMAL -> KeyboardType.Decimal
+                            LocalInputKind.INTEGER -> KeyboardType.Number
+                            else -> KeyboardType.Text
+                        },
+                        imeAction = if (field.kind == LocalInputKind.MULTILINE) ImeAction.Default else ImeAction.Next,
+                    ),
+                    keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { validationError?.let { error(it) } })
+            }
         }
     }
 }

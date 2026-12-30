@@ -121,16 +121,15 @@ public fun LocalSetupScreen(
         view.branchCurrency?.let { selectedBranchCurrency = it }
     }
     val activeBranchCurrency = view.branchCurrency ?: selectedBranchCurrency
-    var advanced by remember(controller, view.locked, interrupted) { mutableStateOf(interrupted) }
     val pairing = remember(controller, view.locked) { PairingJourney() }
     val editable = !view.locked && view.work == null && view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED
     var enterClient by remember(controller, clientOnlyMode) { mutableStateOf(clientOnlyMode) }
     var enterMasterPairing by remember(controller, autoStartMasterPairing) { mutableStateOf(autoStartMasterPairing) }
-    LaunchedEffect(controller, view, advanced, interrupted, lanPermissionGranted, enterClient, enterMasterPairing) {
+    LaunchedEffect(controller, view, interrupted, lanPermissionGranted, enterClient, enterMasterPairing) {
         if (controller.state.value != view) return@LaunchedEffect
-        if (interrupted || advanced) guide.stop()
+        if (interrupted) guide.stop()
         if (!editable) return@LaunchedEffect
-        if (enterClient && !advanced) {
+        if (enterClient) {
             enterClient = false
             if (view.phase == LocalSetupPhase.CHOOSE_ROUTE && view.problem == null && controller.compositionProfile != null) {
                 pairing.reset()
@@ -141,13 +140,12 @@ public fun LocalSetupScreen(
         if (enterMasterPairing) {
             enterMasterPairing = false
             if (view.phase == LocalSetupPhase.INSTALLATION_RETAINED && view.localClientConnected && view.problem == null) {
-                advanced = false
                 pairing.openMaster()
                 controller.openFreshDevicePairing()
                 return@LaunchedEffect
             }
         }
-        if (!advanced && !interrupted) guide.advance(controller, view, lanPermissionGranted)
+        if (!interrupted) guide.advance(controller, view, lanPermissionGranted)
     }
     // StateFlow may coalesce a quick refresh with identical results, including no adapters.
     LaunchedEffect(guide, guide.next, view, lanPermissionGranted) {
@@ -176,7 +174,7 @@ public fun LocalSetupScreen(
             else -> SetupDestination.PairingDiscovery
         }
         view.phase == LocalSetupPhase.DEVICE_ADMISSION -> SetupDestination.Admission
-        advanced -> SetupDestination.SetupRecovery
+        interrupted -> SetupDestination.SetupRecovery
         view.phase == LocalSetupPhase.CHOOSE_ROUTE -> SetupDestination.QuickStoreSetup
         else -> when (setupWizardStepIndex(view)) {
             0 -> SetupDestination.Company
@@ -253,7 +251,7 @@ public fun LocalSetupScreen(
                         controller = controller,
                         language = language,
                         change = onLanguageChange,
-                        back = if (advanced && !interrupted) ({ advanced = false }) else onBack,
+                        back = onBack,
                         locked = view.locked,
                         title = if (compositionMode == LocalSetupCompositionMode.TRAINING) {
                             posText(Res.string.pos_setup_demo_store_setup_en, Res.string.pos_setup_demo_store_setup_ar)
@@ -267,6 +265,11 @@ public fun LocalSetupScreen(
                         } else if (view.phase == LocalSetupPhase.INSTALLATION_RETAINED && view.localClientConnected) {
                             { StatusPill(posText(Res.string.pos_food_ready_en, Res.string.pos_food_ready_ar)) }
                         } else null,
+                        onLock = if (view.phase in setOf(LocalSetupPhase.CHOOSE_ROUTE, LocalSetupPhase.NEW_COMPANY_DETAILS)) {
+                            null
+                        } else {
+                            controller::lockPresentation
+                        },
                     )
                     Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
                         val scroll = rememberScrollState()
@@ -296,8 +299,7 @@ public fun LocalSetupScreen(
                             }
                             return@Column
                         }
-                        if (!advanced || interrupted) {
-                        val progressing = !advanced && guide.next != null && !interrupted
+                        val progressing = guide.next != null && !interrupted
                         val rawWizardStep = setupWizardStepIndex(view)
                         val activeWizardProgress = progressing || view.work != null || view.quickStoreProgressStep != null
                         val displayedWizardStep = when {
@@ -312,13 +314,12 @@ public fun LocalSetupScreen(
                                 highWaterWizardStep = displayedWizardStep
                             }
                         }
-                        val showWizardStepper = !clientOnlyMode && !interrupted && (
-                            (view.quickStoreProgressStep != null && (!view.localClientConnected || progressing)) ||
-                                view.phase !in setOf(
-                                    LocalSetupPhase.CHOOSE_ROUTE,
-                                    LocalSetupPhase.NEW_COMPANY_DETAILS,
-                                    LocalSetupPhase.INSTALLATION_RETAINED,
-                                )
+                        val showWizardStepper = !clientOnlyMode && !interrupted &&
+                            view.quickStoreProgressStep == null &&
+                            view.phase !in setOf(
+                                LocalSetupPhase.CHOOSE_ROUTE,
+                                LocalSetupPhase.NEW_COMPANY_DETAILS,
+                                LocalSetupPhase.INSTALLATION_RETAINED,
                             )
                         if (showWizardStepper) {
                             PosWizardStepper(
@@ -418,7 +419,7 @@ public fun LocalSetupScreen(
                             LocalSetupPhase.NEW_COMPANY_DETAILS -> PosCard {
                                 CreateYourStoreCard(editable, initialCurrency = activeBranchCurrency) { input, password ->
                                     selectedBranchCurrency = Currency.entries.firstOrNull { it.name == input.currencyCode } ?: Currency.EGP
-                                    if (!advanced) guide.next = StoreStep.ENROLL
+                                    if (!interrupted) guide.next = StoreStep.ENROLL
                                     controller.createStoreWithSingleOwner(input, password)
                                 }
                             }
@@ -434,7 +435,7 @@ public fun LocalSetupScreen(
                             LocalSetupPhase.BRANCH_REVIEW -> view.branchReview?.let {
                                 PosCard {
                                     BranchReview(it, view.company?.installerLogin.orEmpty(), editable) { id, password ->
-                                        if (!advanced) guide.next = StoreStep.TARGET
+                                        if (!interrupted) guide.next = StoreStep.TARGET
                                         controller.issueOriginalBranch(id, password)
                                     }
                                 }
@@ -459,7 +460,7 @@ public fun LocalSetupScreen(
                                         ScopeDetails(review.snapshot.definition.masterAdmission.scope)
                                     }
                                     FirstAccountSubmission(review, editable) { id, head, password ->
-                                        if (!advanced) guide.next = StoreStep.ENROLL
+                                        if (!interrupted) guide.next = StoreStep.ENROLL
                                         controller.installFirstAccount(id, head, password)
                                     }
                                 }
@@ -575,38 +576,18 @@ public fun LocalSetupScreen(
                                         enabled = editable,
                                         onClick = controller::openDeviceAdmissions,
                                     )
-                                    HorizontalDivider(color = Outline, modifier = Modifier.padding(start = 66.dp))
-                                    PosActionRow(
-                                        title = posText(Res.string.pos_setup_reset_device_switch_role_en, Res.string.pos_setup_reset_device_switch_role_ar),
-                                        subtitle = posText(Res.string.pos_setup_reset_role_confirm_body_master_en, Res.string.pos_setup_reset_role_confirm_body_master_ar),
-                                        glyph = Glyph.SETTINGS,
-                                        enabled = editable,
-                                        onClick = { showMasterRoleResetConfirm = true },
-                                    )
                                 }
                             }
                             LocalSetupPhase.CLOSING -> Text(posText(Res.string.pos_setup_closing_6f29d6_en, Res.string.pos_setup_closing_6f29d6_ar))
                             LocalSetupPhase.CLOSED -> Text(posText(Res.string.pos_setup_setup_closed_en, Res.string.pos_setup_setup_closed_ar))
                             else -> Unit
                         }
-                        }
                         if (view.phase !in setOf(LocalSetupPhase.CLOSED, LocalSetupPhase.CLOSING)) {
-                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                TextButton(
-                                    onClick = {
-                                        advanced = !advanced
-                                        if (advanced) guide.stop()
-                                    },
-                                    modifier = Modifier.touchTarget(),
-                                ) {
-                                    Text(
-                                        if (advanced) posText(Res.string.back_en, Res.string.back_ar) else posText(Res.string.pos_setup_advanced_recovery_en, Res.string.pos_setup_advanced_recovery_ar),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = Muted,
-                                    )
-                                }
-                            }
-                            if (advanced) {
+                            ExpandableDetailsSection(
+                                title = posText(Res.string.pos_w12_b1_support_recovery_tools_en, Res.string.pos_w12_b1_support_recovery_tools_ar),
+                                subtitle = posText(Res.string.pos_w12_b1_support_recovery_tools_sub_en, Res.string.pos_w12_b1_support_recovery_tools_sub_ar),
+                                initiallyExpanded = interrupted,
+                            ) {
                                 if (onOpenPeoplePermissions != null && view.phase == LocalSetupPhase.INSTALLATION_RETAINED && view.localClientConnected) {
                                     SetupAction(
                                         posText(Res.string.pos_setup_company_head_policy_ceremony_advance_en, Res.string.pos_setup_company_head_policy_ceremony_advance_ar),

@@ -45,21 +45,29 @@ internal class BranchReportCoordinator(
         load()
     }
 
-    /** Explicit source selection, not a document cursor, discovery grant or inferred census. */
-    fun selectSale(saleId: DomainId, token: NavigationToken) {
-        if (!displayCurrent(token) || mutableState.value.working ||
-            mutableState.value.branchReportQuery.section != LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS
-        ) return
+    /**
+     * Atomically switches to [LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS], selects [saleId],
+     * and loads in one step without being dropped by an in-flight read.
+     */
+    fun inspectSaleTenderBreakdown(saleId: DomainId, token: NavigationToken) {
+        if (!displayCurrent(token)) return
+        if (mutableState.value.busy in setOf(LocalWorkBusy.REPORT_EXPORT, LocalWorkBusy.REPORT_EXPORT_LOOKUP)) return
+        if (mutableState.value.working) {
+            cancelActiveWork()
+        }
         mutableState.update {
             it.copy(
                 branchReportQuery = LocalBranchReportQuery(
-                    LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS,
+                    section = LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS,
                     selectedSaleId = saleId,
                 ),
             )
         }
         load()
     }
+
+    /** Explicit source selection, not a document cursor, discovery grant or inferred census. */
+    fun selectSale(saleId: DomainId, token: NavigationToken) = inspectSaleTenderBreakdown(saleId, token)
 
     /** Selects explicit half-open UTC period bounds `[periodFromInclusive, periodThroughExclusive)` for whole-period summary. */
     fun selectPeriod(periodFromInclusive: UtcInstant?, periodThroughExclusive: UtcInstant?, token: NavigationToken) {

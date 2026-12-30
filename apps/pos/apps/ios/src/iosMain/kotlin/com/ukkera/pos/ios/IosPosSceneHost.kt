@@ -28,7 +28,6 @@ import com.ukkera.pos.app.setup.LocalMasterOperatingNotice
 import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
 import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
-import com.ukkera.pos.app.setup.LocalSetupLanEndpoint
 import com.ukkera.pos.app.setup.LocalSetupLanRole
 import com.ukkera.pos.app.setup.LocalSetupLanStatus
 import com.ukkera.pos.app.setup.LocalSetupPhase
@@ -348,9 +347,6 @@ public class IosPosSceneHost private constructor(
                         onPreferredInitialAreaConsumed = { preferredLiveArea = null },
                         lanConnectionBanner = clientBanner,
                         onRetryLanReconnect = coordinator?.let { ctrl -> { ctrl.recoverLanClient() } },
-                        onUpdateMasterEndpoint = coordinator?.let { ctrl ->
-                            { host, port -> ctrl.recoverLanClientWithEndpoint(LocalSetupLanEndpoint(host, port)) }
-                        },
                     )
                 }
                 SceneRoute.TRAINING_EMPLOYEE -> {

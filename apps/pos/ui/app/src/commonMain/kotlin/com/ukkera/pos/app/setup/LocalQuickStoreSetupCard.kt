@@ -15,21 +15,28 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.BilingualRtlFormatting
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Muted
+import com.ukkera.pos.app.ui.PosDropdownField
+import com.ukkera.pos.app.ui.PosDropdownOption
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.SectionHeading
+import com.ukkera.pos.app.ui.normalizeNumericInput
+import com.ukkera.pos.app.ui.percentToBasisPoints
 import com.ukkera.pos.app.ui.posFilterChipColors
+import com.ukkera.pos.app.ui.posResolvedText
 import com.ukkera.pos.app.ui.posText
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
 import com.ukkera.pos.types.Currency
 
 private val OWNER_LOGIN_REGEX: Regex = Regex("[a-z][a-z0-9._-]{2,63}")
+private val VAT_RATE_PRESETS: List<String> = listOf("0", "5", "14", "15")
 
 /**
  * Single-account commercial Master store setup.
@@ -66,9 +73,15 @@ internal fun CreateYourStoreCard(
     val cleanBranch = branchName.trim()
     val cleanOwnerName = ownerName.trim()
     val cleanLogin = ownerLogin.trim().lowercase()
+    val normalizedTax = normalizeNumericInput(taxRate)
+    val taxBps = if (normalizedTax.isEmpty()) 0 else percentToBasisPoints(normalizedTax)
+    val taxValid = taxBps != null && taxBps in 0..10_000
 
     val branchError = if ((submitted || branchName.isNotEmpty()) && cleanBranch.isBlank()) {
         posText(Res.string.pos_setup_enter_a_name_en, Res.string.pos_setup_enter_a_name_ar)
+    } else null
+    val taxError = if ((submitted || taxRate.isNotEmpty()) && !taxValid) {
+        posText(Res.string.pos_w12_b1_tax_rate_range_error_en, Res.string.pos_w12_b1_tax_rate_range_error_ar)
     } else null
     val ownerNameError = if ((submitted || ownerName.isNotEmpty()) && cleanOwnerName.isBlank()) {
         posText(Res.string.pos_setup_enter_a_name_en, Res.string.pos_setup_enter_a_name_ar)
@@ -80,17 +93,38 @@ internal fun CreateYourStoreCard(
             Res.string.pos_setup_use_3_64_characters_a_z_0_9_starting_ar,
         )
     } else null
-    val pwdError = passwordError(password, min = 6)
+    val pwdError = if (submitted && password.length < 6) {
+        posText(Res.string.pos_setup_at_least_characters_en, Res.string.pos_setup_at_least_characters_ar, 6)
+    } else {
+        passwordError(password, min = 6)
+    }
     val confirmError = if ((submitted || confirmPassword.isNotEmpty()) && confirmPassword != password) {
         posText(Res.string.pos_setup_passwords_must_match_en, Res.string.pos_setup_passwords_must_match_ar)
     } else null
 
     val formReady = enabled &&
         cleanBranch.isNotBlank() &&
+        taxValid &&
         cleanOwnerName.isNotBlank() &&
         loginValid &&
         password.length in 6..256 &&
         password == confirmPassword
+
+    val currencyOptions = remember(language) {
+        Currency.entries.map { option ->
+            val fullName = currencyFullName(option, language)
+            val codeLabel = if (language == AppLanguage.ARABIC) {
+                BilingualRtlFormatting.isolateCode(option.name)
+            } else {
+                option.name
+            }
+            PosDropdownOption(
+                value = option,
+                label = "$codeLabel · $fullName",
+                badge = if (language == AppLanguage.ARABIC) language.currencyLabel(option) else null,
+            )
+        }
+    }
 
     fun submit() {
         submitted = true
@@ -102,7 +136,7 @@ internal fun CreateYourStoreCard(
             branchName = cleanBranch,
             businessType = businessType,
             currencyCode = currency.name,
-            taxRatePercent = taxRate.trim().ifBlank { "0" },
+            taxRatePercent = normalizedTax.ifBlank { "0" },
             ownerDisplayName = cleanOwnerName,
             ownerLogin = cleanLogin,
             protection = SelfOwnedKeyProtectionV1.OS_ISOLATED,
@@ -147,42 +181,51 @@ internal fun CreateYourStoreCard(
                 )
             }
         }
-        Text(
-            text = posText(Res.string.pos_r2_currency_store_currency_en, Res.string.pos_r2_currency_store_currency_ar),
-            style = MaterialTheme.typography.labelLarge,
-            color = Muted,
+        PosDropdownField(
+            selected = currency,
+            options = currencyOptions,
+            onSelect = { currency = it },
+            label = posText(Res.string.pos_r2_currency_store_currency_en, Res.string.pos_r2_currency_store_currency_ar),
+            enabled = enabled,
         )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Currency.entries.forEach { option ->
-                val chipLabel = if (language == AppLanguage.ARABIC) {
-                    "${BilingualRtlFormatting.isolateCode(option.name)} · ${language.currencyLabel(option)}"
-                } else {
-                    option.name
-                }
-                FilterChip(
-                    selected = currency == option,
-                    enabled = enabled,
-                    onClick = { currency = option },
-                    colors = posFilterChipColors(),
-                    label = { Text(chipLabel) },
-                    modifier = Modifier.touchTarget(),
-                )
-            }
-        }
         SetupInput(
             value = taxRate,
             change = { next ->
-                if (next.length <= 6 && next.count { it == '.' } <= 1 && next.all { it.isDigit() || it == '.' }) {
-                    taxRate = next
+                val normalized = normalizeNumericInput(next)
+                if (normalized.length <= 6 && normalized.count { it == '.' } <= 1 && normalized.all { it.isDigit() || it == '.' }) {
+                    taxRate = normalized
                 }
             },
             label = posText(Res.string.pos_setup_tax_rate_percent_en, Res.string.pos_setup_tax_rate_percent_ar),
             enabled = enabled,
             maximum = 6,
+            error = taxError,
+            keyboardType = KeyboardType.Decimal,
         )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            VAT_RATE_PRESETS.forEach { preset ->
+                val presetBps = preset.toInt() * 100
+                FilterChip(
+                    selected = taxBps == presetBps,
+                    enabled = enabled,
+                    onClick = { taxRate = preset },
+                    colors = posFilterChipColors(),
+                    label = {
+                        Text(
+                            posText(
+                                Res.string.pos_w12_b1_percent_chip_en,
+                                Res.string.pos_w12_b1_percent_chip_ar,
+                                language.digits(preset),
+                            ),
+                        )
+                    },
+                    modifier = Modifier.touchTarget(),
+                )
+            }
+        }
         SectionHeading(
             title = posText(Res.string.pos_setup_manager_account_en, Res.string.pos_setup_manager_account_ar),
         )
@@ -221,9 +264,23 @@ internal fun CreateYourStoreCard(
             text = posText(Res.string.pos_setup_create_store_btn_en, Res.string.pos_setup_create_store_btn_ar),
             onClick = ::submit,
             modifier = Modifier.fillMaxWidth(),
-            enabled = formReady,
+            enabled = enabled,
         )
     }
+}
+
+private fun currencyFullName(currency: Currency, language: AppLanguage): String = when (currency) {
+    Currency.EGP -> posResolvedText(language, Res.string.pos_w12_b1_currency_egp_en, Res.string.pos_w12_b1_currency_egp_ar)
+    Currency.USD -> posResolvedText(language, Res.string.pos_w12_b1_currency_usd_en, Res.string.pos_w12_b1_currency_usd_ar)
+    Currency.EUR -> posResolvedText(language, Res.string.pos_w12_b1_currency_eur_en, Res.string.pos_w12_b1_currency_eur_ar)
+    Currency.GBP -> posResolvedText(language, Res.string.pos_w12_b1_currency_gbp_en, Res.string.pos_w12_b1_currency_gbp_ar)
+    Currency.SAR -> posResolvedText(language, Res.string.pos_w12_b1_currency_sar_en, Res.string.pos_w12_b1_currency_sar_ar)
+    Currency.AED -> posResolvedText(language, Res.string.pos_w12_b1_currency_aed_en, Res.string.pos_w12_b1_currency_aed_ar)
+    Currency.QAR -> posResolvedText(language, Res.string.pos_w12_b1_currency_qar_en, Res.string.pos_w12_b1_currency_qar_ar)
+    Currency.KWD -> posResolvedText(language, Res.string.pos_w12_b1_currency_kwd_en, Res.string.pos_w12_b1_currency_kwd_ar)
+    Currency.BHD -> posResolvedText(language, Res.string.pos_w12_b1_currency_bhd_en, Res.string.pos_w12_b1_currency_bhd_ar)
+    Currency.OMR -> posResolvedText(language, Res.string.pos_w12_b1_currency_omr_en, Res.string.pos_w12_b1_currency_omr_ar)
+    Currency.JOD -> posResolvedText(language, Res.string.pos_w12_b1_currency_jod_en, Res.string.pos_w12_b1_currency_jod_ar)
 }
 
 @Composable

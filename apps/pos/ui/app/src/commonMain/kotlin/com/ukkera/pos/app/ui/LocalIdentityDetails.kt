@@ -29,7 +29,11 @@ import com.ukkera.pos.app.resources.*
 
 /** Shared read-only identity/policy presentation; it grants no authority or implicit defaults. */
 @Composable
-internal fun GrantDetails(index: Int, grant: PermissionGrant) {
+internal fun GrantDetails(
+    index: Int,
+    grant: PermissionGrant,
+    limitsInitiallyExpanded: Boolean = false,
+) {
     PosCard(padding = PaddingValues(16.dp)) {
         // Heading text is placed directly inside this header Row so its grandparent layout
         // is the PosCard Column containing all fields of this grant for rendered policy tests.
@@ -66,7 +70,7 @@ internal fun GrantDetails(index: Int, grant: PermissionGrant) {
         }
         ExpandableDetailsSection(
             title = posText(Res.string.pos_workflow_scope_limits_en, Res.string.pos_workflow_scope_limits_ar),
-            initiallyExpanded = true,
+            initiallyExpanded = limitsInitiallyExpanded,
         ) {
             ReviewField(posText(Res.string.pos_setup_owner_access_en, Res.string.pos_setup_owner_access_ar), grant.ownerAccess.name)
             ReviewField(

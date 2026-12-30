@@ -24,6 +24,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -44,6 +46,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -54,6 +61,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH
@@ -246,19 +254,53 @@ internal fun SignInScreen(
     var account by remember { mutableStateOf("") }
     // Deliberately not rememberSaveable, not in a route or persistent ViewModel/SavedStateHandle.
     var secret by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
     var explicitDeviceMove by remember { mutableStateOf(false) }
+    var awaitingSignInOutcome by remember { mutableStateOf(false) }
+    var previousSigningIn by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
-    DisposableEffect(Unit) { onDispose { secret = ""; account = ""; explicitDeviceMove = false } }
+    DisposableEffect(Unit) {
+        onDispose {
+            secret = ""
+            account = ""
+            passwordVisible = false
+            explicitDeviceMove = false
+            awaitingSignInOutcome = false
+        }
+    }
+    LaunchedEffect(presentation.signingIn, presentation.signInFailure) {
+        val finished = awaitingSignInOutcome && !presentation.signingIn && (previousSigningIn || presentation.signInFailure != null)
+        previousSigningIn = presentation.signingIn
+        if (finished) {
+            awaitingSignInOutcome = false
+            val retryable = presentation.signInFailure == SignInFailure.RETRY_LATER ||
+                presentation.signInFailure == SignInFailure.UNAVAILABLE
+            if (!retryable) {
+                secret = ""
+                passwordVisible = false
+                explicitDeviceMove = false
+            }
+        }
+    }
     fun submit() {
         val currentSecretMaxLength = if (company) LOCAL_CREDENTIAL_SECRET_MAX_LENGTH else runtime.dependencies.branchGateway.signInSecretMaxLength
         if (!configured || presentation.signingIn || !localSignInInputSupported(account, secret.length, currentSecretMaxLength)) return
         val input = secret.toCharArray()
         val replaceSessions = explicitDeviceMove
-        secret = ""
-        explicitDeviceMove = false
+        awaitingSignInOutcome = true
         // Local identifiers are exact/case-sensitive. Never trim or normalize another account.
         runtime.launchSignIn(scope, account, input, token, explicitDeviceMove = !company && replaceSessions)
+    }
+    val handleBackToEntry: () -> Unit = {
+        if (onBackToEntry != null) {
+            if (!runtime.closed && runtime.navigator.isCurrent(token)) {
+                runtime.navigate(NavigationAction.Back, token)
+                onBackToEntry()
+            }
+        } else {
+            runtime.navigate(NavigationAction.Back, token)
+        }
     }
     Surface(Modifier.fillMaxSize(), color = CanvasBg) {
         Box(
@@ -284,88 +326,17 @@ internal fun SignInScreen(
                     copy(if (company) Copy.COMPANY_SIGN_IN else Copy.BRANCH_SIGN_IN),
                     copy(if (company) Copy.COMPANY_AUTH_HELP else Copy.BRANCH_AUTH_HELP),
                 )
-                if (!configured) Notice(copy(Copy.AUTH_UNAVAILABLE), caution = true, code = "POS-ENT-012", screen = "entry.screens")
-                OutlinedTextField(
-                    value = account,
-                    onValueChange = { if (it != account) { account = it; explicitDeviceMove = false } },
-                    label = { Text(copy(Copy.ACCOUNT)) },
-                    isError = account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH,
-                    enabled = configured && !presentation.signingIn,
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = fieldColors,
-                    modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SIGN_IN_ACCOUNT_INPUT),
-                    keyboardOptions = SIGN_IN_ACCOUNT_KEYBOARD_OPTIONS,
-                    keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
-                )
-                OutlinedTextField(
-                    value = secret,
-                    onValueChange = { secret = it },
-                    label = { Text(copy(Copy.PASSWORD)) },
-                    isError = secret.length > secretMaxLength,
-                    enabled = configured && !presentation.signingIn,
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = fieldColors,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { submit() }),
-                    modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SIGN_IN_PASSWORD_INPUT),
-                )
-                if (account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH || secret.length > secretMaxLength) {
-                    Notice(copy(if (secretMaxLength == 1024) Copy.REMOTE_SIGN_IN_ENTRY_INVALID else Copy.CREDENTIAL_ENTRY_INVALID), caution = true, code = "POS-ENT-011", screen = "entry.screens")
-                }
-                presentation.signInFailure?.let { failure ->
-                    Notice(
-                        copy(
-                            when (failure) {
-                                SignInFailure.DENIED -> Copy.AUTH_DENIED
-                                SignInFailure.RETRY_LATER -> Copy.LOCAL_RETRY_LATER
-                                SignInFailure.NOT_CONFIGURED -> Copy.AUTH_UNAVAILABLE
-                                SignInFailure.UNAVAILABLE -> Copy.AUTH_NETWORK
-                                SignInFailure.DEVICE_MOVE_REQUIRED -> Copy.DEVICE_MOVE_REQUIRED
-                                SignInFailure.SESSION_LIMIT -> Copy.SESSION_LIMIT
-                                SignInFailure.AUTHENTICATION_UNRESOLVED -> Copy.AUTHENTICATION_UNRESOLVED
-                                SignInFailure.STORAGE_UNCERTAIN -> Copy.LOCAL_STORAGE_UNCERTAIN
-                            },
-                        ),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                        error = failure == SignInFailure.DENIED,
-                        caution = failure != SignInFailure.DENIED, code = "POS-ENT-010", screen = "entry.screens")
-                }
-                if (!company && configured) {
-                    ConfirmRow(copy(Copy.EXPLICIT_DEVICE_MOVE), explicitDeviceMove, !presentation.signingIn) {
-                        explicitDeviceMove = it
+                if (!company) {
+                    if (presentation.locallyLocked) Notice(copy(Copy.LOCK_NOTICE))
+                    if (presentation.revocationPending) {
+                        Notice(copy(Copy.REVOCATION_PENDING), caution = true, code = "POS-ENT-014", screen = "entry.screens")
                     }
-                }
-                val tokens = LocalUkkeraTokens.current
-                Button(
-                    onClick = ::submit,
-                    enabled = configured && !presentation.signingIn && localSignInInputSupported(account, secret.length, secretMaxLength),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget().testTag(PosTestTags.SIGN_IN_SUBMIT_BUTTON),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PrimaryEmerald,
-                        contentColor = tokens.brand.actionOn,
-                        disabledContainerColor = DisabledSurface,
-                        disabledContentColor = DisabledText,
-                    ),
-                ) {
-                    if (presentation.signingIn) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = tokens.brand.actionOn,
-                        )
-                        Spacer(Modifier.width(10.dp))
+                    presentation.sessionProblem?.let {
+                        Notice(localReadProblem(it, presentation.remoteMasterClient), caution = true, code = "POS-ENT-013", screen = "entry.screens")
                     }
-                    Text(
-                        copy(if (presentation.signingIn) Copy.SIGNING_IN else Copy.SIGN_IN),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
                 }
                 if (!configured) {
-                    HorizontalDivider(color = Outline)
+                    Notice(copy(Copy.AUTH_UNAVAILABLE), caution = true, code = "POS-ENT-012", screen = "entry.screens")
                     if (onMasterServiceRequest != null && !company) {
                         PosPrimaryButton(
                             text = posText(Res.string.pos_setup_open_master_pos_en, Res.string.pos_setup_open_master_pos_ar),
@@ -405,29 +376,156 @@ internal fun SignInScreen(
                             color = Muted,
                         )
                     }
+                    HorizontalDivider(color = Outline)
+                }
+                OutlinedTextField(
+                    value = account,
+                    onValueChange = { if (it != account) { account = it; explicitDeviceMove = false } },
+                    label = { Text(copy(Copy.ACCOUNT)) },
+                    isError = account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH,
+                    enabled = configured && !presentation.signingIn,
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SIGN_IN_ACCOUNT_INPUT),
+                    keyboardOptions = SIGN_IN_ACCOUNT_KEYBOARD_OPTIONS,
+                    keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
+                )
+                val toggleDesc = if (passwordVisible) {
+                    posText(Res.string.pos_auth_hide_password_en, Res.string.pos_auth_hide_password_ar)
+                } else {
+                    posText(Res.string.pos_auth_show_password_en, Res.string.pos_auth_show_password_ar)
+                }
+                OutlinedTextField(
+                    value = secret,
+                    onValueChange = { secret = it },
+                    label = { Text(copy(Copy.PASSWORD)) },
+                    isError = secret.length > secretMaxLength,
+                    enabled = configured && !presentation.signingIn,
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = fieldColors,
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { passwordVisible = !passwordVisible },
+                            enabled = configured && !presentation.signingIn,
+                            modifier = Modifier.testTag("sign-in-password-toggle"),
+                        ) {
+                            Icon(
+                                imageVector = if (passwordVisible) passwordEyeOffIcon else passwordEyeIcon,
+                                contentDescription = toggleDesc,
+                                tint = Muted,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SIGN_IN_PASSWORD_INPUT),
+                )
+                if (account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH || secret.length > secretMaxLength) {
+                    Notice(copy(if (secretMaxLength == 1024) Copy.REMOTE_SIGN_IN_ENTRY_INVALID else Copy.CREDENTIAL_ENTRY_INVALID), caution = true, code = "POS-ENT-011", screen = "entry.screens")
+                }
+                presentation.signInFailure?.let { failure ->
+                    Notice(
+                        copy(
+                            when (failure) {
+                                SignInFailure.DENIED -> Copy.AUTH_DENIED
+                                SignInFailure.RETRY_LATER -> Copy.LOCAL_RETRY_LATER
+                                SignInFailure.NOT_CONFIGURED -> Copy.AUTH_UNAVAILABLE
+                                SignInFailure.UNAVAILABLE -> Copy.AUTH_NETWORK
+                                SignInFailure.DEVICE_MOVE_REQUIRED -> Copy.DEVICE_MOVE_REQUIRED
+                                SignInFailure.SESSION_LIMIT -> Copy.SESSION_LIMIT
+                                SignInFailure.AUTHENTICATION_UNRESOLVED -> Copy.AUTHENTICATION_UNRESOLVED
+                                SignInFailure.STORAGE_UNCERTAIN -> Copy.LOCAL_STORAGE_UNCERTAIN
+                            },
+                        ),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                        error = failure == SignInFailure.DENIED,
+                        caution = failure != SignInFailure.DENIED, code = "POS-ENT-010", screen = "entry.screens")
+                }
+                if (!company && configured) {
+                    ConfirmRow(copy(Copy.EXPLICIT_DEVICE_MOVE), explicitDeviceMove, !presentation.signingIn) {
+                        explicitDeviceMove = it
+                    }
+                }
+                Button(
+                    onClick = ::submit,
+                    enabled = configured && !presentation.signingIn && localSignInInputSupported(account, secret.length, secretMaxLength),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget().testTag(PosTestTags.SIGN_IN_SUBMIT_BUTTON),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PrimaryEmerald,
+                        contentColor = tokens.brand.actionOn,
+                        disabledContainerColor = DisabledSurface,
+                        disabledContentColor = DisabledText,
+                    ),
+                ) {
+                    if (presentation.signingIn) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = tokens.brand.actionOn,
+                        )
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    Text(
+                        copy(if (presentation.signingIn) Copy.SIGNING_IN else Copy.SIGN_IN),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+                if ((!company && onBackToEntry != null) || !configured) {
                     OutlinedButton(
-                        onClick = {
-                            if (onBackToEntry != null) {
-                                if (!runtime.closed && runtime.navigator.isCurrent(token)) {
-                                    runtime.navigate(NavigationAction.Back, token)
-                                    onBackToEntry()
-                                }
-                            } else {
-                                runtime.navigate(NavigationAction.Back, token)
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth().touchTarget(),
+                        onClick = handleBackToEntry,
+                        modifier = Modifier.fillMaxWidth().touchTarget().testTag("sign-in-back-to-station"),
                         shape = RoundedCornerShape(12.dp),
                     ) {
                         PosIcon(Glyph.BACK, tint = TextPrimary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(copy(Copy.BACK), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            if (onBackToEntry != null && !company) {
+                                posText(Res.string.pos_auth_back_to_station_options_en, Res.string.pos_auth_back_to_station_options_ar)
+                            } else {
+                                copy(Copy.BACK)
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
                 if (!company) LockedClientCleanup(runtime, token, configured)
             }
         }
     }
+}
+
+private val passwordEyeIcon: ImageVector by lazy {
+    ImageVector.Builder("EyeOpen", 24.dp, 24.dp, 24f, 24f).apply {
+        path(stroke = SolidColor(Color.Black), strokeLineWidth = 1.85f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            moveTo(2f, 12f)
+            curveTo(5f, 6.5f, 19f, 6.5f, 22f, 12f)
+            curveTo(19f, 17.5f, 5f, 17.5f, 2f, 12f)
+            close()
+            moveTo(15f, 12f)
+            arcTo(3f, 3f, 0f, true, true, 9f, 12f)
+            arcTo(3f, 3f, 0f, true, true, 15f, 12f)
+            close()
+        }
+    }.build()
+}
+
+private val passwordEyeOffIcon: ImageVector by lazy {
+    ImageVector.Builder("EyeOff", 24.dp, 24.dp, 24f, 24f).apply {
+        path(stroke = SolidColor(Color.Black), strokeLineWidth = 1.85f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            moveTo(2f, 12f)
+            curveTo(5f, 6.5f, 19f, 6.5f, 22f, 12f)
+            curveTo(19f, 17.5f, 5f, 17.5f, 2f, 12f)
+            close()
+            moveTo(4f, 4f)
+            lineTo(20f, 20f)
+        }
+    }.build()
 }
 
 @Composable

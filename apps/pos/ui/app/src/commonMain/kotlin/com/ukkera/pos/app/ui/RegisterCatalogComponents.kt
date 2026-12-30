@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -44,8 +46,131 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.types.Currency
+import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.app.resources.*
+
+internal data class RegisterCategoryIndex(
+    val categories: List<String>,
+    val categoryBySkuId: Map<DomainId, String>,
+)
+
+private val SKU_CODE_PREFIX_REGEX = Regex("^([A-Za-z]{2,8})[-_/\\s].+")
+
+internal fun extractRegisterCategories(
+    skus: List<LocalRecord>,
+    language: AppLanguage,
+): RegisterCategoryIndex {
+    if (skus.size < 2) return RegisterCategoryIndex(emptyList(), emptyMap())
+
+    // 1. Prefer explicit category / group / department metadata on SKU records when present.
+    val explicitMap = LinkedHashMap<DomainId, String>()
+    for (sku in skus) {
+        val catVal = sku.values.firstOrNull { entry ->
+            val en = entry.label.english.lowercase()
+            val ar = entry.label.arabic
+            en.contains("category") || en.contains("group") || en.contains("department") ||
+                en.contains("section") || ar.contains("فئة") || ar.contains("مجموعة") || ar.contains("قسم")
+        }?.value
+        val display = catVal?.let { language.text(it).ifBlank { it.english }.trim() }
+        if (!display.isNullOrBlank() && display != "—" && display != "-") {
+            explicitMap[sku.reference.id] = display
+        }
+    }
+    val explicitDistinct = explicitMap.values.distinct()
+    if (explicitDistinct.size >= 2) {
+        val otherLabel = posResolvedText(language, Res.string.pos_w12_b2_category_other_en, Res.string.pos_w12_b2_category_other_ar)
+        val fullMap = LinkedHashMap<DomainId, String>(skus.size)
+        for (sku in skus) {
+            fullMap[sku.reference.id] = explicitMap[sku.reference.id] ?: otherLabel
+        }
+        val ordered = fullMap.values.distinct()
+        return RegisterCategoryIndex(ordered, fullMap)
+    }
+
+    // 2. Prefix fallback from SKU code (e.g. COF-001, BAK-002).
+    val prefixMap = LinkedHashMap<DomainId, String>()
+    for (sku in skus) {
+        val code = sku.status?.english?.trim().orEmpty()
+        val match = SKU_CODE_PREFIX_REGEX.matchEntire(code)
+        if (match != null) {
+            prefixMap[sku.reference.id] = match.groupValues[1].uppercase()
+        }
+    }
+    if (prefixMap.values.distinct().size >= 2) {
+        val otherLabel = posResolvedText(language, Res.string.pos_w12_b2_category_other_en, Res.string.pos_w12_b2_category_other_ar)
+        val fullMap = LinkedHashMap<DomainId, String>(skus.size)
+        for (sku in skus) {
+            fullMap[sku.reference.id] = prefixMap[sku.reference.id] ?: otherLabel
+        }
+        return RegisterCategoryIndex(fullMap.values.distinct(), fullMap)
+    }
+
+    // 3. Semantic product-group fallback from localized item titles when multiple groups exist.
+    val coffeeLabel = posResolvedText(language, Res.string.pos_w12_b2_category_coffee_en, Res.string.pos_w12_b2_category_coffee_ar)
+    val bakeryLabel = posResolvedText(language, Res.string.pos_w12_b2_category_bakery_en, Res.string.pos_w12_b2_category_bakery_ar)
+    val drinksLabel = posResolvedText(language, Res.string.pos_w12_b2_category_drinks_en, Res.string.pos_w12_b2_category_drinks_ar)
+    val freshLabel = posResolvedText(language, Res.string.pos_w12_b2_category_fresh_en, Res.string.pos_w12_b2_category_fresh_ar)
+    val otherLabel = posResolvedText(language, Res.string.pos_w12_b2_category_other_en, Res.string.pos_w12_b2_category_other_ar)
+    val semanticMap = LinkedHashMap<DomainId, String>(skus.size)
+    for (sku in skus) {
+        val norm = sku.title.english.lowercase()
+        val bucket = when {
+            norm.contains("espresso") || norm.contains("turkish") || norm.contains("americano") ||
+                norm.contains("cappuccino") || norm.contains("latte") || norm.contains("mocha") ||
+                norm.contains("coffee") || norm.contains("tea") || norm.contains("mint") -> coffeeLabel
+            norm.contains("croissant") || norm.contains("pastry") || norm.contains("cake") ||
+                norm.contains("bread") || norm.contains("bakery") || norm.contains("muffin") ||
+                norm.contains("donut") || norm.contains("cookie") -> bakeryLabel
+            norm.contains("juice") || norm.contains("orange") || norm.contains("water") ||
+                norm.contains("soda") || norm.contains("drink") || norm.contains("cola") ||
+                norm.contains("smoothie") -> drinksLabel
+            norm.contains("salad") || norm.contains("fresh") || norm.contains("sandwich") ||
+                norm.contains("burger") || norm.contains("pizza") || norm.contains("meal") -> freshLabel
+            else -> otherLabel
+        }
+        semanticMap[sku.reference.id] = bucket
+    }
+    val semanticDistinct = semanticMap.values.distinct()
+    return if (semanticDistinct.size >= 2) {
+        RegisterCategoryIndex(semanticDistinct, semanticMap)
+    } else {
+        RegisterCategoryIndex(emptyList(), emptyMap())
+    }
+}
+
+@Composable
+internal fun RegisterCategoryFilterBar(
+    categories: List<String>,
+    selectedCategory: String?,
+    enabled: Boolean,
+    onSelect: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (categories.size < 2) return
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PosChip(
+            selected = selectedCategory == null,
+            enabled = enabled,
+            onClick = { onSelect(null) },
+            label = posText(Res.string.pos_w12_b2_category_all_en, Res.string.pos_w12_b2_category_all_ar),
+        )
+        categories.forEach { category ->
+            PosChip(
+                selected = selectedCategory == category,
+                enabled = enabled,
+                onClick = { onSelect(if (selectedCategory == category) null else category) },
+                label = category,
+            )
+        }
+    }
+}
 
 @Composable
 internal fun RegisterCatalogEmptyOrUnavailableState(

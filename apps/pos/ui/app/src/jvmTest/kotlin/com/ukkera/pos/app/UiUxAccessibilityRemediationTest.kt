@@ -28,6 +28,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -304,6 +305,9 @@ class UiUxAccessibilityRemediationTest {
         saleField.performTextInput(saleId)
         lookupButton.assertIsEnabled().performClick()
         assertEquals("customer-receipt:$saleId", lookups.last())
+
+        compose.onNodeWithTag("customer-receipt-support-details").performClick()
+        compose.waitForIdle()
 
         val opField = compose.onNode(hasSetTextAction() and hasText("Original operation ID (optional)"))
         opField.performTextInput("bad-op")

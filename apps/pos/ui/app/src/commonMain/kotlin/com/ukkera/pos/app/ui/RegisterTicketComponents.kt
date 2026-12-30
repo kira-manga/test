@@ -26,11 +26,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -48,11 +50,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -98,10 +102,13 @@ internal fun RegisterTicketPanel(
     onConversionSelect: ((DomainId, DomainId?) -> Unit)? = null,
     onAddAnotherSerialUnit: ((DomainId) -> Unit)? = null,
     basketCurrency: Currency = deriveBasketCurrency(cart),
+    availableSerialChoices: Map<DomainId, List<LocalChoice>> = emptyMap(),
 ) {
     val language = LocalAppLanguage.current
+    val focusManager = LocalFocusManager.current
     var confirmClearOpen by remember { mutableStateOf(false) }
     var discountDialogOpen by remember { mutableStateOf(false) }
+    var serialPickerLineKey by remember { mutableStateOf<DomainId?>(null) }
     val serialCountsBySku = remember(cart) {
         cart.filter { it.serialTracked }.groupingBy { it.skuRef.id }.eachCount()
     }
@@ -432,75 +439,128 @@ internal fun RegisterTicketPanel(
                             Res.string.pos_register_r2_serial_badge_ar,
                         )
                     }
-                    Row(
+                    val serialChoicesForItem = availableSerialChoices[item.skuRef.id].orEmpty()
+                    Column(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        StatusPill(
-                            text = badgeLabel,
-                            info = !serialHasError,
-                            caution = serialHasError,
-                        )
-                        OutlinedTextField(
-                            value = item.serialId,
-                            onValueChange = { onSerialIdChange(item.lineKey, it) },
-                            enabled = !busy,
-                            singleLine = true,
-                            isError = serialHasError,
-                            shape = RoundedCornerShape(10.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = SurfaceWhite,
-                                unfocusedContainerColor = SurfaceWhite,
-                                focusedBorderColor = PrimaryEmerald,
-                                unfocusedBorderColor = Outline,
-                            ),
-                            label = {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            StatusPill(
+                                text = badgeLabel,
+                                info = !serialHasError,
+                                caution = serialHasError,
+                            )
+                            OutlinedTextField(
+                                value = item.serialId,
+                                onValueChange = { raw ->
+                                    val cleaned = raw.replace("\r", "").replace("\n", "").trim()
+                                    onSerialIdChange(item.lineKey, cleaned)
+                                },
+                                enabled = !busy,
+                                singleLine = true,
+                                isError = serialHasError,
+                                shape = RoundedCornerShape(10.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = SurfaceWhite,
+                                    unfocusedContainerColor = SurfaceWhite,
+                                    focusedBorderColor = PrimaryEmerald,
+                                    unfocusedBorderColor = Outline,
+                                ),
+                                label = {
+                                    Text(
+                                        posText(
+                                            Res.string.pos_w12_b2_serial_scan_or_pick_en,
+                                            Res.string.pos_w12_b2_serial_scan_or_pick_ar,
+                                        ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                                placeholder = {
+                                    Text(
+                                        posText(
+                                            Res.string.pos_w12_b2_serial_placeholder_en,
+                                            Res.string.pos_w12_b2_serial_placeholder_ar,
+                                        ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                                leadingIcon = { PosIcon(Glyph.SEARCH, tint = Muted, size = 18.dp) },
+                                trailingIcon = if (item.serialId.isNotEmpty() && !busy) {
+                                    {
+                                        IconButton(
+                                            onClick = { onSerialIdChange(item.lineKey, "") },
+                                            modifier = Modifier.touchTarget(),
+                                        ) {
+                                            PosIcon(
+                                                glyph = Glyph.CLOSE,
+                                                description = posText(Res.string.pos_w12_b2_clear_input_en, Res.string.pos_w12_b2_clear_input_ar),
+                                                tint = Muted,
+                                                size = 16.dp,
+                                            )
+                                        }
+                                    }
+                                } else null,
+                                supportingText = when {
+                                    isBlankSerial -> ({
+                                        Text(
+                                            posText(
+                                                Res.string.pos_register_r2_serial_hint_required_en,
+                                                Res.string.pos_register_r2_serial_hint_required_ar,
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = ErrorText,
+                                        )
+                                    })
+                                    isInvalidSerial -> ({
+                                        Text(
+                                            posText(
+                                                Res.string.pos_register_r2_serial_hint_invalid_en,
+                                                Res.string.pos_register_r2_serial_hint_invalid_ar,
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = ErrorText,
+                                        )
+                                    })
+                                    isDuplicateSerial -> ({
+                                        Text(
+                                            posText(
+                                                Res.string.pos_register_r2_serial_hint_duplicate_en,
+                                                Res.string.pos_register_r2_serial_hint_duplicate_ar,
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = ErrorText,
+                                        )
+                                    })
+                                    else -> null
+                                },
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                                textStyle = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        if (serialChoicesForItem.isNotEmpty()) {
+                            OutlinedButton(
+                                onClick = { serialPickerLineKey = item.lineKey },
+                                enabled = !busy,
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.touchTarget(),
+                            ) {
+                                PosIcon(Glyph.SEARCH, tint = PrimaryEmerald, size = 16.dp)
+                                Spacer(Modifier.width(6.dp))
                                 Text(
-                                    posText(
-                                        Res.string.pos_register_r2_serial_id_required_label_en,
-                                        Res.string.pos_register_r2_serial_id_required_label_ar,
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    posText(Res.string.pos_w12_b2_choose_serial_en, Res.string.pos_w12_b2_choose_serial_ar),
+                                    style = MaterialTheme.typography.labelMedium,
                                 )
-                            },
-                            supportingText = when {
-                                isBlankSerial -> ({
-                                    Text(
-                                        posText(
-                                            Res.string.pos_register_r2_serial_hint_required_en,
-                                            Res.string.pos_register_r2_serial_hint_required_ar,
-                                        ),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = ErrorText,
-                                    )
-                                })
-                                isInvalidSerial -> ({
-                                    Text(
-                                        posText(
-                                            Res.string.pos_register_r2_serial_hint_invalid_en,
-                                            Res.string.pos_register_r2_serial_hint_invalid_ar,
-                                        ),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = ErrorText,
-                                    )
-                                })
-                                isDuplicateSerial -> ({
-                                    Text(
-                                        posText(
-                                            Res.string.pos_register_r2_serial_hint_duplicate_en,
-                                            Res.string.pos_register_r2_serial_hint_duplicate_ar,
-                                        ),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = ErrorText,
-                                    )
-                                })
-                                else -> null
-                            },
-                            textStyle = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
-                            modifier = Modifier.weight(1f),
-                        )
+                            }
+                        }
                     }
                 }
                 if (item.availableConversions.isNotEmpty() && onConversionSelect != null) {
@@ -613,6 +673,27 @@ internal fun RegisterTicketPanel(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.fillMaxWidth().testTag(PosTestTags.REGISTER_DISCOUNT_VALUE_INPUT),
                         )
+                        if (manualDiscountMode == RegisterDiscountMode.PERCENT) {
+                            val currentBps = remember(manualDiscountInput) { percentToBasisPoints(manualDiscountInput) }
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                listOf(5, 10, 15, 20).forEach { pct ->
+                                    PosChip(
+                                        selected = currentBps == pct * 100,
+                                        enabled = !busy,
+                                        onClick = { onManualDiscountInputChange(pct.toString()) },
+                                        label = posText(
+                                            Res.string.pos_w12_b2_percent_chip_en,
+                                            Res.string.pos_w12_b2_percent_chip_ar,
+                                            language.digits(pct.toString()),
+                                        ),
+                                    )
+                                }
+                            }
+                        }
                     }
                     OutlinedTextField(
                         value = promoCode,
@@ -952,6 +1033,32 @@ internal fun RegisterTicketPanel(
             }
         }
     }
+
+    val activeSerialItem = serialPickerLineKey?.let { key -> cart.firstOrNull { it.lineKey == key } }
+    if (activeSerialItem != null && onSerialIdChange != null) {
+        val serialOptions = remember(activeSerialItem, availableSerialChoices, language) {
+            availableSerialChoices[activeSerialItem.skuRef.id].orEmpty().map { choice ->
+                PosPickerOption(
+                    id = choice.code,
+                    value = choice.code,
+                    title = language.text(choice.label),
+                    subtitle = choice.code,
+                )
+            }
+        }
+        PosSearchablePickerSheet(
+            visible = true,
+            title = posText(Res.string.pos_w12_b2_choose_serial_title_en, Res.string.pos_w12_b2_choose_serial_title_ar),
+            subtitle = language.text(activeSerialItem.title),
+            options = serialOptions,
+            selectedIds = activeSerialItem.serialId.trim().takeIf { it.isNotEmpty() }?.let(::setOf) ?: emptySet(),
+            onOptionClick = { opt ->
+                onSerialIdChange(activeSerialItem.lineKey, opt.value)
+                serialPickerLineKey = null
+            },
+            onDismissRequest = { serialPickerLineKey = null },
+        )
+    }
 }
 
 /** Inline marked-reprint action for completed paid sales in Orders or Advanced Checkout. */
@@ -1036,6 +1143,7 @@ internal fun CashierRegisterHeader(
     sessionProblem: LocalServiceProblem? = null,
     parkedCount: Int = 0,
     onOpenParked: (() -> Unit)? = null,
+    onResolvePending: (() -> Unit)? = null,
 ) {
     val language = LocalAppLanguage.current
     val title = posText(Res.string.pos_register_cashier_register_en, Res.string.pos_register_cashier_register_ar)
@@ -1076,7 +1184,7 @@ internal fun CashierRegisterHeader(
             PosTopBarPillButton(
                 text = posText(Res.string.pos_register_resolve_now_en, Res.string.pos_register_resolve_now_ar),
                 glyph = Glyph.WARNING,
-                onClick = onOpenAdvanced,
+                onClick = onResolvePending ?: onOpenAdvanced,
                 enabled = !busy,
             )
         } else {

@@ -8,6 +8,43 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.update
 
+internal val routineAutoCompleteActions: Set<LocalAction> = setOf(
+    LocalAction.WAREHOUSE_CONFIGURE,
+    LocalAction.TENDER_CONFIGURE,
+    LocalAction.SALES_ROUTE_CONFIGURE,
+    LocalAction.SUPPLIER_CREATE,
+    LocalAction.SUPPLIER_UPDATE,
+    LocalAction.COUNT_CAPTURE,
+    LocalAction.COUNT_POST,
+    LocalAction.WAREHOUSE_TRANSFER,
+    LocalAction.TRANSFER_SEND,
+    LocalAction.TRANSFER_RECEIVE,
+    LocalAction.ORDER_CANCEL,
+    LocalAction.ORDER_OFFER_HANDOFF,
+    LocalAction.ORDER_ACCEPT_HANDOFF,
+    LocalAction.ORDER_CANCEL_HANDOFF,
+    LocalAction.PURCHASE_REQUISITION_SUBMIT,
+    LocalAction.PURCHASE_REQUISITION_REVIEW,
+    LocalAction.PURCHASE_REQUISITION_PLANNING_RULE_CONFIGURE,
+    LocalAction.PURCHASE_REQUISITION_GENERATE_REORDER,
+    LocalAction.PURCHASE_APPROVE,
+    LocalAction.PURCHASE_CREATE,
+    LocalAction.PURCHASE_CANCEL,
+    LocalAction.RECEIVING_APPROVE,
+    LocalAction.RECEIPT_POST,
+    LocalAction.PRICE_SET,
+    LocalAction.PRICE_RESET,
+    LocalAction.DRAWER_CONFIGURE,
+    LocalAction.CUSTODIAN_CONFIGURE,
+    LocalAction.SAFE_CONFIGURE,
+)
+
+internal fun LocalFormDraft.supportsRoutineAutoComplete(): Boolean =
+    descriptor.action in routineAutoCompleteActions &&
+        descriptor.openingAllocations == null &&
+        descriptor.arrivalEvidence == null &&
+        descriptor.reservedOperationId == null
+
 /**
  * Cohesive internal coordinator owned by [LocalWorkflowController] for durable operation
  * staging, replay, submission, original/active lookup, acknowledgement, follow-up resolution,
@@ -23,26 +60,25 @@ internal class WorkflowOperationLifecycleCoordinator(
     var frozen: LocalCommandIntent? = null
     var originalAction: LocalAction? = null
 
-    /** First mint an identity, freeze input, and durably stage. This NEVER submits a mutation. */
-    fun stage(token: NavigationToken) {
+    private fun buildValidatedIntent(token: NavigationToken, requireConfirmation: Boolean): LocalCommandIntent? {
         val state = context.state
-        if (state.managerOrderReview || !context.accepts(token) || state.working || state.recoveryRequired || frozen != null || state.referencePicker != null) return
-        val form = state.form ?: return
-        if (state.managerOrderContext && !form.descriptor.matchesManagerReassignment(state.search)) return
-        if (!state.managerOrderContext && form.descriptor.action == LocalAction.ORDER_REASSIGN) return
+        if (state.managerOrderReview || !context.accepts(token) || state.working || state.recoveryRequired || frozen != null || state.referencePicker != null) return null
+        val form = state.form ?: return null
+        if (state.managerOrderContext && !form.descriptor.matchesManagerReassignment(state.search)) return null
+        if (!state.managerOrderContext && form.descriptor.action == LocalAction.ORDER_REASSIGN) return null
         if (form.descriptor.openingAllocations != null && !state.openingCanSave) {
             context.mutableState.update { it.copy(issue = LocalInputIssue(LocalField.CONFIRMED)) }
-            return
+            return null
         }
-        if (form.descriptor.confirmation != null && !form.confirmed) {
+        if (requireConfirmation && form.descriptor.confirmation != null && !form.confirmed) {
             context.mutableState.update { it.copy(issue = LocalInputIssue(LocalField.CONFIRMED)) }
-            return
+            return null
         }
         form.foodDeliveryInputIssue()?.let { issue ->
             context.mutableState.update { it.copy(issue = issue) }
-            return
+            return null
         }
-        val values = (parseFields(form.foodDraftFields(), form.values, null) ?: return).toMutableList()
+        val values = (parseFields(form.foodDraftFields(), form.values, null) ?: return null).toMutableList()
         if (form.descriptor.openingAllocations != null) {
             // The saved input digest binds the complete-count confirmation. Omitted zero IDs
             // are determined by the exact approved group and these positive rows, not a new wire.
@@ -51,18 +87,18 @@ internal class WorkflowOperationLifecycleCoordinator(
         val lineField = form.descriptor.fields.filterIsInstance<LocalFormField.Lines>().singleOrNull()
         if (form.descriptor.action in foodSelectionActions && form.foodServingCount()?.let { it in 1..8 } != true) {
             context.mutableState.update { it.copy(issue = LocalInputIssue(LocalField.FOOD_SERVING_COUNT)) }
-            return
+            return null
         }
         val lines = mutableListOf<LocalInputLine>()
         if (lineField != null) {
-            if (form.lines.size !in lineField.minimumLines..lineField.maximumLines) return
+            if (form.lines.size !in lineField.minimumLines..lineField.maximumLines) return null
             for (line in form.lines) {
-                val parsed = parseFields(lineField.columns, line.values, line.lineId) ?: return
+                val parsed = parseFields(lineField.columns, line.values, line.lineId) ?: return null
                 val identities = if (form.descriptor.action in foodSelectionActions) {
                     try { line.foodPortionIdentityInput() }
                     catch (_: IllegalArgumentException) {
                         context.mutableState.update { it.copy(issue = LocalInputIssue(LocalField.FOOD_SERVING_COUNT, line.lineId)) }
-                        return
+                        return null
                     }
                 } else null
                 lines += LocalInputLine(line.lineId, parsed + listOfNotNull(identities))
@@ -71,35 +107,187 @@ internal class WorkflowOperationLifecycleCoordinator(
         val evidence = try { localArrivalEvidenceInputV2(form.descriptor, values) }
         catch (failure: LocalArrivalSelectionInputFailure) {
             context.mutableState.update { it.copy(issue = LocalInputIssue(failure.field)) }
-            return
+            return null
         }
         val intent = try { LocalCommandIntent(form.descriptor.reservedOperationId ?: OperationId.random(), form.descriptor.action, form.descriptor.version,
             state.reference, values, lineField?.field, lines, arrivalEvidence = evidence) }
         catch (_: IllegalArgumentException) {
             context.mutableState.update { it.copy(issue = LocalInputIssue(tooLarge = true)) }
-            return
+            return null
         }
         if (context.invoiceAction?.let { !intent.isInvoiceUiIntent(it) } == true) {
             context.mutableState.update { it.copy(stageProblem = LocalServiceProblem.INVALID_INPUT) }
-            return
+            return null
         }
         if (context.foodCashFinancialOnly && !intent.isFoodCashFinancialUiIntent()) {
             context.mutableState.update { it.copy(stageProblem = LocalServiceProblem.INVALID_INPUT) }
-            return
+            return null
         }
         if (context.foodChecksOnly && !intent.isFoodCheckUiIntent()) {
             context.mutableState.update { it.copy(stageProblem = LocalServiceProblem.INVALID_INPUT) }
-            return
+            return null
         }
         if (context.foodTableAssignmentsOnly && !intent.isFoodTableAssignmentUiIntent()) {
             context.mutableState.update { it.copy(stageProblem = LocalServiceProblem.INVALID_INPUT) }
-            return
+            return null
         }
+        return intent
+    }
+
+    /** First mint an identity, freeze input, and durably stage. This NEVER submits a mutation. */
+    fun stage(token: NavigationToken) {
+        val intent = buildValidatedIntent(token, requireConfirmation = true) ?: return
         frozen = intent
         originalAction = intent.action
         context.mutableState.update { it.copy(operationId = intent.operationId, issue = null, stageProblem = null,
             operation = null, operationRead = null, recordedAcknowledged = false, acknowledgementProblem = null) }
         stageFrozen()
+    }
+
+    /**
+     * 1-click Save for routine non-forensic forms: runs genuine durable
+     * `stage() -> submit() -> acknowledgeRecorded()` automatically. If the Master returns
+     * Pending (e.g. approval required), Uncertain, Unresolved, or Rejected, preserves the
+     * exact operation and surfaces it in the Global Pending Operations Drawer.
+     */
+    fun stageSubmitAndAcknowledge(token: NavigationToken) {
+        val form = context.state.form ?: return
+        if (!form.supportsRoutineAutoComplete()) {
+            stage(token)
+            return
+        }
+        val intent = buildValidatedIntent(token, requireConfirmation = false) ?: return
+        frozen = intent
+        originalAction = intent.action
+        context.mutableState.update { it.copy(operationId = intent.operationId, issue = null, stageProblem = null,
+            operation = null, operationRead = null, recordedAcknowledged = false, acknowledgementProblem = null) }
+        context.runWork(LocalWorkBusy.STAGING, null) { ticket ->
+            val staged = context.gateway.stage(intent)
+            currentCoroutineContext().ensureActive()
+            if (!context.isTicketCurrent(ticket)) return@runWork
+            val pendingOp = when (staged) {
+                is LocalStageResult.Staged -> {
+                    if (staged.operation.operationId != intent.operationId || staged.operation.action != intent.action ||
+                        context.invoiceAction?.let { !staged.operation.isInvoiceUiPending(it) } == true ||
+                        context.foodCashFinancialOnly && !staged.operation.isFoodCashFinancialUiPending() ||
+                        context.foodChecksOnly && !staged.operation.isFoodCheckUiPending() ||
+                        context.foodTableAssignmentsOnly && !staged.operation.isFoodTableAssignmentUiPending()
+                    ) {
+                        unresolved(intent.operationId)
+                        notifyPendingIfCurrent()
+                        return@runWork
+                    }
+                    val copy = staged.operation.copy(summary = staged.operation.summary.toList())
+                    context.mutableState.update {
+                        it.copy(operation = LocalOperationResult.Pending(copy), stageUncertain = false, pendingLoaded = false)
+                    }
+                    copy
+                }
+                is LocalStageResult.NotStaged -> {
+                    com.ukkera.pos.diagnostics.PosDiag.warn(
+                        component = "workflow.lifecycle",
+                        event = "auto_stage_rejected",
+                        fields = mapOf("action" to intent.action.name, "problem" to staged.problem.name, "code" to com.ukkera.pos.app.ui.PosUiNoticeCodes.codeFor(staged.problem)),
+                    )
+                    frozen = null
+                    context.mutableState.update { cur ->
+                        cur.copy(operationId = null, operation = null, stageUncertain = false,
+                            stageProblem = staged.problem, issue = staged.field?.let { LocalInputIssue(it) })
+                    }
+                    context.permissionFailure(staged.problem)
+                    return@runWork
+                }
+                is LocalStageResult.Uncertain -> {
+                    com.ukkera.pos.diagnostics.PosDiag.warn(
+                        component = "workflow.lifecycle",
+                        event = "auto_stage_uncertain",
+                        fields = mapOf("action" to intent.action.name, "opPrefix" to intent.operationId.value.take(8)),
+                    )
+                    unresolved(intent.operationId, staging = true)
+                    notifyPendingIfCurrent()
+                    return@runWork
+                }
+            }
+            // If supervisor approval is required or direct submission is not allowed, stop here
+            // cleanly so the staged operation stays visible in the Global Pending Drawer.
+            if (!pendingOp.submitAllowed || pendingOp.phase == LocalPendingPhase.RECORDED_UNACKNOWLEDGED || pendingOp.actionApproval != null) {
+                notifyPendingIfCurrent()
+                return@runWork
+            }
+            context.mutableState.update { it.copy(busy = LocalWorkBusy.SUBMITTING) }
+            val submitted = context.gateway.submit(intent.operationId)
+            currentCoroutineContext().ensureActive()
+            if (!context.isTicketCurrent(ticket)) return@runWork
+            applyOperation(intent.operationId, submitted)
+            val recorded = (context.state.operation as? LocalOperationResult.Recorded)
+                ?.takeIf { it.operationId == intent.operationId && it.decision == LocalRecordedDecision.APPLIED }
+            if (recorded == null) {
+                val ended = (submitted as? LocalOperationResult.Unresolved)?.problem in setOf(LocalServiceProblem.DENIED, LocalServiceProblem.SESSION_ENDED)
+                if (!ended) notifyPendingIfCurrent()
+                return@runWork
+            }
+            context.mutableState.update { it.copy(busy = LocalWorkBusy.ACKNOWLEDGING) }
+            val acknowledgement = context.gateway.acknowledgeRecorded(intent.operationId)
+            currentCoroutineContext().ensureActive()
+            if (!context.isTicketCurrent(ticket)) return@runWork
+            when (acknowledgement) {
+                is LocalAcknowledgementResult.Acknowledged -> {
+                    if (acknowledgement.operationId != intent.operationId) {
+                        acknowledgementUnavailable(LocalServiceProblem.UNAVAILABLE)
+                        notifyPendingIfCurrent()
+                        return@runWork
+                    }
+                    context.mutableState.update {
+                        it.copy(
+                            operationId = null,
+                            operation = null,
+                            operationRead = null,
+                            recordedAcknowledged = false,
+                            acknowledgementProblem = null,
+                            pending = emptyList(),
+                            pendingLoaded = false,
+                            pendingCursor = null,
+                            pendingPageIsFirst = true,
+                        )
+                    }
+                    applyRecordedFollowUpNavigation(recorded)
+                    val pending = try { context.gateway.pending() }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (failure: Exception) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn("workflow.lifecycle", "auto_ack_pending_failed", error = failure)
+                        LocalPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
+                    }
+                    currentCoroutineContext().ensureActive()
+                    if (!context.isTicketCurrent(ticket)) return@runWork
+                    applyPending(pending, null)
+                    if (!context.isTicketCurrent(ticket)) return@runWork
+                    val query = context.currentQuery(null)
+                    val read = try { context.gateway.read(query) }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (failure: Exception) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn("workflow.lifecycle", "auto_ack_read_failed", error = failure)
+                        LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
+                    }
+                    currentCoroutineContext().ensureActive()
+                    if (!context.isTicketCurrent(ticket)) return@runWork
+                    when (read) {
+                        is LocalReadResult.Available -> applyPage(query, read.page)
+                        is LocalReadResult.Unavailable -> context.readUnavailable(read.problem)
+                    }
+                    notifyPendingIfCurrent()
+                }
+                is LocalAcknowledgementResult.Unresolved -> {
+                    acknowledgementUnavailable(
+                        if (acknowledgement.operationId == intent.operationId) acknowledgement.problem else LocalServiceProblem.UNAVAILABLE,
+                    )
+                    notifyPendingIfCurrent()
+                }
+            }
+        }
+    }
+
+    private fun notifyPendingIfCurrent() {
+        if (context.isCurrent()) context.runtime.notifyPendingChanged()
     }
 
     /** Uncertain staging can only replay the EXACT frozen body/ID; no editable retry path. */
@@ -125,8 +313,11 @@ internal class WorkflowOperationLifecycleCoordinator(
                         context.foodCashFinancialOnly && !result.operation.isFoodCashFinancialUiPending() ||
                         context.foodChecksOnly && !result.operation.isFoodCheckUiPending() ||
                         context.foodTableAssignmentsOnly && !result.operation.isFoodTableAssignmentUiPending()) unresolved(intent.operationId)
-                    else context.mutableState.update { it.copy(operation = LocalOperationResult.Pending(result.operation.copy(summary = result.operation.summary.toList())),
-                        stageUncertain = false, pendingLoaded = false) }
+                    else {
+                        context.mutableState.update { it.copy(operation = LocalOperationResult.Pending(result.operation.copy(summary = result.operation.summary.toList())),
+                            stageUncertain = false, pendingLoaded = false) }
+                        notifyPendingIfCurrent()
+                    }
                 }
                 is LocalStageResult.NotStaged -> {
                     com.ukkera.pos.diagnostics.PosDiag.warn(
@@ -147,6 +338,7 @@ internal class WorkflowOperationLifecycleCoordinator(
                     )
                     // Even a mismatched reply cannot redirect recovery to its supplied identity.
                     unresolved(intent.operationId, staging = true)
+                    notifyPendingIfCurrent()
                 }
             }
         }
@@ -170,7 +362,11 @@ internal class WorkflowOperationLifecycleCoordinator(
         context.runWork(LocalWorkBusy.SUBMITTING, null) { ticket ->
             val result = context.gateway.submit(operationId)
             currentCoroutineContext().ensureActive()
-            if (context.isTicketCurrent(ticket)) applyOperation(operationId, result)
+            if (context.isTicketCurrent(ticket)) {
+                applyOperation(operationId, result)
+                val ended = (result as? LocalOperationResult.Unresolved)?.problem in setOf(LocalServiceProblem.DENIED, LocalServiceProblem.SESSION_ENDED)
+                if (!ended) notifyPendingIfCurrent()
+            }
         }
     }
 
@@ -313,9 +509,46 @@ internal class WorkflowOperationLifecycleCoordinator(
                         is LocalReadResult.Available -> applyPage(query, read.page)
                         is LocalReadResult.Unavailable -> context.readUnavailable(read.problem)
                     }
+                    notifyPendingIfCurrent()
                 }
-                is LocalAcknowledgementResult.Unresolved -> acknowledgementUnavailable(acknowledgement.problem)
+                is LocalAcknowledgementResult.Unresolved -> {
+                    acknowledgementUnavailable(acknowledgement.problem)
+                    notifyPendingIfCurrent()
+                }
             }
+        }
+    }
+
+    private fun applyRecordedFollowUpNavigation(recorded: LocalOperationResult.Recorded) {
+        recordedFollowUp(recorded)?.let { reference ->
+            context.deactivatePhysical()
+            val purchasingSection = when (reference.kind) {
+                LocalRecordKind.PURCHASE_REQUISITION -> LocalPurchasingSection.REQUISITIONS
+                LocalRecordKind.PURCHASE -> LocalPurchasingSection.ORDERS
+                LocalRecordKind.PURCHASE_INVOICE -> LocalPurchasingSection.INVOICES
+                LocalRecordKind.OPENING_SUPPLIER_OBLIGATION -> LocalPurchasingSection.OPENING_OBLIGATIONS
+                LocalRecordKind.SUPPLIER_RETURN -> LocalPurchasingSection.SUPPLIER_RETURNS
+                else -> context.state.purchasingQuery.section
+            }
+            context.mutableState.update { cur -> cur.copy(reference = reference, search = "", pricePreview = null, priceDraft = null, foodPricePreview = null, foodPricePreviewProblem = null,
+                purchasingQuery = cur.purchasingQuery.copy(section = purchasingSection),
+                returnQuery = if (reference.kind in setOf(LocalRecordKind.RETURN_CASE, LocalRecordKind.RETURN_STOCK))
+                    LocalReturnUiQuery() else cur.returnQuery,
+                cashQuery = if (cur.workflow == LocalWorkflow.CASH) cur.cashQuery.copy(section = when {
+                    originalAction in setOf(LocalAction.CASH_REVIEW_CLOSE, LocalAction.CASH_ADD_CLOSE_NOTE) -> LocalCashSection.CLOSED_REVIEW
+                    reference.kind == LocalRecordKind.TRANSFER -> LocalCashSection.TRANSFER
+                    reference.kind == LocalRecordKind.CASH_SESSION -> LocalCashSection.OWN_SESSION
+                    else -> LocalCashSection.MY_CASH
+                }, showCounts = false) else cur.cashQuery) }
+            context.activateRetailPhysical(context.state.workflow, reference, context.state.foodQuery)
+            context.activateSupplierPhysical()
+        }
+        recordedFoodFollowUp(recorded)?.let { food ->
+            context.deactivatePhysical()
+            context.mutableState.update { it.copy(foodQuery = food, reference = null, search = "",
+                page = null, readProblem = null, pricePreview = null, priceDraft = null, foodPricePreview = null, foodPricePreviewProblem = null, foodUnavailable = null) }
+            context.activateRetailPhysical(context.state.workflow, null, food)
+            context.activateSupplierPhysical()
         }
     }
 
@@ -339,36 +572,7 @@ internal class WorkflowOperationLifecycleCoordinator(
                     }
                     context.mutableState.update { it.copy(recordedAcknowledged = true, acknowledgementProblem = null,
                         pending = emptyList(), pendingLoaded = false, pendingCursor = null, pendingPageIsFirst = true) }
-                    recordedFollowUp(recorded)?.let { reference ->
-                        context.deactivatePhysical()
-                        val purchasingSection = when (reference.kind) {
-                            LocalRecordKind.PURCHASE_REQUISITION -> LocalPurchasingSection.REQUISITIONS
-                            LocalRecordKind.PURCHASE -> LocalPurchasingSection.ORDERS
-                            LocalRecordKind.PURCHASE_INVOICE -> LocalPurchasingSection.INVOICES
-                            LocalRecordKind.OPENING_SUPPLIER_OBLIGATION -> LocalPurchasingSection.OPENING_OBLIGATIONS
-                            LocalRecordKind.SUPPLIER_RETURN -> LocalPurchasingSection.SUPPLIER_RETURNS
-                            else -> context.state.purchasingQuery.section
-                        }
-                        context.mutableState.update { cur -> cur.copy(reference = reference, search = "", pricePreview = null, priceDraft = null, foodPricePreview = null, foodPricePreviewProblem = null,
-                            purchasingQuery = cur.purchasingQuery.copy(section = purchasingSection),
-                            returnQuery = if (reference.kind in setOf(LocalRecordKind.RETURN_CASE, LocalRecordKind.RETURN_STOCK))
-                                LocalReturnUiQuery() else cur.returnQuery,
-                            cashQuery = if (cur.workflow == LocalWorkflow.CASH) cur.cashQuery.copy(section = when {
-                                originalAction in setOf(LocalAction.CASH_REVIEW_CLOSE, LocalAction.CASH_ADD_CLOSE_NOTE) -> LocalCashSection.CLOSED_REVIEW
-                                reference.kind == LocalRecordKind.TRANSFER -> LocalCashSection.TRANSFER
-                                reference.kind == LocalRecordKind.CASH_SESSION -> LocalCashSection.OWN_SESSION
-                                else -> LocalCashSection.MY_CASH
-                            }, showCounts = false) else cur.cashQuery) }
-                        context.activateRetailPhysical(context.state.workflow, reference, context.state.foodQuery)
-                        context.activateSupplierPhysical()
-                    }
-                    recordedFoodFollowUp(recorded)?.let { food ->
-                        context.deactivatePhysical()
-                        context.mutableState.update { it.copy(foodQuery = food, reference = null, search = "",
-                            page = null, readProblem = null, pricePreview = null, priceDraft = null, foodPricePreview = null, foodPricePreviewProblem = null, foodUnavailable = null) }
-                        context.activateRetailPhysical(context.state.workflow, null, food)
-                        context.activateSupplierPhysical()
-                    }
+                    applyRecordedFollowUpNavigation(recorded)
                     val pending = try { context.gateway.pending() }
                     catch (cancelled: CancellationException) { throw cancelled }
                     catch (failure: Exception) {
@@ -392,9 +596,13 @@ internal class WorkflowOperationLifecycleCoordinator(
                         is LocalReadResult.Available -> applyPage(query, read.page)
                         is LocalReadResult.Unavailable -> context.readUnavailable(read.problem)
                     }
+                    notifyPendingIfCurrent()
                 }
-                is LocalAcknowledgementResult.Unresolved -> acknowledgementUnavailable(
-                    if (acknowledgement.operationId == operationId) acknowledgement.problem else LocalServiceProblem.UNAVAILABLE)
+                is LocalAcknowledgementResult.Unresolved -> {
+                    acknowledgementUnavailable(
+                        if (acknowledgement.operationId == operationId) acknowledgement.problem else LocalServiceProblem.UNAVAILABLE)
+                    notifyPendingIfCurrent()
+                }
             }
         }
     }

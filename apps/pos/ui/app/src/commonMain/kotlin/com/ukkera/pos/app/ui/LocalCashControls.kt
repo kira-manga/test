@@ -10,10 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +52,13 @@ private val CASH_SESSION_ACTION_SECTIONS = setOf(
     LocalCashSection.OWN_SESSION,
 )
 
+private enum class DrawerNoSaleReason(val auditLabel: String) {
+    MAKING_CHANGE("Making change"),
+    CASH_DROP("Cash drop"),
+    COUNT_CHECK("Count check"),
+    OTHER("Other"),
+}
+
 /** Read controls stay under the entry controller's actor, pending-result and leave guards. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -69,175 +79,237 @@ internal fun LocalCashControls(
     val scope = rememberCoroutineScope()
     var kicking by remember { mutableStateOf(false) }
     var drawerFeedback by remember { mutableStateOf<LocalReceiptDispatchStatus?>(null) }
-
-    var showIdLookups by remember(query.section) { mutableStateOf(query.section in CASH_ID_LOOKUP_SECTIONS) }
-    var showCompactControls by remember(query.section) { mutableStateOf(false) }
+    var drawerReasonDialogOpen by remember { mutableStateOf(false) }
+    var selectedDrawerReason by remember { mutableStateOf(DrawerNoSaleReason.MAKING_CHANGE) }
+    var safesTabSelected by remember(query.section) { mutableStateOf(false) }
 
     val showCountsToggle = query.section in CASH_COUNTS_TOGGLE_SECTIONS
     val showSessionActions = !query.showCounts && query.section in CASH_SESSION_ACTION_SECTIONS
-    val drawerKickButton: @Composable (LocalPeripheralHardwareGateway) -> Unit = { gateway ->
-        OutlinedButton(
-            onClick = {
-                if (!kicking) {
-                    if (!verifySessionCurrent()) {
-                        drawerFeedback = LocalReceiptDispatchStatus.HardwareFault(
-                            posLocalText(Res.string.pos_workflow_active_cash_session_could_not_be_ver_en, Res.string.pos_workflow_active_cash_session_could_not_be_ver_ar),
-                        )
-                    } else {
-                        kicking = true
-                        scope.launch {
-                            try {
-                                val status = withContext(Dispatchers.Default) {
-                                    LocalSaleReceiptPrinter.dispatchDrawerKick(
-                                        gateway = gateway,
-                                        purpose = "Operator cash-drawer open (Cash workspace)",
-                                    )
-                                }
-                                drawerFeedback = status
-                            } finally {
-                                kicking = false
+
+    fun triggerDrawerKick(gateway: LocalPeripheralHardwareGateway, reason: DrawerNoSaleReason) {
+        if (kicking) return
+        if (!verifySessionCurrent()) {
+            drawerFeedback = LocalReceiptDispatchStatus.HardwareFault(
+                posLocalText(
+                    Res.string.pos_workflow_active_cash_session_could_not_be_ver_en,
+                    Res.string.pos_workflow_active_cash_session_could_not_be_ver_ar,
+                ),
+            )
+            return
+        }
+        kicking = true
+        scope.launch {
+            try {
+                val status = withContext(Dispatchers.Default) {
+                    LocalSaleReceiptPrinter.dispatchDrawerKick(
+                        gateway = gateway,
+                        purpose = "Operator cash-drawer open (${reason.auditLabel})",
+                    )
+                }
+                drawerFeedback = status
+            } finally {
+                kicking = false
+            }
+        }
+    }
+
+    if (drawerReasonDialogOpen && peripherals != null) {
+        AlertDialog(
+            onDismissRequest = { drawerReasonDialogOpen = false },
+            containerColor = SurfaceWhite,
+            shape = RoundedCornerShape(20.dp),
+            title = {
+                Text(
+                    posText(Res.string.pos_w12_b2_drawer_open_reason_title_en, Res.string.pos_w12_b2_drawer_open_reason_title_ar),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = TextPrimary,
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        posText(Res.string.pos_w12_b2_drawer_open_reason_sub_en, Res.string.pos_w12_b2_drawer_open_reason_sub_ar),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Muted,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        DrawerNoSaleReason.entries.forEach { reason ->
+                            val label = when (reason) {
+                                DrawerNoSaleReason.MAKING_CHANGE -> posText(Res.string.pos_w12_b2_drawer_reason_change_en, Res.string.pos_w12_b2_drawer_reason_change_ar)
+                                DrawerNoSaleReason.CASH_DROP -> posText(Res.string.pos_w12_b2_drawer_reason_drop_en, Res.string.pos_w12_b2_drawer_reason_drop_ar)
+                                DrawerNoSaleReason.COUNT_CHECK -> posText(Res.string.pos_w12_b2_drawer_reason_count_en, Res.string.pos_w12_b2_drawer_reason_count_ar)
+                                DrawerNoSaleReason.OTHER -> posText(Res.string.pos_w12_b2_drawer_reason_other_en, Res.string.pos_w12_b2_drawer_reason_other_ar)
                             }
+                            PosChip(
+                                selected = selectedDrawerReason == reason,
+                                enabled = enabled && !kicking,
+                                onClick = { selectedDrawerReason = reason },
+                                label = label,
+                            )
                         }
                     }
                 }
             },
-            enabled = enabled && !kicking,
-            shape = RoundedCornerShape(10.dp),
-            border = BorderStroke(1.dp, InputOutline),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-            modifier = Modifier.touchTarget(),
-        ) {
-            PosIcon(Glyph.WALLET, tint = Muted, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(posText(Res.string.pos_workflow_open_cash_drawer_no_sale_en, Res.string.pos_workflow_open_cash_drawer_no_sale_ar))
-        }
-    }
-
-    val sectionAndFilterChips: @Composable (includeDrawerKick: Boolean, collapseCompactOnSelect: Boolean) -> Unit = { includeDrawerKick, collapseCompactOnSelect ->
-        if (showSections) PosChip(
-            selected = query.section == LocalCashSection.MY_CASH,
-            enabled = enabled,
-            onClick = {
-                if (collapseCompactOnSelect) showCompactControls = false
-                select(query.copy(section = LocalCashSection.MY_CASH, showCounts = false))
-            },
-            label = posText(Res.string.pos_workflow_my_cash_en, Res.string.pos_workflow_my_cash_ar),
-        )
-        if (showSections && canViewClosedReview) PosChip(
-            selected = query.section == LocalCashSection.CLOSED_REVIEW,
-            enabled = enabled,
-            onClick = {
-                if (collapseCompactOnSelect) showCompactControls = false
-                select(query.copy(section = LocalCashSection.CLOSED_REVIEW, showCounts = false))
-            },
-            label = posText(Res.string.pos_workflow_closed_review_en, Res.string.pos_workflow_closed_review_ar),
-        )
-        if (showCountsToggle) {
-            PosChip(
-                selected = query.showCounts,
-                enabled = enabled,
-                onClick = { select(query.copy(showCounts = !query.showCounts)) },
-                label = posText(Res.string.pos_workflow_count_history_en, Res.string.pos_workflow_count_history_ar),
-            )
-        }
-        if (showSessionActions) {
-            if (canViewSafeAndTransfers) {
-                PosChip(
-                    selected = query.closeToSafe,
-                    enabled = enabled,
-                    onClick = { select(query.copy(closeToSafe = !query.closeToSafe)) },
-                    label = posText(Res.string.pos_workflow_close_to_safe_en, Res.string.pos_workflow_close_to_safe_ar),
-                )
-                OutlinedButton(
-                    onClick = destinations,
-                    enabled = enabled,
+            confirmButton = {
+                Button(
+                    onClick = {
+                        drawerReasonDialogOpen = false
+                        triggerDrawerKick(peripherals, selectedDrawerReason)
+                    },
+                    enabled = enabled && !kicking,
                     shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PrimaryEmerald,
+                        contentColor = LocalUkkeraTokens.current.brand.actionOn,
+                    ),
                     modifier = Modifier.touchTarget(),
                 ) {
-                    Text(posText(Res.string.pos_workflow_safe_destinations_en, Res.string.pos_workflow_safe_destinations_ar))
+                    Text(posText(Res.string.pos_w12_b2_drawer_open_now_en, Res.string.pos_w12_b2_drawer_open_now_ar))
                 }
-            }
-            if (includeDrawerKick && peripherals != null && canKickDrawer) {
-                drawerKickButton(peripherals)
-            }
-        }
-        if (showSections) PosChip(
-            selected = showIdLookups || query.section in CASH_ID_LOOKUP_SECTIONS,
-            enabled = enabled,
-            onClick = { showIdLookups = !showIdLookups },
-            label = posText(Res.string.pos_workflow_lookup_by_id_en, Res.string.pos_workflow_lookup_by_id_ar),
-            leadingGlyph = Glyph.SEARCH,
+            },
+            dismissButton = {
+                TextButton(onClick = { drawerReasonDialogOpen = false }, modifier = Modifier.touchTarget()) {
+                    Text(copy(Copy.CLOSE), color = Muted)
+                }
+            },
         )
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)) {
-        if (compact) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                if (showSections && !showCompactControls) {
-                    PosChip(
-                        selected = true,
-                        enabled = enabled,
-                        onClick = { showCompactControls = true },
-                        label = cashSectionTitle(query.section),
-                    )
-                }
-                PosChip(
-                    selected = showCompactControls,
-                    enabled = enabled,
-                    onClick = { showCompactControls = !showCompactControls },
-                    label = posText(Res.string.pos_workflow_more_filters_sections_en, Res.string.pos_workflow_more_filters_sections_ar),
-                    leadingGlyph = if (showCompactControls) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
-                )
-            }
-            if (showSessionActions && peripherals != null && canKickDrawer) {
-                drawerKickButton(peripherals)
-            }
-            if (showCompactControls) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    sectionAndFilterChips(false, true)
-                }
-            }
-        } else {
-            // Compact wrapped bar: everyday shift views, actions, secondary No-Sale drawer trigger, and ID-lookup toggle.
+    val primaryTabs = buildList {
+        add(
+            PosTabItem(
+                id = "my_cash",
+                label = posText(Res.string.pos_workflow_my_cash_en, Res.string.pos_workflow_my_cash_ar),
+                glyph = Glyph.WALLET,
+            ),
+        )
+        if (canViewClosedReview) {
+            add(
+                PosTabItem(
+                    id = "closed_review",
+                    label = posText(Res.string.pos_workflow_closed_review_en, Res.string.pos_workflow_closed_review_ar),
+                    glyph = Glyph.CHECK_CIRCLE,
+                ),
+            )
+        }
+        if (canViewSafeAndTransfers) {
+            add(
+                PosTabItem(
+                    id = "safes_transfers",
+                    label = posText(Res.string.pos_w12_b2_cash_safes_transfers_en, Res.string.pos_w12_b2_cash_safes_transfers_ar),
+                    glyph = Glyph.LOCK,
+                ),
+            )
+        }
+    }
+    val selectedTabId = when {
+        safesTabSelected && canViewSafeAndTransfers -> "safes_transfers"
+        query.section == LocalCashSection.CLOSED_REVIEW && canViewClosedReview -> "closed_review"
+        else -> "my_cash"
+    }
+    val selectedTabIndex = primaryTabs.indexOfFirst { it.id == selectedTabId }.coerceAtLeast(0)
+
+    Column(verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)) {
+        if (showSections && primaryTabs.size > 1) {
+            PosTabBar(
+                tabs = primaryTabs,
+                selectedIndex = selectedTabIndex,
+                onSelect = { idx ->
+                    if (!enabled) return@PosTabBar
+                    when (primaryTabs.getOrNull(idx)?.id) {
+                        "my_cash" -> {
+                            safesTabSelected = false
+                            select(query.copy(section = LocalCashSection.MY_CASH, showCounts = false))
+                        }
+                        "closed_review" -> {
+                            safesTabSelected = false
+                            select(query.copy(section = LocalCashSection.CLOSED_REVIEW, showCounts = false))
+                        }
+                        "safes_transfers" -> {
+                            safesTabSelected = true
+                            destinations()
+                        }
+                    }
+                },
+                scrollable = compact && primaryTabs.size > 2,
+            )
+        }
+
+        // Secondary shift actions & distinct No-Sale cash drawer trigger
+        val hasSecondaryControls = showCountsToggle ||
+            (showSessionActions && (canViewSafeAndTransfers || (peripherals != null && canKickDrawer)))
+        if (hasSecondaryControls) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                sectionAndFilterChips(true, false)
+                if (showCountsToggle) {
+                    PosChip(
+                        selected = query.showCounts,
+                        enabled = enabled,
+                        onClick = { select(query.copy(showCounts = !query.showCounts)) },
+                        label = posText(Res.string.pos_workflow_count_history_en, Res.string.pos_workflow_count_history_ar),
+                    )
+                }
+                if (showSessionActions && canViewSafeAndTransfers) {
+                    PosChip(
+                        selected = query.closeToSafe,
+                        enabled = enabled,
+                        onClick = { select(query.copy(closeToSafe = !query.closeToSafe)) },
+                        label = posText(Res.string.pos_workflow_close_to_safe_en, Res.string.pos_workflow_close_to_safe_ar),
+                    )
+                }
+                if (showSessionActions && peripherals != null && canKickDrawer) {
+                    OutlinedButton(
+                        onClick = { drawerReasonDialogOpen = true },
+                        enabled = enabled && !kicking,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, InputOutline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
+                        modifier = Modifier.touchTarget(),
+                    ) {
+                        PosIcon(Glyph.WALLET, tint = Muted, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(posText(Res.string.pos_workflow_open_cash_drawer_no_sale_en, Res.string.pos_workflow_open_cash_drawer_no_sale_ar))
+                    }
+                }
             }
         }
 
-        if (showSections && showIdLookups && (!compact || showCompactControls)) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
-                verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+        // Raw ID lookup sections tucked cleanly inside a collapsed disclosure (OFF by default)
+        if (showSections) {
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w12_b2_cash_support_id_lookup_en, Res.string.pos_w12_b2_cash_support_id_lookup_ar),
+                subtitle = posText(Res.string.pos_w12_b2_cash_support_id_lookup_sub_en, Res.string.pos_w12_b2_cash_support_id_lookup_sub_ar),
+                initiallyExpanded = query.section in CASH_ID_LOOKUP_SECTIONS,
+                tag = "cash-support-id-lookup-disclosure",
             ) {
-                buildList {
-                    add(LocalCashSection.OWN_SESSION to posLocalText(Res.string.pos_workflow_my_session_by_id_en, Res.string.pos_workflow_my_session_by_id_ar))
-                    if (canViewSafeAndTransfers) {
-                        add(LocalCashSection.TRANSFER to posLocalText(Res.string.pos_workflow_transfer_by_id_en, Res.string.pos_workflow_transfer_by_id_ar))
-                        add(LocalCashSection.SAFE_BALANCE to posLocalText(Res.string.pos_workflow_my_safe_by_id_en, Res.string.pos_workflow_my_safe_by_id_ar))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+                ) {
+                    buildList {
+                        add(LocalCashSection.OWN_SESSION to posLocalText(Res.string.pos_workflow_my_session_by_id_en, Res.string.pos_workflow_my_session_by_id_ar))
+                        if (canViewSafeAndTransfers) {
+                            add(LocalCashSection.TRANSFER to posLocalText(Res.string.pos_workflow_transfer_by_id_en, Res.string.pos_workflow_transfer_by_id_ar))
+                            add(LocalCashSection.SAFE_BALANCE to posLocalText(Res.string.pos_workflow_my_safe_by_id_en, Res.string.pos_workflow_my_safe_by_id_ar))
+                        }
+                    }.forEach { (section, label) ->
+                        PosChip(
+                            selected = query.section == section,
+                            enabled = enabled,
+                            onClick = {
+                                safesTabSelected = false
+                                select(query.copy(section = section, showCounts = false))
+                            },
+                            label = language.text(label),
+                        )
                     }
-                }.forEach { (section, label) ->
-                    PosChip(
-                        selected = query.section == section,
-                        enabled = enabled,
-                        onClick = {
-                            showCompactControls = false
-                            select(query.copy(section = section, showCounts = false))
-                        },
-                        label = language.text(label),
-                    )
                 }
             }
         }

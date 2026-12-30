@@ -16,6 +16,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +28,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.BilingualRtlFormatting
@@ -41,9 +41,8 @@ import com.ukkera.pos.app.ui.PosCard
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.StatusPill
 import com.ukkera.pos.app.ui.TextPrimary
+import com.ukkera.pos.app.ui.formatDisplayDateTime
 import com.ukkera.pos.app.ui.touchTarget
-import com.ukkera.pos.types.UtcInstant
-import kotlin.time.Instant
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posResolvedText
 import com.ukkera.pos.app.ui.posText
@@ -55,8 +54,15 @@ import com.ukkera.pos.app.ui.posText
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupController, enabled: Boolean, restore: Boolean) {
+public fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupController, enabled: Boolean, restore: Boolean) {
     val language = LocalAppLanguage.current
+    var autoLoaded by remember(controller) { mutableStateOf(false) }
+    LaunchedEffect(controller, enabled, view.work) {
+        if (!autoLoaded && enabled && view.masterBackups == null && view.work == null) {
+            autoLoaded = true
+            controller.refreshMasterBackups()
+        }
+    }
     PosCard {
         CardHeading(
             posText(Res.string.pos_setup_encrypted_master_backups_en, Res.string.pos_setup_encrypted_master_backups_ar),
@@ -128,10 +134,7 @@ internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupCon
                         posText(Res.string.pos_setup_on_demand_en, Res.string.pos_setup_on_demand_ar)
                     }
                     val sizeLabel = formatStorageBytes(entry.snapshotBytes, language)
-                    val formattedTimestamp = BilingualRtlFormatting.isolateCode(
-                        runCatching { UtcInstant(Instant.fromEpochMilliseconds(entry.createdAtEpochMillis)).canonicalString() }
-                            .getOrElse { entry.createdAtEpochMillis.toString() },
-                    )
+                    val formattedTimestamp = formatDisplayDateTime(entry.createdAtEpochMillis, language)
                     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
@@ -155,7 +158,7 @@ internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupCon
                             )
                             Text(
                                 text = formattedTimestamp,
-                                style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
+                                style = MaterialTheme.typography.bodySmall,
                                 color = Muted,
                                 maxLines = 1,
                             )
@@ -185,7 +188,6 @@ internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupCon
 
 private fun localizeMasterBackupReason(rawReason: String, language: AppLanguage): String {
     val upper = rawReason.trim().uppercase()
-    val isolatedCode = BilingualRtlFormatting.isolateCode(rawReason.trim())
     val summary = when {
         upper == "RETENTION_INCOMPLETE" -> posResolvedText(
             language,
@@ -224,7 +226,37 @@ private fun localizeMasterBackupReason(rawReason: String, language: AppLanguage)
         )
         else -> null
     }
-    return if (summary != null) "$summary ($isolatedCode)" else isolatedCode
+    return summary ?: posResolvedText(
+        language,
+        Res.string.pos_w12_b1_backup_reason_generic_en,
+        Res.string.pos_w12_b1_backup_reason_generic_ar,
+    )
+}
+
+private fun localizeStorageMaintenanceReason(rawReason: String, language: AppLanguage): String {
+    val upper = rawReason.trim().uppercase()
+    return when {
+        "BACKUP" in upper || "CHAIN" in upper || "RETENTION" in upper -> posResolvedText(
+            language,
+            Res.string.pos_w12_b1_storage_reason_backup_required_en,
+            Res.string.pos_w12_b1_storage_reason_backup_required_ar,
+        )
+        "HOLD" in upper || "OPEN" in upper -> posResolvedText(
+            language,
+            Res.string.pos_w12_b1_storage_reason_active_holds_en,
+            Res.string.pos_w12_b1_storage_reason_active_holds_ar,
+        )
+        "STORAGE" in upper || "IO" in upper || "DISK" in upper || "SPACE" in upper -> posResolvedText(
+            language,
+            Res.string.pos_setup_backup_reason_storage_error_en,
+            Res.string.pos_setup_backup_reason_storage_error_ar,
+        )
+        else -> posResolvedText(
+            language,
+            Res.string.pos_w12_b1_storage_reason_generic_en,
+            Res.string.pos_w12_b1_storage_reason_generic_ar,
+        )
+    }
 }
 
 /**
@@ -234,8 +266,15 @@ private fun localizeMasterBackupReason(rawReason: String, language: AppLanguage)
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSetupController, enabled: Boolean) {
+public fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSetupController, enabled: Boolean) {
     val language = LocalAppLanguage.current
+    var autoLoaded by remember(controller) { mutableStateOf(false) }
+    LaunchedEffect(controller, enabled, view.work) {
+        if (!autoLoaded && enabled && view.storageMaintenance == null && view.work == null) {
+            autoLoaded = true
+            controller.refreshStorageMaintenance()
+        }
+    }
     val maintenance = view.storageMaintenance
     val retentionDays = maintenance?.retentionDays ?: 90
     val pruneSupported = maintenance?.clientArchivePruneSupported != false
@@ -374,8 +413,8 @@ internal fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSe
                         LocalSetupMaintenanceOutcome.CLIENT_ARCHIVE_NOTHING_ELIGIBLE -> ""
                     }
                     val caution = outcome in setOf(LocalSetupMaintenanceOutcome.REFUSED, LocalSetupMaintenanceOutcome.UNAVAILABLE)
-                    val reasonSuffix = maintenance.reason?.takeIf { it.isNotBlank() }?.let {
-                        " (${BilingualRtlFormatting.isolateCode(it)})"
+                    val reasonSuffix = maintenance.reason?.takeIf { it.isNotBlank() }?.let { rawReason ->
+                        " — ${localizeStorageMaintenanceReason(rawReason, language)}"
                     }.orEmpty()
                     Notice(
                         label + reasonSuffix,

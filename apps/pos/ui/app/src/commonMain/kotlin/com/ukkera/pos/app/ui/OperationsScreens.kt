@@ -68,9 +68,16 @@ internal fun LiveUnavailableScreen(area: AppArea) {
     Page {
         SectionHeading(areaTitle(area))
         PosCard {
-            StatusPill(copy(Copy.INTEGRATION_REQUIRED), caution = true)
+            StatusPill(
+                posText(Res.string.pos_ops_area_unavailable_en, Res.string.pos_ops_area_unavailable_ar),
+                caution = true,
+            )
             Notice(copy(Copy.LIVE_FEATURE_NOTICE))
-            Text(copy(Copy.NO_LIVE_PAYMENT), style = MaterialTheme.typography.bodyMedium, color = Muted)
+            Text(
+                posText(Res.string.pos_ops_live_area_unavailable_help_en, Res.string.pos_ops_live_area_unavailable_help_ar),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Muted,
+            )
         }
     }
 }
@@ -398,7 +405,7 @@ internal fun SetupScreen(platform: PlatformCapabilities, open: (Int) -> Unit) {
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(copy(title), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                        Text(copy(Copy.INTEGRATION_REQUIRED), color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text(copy(Copy.SAMPLE_OVERVIEW), color = Muted, style = MaterialTheme.typography.bodySmall)
                     }
                     PosIcon(Glyph.CHEVRON_RIGHT, tint = Muted)
                 }
@@ -417,7 +424,11 @@ internal fun SetupScreen(platform: PlatformCapabilities, open: (Int) -> Unit) {
 internal fun SetupStepScreen(step: Int, training: Boolean, state: EntryPresentation, change: ((EntryPresentation) -> EntryPresentation) -> Unit) {
     Page {
         SectionHeading(copy(setupTitles[step]))
-        StatusPill(copy(if (training) Copy.TRAINING else Copy.INTEGRATION_REQUIRED), caution = true)
+        StatusPill(
+            if (training) copy(Copy.TRAINING)
+            else posText(Res.string.pos_ops_area_unavailable_en, Res.string.pos_ops_area_unavailable_ar),
+            caution = true,
+        )
         PosCard {
             Text(copy(setupBodies[step]), style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
             if (step == 2) Notice(copy(Copy.IOS_HOST_NOTICE), info = true, screen = "training.setup_step")
@@ -469,7 +480,11 @@ internal fun CompanyScreen(area: AppArea, training: TrainingWorkspace?) {
                     PosIcon(areaGlyph(area), tint = OnMint, modifier = Modifier.padding(10.dp).size(22.dp))
                 }
                 CardHeading(areaTitle(area), modifier = Modifier.weight(1f))
-                StatusPill(copy(Copy.INTEGRATION_REQUIRED), caution = true)
+                StatusPill(
+                    if (training != null) copy(Copy.SAMPLE_OVERVIEW)
+                    else posText(Res.string.pos_ops_area_unavailable_en, Res.string.pos_ops_area_unavailable_ar),
+                    caution = true,
+                )
             }
             Text(copy(body), style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
             PosPrimaryButton(
@@ -503,7 +518,7 @@ private fun CapabilityCard(title: Copy, body: Copy, glyph: Glyph) {
                 PosIcon(glyph, tint = Forest, modifier = Modifier.padding(10.dp).size(20.dp))
             }
             CardHeading(copy(title), modifier = Modifier.weight(1f))
-            StatusPill(copy(Copy.INTEGRATION_REQUIRED), caution = true)
+            StatusPill(copy(Copy.SAMPLE_OVERVIEW), caution = true)
         }
         Text(copy(body), style = MaterialTheme.typography.bodyMedium, color = Muted)
     }

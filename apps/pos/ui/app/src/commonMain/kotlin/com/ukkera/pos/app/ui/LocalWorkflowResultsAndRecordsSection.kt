@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalAction
 import com.ukkera.pos.app.LocalOperationResult
 import com.ukkera.pos.app.LocalPendingOperation
+import com.ukkera.pos.app.LocalRecord
 import com.ukkera.pos.app.LocalRecordKind
 import com.ukkera.pos.app.LocalRecordedDecision
 import com.ukkera.pos.app.LocalRetailBusy
@@ -62,6 +63,7 @@ import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.peripherals.LocalPrinterTransportProtocol
 import com.ukkera.pos.app.peripherals.LocalSaleReceiptPrinter
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.OperationId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -186,6 +188,7 @@ internal fun SavedOperationsBody(
     token: NavigationToken,
     invoiceOnly: Boolean,
     localBusy: Boolean,
+    onOpenPendingDrawer: (() -> Unit)? = null,
 ) {
     if (state.hasConfirmedRecoveryBlocker) Notice(copy(Copy.RECOVERY_BLOCKS_NEW), caution = true, code = "POS-OPS-038", screen = "workflow.results.and.records.section")
     else if (!state.pendingLoaded) Text(copy(Copy.LOADING_LOCAL), style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -210,6 +213,21 @@ internal fun SavedOperationsBody(
                 enabled = !localBusy && (state.form == null || state.formFrozen),
                 glyph = Glyph.CHECK,
             )
+        }
+        if (onOpenPendingDrawer != null && (state.hasConfirmedRecoveryBlocker || (state.recoveryRequired && !state.pendingLoaded))) {
+            if (singleRecordedPending != null && state.operation == null) {
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w12_b4_open_pending_actions_en, Res.string.pos_w12_b4_open_pending_actions_ar),
+                    onClick = onOpenPendingDrawer,
+                    glyph = Glyph.PENDING,
+                )
+            } else {
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_w12_b4_open_pending_actions_en, Res.string.pos_w12_b4_open_pending_actions_ar),
+                    onClick = onOpenPendingDrawer,
+                    glyph = Glyph.PENDING,
+                )
+            }
         }
         OutlinedButton(
             onClick = { controller.refreshPending(token) },
@@ -262,7 +280,14 @@ internal fun LazyListScope.workflowSavedAndOperationItems(
     if (!state.managerOrderReview && hasActiveSavedOperations) item(key = "workflow-saved-operations-active") {
         PosCard(padding = PaddingValues(18.dp)) {
             CardHeading(copy(Copy.PENDING_OPERATIONS))
-            SavedOperationsBody(state, controller, token, invoiceOnly, localBusy)
+            SavedOperationsBody(
+                state = state,
+                controller = controller,
+                token = token,
+                invoiceOnly = invoiceOnly,
+                localBusy = localBusy,
+                onOpenPendingDrawer = { runtime.openPendingDrawer() },
+            )
         }
     }
     val visiblePending = if (state.managerOrderReview) emptyList() else state.pending.filterNot { it.operationId == state.operationId }
@@ -373,10 +398,13 @@ internal fun LazyListScope.workflowPageRecordsItems(
     area: AppArea,
     modePolicy: WorkspaceModePolicy,
     localBusy: Boolean,
+    recordFilter: ((LocalRecord) -> Boolean)? = null,
+    hideDefaultActionsCard: Boolean = false,
 ) {
     val invoiceAction = modePolicy.invoiceAction
     val paymentCorrectionsOnly = modePolicy.mode == LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY
     state.page?.let { page ->
+        val filteredRecords = if (recordFilter != null) page.records.filter(recordFilter) else page.records
         val availableForms = page.forms.filterNot { it.action in foodSelectionActions }
             .filter { form -> invoiceAction?.let { form.isInvoiceUiForm(it, state.reference) } != false }
         page.returnRights?.let { rights ->
@@ -401,7 +429,7 @@ internal fun LazyListScope.workflowPageRecordsItems(
                 }
             }
         }
-        if (availableForms.isNotEmpty()) item {
+        if (availableForms.isNotEmpty() && !hideDefaultActionsCard) item {
             val language = LocalAppLanguage.current
             PosCard(padding = PaddingValues(16.dp)) {
                 CardHeading(copy(Copy.LOCAL_ACTIONS))
@@ -418,7 +446,7 @@ internal fun LazyListScope.workflowPageRecordsItems(
             }
         }
         if (!page.workflow.usesFoodQueries) {
-            if (state.readProblem == null && !state.working && page.records.isEmpty()) item {
+            if (state.readProblem == null && !state.working && filteredRecords.isEmpty()) item {
                 if (paymentCorrectionsOnly) {
                     PosEmptyState(
                         glyph = Glyph.SEARCH,
@@ -440,7 +468,7 @@ internal fun LazyListScope.workflowPageRecordsItems(
                 }
             }
             itemsIndexed(
-                page.records,
+                filteredRecords,
                 key = { index, it ->
                     if (state.workflow == LocalWorkflow.EXCEPTIONS) "exc-$index-${it.reference.kind}-${it.reference.id.value}"
                     else "record-${it.reference.kind}-${it.reference.id.value}"
@@ -483,7 +511,14 @@ internal fun LazyListScope.workflowPageRecordsItems(
                             !state.managerOrderContext
                         val showReprint = state.workflow in setOf(LocalWorkflow.ORDERS, LocalWorkflow.CHECKOUT) &&
                             record.reference.kind == LocalRecordKind.SALE
-                        RecordContents(record, selected = isSelected, actionHint = actionHint.takeUnless { showOrdersQuickActions })
+                        val collapseStockIds = state.workflow == LocalWorkflow.INVENTORY &&
+                            record.reference.kind in setOf(LocalRecordKind.SKU, LocalRecordKind.STOCK_CUT)
+                        RecordContents(
+                            record = record,
+                            selected = isSelected,
+                            actionHint = actionHint.takeUnless { showOrdersQuickActions },
+                            collapseTechnicalIds = collapseStockIds,
+                        )
                         if (showOrdersQuickActions) {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -593,14 +628,17 @@ internal fun LazyListScope.workflowIdleFooterItems(
     supplierHasActiveWork: Boolean,
     hasActiveSavedOperations: Boolean,
     isRegisterRecovery: Boolean = false,
+    branchCurrency: Currency = Currency.EGP,
+    onOpenPendingDrawer: (() -> Unit)? = null,
+    hideIdleLookupFooter: Boolean = false,
 ) {
     if (showRetailPhysical && !retailHasActiveWork) item(key = "retail-physical-idle") {
         LocalRetailPhysicalScreen(controller.retailPhysical, state, token) { controller.openRetailCollection(token) }
     }
     if (showSupplierCash && !supplierHasActiveWork) item(key = "supplier-cash-payout-recovery-idle") {
-        LocalSupplierCashPanel(controller.supplierPhysical, state, token)
+        LocalSupplierCashPanel(controller.supplierPhysical, state, token, branchCurrency = branchCurrency)
     }
-    if (!state.managerOrderReview && !hasActiveSavedOperations) item(key = "workflow-saved-operations-idle") {
+    if (!state.managerOrderReview && !hasActiveSavedOperations && !hideIdleLookupFooter) item(key = "workflow-saved-operations-idle") {
         if (isRegisterRecovery) {
             ExpandableDetailsSection(
                 title = copy(Copy.PENDING_OPERATIONS),
@@ -608,7 +646,7 @@ internal fun LazyListScope.workflowIdleFooterItems(
                 initiallyExpanded = false,
                 tag = "workflow-saved-operations-disclosure",
             ) {
-                SavedOperationsBody(state, controller, token, invoiceOnly, localBusy)
+                SavedOperationsBody(state, controller, token, invoiceOnly, localBusy, onOpenPendingDrawer = onOpenPendingDrawer)
             }
         } else {
             var showLookup by remember(state.workflow) { mutableStateOf(false) }
@@ -637,7 +675,7 @@ internal fun LazyListScope.workflowIdleFooterItems(
                 if (showLookup) {
                     PosCard(padding = PaddingValues(16.dp)) {
                         CardHeading(copy(Copy.PENDING_OPERATIONS))
-                        SavedOperationsBody(state, controller, token, invoiceOnly, localBusy)
+                        SavedOperationsBody(state, controller, token, invoiceOnly, localBusy, onOpenPendingDrawer = onOpenPendingDrawer)
                     }
                 }
             }

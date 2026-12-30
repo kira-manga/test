@@ -500,23 +500,22 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                     settleUi()
                     captured += captureWindowPng(screenshotsDir, "08_orders_quick_controls_$suffix.png")
 
-                    // Pair 09: Supervisor Exceptions & Reconciliation workspace with bilingual filter chips
-                    val exceptionsChip = runBlocking { getString(if (isEn) Copy.EXCEPTIONS.en else Copy.EXCEPTIONS.ar) }
-                    onNodeWithText(if (isEn) "Views" else "العروض").performClick()
-                    onNodeWithText(exceptionsChip).performClick()
+                    // Pair 09: Supervisor Exceptions & Reconciliation workspace with direct Orders tab
+                    val exceptionsChip = if (isEn) "Exceptions" else "الاستثناءات"
+                    onAllNodesWithText(exceptionsChip, substring = true).onFirst().performClick()
                     waitUntil(timeoutMillis = 8_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.EXCEPTIONS }
                     settleUi()
                     captured += captureWindowPng(screenshotsDir, "09_supervisor_exceptions_$suffix.png")
 
                     // Pair 15: Returns & Original Receipt Lookup (in Orders area)
-                    val returnsChip = if (isEn) "Returns & refunds" else "المرتجعات والاسترداد"
+                    val returnsChip = if (isEn) "Returns" else "المرتجعات"
                     onNodeWithText(returnsChip).performClick()
                     waitUntil(timeoutMillis = 8_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.RETURNS }
                     settleUi()
                     captured += captureWindowPng(screenshotsDir, "15_returns_$suffix.png")
 
                     // Pair 16: Food & Dining checks/floor (in Orders area)
-                    val foodChip = if (isEn) "Food service" else "خدمة المطعم والمقهى"
+                    val foodChip = if (isEn) "Dining / Food" else "الطاولات والطعام"
                     onNodeWithText(foodChip).performClick()
                     waitUntil(timeoutMillis = 8_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.FOOD }
                     settleUi()
@@ -555,8 +554,8 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                     settleUi()
                     captured += captureWindowPng(screenshotsDir, "13_inventory_quick_lookup_$suffix.png")
 
-                    // Pair 12: Receiving Clickable Quick Controls (Receiving chip in Stock area)
-                    val receivingChip = runBlocking { getString(if (isEn) Copy.RECEIVING.en else Copy.RECEIVING.ar) }
+                    // Pair 12: Receiving Clickable Quick Controls (Receiving tab in Stock area)
+                    val receivingChip = if (isEn) "Receiving" else "الاستلام"
                     onNodeWithText(receivingChip).performClick()
                     waitUntil(timeoutMillis = 8_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.RECEIVING }
                     settleUi()
@@ -575,11 +574,11 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                     }
                     waitUntil(timeoutMillis = 8_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.REPORTS }
                     settleUi()
-                    val wholePeriodChip = if (isEn) "Whole-period summary" else "ملخص الفترة الكاملة"
+                    val overviewTab = if (isEn) "Overview" else "نظرة عامة"
                     waitUntil(timeoutMillis = 8_000) {
-                        onAllNodesWithText(wholePeriodChip, substring = false).fetchSemanticsNodes().isNotEmpty()
+                        onAllNodesWithText(overviewTab, substring = false).fetchSemanticsNodes().isNotEmpty()
                     }
-                    onAllNodesWithText(wholePeriodChip, substring = false).onFirst().performClick()
+                    onAllNodesWithText(overviewTab, substring = false).onFirst().performClick()
                     waitUntil(timeoutMillis = 8_000) {
                         workflows.lastReportSection.get() == LocalBranchReportSection.WHOLE_PERIOD_SUMMARY
                     }
@@ -879,11 +878,11 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                     }
                     waitUntil(timeoutMillis = 8_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.REPORTS }
                     settleUi()
-                    val wholePeriodChip = if (isEn) "Whole-period summary" else "ملخص الفترة الكاملة"
+                    val overviewTab = if (isEn) "Overview" else "نظرة عامة"
                     waitUntil(timeoutMillis = 8_000) {
-                        onAllNodesWithText(wholePeriodChip, substring = false).fetchSemanticsNodes().isNotEmpty()
+                        onAllNodesWithText(overviewTab, substring = false).fetchSemanticsNodes().isNotEmpty()
                     }
-                    onAllNodesWithText(wholePeriodChip, substring = false).onFirst().performClick()
+                    onAllNodesWithText(overviewTab, substring = false).onFirst().performClick()
                     waitUntil(timeoutMillis = 8_000) {
                         workflows.lastReportSection.get() == LocalBranchReportSection.WHOLE_PERIOD_SUMMARY
                     }

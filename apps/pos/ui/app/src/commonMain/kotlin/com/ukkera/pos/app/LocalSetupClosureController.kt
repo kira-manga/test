@@ -129,6 +129,7 @@ internal class LocalSetupClosureController(
                     it.copy(acknowledgeOperation = operation, lastProblem = result.problem)
                 }
             }
+            if (current(token)) runtime.notifyPendingChanged()
         }
     }
 
@@ -157,6 +158,7 @@ internal class LocalSetupClosureController(
                     it.copy(goLiveOperation = operation, lastProblem = result.problem)
                 }
             }
+            if (current(token)) runtime.notifyPendingChanged()
         }
     }
 
@@ -177,6 +179,7 @@ internal class LocalSetupClosureController(
                     it.copy(configurationOperation = operation, lastProblem = result.problem)
                 }
             }
+            if (current(token)) runtime.notifyPendingChanged()
         }
     }
 
@@ -202,6 +205,7 @@ internal class LocalSetupClosureController(
                     it.copy(catalogRowOperation = operation, lastProblem = result.problem)
                 }
             }
+            if (current(token)) runtime.notifyPendingChanged()
         }
     }
 
@@ -254,6 +258,7 @@ internal class LocalSetupClosureController(
                     it.copy(catalogCompleteOperation = operation, lastProblem = result.problem)
                 }
             }
+            if (current(token)) runtime.notifyPendingChanged()
         }
     }
 
@@ -279,6 +284,7 @@ internal class LocalSetupClosureController(
                     it.copy(openingStockOperation = operation, lastProblem = result.problem)
                 }
             }
+            if (current(token)) runtime.notifyPendingChanged()
         }
     }
 
@@ -321,6 +327,7 @@ internal class LocalSetupClosureController(
                     it.copy(openingFloatOperation = operation, lastProblem = result.problem)
                 }
             }
+            if (current(token)) runtime.notifyPendingChanged()
         }
     }
 
@@ -385,15 +392,18 @@ internal class LocalSetupClosureController(
                     it.copy(openingCompleteOperation = operation, lastProblem = result.problem)
                 }
             }
+            if (current(token)) runtime.notifyPendingChanged()
         }
     }
 
     fun lookup(token: NavigationToken, operationId: OperationId) = launch(token) {
         adoptRecovery(token, observe(token) { gateway.lookup(operationId) })
+        if (current(token)) runtime.notifyPendingChanged()
     }
 
     fun resume(token: NavigationToken, operationId: OperationId) = launch(token) {
         adoptRecovery(token, observe(token) { gateway.resume(operationId) })
+        if (current(token)) runtime.notifyPendingChanged()
     }
 
     fun acknowledgeRecorded(token: NavigationToken, operationId: OperationId) = launch(token) {
@@ -404,6 +414,7 @@ internal class LocalSetupClosureController(
                     it.copy(lastMessage = posLocalText(Res.string.pos_setup_the_reviewed_client_result_was_archi_en, Res.string.pos_setup_the_reviewed_client_result_was_archi_ar))
                 }
                 loadPendingLocked(token)
+                if (current(token)) runtime.notifyPendingChanged()
             }
             is LocalAcknowledgementResult.Unresolved -> mutableState.update { it.copy(lastProblem = result.problem) }
         }

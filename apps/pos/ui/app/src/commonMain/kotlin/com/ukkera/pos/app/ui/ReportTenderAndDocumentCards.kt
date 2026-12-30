@@ -294,13 +294,20 @@ private fun ReportTenderBuckets(buckets: List<LocalBranchReportTenderBucket>) {
     buckets.forEach { bucket ->
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(language.text(bucket.label), style = MaterialTheme.typography.bodyMedium)
-            bucket.tenderId?.let { ReportScalar(posText(Res.string.pos_reports_configured_tender_id_en, Res.string.pos_reports_configured_tender_id_ar), it.value) }
             Text(
                 posText(Res.string.pos_reports_sale_payment_classification_amount_n_en, Res.string.pos_reports_sale_payment_classification_amount_n_ar),
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
             )
             Text(formatMoneyGrouped(bucket.amount, language), style = MaterialTheme.typography.bodyLarge)
+            bucket.tenderId?.let { id ->
+                ExpandableDetailsSection(
+                    title = posText(Res.string.pos_w12_b6_rpt_payment_ids_toggle_en, Res.string.pos_w12_b6_rpt_payment_ids_toggle_ar),
+                    initiallyExpanded = false,
+                ) {
+                    ReportScalar(posText(Res.string.pos_reports_configured_tender_id_en, Res.string.pos_reports_configured_tender_id_ar), id.value)
+                }
+            }
         }
     }
     if (buckets.isEmpty()) {
@@ -316,20 +323,23 @@ private fun ReportTenderBuckets(buckets: List<LocalBranchReportTenderBucket>) {
 private fun ReportRetailTenderPayment(payment: LocalBranchReportRetailTenderPayment) {
     val language = LocalAppLanguage.current
     PosCard(subtle = true, padding = PaddingValues(14.dp)) {
-        ReportScalar(posText(Res.string.pos_reports_original_payment_attempt_id_en, Res.string.pos_reports_original_payment_attempt_id_ar), payment.paymentAttemptId.value)
         Text(posText(Res.string.pos_reports_original_payment_amount_unchanged_en, Res.string.pos_reports_original_payment_amount_unchanged_ar), style = MaterialTheme.typography.bodySmall, color = Muted)
         Text(formatMoneyGrouped(payment.amount, language), style = MaterialTheme.typography.bodyLarge)
-        ReportClassification(posText(Res.string.pos_reports_original_recorded_classification_en, Res.string.pos_reports_original_recorded_classification_ar), payment.originalClassification)
+        ReportClassification(
+            posText(Res.string.pos_reports_original_recorded_classification_en, Res.string.pos_reports_original_recorded_classification_ar),
+            payment.originalClassification,
+            showTechnicalIds = false,
+        )
         ReportClassification(
             posText(Res.string.pos_reports_reconciled_historical_classification_en, Res.string.pos_reports_reconciled_historical_classification_ar),
             payment.reconciledClassification,
+            showTechnicalIds = false,
         )
         ReportScalar(posText(Res.string.pos_reports_linked_corrections_for_this_payment_en, Res.string.pos_reports_linked_corrections_for_this_payment_ar), language.digits(payment.correctionCount.toString()))
-        payment.latestCorrectionId?.let { ReportScalar(posText(Res.string.pos_reports_latest_qualified_correction_id_en, Res.string.pos_reports_latest_qualified_correction_id_ar), it.value) }
         payment.latestCorrectionRecordedAt?.let {
             ReportScalar(
                 posText(Res.string.pos_reports_latest_correction_recorded_at_local_en, Res.string.pos_reports_latest_correction_recorded_at_local_ar),
-                it.canonicalString(),
+                formatDisplayDateTime(it.canonicalString(), language),
             )
         }
         if (payment.correctionCount == 0L) {
@@ -338,6 +348,27 @@ private fun ReportRetailTenderPayment(payment: LocalBranchReportRetailTenderPaym
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
             )
+        }
+        ExpandableDetailsSection(
+            title = posText(Res.string.pos_w12_b6_rpt_payment_ids_toggle_en, Res.string.pos_w12_b6_rpt_payment_ids_toggle_ar),
+            initiallyExpanded = false,
+        ) {
+            ReportScalar(posText(Res.string.pos_reports_original_payment_attempt_id_en, Res.string.pos_reports_original_payment_attempt_id_ar), payment.paymentAttemptId.value)
+            payment.originalClassification.tenderId?.let {
+                ReportScalar(posText(Res.string.pos_reports_tender_configuration_id_en, Res.string.pos_reports_tender_configuration_id_ar), it.value)
+            }
+            payment.originalClassification.policyRevision?.let {
+                ReportScalar(posText(Res.string.pos_reports_tender_policy_revision_en, Res.string.pos_reports_tender_policy_revision_ar), language.digits(it.value.toString()))
+            }
+            payment.reconciledClassification.tenderId?.let {
+                ReportScalar(posText(Res.string.pos_reports_tender_configuration_id_en, Res.string.pos_reports_tender_configuration_id_ar), it.value)
+            }
+            payment.reconciledClassification.policyRevision?.let {
+                ReportScalar(posText(Res.string.pos_reports_tender_policy_revision_en, Res.string.pos_reports_tender_policy_revision_ar), language.digits(it.value.toString()))
+            }
+            payment.latestCorrectionId?.let {
+                ReportScalar(posText(Res.string.pos_reports_latest_qualified_correction_id_en, Res.string.pos_reports_latest_qualified_correction_id_ar), it.value)
+            }
         }
     }
 }
@@ -357,14 +388,20 @@ private fun ReportPaymentCorrectionMetadata(detail: LocalBranchReportPaymentCorr
 }
 
 @Composable
-private fun ReportClassification(label: String, classification: LocalBranchReportTenderClassification) {
+private fun ReportClassification(
+    label: String,
+    classification: LocalBranchReportTenderClassification,
+    showTechnicalIds: Boolean = true,
+) {
     val language = LocalAppLanguage.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = Muted)
         Text(language.text(classification.label), style = MaterialTheme.typography.bodyMedium)
-        classification.tenderId?.let { ReportScalar(posText(Res.string.pos_reports_tender_configuration_id_en, Res.string.pos_reports_tender_configuration_id_ar), it.value) }
-        classification.policyRevision?.let {
-            ReportScalar(posText(Res.string.pos_reports_tender_policy_revision_en, Res.string.pos_reports_tender_policy_revision_ar), language.digits(it.value.toString()))
+        if (showTechnicalIds) {
+            classification.tenderId?.let { ReportScalar(posText(Res.string.pos_reports_tender_configuration_id_en, Res.string.pos_reports_tender_configuration_id_ar), it.value) }
+            classification.policyRevision?.let {
+                ReportScalar(posText(Res.string.pos_reports_tender_policy_revision_en, Res.string.pos_reports_tender_policy_revision_ar), language.digits(it.value.toString()))
+            }
         }
     }
 }

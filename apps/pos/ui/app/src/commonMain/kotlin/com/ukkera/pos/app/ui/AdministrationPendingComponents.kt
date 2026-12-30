@@ -59,7 +59,8 @@ internal fun AdministrationPendingContent(
 ) {
     val command = state.displayedOriginal
     val pending = state.pending
-    var reviewed by remember(command, pending, state.operationProblem) { mutableStateOf(false) }
+    // Keep reviewed state stable across PREPARED -> APPLIED transitions so the operator is never forced to re-check.
+    var reviewed by remember(command?.requestId) { mutableStateOf(false) }
 
     Text(
         posText(Res.string.pos_admin_new_actions_wait_until_your_prior_re_en, Res.string.pos_admin_new_actions_wait_until_your_prior_re_ar),
@@ -180,7 +181,7 @@ internal fun AdministrationPendingContent(
                 PosPrimaryButton(
                     text = posText(Res.string.pos_admin_acknowledge_this_outcome_en, Res.string.pos_admin_acknowledge_this_outcome_ar),
                     onClick = { controller.acknowledge(token) },
-                    enabled = reviewed && !state.working && state.operationProblem == null,
+                    enabled = !state.working && state.operationProblem == null,
                 )
             }
         }
@@ -247,11 +248,15 @@ private fun AdministrationRequest(
 }
 
 @Composable
-internal fun AdministrationPassword(command: LocalAdministrationCommand, dismiss: () -> Unit, submit: (CharArray) -> Unit) {
+internal fun AdministrationPassword(
+    command: LocalAdministrationCommand,
+    dismiss: () -> Unit,
+    submit: (CharArray) -> Unit,
+    targetDisplayName: String = "…${command.targetId.value.takeLast(8)}",
+) {
     // Transient Compose strings, not saveable state. JVM/OS input buffers cannot be promised wiped.
     var password by remember(command.requestId) { mutableStateOf("") }
     var confirmation by remember(command.requestId) { mutableStateOf("") }
-    val focus = LocalFocusManager.current
     val first = remember(command.requestId) { FocusRequester() }
     val valid = password.length in 4..1024 && password == confirmation
     fun clear() { password = ""; confirmation = "" }
@@ -268,7 +273,7 @@ internal fun AdministrationPassword(command: LocalAdministrationCommand, dismiss
         title = { Text(posText(Res.string.pos_admin_confirm_credential_reset_activation_en, Res.string.pos_admin_confirm_credential_reset_activation_ar)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                AdministrationRequest(command)
+                AdministrationRequest(command, targetDisplayName = targetDisplayName)
                 Text(
                     if (command.action == LocalAdministrationAction.ACTIVATE_ACCOUNT) {
                         posText(Res.string.pos_admin_the_transient_password_establishes_t_en, Res.string.pos_admin_the_transient_password_establishes_t_ar)
@@ -276,33 +281,23 @@ internal fun AdministrationPassword(command: LocalAdministrationCommand, dismiss
                         posText(Res.string.pos_admin_the_new_password_is_transient_and_no_en, Res.string.pos_admin_the_new_password_is_transient_and_no_ar)
                     },
                 )
-                OutlinedTextField(
-                    password,
-                    { if (it.length <= 1024) password = it },
-                    singleLine = true,
-                    label = { Text(posText(Res.string.pos_admin_new_password_4_1024_characters_en, Res.string.pos_admin_new_password_4_1024_characters_ar)) },
-                    visualTransformation = PasswordVisualTransformation(),
+                PosPasswordField(
+                    value = password,
+                    onValueChange = { if (it.length <= 1024) password = it },
+                    label = posText(Res.string.pos_admin_new_password_4_1024_characters_en, Res.string.pos_admin_new_password_4_1024_characters_ar),
                     modifier = Modifier.fillMaxWidth().focusRequester(first),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Next),
-                    keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
                 )
-                OutlinedTextField(
-                    confirmation,
-                    { if (it.length <= 1024) confirmation = it },
-                    singleLine = true,
-                    label = { Text(posText(Res.string.pos_admin_repeat_new_password_en, Res.string.pos_admin_repeat_new_password_ar)) },
-                    visualTransformation = PasswordVisualTransformation(),
+                PosPasswordField(
+                    value = confirmation,
+                    onValueChange = { if (it.length <= 1024) confirmation = it },
+                    label = posText(Res.string.pos_admin_repeat_new_password_en, Res.string.pos_admin_repeat_new_password_ar),
+                    errorText = if (confirmation.isNotEmpty() && password != confirmation) {
+                        posText(Res.string.pos_admin_passwords_do_not_match_en, Res.string.pos_admin_passwords_do_not_match_ar)
+                    } else {
+                        null
+                    },
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { confirm() }),
                 )
-                if (confirmation.isNotEmpty() && password != confirmation) {
-                    Text(
-                        posText(Res.string.pos_admin_passwords_do_not_match_en, Res.string.pos_admin_passwords_do_not_match_ar),
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
             }
         },
         confirmButton = {

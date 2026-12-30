@@ -1,14 +1,13 @@
 package com.ukkera.pos.app.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -60,62 +59,61 @@ internal fun FoodNavigation(
     val checksOnly = controller.foodChecksOnly
     val tablesOnly = controller.foodTableAssignmentsOnly
     val q = state.foodQuery
+    val fullFoodNav = !fulfillment && !checksOnly && !tablesOnly
+    var moreExpanded by remember(browse, q) { mutableStateOf(false) }
+
+    val checksLabel = foodCopy(FoodCopy.MY_CHECKS)
+    val menuLabel = posText(Res.string.pos_food_nav_menu_en, Res.string.pos_food_nav_menu_ar)
+    val floorsLabel = posText(Res.string.pos_food_nav_floors_en, Res.string.pos_food_nav_floors_ar)
+    val kitchenLabel = posText(Res.string.pos_w12_b5_tab_kitchen_en, Res.string.pos_w12_b5_tab_kitchen_ar)
+    val moreLabel = posText(Res.string.pos_food_nav_more_en, Res.string.pos_food_nav_more_ar)
+
+    val tabs = buildList {
+        add(PosTabItem("checks", checksLabel, glyph = Glyph.ORDER))
+        if (!fulfillment && !tablesOnly) add(PosTabItem("menu", menuLabel, glyph = Glyph.GRID))
+        if (!fulfillment && !checksOnly) add(PosTabItem("floors", floorsLabel, glyph = Glyph.MENU))
+        if (fullFoodNav) {
+            add(PosTabItem("kitchen", kitchenLabel, glyph = Glyph.PRINTER))
+            add(PosTabItem("more", moreLabel, glyph = Glyph.CHEVRON_DOWN))
+        }
+    }
+
+    val activeTabId = when {
+        q is LocalFoodUiQuery.Menu -> "menu"
+        q is LocalFoodUiQuery.FloorDirectory || q is LocalFoodUiQuery.FloorTables ||
+            q is LocalFoodUiQuery.TableDefinition || q is LocalFoodUiQuery.TableAssignment -> "floors"
+        q is LocalFoodUiQuery.ConfiguredStations || q is LocalFoodUiQuery.StationLabel ||
+            q is LocalFoodUiQuery.StationTasks || q is LocalFoodUiQuery.Task -> "kitchen"
+        q is LocalFoodUiQuery.Incoming || q is LocalFoodUiQuery.IncomingKnownOrder ||
+            q is LocalFoodUiQuery.OwnPendingPayments || q is LocalFoodUiQuery.OwnClaims ||
+            q is LocalFoodUiQuery.Collection || q is LocalFoodUiQuery.Receipt ||
+            q is LocalFoodUiQuery.Refund || q is LocalFoodUiQuery.Claim ||
+            q is LocalFoodUiQuery.PaymentOriginal || q is LocalFoodUiQuery.PaymentAttempt -> "more"
+        else -> "checks"
+    }
+    val selectedIndex = tabs.indexOfFirst { it.id == activeTabId }.coerceAtLeast(0)
+
+    val moreOptions = listOf(
+        LocalFoodUiQuery.Incoming() to posText(Res.string.pos_w12_b5_tab_incoming_en, Res.string.pos_w12_b5_tab_incoming_ar),
+        LocalFoodUiQuery.OwnPendingPayments() to posText(Res.string.pos_food_nav_pending_payments_en, Res.string.pos_food_nav_pending_payments_ar),
+        LocalFoodUiQuery.OwnClaims() to posText(Res.string.pos_w12_b5_tab_claims_en, Res.string.pos_w12_b5_tab_claims_ar),
+    )
+
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (fulfillment) Text(
-            posText(Res.string.pos_food_record_dine_in_serving_and_paid_coun_en, Res.string.pos_food_record_dine_in_serving_and_paid_coun_ar),
-            style = MaterialTheme.typography.bodySmall,
-            color = Muted,
-        )
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PosChip(
-                selected = q is LocalFoodUiQuery.MyChecks || q is LocalFoodUiQuery.Check,
-                enabled = browse,
-                onClick = { controller.selectFood(LocalFoodUiQuery.MyChecks(), token) },
-                label = foodCopy(FoodCopy.MY_CHECKS),
-            )
-            if (!fulfillment) {
-                if (!tablesOnly) PosChip(
-                    selected = q is LocalFoodUiQuery.Menu,
-                    enabled = browse,
-                    onClick = { controller.openFoodMenu(token) },
-                    label = posText(Res.string.pos_food_nav_menu_en, Res.string.pos_food_nav_menu_ar),
+            if (fulfillment) {
+                Text(
+                    posText(Res.string.pos_food_record_dine_in_serving_and_paid_coun_en, Res.string.pos_food_record_dine_in_serving_and_paid_coun_ar),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                    modifier = Modifier.weight(1f),
                 )
-                if (!checksOnly) {
-                    PosChip(
-                        selected = q is LocalFoodUiQuery.FloorDirectory || q is LocalFoodUiQuery.FloorTables || q is LocalFoodUiQuery.TableDefinition || q is LocalFoodUiQuery.TableAssignment,
-                        enabled = browse,
-                        onClick = { controller.browseFood(LocalFoodUiQuery.FloorDirectory(), token) },
-                        label = posText(Res.string.pos_food_nav_floors_en, Res.string.pos_food_nav_floors_ar),
-                    )
-                    if (!tablesOnly) Box {
-                        var expanded by remember(browse) { mutableStateOf(false) }
-                        val options = listOf(
-                            LocalFoodUiQuery.Incoming() to foodCopy(FoodCopy.INBOX),
-                            LocalFoodUiQuery.OwnPendingPayments() to posText(Res.string.pos_food_nav_pending_payments_en, Res.string.pos_food_nav_pending_payments_ar),
-                            LocalFoodUiQuery.OwnClaims() to foodCopy(FoodCopy.MY_CLAIMS),
-                            LocalFoodUiQuery.ConfiguredStations() to foodCopy(FoodCopy.STATIONS),
-                        )
-                        PosChip(
-                            selected = expanded || options.any { it.first::class == q::class },
-                            enabled = browse,
-                            onClick = { expanded = true },
-                            label = posText(Res.string.pos_food_nav_more_en, Res.string.pos_food_nav_more_ar),
-                            leadingGlyph = Glyph.CHEVRON_DOWN,
-                        )
-                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                            options.forEach { (query, label) ->
-                                DropdownMenuItem(text = { Text(label) }, onClick = {
-                                    expanded = false
-                                    controller.selectFood(query, token)
-                                }, enabled = browse)
-                            }
-                        }
-                    }
-                }
+            } else {
+                Spacer(Modifier.weight(1f))
             }
             LiveSyncStatusPill(
                 readProblem = state.readProblem,
@@ -124,6 +122,56 @@ internal fun FoodNavigation(
                 onlineText = posText(Res.string.pos_workflow_live_auto_sync_en, Res.string.pos_workflow_live_auto_sync_ar),
                 wasOffline = state.reconnectingFromOffline,
             )
+        }
+        Box(Modifier.fillMaxWidth()) {
+            PosTabBar(
+                tabs = tabs,
+                selectedIndex = selectedIndex,
+                onSelect = { idx ->
+                    if (!browse) return@PosTabBar
+                    when (tabs.getOrNull(idx)?.id) {
+                        "checks" -> controller.selectFood(LocalFoodUiQuery.MyChecks(), token)
+                        "menu" -> controller.openFoodMenu(token)
+                        "floors" -> controller.browseFood(LocalFoodUiQuery.FloorDirectory(), token)
+                        "kitchen" -> controller.selectFood(LocalFoodUiQuery.ConfiguredStations(), token)
+                        "more" -> moreExpanded = true
+                    }
+                },
+            )
+            if (fullFoodNav) {
+                Box(Modifier.align(Alignment.BottomEnd)) {
+                    DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
+                        moreOptions.forEach { (query, label) ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = {
+                                    moreExpanded = false
+                                    controller.selectFood(query, token)
+                                },
+                                enabled = browse,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (fullFoodNav && activeTabId == "more") {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                moreOptions.forEach { (query, label) ->
+                    val isCurrent = query::class == q::class ||
+                        (query is LocalFoodUiQuery.Incoming && q is LocalFoodUiQuery.IncomingKnownOrder)
+                    PosChip(
+                        selected = isCurrent,
+                        enabled = browse,
+                        onClick = { controller.selectFood(query, token) },
+                        label = label,
+                    )
+                }
+            }
         }
     }
 }
@@ -182,7 +230,6 @@ internal fun FoodExactLookupFields(state: LocalWorkspaceState, controller: Local
     if (invalid) Notice(foodCopy(FoodCopy.INVALID_ID), caution = true, code = "POS-FOD-012", screen = "food.navigation.controls")
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FoodCashFinancialNavigation(
     state: LocalWorkspaceState,
@@ -192,29 +239,30 @@ private fun FoodCashFinancialNavigation(
 ) {
     val browse = !state.working && state.form == null && state.formInput == null && !state.formFrozen
     val q = state.foodQuery
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        PosChip(
-            selected = q is LocalFoodUiQuery.MyChecks || q is LocalFoodUiQuery.Check,
-            enabled = browse,
-            onClick = { controller.selectFood(LocalFoodUiQuery.MyChecks(), token) },
-            label = foodCopy(FoodCopy.MY_CHECKS),
-        )
-        PosChip(
-            selected = q is LocalFoodUiQuery.OwnPendingPayments,
-            enabled = browse,
-            onClick = { controller.selectFood(LocalFoodUiQuery.OwnPendingPayments(), token) },
-            label = posText(Res.string.pos_food_own_pending_payment_originals_en, Res.string.pos_food_own_pending_payment_originals_ar),
-        )
-        LiveSyncStatusPill(
-            readProblem = state.readProblem,
-            sessionProblem = sessionProblem,
-            working = state.working,
-            onlineText = posText(Res.string.pos_workflow_live_auto_sync_en, Res.string.pos_workflow_live_auto_sync_ar),
-            wasOffline = state.reconnectingFromOffline,
+    val tabs = listOf(
+        PosTabItem("checks", foodCopy(FoodCopy.MY_CHECKS), glyph = Glyph.ORDER),
+        PosTabItem("pending", posText(Res.string.pos_food_nav_pending_payments_en, Res.string.pos_food_nav_pending_payments_ar), glyph = Glyph.WALLET),
+    )
+    val selectedIndex = if (q is LocalFoodUiQuery.OwnPendingPayments) 1 else 0
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
+            LiveSyncStatusPill(
+                readProblem = state.readProblem,
+                sessionProblem = sessionProblem,
+                working = state.working,
+                onlineText = posText(Res.string.pos_workflow_live_auto_sync_en, Res.string.pos_workflow_live_auto_sync_ar),
+                wasOffline = state.reconnectingFromOffline,
+            )
+        }
+        PosTabBar(
+            tabs = tabs,
+            selectedIndex = selectedIndex,
+            onSelect = { idx ->
+                if (!browse) return@PosTabBar
+                if (idx == 0) controller.selectFood(LocalFoodUiQuery.MyChecks(), token)
+                else controller.selectFood(LocalFoodUiQuery.OwnPendingPayments(), token)
+            },
         )
     }
 }

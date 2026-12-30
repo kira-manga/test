@@ -1,21 +1,17 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -26,7 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
@@ -100,6 +96,7 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
     var exactApproved by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
     var page by remember(session, token.entryId, attachment, identity) { mutableIntStateOf(0) }
     var refreshPending by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
+    var stagedNeedsPending by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
     var editor by drafts.editor
     var original by drafts.retainedActionId
     var approvalHeld by drafts.approvalHeld
@@ -219,72 +216,101 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
     val loadingStatus = statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading
 
 
-    Surface(shape = MaterialTheme.shapes.medium, tonalElevation = 1.dp) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(posText(Res.string.pos_admin_company_return_rights_documentary_po_en, Res.string.pos_admin_company_return_rights_documentary_po_ar), style = MaterialTheme.typography.titleMedium)
-            Notice(posText(Res.string.pos_admin_documentary_rules_only_no_customer_r_en, Res.string.pos_admin_documentary_rules_only_no_customer_r_ar), info = true, screen = "catalog.return_rights")
-            PosFixedProgressSlot(visible = working || loadingStatus)
-            problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.return_rights", code = "POS-CAT-020") }
-            notice?.let { Notice(language.text(it), info = true, screen = "catalog.return_rights") }
-            OutlinedButton(onClick = ::readStatus, enabled = ready(), modifier = Modifier.touchTarget()) {
-                Text(posText(Res.string.pos_admin_refresh_current_access_retained_publ_en, Res.string.pos_admin_refresh_current_access_retained_publ_ar))
-            }
+    PosCard {
+        Text(posText(Res.string.pos_admin_company_return_rights_documentary_po_en, Res.string.pos_admin_company_return_rights_documentary_po_ar), style = MaterialTheme.typography.titleMedium)
+        Notice(posText(Res.string.pos_admin_documentary_rules_only_no_customer_r_en, Res.string.pos_admin_documentary_rules_only_no_customer_r_ar), info = true, screen = "catalog.return_rights")
+        PosFixedProgressSlot(visible = working || loadingStatus)
+        problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.return_rights", code = "POS-CAT-020") }
+        notice?.let { Notice(language.text(it), info = true, screen = "catalog.return_rights") }
+        if (stagedNeedsPending) {
+            PosPrimaryButton(
+                text = posText(Res.string.pos_w12_b3_open_pending_actions_en, Res.string.pos_w12_b3_open_pending_actions_ar),
+                glyph = Glyph.PENDING,
+                onClick = { runtime.openPendingDrawer() },
+                enabled = !working,
+            )
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (editor == null && review == null && completed == null) {
-                Button(onClick = {
-                    if (ready() && latestMayStart && status?.mayPrepare == true) {
-                        editor = ReturnRightsEditor(); original = null; approvalHeld = false; notice = null; syncGuard()
-                    }
-                }, enabled = ready() && mayStartNew && status?.mayPrepare == true, modifier = Modifier.touchTarget()) {
-                    Text(posText(Res.string.pos_admin_propose_documentary_policy_not_sign_en, Res.string.pos_admin_propose_documentary_policy_not_sign_ar))
-                }
-            }
-            editor?.let { input ->
-                ReturnRightsEditorFields(input, ready() && !input.frozen) { changed ->
-                    if (ready() && editor?.frozen == false) { editor = changed; syncGuard() }
-                }
-                Text(posResolvedText(language, Res.string.pos_admin_original_publication_id_en, Res.string.pos_admin_original_publication_id_ar, input.publicationId.value))
-                Button(onClick = {
-                    val draft = try { editor?.toDraft() } catch (_: IllegalArgumentException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
-                    if (draft != null && ready() && latestMayStart && status?.mayPrepare == true) {
-                        // Preserve the exact proposal whenever retention may have started, including cancellation.
-                        editor = input.copy(frozen = true)
-                        runAction {
-                            val result = gateway.prepare(draft)
-                            currentCoroutineContext().ensureActive()
-                            if (owns()) adopt(result)
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_admin_propose_documentary_policy_not_sign_en, Res.string.pos_admin_propose_documentary_policy_not_sign_ar),
+                    glyph = Glyph.PLUS,
+                    onClick = {
+                        if (ready() && latestMayStart && status?.mayPrepare == true) {
+                            editor = ReturnRightsEditor(policy = DomainId.random().value); original = null; approvalHeld = false; notice = null; stagedNeedsPending = false; syncGuard()
                         }
-                    }
-                }, enabled = ready() && mayStartNew && status?.mayPrepare == true, modifier = Modifier.touchTarget()) {
-                    Text((if (input.frozen) posResolvedText(language, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_en, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_ar) else posResolvedText(language, Res.string.pos_admin_retain_exact_proposal_and_review_en, Res.string.pos_admin_retain_exact_proposal_and_review_ar)))
-                }
-                if (input.frozen) Notice(posResolvedText(language, Res.string.pos_admin_input_is_frozen_after_retention_was_en, Res.string.pos_admin_input_is_frozen_after_retention_was_ar), info = true, screen = "catalog.return_rights")
-                OutlinedButton(onClick = { if (ready()) { editor = null; syncGuard() } }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                    Text(posResolvedText(language, Res.string.pos_admin_dismiss_input_preserve_any_native_re_en, Res.string.pos_admin_dismiss_input_preserve_any_native_re_ar))
-                }
+                    },
+                    enabled = ready() && mayStartNew && status?.mayPrepare == true,
+                )
             }
-            original?.let { id ->
-                Text(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, id.value))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { runAction {
-                        val result = gateway.review(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result)
-                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_re_read_original_review_en, Res.string.pos_admin_re_read_original_review_ar)) }
-                    OutlinedButton(onClick = { runAction {
-                        val result = gateway.completed(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result)
-                    } }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_recover_original_signing_output_en, Res.string.pos_admin_recover_original_signing_output_ar)) }
-                }
+            PosSecondaryButton(
+                text = posText(Res.string.pos_admin_refresh_current_access_retained_publ_en, Res.string.pos_admin_refresh_current_access_retained_publ_ar),
+                glyph = Glyph.REFRESH,
+                onClick = ::readStatus,
+                enabled = ready(),
+            )
+        }
+        editor?.let { input ->
+            ReturnRightsEditorFields(input, ready() && !input.frozen) { changed ->
+                if (ready() && editor?.frozen == false) { editor = changed; syncGuard() }
             }
-            review?.let { exact ->
-                ReturnRightsPreview(exact.preview)
-                Text(posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName))
-                Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, exact.displayAction.rootFingerprint))
-                Text(posResolvedText(language, Res.string.pos_admin_exact_content_digest_en, Res.string.pos_admin_exact_content_digest_ar, exact.displayAction.proposal.contentDigest.value))
-                if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_an_approval_was_attempted_recover_or_en, Res.string.pos_admin_an_approval_was_attempted_recover_or_ar), caution = true, code = "POS-CAT-019", screen = "return.rights.publication.card")
-                OutlinedTextField(headLogin, { if (ready() && !approvalHeld) headLogin = it }, enabled = ready() && !approvalHeld,
-                    singleLine = true, label = { Text(posText(Res.string.pos_admin_original_company_head_login_en, Res.string.pos_admin_original_company_head_login_ar)) }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(headSecret, { if (ready() && !approvalHeld) headSecret = it }, enabled = ready() && !approvalHeld,
-                    singleLine = true, visualTransformation = PasswordVisualTransformation(), label = { Text(posText(Res.string.pos_admin_head_password_transient_en, Res.string.pos_admin_head_password_transient_ar)) }, modifier = Modifier.fillMaxWidth())
-                ConfirmRow(posResolvedText(language, Res.string.pos_admin_i_reviewed_these_exact_documentary_v_en, Res.string.pos_admin_i_reviewed_these_exact_documentary_v_ar), exactApproved, ready() && !approvalHeld) { exactApproved = it }
-                Button(onClick = {
+            Text(posResolvedText(language, Res.string.pos_admin_original_publication_id_en, Res.string.pos_admin_original_publication_id_ar, input.publicationId.value), style = MaterialTheme.typography.bodySmall, color = Muted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PosPrimaryButton(
+                    text = if (input.frozen) posResolvedText(language, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_en, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_ar) else posResolvedText(language, Res.string.pos_admin_retain_exact_proposal_and_review_en, Res.string.pos_admin_retain_exact_proposal_and_review_ar),
+                    glyph = Glyph.CHECK,
+                    onClick = {
+                        val draft = try { editor?.toDraft() } catch (_: IllegalArgumentException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
+                        if (draft != null && ready() && latestMayStart && status?.mayPrepare == true) {
+                            // Preserve the exact proposal whenever retention may have started, including cancellation.
+                            editor = input.copy(frozen = true)
+                            runAction {
+                                val result = gateway.prepare(draft)
+                                currentCoroutineContext().ensureActive()
+                                if (owns()) adopt(result)
+                            }
+                        }
+                    },
+                    enabled = ready() && mayStartNew && status?.mayPrepare == true,
+                )
+                PosSecondaryButton(
+                    text = posResolvedText(language, Res.string.pos_admin_dismiss_input_preserve_any_native_re_en, Res.string.pos_admin_dismiss_input_preserve_any_native_re_ar),
+                    onClick = { if (ready()) { editor = null; syncGuard() } },
+                    enabled = ready(),
+                )
+            }
+            if (input.frozen) Notice(posResolvedText(language, Res.string.pos_admin_input_is_frozen_after_retention_was_en, Res.string.pos_admin_input_is_frozen_after_retention_was_ar), info = true, screen = "catalog.return_rights")
+        }
+        original?.let { id ->
+            Text(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, id.value), style = MaterialTheme.typography.bodySmall, color = Muted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_re_read_original_review_en, Res.string.pos_admin_re_read_original_review_ar), onClick = { runAction {
+                    val result = gateway.review(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result)
+                } }, enabled = ready())
+                PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_recover_original_signing_output_en, Res.string.pos_admin_recover_original_signing_output_ar), onClick = { runAction {
+                    val result = gateway.completed(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result)
+                } }, enabled = ready())
+            }
+        }
+        review?.let { exact ->
+            ReturnRightsPreview(exact.preview)
+            Text(posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName))
+            Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, exact.displayAction.rootFingerprint))
+            Text(posResolvedText(language, Res.string.pos_admin_exact_content_digest_en, Res.string.pos_admin_exact_content_digest_ar, exact.displayAction.proposal.contentDigest.value))
+            if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_an_approval_was_attempted_recover_or_en, Res.string.pos_admin_an_approval_was_attempted_recover_or_ar), caution = true, code = "POS-CAT-019", screen = "return.rights.publication.card")
+            OutlinedTextField(headLogin, { if (ready() && !approvalHeld) headLogin = it }, enabled = ready() && !approvalHeld,
+                singleLine = true, label = { Text(posText(Res.string.pos_admin_original_company_head_login_en, Res.string.pos_admin_original_company_head_login_ar)) }, modifier = Modifier.fillMaxWidth())
+            PosPasswordField(
+                value = headSecret,
+                onValueChange = { if (ready() && !approvalHeld) headSecret = it },
+                label = posText(Res.string.pos_admin_head_password_transient_en, Res.string.pos_admin_head_password_transient_ar),
+                enabled = ready() && !approvalHeld,
+            )
+            ConfirmRow(posResolvedText(language, Res.string.pos_admin_i_reviewed_these_exact_documentary_v_en, Res.string.pos_admin_i_reviewed_these_exact_documentary_v_ar), exactApproved, ready() && !approvalHeld) { exactApproved = it }
+            PosPrimaryButton(
+                text = posResolvedText(language, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_14883b_en, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_14883b_ar),
+                glyph = Glyph.SHIELD,
+                onClick = {
                     if (ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty()) {
                         val login = headLogin; val secret = headSecret.toCharArray(); headSecret = ""; exactApproved = false; approvalHeld = true
                         runAction(secret) {
@@ -293,56 +319,117 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
                             if (owns()) adopt(result)
                         }
                     }
-                }, enabled = ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty(), modifier = Modifier.touchTarget()) {
-                    Text(posResolvedText(language, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_14883b_en, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_14883b_ar))
-                }
-            }
-            completed?.let { output ->
-                ReturnRightsPreview(output.preview)
-                Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, output.rootFingerprint))
-                Button(onClick = { runAction { markStaged ->
-                    val result = gateway.stageActivation(output.originalActionId)
-                    currentCoroutineContext().ensureActive()
-                    val entryOwned = entryOwns()
-                    when (result) {
-                        is LocalStageResult.Staged -> {
-                            if (entryOwned) {
-                                notice = posLocalText(Res.string.pos_admin_original_activation_saved_explicitly_en, Res.string.pos_admin_original_activation_saved_explicitly_ar)
-                                markStaged()
+                },
+                enabled = ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty(),
+            )
+        }
+        completed?.let { output ->
+            ReturnRightsPreview(output.preview)
+            Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, output.rootFingerprint))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_w12_b3_activate_now_en, Res.string.pos_w12_b3_activate_now_ar),
+                    glyph = Glyph.CHECK,
+                    onClick = { runAction { markStaged ->
+                        val result = gateway.stageActivation(output.originalActionId)
+                        currentCoroutineContext().ensureActive()
+                        val entryOwned = entryOwns()
+                        when (result) {
+                            is LocalStageResult.Staged -> {
+                                val submitted = session.workflows.submit(result.operation.operationId)
+                                currentCoroutineContext().ensureActive()
+                                val liveDone = submitted is LocalOperationResult.Recorded &&
+                                    session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged &&
+                                    submitted.decision == LocalRecordedDecision.APPLIED
+                                runtime.notifyPendingChanged()
+                                if (entryOwned) {
+                                    notice = if (liveDone) {
+                                        posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
+                                    } else {
+                                        posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                    }
+                                    markStaged()
+                                }
+                                if (owns()) {
+                                    review = null; completed = null
+                                    stagedNeedsPending = !liveDone
+                                    refreshPending = true
+                                }
                             }
-                            if (owns()) {
-                                review = null; completed = null
-                                refreshPending = true
+                            is LocalStageResult.Uncertain -> {
+                                runtime.notifyPendingChanged()
+                                if (entryOwned) {
+                                    notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_ar, result.operationId.value)
+                                    markStaged()
+                                }
+                                if (owns()) {
+                                    review = null; completed = null
+                                    stagedNeedsPending = true
+                                    refreshPending = true
+                                }
                             }
+                            is LocalStageResult.NotStaged -> if (owns()) unavailable(result.problem)
                         }
-                        is LocalStageResult.Uncertain -> {
-                            if (entryOwned) {
-                                notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_ar, result.operationId.value)
-                                markStaged()
+                    } },
+                    enabled = ready(),
+                )
+                PosSecondaryButton(
+                    text = posResolvedText(language, Res.string.pos_admin_stage_separate_employee_activation_n_en, Res.string.pos_admin_stage_separate_employee_activation_n_ar),
+                    onClick = { runAction { markStaged ->
+                        val result = gateway.stageActivation(output.originalActionId)
+                        currentCoroutineContext().ensureActive()
+                        val entryOwned = entryOwns()
+                        when (result) {
+                            is LocalStageResult.Staged -> {
+                                runtime.notifyPendingChanged()
+                                if (entryOwned) {
+                                    notice = posLocalText(Res.string.pos_admin_original_activation_saved_explicitly_en, Res.string.pos_admin_original_activation_saved_explicitly_ar)
+                                    markStaged()
+                                }
+                                if (owns()) {
+                                    review = null; completed = null
+                                    stagedNeedsPending = true
+                                    refreshPending = true
+                                }
                             }
-                            if (owns()) {
-                                review = null; completed = null
-                                refreshPending = true
+                            is LocalStageResult.Uncertain -> {
+                                runtime.notifyPendingChanged()
+                                if (entryOwned) {
+                                    notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_ar, result.operationId.value)
+                                    markStaged()
+                                }
+                                if (owns()) {
+                                    review = null; completed = null
+                                    stagedNeedsPending = true
+                                    refreshPending = true
+                                }
                             }
+                            is LocalStageResult.NotStaged -> if (owns()) unavailable(result.problem)
                         }
-                        is LocalStageResult.NotStaged -> if (owns()) unavailable(result.problem)
-                    }
-                } }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                    Text(posResolvedText(language, Res.string.pos_admin_stage_separate_employee_activation_n_en, Res.string.pos_admin_stage_separate_employee_activation_n_ar))
-                }
+                    } },
+                    enabled = ready(),
+                )
             }
-            if (editor == null && review == null && completed == null) status?.references?.let { references ->
-                references.drop(page * 8).take(8).forEach { ref ->
-                    OutlinedButton(onClick = { runAction {
+        }
+        if (editor == null && review == null && completed == null) status?.references?.let { references ->
+            references.drop(page * 8).take(8).forEach { ref ->
+                val itemLabel = posResolvedText(
+                    language,
+                    Res.string.pos_w12_b3_return_policy_item_label_en,
+                    Res.string.pos_w12_b3_return_policy_item_label_ar,
+                    ref.publicationId.value.takeLast(6).uppercase(),
+                )
+                PosSecondaryButton(
+                    text = "$itemLabel · ${language.text(ref.phase.authoringLabel())}",
+                    onClick = { runAction {
                         val result = gateway.review(ref.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result)
-                    } }, enabled = ready(), modifier = Modifier.touchTarget()) {
-                        Text("${ref.publicationId.value} · ${language.text(ref.phase.authoringLabel())}")
-                    }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (page > 0) OutlinedButton(onClick = { if (ready()) page-- }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar)) }
-                    if ((page + 1) * 8 < references.size) OutlinedButton(onClick = { if (ready()) page++ }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_next_en, Res.string.pos_admin_next_ar)) }
-                }
+                    } },
+                    enabled = ready(),
+                )
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (page > 0) PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar), onClick = { if (ready()) page-- }, enabled = ready())
+                if ((page + 1) * 8 < references.size) PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_next_en, Res.string.pos_admin_next_ar), onClick = { if (ready()) page++ }, enabled = ready())
             }
         }
     }
@@ -373,48 +460,108 @@ private fun String.toIntStrict(): Int { require(matches(RETURN_RIGHTS_POSITIVE_I
 private fun ReturnRightsEditorFields(input: ReturnRightsEditor, enabled: Boolean, change: (ReturnRightsEditor) -> Unit) {
     val language = LocalAppLanguage.current
     fun rule(index: Int, value: ReturnRightsRuleEditor) { change(input.copy(rules = input.rules.mapIndexed { i, r -> if (i == index) value else r })) }
-    PublicationField(input.policy, posText(Res.string.pos_admin_policy_id_explicit_existing_new_uuid_en, Res.string.pos_admin_policy_id_explicit_existing_new_uuid_ar), enabled) { change(input.copy(policy = it)) }
-    PublicationField(input.revision, posText(Res.string.pos_admin_company_revision_explicit_decimal_in_en, Res.string.pos_admin_company_revision_explicit_decimal_in_ar), enabled) { change(input.copy(revision = it)) }
-    PublicationField(input.source, posText(Res.string.pos_admin_documentary_https_source_not_fetched_en, Res.string.pos_admin_documentary_https_source_not_fetched_ar), enabled) { change(input.copy(source = it)) }
-    PublicationField(input.accessDate, posText(Res.string.pos_admin_source_access_date_yyyy_mm_dd_not_cu_en, Res.string.pos_admin_source_access_date_yyyy_mm_dd_not_cu_ar), enabled) { change(input.copy(accessDate = it)) }
-    PublicationField(input.english, posText(Res.string.pos_admin_continuing_rights_notice_english_en, Res.string.pos_admin_continuing_rights_notice_english_ar), enabled) { change(input.copy(english = it)) }
-    PublicationField(input.arabic, posText(Res.string.pos_admin_continuing_rights_notice_arabic_en, Res.string.pos_admin_continuing_rights_notice_arabic_ar), enabled) { change(input.copy(arabic = it)) }
-    input.rules.forEachIndexed { index, row ->
-        Text(posResolvedText(language, Res.string.pos_admin_rule_en, Res.string.pos_admin_rule_ar, index + 1), style = MaterialTheme.typography.titleSmall)
-        PublicationField(row.category, posResolvedText(language, Res.string.pos_admin_exact_category_code_en, Res.string.pos_admin_exact_category_code_ar), enabled) { rule(index, row.copy(category = it)) }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            LocalReturnRightsPublicationReason.entries.forEach { reason ->
-                FilterChip(row.reason == reason, onClick = { if (enabled) rule(index, row.copy(reason = reason)) }, enabled = enabled,
-                    label = { Text(language.text(reason.authoringLabel())) }, modifier = Modifier.touchTarget())
-            }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            LocalReturnRightsPublicationTreatment.entries.forEach { treatment ->
-                FilterChip(row.treatment == treatment, onClick = { if (enabled) rule(index, row.copy(treatment = treatment)) }, enabled = enabled,
-                    label = { Text(language.text(treatment.authoringLabel())) }, modifier = Modifier.touchTarget())
-            }
-        }
-        PublicationField(row.window, posResolvedText(language, Res.string.pos_admin_receipt_window_days_blank_not_specif_en, Res.string.pos_admin_receipt_window_days_blank_not_specif_ar), enabled) { rule(index, row.copy(window = it)) }
-        PublicationField(row.resolution, posResolvedText(language, Res.string.pos_admin_covered_resolution_days_blank_not_sp_en, Res.string.pos_admin_covered_resolution_days_blank_not_sp_ar), enabled) { rule(index, row.copy(resolution = it)) }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(row.exception == null, onClick = { if (enabled) rule(index, row.copy(exception = null)) }, enabled = enabled,
-                label = { Text(posText(Res.string.pos_admin_no_exception_specified_en, Res.string.pos_admin_no_exception_specified_ar)) }, modifier = Modifier.touchTarget())
-            LocalReturnRightsPublicationException.entries.forEach { basis ->
-                FilterChip(row.exception == basis, onClick = { if (enabled) rule(index, row.copy(exception = basis)) }, enabled = enabled,
-                    label = { Text(language.text(basis.authoringLabel())) }, modifier = Modifier.touchTarget())
-            }
-        }
-        if (input.rules.size > 1) OutlinedButton(onClick = { if (enabled) change(input.copy(rules = input.rules.filterIndexed { i, _ -> i != index })) },
-            enabled = enabled, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_remove_rule_en, Res.string.pos_admin_remove_rule_ar)) }
+    ExpandableDetailsSection(
+        title = posText(Res.string.pos_w12_b3_advanced_id_en, Res.string.pos_w12_b3_advanced_id_ar),
+        subtitle = input.policy.takeLast(12).ifBlank { null },
+        initiallyExpanded = false,
+    ) {
+        PublicationField(input.policy, posText(Res.string.pos_admin_policy_id_explicit_existing_new_uuid_en, Res.string.pos_admin_policy_id_explicit_existing_new_uuid_ar), enabled) { change(input.copy(policy = it)) }
+        PosSecondaryButton(
+            text = posText(Res.string.pos_w12_b3_regenerate_id_en, Res.string.pos_w12_b3_regenerate_id_ar),
+            glyph = Glyph.REFRESH,
+            onClick = { if (enabled) change(input.copy(policy = DomainId.random().value)) },
+            enabled = enabled,
+        )
     }
-    OutlinedButton(onClick = { if (enabled && input.rules.size < 128) change(input.copy(rules = input.rules + ReturnRightsRuleEditor())) },
-        enabled = enabled && input.rules.size < 128, modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_add_category_reason_rule_en, Res.string.pos_admin_add_category_reason_rule_ar)) }
+    PublicationField(input.revision, posText(Res.string.pos_admin_company_revision_explicit_decimal_in_en, Res.string.pos_admin_company_revision_explicit_decimal_in_ar), enabled, KeyboardType.Number) { change(input.copy(revision = it)) }
+    PublicationField(input.source, posText(Res.string.pos_admin_documentary_https_source_not_fetched_en, Res.string.pos_admin_documentary_https_source_not_fetched_ar), enabled) { change(input.copy(source = it)) }
+    PosDatePickerField(
+        valueIso = input.accessDate.takeIf { it.isNotBlank() },
+        onValueChange = { change(input.copy(accessDate = it.orEmpty())) },
+        label = posText(Res.string.pos_w12_b3_source_date_label_en, Res.string.pos_w12_b3_source_date_label_ar),
+        enabled = enabled,
+        clearable = true,
+    )
+    OutlinedTextField(
+        value = input.english,
+        onValueChange = { if (enabled) change(input.copy(english = it)) },
+        enabled = enabled,
+        singleLine = false,
+        minLines = 2,
+        maxLines = 6,
+        label = { Text(posText(Res.string.pos_admin_continuing_rights_notice_english_en, Res.string.pos_admin_continuing_rights_notice_english_ar)) },
+        modifier = Modifier.fillMaxWidth(),
+    )
+    OutlinedTextField(
+        value = input.arabic,
+        onValueChange = { if (enabled) change(input.copy(arabic = it)) },
+        enabled = enabled,
+        singleLine = false,
+        minLines = 2,
+        maxLines = 6,
+        label = { Text(posText(Res.string.pos_admin_continuing_rights_notice_arabic_en, Res.string.pos_admin_continuing_rights_notice_arabic_ar)) },
+        modifier = Modifier.fillMaxWidth(),
+    )
+    input.rules.forEachIndexed { index, row ->
+        val ruleLabel = row.category.ifBlank {
+            posResolvedText(language, Res.string.pos_w12_b3_rule_unnamed_en, Res.string.pos_w12_b3_rule_unnamed_ar)
+        }
+        ExpandableDetailsSection(
+            title = posResolvedText(language, Res.string.pos_w12_b3_rule_summary_en, Res.string.pos_w12_b3_rule_summary_ar, index + 1, ruleLabel),
+            initiallyExpanded = index == 0,
+        ) {
+            PublicationField(row.category, posResolvedText(language, Res.string.pos_admin_exact_category_code_en, Res.string.pos_admin_exact_category_code_ar), enabled) { rule(index, row.copy(category = it)) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LocalReturnRightsPublicationReason.entries.forEach { reason ->
+                    FilterChip(row.reason == reason, onClick = { if (enabled) rule(index, row.copy(reason = reason)) }, enabled = enabled,
+                        label = { Text(language.text(reason.authoringLabel())) }, modifier = Modifier.touchTarget())
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LocalReturnRightsPublicationTreatment.entries.forEach { treatment ->
+                    FilterChip(row.treatment == treatment, onClick = { if (enabled) rule(index, row.copy(treatment = treatment)) }, enabled = enabled,
+                        label = { Text(language.text(treatment.authoringLabel())) }, modifier = Modifier.touchTarget())
+                }
+            }
+            PublicationField(row.window, posResolvedText(language, Res.string.pos_admin_receipt_window_days_blank_not_specif_en, Res.string.pos_admin_receipt_window_days_blank_not_specif_ar), enabled, KeyboardType.Number) { rule(index, row.copy(window = it)) }
+            PublicationField(row.resolution, posResolvedText(language, Res.string.pos_admin_covered_resolution_days_blank_not_sp_en, Res.string.pos_admin_covered_resolution_days_blank_not_sp_ar), enabled, KeyboardType.Number) { rule(index, row.copy(resolution = it)) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(row.exception == null, onClick = { if (enabled) rule(index, row.copy(exception = null)) }, enabled = enabled,
+                    label = { Text(posText(Res.string.pos_admin_no_exception_specified_en, Res.string.pos_admin_no_exception_specified_ar)) }, modifier = Modifier.touchTarget())
+                LocalReturnRightsPublicationException.entries.forEach { basis ->
+                    FilterChip(row.exception == basis, onClick = { if (enabled) rule(index, row.copy(exception = basis)) }, enabled = enabled,
+                        label = { Text(language.text(basis.authoringLabel())) }, modifier = Modifier.touchTarget())
+                }
+            }
+            if (input.rules.size > 1) OutlinedButton(onClick = { if (enabled) change(input.copy(rules = input.rules.filterIndexed { i, _ -> i != index })) },
+                enabled = enabled, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_remove_rule_en, Res.string.pos_admin_remove_rule_ar)) }
+        }
+    }
+    PosSecondaryButton(
+        text = posText(Res.string.pos_admin_add_category_reason_rule_en, Res.string.pos_admin_add_category_reason_rule_ar),
+        glyph = Glyph.PLUS,
+        onClick = { if (enabled && input.rules.size < 128) change(input.copy(rules = input.rules + ReturnRightsRuleEditor())) },
+        enabled = enabled && input.rules.size < 128,
+    )
 }
 
 @Composable
-private fun PublicationField(value: String, title: String, enabled: Boolean, change: (String) -> Unit) {
-    OutlinedTextField(value, onValueChange = { if (enabled) change(it) }, enabled = enabled,
-        singleLine = true, label = { Text(title) }, modifier = Modifier.fillMaxWidth())
+private fun PublicationField(
+    value: String,
+    title: String,
+    enabled: Boolean,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    change: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { if (enabled) change(it) },
+        enabled = enabled,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        label = { Text(title) },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

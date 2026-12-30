@@ -47,15 +47,23 @@ internal fun LocalEmployeeCreationRecoveryCard(controller: LocalAdministrationCo
         if (selected != null) {
             val original = selected.original
             val requested = remember(original) { original.copyRequestedDefinition() }
-            ScopeDetails(original.scope)
-            ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.requestId.value)
-            ReviewField(posText(Res.string.pos_admin_original_creator_en, Res.string.pos_admin_original_creator_ar), original.operatorId.value)
-            ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), original.actorId.value)
-            ReviewField(posText(Res.string.pos_admin_requested_login_en, Res.string.pos_admin_requested_login_ar), requested.definition.login.value)
-            ReviewField(posText(Res.string.pos_admin_original_content_digest_en, Res.string.pos_admin_original_content_digest_ar), original.contentDigest.value)
-            ReviewField(posText(Res.string.pos_admin_retained_phase_en, Res.string.pos_admin_retained_phase_ar), creationPhase(selected.phase))
-            ReviewField(posText(Res.string.pos_admin_stop_requested_en, Res.string.pos_admin_stop_requested_ar),
-                if (selected.stopRequested) posText(Res.string.pos_admin_yes_en, Res.string.pos_admin_yes_ar) else posText(Res.string.pos_admin_no_en, Res.string.pos_admin_no_ar))
+            ReviewField(posText(Res.string.pos_admin_requested_login_en, Res.string.pos_admin_requested_login_ar), requested.definition.login.value, code = false)
+            ReviewField(posText(Res.string.pos_admin_retained_phase_en, Res.string.pos_admin_retained_phase_ar), creationPhase(selected.phase), code = false)
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w12_b6_adm_technical_details_en, Res.string.pos_w12_b6_adm_technical_details_ar),
+                initiallyExpanded = false,
+            ) {
+                ScopeDetails(original.scope)
+                ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.requestId.value)
+                ReviewField(posText(Res.string.pos_admin_original_creator_en, Res.string.pos_admin_original_creator_ar), original.operatorId.value)
+                ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), original.actorId.value)
+                ReviewField(posText(Res.string.pos_admin_original_content_digest_en, Res.string.pos_admin_original_content_digest_ar), original.contentDigest.value)
+                ReviewField(
+                    posText(Res.string.pos_admin_stop_requested_en, Res.string.pos_admin_stop_requested_ar),
+                    if (selected.stopRequested) posText(Res.string.pos_admin_yes_en, Res.string.pos_admin_yes_ar) else posText(Res.string.pos_admin_no_en, Res.string.pos_admin_no_ar),
+                    code = false,
+                )
+            }
             if (selected.phase == LocalEmployeeCreationPhase.PREPARED) {
                 val definition = requested.definition
                 val sortedAdmittedDevices = remember(definition.admittedDeviceIds) {

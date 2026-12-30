@@ -29,13 +29,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.types.Currency
 import kotlinx.coroutines.delay
 import com.ukkera.pos.app.resources.*
 
 /** Purchasing-only payout and explicitly audited recovery of existing supplier evidence. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, parent: LocalWorkspaceState, token: NavigationToken) {
+internal fun LocalSupplierCashPanel(
+    controller: LocalSupplierCashController,
+    parent: LocalWorkspaceState,
+    token: NavigationToken,
+    branchCurrency: Currency = Currency.EGP,
+) {
     if (parent.workflow != LocalWorkflow.PURCHASING) return
     val state by controller.state.collectAsState()
     if (state.reference != parent.reference || state.purchasingQuery != parent.purchasingQuery || !controller.displayCurrent(token)) return
@@ -87,10 +93,15 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
                     style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
                 SupplierInstructionDetails(live, live = true)
                 Notice(posText(Res.string.pos_workflow_pay_only_this_exact_instruction_once_en, Res.string.pos_workflow_pay_only_this_exact_instruction_once_ar), caution = true, code = "POS-PUR-014", screen = "supplier.cash.panel")
-                SupplierObservationEditor(state.observation, parentReady && !state.working, resolution = false,
+                SupplierObservationEditor(
+                    draft = state.observation,
+                    enabled = parentReady && !state.working,
+                    resolution = false,
+                    branchCurrency = branchCurrency,
                     choose = { controller.chooseObservation(it, token) },
                     change = { field, value -> controller.changeInput(field, value, token) },
-                    confirm = { controller.confirmObservation(it, token) })
+                    confirm = { controller.confirmObservation(it, token) },
+                )
                 Button(onClick = { controller.capture(token) }, enabled = parentReady && !state.working && state.observation.confirmed,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_workflow_capture_this_actual_original_now_en, Res.string.pos_workflow_capture_this_actual_original_now_ar)) }
@@ -144,10 +155,15 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
                     CardHeading(posText(Res.string.pos_workflow_applied_unknown_fixed_resolution_old_en, Res.string.pos_workflow_applied_unknown_fixed_resolution_old_ar))
                     value.reviewDisplay?.let { SupplierInstructionDetails(it, live = false) }
                     Notice(posText(Res.string.pos_workflow_this_historical_review_is_not_a_payo_en, Res.string.pos_workflow_this_historical_review_is_not_a_payo_ar), caution = true, code = "POS-PUR-011", screen = "supplier.cash.panel")
-                    SupplierObservationEditor(state.observation, ready, resolution = true,
+                    SupplierObservationEditor(
+                        draft = state.observation,
+                        enabled = ready,
+                        resolution = true,
+                        branchCurrency = branchCurrency,
                         choose = { controller.chooseObservation(it, token) },
                         change = { field, amount -> controller.changeInput(field, amount, token) },
-                        confirm = { controller.confirmObservation(it, token) })
+                        confirm = { controller.confirmObservation(it, token) },
+                    )
                     Button(onClick = { controller.resolve(token) }, enabled = ready && state.observation.confirmed, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                         Text(posText(Res.string.pos_workflow_prepare_fixed_id_old_payout_resoluti_en, Res.string.pos_workflow_prepare_fixed_id_old_payout_resoluti_ar))
                     }
@@ -285,12 +301,22 @@ private fun SupplierSavedCard(value: LocalRetailSavedOperation, enabled: Boolean
 
 @Composable
 private fun SupplierInstructionDetails(value: LocalRetailInstructionDisplay, live: Boolean) {
-    IdentifierText(posText(Res.string.pos_workflow_original_supplier_start_en, Res.string.pos_workflow_original_supplier_start_ar), value.operationId.value)
-    IdentifierText(posText(Res.string.pos_workflow_actual_supplier_invoice_source_en, Res.string.pos_workflow_actual_supplier_invoice_source_ar), value.documentId.value)
-    IdentifierText(posText(Res.string.pos_workflow_original_paying_cash_session_unchang_en, Res.string.pos_workflow_original_paying_cash_session_unchang_ar), value.cashSessionId.value)
-    IdentifierText(posText(Res.string.pos_workflow_original_observation_id_en, Res.string.pos_workflow_original_observation_id_ar), value.recordingOperationId.value)
-    IdentifierText(posText(Res.string.pos_workflow_original_pre_reserved_resolution_id_en, Res.string.pos_workflow_original_pre_reserved_resolution_id_ar), value.resolutionOperationId.value)
-    Text((if (live) posText(Res.string.pos_workflow_today_s_actual_instructed_payout_en, Res.string.pos_workflow_today_s_actual_instructed_payout_ar, retailMoney(value.amount)) else posText(Res.string.pos_workflow_historical_instructed_amount_not_ano_en, Res.string.pos_workflow_historical_instructed_amount_not_ano_ar, retailMoney(value.amount))), style = MaterialTheme.typography.titleLarge)
+    Text(
+        if (live) posText(Res.string.pos_workflow_today_s_actual_instructed_payout_en, Res.string.pos_workflow_today_s_actual_instructed_payout_ar, retailMoney(value.amount))
+        else posText(Res.string.pos_workflow_historical_instructed_amount_not_ano_en, Res.string.pos_workflow_historical_instructed_amount_not_ano_ar, retailMoney(value.amount)),
+        style = MaterialTheme.typography.titleLarge,
+    )
+    ExpandableDetailsSection(
+        title = posText(Res.string.pos_w12_b4_technical_references_en, Res.string.pos_w12_b4_technical_references_ar),
+        subtitle = posText(Res.string.pos_w12_b4_technical_references_sub_en, Res.string.pos_w12_b4_technical_references_sub_ar),
+        initiallyExpanded = false,
+    ) {
+        IdentifierText(posText(Res.string.pos_workflow_original_supplier_start_en, Res.string.pos_workflow_original_supplier_start_ar), value.operationId.value)
+        IdentifierText(posText(Res.string.pos_workflow_actual_supplier_invoice_source_en, Res.string.pos_workflow_actual_supplier_invoice_source_ar), value.documentId.value)
+        IdentifierText(posText(Res.string.pos_workflow_original_paying_cash_session_unchang_en, Res.string.pos_workflow_original_paying_cash_session_unchang_ar), value.cashSessionId.value)
+        IdentifierText(posText(Res.string.pos_workflow_original_observation_id_en, Res.string.pos_workflow_original_observation_id_ar), value.recordingOperationId.value)
+        IdentifierText(posText(Res.string.pos_workflow_original_pre_reserved_resolution_id_en, Res.string.pos_workflow_original_pre_reserved_resolution_id_ar), value.resolutionOperationId.value)
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -310,8 +336,24 @@ private fun SupplierProgressActions(value: LocalRetailPhysicalProgress, controll
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SupplierObservationEditor(draft: LocalSupplierObservationDraft, enabled: Boolean, resolution: Boolean,
-    choose: (LocalSupplierObserved) -> Unit, change: (LocalSupplierInput, String) -> Unit, confirm: (Boolean) -> Unit) {
+private fun SupplierObservationEditor(
+    draft: LocalSupplierObservationDraft,
+    enabled: Boolean,
+    resolution: Boolean,
+    branchCurrency: Currency,
+    choose: (LocalSupplierObserved) -> Unit,
+    change: (LocalSupplierInput, String) -> Unit,
+    confirm: (Boolean) -> Unit,
+) {
+    val language = LocalAppLanguage.current
+    LaunchedEffect(draft.selected, draft.actualCurrency, enabled, branchCurrency) {
+        if (enabled &&
+            draft.selected in setOf(LocalSupplierObserved.CASH_PAID, LocalSupplierObserved.EXTERNAL_ATTESTED) &&
+            draft.actualCurrency.isBlank()
+        ) {
+            change(LocalSupplierInput.ACTUAL_CURRENCY, branchCurrency.name)
+        }
+    }
     Text(posText(Res.string.pos_workflow_what_actually_happened_to_the_old_on_en, Res.string.pos_workflow_what_actually_happened_to_the_old_on_ar), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         LocalSupplierObserved.entries.filterNot { resolution && it == LocalSupplierObserved.UNKNOWN }.forEach { choice ->
@@ -336,9 +378,24 @@ private fun SupplierObservationEditor(draft: LocalSupplierObservationDraft, enab
             RetailInput(draft.actualAmount, posText(Res.string.pos_workflow_literal_actual_amount_signed_decimal_en, Res.string.pos_workflow_literal_actual_amount_signed_decimal_ar), enabled) {
                 change(LocalSupplierInput.ACTUAL_AMOUNT, it)
             }
-            RetailInput(draft.actualCurrency, posText(Res.string.pos_workflow_exact_observed_currency_identifier_e_en, Res.string.pos_workflow_exact_observed_currency_identifier_e_ar), enabled) {
-                change(LocalSupplierInput.ACTUAL_CURRENCY, it)
+            val currencyOptions = remember(language, draft.actualCurrency) {
+                val base = Currency.entries.map { currency ->
+                    PosDropdownOption(
+                        value = currency.name,
+                        label = "${currency.name} · ${language.currencyLabel(currency)}",
+                    )
+                }
+                if (draft.actualCurrency.isNotBlank() && Currency.entries.none { it.name == draft.actualCurrency }) {
+                    listOf(PosDropdownOption(draft.actualCurrency, draft.actualCurrency)) + base
+                } else base
             }
+            PosDropdownField(
+                selected = draft.actualCurrency.ifBlank { branchCurrency.name },
+                options = currencyOptions,
+                onSelect = { code -> change(LocalSupplierInput.ACTUAL_CURRENCY, code) },
+                label = posText(Res.string.pos_w12_b4_currency_label_en, Res.string.pos_w12_b4_currency_label_ar),
+                enabled = enabled,
+            )
             if (draft.selected == LocalSupplierObserved.EXTERNAL_ATTESTED) RetailInput(draft.externalReference,
                 posText(Res.string.pos_workflow_actual_external_reference_if_present_en, Res.string.pos_workflow_actual_external_reference_if_present_ar), enabled) { change(LocalSupplierInput.EXTERNAL_REFERENCE, it) }
         }

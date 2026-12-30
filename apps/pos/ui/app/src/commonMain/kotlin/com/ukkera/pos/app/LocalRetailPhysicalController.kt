@@ -581,6 +581,7 @@ internal class LocalRetailPhysicalController(
         update(state.value.copy(instruction = null, capture = captured, progress = null, review = null,
             operationId = exact.display.recordingOperationId, recoveryId = exact.display.recordingOperationId.value,
             observation = LocalRetailObservationDraft(), notice = null, problem = null))
+        runtime.notifyPendingChanged()
         // Independent native retention/intake owns all later work. Even here we do not enqueue it
         // as an employee operation, inspect native bytes, auto-apply, or mint a replacement ID.
     }
@@ -625,6 +626,7 @@ internal class LocalRetailPhysicalController(
                     if (result.operationId != saved.operationId) { unavailable(LocalServiceProblem.UNAVAILABLE); return@run }
                     update(state.value.copy(selected = null, saved = state.value.saved.filterNot { it.operationId == saved.operationId },
                         pendingLoaded = false, notice = posLocalText(Res.string.pos_workflow_client_result_acknowledged_only_nati_en, Res.string.pos_workflow_client_result_acknowledged_only_nati_ar)))
+                    runtime.notifyPendingChanged()
                 }
                 is LocalAcknowledgementResult.Unresolved -> unavailable(result.problem)
             }
@@ -699,6 +701,7 @@ internal class LocalRetailPhysicalController(
                     saved = state.value.saved.map { if (it.operationId == value.operationId) value else it },
                     operationId = value.operationId, progress = null, problem = null, pendingLoaded = false,
                     foodRefund = state.value.foodRefund.takeUnless { foodRefundLane }))
+                runtime.notifyPendingChanged()
             }
             is LocalRetailPhysicalReply.Progress -> {
                 val value = reply.value
@@ -718,6 +721,7 @@ internal class LocalRetailPhysicalController(
                     observation = if (review != null || linkedResolution) LocalRetailObservationDraft() else state.value.observation,
                     foodRefundOriginal = state.value.foodRefundOriginal.takeUnless { foodRefundLane && linkedResolution },
                     foodRefund = state.value.foodRefund.takeUnless { foodRefundLane }))
+                runtime.notifyPendingChanged()
             }
             is LocalRetailPhysicalReply.Saved -> {
                 if (refundOnly && (reply.values.any { it.financialKind == LocalRetailFinancialKind.PAYMENT ||

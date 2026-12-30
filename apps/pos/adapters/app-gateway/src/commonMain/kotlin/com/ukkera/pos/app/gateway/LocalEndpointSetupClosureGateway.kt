@@ -518,9 +518,11 @@ internal class LocalEndpointSetupClosureGateway(
         }
         if (journal.remember(entry.operationId, stored) != JournalWrite.DURABLE)
             return LocalSetupMutationResult.Unresolved(entry.operationId, LocalServiceProblem.STORAGE_UNCERTAIN, kind)
-        // The master result is already durable. Client archival only retires this local queue
-        // entry; a failed archive remains visible in pending and never changes the outcome.
-        if (reply.committed) journal.acknowledge(entry.operationId, stored)
+        // The master result (committed or terminal rejection) is already durable and is being
+        // returned directly to the caller. Client archival only retires this local queue entry so
+        // terminal setup rejections do not stay RECORDED_UNACKNOWLEDGED and block unrelated tabs;
+        // a failed archive remains recoverable via acknowledgeRecorded() and never changes outcome.
+        journal.acknowledge(entry.operationId, stored)
         return mapped
     }
 

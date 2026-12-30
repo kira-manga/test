@@ -45,7 +45,6 @@ import com.ukkera.pos.app.setup.LocalMasterOperatingNotice
 import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
 import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
-import com.ukkera.pos.app.setup.LocalSetupLanEndpoint
 import com.ukkera.pos.app.setup.LocalSetupScreen
 import com.ukkera.pos.app.setup.LocalSetupLanRole
 import com.ukkera.pos.app.setup.LocalSetupLanStatus
@@ -439,10 +438,7 @@ class MainActivity : ComponentActivity() {
                         preferredInitialArea = preferredLiveArea,
                         onPreferredInitialAreaConsumed = { preferredLiveArea = null },
                         lanConnectionBanner = clientBanner,
-                        onRetryLanReconnect = setupController?.let { ctrl -> { ctrl.recoverLanClient() } },
-                        onUpdateMasterEndpoint = setupController?.let { ctrl ->
-                            { host, port -> ctrl.recoverLanClientWithEndpoint(LocalSetupLanEndpoint(host, port)) }
-                        })
+                        onRetryLanReconnect = setupController?.let { ctrl -> { ctrl.recoverLanClient() } })
                 }
                 EntryRoute.TRAINING_EMPLOYEE -> {
                     val trainingRuntime = (application as PosApplication).trainingRuntime

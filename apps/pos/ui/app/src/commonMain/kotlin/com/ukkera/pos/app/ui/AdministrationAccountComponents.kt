@@ -27,12 +27,14 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalAdministrationController
 import com.ukkera.pos.app.LocalAdministrationWorkspace
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.security.AuthenticationPurpose
 import com.ukkera.pos.security.LocalAccountSummary
 import com.ukkera.pos.security.LocalAdministrationAction
 import com.ukkera.pos.security.LocalAdministrationView
 import com.ukkera.pos.security.LocalDeviceAdmission
 import com.ukkera.pos.security.LocalSessionRecord
 import com.ukkera.pos.security.SessionStatus
+import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.app.resources.*
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -250,32 +252,54 @@ internal fun AccountDetailHeader(account: LocalAccountSummary) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DeviceSummary(device: LocalDeviceAdmission, selected: Boolean) {
+internal fun DeviceSummary(
+    device: LocalDeviceAdmission,
+    selected: Boolean,
+    index: Int? = null,
+) {
+    val language = LocalAppLanguage.current
+    val shortCode = BilingualRtlFormatting.isolateCode("…${device.deviceId.value.takeLast(6)}")
+    val friendlyTitle = if (index != null) {
+        posText(
+            Res.string.pos_w12_b6_adm_device_numbered_en,
+            Res.string.pos_w12_b6_adm_device_numbered_ar,
+            language.digits((index + 1).toString()),
+            shortCode,
+        )
+    } else {
+        posText(
+            Res.string.pos_w12_b6_adm_device_short_en,
+            Res.string.pos_w12_b6_adm_device_short_ar,
+            shortCode,
+        )
+    }
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        CardHeading(
-            title = posText(Res.string.pos_admin_device_en, Res.string.pos_admin_device_ar),
-            subtitle = device.deviceId.value,
-        )
+        CardHeading(title = friendlyTitle)
         StatusPill(
             text = if (device.admitted) posText(Res.string.pos_admin_admitted_en, Res.string.pos_admin_admitted_ar) else posText(Res.string.pos_admin_revoked_not_admitted_en, Res.string.pos_admin_revoked_not_admitted_ar),
             caution = !device.admitted,
         )
     }
     if (selected) {
-        ReviewField(posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar), device.deviceId.value)
-        ReviewField(posText(Res.string.pos_admin_admission_revision_en, Res.string.pos_admin_admission_revision_ar), device.revision.value.toString())
-        ReviewField(posText(Res.string.pos_admin_public_key_identifier_en, Res.string.pos_admin_public_key_identifier_ar), device.publicKeyIdentifier ?: posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar))
-        ReviewField(posText(Res.string.pos_admin_public_fingerprint_en, Res.string.pos_admin_public_fingerprint_ar), device.publicFingerprint ?: posText(Res.string.pos_admin_absent_a50ad9_en, Res.string.pos_admin_absent_a50ad9_ar))
-        val sortedCapabilities = remember(device.capabilities) { device.capabilities.sorted().joinToString("\n") }
-        ReviewField(posText(Res.string.pos_admin_declared_capability_codes_en, Res.string.pos_admin_declared_capability_codes_ar), sortedCapabilities.ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) })
         Notice(
             posText(Res.string.pos_admin_admission_and_declared_capabilities_en, Res.string.pos_admin_admission_and_declared_capabilities_ar),
             info = true,
         )
+        ExpandableDetailsSection(
+            title = posText(Res.string.pos_admin_device_details_en, Res.string.pos_admin_device_details_ar),
+            initiallyExpanded = false,
+        ) {
+            ReviewField(posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar), device.deviceId.value)
+            ReviewField(posText(Res.string.pos_admin_admission_revision_en, Res.string.pos_admin_admission_revision_ar), device.revision.value.toString())
+            ReviewField(posText(Res.string.pos_admin_public_key_identifier_en, Res.string.pos_admin_public_key_identifier_ar), device.publicKeyIdentifier ?: posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar))
+            ReviewField(posText(Res.string.pos_admin_public_fingerprint_en, Res.string.pos_admin_public_fingerprint_ar), device.publicFingerprint ?: posText(Res.string.pos_admin_absent_a50ad9_en, Res.string.pos_admin_absent_a50ad9_ar))
+            val sortedCapabilities = remember(device.capabilities) { device.capabilities.sorted().joinToString("\n") }
+            ReviewField(posText(Res.string.pos_admin_declared_capability_codes_en, Res.string.pos_admin_declared_capability_codes_ar), sortedCapabilities.ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) })
+        }
     } else {
         ExpandableDetailsSection(
             title = posText(Res.string.pos_admin_device_details_en, Res.string.pos_admin_device_details_ar),
@@ -288,20 +312,38 @@ internal fun DeviceSummary(device: LocalDeviceAdmission, selected: Boolean) {
 }
 
 @Composable
+private fun authenticationPurposeLabel(purpose: AuthenticationPurpose): String = when (purpose) {
+    AuthenticationPurpose.INTERACTIVE -> posText(Res.string.pos_w12_b6_adm_purpose_interactive_en, Res.string.pos_w12_b6_adm_purpose_interactive_ar)
+    AuthenticationPurpose.PRIVILEGED_APPROVAL -> posText(Res.string.pos_w12_b6_adm_purpose_approval_en, Res.string.pos_w12_b6_adm_purpose_approval_ar)
+    AuthenticationPurpose.PREPARED_LOCAL_RECOVERY -> posText(Res.string.pos_w12_b6_adm_purpose_recovery_en, Res.string.pos_w12_b6_adm_purpose_recovery_ar)
+    AuthenticationPurpose.SERVICE -> posText(Res.string.pos_w12_b6_adm_purpose_service_en, Res.string.pos_w12_b6_adm_purpose_service_ar)
+}
+
+@Composable
 internal fun RetainedSession(
     session: LocalSessionRecord,
     view: LocalAdministrationView,
     state: LocalAdministrationWorkspace,
     controller: LocalAdministrationController,
     token: NavigationToken,
+    onRevokeSession: ((DomainId) -> Unit)? = null,
 ) {
+    val shortSessionRef = BilingualRtlFormatting.isolateCode("…${session.sessionId.value.takeLast(6)}")
+    val sessionTitle = posText(
+        Res.string.pos_w12_b6_adm_session_short_en,
+        Res.string.pos_w12_b6_adm_session_short_ar,
+        shortSessionRef,
+    )
     PosCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CardHeading(posText(Res.string.pos_admin_session_en, Res.string.pos_admin_session_ar), subtitle = session.sessionId.value)
+            CardHeading(
+                title = sessionTitle,
+                subtitle = authenticationPurposeLabel(session.authenticationPurpose),
+            )
             StatusPill(
                 text = if (session.status == SessionStatus.ACTIVE) {
                     posText(Res.string.pos_admin_retained_active_en, Res.string.pos_admin_retained_active_ar)
@@ -311,17 +353,33 @@ internal fun RetainedSession(
                 caution = session.status != SessionStatus.ACTIVE,
             )
         }
-        ReviewField(posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar), session.deviceId.value)
-        ReviewField(posText(Res.string.pos_admin_original_generation_en, Res.string.pos_admin_original_generation_ar), session.generation.value.toString())
-        ReviewField(posText(Res.string.pos_admin_authentication_purpose_code_en, Res.string.pos_admin_authentication_purpose_code_ar), session.authenticationPurpose.name)
+        ExpandableDetailsSection(
+            title = posText(Res.string.pos_w12_b6_adm_session_details_en, Res.string.pos_w12_b6_adm_session_details_ar),
+            initiallyExpanded = false,
+        ) {
+            ReviewField(posText(Res.string.pos_admin_session_en, Res.string.pos_admin_session_ar), session.sessionId.value)
+            ReviewField(posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar), session.deviceId.value)
+            ReviewField(posText(Res.string.pos_admin_original_generation_en, Res.string.pos_admin_original_generation_ar), session.generation.value.toString())
+            ReviewField(
+                posText(Res.string.pos_admin_authentication_purpose_code_en, Res.string.pos_admin_authentication_purpose_code_ar),
+                authenticationPurposeLabel(session.authenticationPurpose),
+                code = false,
+            )
+        }
         if (session.status == SessionStatus.ACTIVE) {
             OutlinedButton(
-                onClick = { controller.prepare(LocalAdministrationAction.REVOKE_SESSION, view, token, session.sessionId) },
+                onClick = {
+                    if (onRevokeSession != null) {
+                        onRevokeSession(session.sessionId)
+                    } else {
+                        controller.prepare(LocalAdministrationAction.REVOKE_SESSION, view, token, session.sessionId)
+                    }
+                },
                 enabled = state.canPrepare,
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.touchTarget(),
             ) {
-                Text(posText(Res.string.pos_admin_prepare_this_session_s_revocation_en, Res.string.pos_admin_prepare_this_session_s_revocation_ar))
+                Text(posText(Res.string.pos_w12_b6_adm_sign_out_session_en, Res.string.pos_w12_b6_adm_sign_out_session_ar))
             }
         }
     }

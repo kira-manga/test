@@ -55,6 +55,7 @@ import com.ukkera.pos.app.navigation.LeaveGuard
 import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationState
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.navigation.RouteAccessPolicy
 import com.ukkera.pos.app.navigation.SecurityRoot
 import com.ukkera.pos.app.ui.*
 import com.ukkera.pos.security.LocalSetupCompositionMode
@@ -73,10 +74,11 @@ fun UkkeraApp(
     onPreferredInitialAreaConsumed: () -> Unit = {},
     lanConnectionBanner: LocalLanConnectionBannerState = LocalLanConnectionBannerState(),
     onRetryLanReconnect: (() -> Unit)? = null,
-    onUpdateMasterEndpoint: ((String, Int) -> Unit)? = null,
 ) {
     val navigation by runtime.navigator.state.collectAsState()
     val presentation by runtime.presentation.collectAsState()
+    val globalPending by runtime.globalPending.collectAsState()
+    val pendingDrawerOpen by runtime.pendingDrawerOpen.collectAsState()
     SideEffect { installPosNoticeTelemetry() }
     val currentOnPreferredInitialAreaConsumed by rememberUpdatedState(onPreferredInitialAreaConsumed)
     val token = runtime.navigator.token()
@@ -96,9 +98,29 @@ fun UkkeraApp(
         runtime.attachHost()
         onDispose { runtime.detachHost() }
     }
-    // Native employee entry has already made the workspace choice. The runtime checks the root.
-    LaunchedEffect(runtime) {
-        if (onLocalSetupRequest != null) runtime.openSignIn(company = false, runtime.navigator.token())
+    // Native employee entry has already made the workspace choice. Whenever the root returns to
+    // BOOTSTRAP (initial entry, sign-out, lock, or exit training), land directly on BranchSignIn
+    // with a visible Back to station options button instead of stranding on WelcomeScreen.
+    LaunchedEffect(runtime, navigation.root, navigation.rootGeneration, onLocalSetupRequest != null) {
+        if (onLocalSetupRequest != null && navigation.root == SecurityRoot.BOOTSTRAP && !runtime.closed) {
+            runtime.openSignIn(company = false, runtime.navigator.token())
+        }
+    }
+    LaunchedEffect(
+        runtime,
+        navigation.root,
+        navigation.rootGeneration,
+        navigation.selectedArea == AppArea.SESSION,
+        presentation.training,
+        presentation.display?.allowedAreas?.isNotEmpty() == true,
+    ) {
+        if (navigation.root == SecurityRoot.BRANCH_WORKSPACE &&
+            !presentation.training &&
+            navigation.selectedArea != AppArea.SESSION &&
+            presentation.display?.allowedAreas?.isNotEmpty() == true
+        ) {
+            runtime.notifyPendingChanged()
+        }
     }
     LaunchedEffect(navigation.isWorkspace, navigation.rootGeneration, preferredInitialArea) {
         val target = preferredInitialArea
@@ -133,7 +155,8 @@ fun UkkeraApp(
                         if (event.type == KeyEventType.KeyDown && !escapeDown) {
                             escapeDown = true
                             val confirmation = navigation.confirmation
-                            if (moreSheetOpen) moreSheetOpen = false
+                            if (pendingDrawerOpen) runtime.closePendingDrawer()
+                            else if (moreSheetOpen) moreSheetOpen = false
                             else if (confirmation != null) runtime.cancelLeave(confirmation.id)
                             else goBack()
                         }
@@ -151,7 +174,15 @@ fun UkkeraApp(
                     val compactPhone = !expanded && !rail
                     val narrowSidebar = maxWidth < 1040.dp
                     val openStationSettings: (() -> Unit)? = if (runtime.stationSettingsAvailable()) {
-                        { runtime.navigate(NavigationAction.Push(AppRoute.StationSettings(navigation.selectedArea)), token) }
+                        {
+                            if (AppArea.DEVICES in navigation.stacks &&
+                                RouteAccessPolicy.presents(presentation.display?.workspaceMode, AppRoute.StationHardware)
+                            ) {
+                                runtime.openDestination(AppRoute.StationHardware, token)
+                            } else {
+                                runtime.navigate(NavigationAction.Push(AppRoute.StationSettings(navigation.selectedArea)), token)
+                            }
+                        }
                     } else null
                     Row(Modifier.fillMaxSize()) {
                         if (expanded && navigation.isWorkspace) {
@@ -168,6 +199,8 @@ fun UkkeraApp(
                                 hasSideNav = navigation.isWorkspace && (expanded || rail),
                                 exit = onExitRequest,
                                 trainingSurface = trainingSurface,
+                                pendingState = globalPending,
+                                onOpenPendingDrawer = { runtime.openPendingDrawer() },
                                 onOpenStationHardware = openStationSettings,
                                 onBack = goBack,
                             )
@@ -198,7 +231,7 @@ fun UkkeraApp(
                                 CompactBottomBar(
                                     state = navigation,
                                     hasMoreActions = !trainingSurface && navigation.root == SecurityRoot.BRANCH_WORKSPACE,
-                                    onSelect = { area -> runtime.navigate(NavigationAction.SelectArea(area), token) },
+                                    onSelect = { area -> runtime.selectPrimaryArea(area, token) },
                                     onOpenMore = { moreSheetOpen = true },
                                 )
                             }
@@ -213,13 +246,51 @@ fun UkkeraApp(
                             onDismiss = { moreSheetOpen = false },
                             onSelect = { area ->
                                 moreSheetOpen = false
-                                runtime.navigate(NavigationAction.SelectArea(area), token)
+                                runtime.selectPrimaryArea(area, token)
                             },
                             onOpenStationHardware = openStationSettings?.let { open ->
                                 {
                                     moreSheetOpen = false
                                     open()
                                 }
+                            },
+                            pendingState = globalPending,
+                            onOpenPendingDrawer = {
+                                moreSheetOpen = false
+                                runtime.openPendingDrawer()
+                            },
+                        )
+                    }
+                    if (pendingDrawerOpen && navigation.root == SecurityRoot.BRANCH_WORKSPACE && !trainingSurface) {
+                        GlobalPendingOperationsSheet(
+                            state = globalPending,
+                            onDismiss = { runtime.closePendingDrawer() },
+                            onRefresh = { runtime.notifyPendingChanged() },
+                            onSubmitAndClear = { item ->
+                                item.operationId?.let { runtime.globalPendingCoordinator.submitAndClearWorkflowOp(it) }
+                            },
+                            onConfirmAndClear = { item ->
+                                when (item.queue) {
+                                    GlobalPendingQueue.WORKFLOW ->
+                                        item.operationId?.let { runtime.globalPendingCoordinator.confirmAndClearWorkflowOp(it) }
+                                    GlobalPendingQueue.ADMINISTRATION ->
+                                        item.requestId?.let { runtime.globalPendingCoordinator.confirmAndClearAdminOp(it) }
+                                    GlobalPendingQueue.EMPLOYEE_CREATION ->
+                                        runtime.globalPendingCoordinator.confirmAndClearEmployeeCreationOp()
+                                }
+                            },
+                            onCheckStatus = { item ->
+                                when (item.queue) {
+                                    GlobalPendingQueue.WORKFLOW ->
+                                        item.operationId?.let { runtime.globalPendingCoordinator.checkWorkflowOpStatus(it) }
+                                    GlobalPendingQueue.ADMINISTRATION ->
+                                        item.requestId?.let { runtime.globalPendingCoordinator.checkAdminOpStatus(it) }
+                                    GlobalPendingQueue.EMPLOYEE_CREATION ->
+                                        runtime.globalPendingCoordinator.checkEmployeeCreationOpStatus()
+                                }
+                            },
+                            onOpenOrigin = { item ->
+                                runtime.globalPendingCoordinator.openOriginScreen(item, token)
                             },
                         )
                     }
