@@ -48,7 +48,7 @@ internal fun cashCloseIntentSummary(request: MutationRequest): List<LocalRecordV
         id(LocalField.DELIVERY_EVIDENCE_ID, it.evidenceId)
         add(recordValue(fieldLabel(LocalField.DELIVERY_OCCURRED_AT), literal(it.occurredAt.canonicalString())))
     }
-    add(recordValue(text("Effect", "الأثر"), text("Immutable close and actual disposition; not a sale, expense, employee debt or receiving acknowledgement.",
+    add(recordValue(text("Effect", "الأثر"), text("Final close and actual disposition; not a sale, expense, employee debt or receiving acknowledgement.",
         "إغلاق ثابت وتصرف فعلي في النقدية؛ ليس بيعًا أو مصروفًا أو دين موظف أو تأكيد استلام.")))
 }
 
@@ -75,7 +75,7 @@ internal fun cashCountIntentSummary(request: MutationRequest): List<LocalRecordV
             add(recordValue(fieldLabel(LocalField.COUNTED_CASH), moneyText(value.counted)))
             add(recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.evidence.occurredAt.canonicalString())))
             value.reason?.let { add(recordValue(fieldLabel(LocalField.REASON), literal(it))) }
-            add(recordValue(text("Effect", "الأثر"), text("Immutable count/recount only. Original counts and cut remain; no cash movement, final close or balance correction.",
+            add(recordValue(text("Effect", "الأثر"), text("Locked count/recount only. Original counts and cut remain; no cash movement, final close or balance correction.",
                 "عد أو إعادة عد ثابتة فقط. تبقى الأعداد الأصلية وحد الإغلاق؛ دون حركة نقدية أو إغلاق نهائي أو تصحيح رصيد.")))
         }
         is LocalCashRequestV1.DeliverCountedClose -> {

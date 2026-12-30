@@ -26,7 +26,7 @@ internal suspend fun safeFloatSafeContent(access: GatewayAccess, safeId: DomainI
     if (safe.safeId != safeId || safe.safeRevision != safeRevision ||
         safe.awaiting.any { it.safeId != safeId || it.status != LocalSafeFloatStatusV1.AWAITING_RECEIPT }) unavailable()
     val records = listOf(LocalRecord(LocalRecordReference(LocalRecordKind.SAFE, safeId, safe.safeRevision),
-        text("Safe float ledger", "سجل عهدة الخزنة المصروفة"), text("Custody only — not revenue", "عهدة فقط — ليست إيرادًا"), listOf(
+        text("Safe float ledger", "سجل عهدة الخزنة المصروفة"), text("Cash handling only — not revenue", "عهدة فقط — ليست إيرادًا"), listOf(
             recordValue(text("Recorded received", "المستلم المسجل"), moneyText(safe.received)),
             recordValue(text("Floats issued", "العهد المصروفة"), moneyText(safe.issued)),
             recordValue(text("Floats recalled", "العهد المستردة"), moneyText(safe.recalled)),
@@ -39,7 +39,7 @@ internal suspend fun safeFloatSafeContent(access: GatewayAccess, safeId: DomainI
             idField(LocalField.CUSTODY_ID, safeId), revisionField(LocalField.EXPECTED_SAFE_REVISION, safe.safeRevision),
             revisionField(LocalField.EXPECTED_REVISION, safe.ledgerRevision), idField(LocalField.SESSION_ID, null, readOnly = false),
             newIdField(LocalField.TRANSFER_ID), moneyField(LocalField.AMOUNT), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT)),
-            text("Record counted cash you are handing from this safe to another employee's OPEN drawer session (opening top-up or replenishment). It is not drawer cash until that cashier counts and acknowledges it; until then it stays your custody exception.",
+            text("Record counted cash you are handing from this safe to another employee's OPEN drawer session (opening top-up or replenishment). It is not drawer cash until that cashier counts and acknowledges it; until then it stays your pending cash transfer.",
                 "سجل النقدية المعدودة التي تسلمها من هذه الخزنة إلى جلسة درج مفتوحة لموظف آخر (تعزيز افتتاحي أو تزويد). لا تصبح نقدية الدرج حتى يعدها الكاشير ويؤكد استلامها؛ وحتى ذلك تبقى استثناء عهدة عليك."))
         safe.awaiting.forEach { float ->
             if (access.allow(LocalAction.CASH_RECALL_SAFE_FLOAT, float.id)) forms += form(LocalAction.CASH_RECALL_SAFE_FLOAT, listOf(
@@ -124,7 +124,7 @@ internal suspend fun prepareSafeFloat(access: GatewayAccess, intent: LocalComman
 internal fun safeFloatSummary(request: MutationRequest): List<LocalRecordValue> {
     if (request.command != LocalSafeFloatCodec.COMMAND) unavailable()
     val effect = recordValue(text("Effect", "الأثر"), text(
-        "Custody transfer between the safe and a drawer only; not revenue, not a customer payment and never an instruction to repeat a physical hand-over after an uncertain reply.",
+        "Cash transfer between the safe and a drawer only; not revenue, not a customer payment and never an instruction to repeat a physical hand-over after an uncertain reply.",
         "نقل عهدة بين الخزنة والدرج فقط؛ ليس إيرادًا ولا دفعة عميل ولا أمرًا بتكرار التسليم الفعلي بعد رد غير محسوم."))
     return when (val value = LocalSafeFloatCodec.decode(request.payload)) {
         is LocalSafeFloatRequestV1.Issue -> listOf(
@@ -166,7 +166,7 @@ internal fun safeFloatRecorded(entry: StoredClientIntentV1, reply: MutationReply
                     }) unavailable()
                 record = safeFloatRecord(float)
                 when (request) {
-                    is LocalSafeFloatRequestV1.Issue -> text("Float issue recorded. It stays your custody exception until the cashier records a counted receipt or you recall it.",
+                    is LocalSafeFloatRequestV1.Issue -> text("Float issue recorded. It stays your pending cash transfer until the cashier records a counted receipt or you recall it.",
                         "سُجل صرف العهدة. تبقى استثناء عهدة عليك حتى يسجل الكاشير استلامًا معدودًا أو تستردها.")
                     is LocalSafeFloatRequestV1.Receive -> text("Counted float received into your drawer session.",
                         "استُلمت العهدة المعدودة في جلسة درجك.")

@@ -110,7 +110,7 @@ private fun supplierAdvanceAllocationForm(value: LocalSupplierAdvanceViewV1): Lo
     revisionField(LocalField.EXPECTED_ADVANCE_ALLOCATION_REVISION, value.allocationRevision),
     moneyField(LocalField.EXPECTED_UNAPPLIED_ADVANCE, value.unapplied).copy(readOnly = true),
     idField(LocalField.INVOICE_ID), moneyField(LocalField.AMOUNT), scalar(LocalField.REASON, LocalInputKind.TEXT, maximum = 128)), text(
-        "Select an actual locally posted invoice for this supplier. Save re-reads the exact invoice/advance cut, then shows all immutable pins for review before separate submission. Allocate the entire entered amount or refuse; no cash session or new payout is involved.",
+        "Select an actual locally posted invoice for this supplier. Save re-reads the exact invoice/advance cut, then shows all locked pins for review before separate submission. Allocate the entire entered amount or refuse; no cash session or new payout is involved.",
         "اختر فاتورة مرحّلة فعليًا لهذا المورد محليًا. يعيد الحفظ قراءة الحالة الدقيقة للفاتورة والدفعة ثم يعرض قيمها الثابتة للمراجعة قبل إرسال منفصل. يخصص المبلغ المدخل كاملًا أو يرفض؛ دون جلسة نقدية أو صرف جديد."))
 
 internal suspend fun prepareSupplierAdvanceAllocation(access: GatewayAccess, intent: LocalCommandIntent, input: InputValues): MutationRequest {

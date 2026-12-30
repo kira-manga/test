@@ -87,7 +87,7 @@ private fun ordinaryInspectionFields(value: LocalReturnCaseViewV1): List<LocalFo
         choiceField(LocalField.ORDINARY_INSPECTION_CONDITION, LocalReturnInspectionConditionV1.entries.map {
             LocalChoice(it.name, text("Inspected — unchanged condition", "تم الفحص — الحالة دون تغيير"))
         }).copy(required = false, help = text(
-            "Select only after you actually inspect the original goods and attest unchanged condition. Supply the inspection's evidence ID and reported timestamp with its UTC offset together. Leave all three fields blank if not performed. The Master records the authorized actor and operation independently. Retain the original request if an older Master rejects this option; never remove it to retry.",
+            "Select only after you actually inspect the original goods and confirm unchanged condition. Supply the inspection's evidence ID and reported timestamp with its UTC offset together. Leave all three fields blank if not performed. The Master records the authorized actor and operation independently. Retain the original request if an older Master rejects this option; never remove it to retry.",
             "اختر فقط بعد فحص البضائع الأصلية فعليًا والإفادة بأن حالتها لم تتغير. قدم معرف إثبات الفحص ووقته المذكور مع إزاحة UTC معًا. اترك الحقول الثلاثة فارغة إذا لم يُجرَ الفحص. يسجل الجهاز الرئيسي صاحب الصلاحية والعملية مستقلًا. احتفظ بالطلب الأصلي إذا رفض جهاز رئيسي أقدم هذا الخيار؛ لا تحذفه لإعادة المحاولة.")),
         idField(LocalField.ORDINARY_INSPECTION_EVIDENCE_ID, required = false),
         scalar(LocalField.ORDINARY_INSPECTION_OCCURRED_AT, LocalInputKind.TEXT, required = false, maximum = 64,

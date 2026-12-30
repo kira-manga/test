@@ -23,7 +23,7 @@ public suspend fun localPairedClientConnection(
     require(labels.scope == identity.scope)
     if (profile == null) return LocalAuthenticationOnlyConnection(authentication, connectionId,
         identity, labels, currentLifetime)
-    val endpoint = requireNotNull(authentication as? LocalMasterClient) { "Business endpoint is unavailable" }
+    val endpoint = requireNotNull(authentication as? LocalMasterClient) { "Business server is unavailable" }
     return if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
         LocalRemoteBusinessClientConnection(endpoint, connectionId, identity, labels,
             acquirePhysicalBinding(), currentLifetime)

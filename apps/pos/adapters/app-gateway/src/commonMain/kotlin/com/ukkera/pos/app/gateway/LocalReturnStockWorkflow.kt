@@ -33,13 +33,13 @@ internal suspend fun returnStockWorkflow(access: GatewayAccess, query: LocalWork
             "Requested waste or supplier-return posting is not available. No successful no-op or release is offered.",
             "ترحيل الهالك أو الإرجاع للمورد المطلوب غير متاح. لا يُعرض نجاح بلا أثر أو إتاحة للمخزون.")
         value.status == LocalReturnStockStatusV1.POSTED -> text(
-            "This acceptance's stock quantity is fully posted. The immutable CASE remains accepted; refund obligations and payout are independent.",
+            "This acceptance's stock quantity is fully posted. The final case remains accepted; refund obligations and payout are independent.",
             "رُحلت كمية مخزون هذا القبول بالكامل. تظل المطالبة الثابتة مقبولة؛ والتزامات رد المال والصرف مستقلان.")
         post == null -> text(
             "No posting form is available on this page under the current service/permission/source requirements. No stock posting is implied.",
             "لا يتاح نموذج ترحيل في هذه الصفحة وفق متطلبات الخدمة أو الصلاحية أو المصدر الحالية. لا يُفهم من ذلك ترحيل مخزون.")
         else -> text(
-            "Every quantity starts at ZERO. Enter only physically inspected positive quantities and explicit custody on this original page; remove or leave zero all others. Save one immutable subset for separate submission.",
+            "Every quantity starts at ZERO. Enter only physically inspected positive quantities and explicit stock status on this original page; remove or leave zero all others. Save one locked subset for separate submission.",
             "تبدأ كل كمية بصفر. أدخل فقط الكميات الموجبة المفحوصة فعليًا وعهدتها الصريحة في صفحة الأصول هذه؛ احذف بقية السطور أو اتركها صفرًا. احفظ مجموعة جزئية ثابتة لإرسالها منفصلًا.")
     }
     return LocalWorkflowPage(query.workflow,
@@ -152,7 +152,7 @@ private fun returnStockForm(access: GatewayAccess, value: LocalReturnStockReadRe
             scalar(LocalField.QUANTITY, LocalInputKind.DECIMAL, maximum = 32,
                 help = text("ZERO means not selected. Positive quantity uses the original base unit and precision.", "الصفر يعني عدم الاختيار. تستخدم الكمية الموجبة الوحدة الأساسية والدقة الأصليتين.")),
             choiceField(LocalField.CUSTODY, custodyChoices).copy(required = false,
-                help = text("Required for every positive quantity; no automatic release or custody selection.", "مطلوب لكل كمية موجبة؛ لا توجد إتاحة أو عهدة مختارة تلقائيًا."))),
+                help = text("Required for every positive quantity; no automatic release or stock status selection.", "مطلوب لكل كمية موجبة؛ لا توجد إتاحة أو عهدة مختارة تلقائيًا."))),
         maximumLines = RETURN_STOCK_PAGE_SIZE, initialLines = available.map { row -> LocalInputLine(row.allocationId, listOf(
             LocalScalarInput(LocalField.ALLOCATION_ID, LocalScalarValue.Identifier(row.allocationId)),
             LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal(fixedDecimal(0L, quantity.scale))))) },
@@ -168,7 +168,7 @@ private fun returnStockForm(access: GatewayAccess, value: LocalReturnStockReadRe
         scalar(LocalField.EXPECTED_POSTED_QUANTITY, LocalInputKind.DECIMAL, LocalScalarValue.Decimal(fixedDecimal(value.postedQuantity.scaled, quantity.scale)), readOnly = true, maximum = 32),
         idField(LocalField.RETURN_STOCK_AFTER_ALLOCATION_ID, after, required = false, readOnly = true),
         newIdField(LocalField.RESTORATION_ID), lines, newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT)),
-        text("I attest the selected original goods were physically inspected with the exact quantities and custody entered. This posts a positive stock subset only, without paying a refund or changing immutable acceptance. Safety/expiry and current authority are independently enforced by the Master. Recover this saved original operation after an uncertain response, never restock again with a new identity.",
+        text("I confirm the selected original goods were physically inspected with the exact quantities and stock status entered. This posts a positive stock subset only, without paying a refund or changing final acceptance. Safety/expiry and current authority are independently enforced by the Master. Recover this saved original operation after an uncertain response, never restock again with a new identity.",
             "أقر بفحص البضاعة الأصلية المختارة فعليًا وفق الكميات والعهدة الدقيقة المدخلة. يرحل هذا مجموعة مخزون جزئية موجبة فقط، دون دفع رد مال أو تغيير القبول الثابت. يفرض الجهاز الرئيسي مستقلًا الأمان والصلاحية والصلاحية الحالية. استعد العملية الأصلية المحفوظة بعد رد غير محسوم، ولا تعد المخزون مجددًا بمعرف جديد."))
 }
 

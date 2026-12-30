@@ -378,7 +378,7 @@ private fun originalPaymentRecord(saleId: DomainId, value: LocalPaymentCorrectio
         recordValue(text("Original intent operation", "عملية الطلب الأصلية"), literal(value.originalIntentOperationId.value)),
         recordValue(text("Original recording operation", "عملية التسجيل الأصلية"), literal(value.originalRecordingOperationId.value)),
         recordValue(text("Original attesting employee", "الموظف صاحب الإفادة الأصلية"), literal(value.originalAttestation.actorId.value)),
-        recordValue(text("Original attestation timestamp", "وقت الإفادة الأصلية"), literal(value.originalAttestation.occurredAt.canonicalString())),
+        recordValue(text("Original confirmation timestamp", "وقت الإفادة الأصلية"), literal(value.originalAttestation.occurredAt.canonicalString())),
     ) + listOfNotNull(
         value.originalTerminal?.let { recordValue(fieldLabel(LocalField.PAYMENT_TERMINAL), literal(it)) },
         value.originalReference?.let { recordValue(fieldLabel(LocalField.EXTERNAL_REFERENCE), literal(it)) },

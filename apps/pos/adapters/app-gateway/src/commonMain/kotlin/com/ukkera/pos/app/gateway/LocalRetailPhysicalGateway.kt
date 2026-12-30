@@ -159,8 +159,8 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
                 else LocalRetailPhysicalReply.Progress(foodRefundFactProgress(actual.summary, target.intentOperationId, actual.outcome))
             } else LocalRetailPhysicalReply.Progress(LocalRetailPhysicalProgress(target.intentOperationId,
                 LocalRetailDurableState.START_RECORDED_NO_INSTRUCTION,
-                text("The existing FOOD payout attempt is recorded. No SQL original is present in this read cut; native or human action may still exist. Recover only these original IDs; never pay or capture again.",
-                    "سُجلت محاولة رد الطعام الأصلية. لا تظهر إفادة أصلية في قاعدة البيانات بهذه القراءة؛ قد توجد حركة بشرية أو أدلة أصلية. استرد المعرفات الأصلية فقط ولا تدفع أو تسجل مجددًا."),
+                text("The existing FOOD payout attempt is recorded. No branch-record original is present in this read cut; native or human action may still exist. Recover only these original IDs; never pay or capture again.",
+                    "سُجلت محاولة رد الطعام الأصلية. لا تظهر إفادة أصلية في سجلات الفرع بهذه القراءة؛ قد توجد حركة بشرية أو أدلة أصلية. استرد المعرفات الأصلية فقط ولا تدفع أو تسجل مجددًا."),
                 target.recordingOperationId, target.resolutionOperationId,
                 originalRecordingOperationId = target.recordingOperationId,
                 subject = LocalPaymentSubject.FOOD, financialKind = LocalRetailFinancialKind.REFUND))
@@ -819,8 +819,8 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
             val latest = read.resolution ?: read.original
             if (latest == null) LocalRetailPhysicalReply.Progress(LocalRetailPhysicalProgress(read.target.intentOperationId,
                 LocalRetailDurableState.START_RECORDED_NO_INSTRUCTION,
-                text("The existing V3 refund attempt is recorded; no SQL observation is present in this read cut. Native or human action may still exist. Recover only these original IDs; do not pay or capture again.",
-                    "محاولة الرد الأصلية V3 مسجلة؛ لا توجد إفادة في قاعدة البيانات عند هذه القراءة. قد توجد حركة فعلية أو أدلة أصلية. استرد هذه المعرفات فقط؛ لا تكرر الدفع أو تسجيل الإفادة."),
+                text("The existing V3 refund attempt is recorded; no branch-record note is present in this read cut. Native or human action may still exist. Recover only these original IDs; do not pay or capture again.",
+                    "محاولة الرد الأصلية V3 مسجلة؛ لا توجد إفادة في سجلات الفرع عند هذه القراءة. قد توجد حركة فعلية أو أدلة أصلية. استرد هذه المعرفات فقط؛ لا تكرر الدفع أو تسجيل الإفادة."),
                 read.target.recordingOperationId, read.target.resolutionOperationId,
                 originalRecordingOperationId = read.target.recordingOperationId, financialKind = LocalRetailFinancialKind.REFUND))
             else {
@@ -1140,7 +1140,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
             LocalRetailPhysicalKind.PAYMENT, text("Prepare one physical collection attempt", "إعداد محاولة تحصيل فعلية واحدة"), listOf(
                 recordValue(text("Collection", "التحصيل"), literal(collection.collectionId.value)), recordValue(text("Amount", "المبلغ"), moneyText(amount)),
                 recordValue(text("Tender", "وسيلة الدفع"), literal(tenderId?.value ?: "CASH")),
-                recordValue(text("Original cash custody", "العهدة النقدية الأصلية"), literal(cash.id.value)),
+                recordValue(text("Original cash held-stock", "العهدة النقدية الأصلية"), literal(cash.id.value)),
                 recordValue(text("Before acting", "قبل التصرف"), text("Save, then start once. Act only on a live native instruction.", "احفظ ثم ابدأ مرة واحدة. تصرف فقط عند وجود تعليمات أصلية سارية."))))
     }
 
@@ -1195,7 +1195,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
         val body: LocalSupplierCashRequest = if (resolution) LocalSupplierCashRequest.ApplyResolution(target.resolutionOperationId)
             else LocalSupplierCashRequest.ApplyOriginal(target.recordingOperationId)
         return prepared(LocalSupplierCashCodec.command(OperationId.random(), body), LocalRetailPhysicalKind.APPLICATION,
-            text("Apply existing supplier cash evidence — SQL only", "تطبيق دليل نقدية المورد الموجود — قاعدة البيانات فقط"), listOf(
+            text("Apply existing supplier cash evidence — branch records only", "تطبيق دليل نقدية المورد الموجود — سجلات الفرع فقط"), listOf(
                 recordValue(text("Original recording ID", "معرف الإفادة الأصلي"), literal(target.recordingOperationId.value)),
                 recordValue(text("Original fixed resolution ID", "معرف التسوية الأصلي الثابت"), literal(target.resolutionOperationId.value)),
                 recordValue(text("Original Start ID", "معرف البدء الأصلي"), literal(target.intentOperationId.value)),
@@ -1376,7 +1376,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
             body = LocalFoodRefundRequest.ApplyResolution(selected.factOperationId)
         }
         return prepared(LocalFoodRefundCodec.command(OperationId.random(), body), LocalRetailPhysicalKind.APPLICATION,
-            text("Apply the existing FOOD payout fact — SQL only", "تطبيق إفادة رد الطعام الموجودة — قاعدة البيانات فقط"), listOf(
+            text("Apply the existing FOOD payout fact — branch records only", "تطبيق إفادة رد الطعام الموجودة — سجلات الفرع فقط"), listOf(
                 recordValue(text("Existing fact", "الإفادة الموجودة"), literal(selected.factOperationId.value)),
                 recordValue(text("Phase", "المرحلة"), literal(phase.name)),
                 recordValue(text("Accepted FOOD refund", "رد الطعام المقبول"), literal(target.refundId.value)),
@@ -1471,7 +1471,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
             body = LocalFoodPaymentRequest.ApplyResolution(selected.recordingOperationId)
         }
         return prepared(LocalFoodPaymentCodec.command(OperationId.random(), body),
-            LocalRetailPhysicalKind.APPLICATION, text("Apply the recorded food fact — SQL only", "تطبيق إفادة الطعام المسجلة — قاعدة البيانات فقط"), listOf(
+            LocalRetailPhysicalKind.APPLICATION, text("Apply the recorded food fact — branch records only", "تطبيق إفادة الطعام المسجلة — سجلات الفرع فقط"), listOf(
                 recordValue(text("Recorded fact", "الإفادة المسجلة"), literal(selected.recordingOperationId.value)),
                 recordValue(text("Phase", "المرحلة"), literal(phase.name)),
                 recordValue(text("Food collection", "تحصيل الطعام"), literal(target.collectionId.value)),
@@ -1566,7 +1566,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
         recordValue(text("Original cash custodian", "موظف العهدة النقدية الأصلي"), literal(owner.value)),
         recordValue(text("Current resolver", "موظف التسوية الحالي"), literal(access.view.actorId.value)),
         recordValue(text("Amount", "المبلغ"), moneyText(amount)),
-        recordValue(text("Existing observation only", "الإفادة الموجودة فقط"), text("Preserve original recording custody and IDs. No new payout is instructed.",
+        recordValue(text("Existing observation only", "الإفادة الموجودة فقط"), text("Keep original recording staff and references. No new payout is instructed.",
             "احتفظ بحيازة التسجيل ومعرفاته الأصلية. لا تُطلب دفعة جديدة.")))
 
     private fun foodSupervisorReview(access: GatewayAccess, selected: LocalRetailPhysicalRequest.SupervisorReview): Preparation {
@@ -1601,7 +1601,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
         val amount = if (phase == LocalFoodPaymentFactPhase.ORIGINAL) review.original.amount else (review.resolution ?: unavailable()).amount
         val id = foodFactOperation(target, phase)
         return prepared(LocalFoodPaymentSupervisorCodec.command(OperationId.random(), LocalFoodPaymentSupervisorRequest.Apply(id, phase)),
-            LocalRetailPhysicalKind.APPLICATION, text("Supervised FOOD application — SQL only", "تطبيق الطعام بإشراف — قاعدة البيانات فقط"), listOf(
+            LocalRetailPhysicalKind.APPLICATION, text("Supervised FOOD application — branch records only", "تطبيق الطعام بإشراف — سجلات الفرع فقط"), listOf(
                 recordValue(text("Audited review", "المراجعة المدققة"), literal(selected.reviewOperationId.value)),
                 recordValue(text("Recorded FOOD fact", "إفادة الطعام المسجلة"), literal(id.value)),
                 recordValue(text("Original custodian", "موظف العهدة الأصلي"), literal(review.original.originalActorId.value)),
@@ -1626,8 +1626,8 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
                 recordValue(text("Exact original body digest", "بصمة الإفادة الأصلية الدقيقة"), literal(original.bodyDigest.value)),
                 recordValue(text("Original custodian", "موظف العهدة الأصلي"), literal(original.originalActorId.value)),
                 recordValue(text("Current resolver", "موظف التسوية الحالي"), literal(access.view.actorId.value)),
-                recordValue(text("Retention boundary", "حد الحفظ"), text("Saving is input custody only. Current authorization and client-first genuine native retention precede subsequent SQL retention; never collect again.",
-                    "الحفظ حيازة للمدخل فقط. يسبق التصريح الحالي والحفظ الأصلي الفعلي لدى العميل حفظ قاعدة البيانات اللاحق؛ لا تكرر التحصيل."))) +
+                recordValue(text("Retention boundary", "حد الحفظ"), text("Saving holds your entry only. Current authorization and client-first genuine device record precede subsequent branch-record save; never collect again.",
+                    "الحفظ حيازة للمدخل فقط. يسبق التصريح الحالي والحفظ الأصلي الفعلي لدى العميل حفظ سجلات الفرع اللاحق؛ لا تكرر التحصيل."))) +
                 retailObservationSummary(selected.observation))
     }
 
@@ -1643,7 +1643,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
             else LocalReturnCommandCodecV3.encode(LocalReturnRequestV3.ApplyObservation(selected.recordingOperationId, phase))
         val key = if (kind == SalesRecordingKind.PAYMENT_ATTESTATION) LocalFinancialJournalProfileV3.COLLECTION_COMMAND else LocalFinancialJournalProfileV3.RETURN_COMMAND
         return prepared(MutationRequest(OperationId.random(), key, body), LocalRetailPhysicalKind.APPLICATION,
-            text("Apply the already recorded observation — SQL only", "تطبيق الإفادة المسجلة — قاعدة البيانات فقط"), listOf(
+            text("Apply the already recorded observation — branch records only", "تطبيق الإفادة المسجلة — سجلات الفرع فقط"), listOf(
                 recordValue(text("Recorded fact", "الإفادة المسجلة"), literal(selected.recordingOperationId.value)),
                 recordValue(text("Phase", "المرحلة"), literal(phase.name)), recordValue(text("Amount", "المبلغ"), moneyText(actual.summary.amount)),
                 recordValue(text("No new action", "لا حركة جديدة"), text("No instruction, collection, refund or stock issue is requested.", "لا تُطلب تعليمات أو تحصيل أو رد أو صرف مخزون جديد."))))
@@ -1679,10 +1679,10 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
         val selectedFact = if (phase == LocalJournalFactPhaseV3.ORIGINAL) reviewed.original else reviewed.resolution ?: unavailable()
         val body = LocalRetailSupervisorCodecV1.encode(LocalRetailSupervisorRequestV1.Apply(selectedFact.target.kind, selectedFact.recordingOperationId, phase))
         return prepared(MutationRequest(OperationId.random(), LocalRetailSupervisorCodecV1.COMMAND, body), LocalRetailPhysicalKind.APPLICATION,
-            text("Supervised accounting of the recorded fact — SQL only", "معالجة محاسبية بإشراف للإفادة المسجلة — قاعدة البيانات فقط"), listOf(
+            text("Supervised accounting of the recorded fact — branch records only", "معالجة محاسبية بإشراف للإفادة المسجلة — سجلات الفرع فقط"), listOf(
                 recordValue(text("Audited review", "المراجعة المدققة"), literal(selected.reviewOperationId.value)),
                 recordValue(text("Recorded observation", "الإفادة المسجلة"), literal(selectedFact.recordingOperationId.value)),
-                recordValue(text("Original custody actor", "موظف العهدة الأصلي"), literal(selectedFact.originalActorId.value)),
+                recordValue(text("Original recording staff member", "موظف العهدة الأصلي"), literal(selectedFact.originalActorId.value)),
                 recordValue(text("Current accounting actor", "موظف المحاسبة الحالي"), literal(access.view.actorId.value)),
                 recordValue(text("Amount", "المبلغ"), moneyText(selectedFact.amount))))
     }
@@ -1703,7 +1703,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
             LocalRetailPhysicalKind.RESOLUTION, text("Record one fixed resolution of the original UNKNOWN", "تسجيل تسوية واحدة ثابتة للنتيجة الأصلية المجهولة"), listOf(
                 recordValue(text("Original UNKNOWN", "النتيجة المجهولة الأصلية"), literal(target.recordingOperationId.value)),
                 recordValue(text("Reserved resolution", "التسوية المحجوزة"), literal(target.resolutionOperationId.value)),
-                recordValue(text("Original custody actor", "موظف العهدة الأصلي"), literal(original.originalActorId.value)),
+                recordValue(text("Original recording staff member", "موظف العهدة الأصلي"), literal(original.originalActorId.value)),
                 recordValue(text("Current resolver", "موظف التسوية الحالي"), literal(access.view.actorId.value)),
                 recordValue(text("No new physical action", "لا حركة فعلية جديدة"), text("Record evidence about the old action only; do not take or pay money again.", "سجل دليل الحركة السابقة فقط؛ لا تحصل أو تدفع مالًا مرة أخرى."))) +
                 retailObservationSummary(selected.observation))

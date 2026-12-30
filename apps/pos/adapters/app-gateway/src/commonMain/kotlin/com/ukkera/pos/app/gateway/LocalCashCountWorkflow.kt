@@ -62,13 +62,13 @@ internal fun cashCountedClosingPage(access: GatewayAccess, counts: LocalCashCoun
     }
     if (counts.transferId == null) {
         offer(LocalAction.CASH_CANCEL_CLOSE, base, text(
-            "Cancel this closing phase before any actual closing delivery. Previous recorded counts remain immutable history; re-entering closing requires a new count.",
+            "Cancel this closing phase before any actual closing delivery. Previous recorded counts remain locked history; re-entering closing requires a new count.",
             "ألغِ مرحلة الإغلاق قبل أي تسليم فعلي لنقدية الإغلاق. تبقى الأعداد المسجلة سابقًا في السجل دون تعديل؛ وتحتاج العودة للإغلاق إلى عد جديد."))
         offer(LocalAction.CASH_RECORD_COUNT, base + listOfNotNull(current?.let { idField(LocalField.PREVIOUS_CASH_COUNT_ID, it.id) }) +
             listOf(moneyField(LocalField.COUNTED_CASH), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT),
                 scalar(LocalField.REASON, LocalInputKind.MULTILINE, required = current != null, maximum = 256)),
             if (current == null) text(
-                "Record the actual cash count, not the expected balance. This stores an immutable observation; it does not move cash, submit the close or release the drawer.",
+                "Record the actual cash count, not the expected balance. This stores a locked count note; it does not move cash, submit the close or release the drawer.",
                 "سجل العد النقدي الفعلي، لا الرصيد المتوقع. يُحفظ إثبات ثابت؛ لا ينقل نقدية أو يقدم الإغلاق أو يحرر الدرج.") else text(
                 "Record a new actual count and the mandatory recount reason. The previous count, evidence and original operation remain unchanged. No cash movement or balance adjustment is made.",
                 "سجل عدًا فعليًا جديدًا وسبب إعادة العد الإلزامي. يبقى العد السابق وإثباته وعمليته الأصلية دون تغيير. لا تحدث حركة نقدية أو تسوية رصيد."))
@@ -91,14 +91,14 @@ internal fun cashCountedClosingPage(access: GatewayAccess, counts: LocalCashCoun
             offer(LocalAction.CASH_SUBMIT_COUNTED, countedBase + listOf(moneyField(LocalField.RETAINED_FLOAT, retained).copy(readOnly = true)) +
                 listOfNotNull(counts.transferRevision?.let { revisionField(LocalField.EXPECTED_TRANSFER_REVISION, it) }) +
                 scalar(LocalField.VARIANCE_REASON, LocalInputKind.MULTILINE, required = current.counted != current.expected, maximum = 256), text(
-                    "Submit this exact recorded count and handled custody as the immutable close. Any variance needs a reason; it is not employee debt or a balancing expense. This action neither moves cash nor creates another safe transfer. The next cashier must independently count their opening float.",
+                    "Submit this exact recorded count and handled cash as the final close. Any variance needs a reason; it is not employee debt or a balancing expense. This action neither moves cash nor creates another safe transfer. The next cashier must independently count their opening float.",
                     "قدم هذا العد المسجل المحدد والعهدة المعالجة كإغلاق ثابت. يحتاج الفرق إلى سبب؛ وليس دين موظف أو مصروفًا لتسوية الرصيد. لا ينقل هذا الإجراء نقدية ولا ينشئ تحويل خزنة آخر. يجب على الكاشير التالي عد نقدية افتتاحه بصورة مستقلة."))
         }
     }
     val notice = when {
         current == null -> text("Record a count before choosing its disposition or final submission. Previous cancelled-cycle counts are available in history only.",
             "سجل العد قبل اختيار التصرف فيه أو تقديم الإغلاق النهائي. أعداد الدورات الملغاة السابقة متاحة في السجل فقط.")
-        counts.transferStatus == "AWAITING_RECEIPT" -> text("Actual delivery is recorded; custody is awaiting the receiving owner's acknowledgement. Recount, cancellation and final submission are not offered. Keep the original transfer ID and do not move cash again.",
+        counts.transferStatus == "AWAITING_RECEIPT" -> text("Actual delivery is recorded; cash transfer is awaiting the receiving owner's acknowledgement. Recount, cancellation and final submission are not offered. Keep the original transfer ID and do not move cash again.",
             "سُجل التسليم الفعلي؛ تنتظر العهدة تأكيد صاحب عهدة الاستلام. لا تتاح إعادة العد أو الإلغاء أو التقديم النهائي. احتفظ بمعرف التحويل الأصلي ولا تنقل النقدية مجددًا.")
         counts.transferStatus == "RECEIVED" -> text("Actual receipt is recorded. Submit the original counted close separately; the drawer is still assigned until that submission succeeds.",
             "سُجل الاستلام الفعلي. قدم إغلاق العد الأصلي منفصلًا؛ يظل الدرج معينًا حتى نجاح التقديم.")
@@ -129,7 +129,7 @@ internal suspend fun cashCountHistoryWorkflow(access: GatewayAccess, query: Loca
     records += counts.counts.map { cashCountRecord(it, counts) }
     counts.transferId?.let { records += closingCountTransferRecord(counts, review) }
     return LocalWorkflowPage(LocalWorkflow.CASH, records, emptyList(), text(
-        "Immutable original counts, newest first, at one session revision. Recounts never overwrite earlier amounts or reasons. A cancelled cycle is history, not the current count. This read neither submits nor acknowledges anything.",
+        "Locked original counts, newest first, at one session revision. Recounts never overwrite earlier amounts or reasons. A cancelled cycle is history, not the current count. This read neither submits nor acknowledges anything.",
         "أعداد أصلية ثابتة، الأحدث أولًا، عند مراجعة واحدة للجلسة. لا تستبدل إعادة العد المبالغ أو الأسباب السابقة. الدورة الملغاة سجل وليست العد الحالي. لا تقدم هذه القراءة أو تؤكد أي شيء."),
         counts.nextBeforeCountId?.let { "cash-counts:${id.value}:$role:${counts.session.revision.value}:${it.value}" })
 }
@@ -138,7 +138,7 @@ private fun cashCountRecord(count: LocalCashCountViewV1, cut: LocalCashCountRead
     LocalRecordReference(LocalRecordKind.CASH_COUNT, count.id), text("Recorded cash count", "عد النقدية المسجل"), when (count.id) {
         cut.currentCountId -> text("Current closing count", "عد الإغلاق الحالي")
         cut.submittedCountId -> text("Original submitted count", "العد الأصلي المقدم")
-        else -> text("Immutable historical count", "عد تاريخي ثابت")
+        else -> text("Locked historical count", "عد تاريخي ثابت")
     }, buildList {
         add(recordValue(fieldLabel(LocalField.COUNTED_CASH), moneyText(count.counted)))
         add(recordValue(text("Expected at the original closing cut", "المتوقع عند حد الإغلاق الأصلي"), moneyText(count.expected)))

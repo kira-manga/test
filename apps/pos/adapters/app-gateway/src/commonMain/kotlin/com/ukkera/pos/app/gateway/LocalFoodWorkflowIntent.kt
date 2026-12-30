@@ -174,7 +174,7 @@ internal fun foodPreparationNotice(): LocalText = text(
     "Preparation, handover, cancellation and money are separate. Kitchen delivery/printing intent is not physical acknowledgement. Cancellation is not a waiver or refund; started ingredients stay consumed.",
     "التحضير والتسليم والإلغاء والنقد حالات منفصلة. نية الإرسال أو الطباعة ليست تأكيدًا فعليًا. الإلغاء ليس إعفاءً أو ردًا للمبلغ؛ وتظل المكونات التي بدأ استخدامها مستهلكة.")
 internal fun foodHandoffNotice(): LocalText = text(
-    "The named recipient accepts current food responsibility, including any settled collection and remaining work. In-flight payments must first be resolved. An offer leaves the old owner responsible until acceptance. Earlier payments, stock, receipts and cash custody stay with their original records; no drawer is transferred.",
+    "The named recipient accepts current food responsibility, including any settled collection and remaining work. In-flight payments must first be resolved. An offer leaves the old owner responsible until acceptance. Earlier payments, stock, receipts and cash held-stock stay with their original records; no drawer is transferred.",
     "يقبل المستلم المقصود مسؤولية الطلب الحالية بما فيها التحصيل المستقر والعمل المتبقي. يجب معالجة المدفوعات المعلقة أولًا. تظل المسؤولية لدى المالك السابق حتى القبول. تبقى المدفوعات السابقة والمخزون والإيصالات والعهدة النقدية بسجلاتها الأصلية؛ لا يُنقل درج نقدي.")
 
 /** First-stage source checks only; continuation never re-prices, rebuilds or changes saved bytes. */

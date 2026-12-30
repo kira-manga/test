@@ -22,7 +22,7 @@ internal suspend fun stockSetupWorkflow(access: GatewayAccess, query: LocalWorkf
     val explanation = text(
         "Initialize normalized storage only for a master-proved empty stock estate. The master scans current rows, claims and retained history atomically. " +
             "This does not import stock, migrate existing data, reset balances or bypass recovery. Existing stock/history requires a separately implemented migration. " +
-            "Normalized same-branch transfers are available for safe, released, unreserved company stock. Broader custody transfers and linked cost corrections remain unavailable; do not initialize to bypass a held workflow.",
+            "Normalized same-branch transfers are available for safe, released, unreserved company stock. Broader stock transfers and linked cost corrections remain unavailable; do not initialize to bypass a held workflow.",
         "تهيئة التخزين المنظم فقط عندما يثبت الجهاز الرئيسي خلو حالة المخزون كاملةً. يفحص السجلات والمطالبات والتاريخ المحفوظ ذريًا. " +
             "لا يستورد هذا مخزونًا ولا يرحّل بيانات قائمة ولا يعيد ضبط الأرصدة أو يتجاوز الاسترداد. المخزون أو التاريخ القائم يتطلب ترحيلًا منفصلًا لم يُنفذ بعد. " +
             "النقل المنظم داخل الفرع متاح لمخزون الشركة الآمن والمفرج عنه وغير المحجوز. نقل العهدة الأوسع وتصحيحات التكلفة المرتبطة غير متاحين؛ لا تستخدم التهيئة لتجاوز إجراء معلق.")
@@ -87,7 +87,7 @@ internal suspend fun stockCostWorkflow(access: GatewayAccess, query: LocalWorkfl
             recordValue(text("Pool storage revision", "مراجعة تخزين وعاء التقييم"), literal(row.storageRevision.value.toString()))), selectable = false) }
     val notice = if (page.itemStorageRevision == null) text("No stock item is available at this authorized cost-read cut; no zero balance or zero cost is inferred.",
         "لا يوجد سجل صنف مخزون متاح في مراجعة قراءة التكلفة المصرح بها؛ لا يُستنتج رصيد أو تكلفة صفرية.")
-    else text("Current company-owned values only, not supplier-owned custody, a sale price, profit or a cost correction. " +
+    else text("Current company-owned values only, not supplier-held stock, a sale price, profit or a cost correction. " +
         "Average cost is the exact carrying-value / quantity ratio; a zero quantity has no average. ${readCut(reply).english}",
         "القيم الحالية للمخزون المملوك للشركة فقط، وليست عهدة المورد أو سعر بيع أو ربحًا أو تصحيح تكلفة. " +
             "متوسط التكلفة هو نسبة القيمة الدفترية إلى الكمية بدقة؛ الكمية الصفرية ليس لها متوسط. ${readCut(reply).arabic}")

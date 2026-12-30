@@ -33,7 +33,7 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
     offer(LocalAction.DRAWER_CONFIGURE, listOf(newIdField(LocalField.DRAWER_ID), scalar(LocalField.LABEL, LocalInputKind.TEXT, maximum = 160)),
         text("Creates a new empty operational drawer, not opening money.", "ينشئ درجًا تشغيليًا جديدًا فارغًا، وليس رصيدًا نقديًا افتتاحيًا."))
     offer(LocalAction.CUSTODIAN_CONFIGURE, listOf(idField(LocalField.CUSTODIAN_ID, access.view.actorId, readOnly = false)),
-        text("Operational custody only. This does not create an employee, password, role or permission.",
+        text("Cash handling only. This does not create an employee, password, role or permission.",
             "إعداد عهدة تشغيلية فقط. لا ينشئ موظفًا أو كلمة مرور أو دورًا أو صلاحية."))
     offer(LocalAction.SAFE_CONFIGURE, listOf(newIdField(LocalField.CUSTODY_ID), idField(LocalField.CUSTODIAN_ID, access.view.actorId, readOnly = false),
         scalar(LocalField.LABEL, LocalInputKind.TEXT, maximum = 160)),
@@ -72,19 +72,19 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
         is LocalCashReadResultV1.NotConfigured -> {
             if (result.custodianId != access.view.actorId) unavailable()
             return LocalWorkflowPage(LocalWorkflow.CASH, listOf(LocalRecord(
-                LocalRecordReference(LocalRecordKind.CUSTODIAN, result.custodianId), text("Cash custody not configured", "العهدة النقدية غير مهيأة"))), forms,
-                text("Current authorized read found no operational custody setup. No session or zero balance is implied.",
+                LocalRecordReference(LocalRecordKind.CUSTODIAN, result.custodianId), text("Cash handling not set up", "العهدة النقدية غير مهيأة"))), forms,
+                text("Current authorized read found no cash handling setup. No session or zero balance is implied.",
                     "لم تجد القراءة المصرح بها إعدادًا للعهدة التشغيلية. هذا لا يعني وجود جلسة أو رصيد صفري."))
         }
         is LocalCashReadResultV1.OwnCash -> result
         LocalCashReadResultV1.NotAvailable -> return LocalWorkflowPage(LocalWorkflow.CASH, emptyList(), emptyList(),
-            text("Your cash custody is not currently available. No session or balance was inferred.", "عهدتك النقدية غير متاحة حاليًا. لم تُستنتج جلسة أو رصيد."))
+            text("Your cash drawer handling is not currently available. No session or balance was inferred.", "عهدتك النقدية غير متاحة حاليًا. لم تُستنتج جلسة أو رصيد."))
         else -> unavailable()
     }
     if (own.custodianId != access.view.actorId) unavailable()
     if (selected?.kind == LocalRecordKind.CUSTODIAN && selected.id != own.custodianId) invalid()
     records += LocalRecord(LocalRecordReference(LocalRecordKind.CUSTODIAN, own.custodianId, own.assignmentRevision),
-        text("Your operational custody", "عهدتك التشغيلية"), values = listOf(
+        text("Your cash handling", "عهدتك التشغيلية"), values = listOf(
             recordValue(fieldLabel(LocalField.EXPECTED_WORK_REVISION), literal(own.workRevision.value.toString())),
             recordValue(text("Unsettled orders", "الطلبات غير المسواة"), literal(own.unsettledOrderIds.size.toString())),
             recordValue(text("Unresolved returns", "المرتجعات غير المحسومة"), literal(own.unresolvedReturnIds.size.toString()))))
@@ -93,7 +93,7 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
     if (selected?.kind == LocalRecordKind.CASH_SESSION && session?.id != selected.id) unavailable()
     if (selection.showCounts) return if (session != null) cashCountHistoryWorkflow(access, query, session.id, review = false)
         else LocalWorkflowPage(LocalWorkflow.CASH, emptyList(), emptyList(), text(
-            "You have no current assigned session in this read. Select My session by ID to read a previous session's immutable count history.",
+            "You have no current assigned session in this read. Select My session by ID to read a previous session's locked count history.",
             "لا توجد جلسة معينة حاليًا في هذه القراءة. اختر جلستي بالمعرف لقراءة سجل العد الثابت لجلسة سابقة."))
     if (session != null) {
         if (session.custodianId != own.custodianId) unavailable()

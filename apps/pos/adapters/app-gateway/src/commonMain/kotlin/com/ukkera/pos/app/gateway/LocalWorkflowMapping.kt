@@ -1302,7 +1302,7 @@ internal fun moneyField(
     )
 internal fun instantField(field: LocalField, value: UtcInstant? = null, required: Boolean = true): LocalFormField.Scalar =
     scalar(field, LocalInputKind.TEXT, value?.let { LocalScalarValue.Text(it.canonicalString()) }, required, maximum = 64,
-        help = text("Canonical UTC timestamp ending in Z; an attestation, not master time.", "وقت UTC بصيغة معيارية ينتهي بـ Z؛ إفادة وليست توقيت الجهاز الرئيسي."))
+        help = text("Canonical UTC timestamp ending in Z; a staff confirmation, not master time.", "وقت UTC بصيغة معيارية ينتهي بـ Z؛ إفادة وليست توقيت الجهاز الرئيسي."))
 internal fun choiceField(field: LocalField, choices: List<LocalChoice>, initial: String? = null): LocalFormField.Scalar =
     scalar(field, LocalInputKind.CHOICE, initial?.let(LocalScalarValue::Choice)).copy(choices = choices)
 internal fun form(action: LocalAction, fields: List<LocalFormField>, explanation: LocalText? = null, version: Int = 1): LocalActionForm =

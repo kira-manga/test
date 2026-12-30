@@ -290,12 +290,12 @@ internal fun renderUnpricedArrivalRecordedV2(entry: StoredClientIntentV1, reply:
         value.action != expected.action || value.arrivalId != expected.arrivalId || value.eventId != expected.eventId ||
         (value.failure == null) != reply.committed || value.financialStatus != LocalArrivalFinancialStatusV1.UNPRICED_UNRESOLVED ||
         reply.committed && (value.arrivalRevision != expected.before.next() || value.affectedCustodyUnitId != expected.affected)) unavailable()
-    value.failure?.let { return text("Recorded v2 arrival refusal: ${it.name}. No custody mutation or financial effect was applied; retained originals are not discarded.",
+    value.failure?.let { return text("Recorded v2 arrival refusal: ${it.name}. No held-stock mutation or financial effect was applied; retained originals are not discarded.",
         "رفض وصول v2 مسجل: ${it.name}. لم يُطبق تغيير عهدة أو أثر مالي؛ لا تُحذف الأصول المحفوظة.") to null }
     val message = if (value.action == LocalArrivalActionV1.DISPATCH) text(
-        "Actual departure of rejected held custody recorded to the original supplier. Financial responsibility remains unresolved; no payment, credit or settlement was created.",
+        "Actual departure of rejected held held-stock recorded to the original supplier. Financial responsibility remains unresolved; no payment, credit or settlement was created.",
         "سُجلت المغادرة الفعلية للعهدة المرفوضة إلى المورد الأصلي. تبقى المسؤولية المالية غير محسومة؛ لم يُنشأ دفع أو إشعار دائن أو تسوية.") else text(
-        "Unpriced physical custody observation recorded with immutable documentary use/retention. Goods remain outside sellable/valued stock; no invoice, payable or payment was created.",
+        "Unpriced physical held-stock observation recorded with locked documentary use/retention. Goods remain outside sellable/valued stock; no invoice, payable or payment was created.",
         "سُجلت ملاحظة العهدة الفعلية غير المسعرة مع استخدام واحتفاظ توثيقيين ثابتين. تبقى البضاعة خارج المخزون القابل للبيع أو المقيم؛ لم تُنشأ فاتورة أو التزام أو دفع.")
     return message to LocalRecord(LocalRecordReference(LocalRecordKind.ARRIVAL_V2, value.arrivalId, value.arrivalRevision),
         text("Unpriced arrival v2 — financially unresolved", "وصول غير مسعر v2 — غير محسوم ماليًا"), values = buildList {
@@ -350,7 +350,7 @@ internal fun unpricedArrivalIntentSummaryV2(request: MutationRequest, originalSu
             val selected = value.items.single { it.skuId == line.skuId }
             val warehouse = value.warehouses.single { it.warehouseId == line.warehouseId }
             addValue("Observed line ${index + 1}", "السطر المرصود ${index + 1}",
-                "Line ${line.lineId.value}; source ${line.sourceId.value}; custody ${line.custodyUnitId.value}\n${item(selected)}\n" +
+                "Line ${line.lineId.value}; source ${line.sourceId.value}; held-stock ${line.custodyUnitId.value}\n${item(selected)}\n" +
                     "Warehouse ${warehouse.warehouseId.value} / storage ${warehouse.storageRevision.value}; quantity ${quantityText(line.baseQuantity).english}\n" +
                     "Disposition ${line.disposition.name}; ownership ${line.ownership.name}; reference ${line.ownershipReference ?: "none"}\n" +
                     "Lot ${line.lotId?.value ?: "unobserved"}; expiry ${line.expiresAt?.canonicalString() ?: "unobserved"}; " +

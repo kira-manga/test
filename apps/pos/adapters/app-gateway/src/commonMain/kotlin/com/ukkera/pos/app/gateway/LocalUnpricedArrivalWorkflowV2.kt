@@ -35,7 +35,7 @@ internal fun isArrivalRouteV2(query: LocalWorkflowQuery): Boolean = query.refere
             query.search.startsWith("arrival2-new:") || query.search.startsWith("arrival2-serial:"))
 
 private val arrivalScopeNoticeV2: LocalText get() = text(
-    "Cost-free custody only: all goods remain UNPRICED_UNRESOLVED and outside sellable/valued stock. Record, qualification, rejection and dispatch create no invoice, payable, payment, cash movement or PO allocation. Direct execution cannot replace Separate/NamedSelf approval history. Current Master authority and genuine originals are checked again at execution.",
+    "Unpriced held stock only: all goods remain UNPRICED_UNRESOLVED and outside sellable/valued stock. Record, qualification, rejection and dispatch create no invoice, payable, payment, cash movement or PO allocation. Direct execution cannot replace Separate/NamedSelf approval history. Current Master authority and genuine originals are checked again at execution.",
     "عهدة دون تكلفة فقط: تبقى كل البضاعة غير مسعرة وغير محسومة وخارج المخزون القابل للبيع أو المقيم. التسجيل والتأهيل والرفض والإرسال لا تنشئ فاتورة أو التزامًا أو دفعًا أو حركة نقدية أو تخصيص أمر شراء. التنفيذ المباشر لا يستبدل سجل اعتماد منفصل أو ذاتي مسمى. يُعاد فحص صلاحية الجهاز الرئيسي الحالية والأصول الفعلية عند التنفيذ.")
 
 internal data class ArrivalSourceCutV2(val value: LocalArrivalSourcePageV2, val reply: ReadReply.Data) {
@@ -131,7 +131,7 @@ internal fun arrivalPolicyCurrentV2(value: LocalArrivalPurchasingViewV2?, at: Ut
 
 private fun arrivalCapacityPageV2(query: LocalWorkflowQuery, reply: ReadReply.Data): LocalWorkflowPage =
     LocalWorkflowPage(query.workflow, emptyList(), emptyList(), text(
-        "The complete v2 custody/source cut is unavailable. No partial quantities, substituted revisions or mutation form are shown. ${readCut(reply).english}",
+        "The complete held-stock/source view is unavailable. No partial quantities, substituted revisions or mutation form are shown. ${readCut(reply).english}",
         "مراجعة العهدة والمصادر v2 الكاملة غير متاحة. لا تُعرض كميات جزئية أو مراجعات بديلة أو نموذج تغيير. ${readCut(reply).arabic}"))
 
 private fun arrivalNoticeV2(value: LocalArrivalPurchasingViewV2?, reply: ReadReply.Data): LocalText {
@@ -273,9 +273,9 @@ private suspend fun arrivalDetailWorkflowV2(access: GatewayAccess, query: LocalW
     if (reference.kind == LocalRecordKind.ARRIVAL_EVENT_V2 && detail.events.none { it.eventId == reference.id }) invalid(LocalField.ARRIVAL_EVENT_ID)
     val records = listOf(arrivalHeaderRecordV2(detail.header)) + detail.slices.map { arrivalSliceRecordV2(it, id) } +
         detail.events.map { event -> LocalRecord(LocalRecordReference(LocalRecordKind.ARRIVAL_EVENT_V2, event.eventId, parentId = id),
-            text("Retained v2 custody observation/departure", "ملاحظة أو مغادرة عهدة v2 محفوظة"), actionLabel(arrivalUiActionV2(event.action)),
-            listOf(recordValue(text("Source custody unit", "وحدة العهدة المصدر"), literal(event.sourceCustodyUnitId.value)),
-                recordValue(text("Affected custody unit", "وحدة العهدة المتأثرة"), literal(event.affectedCustodyUnitId.value)),
+            text("Saved held-stock check/dispatch", "ملاحظة أو مغادرة عهدة v2 محفوظة"), actionLabel(arrivalUiActionV2(event.action)),
+            listOf(recordValue(text("Source hold unit", "وحدة العهدة المصدر"), literal(event.sourceCustodyUnitId.value)),
+                recordValue(text("Affected hold unit", "وحدة العهدة المتأثرة"), literal(event.affectedCustodyUnitId.value)),
                 recordValue(fieldLabel(LocalField.QUANTITY), quantityText(event.quantity)),
                 recordValue(text("Recorded at master", "وقت التسجيل لدى الجهاز الرئيسي"), literal(event.recordedAt.canonicalString()))), selectable = false) }
     val actions = when (selected?.disposition) {
@@ -339,7 +339,7 @@ private fun arrivalWarehouseRecordV2(value: LocalArrivalWarehouseViewV2, supplie
 
 private fun arrivalItemRecordV2(value: LocalArrivalItemViewV2): LocalRecord = LocalRecord(
     LocalRecordReference(LocalRecordKind.SKU, value.selection.skuId, value.selection.skuRevision), arrivalNamesV2(value.names),
-    if (value.active && value.tracking != null) text("Known stocked SKU — unpriced custody only", "صنف مخزني معروف — عهدة غير مسعرة فقط")
+    if (value.active && value.tracking != null) text("Known stocked SKU — unpriced held stock only", "صنف مخزني معروف — عهدة غير مسعرة فقط")
     else text("Ineligible for new intake", "غير مؤهل لإدخال جديد"), listOf(
         recordValue(fieldLabel(LocalField.SKU_CODE), literal(value.code)),
         recordValue(fieldLabel(LocalField.PRODUCT_ID), literal(value.selection.productId.value)),
@@ -395,14 +395,14 @@ private fun arrivalSliceRecordV2(slice: LocalArrivalSliceViewV1, arrivalId: Doma
         add(recordValue(fieldLabel(LocalField.WAREHOUSE_ID), literal(slice.warehouseId.value)))
         add(recordValue(fieldLabel(LocalField.LINE_ID), literal(slice.lineId.value)))
         add(recordValue(fieldLabel(LocalField.SOURCE_ID), literal(slice.sourceId.value)))
-        add(recordValue(text("Original source / custody unit", "المصدر ووحدة العهدة الأصليان"), literal("${slice.rootSourceId.value} / ${slice.originalCustodyUnitId.value}")))
+        add(recordValue(text("Original source / hold unit", "المصدر ووحدة العهدة الأصليان"), literal("${slice.rootSourceId.value} / ${slice.originalCustodyUnitId.value}")))
         slice.parentCustodyUnitId?.let { add(recordValue(text("Parent partition", "الجزء الأصل"), literal(it.value))) }
         add(recordValue(fieldLabel(LocalField.TRACKING), literal(slice.tracking.name)))
         add(recordValue(fieldLabel(LocalField.OWNERSHIP), literal(slice.ownership.name)))
         add(recordValue(fieldLabel(LocalField.LOT_ID), literal(slice.lotId?.value ?: "unobserved / not applicable")))
         add(recordValue(fieldLabel(LocalField.EXPIRY_AT), literal(slice.expiresAt?.canonicalString() ?: "unobserved / unresolved when required")))
         if (slice.tracking == LocalArrivalTrackingV1.SERIAL) {
-            add(recordValue(fieldLabel(LocalField.SERIAL_ID), literal(slice.serialId?.value ?: "unresolved; custody ID is not registration")))
+            add(recordValue(fieldLabel(LocalField.SERIAL_ID), literal(slice.serialId?.value ?: "unresolved; hold tag is not serial registration")))
             add(recordValue(fieldLabel(LocalField.SERIAL_CODE), literal(slice.serialCode ?: "unobserved")))
             slice.serialRegistrationRevision?.let { add(recordValue(fieldLabel(LocalField.EXPECTED_SERIAL_REGISTRATION_REVISION), literal(it.value.toString()))) }
         }
@@ -449,7 +449,7 @@ internal fun arrivalRecordFormV2(supplier: LocalArrivalSupplierViewV2, warehouse
         scalar(LocalField.DISCREPANCY_REFERENCE, LocalInputKind.TEXT, required = false, maximum = 160)) + arrivalEvidenceFieldsV2(options) +
         stockReasonField() + LocalFormField.Lines(LocalField.LINES, fieldLabel(LocalField.LINES), columns, maximumLines = 16,
             initialLines = initial, allowBlankLines = false, allowDuplicateLines = true), text(
-        "Keep only observed rows and enter exact BASE quantities. Choose supplier delivery reference OR a stable local intake tag. Choose each disposition explicitly: no inspection success is defaulted. Unknown serial portions use whole units; an identified/code-known serial is exactly one indivisible unit. Duplicating a row creates new line/source/custody IDs and clears quantity and serial observations. The full chosen policy/catalog/rule/retention/original manifests are saved unchanged with this operation; no valuation or payment is requested.",
+        "Keep only observed rows and enter exact BASE quantities. Choose supplier delivery reference OR a stable local intake tag. Choose each disposition explicitly: no inspection success is defaulted. Unknown serial portions use whole units; an identified/code-known serial is exactly one indivisible unit. Duplicating a row creates new line/source/hold references and clears quantity and serial observations. The full chosen policy/catalog/rule/retention/original manifests are saved unchanged with this operation; no valuation or payment is requested.",
         "احتفظ فقط بالأسطر المرصودة وأدخل كميات أساسية دقيقة. اختر مرجع تسليم المورد أو وسم إدخال محليًا ثابتًا. اختر حالة كل سطر صراحةً؛ لا يُفترض نجاح الفحص. أجزاء المسلسلات المجهولة بوحدات كاملة؛ والمسلسل ذو المعرف أو الرمز المعروف وحدة واحدة لا تنقسم. نسخ السطر يولد هويات سطر ومصدر وعهدة جديدة ويمسح الكمية وملاحظات المسلسل. تُحفظ اختيارات السياسة والكتالوج والقاعدة والاحتفاظ والأصول كاملةً دون تغيير مع العملية؛ لا يُطلب تقييم أو دفع."), version = 2).copy(arrivalEvidence = options)
 }
 
@@ -485,6 +485,6 @@ internal fun arrivalTransitionFormV2(action: LocalAction, header: LocalArrivalHe
             else -> invalid()
         }
     return form(action, fields, text(
-        "Use one exact remaining quantity at this arrival revision. Strict partial quantities use the reserved NEW source/custody IDs and leave the remainder on its original identities; whole quantities retain identity. Known lot/expiry/serial facts cannot change. Qualify requires a new identification observation or newly passed inspection; splitting alone is not an observation, and rejected held goods cannot be rehabilitated here. Reject keeps goods physically held. Dispatch attests actual departure only to the original supplier. All quantities remain unpriced, nonsellable and financially unresolved.",
+        "Use one exact remaining quantity at this arrival revision. Strict partial quantities use the reserved NEW source/hold references and leave the remainder on its original identities; whole quantities retain identity. Known lot/expiry/serial facts cannot change. Qualify requires a new identification observation or newly passed inspection; splitting alone is not an observation, and rejected held goods cannot be rehabilitated here. Reject keeps goods physically held. Dispatch confirms actual departure only to the original supplier. All quantities remain unpriced, nonsellable and financially unresolved.",
         "استخدم كمية متبقية دقيقة واحدة في مراجعة الوصول هذه. تستخدم الكمية الجزئية معرفي المصدر والعهدة الجديدين المحجوزين وتبقي الباقي على هوياته الأصلية؛ الكمية الكاملة تحتفظ بالهوية. لا تتغير بيانات التشغيلة والصلاحية والمسلسل المعروفة. التأهيل يتطلب ملاحظة هوية جديدة أو نجاح فحص جديد؛ التقسيم وحده ليس ملاحظةً، ولا تُعاد أهلية المرفوضات هنا. الرفض يبقي البضاعة في العهدة فعليًا. الإرسال يشهد بالمغادرة الفعلية إلى المورد الأصلي فقط. تبقى الكميات غير مسعرة وغير قابلة للبيع وغير محسومة ماليًا."), version = 2).copy(arrivalEvidence = options)
 }

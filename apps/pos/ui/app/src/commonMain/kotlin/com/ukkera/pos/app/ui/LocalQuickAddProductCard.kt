@@ -650,7 +650,7 @@ internal fun LocalQuickAddProductCard(
                             latestGuard(false, false)
                             latestPublished(runtime.navigator.token())
                         } else {
-                            val rejectionCode = if (ackConfirmed) PosUiNoticeCodes.INP_CHECK_FIELDS else PosUiNoticeCodes.CAT_PENDING_RECOVERY
+                            val rejectionCode = if (ackConfirmed) PosUiNoticeCodes.CAT_SUBMIT_REJECTED else PosUiNoticeCodes.CAT_PENDING_RECOVERY
                             com.ukkera.pos.diagnostics.PosDiag.warn(
                                 component = "catalog.quick_add",
                                 event = "submit_rejected",
@@ -996,13 +996,22 @@ internal fun LocalQuickAddProductCard(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-CAT-017")
             }
             errorNotice?.let {
-                Notice(
-                    language.text(it),
-                    caution = true,
-                    code = "POS-CAT-016",
-                    screen = "catalog.quick_add",
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                )
+                val msg = language.text(it)
+                val liveMod = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
+                when (errorNoticeCode ?: PosUiNoticeCodes.CAT_INVALID_INITIAL_STOCK) {
+                    PosUiNoticeCodes.CAT_INVALID_INITIAL_STOCK ->
+                        Notice(msg, caution = true, code = "POS-CAT-016", screen = "catalog.quick_add", modifier = liveMod)
+                    PosUiNoticeCodes.CAT_INVALID_PRICE ->
+                        Notice(msg, caution = true, code = "POS-CAT-021", screen = "catalog.quick_add", modifier = liveMod)
+                    PosUiNoticeCodes.CAT_INVALID_SKU_BARCODE ->
+                        Notice(msg, caution = true, code = "POS-CAT-022", screen = "catalog.quick_add", modifier = liveMod)
+                    PosUiNoticeCodes.CAT_PENDING_RECOVERY ->
+                        Notice(msg, caution = true, code = "POS-CAT-023", screen = "catalog.quick_add", modifier = liveMod)
+                    PosUiNoticeCodes.CAT_ACK_PENDING ->
+                        Notice(msg, caution = true, code = "POS-CAT-024", screen = "catalog.quick_add", modifier = liveMod)
+                    else ->
+                        Notice(msg, caution = true, code = "POS-CAT-025", screen = "catalog.quick_add", modifier = liveMod)
+                }
             }
             if (recoveryHandoffActive) {
                 FlowRow(

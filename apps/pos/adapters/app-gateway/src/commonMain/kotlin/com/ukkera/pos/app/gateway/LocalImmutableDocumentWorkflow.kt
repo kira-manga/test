@@ -36,7 +36,7 @@ internal fun immutablePaidReceiptLink(access: GatewayAccess, saleId: DomainId): 
     ) return null
     return LocalRecord(
         reference = LocalRecordReference(LocalRecordKind.IMMUTABLE_DOCUMENT, saleId),
-        title = text("Immutable paid receipt & marked reprints", "إيصال البيع الثابت ونسخ إعادة الطباعة المميزة"),
+        title = text("Final paid receipt & marked reprints", "إيصال البيع الثابت ونسخ إعادة الطباعة المميزة"),
         status = text("Read original document & issue marked reprints", "قراءة المستند الأصلي وإصدار نسخ إعادة طباعة مميزة"),
         values = listOf(recordValue(fieldLabel(LocalField.SALE_ID), literal(saleId.value))),
         selectable = true,
@@ -264,7 +264,7 @@ internal suspend fun immutableDocumentWorkflow(
             records = emptyList(),
             forms = emptyList(),
             notice = text(
-                "No immutable document is available to this actor at this authorized read cut. ${readCut(reply).english}",
+                "No final document is available to this actor at this authorized read cut. ${readCut(reply).english}",
                 "لا يوجد مستند ثابت متاح لهذا المستخدم في مراجعة القراءة المصرح بها. ${readCut(reply).arabic}",
             ),
         )
@@ -310,8 +310,8 @@ internal suspend fun immutableDocumentWorkflow(
         ),
         title = when (document.kind) {
             LocalDocumentKindV1.UNPAID_CHECK -> text("Unpaid check — not a paid receipt", "فاتورة غير مدفوعة — ليست إيصال سداد")
-            LocalDocumentKindV1.PAID_RECEIPT -> text("Immutable paid receipt", "إيصال بيع مدفوع ثابت")
-            LocalDocumentKindV1.REFUND_DOCUMENT -> text("Immutable refund document", "مستند استرداد مبلغ ثابت")
+            LocalDocumentKindV1.PAID_RECEIPT -> text("Final paid receipt", "إيصال بيع مدفوع ثابت")
+            LocalDocumentKindV1.REFUND_DOCUMENT -> text("Final refund document", "مستند استرداد مبلغ ثابت")
         },
         status = literal("${document.documentNumber} · ${document.fiscalStatus.name}"),
         baseValues = listOf(
@@ -397,7 +397,7 @@ internal suspend fun immutableDocumentWorkflow(
                         choiceField(
                             LocalField.PRINT_OUTCOME,
                             listOf(
-                                LocalChoice(LocalDocumentPrintOutcomeV1.ATTESTED_PRINTED.name, text("Attested printed", "مطبوع مؤكد")),
+                                LocalChoice(LocalDocumentPrintOutcomeV1.ATTESTED_PRINTED.name, text("Confirmed printed", "مطبوع مؤكد")),
                                 LocalChoice(LocalDocumentPrintOutcomeV1.PRINT_FAILED.name, text("Print failed", "فشلت الطباعة")),
                                 LocalChoice(LocalDocumentPrintOutcomeV1.OUTCOME_UNKNOWN.name, text("Outcome unknown", "نتيجة الطباعة غير مؤكدة")),
                             ),
@@ -420,7 +420,7 @@ internal suspend fun immutableDocumentWorkflow(
         records = documentRecords + reprintRecords,
         forms = forms,
         notice = text(
-            "Immutable original document (${document.kind.name}, ${document.documentNumber}) showing ${pageReprints.size} of $totalReprints recorded marked reprint(s). Fiscal status is tracked separately from payment completion. ${readCut(reply).english}",
+            "Final original document (${document.kind.name}, ${document.documentNumber}) showing ${pageReprints.size} of $totalReprints recorded marked reprint(s). Fiscal status is tracked separately from payment completion. ${readCut(reply).english}",
             "المستند الأصلي الثابت (${document.kind.name}، ${document.documentNumber}) يعرض ${pageReprints.size} من $totalReprints نسخة إعادة طباعة مميزة مسجلة. تُتابع الحالة الضريبية بشكل منفصل عن إتمام الدفع. ${readCut(reply).arabic}",
         ),
         nextCursor = nextPageCursor,
@@ -547,7 +547,7 @@ internal fun documentReprintRecorded(entry: StoredClientIntentV1, reply: Mutatio
                 if (reply.committed) unavailable()
                 when (result.reason) {
                     LocalDocumentReprintRefusalV1.REPRINT_ID_EXISTS -> text("A marked reprint with this ID already exists.", "توجد نسخة إعادة طباعة بهذا المعرف بالفعل.")
-                    LocalDocumentReprintRefusalV1.DOCUMENT_NOT_FOUND -> text("The referenced immutable document was not found.", "لم يُعثر على المستند الثابت المرجعي.")
+                    LocalDocumentReprintRefusalV1.DOCUMENT_NOT_FOUND -> text("The referenced final document was not found.", "لم يُعثر على المستند الثابت المرجعي.")
                     LocalDocumentReprintRefusalV1.UNSUPPORTED_DOCUMENT_KIND -> text("Marked reprints are only supported for paid receipts and refund documents, not unpaid checks.", "إعادة الطباعة المميزة متاحة فقط لإيصالات البيع المدفوعة ومستندات الاسترداد.")
                     LocalDocumentReprintRefusalV1.REPRINT_NOT_FOUND -> text("The marked reprint record was not found.", "لم يُعثر على سجل إعادة الطباعة المميزة.")
                     LocalDocumentReprintRefusalV1.STALE_REVISION -> text("Marked reprint revision changed; reload before recording outcome.", "تغيرت مراجعة سجل إعادة الطباعة؛ أعد التحميل قبل تسجيل النتيجة.")

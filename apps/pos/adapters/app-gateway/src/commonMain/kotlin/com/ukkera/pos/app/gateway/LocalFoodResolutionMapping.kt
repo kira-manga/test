@@ -129,9 +129,9 @@ private fun foodReviewValues(value: LocalFoodPaymentSupervisorReview): List<Loca
     fun append(phase: LocalFoodPaymentFactPhase, state: LocalFoodPaymentApplicationState,
         pending: LocalFoodPaymentPendingReason?, recorder: DomainId, outcome: LocalFoodCashOutcome) {
         add(recordValue(text("Historical phase", "المرحلة التاريخية"), literal(phase.name)))
-        add(recordValue(text("Fact SQL application state", "حالة تطبيق الإفادة في قاعدة البيانات"), literal(state.name)))
+        add(recordValue(text("Branch-record posting state", "حالة تطبيق الإفادة في سجلات الفرع"), literal(state.name)))
         pending?.let { add(recordValue(text("Pending reason", "سبب التعليق"), literal(it.name))) }
-        add(recordValue(text("Immutable fact recorder", "مسجل الإفادة الثابت"), literal(recorder.value)))
+        add(recordValue(text("Locked fact recorder", "مسجل الإفادة الثابت"), literal(recorder.value)))
         addAll(retailObservationSummary(outcome.foodUiObservation()))
     }
     append(LocalFoodPaymentFactPhase.ORIGINAL, value.original.applicationState, value.original.pendingReason,
@@ -256,8 +256,8 @@ internal fun foodResolutionRecordedDecision(entry: StoredClientIntentV1, result:
 
 private fun foodResolutionMessage(state: LocalRetailDurableState, reason: LocalFoodPaymentPendingReason? = null): LocalText = when (state) {
     LocalRetailDurableState.SQL_RESOLUTION_PENDING -> text(
-        "Linked FOOD resolution is retained; accounting remains pending: ${reason?.name ?: "AWAITING_APPLICATION"}. Original UNKNOWN and linked-resolution SQL applications remain separate. Cross-recorder accounting needs fresh audited review. Do not collect again.",
-        "حُفظت تسوية الطعام المرتبطة؛ المحاسبة معلقة: ${reason?.name ?: "AWAITING_APPLICATION"}. يظل تطبيق الأصل المجهول وتطبيق التسوية منفصلين في قاعدة البيانات. تحتاج محاسبة إفادة موظف آخر مراجعة مدققة جديدة. لا تكرر التحصيل.")
+        "Linked FOOD resolution is retained; accounting remains pending: ${reason?.name ?: "AWAITING_APPLICATION"}. Original UNKNOWN and linked-resolution branch-record postings remain separate. Cross-recorder accounting needs fresh audited review. Do not collect again.",
+        "حُفظت تسوية الطعام المرتبطة؛ المحاسبة معلقة: ${reason?.name ?: "AWAITING_APPLICATION"}. يظل تطبيق الأصل المجهول وتطبيق التسوية منفصلين في سجلات الفرع. تحتاج محاسبة إفادة موظف آخر مراجعة مدققة جديدة. لا تكرر التحصيل.")
     LocalRetailDurableState.SQL_ORIGINAL_PENDING -> text("Original FOOD application remains pending: ${reason?.name ?: "PENDING"}. An original UNKNOWN must be applied separately before its linked resolution. No new physical action is authorized.",
         "تطبيق أصل الطعام معلق: ${reason?.name ?: "PENDING"}. يجب تطبيق الأصل المجهول منفصلًا قبل تسويته المرتبطة. لا تُصرّح حركة فعلية جديدة.")
     LocalRetailDurableState.OBSERVATION_APPLIED_UNRESOLVED -> text("Original FOOD UNKNOWN was applied and stays unchanged. Reconcile the old outcome through its separately retained linked known resolution; no new physical action is authorized.",

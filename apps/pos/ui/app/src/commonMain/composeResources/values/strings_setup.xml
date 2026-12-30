@@ -1394,8 +1394,8 @@
     <string name="pos_setup_creating_secure_keys_ar">إنشاء مفاتيح الحماية</string>
     <string name="pos_setup_starting_the_local_network_en">Starting the local network</string>
     <string name="pos_setup_starting_the_local_network_ar">تشغيل الشبكة المحلية</string>
-    <string name="pos_setup_preparing_the_database_en">Preparing the database</string>
-    <string name="pos_setup_preparing_the_database_ar">تجهيز قاعدة البيانات</string>
+    <string name="pos_setup_preparing_the_database_en">Preparing branch storage</string>
+    <string name="pos_setup_preparing_the_database_ar">تجهيز مساحة تخزين الفرع</string>
     <string name="pos_setup_local_network_didn_t_start_automatic_en">Local network didn't start automatically. You can open Counter Checkout now, or check your store Wi-Fi to pair devices.</string>
     <string name="pos_setup_local_network_didn_t_start_automatic_ar">لم تعمل الشبكة المحلية تلقائيًا. يمكنك فتح شاشة الكاشير الآن، أو التحقق من شبكة Wi-Fi بالمتجر لربط الأجهزة.</string>
     <string name="pos_setup_local_network_didn_t_start_automatic_80e3cf_en">Local network didn't start automatically. You can open Master Admin now, or pair a Counter Register below.</string>
@@ -1747,12 +1747,12 @@
     <string name="pos_setup_backup_reason_not_found_ar">لم يُعثر على النسخة الاحتياطية المطلوبة</string>
     <string name="pos_setup_backup_reason_corrupt_en">This backup is damaged and cannot be used</string>
     <string name="pos_setup_backup_reason_corrupt_ar">هذه النسخة الاحتياطية تالفة ولا يمكن استخدامها</string>
-    <string name="pos_setup_backup_reason_schema_unsupported_en">Backup schema version is not supported by this build</string>
-    <string name="pos_setup_backup_reason_schema_unsupported_ar">إصدار مخطط النسخة الاحتياطية غير مدعوم في هذا الإصدار</string>
+    <string name="pos_setup_backup_reason_schema_unsupported_en">Backup format version is not supported by this version of the app</string>
+    <string name="pos_setup_backup_reason_schema_unsupported_ar">إصدار تنسيق النسخة الاحتياطية غير مدعوم في هذا الإصدار من التطبيق</string>
     <string name="pos_setup_backup_reason_storage_error_en">Local backup storage error</string>
     <string name="pos_setup_backup_reason_storage_error_ar">خطأ في تخزين النسخ الاحتياطي المحلي</string>
-    <string name="pos_setup_backup_reason_key_unavailable_en">Backup encryption key is unavailable</string>
-    <string name="pos_setup_backup_reason_key_unavailable_ar">مفتاح تشفير النسخ الاحتياطي غير متاح</string>
+    <string name="pos_setup_backup_reason_key_unavailable_en">Backup protection key is unavailable</string>
+    <string name="pos_setup_backup_reason_key_unavailable_ar">مفتاح حماية النسخ الاحتياطي غير متاح</string>
     <string name="pos_setup_first_account_preset_cashier_title_en">Cashier</string>
     <string name="pos_setup_first_account_preset_cashier_title_ar">الكاشير</string>
     <string name="pos_setup_first_account_preset_cashier_summary_en">Own sales, payments, and cash drawer.</string>

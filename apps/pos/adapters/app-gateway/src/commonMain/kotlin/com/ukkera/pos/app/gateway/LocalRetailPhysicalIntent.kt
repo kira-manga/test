@@ -229,7 +229,7 @@ internal fun retailObservationSummary(value: LocalRetailObservation): List<Local
         is LocalRetailObservation.NotPaid -> text("NOT PAID", "لم يُدفع")
         is LocalRetailObservation.CashReceived -> text("Cash actually received", "نقدية مستلمة فعليًا")
         is LocalRetailObservation.CashPaid -> text("Cash refund actually paid", "رد نقدي مدفوع فعليًا")
-        is LocalRetailObservation.ExternalAttested -> text("External tender attested", "إفادة دفع خارجي")
+        is LocalRetailObservation.ExternalAttested -> text("External payment confirmed", "إفادة دفع خارجي")
     }
     add(recordValue(text("Actual recorded outcome", "النتيجة الفعلية المسجلة"), outcome))
     when (value) {
@@ -253,13 +253,13 @@ internal fun retailObservationSummary(value: LocalRetailObservation): List<Local
         else -> Unit
     }
     add(recordValue(text("Evidence ID", "معرف الدليل"), literal(value.evidence.evidenceId.value)))
-    add(recordValue(text("Cashier-attested occurrence (UTC)", "وقت الحدث بإفادة الموظف — UTC"), literal(value.evidence.occurredAt.canonicalString())))
+    add(recordValue(text("Cashier-confirmed occurrence (UTC)", "وقت الحدث بإفادة الموظف — UTC"), literal(value.evidence.occurredAt.canonicalString())))
 }
 
 private fun retailReviewValues(review: LocalRetailSupervisorReviewV1): List<LocalRecordValue> = buildList {
     fun append(summary: LocalJournalFactSummaryV3, payment: LocalPaymentOutcomeV3?, refund: LocalRefundOutcomeV3?) {
         add(recordValue(text("Historical phase", "المرحلة التاريخية"), literal(summary.phase.name)))
-        add(recordValue(text("Fact SQL application state", "حالة تطبيق الإفادة في قاعدة البيانات"), literal(summary.applicationState.name)))
+        add(recordValue(text("Branch-record posting state", "حالة تطبيق الإفادة في سجلات الفرع"), literal(summary.applicationState.name)))
         summary.pendingReason?.let { add(recordValue(text("Pending reason", "سبب التعليق"), literal(it.name))) }
         addAll(retailObservationSummary(payment?.uiObservation() ?: refund?.uiObservation() ?: unavailable()))
     }
@@ -287,10 +287,10 @@ internal fun retailFactProgress(summary: LocalJournalFactSummaryV3, id: Operatio
         applied && summary.appliedAction in setOf(LocalSalesAction.PAYMENT_NOT_PAID, LocalSalesAction.REFUND_NOT_PAID) ->
             text("The recorded NOT PAID observation was applied. No money movement was posted by this application.",
                 "طُبقت إفادة عدم الدفع المسجلة. لم تسجل هذه المعالجة حركة مالية.")
-        applied -> text("The recorded attestation was financially applied once. This is not bank verification or sale finalization.",
+        applied -> text("The recorded confirmation was posted once. This is not bank verification or sale finalization.",
             "طُبقت الإفادة المسجلة ماليًا مرة واحدة. هذا ليس تحققًا مصرفيًا أو تثبيتًا للبيع.")
-        else -> text("Immutable SQL observation retained; financial application/reconciliation is pending: ${summary.pendingReason?.name ?: "PENDING"}. Do not repeat the physical action.",
-            "حُفظت الإفادة الثابتة في قاعدة البيانات؛ التطبيق المالي أو التسوية معلق: ${summary.pendingReason?.name ?: "PENDING"}. لا تكرر الحركة الفعلية.")
+        else -> text("Saved branch-record note kept; financial application/reconciliation is pending: ${summary.pendingReason?.name ?: "PENDING"}. Do not repeat the physical action.",
+            "حُفظت الإفادة الثابتة في سجلات الفرع؛ التطبيق المالي أو التسوية معلق: ${summary.pendingReason?.name ?: "PENDING"}. لا تكرر الحركة الفعلية.")
     }
     return LocalRetailPhysicalProgress(id, state, message, summary.recordingOperationId, target.resolutionOperationId,
         summary.phase.retailUiFactPhase(), unknown && summary.phase == LocalJournalFactPhaseV3.ORIGINAL,
@@ -309,7 +309,7 @@ internal fun retailRecordedProgress(entry: StoredClientIntentV1, reply: Mutation
         val review = retailReview(entry, reply)
         val original = review.original
         return LocalRetailPhysicalProgress(id, LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED,
-            text("Current-authorized review durably audited. Original custody is unchanged. Any resolution is a separate fixed-ID command, never another payment/refund instruction.",
+            text("Current-authorized review durably audited. Original record is unchanged. Any resolution is a separate fixed-ID command, never another payment/refund instruction.",
                 "سُجلت المراجعة المصرح بها حاليًا في سجل التدقيق. لم تتغير العهدة الأصلية. أي تسوية أمر منفصل بمعرف ثابت، وليست تعليمات دفع أو رد جديدة."),
             original.recordingOperationId, original.target.resolutionOperationId, LocalRetailObservationPhase.ORIGINAL,
             review.payment is LocalPaymentOutcomeV3.Unknown || review.refund is LocalRefundOutcomeV3.Unknown,
@@ -395,7 +395,7 @@ internal fun retailRecordedProgress(entry: StoredClientIntentV1, reply: Mutation
             else require(reply.committed || reply.code == "sales.journal.pending") // exhausted revision can refuse a pending-row update
             LocalRetailPhysicalProgress(id,
             if (value.phase == LocalJournalFactPhaseV3.ORIGINAL) LocalRetailDurableState.SQL_ORIGINAL_PENDING else LocalRetailDurableState.SQL_RESOLUTION_PENDING,
-            text("SQL observation/application remains pending: ${value.reason.name}. No permission to repeat the physical action.",
+            text("Branch-record note/posting remains pending: ${value.reason.name}. No permission to repeat the physical action.",
                 "ما زال تسجيل الإفادة أو تطبيقها معلقًا: ${value.reason.name}. لا يجيز ذلك تكرار الحركة الفعلية."),
             retailFactOperation(value.target, value.phase), value.target.resolutionOperationId, value.phase.retailUiFactPhase(),
             collectionId = value.target.documentId.takeIf { value.target.kind == SalesRecordingKind.PAYMENT_ATTESTATION },
@@ -415,7 +415,7 @@ internal fun retailRecordedProgress(entry: StoredClientIntentV1, reply: Mutation
                 when {
                     unknown -> text("UNKNOWN recorded and applied; physical outcome remains unresolved. Do NOT charge/refund again.", "سُجلت وطُبقت النتيجة المجهولة؛ ما زالت الحركة غير محسومة. لا تكرر التحصيل أو الرد.")
                     noMoney -> text("NOT PAID observation applied; no money movement was posted.", "طُبقت إفادة عدم الدفع؛ لم تسجل حركة مالية.")
-                    else -> text("Attestation financially applied once. Sale finalization and bank verification are separate.", "طُبقت الإفادة ماليًا مرة واحدة. تثبيت البيع والتحقق المصرفي أمران منفصلان.")
+                    else -> text("Confirmation posted once. Sale finalization and bank verification are separate.", "طُبقت الإفادة ماليًا مرة واحدة. تثبيت البيع والتحقق المصرفي أمران منفصلان.")
                 }, retailFactOperation(value.target, value.phase), value.target.resolutionOperationId, value.phase.retailUiFactPhase(), unknown,
                 value.target.documentId.takeIf { value.target.kind == SalesRecordingKind.PAYMENT_ATTESTATION },
                 originalRecordingOperationId = value.target.recordingOperationId)

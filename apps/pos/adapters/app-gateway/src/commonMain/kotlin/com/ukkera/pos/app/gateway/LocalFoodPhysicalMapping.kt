@@ -297,7 +297,7 @@ private fun foodProgressMessage(state: LocalRetailDurableState, reason: LocalFoo
         "FOOD CASH Start is durably recorded. This progress display is not an instruction. Recover its original observation; do not start again.",
         "سُجل بدء تحصيل نقدية الطعام بشكل دائم. عرض التقدم ليس تعليمات حركة. استرد الإفادة الأصلية ولا تكرر البدء.")
     LocalRetailDurableState.SQL_ORIGINAL_PENDING -> text(
-        "Immutable FOOD observation retained; accounting/reconciliation remains pending: ${reason?.name ?: "PENDING"}. Do not repeat the physical action.",
+        "Locked FOOD observation retained; accounting/reconciliation remains pending: ${reason?.name ?: "PENDING"}. Do not repeat the physical action.",
         "حُفظت إفادة الطعام الثابتة؛ المحاسبة أو التسوية معلقة: ${reason?.name ?: "PENDING"}. لا تكرر الحركة الفعلية.")
     LocalRetailDurableState.OBSERVATION_APPLIED_UNRESOLVED -> text(
         "UNKNOWN FOOD observation applied to the ledger. The physical outcome remains unresolved; preserve evidence and do not collect again.",
@@ -308,7 +308,7 @@ private fun foodProgressMessage(state: LocalRetailDurableState, reason: LocalFoo
     LocalRetailDurableState.OBSERVATION_ALREADY_APPLIED -> text(
         "This FOOD original was already applied; no effects were repeated. Read the original for its actual outcome, which may remain UNKNOWN.",
         "طُبقت إفادة الطعام الأصلية بالفعل؛ لم تتكرر الآثار. اقرأ الأصل لمعرفة النتيجة الفعلية فقد تظل مجهولة.")
-    else -> text("FOOD CASH attestation financially applied once. Sale finalization is a separate authorized operation.",
+    else -> text("FOOD CASH confirmation financially applied once. Sale finalization is a separate authorized operation.",
         "طُبقت إفادة نقدية الطعام ماليًا مرة واحدة. تثبيت البيع عملية مصرح بها منفصلة.")
 }
 

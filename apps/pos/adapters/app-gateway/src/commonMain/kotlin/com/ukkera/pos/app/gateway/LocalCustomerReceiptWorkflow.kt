@@ -282,7 +282,7 @@ private fun customerReceiptForm(access: GatewayAccess, saleId: DomainId, cut: Cu
         instantField(LocalField.CUSTOMER_RECEIVED_AT),
         choiceField(LocalField.CUSTOMER_RECEIPT_TIME_ZONE,
             listOf(LocalChoice("Africa/Cairo", text("Confirm Africa/Cairo", "تأكيد Africa/Cairo"))))),
-        text("I attest these goods actually reached the customer at the stated time. Save once; recover that original operation after a lost response, never hand over again.",
+        text("I confirm these goods actually reached the customer at the stated time. Save once; recover that original operation after a lost response, never hand over again.",
             "أقر بوصول هذه البضاعة فعليًا إلى العميل في الوقت المذكور. احفظ مرة واحدة؛ استعد العملية الأصلية عند فقد الرد ولا تسلم البضاعة مجددًا."))
 }
 
@@ -307,7 +307,7 @@ private fun customerReceiptBatchForm(access: GatewayAccess, saleId: DomainId, cu
         revisionField(LocalField.EXPECTED_CUSTOMER_RECEIPT_REVISION, cut.revision), lines,
         instantField(LocalField.CUSTOMER_RECEIVED_AT), choiceField(LocalField.CUSTOMER_RECEIPT_TIME_ZONE,
             listOf(LocalChoice("Africa/Cairo", text("Confirm Africa/Cairo", "تأكيد Africa/Cairo"))))),
-        text("Only this page is selected. Remove goods not actually received and enter each chosen quantity. Attest one actual time; save one observation and recover its original operation after a lost response.",
+        text("Only this page is selected. Remove goods not actually received and enter each chosen quantity. Confirm one actual time; save one observation and recover its original operation after a lost response.",
             "هذه الصفحة فقط محددة. احذف البضاعة غير المستلمة فعليًا وأدخل كمية كل جزء مختار. أقر بوقت فعلي واحد؛ احفظ ملاحظة واحدة واستعد عمليتها الأصلية عند فقد الرد."), version = 2)
 }
 
@@ -407,7 +407,7 @@ private suspend fun customerReceiptEvent(access: GatewayAccess, query: LocalWork
         event.portions.map { portion -> LocalRecord(LocalRecordReference(LocalRecordKind.CUSTOMER_RECEIPT_PORTION,
             portion.portionId, event.headRevision, saleId), text("Originally observed portion", "الجزء المرصود أصليًا"),
             values = listOf(recordValue(fieldLabel(LocalField.QUANTITY), quantityText(portion.quantity))), selectable = false) }, emptyList(),
-        text("Immutable employee attestation, not a new stock or payment action or legal return decision.",
+        text("Locked employee confirmation, not a new stock or payment action or legal return decision.",
             "إفادة موظف ثابتة وليست حركة مخزون أو دفع جديدة أو قرار مرتجع قانونيًا."))
 }
 

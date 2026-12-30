@@ -85,7 +85,7 @@ internal suspend fun supplierReturnWorkflow(access: GatewayAccess, query: LocalW
     }
 
     val notice = text(
-        "Supplier return dispatch removes only available original receipt/custody quantities (or connects an accepted customer SUPPLIER_RETURN disposition). Carrying value stays distinct from supplier credit claims and purchase-cost variance; replacement arrives as one separate inspected receipt. ${readCut(reply).english}",
+        "Supplier return dispatch removes only available original receipt/held-stock quantities (or connects an accepted customer SUPPLIER_RETURN disposition). Carrying value stays distinct from supplier credit claims and purchase-cost variance; replacement arrives as one separate inspected receipt. ${readCut(reply).english}",
         "يزيل إرسال مرتجع المورد الكميات المتاحة فقط من الإذن/العهدة الأصلية (أو يربط تصرف مرتجع المورد المعتمد من مرتجع عميل). تظل القيمة الدفترية منفصلة عن مطالبة خصم المورد وفروق تكلفة الشراء؛ ويُستلم البديل كإذن استلام مفحوص منفصل. ${readCut(reply).arabic}",
     )
     return LocalWorkflowPage(LocalWorkflow.PURCHASING, records, forms, notice, cursor("purchasing-supplier-returns", page.nextAfter))
@@ -121,7 +121,7 @@ private fun supplierReturnDispatchForm(): LocalActionForm = form(
                 ),
                 LocalChoice(
                     LocalSupplierReturnCustodyBasisV1.REJECTED_SUPPLIER_OWNED.name,
-                    text("Rejected supplier-owned custody (zero company inventory value impact)", "عهدة مرفوضة مملوكة للمورد (دون تأثير على قيمة المخزون المملوك)"),
+                    text("Rejected supplier-held stock (zero company inventory value impact)", "عهدة مرفوضة مملوكة للمورد (دون تأثير على قيمة المخزون المملوك)"),
                 ),
                 LocalChoice(
                     LocalSupplierReturnCustodyBasisV1.CUSTOMER_RETURN_DISPOSITION.name,

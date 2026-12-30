@@ -82,7 +82,7 @@ internal fun supplierNonCashRecordForm(selected: LocalPurchasingDocumentViewV1):
         scalar(LocalField.REASON, LocalInputKind.TEXT, maximum = 128),
     ),
     text(
-        "Record a non-cash supplier settlement (cheque, bank transfer, or InstaPay/wallet) against this recognized payable. Save re-reads the exact invoice cut and binds all immutable revisions before separate submission.",
+        "Record a non-cash supplier settlement (cheque, bank transfer, or InstaPay/wallet) against this recognized payable. Save re-reads the exact invoice cut and binds all locked revisions before separate submission.",
         "سجل تسوية غير نقدية للمورد (شيك أو تحويل بنكي أو محفظة) مقابل هذا المستحق المعترف به. يعيد الحفظ قراءة الحالة الدقيقة للفاتورة ويربط جميع المراجعات الثابتة قبل إرسال منفصل.",
     ),
 )

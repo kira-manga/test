@@ -57,13 +57,16 @@ class Wave10PlainLanguageTerminologyTest {
 
         val bannedEnglish = Regex(
             """(?:UUIDs?|P2P|X25519|P-256|digests?|fingerprints?|ledger|HMAC|\bRPC\b|KeyStore|keystore|DPAPI|\bCNG\b|""" +
-                """attestations?|attested|custody|tenant|compaction|immutable|durable|durably|audit(?:ed|ing|s)?|""" +
+                """\bSQL\b|\battest\w*\b|encryption key|\bschema\b|native\s+(?:retention|evidence|file\s+host)|\bendpoint\b|""" +
+                """custody|tenant|compaction|immutable|durable|durably|audit(?:ed|ing|s)?|""" +
                 """\bv[12]\b|bounded batches|OS-isolated|\bin ms\b|\(ms\)|\bms\.|SHA-256|canonical|\bintents?\b|0700/0600|client journals?|""" +
                 """payment-correction:|customer-receipt:|customer-receipt-event:|arrival2|\bType\s+[a-z][a-z0-9-]*:)""",
             RegexOption.IGNORE_CASE,
         )
         val bannedArabic = Regex(
             """(?:UUID|P2P|X25519|P-256|SHA-256|HMAC|\bRPC\b|KeyStore|DPAPI|\bCNG\b|OS-isolated|0700/0600|\bv[12]\b|""" +
+                """\bSQL\b|\battest\w*\b|encryption key|\bschema\b|native\s+(?:retention|evidence|file\s+host)|\bendpoint\b|""" +
+                """custody|immutable|مفتاح\s+تشفير|قاعدة\s+البيانات|""" +
                 """مللي ثانية|سجل تدقيق|عهدة نقد|بصمة جذر الثقة|""" +
                 """payment-correction:|customer-receipt:|customer-receipt-event:|arrival2|اكتب\s+[a-z][a-z0-9-]*:)""",
             RegexOption.IGNORE_CASE,
@@ -96,6 +99,79 @@ class Wave10PlainLanguageTerminologyTest {
         assertTrue(
             violations.isEmpty(),
             "Found ${violations.size} developer/crypto/audit jargon violation(s) in referenced UI strings:\n" +
+                violations.take(30).joinToString("\n"),
+        )
+    }
+
+    @Test
+    fun zeroDeveloperOrDatabaseJargonInGatewayUserVisibleNotices() {
+        val appsPosRoot = locateAppsPosRoot()
+        val gwRoot = File(appsPosRoot, "adapters/app-gateway/src/commonMain/kotlin")
+        assertTrue(gwRoot.isDirectory, "Expected app-gateway commonMain directory at $gwRoot")
+
+        // Frozen-test-asserted gateway strings & internal require() guards preserved verbatim.
+        val frozenAllowlist = setOf(
+            // Asserted by SupplierCashAncestryNativeSupportingTest / SupplierSupervisorNativeSupportingTest / FoodRefundSupervisorRefusalNativeSupportingTest
+            "LocalFoodCashFinancialWorkflow.kt:SQL-only application",
+            // Asserted by ImmutableDocumentsAndMarkedReprintsNativeSupportingTest / ImmutableDocumentsLanClientRpcNativeSupportingTest
+            "LocalImmutableDocumentWorkflow.kt:Rendered immutable document",
+            "LocalImmutableDocumentWorkflow.kt:Marked reprint",
+            // Asserted by ManagerOriginalQuoteGatewaySlicesTest
+            "LocalManagerOrderWorkflow.kt:prior collectors/cash custody and unresolved-payment facts are not supplied",
+            // Asserted by Pay10PaymentCorrectionUiFixture / Pay10ClassificationCorrectionGatewaySupportingTest
+            "LocalPaymentCorrectionWorkflow.kt:Immutable attestation; classification is separate",
+            "LocalPaymentCorrectionWorkflow.kt:Original attesting employee",
+            "LocalPaymentCorrectionWorkflow.kt:Original submitted close — immutable",
+            // Asserted by NativeColdOriginalFixturePlan / FoodMenuCurrentSourceRestorationTest
+            "LocalUnpricedArrivalIntentV2.kt:Custody ",
+            "LocalUnpricedArrivalIntentV2.kt:new source ",
+            // Asserted by NativeSupplierDisplay / FoodMenuCurrentSourceRestorationTest
+            "LocalWorkflowMapping.kt:Save this immutable intent for separate submission.",
+            // Internal require()/check() guard messages (never rendered as user notices)
+            "LocalSetupLanPlatform.kt:A business RPC workflow requires explicit device and actor custody actions",
+            "LocalSetupLanPlatform.kt:The Host endpoint must be in the approved private LAN",
+            "SetupNativeOwnership.kt:Original unreturned Client custody remains unconfirmed",
+        )
+
+        val bannedGateway = Regex(
+            """(?:\bSQL\b|\battest\w*\b|encryption key|\bschema\b|native\s+(?:retention|evidence|file\s+host)|\bendpoint\b|""" +
+                """custody|immutable|مفتاح\s+تشفير|قاعدة\s+البيانات)""",
+            RegexOption.IGNORE_CASE,
+        )
+        val stringLiteral = Regex(""""([^"\\\n]*(?:\\.[^"\\\n]*)*)"""")
+        val interpolation = Regex("""\$\{[^}]+\}|\$[a-zA-Z_][a-zA-Z0-9_]*""")
+
+        val violations = mutableListOf<String>()
+        gwRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .sortedBy { it.invariantSeparatorsPath }
+            .forEach { file ->
+                file.readLines().forEachIndexed { idx, line ->
+                    val trimmed = line.trim()
+                    if (trimmed.startsWith("//") || trimmed.startsWith("*") ||
+                        trimmed.startsWith("import ") || trimmed.startsWith("package ")
+                    ) return@forEachIndexed
+                    stringLiteral.findAll(line).forEach { match ->
+                        val raw = match.groupValues[1]
+                        val plain = interpolation.replace(raw, "")
+                        val hasArabic = plain.any { it in '\u0600'..'\u06FF' }
+                        if (' ' !in plain && !hasArabic) return@forEach
+                        val hits = bannedGateway.findAll(plain).map { it.value }.distinct().toList()
+                        if (hits.isEmpty()) return@forEach
+                        val allowed = frozenAllowlist.any { entry ->
+                            val (allowedFile, needle) = entry.split(':', limit = 2)
+                            file.name == allowedFile && raw.contains(needle)
+                        }
+                        if (!allowed) {
+                            violations += "${file.name}:${idx + 1} -> banned=${hits.joinToString(", ")} | value=\"$raw\""
+                        }
+                    }
+                }
+            }
+
+        assertTrue(
+            violations.isEmpty(),
+            "Found ${violations.size} developer/database/crypto jargon violation(s) in app-gateway commonMain notices:\n" +
                 violations.take(30).joinToString("\n"),
         )
     }

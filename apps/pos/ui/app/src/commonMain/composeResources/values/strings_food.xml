@@ -744,8 +744,8 @@
     <string name="pos_food_same_id_recovery_same_paying_cashier_ar">استرداد بنفس المعرف وقراءة الأصل للموظف الدافع نفسه</string>
     <string name="pos_food_existing_food_payout_fact_or_saved_o_en">Existing FOOD payout fact or saved operation ID</string>
     <string name="pos_food_existing_food_payout_fact_or_saved_o_ar">معرف إفادة رد طعام موجودة أو عملية محفوظة</string>
-    <string name="pos_food_read_own_payout_sql_progress_only_en">Read own payout SQL progress only</string>
-    <string name="pos_food_read_own_payout_sql_progress_only_ar">قراءة تقدم قاعدة البيانات للرد الخاص فقط</string>
+    <string name="pos_food_read_own_payout_sql_progress_only_en">Read own payout record progress only</string>
+    <string name="pos_food_read_own_payout_sql_progress_only_ar">قراءة تقدم سجلات الفرع للرد الخاص فقط</string>
     <string name="pos_food_read_own_immutable_original_for_reso_en">Check saved refund to resolve</string>
     <string name="pos_food_read_own_immutable_original_for_reso_ar">مراجعة الاسترداد المحفوظ للحسم</string>
     <string name="pos_food_fresh_read_of_the_same_original_en">Fresh read of the same ORIGINAL</string>

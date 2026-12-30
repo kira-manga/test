@@ -1,5 +1,7 @@
 package com.ukkera.pos.app
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -10,6 +12,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.navigation.AppArea
@@ -19,18 +24,23 @@ import com.ukkera.pos.app.setup.LocalSetupPhase
 import com.ukkera.pos.app.setup.LocalSetupScreen
 import com.ukkera.pos.app.setup.LocalSetupView
 import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.LocalQuickAddProductCard
 import com.ukkera.pos.app.ui.PosContentTransition
 import com.ukkera.pos.app.ui.PosFixedProgressSlot
 import com.ukkera.pos.app.ui.PosRegisterErrorReason
 import com.ukkera.pos.app.ui.PosSkeletonCardList
 import com.ukkera.pos.app.ui.PosSkeletonGrid
+import com.ukkera.pos.app.ui.PosTestTags
 import com.ukkera.pos.app.ui.PosTheme
+import com.ukkera.pos.app.ui.PosUiNoticeCodes
 import com.ukkera.pos.app.ui.classifyOrderRejectionReason
 import com.ukkera.pos.app.ui.classifySaleFinalizeRejectionReason
 import com.ukkera.pos.app.ui.localWorkflows
 import com.ukkera.pos.app.ui.normalizeQuickOpeningQty
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
+import com.ukkera.pos.types.Revision
+import com.ukkera.pos.types.UtcInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -352,6 +362,121 @@ class Wave10Phase2FlowAndRoleRegressionTest {
             setContent { UkkeraApp(runtime) }
             waitUntil(timeoutMillis = 5_000) { onAllNodes(hasTestTag("pos_skeleton_card_list")).fetchSemanticsNodes().isNotEmpty() }
             onNode(hasTestTag("pos_skeleton_card_list")).assertIsDisplayed()
+        } finally {
+            runOnUiThread { runtime.close() }
+        }
+    }
+
+    @Test
+    fun quickAddProductCardRendersExactErrorNoticeCodeForInvalidStockAndPendingRecovery() = runComposeUiTest {
+        assertEquals("POS-CAT-016", PosUiNoticeCodes.CAT_INVALID_INITIAL_STOCK)
+        assertEquals("POS-CAT-023", PosUiNoticeCodes.CAT_PENDING_RECOVERY)
+
+        val warehouseRecord = LocalRecord(
+            reference = LocalRecordReference(LocalRecordKind.WAREHOUSE, DomainId.random()),
+            title = LocalText("Main Store", "المخزن الرئيسي"),
+        )
+        val stubCatalog = object : LocalCompanyCatalogGateway by UnavailableLocalCompanyCatalog {
+            override val configured: Boolean = true
+            override val supportsAutoSign: Boolean = true
+            override suspend fun prepare(draft: LocalCompanySkuDraft): LocalCompanyCatalogReviewResult {
+                val preview = LocalCompanySkuPreview(
+                    publicationId = DomainId.random(),
+                    skuId = draft.skuId,
+                    productId = draft.productId,
+                    baseUnitId = draft.baseUnitId,
+                    catalogRevision = Revision(1L),
+                    skuRevision = Revision(1L),
+                    englishName = draft.englishName,
+                    arabicName = draft.arabicName,
+                    code = draft.code,
+                    barcodes = draft.barcodes,
+                    unitPriceEgp = draft.unitPriceEgp,
+                    taxCategory = draft.taxCategory,
+                    taxPercent = draft.taxPercent,
+                    taxInclusion = draft.taxInclusion,
+                    taxPolicyId = draft.taxPolicyId,
+                    priceRuleId = draft.priceRuleId,
+                    effectiveFrom = UtcInstant(kotlin.time.Instant.fromEpochMilliseconds(1_767_225_600_000L)),
+                    canPurchase = draft.canPurchase,
+                    quantityScale = draft.quantityScale,
+                    tracking = draft.tracking,
+                    requiresExpiry = draft.requiresExpiry,
+                )
+                return LocalCompanyCatalogReviewResult.Completed(
+                    LocalCompanyCatalogCompleted(DomainId.random(), preview, "root-fingerprint"),
+                )
+            }
+            override suspend fun stageActivation(originalActionId: DomainId): LocalStageResult =
+                LocalStageResult.Uncertain(OperationId.random())
+        }
+        val stubWorkflows = object : LocalWorkflowGateway by UnavailableLocalWorkflows {
+            override suspend fun read(query: LocalWorkflowQuery): LocalReadResult =
+                LocalReadResult.Available(LocalWorkflowPage(query.workflow, listOf(warehouseRecord), emptyList()))
+        }
+        val session = object : BranchUiSession {
+            override val display = SessionDisplayContext(
+                DomainId.random(), DomainId.random(), DomainId.random(), "Mona", "Store", "Branch", setOf(AppArea.CATALOG),
+            )
+            override val lifecycle = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
+            override val workflows: LocalWorkflowGateway = stubWorkflows
+            override val companyCatalog: LocalCompanyCatalogGateway = stubCatalog
+            override fun isCurrent() = true
+            override suspend fun current(): Nothing = awaitCancellation()
+            override suspend fun refresh() = LocalSessionCheckResult.Current(display)
+            override suspend fun mayRestore(route: AppRoute) = true
+            override fun close() = Unit
+        }
+        val gateway = object : BranchUiGateway {
+            override val configured = true
+            override suspend fun signIn(account: String, secret: CharArray) = SignInResult.Authenticated(session)
+        }
+        val runtime = UkkeraRuntime(AppDependencies(branchGateway = gateway, platform = PlatformCapabilities(PlatformFamily.DESKTOP)))
+        try {
+            runtime.openSignIn(false, runtime.navigator.token())
+            runBlocking { runtime.signIn("mona", "pass1234".toCharArray(), runtime.navigator.token()) }
+            val activeToken = runtime.navigator.token()
+            setContent {
+                PosTheme {
+                    androidx.compose.foundation.layout.Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                    ) {
+                        LocalQuickAddProductCard(
+                            runtime = runtime,
+                            token = activeToken,
+                            parentReady = true,
+                            mayStartNew = true,
+                            guardChanged = { _, _ -> },
+                            employeeAccessDenied = {},
+                            onPublished = {},
+                            onPendingRecovery = {},
+                            onClose = {},
+                        )
+                    }
+                }
+            }
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodes(hasText("Starting stock quantity (optional)")).fetchSemanticsNodes().isNotEmpty()
+            }
+
+            // 1) Invalid opening stock must render [POS-CAT-016]
+            onNode(hasText("Product name (English)")).performTextInput("Fresh Milk")
+            onNode(hasText("Selling price (EGP)")).performTextInput("25")
+            onNode(hasText("Starting stock quantity (optional)")).performScrollTo().performTextInput("abc")
+            onNode(hasTestTag(PosTestTags.QUICK_ADD_PRODUCT_SUBMIT_BUTTON)).performScrollTo().performClick()
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodes(hasText("[POS-CAT-016]")).fetchSemanticsNodes().isNotEmpty()
+            }
+            onNode(hasText("[POS-CAT-016]")).performScrollTo().assertIsDisplayed()
+
+            // 2) Valid opening stock + uncertain activation stage must render [POS-CAT-023], NOT [POS-CAT-016]
+            onNode(hasText("Starting stock quantity (optional)")).performScrollTo().performTextClearance()
+            onNode(hasTestTag(PosTestTags.QUICK_ADD_PRODUCT_SUBMIT_BUTTON)).performScrollTo().performClick()
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodes(hasText("[POS-CAT-023]")).fetchSemanticsNodes().isNotEmpty()
+            }
+            onNode(hasText("[POS-CAT-023]")).performScrollTo().assertIsDisplayed()
+            onAllNodes(hasText("[POS-CAT-016]")).assertCountEquals(0)
         } finally {
             runOnUiThread { runtime.close() }
         }

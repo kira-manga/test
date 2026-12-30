@@ -70,7 +70,7 @@ private fun returnDecisionValues(value: LocalReturnCaseDecisionViewV1): List<Loc
         add(recordValue(text("Original full-portion receipt evidence", "إثبات استلام الجزء الأصلي كاملًا"), text(
             "Event: ${timing.receiptEventId.value}\nReceived (UTC): ${timing.receivedAt.canonicalString()}\nTime zone: ${timing.receiptTimeZoneId}",
             "الحدث: ${timing.receiptEventId.value}\nالاستلام (UTC): ${timing.receivedAt.canonicalString()}\nالمنطقة الزمنية: ${timing.receiptTimeZoneId}")))
-        add(recordValue(text("Immutable Master-recorded submission", "تقديم المطالبة الثابت المسجل بالجهاز الرئيسي"), text(
+        add(recordValue(text("Locked Master-recorded submission", "تقديم المطالبة الثابت المسجل بالجهاز الرئيسي"), text(
             "Operation: ${timing.submissionOperationId.value}\nSubmitted (UTC): ${timing.submittedAt.canonicalString()}",
             "العملية: ${timing.submissionOperationId.value}\nالتقديم (UTC): ${timing.submittedAt.canonicalString()}")))
         add(recordValue(text("Ordinary eligibility expiry (inclusive) — not a resolution deadline", "انتهاء الأهلية العادية (يشمل اللحظة نفسها) — ليس موعد معالجة"),
@@ -87,7 +87,7 @@ private fun returnDecisionValues(value: LocalReturnCaseDecisionViewV1): List<Loc
         add(recordValue(text("Original customer-receipt event", "حدث استلام العميل الأصلي"), literal(timing.receiptEventId.value)))
         add(recordValue(text("Original customer receipt (UTC)", "وقت استلام العميل الأصلي (UTC)"), literal(timing.receivedAt.canonicalString())))
         add(recordValue(text("Original receipt time zone", "المنطقة الزمنية للاستلام الأصلي"), literal(timing.receiptTimeZoneId)))
-        add(recordValue(text("Immutable submission operation", "عملية تقديم المطالبة الثابتة"), literal(timing.submissionOperationId.value)))
+        add(recordValue(text("Locked submission operation", "عملية تقديم المطالبة الثابتة"), literal(timing.submissionOperationId.value)))
         add(recordValue(text("Original Master-recorded submission (UTC)", "وقت تقديم المطالبة الأصلي المسجل بالجهاز الرئيسي (UTC)"),
             literal(timing.submittedAt.canonicalString())))
         add(recordValue(text("Original commercial expiry (inclusive)", "انتهاء الفترة التجارية الأصلية (يشمل اللحظة نفسها)"),
@@ -147,7 +147,7 @@ internal fun returnCaseIntentSummary(request: MutationRequest): List<LocalRecord
             value.ordinaryInspection?.let { inspection ->
                 addAll(returnOrdinaryInspectionValues(inspection))
                 add(recordValue(text("Inspection and qualification limits", "حدود الفحص والتأهيل"), text(
-                    "Employee attestation only. The Master independently verifies original sources, current rights and immutable submission time. This does not accept a return, restore stock or pay money. Keep this original request and operation if rejected; do not remove the inspection option to retry.",
+                    "Employee confirmation only. The Master independently verifies original sources, current rights and locked submission time. This does not accept a return, restore stock or pay money. Keep this original request and operation if rejected; do not remove the inspection option to retry.",
                     "إفادة موظف فقط. يتحقق الجهاز الرئيسي مستقلًا من المصادر الأصلية والحقوق السارية ووقت تقديم المطالبة الثابت. لا يقبل هذا مرتجعًا أو يعيد المخزون أو يدفع المال. احتفظ بالطلب والعملية الأصليين إذا رُفضا؛ لا تحذف خيار الفحص لإعادة المحاولة.")))
             }
             if (value.recordOriginalCommercialTiming) add(recordValue(
@@ -177,7 +177,7 @@ internal fun returnCaseIntentSummary(request: MutationRequest): List<LocalRecord
 }
 
 private fun returnOrdinaryInspectionValues(value: LocalReturnOrdinaryInspectionV1): List<LocalRecordValue> = listOf(
-    recordValue(fieldLabel(LocalField.ORDINARY_INSPECTION_CONDITION), text("Employee attests inspected unchanged condition", "يفيد الموظف بفحص الحالة وبقائها دون تغيير")),
+    recordValue(fieldLabel(LocalField.ORDINARY_INSPECTION_CONDITION), text("Employee confirms goods were inspected in unchanged condition", "يفيد الموظف بفحص الحالة وبقائها دون تغيير")),
     recordValue(fieldLabel(LocalField.ORDINARY_INSPECTION_EVIDENCE_ID), literal(value.evidence.evidenceId.value)),
     recordValue(fieldLabel(LocalField.ORDINARY_INSPECTION_OCCURRED_AT), literal(value.reportedOccurredAt)),
 )

@@ -384,7 +384,7 @@ private suspend fun collectionStockRead(access: GatewayAccess, collection: Local
 private fun collectionHoldValue(hold: LocalCollectionStockHoldV2): LocalRecordValue = recordValue(literal(hold.reason),
     text(listOfNotNull(hold.skuId?.let { "SKU: ${it.value}" }, hold.warehouseId?.let { "Warehouse: ${it.value}" },
         hold.lotId?.let { "Lot: ${it.value}" }, hold.supplierOwnerId?.let { "Supplier owner: ${it.value}" },
-        hold.custody?.let { "Custody: $it" }, hold.serialId?.let { "Serial: ${it.value}" }).joinToString(" · "),
+        hold.custody?.let { "Status: $it" }, hold.serialId?.let { "Serial: ${it.value}" }).joinToString(" · "),
         listOfNotNull(hold.skuId?.let { "الصنف: ${it.value}" }, hold.warehouseId?.let { "المخزن: ${it.value}" },
             hold.lotId?.let { "التشغيلة: ${it.value}" }, hold.supplierOwnerId?.let { "المورد المالك: ${it.value}" },
             hold.custody?.let { "العهدة: $it" }, hold.serialId?.let { "الرقم التسلسلي: ${it.value}" }).joinToString(" · ")))

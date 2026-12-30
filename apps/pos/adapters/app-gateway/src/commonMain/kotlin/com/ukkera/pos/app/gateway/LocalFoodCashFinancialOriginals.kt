@@ -256,7 +256,7 @@ internal fun foodCashFinancialRecordedUi(entry: StoredClientIntentV1, reply: Mut
                     "طُبقت إفادة عدم الدفع المحفوظة. لم تُسجل حركة مالية.")
                 LocalFoodCashFinancialApplication.UNKNOWN -> text("Retained UNKNOWN observation applied; the physical outcome remains unresolved. Preserve evidence; do not collect again.",
                     "طُبقت الإفادة المجهولة المحفوظة؛ تظل النتيجة الفعلية غير محسومة. احتفظ بالدليل ولا تكرر التحصيل.")
-                LocalFoodCashFinancialApplication.PENDING_RECONCILIATION -> text("Immutable original retained; accounting remains pending: ${details.pendingReason}. Do not repeat the physical action.",
+                LocalFoodCashFinancialApplication.PENDING_RECONCILIATION -> text("Locked original kept; accounting remains pending: ${details.pendingReason}. Do not repeat the physical action.",
                     "حُفظ الأصل الثابت؛ المحاسبة معلقة: ${details.pendingReason}. لا تكرر الحركة الفعلية.")
                 LocalFoodCashFinancialApplication.ALREADY_APPLIED -> text("Original already applied; no effects repeated. Read the original for its actual outcome, which may remain UNKNOWN.",
                     "طُبق الأصل بالفعل؛ لم تتكرر الآثار. اقرأ الأصل لمعرفة النتيجة الفعلية فقد تظل مجهولة.")

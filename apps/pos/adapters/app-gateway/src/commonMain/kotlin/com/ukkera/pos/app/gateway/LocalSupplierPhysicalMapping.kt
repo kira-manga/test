@@ -353,7 +353,7 @@ internal fun supplierRecordedUi(entry: StoredClientIntentV1, reply: MutationRepl
 private fun supplierProgressMessage(state: LocalRetailDurableState): LocalText = when (state) {
     LocalRetailDurableState.START_RECORDED_NO_INSTRUCTION -> text("Supplier cash Start is durably recorded; this recovery view is NOT a payout instruction. Native/human action may exist. Do not pay or Start again.",
         "سُجل بدء نقدية المورد بشكل دائم؛ عرض الاسترداد ليس تعليمات دفع. قد توجد حركة بشرية أو أدلة أصلية. لا تكرر الدفع أو البدء.")
-    LocalRetailDurableState.SQL_ORIGINAL_PENDING, LocalRetailDurableState.SQL_RESOLUTION_PENDING -> text("Immutable supplier observation retained. Financial application/reconciliation is pending; unsupported amounts/tenders are not shortened or accepted. Do not pay again.",
+    LocalRetailDurableState.SQL_ORIGINAL_PENDING, LocalRetailDurableState.SQL_RESOLUTION_PENDING -> text("Locked supplier record kept. Financial application/reconciliation is pending; unsupported amounts/tenders are not shortened or accepted. Do not pay again.",
         "حُفظت إفادة المورد الثابتة. التطبيق المالي أو التسوية معلق؛ لا تُختصر المبالغ غير المدعومة ولا تُقبل وسائل دفعها. لا تدفع مجددًا.")
     LocalRetailDurableState.OBSERVATION_APPLIED_UNRESOLVED -> text("UNKNOWN applied without money. Cash and invoice reservations remain; recover the fixed original resolution ID and old-action evidence. Do not pay again.",
         "طُبقت النتيجة المجهولة دون مال. تظل حجوزات النقدية والفاتورة؛ استرد معرف التسوية الثابت ودليل الحركة السابقة. لا تدفع مجددًا.")

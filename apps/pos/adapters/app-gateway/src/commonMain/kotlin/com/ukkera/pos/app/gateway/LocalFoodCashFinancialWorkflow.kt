@@ -85,7 +85,7 @@ internal suspend fun foodCashFinancialWorkflow(access: GatewayAccess, query: Loc
             val summary = original.summary
             val projection = FoodFinancialProjection(cashFinancialOnly = true)
             foodCashOriginalSummary(projection, summary)
-            projection.group("original-outcome", text("Immutable observed physical outcome", "النتيجة الفعلية المرصودة الثابتة"),
+            projection.group("original-outcome", text("Locked physical outcome", "النتيجة الفعلية المرصودة الثابتة"),
                 retailObservationSummary(original.outcome.foodUiObservation()))
             foodCashOriginalLinks(projection, summary)
             val pending = summary.applicationState == LocalFoodPaymentApplicationState.PENDING_RECONCILIATION
@@ -112,10 +112,10 @@ internal suspend fun foodCashFinancialWorkflow(access: GatewayAccess, query: Loc
                 recordValue(text("Reserved resolution operation — unavailable here", "عملية الحسم المحجوزة — غير متاحة هنا"), literal(attempt.target.resolutionOperationId.value)),
                 recordValue(text("Original amount — not proof of receipt", "المبلغ الأصلي — ليس إثبات استلام"), moneyText(attempt.amount)),
                 recordValue(text("Requirement digest — not a capability", "بصمة المتطلب — ليست قدرة تنفيذ"), literal(attempt.requirementDigest.value)),
-                recordValue(text("Original SQL fact available", "الإفادة الأصلية متاحة في قاعدة البيانات"), literal((attempt.original != null).toString())),
+                recordValue(text("Original branch record available", "الإفادة الأصلية متاحة في سجلات الفرع"), literal((attempt.original != null).toString())),
                 recordValue(text("Physical boundary", "حدود الحركة الفعلية"), text(
-                    "This read contains only linkage DATA. It cannot supply an instruction or native source; missing SQL original is not proof that no human action occurred.",
-                    "تحتوي القراءة على بيانات ربط فقط. لا تقدم تعليمات أو مصدرًا أصليًا؛ غياب الأصل من قاعدة البيانات ليس دليلًا على عدم وقوع حركة بشرية."))))
+                    "This read contains only linkage DATA. It cannot supply an instruction or native source; missing branch-record original is not proof that no human action occurred.",
+                    "تحتوي القراءة على بيانات ربط فقط. لا تقدم تعليمات أو مصدرًا أصليًا؛ غياب الأصل من سجلات الفرع ليس دليلًا على عدم وقوع حركة بشرية."))))
             attempt.original?.let { foodCashOriginalSummary(projection, it) }
             projection.link(text("Read exact original recording", "قراءة التسجيل الأصلي الدقيق"),
                 LocalFoodUiQuery.PaymentOriginal(attempt.target.recordingOperationId))
@@ -176,7 +176,7 @@ internal suspend fun prepareFoodCashFinancialIntent(access: GatewayAccess, inten
         recordValue(text("Original recording operation", "عملية التسجيل الأصلية"), literal(recording.value)),
         recordValue(text("Original intent operation", "عملية الطلب الأصلية"), literal(summary.target.intentOperationId.value)),
         recordValue(text("Original attempt ID", "معرف المحاولة الأصلية"), literal(summary.target.attemptId.value)),
-        recordValue(text("Immutable original body digest", "بصمة الإفادة الأصلية الثابتة"), literal(summary.bodyDigest.value)),
+        recordValue(text("Locked original reference", "بصمة الإفادة الأصلية الثابتة"), literal(summary.bodyDigest.value)),
         recordValue(text("Original amount", "المبلغ الأصلي"), moneyText(summary.amount))) +
         retailObservationSummary(original.outcome.foodUiObservation()) + listOf(
             recordValue(text("SQL-only application", "تطبيق محاسبي فقط"), foodCashFinancialNotice())))
@@ -246,7 +246,7 @@ private fun requireFoodCashPending(access: GatewayAccess, selected: LocalFoodUiQ
 
 private fun foodCashOriginalSummary(projection: FoodFinancialProjection, summary: LocalFoodPaymentOriginalSummary) {
     val target = summary.target
-    projection.group("original-${target.recordingOperationId.value}", text("Immutable original and current accounting", "الإفادة الأصلية الثابتة والمحاسبة الحالية"), buildList {
+    projection.group("original-${target.recordingOperationId.value}", text("Locked original and current accounting", "الإفادة الأصلية الثابتة والمحاسبة الحالية"), buildList {
         add(foodFinancialId(LocalField.ORDER_ID, target.orderId))
         add(foodFinancialId(LocalField.COLLECTION_ID, target.collectionId))
         add(foodFinancialId(LocalField.SESSION_ID, target.sessionId))
@@ -256,7 +256,7 @@ private fun foodCashOriginalSummary(projection: FoodFinancialProjection, summary
         add(recordValue(text("Reserved resolution operation — unavailable here", "عملية الحسم المحجوزة — غير متاحة هنا"), literal(target.resolutionOperationId.value)))
         add(recordValue(text("Original actor", "الموظف الأصلي"), literal(summary.originalActorId.value)))
         add(recordValue(text("Recording actor", "موظف التسجيل"), literal(summary.recordingActorId.value)))
-        add(recordValue(text("Immutable original body digest", "بصمة الإفادة الأصلية الثابتة"), literal(summary.bodyDigest.value)))
+        add(recordValue(text("Locked original reference", "بصمة الإفادة الأصلية الثابتة"), literal(summary.bodyDigest.value)))
         add(recordValue(text("Original retained at", "وقت حفظ الإفادة الأصلية"), literal(summary.recordedAt.canonicalString())))
         add(recordValue(text("Original amount", "المبلغ الأصلي"), moneyText(summary.amount)))
         add(recordValue(text("Accounting state", "حالة المحاسبة"), literal(summary.applicationState.name)))

@@ -54,7 +54,7 @@ internal fun returnStockRecorded(entry: StoredClientIntentV1, reply: MutationRep
             recordValue(text("Cumulative quantity posted for this acceptance", "الكمية المرحلة تراكميًا لهذا القبول"), quantityText(applied.postedQuantity)),
             recordValue(text("Stock quantity still pending for this acceptance", "كمية المخزون المعلقة لهذا القبول"), quantityText(applied.remainingQuantity))))
     return LocalOperationResult.Recorded(entry.operationId, LocalRecordedDecision.APPLIED, text(
-        "This exact original stock subset is committed: ${applied.status.name}. It does not pay a refund or change immutable CASE acceptance. Quarantined quantities are not sellable. Do not repeat this posting with another identity.",
+        "This exact original stock subset is committed: ${applied.status.name}. It does not pay a refund or change final case acceptance. Quarantined quantities are not sellable. Do not repeat this posting with another identity.",
         "ثُبتت مجموعة المخزون الأصلية الدقيقة: ${applied.status.name}. لا يصرف ذلك رد مال أو يغير قبول المطالبة الثابت. الكميات المحجورة غير متاحة للبيع. لا تكرر هذا الترحيل بمعرف آخر."), record, reply.replayed,
         returnStock = LocalReturnStockOperationDetails(entry.operationId, original.saleId, original.caseId, original.returnId,
             original.restorationId, original.expectedDispositionRevision, applied.revision))

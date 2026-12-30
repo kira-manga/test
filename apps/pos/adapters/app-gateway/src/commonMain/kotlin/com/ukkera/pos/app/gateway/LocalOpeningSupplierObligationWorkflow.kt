@@ -55,7 +55,7 @@ private fun openingSupplierObligationForm(): LocalActionForm = form(LocalAction.
         "هوية النص المستندي الفعلي المحفوظ أدناه. المعرف وحده ليس إثباتًا؛ ولا تنشئ شراءً وهميًا أو تعيد استخدام إثبات التزام آخر.")),
     scalar(LocalField.SOURCE_DOCUMENT_IDENTITY, LocalInputKind.TEXT, maximum = 128),
     scalar(LocalField.SOURCE_DOCUMENT_TEXT, LocalInputKind.MULTILINE, maximum = 4096, help = text(
-        "Preserve the original plain-text statement verbatim (up to 4,096 UTF-8 bytes). It is retained locally with this immutable debt. PDF/image intake is not connected; do not substitute a file path or an invented summary.",
+        "Preserve the original plain-text statement verbatim (up to 4,096 UTF-8 bytes). It is retained locally with this locked debt. PDF/image intake is not connected; do not substitute a file path or an invented summary.",
         "احفظ نص البيان الأصلي كما هو (حتى 4096 بايت بصيغة UTF-8). يُحفظ محليًا مع هذا الدين الثابت. لم يُربط إدخال PDF أو الصور؛ ولا تستبدل النص بمسار ملف أو ملخص مختلق.")),
     scalar(LocalField.EXTERNAL_REFERENCE, LocalInputKind.TEXT, maximum = 96),
     scalar(LocalField.BUSINESS_DATE, LocalInputKind.DATE), moneyField(LocalField.AMOUNT),
@@ -63,7 +63,7 @@ private fun openingSupplierObligationForm(): LocalActionForm = form(LocalAction.
         "Preserve the original debt terms. Leave blank only when the documentary source explicitly has no terms.",
         "احتفظ بشروط الدين الأصلية. اتركها فارغة فقط عندما ينص المصدر المستندي صراحةً على عدم وجود شروط.")),
     scalar(LocalField.REASON, LocalInputKind.TEXT, maximum = 128)), text(
-    "Confirm the original opening date, documentary source, supplier, amount and terms. This is immutable migrated debt, not a supplier invoice, stock receipt, sale, credit or payment. Save and recover this same operation; never re-enter an uncertain submission as new debt.",
+    "Confirm the original opening date, documentary source, supplier, amount and terms. This is locked migrated debt, not a supplier invoice, stock receipt, sale, credit or payment. Save and recover this same operation; never re-enter an uncertain submission as new debt.",
     "أكد التاريخ الافتتاحي الأصلي والمصدر المستندي والمورد والمبلغ والشروط. هذا دين مرحّل ثابت، وليس فاتورة مورد أو استلام مخزون أو بيعًا أو ائتمانًا أو دفعًا. احفظ نفس العملية واستعدها؛ ولا تعِد إدخال طلب غير مؤكد كدين جديد."))
 
 internal suspend fun prepareOpeningSupplierObligation(access: GatewayAccess, intent: LocalCommandIntent,

@@ -328,7 +328,7 @@ private fun foodRefundProgressMessage(state: LocalRetailDurableState, reason: Lo
         "FOOD CASH refund Start is durably recorded. This display is not an instruction. Recover the original IDs; do not pay again.",
         "سُجل بدء رد نقدية الطعام بشكل دائم. هذا العرض ليس تعليمات حركة. استرد المعرفات الأصلية ولا تدفع مجددًا.")
     LocalRetailDurableState.SQL_ORIGINAL_PENDING, LocalRetailDurableState.SQL_RESOLUTION_PENDING -> text(
-        "Immutable FOOD payout evidence retained; financial application/reconciliation remains pending: ${reason?.name ?: "PENDING"}. Do not pay again.",
+        "Locked food payout record kept; financial application/reconciliation remains pending: ${reason?.name ?: "PENDING"}. Do not pay again.",
         "حُفظ دليل رد الطعام الثابت؛ التطبيق المالي أو التسوية معلق: ${reason?.name ?: "PENDING"}. لا تدفع مجددًا.")
     LocalRetailDurableState.OBSERVATION_APPLIED_UNRESOLVED -> text(
         "UNKNOWN payout observation applied. The physical outcome and reserved cash remain unresolved; preserve the original evidence and do not pay again.",
@@ -339,7 +339,7 @@ private fun foodRefundProgressMessage(state: LocalRetailDurableState, reason: Lo
     LocalRetailDurableState.OBSERVATION_ALREADY_APPLIED -> text(
         "This payout fact was already applied. No money, stock or revenue effects were repeated; read the original for its actual outcome.",
         "طُبقت إفادة الرد بالفعل. لم تتكرر آثار المال أو المخزون أو الإيراد؛ اقرأ الأصل لمعرفة النتيجة الفعلية.")
-    else -> text("FOOD CASH payout attestation financially applied once. No stock, kitchen, entitlement or revenue action was repeated.",
+    else -> text("Food cash payout confirmation recorded once. No stock, kitchen, entitlement or revenue action was repeated.",
         "طُبقت إفادة رد نقدية الطعام ماليًا مرة واحدة. لم يتكرر إجراء للمخزون أو المطبخ أو الاستحقاق أو الإيراد.")
 }
 

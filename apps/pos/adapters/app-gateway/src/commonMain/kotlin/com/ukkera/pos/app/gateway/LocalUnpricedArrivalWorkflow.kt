@@ -21,7 +21,7 @@ internal fun unpricedArrivalCommand(action: LocalAction): CommandKey = when (act
 internal fun arrivalNavigation(access: GatewayAccess, workflow: LocalWorkflow): List<LocalRecord> =
     if (workflow != LocalWorkflow.RECEIVING) emptyList() else listOf(
         LocalRecord(LocalRecordReference(LocalRecordKind.ARRIVAL_SOURCE, access.view.scope.branchId), actionLabel(LocalAction.ARRIVAL_RECORD),
-            text("Separate unpriced custody; evidence-policy gate must be satisfied", "عهدة مستقلة غير مسعرة؛ يلزم استيفاء بوابة سياسة الإثبات")),
+            text("Separate unpriced held-stock; evidence-policy gate must be satisfied", "عهدة مستقلة غير مسعرة؛ يلزم استيفاء بوابة سياسة الإثبات")),
         LocalRecord(LocalRecordReference(LocalRecordKind.ARRIVAL_LIST, access.view.scope.branchId),
             text("Unpriced arrivals — physical history", "الوصول غير المسعر — السجل الفعلي")))
 
@@ -31,7 +31,7 @@ internal fun isArrivalRoute(query: LocalWorkflowQuery): Boolean = query.referenc
         query.reference == null && (query.search == "arrivals" || query.search.startsWith("arrival-new:") || query.search.startsWith("arrival-serial:")))
 
 private val arrivalScopeNotice: LocalText get() = text(
-    "Unpriced custody is nonsellable and financially unresolved, even after physical closure. It creates no owned value, invoice, payable or settlement. A documentary PO is UNALLOCATED, not reserved, fulfilled or billable. Required next LOCAL work: authoritative evidence policy and durable attachments, then genuine approved quick-purchase pricing, atomic adoption into the same stock, invoice/matching and separate settlement.",
+    "Unpriced held-stock is nonsellable and financially unresolved, even after physical closure. It creates no owned value, invoice, payable or settlement. A documentary PO is UNALLOCATED, not reserved, fulfilled or billable. Required next LOCAL work: authoritative evidence policy and durable attachments, then genuine approved quick-purchase pricing, atomic adoption into the same stock, invoice/matching and separate settlement.",
     "العهدة غير المسعرة غير قابلة للبيع وغير محسومة ماليًا، حتى بعد الإغلاق الفعلي. لا تنشئ قيمة مملوكة أو فاتورة أو التزامًا أو تسوية. مرجع أمر الشراء توثيقي وغير مخصص، وليس حجزًا أو تنفيذًا أو استحقاق فوترة. العمل المحلي التالي لازم: سياسة إثبات معتمدة ومرفقات دائمة، ثم تسعير شراء سريع معتمد فعليًا وإدخال ذري في المخزون نفسه ومطابقة الفواتير وتسوية منفصلة.")
 private val arrivalPolicyHeld: LocalText get() = text(
     "HELD — no authoritative effective local evidence policy is available. Absence is not optional evidence and does not mean every arrival needs a photo. No physical mutation form is offered; this workflow is incomplete until real configured policy and qualified durable attachments are connected.",
@@ -93,7 +93,7 @@ internal suspend fun unpricedArrivalWorkflow(access: GatewayAccess, query: Local
                 recordValue(fieldLabel(LocalField.EXPECTED_SERIAL_REGISTRATION_REVISION), literal(serial.registrationRevision.value.toString())),
                 recordValue(fieldLabel(LocalField.VALID_FROM), literal(serial.validFrom.canonicalString())),
                 recordValue(fieldLabel(LocalField.VALID_UNTIL), serial.validUntil?.let { literal(it.canonicalString()) } ?: text("No end supplied", "لم يُحدد انتهاء"))), selectable = false)
-        }, emptyList(), text("Only a real qualified source can supply a serial ID. No result means no registration authority; an exact observed code may remain unresolved custody. ${readCut(cut.reply).english}",
+        }, emptyList(), text("Only a real qualified source can supply a serial ID. No result means no registration authority; an exact observed code may remain unresolved held-stock. ${readCut(cut.reply).english}",
             "مصدر فعلي مؤهل وحده يوفر معرفًا مسلسلًا. غياب النتيجة يعني عدم توفر صلاحية تسجيل؛ يمكن حفظ الرمز المرصود الدقيق كعهدة غير مكتملة الهوية. ${readCut(cut.reply).arabic}"))
     }
     if (reference == null && query.search.startsWith("arrival-new:")) {
@@ -188,8 +188,8 @@ private fun arrivalDisposition(value: LocalArrivalDispositionV1): LocalText = wh
 }
 private fun arrivalOwnership(value: LocalArrivalOwnershipV1): LocalText = when (value) {
     LocalArrivalOwnershipV1.UNRESOLVED -> text("Ownership unresolved", "الملكية غير محسومة")
-    LocalArrivalOwnershipV1.SUPPLIER_ATTESTED -> text("Supplier ownership attested; not commercial settlement", "إفادة بملكية المورد؛ ليست تسوية تجارية")
-    LocalArrivalOwnershipV1.COMPANY_ATTESTED -> text("Company ownership attested; no approved value", "إفادة بملكية الشركة؛ بلا قيمة معتمدة")
+    LocalArrivalOwnershipV1.SUPPLIER_ATTESTED -> text("Supplier ownership confirmed; not commercial settlement", "إفادة بملكية المورد؛ ليست تسوية تجارية")
+    LocalArrivalOwnershipV1.COMPANY_ATTESTED -> text("Company ownership confirmed; no approved value", "إفادة بملكية الشركة؛ بلا قيمة معتمدة")
 }
 
 private fun arrivalEvidenceFields(policy: LocalArrivalPolicyViewV1, action: LocalArrivalActionV1): List<LocalFormField> = listOf(
@@ -233,7 +233,7 @@ private fun arrivalRecordForm(supplier: LocalArrivalSupplierViewV1, warehouse: L
         choiceField(LocalField.TRACKING, LocalArrivalTrackingV1.entries.map { LocalChoice(it.name, arrivalTrackingLabel(it)) }).copy(readOnly = true),
         scalar(LocalField.REQUIRES_EXPIRY, LocalInputKind.CHECKBOX, required = false, readOnly = true),
         exactQuantityField(LocalField.QUANTITY), idField(LocalField.LOT_ID, required = false), instantField(LocalField.EXPIRY_AT, required = false),
-        idField(LocalField.SERIAL_ID, required = false).copy(help = text("Only an actual qualified registration may supply this ID. Otherwise leave blank; the local custody-unit ID is not registration.",
+        idField(LocalField.SERIAL_ID, required = false).copy(help = text("Only an actual qualified registration may supply this ID. Otherwise leave blank; the local held-stock-unit ID is not registration.",
             "مصدر تسجيل فعلي مؤهل وحده يوفر هذا المعرف. وإلا اتركه فارغًا؛ معرف وحدة العهدة المحلي ليس تسجيلًا.")),
         scalar(LocalField.SERIAL_CODE, LocalInputKind.TEXT, required = false, maximum = 128),
         scalar(LocalField.EXPECTED_SERIAL_REGISTRATION_REVISION, LocalInputKind.INTEGER, required = false, maximum = 19),
@@ -249,9 +249,9 @@ private fun arrivalRecordForm(supplier: LocalArrivalSupplierViewV1, warehouse: L
         idField(LocalField.DOCUMENTARY_PO_ID, required = false), scalar(LocalField.DISCREPANCY_REFERENCE, LocalInputKind.TEXT, required = false, maximum = 160)) +
         arrivalEvidenceFields(policy, LocalArrivalActionV1.RECORD) + stockReasonField() + LocalFormField.Lines(LocalField.LINES, fieldLabel(LocalField.LINES),
             columns, maximumLines = 16, initialLines = initial, allowBlankLines = false, allowDuplicateLines = true),
-        text("Keep only actually observed rows and count BASE units. Each serial is one whole unit. Missing lot/expiry/serial facts remain explicitly unresolved; no sellable release or zero value is created. Wrong supplied known SKUs need the discrepancy reference, not a renamed ordered item. Duplicating a row creates new line/source/custody identities and clears quantity and serial identity/code/registration; review quantities yourself, with no automatic subtraction. Use arrival-serial:ID to inspect real registration. Supplier delivery references are separate from invoices. Save, submit and look up the SAME immutable operation.",
+        text("Keep only actually observed rows and count BASE units. Each serial is one whole unit. Missing lot/expiry/serial facts remain explicitly unresolved; no sellable release or zero value is created. Wrong supplied known SKUs need the discrepancy reference, not a renamed ordered item. Duplicating a row creates new line/source/held-stock identities and clears quantity and serial identity/code/registration; review quantities yourself, with no automatic subtraction. Use arrival-serial:ID to inspect real registration. Supplier delivery references are separate from invoices. Save, submit and look up the SAME locked operation.",
             "احتفظ فقط بالأسطر المرصودة فعليًا وعدّ الوحدات الأساسية. كل مسلسل وحدة كاملة. تبقى بيانات التشغيلة والصلاحية والمسلسل الناقصة غير محسومة صراحةً؛ لا تنشأ إتاحة للبيع أو قيمة صفرية. الصنف المعروف المورد بالخطأ يحتاج مرجع فرق، لا إعادة تسمية الصنف المطلوب. نسخ السطر يولد هويات سطر ومصدر وعهدة جديدة ويمسح الكمية ومعرف المسلسل ورمزه وتسجيله؛ راجع الكميات بنفسك دون طرح تلقائي. استخدم arrival-serial:ID لفحص التسجيل الفعلي. مرجع تسليم المورد منفصل عن الفاتورة. احفظ وأرسل واستعلم عن العملية الثابتة نفسها.")).copy(confirmation = text(
-                "I reviewed actual custody, exact source selections and evidence. This does not approve value, release sellable stock or pay a supplier.",
+                "I reviewed actual held-stock, exact source selections and evidence. This does not approve value, release sellable stock or pay a supplier.",
                 "راجعت العهدة الفعلية واختيارات المصدر الدقيقة والإثبات. لا يعتمد هذا قيمة ولا يتيح مخزونًا للبيع ولا يدفع موردًا."))
 }
 
@@ -318,7 +318,7 @@ private suspend fun arrivalDetailWorkflow(access: GatewayAccess, query: LocalWor
             add(recordValue(fieldLabel(LocalField.LINE_ID), literal(slice.lineId.value)))
             add(recordValue(fieldLabel(LocalField.SOURCE_ID), literal(slice.sourceId.value)))
             add(recordValue(text("Original physical source", "المصدر الفعلي الأصلي"), literal(slice.rootSourceId.value)))
-            add(recordValue(text("Original custody-unit tag", "وسم وحدة العهدة الأصلي"), literal(slice.originalCustodyUnitId.value)))
+            add(recordValue(text("Original held-stock-unit tag", "وسم وحدة العهدة الأصلي"), literal(slice.originalCustodyUnitId.value)))
             slice.parentCustodyUnitId?.let { add(recordValue(text("Parent partition", "الجزء الأصل"), literal(it.value))) }
             add(recordValue(fieldLabel(LocalField.OWNERSHIP), arrivalOwnership(slice.ownership)))
             add(recordValue(fieldLabel(LocalField.TRACKING), arrivalTrackingLabel(slice.tracking)))
@@ -327,18 +327,18 @@ private suspend fun arrivalDetailWorkflow(access: GatewayAccess, query: LocalWor
                 ?: if (slice.requiresExpiry) text("Required for later release; UNRESOLVED", "لازم للإتاحة اللاحقة؛ غير محسوم") else text("Unobserved / not required by this SKU snapshot", "غير مرصود / لا تطلبه لقطة الصنف هذه")))
             if (slice.tracking == LocalArrivalTrackingV1.SERIAL) {
                 add(recordValue(fieldLabel(LocalField.SERIAL_CODE), slice.serialCode?.let(::literal) ?: text("Identity code UNRESOLVED", "الرمز التعريفي غير محسوم")))
-                add(recordValue(fieldLabel(LocalField.SERIAL_ID), slice.serialId?.let { literal(it.value) } ?: text("No qualified identity; custody tag is not registration", "لا يوجد معرف مؤهل؛ وسم العهدة ليس تسجيلًا")))
+                add(recordValue(fieldLabel(LocalField.SERIAL_ID), slice.serialId?.let { literal(it.value) } ?: text("No qualified identity; hold tag is not serial registration", "لا يوجد معرف مؤهل؛ وسم العهدة ليس تسجيلًا")))
                 slice.serialRegistrationRevision?.let { add(recordValue(text("Retained registration revision (not current release authority)", "مراجعة التسجيل المحفوظة (ليست صلاحية إتاحة حالية)"), literal(it.value.toString()))) }
             }
         }) } + detail.events.map { event -> LocalRecord(LocalRecordReference(LocalRecordKind.ARRIVAL_EVENT, event.eventId, parentId = id),
-            text("Retained custody observation/departure", "ملاحظة أو مغادرة عهدة محفوظة"), actionLabel(when (event.action) {
+            text("Retained held-stock observation/departure", "ملاحظة أو مغادرة عهدة محفوظة"), actionLabel(when (event.action) {
                 LocalArrivalActionV1.RECORD -> LocalAction.ARRIVAL_RECORD
                 LocalArrivalActionV1.QUALIFY -> LocalAction.ARRIVAL_QUALIFY
                 LocalArrivalActionV1.REJECT -> LocalAction.ARRIVAL_REJECT
                 LocalArrivalActionV1.DISPATCH -> LocalAction.ARRIVAL_DISPATCH
             }), listOf(
-                recordValue(text("Source custody unit", "وحدة العهدة المصدر"), literal(event.sourceCustodyUnitId.value)),
-                recordValue(text("Affected custody unit", "وحدة العهدة المتأثرة"), literal(event.affectedCustodyUnitId.value)),
+                recordValue(text("Source hold unit", "وحدة العهدة المصدر"), literal(event.sourceCustodyUnitId.value)),
+                recordValue(text("Affected hold unit", "وحدة العهدة المتأثرة"), literal(event.affectedCustodyUnitId.value)),
                 recordValue(fieldLabel(LocalField.QUANTITY), quantityText(event.quantity)),
                 recordValue(text("Recorded at master", "وقت التسجيل لدى الجهاز الرئيسي"), literal(event.recordedAt.canonicalString()))), selectable = false) }
     val actions = if (selected == null || !arrivalHeldUi(selected.disposition)) emptyList() else buildList {
@@ -378,9 +378,9 @@ private fun arrivalTransitionForm(action: LocalAction, header: LocalArrivalHeade
             else -> emptyList()
         }
     return form(action, fields, text(
-        "Select an exact remaining quantity at the displayed revision. A strict partial quantity uses the reserved NEW source/unit IDs and leaves the remainder on its original IDs; a whole quantity keeps its identity. Serial units cannot split. Known facts cannot be changed. Qualification/inspection does not release or value stock. Dispatch records only actual departure of rejected held custody to the original supplier; no credit, loss amount, payment or settlement is implied.",
+        "Select an exact remaining quantity at the displayed revision. A strict partial quantity uses the reserved NEW source/unit IDs and leaves the remainder on its original IDs; a whole quantity keeps its identity. Serial units cannot split. Known facts cannot be changed. Qualification/inspection does not release or value stock. Dispatch records only actual departure of rejected held held-stock to the original supplier; no credit, loss amount, payment or settlement is implied.",
         "حدد كمية متبقية دقيقة في المراجعة المعروضة. الكمية الجزئية تستخدم معرفي المصدر والوحدة الجديدين المحجوزين وتبقي الباقي على معرفاته الأصلية؛ الكمية الكاملة تحتفظ بهويتها. لا تنقسم الوحدة المسلسلة. لا يمكن تغيير الحقائق المعروفة. التأهيل أو الفحص لا يتيح المخزون ولا يقيمه. الإرسال يسجل فقط المغادرة الفعلية للعهدة المرفوضة المحتفظ بها إلى المورد الأصلي؛ دون افتراض إشعار دائن أو مبلغ خسارة أو دفع أو تسوية.")).copy(confirmation = text(
-            "I attest this actual physical observation/departure and exact quantity. Commercial and financial responsibility remains unresolved.",
+            "I confirm this actual physical observation/departure and exact quantity. Commercial and financial responsibility remains unresolved.",
             "أشهد بهذه الملاحظة أو المغادرة الفعلية والكمية الدقيقة. تبقى المسؤولية التجارية والمالية غير محسومة."))
 }
 
@@ -566,14 +566,14 @@ internal fun renderUnpricedArrivalRecorded(entry: StoredClientIntentV1, reply: M
         reply.committed && (value.arrivalRevision != expected.beforeRevision.next() || value.affectedCustodyUnitId != expected.affectedUnit)) unavailable()
     val failure = value.failure
     if (failure != null) return (if (failure == LocalArrivalFailureV1.UNSUPPORTED_POLICY) text(
-        "Recorded UNSUPPORTED_POLICY rejection: the authoritative evidence-policy source is unavailable. No custody was recorded or changed. Required policy/attachment integration remains incomplete.",
+        "Recorded UNSUPPORTED_POLICY rejection: the authoritative evidence-policy source is unavailable. No held stock was recorded or changed. Required policy/attachment integration remains incomplete.",
         "رفض مسجل UNSUPPORTED_POLICY: مصدر سياسة الإثبات المعتمد غير متاح. لم تُسجل عهدة ولم تتغير. يبقى ربط السياسة والمرفقات المطلوبة غير مكتمل.") else text(
-        "Recorded unpriced-arrival rejection: ${failure.name}. No custody effects were applied.",
+        "Recorded unpriced-arrival rejection: ${failure.name}. No held-stock changes were applied.",
         "رفض وصول غير مسعر مسجل: ${failure.name}. لم تُنفذ آثار على العهدة.")) to null
     val message = if (value.action == LocalArrivalActionV1.DISPATCH) text(
-        "Actual rejected-custody departure recorded. Financial responsibility remains unresolved; no credit, loss amount, payment or settlement was created.",
+        "Actual rejected held-stock dispatch recorded. Financial responsibility remains unresolved; no credit, loss amount, payment or settlement was created.",
         "سُجلت المغادرة الفعلية للعهدة المرفوضة. تبقى المسؤولية المالية غير محسومة؛ لم يُنشأ إشعار دائن أو مبلغ خسارة أو دفع أو تسوية.") else text(
-        "Unpriced custody observation recorded. Goods remain outside sellable/valued stock; no commercial approval, invoice, payable or payment was created.",
+        "Unpriced held-stock check recorded. Goods remain outside sellable/valued stock; no commercial approval, invoice, payable or payment was created.",
         "سُجلت ملاحظة عهدة غير مسعرة. تبقى البضاعة خارج المخزون المتاح للبيع أو المقيم؛ لم ينشأ اعتماد تجاري أو فاتورة أو التزام أو دفع.")
     return message to LocalRecord(LocalRecordReference(LocalRecordKind.ARRIVAL, value.arrivalId, value.arrivalRevision),
         text("Unpriced arrival — financially unresolved", "وصول غير مسعر — غير محسوم ماليًا"), values = buildList {

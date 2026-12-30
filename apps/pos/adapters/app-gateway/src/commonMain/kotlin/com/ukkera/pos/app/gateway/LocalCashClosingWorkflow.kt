@@ -75,7 +75,7 @@ internal suspend fun cashClosedWorkflow(access: GatewayAccess, id: DomainId, rev
         access.allow(LocalAction.CASH_REVIEW_CLOSE, id)) listOf(form(LocalAction.CASH_REVIEW_CLOSE,
         listOf(idField(LocalField.SESSION_ID, id), revisionField(LocalField.EXPECTED_REVISION, session.revision),
             newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT), scalar(LocalField.REASON, LocalInputKind.MULTILINE, maximum = 256)), text(
-            "Append a review of this original immutable close. This does not change the count, variance, next shift, cash balance, debt or safe receipt. The original counter cannot review their own close.",
+            "Append a review of this original locked close. This does not change the count, variance, next shift, cash balance, debt or safe receipt. The original counter cannot review their own close.",
             "أضف مراجعة لهذا الإغلاق الأصلي الثابت. لا تغير المراجعة العد أو الفرق أو الوردية التالية أو الرصيد النقدي أو الدين أو استلام الخزنة. لا يستطيع صاحب العد الأصلي مراجعة إغلاقه بنفسه."))) else emptyList()
     val notes = cashCloseNotes(access, close, review, cursor)
     return LocalWorkflowPage(LocalWorkflow.CASH, records + notes.records, forms + notes.forms, text(

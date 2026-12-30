@@ -303,7 +303,7 @@ internal fun receivingApprovalForm(access: GatewayAccess, openingOnly: Boolean =
         else text("A bounded requested allowance, not authority by itself, an invoice or permission to pay a supplier. Opening requires no supplier; local purchase requires an active supplier. Base units are read from actual SKU definitions.",
             "سماح مطلوب محدود، وليس صلاحية بحد ذاته أو فاتورة أو إذنًا بدفع مورد. الافتتاحي بلا مورد؛ الشراء المحلي يتطلب موردًا نشطًا. تُقرأ الوحدات الأساسية من تعريفات الأصناف الفعلية."))
     return if (openingOnly) result.copy(title = text("Approve opening ceilings — do not post stock", "اعتماد حدود الافتتاحي — بلا ترحيل مخزون"),
-        confirmation = text("I reviewed the exact existing SKU/warehouse identities, quantity/value ceilings and validity. Save one immutable APPROVAL request for separate submission; it does not record counted opening stock. Posting is a separate authorized action and uses its own original operation.",
+        confirmation = text("I reviewed the exact existing SKU/warehouse identities, quantity/value ceilings and validity. Save one locked approval request for separate submission; it does not record counted opening stock. Posting is a separate authorized action and uses its own original operation.",
             "راجعت معرفات الأصناف والمخازن القائمة الدقيقة وحدود الكمية والقيمة ومدة الصلاحية. احفظ طلب اعتماد ثابتًا واحدًا لإرساله منفصلًا؛ لا يسجل المخزون الافتتاحي المعدود. الترحيل إجراء مخول منفصل بعمليته الأصلية الخاصة.")) else result
 }
 
@@ -417,9 +417,9 @@ internal fun channelChoices(): List<LocalChoice> = listOf(
     LocalChoice(LocalSalesChannel.COUNTER.name, text("Counter", "كاشير")), LocalChoice(LocalSalesChannel.DINE_IN.name, text("Dine in", "داخل المكان")),
     LocalChoice(LocalSalesChannel.TAKEAWAY.name, text("Takeaway", "سفري")), LocalChoice(LocalSalesChannel.DELIVERY.name, text("Delivery", "توصيل")))
 private fun tenderKind(kind: LocalExternalTenderKindV1): LocalText = when (kind) {
-    LocalExternalTenderKindV1.CARD -> text("Card attestation", "إفادة دفع ببطاقة")
-    LocalExternalTenderKindV1.EXTERNAL_WALLET -> text("External-wallet attestation", "إفادة دفع بمحفظة خارجية")
-    LocalExternalTenderKindV1.OTHER -> text("Other external attestation", "إفادة دفع خارجي أخرى")
+    LocalExternalTenderKindV1.CARD -> text("Card confirmation", "إفادة دفع ببطاقة")
+    LocalExternalTenderKindV1.EXTERNAL_WALLET -> text("External-wallet confirmation", "إفادة دفع بمحفظة خارجية")
+    LocalExternalTenderKindV1.OTHER -> text("Other external confirmation", "إفادة دفع خارجي أخرى")
 }
 
 internal fun configurationKind(kind: LocalRecordKind): String? = when (kind) {

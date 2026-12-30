@@ -24,7 +24,7 @@ internal suspend fun managerReassignmentWorkflow(access: GatewayAccess, query: L
                 "Explicit reassignment reason code: letters, digits, dot, underscore or hyphen. No spaces.",
                 "رمز صريح لسبب نقل المسؤولية: حروف أو أرقام أو نقطة أو شرطة سفلية أو شرطة. دون مسافات.")),
             newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT)),
-        text("The Master rechecks this exact order, manager permission and recipient before committing. Only current responsibility moves; creator, original prices and cash custody never change. Save and submit separately.",
+        text("The Master rechecks this exact order, manager permission and recipient before committing. Only current responsibility moves; creator, original prices and cash held-stock never change. Save and submit separately.",
             "يعيد الجهاز الرئيسي التحقق من الطلب نفسه وصلاحية المدير والموظف المستلم قبل الحفظ. تُنقل المسؤولية الحالية فقط؛ ولا يتغير المنشئ أو الأسعار الأصلية أو عهدة النقد. احفظ ثم أرسل بشكل منفصل."),
         version = 2)) else emptyList()
     return LocalWorkflowPage(LocalWorkflow.ORDERS, records, forms, text(

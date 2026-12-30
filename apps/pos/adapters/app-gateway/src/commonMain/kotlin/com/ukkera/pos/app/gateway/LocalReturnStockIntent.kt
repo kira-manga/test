@@ -102,7 +102,7 @@ internal fun returnStockIntentSummary(request: MutationRequest): List<LocalRecor
     val total = returnStockSelectionTotal(saved)
     val remaining = saved.acceptedQuantity - saved.expectedPostedQuantity - total
     return buildList {
-        add(recordValue(text("Immutable original sale / case / accepted return", "البيع الأصلي الثابت / المطالبة / المرتجع المقبول"),
+        add(recordValue(text("Locked original sale / case / accepted return", "البيع الأصلي الثابت / المطالبة / المرتجع المقبول"),
             literal("${saved.saleId.value}\n${saved.caseId.value}\n${saved.returnId.value}")))
         add(recordValue(text("Exact expected CASE / disposition / issue revisions", "مراجعات المطالبة والتصرف وإذن الصرف المتوقعة الدقيقة"),
             literal("${saved.expectedCaseRevision.value} / ${saved.expectedDispositionRevision.value} / ${saved.expectedIssueRevision.value}")))
@@ -112,7 +112,7 @@ internal fun returnStockIntentSummary(request: MutationRequest): List<LocalRecor
         add(recordValue(fieldLabel(LocalField.EXPECTED_POSTED_QUANTITY), quantityText(saved.expectedPostedQuantity)))
         add(recordValue(text("Explicit positive quantity in this posting", "الكمية الموجبة الصريحة في هذا الترحيل"), quantityText(total)))
         add(recordValue(text("Acceptance stock remaining if this exact posting commits", "مخزون القبول المتبقي إذا ثبت الترحيل الدقيق"), quantityText(remaining)))
-        add(recordValue(text("Actual inspection evidence / attested UTC time", "إثبات الفحص الفعلي / وقت UTC المذكور"),
+        add(recordValue(text("Actual inspection evidence / confirmed UTC time", "إثبات الفحص الفعلي / وقت UTC المذكور"),
             literal("${saved.inspectionEvidence.evidenceId.value}\n${saved.inspectionEvidence.occurredAt.canonicalString()}")))
         saved.selections.chunked(2).forEachIndexed { index, selections ->
             add(recordValue(text("Original allocation selections ${index * 2 + 1}–${index * 2 + selections.size}",

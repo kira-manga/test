@@ -156,7 +156,7 @@ private suspend fun returnCaseDetails(access: GatewayAccess, query: LocalWorkflo
         }
     }
     return LocalWorkflowPage(query.workflow, records, forms, text(
-        "Original assertions are immutable. Receipt evidence is not verified customer delivery. Qualification uses retained promises, applicable rights and actual receipt evidence; missing authority stays pending. Acceptance leaves disposition and payout separate. ${extra?.english.orEmpty()}",
+        "Original notes cannot be changed. Receipt evidence is not verified customer delivery. Qualification uses retained promises, applicable rights and actual receipt evidence; missing authority stays pending. Acceptance leaves disposition and payout separate. ${extra?.english.orEmpty()}",
         "الإفادات الأصلية ثابتة. إثبات الإيصال ليس تسليمًا مؤكدًا للعميل. يستخدم التأهيل الوعود المحفوظة والحقوق السارية وإثبات الاستلام الفعلي؛ ويظل معلقًا عند غياب المصدر المعتمد. يبقى التصرف بالمخزون والصرف منفصلين عن القبول. ${extra?.arabic.orEmpty()}"))
 }
 

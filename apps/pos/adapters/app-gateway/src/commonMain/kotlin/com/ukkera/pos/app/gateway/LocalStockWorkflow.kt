@@ -99,7 +99,7 @@ private suspend fun stockSkuWorkflow(access: GatewayAccess, query: LocalWorkflow
     if (revision == null) return LocalWorkflowPage(query.workflow, emptyList(), emptyList(),
         text("No stock item is available for that SKU at this authorized read cut. This is not a zero balance or permission to create opening stock.",
             "لا يوجد سجل مخزون متاح لهذا الصنف في مراجعة القراءة المصرح بها. هذا ليس رصيدًا صفريًا أو إذنًا بإنشاء مخزون افتتاحي."))
-    val header = LocalRecord(LocalRecordReference(LocalRecordKind.SKU, skuId), text("Stock positions by custody", "مواضع المخزون حسب العهدة"), values = listOf(
+    val header = LocalRecord(LocalRecordReference(LocalRecordKind.SKU, skuId), text("Stock positions by status", "مواضع المخزون حسب العهدة"), values = listOf(
         recordValue(fieldLabel(LocalField.EXPECTED_ITEM_STORAGE_REVISION), literal(revision.value.toString())),
         recordValue(fieldLabel(LocalField.UNIT), literal(checkNotNull(page.unitId).value)),
         recordValue(fieldLabel(LocalField.QUANTITY_SCALE), literal(checkNotNull(page.quantityScale).toString()))))
@@ -175,7 +175,7 @@ private suspend fun stockPositionWorkflow(access: GatewayAccess, query: LocalWor
             listOf(transferId, newIdField(LocalField.SOURCE_EVENT_ID), newIdField(LocalField.DESTINATION_EVENT_ID)) + base + listOf(
                 pagedReferenceField(LocalField.DESTINATION_ID, LocalRecordKind.WAREHOUSE, excludedId = row.position.warehouseId),
                 exactQuantityField(LocalField.QUANTITY)) + stockReasonField(),
-            text("One atomic same-branch warehouse move with original lot, ownership, custody and value lineage. Reserved or held stock cannot be moved. Browse active destination pages or look up an exact ID; the source warehouse cannot be selected.",
+            text("One atomic same-branch warehouse move with original lot, ownership, hold status and value history. Reserved or held stock cannot be moved. Browse active destination pages or look up an exact ID; the source warehouse cannot be selected.",
                 "نقل ذري واحد بين مخازن الفرع مع الحفاظ على التشغيلة والملكية والعهدة وتسلسل القيمة. لا يمكن نقل المخزون المحجوز أو المقيد. تصفح صفحات الوجهات النشطة أو ابحث بالمعرف الدقيق؛ لا يمكن اختيار مخزن المصدر."))
     }
     if (!access.installed.isStockTransfersOnly && normalized && ownedReleased && row.safety == StockSafety.CLEAR && !row.expiredAtRead &&
@@ -230,12 +230,12 @@ private suspend fun stockTransferWorkflow(access: GatewayAccess, query: LocalWor
                 transfer.referenceCarriedValue?.let { add(recordValue(text("Current reference value", "القيمة المرجعية الحالية"), moneyText(it))) }
                 transfer.valuationCalculationVersion?.let { add(recordValue(text("Valuation calculation", "حساب التقييم"), literal(it))) }
                 if (transfer.source.supplierId != null) add(recordValue(text("Owned value", "القيمة المملوكة"),
-                    text("Supplier custody; no company-owned value", "عهدة المورد؛ لا قيمة مملوكة للشركة")))
+                    text("Supplier-held stock; no company-owned value", "عهدة المورد؛ لا قيمة مملوكة للشركة")))
             }
         }, selectable = false)
     val serial = transfer.serial?.let { value -> LocalRecord(
         LocalRecordReference(LocalRecordKind.RECEIPT_LINE, value.originalReceiptLineId, parentId = value.originalReceiptId),
-        text("Serial provenance and current custody", "مصدر الوحدة المسلسلة وعهدتها الحالية"), values = buildList {
+        text("Serial history and current status", "مصدر الوحدة المسلسلة وعهدتها الحالية"), values = buildList {
             add(recordValue(fieldLabel(LocalField.SERIAL_ID), literal(value.serialId.value)))
             add(recordValue(fieldLabel(LocalField.SERIAL_CODE), literal(value.serialCode)))
             add(recordValue(text("Registration", "التسجيل"), serialStatusText(value.registrationStatus)))
@@ -246,7 +246,7 @@ private suspend fun stockTransferWorkflow(access: GatewayAccess, query: LocalWor
             add(recordValue(text("Original warehouse", "المخزن الأصلي"), literal(value.originalPosition.warehouseId.value)))
             add(recordValue(text("Originally received at", "وقت الاستلام الأصلي"), literal(value.originallyReceivedAt.canonicalString())))
             add(recordValue(text("Current on hand", "الموجود حاليًا"), quantityText(value.currentOnHand)))
-            value.currentPosition?.let { addAll(stockCoordinateValues(it)) } ?: add(recordValue(text("Current custody", "العهدة الحالية"),
+            value.currentPosition?.let { addAll(stockCoordinateValues(it)) } ?: add(recordValue(text("Current status", "العهدة الحالية"),
                 text("Not currently on hand; original identity retained", "غير موجود حاليًا؛ الهوية الأصلية محفوظة")))
             value.currentSafety?.let { add(recordValue(text("Current safety", "السلامة الحالية"), literal(it.name))) }
             value.currentExpiresAt?.let { add(recordValue(fieldLabel(LocalField.EXPIRY_AT), literal(it.canonicalString()))) }
@@ -257,12 +257,12 @@ private suspend fun stockTransferWorkflow(access: GatewayAccess, query: LocalWor
         val current = stockSkuWorkflow(access, query, transfer.source.skuId)
         val currentNotice = checkNotNull(current.notice)
         return LocalWorkflowPage(query.workflow, listOfNotNull(record, serial) + current.records, emptyList(), text(
-            "The posted transfer is immutable. ${readCut(read).english} Current SKU quantities below come from a separate authorized read, not the balances frozen at transfer. Costs require a separate authorized value read. ${currentNotice.english}",
+            "The posted transfer cannot be changed. ${readCut(read).english} Current SKU quantities below come from a separate authorized read, not the balances frozen at transfer. Costs require a separate authorized value read. ${currentNotice.english}",
             "النقل المسجل غير قابل للتعديل. ${readCut(read).arabic} تأتي كميات الصنف الحالية أدناه من قراءة مصرح بها منفصلة، لا من الأرصدة المثبتة وقت النقل. تتطلب التكاليف قراءة قيمة مصرح بها منفصلة. ${currentNotice.arabic}"),
             current.nextCursor)
     }
     return LocalWorkflowPage(query.workflow, listOfNotNull(record, serial), emptyList(), text(
-        "The posted transfer is immutable. Quantity view hides costs; use Costs with transfer:ID for a separately authorized value read. Current serial custody can differ from the original destination. ${readCut(read).english}",
+        "The posted transfer cannot be changed. Quantity view hides costs; use Costs with transfer:ID for a separately authorized value read. Current serial status can differ from the original destination. ${readCut(read).english}",
         "النقل المسجل غير قابل للتعديل. يخفي عرض الكميات التكلفة؛ استخدم قسم التكاليف مع transfer:ID لقراءة القيمة بصلاحية منفصلة. قد تختلف عهدة الوحدة المسلسلة الحالية عن الوجهة الأصلية. ${readCut(read).arabic}"))
 }
 
@@ -480,7 +480,7 @@ internal suspend fun prepareStock(access: GatewayAccess, intent: LocalCommandInt
 
 internal fun serialStatusText(status: StockSerialRegistrationStatus): LocalText = when (status) {
     StockSerialRegistrationStatus.LOCAL_PENDING_REGISTRATION -> text("Local identity pending registration; not sellable", "معرف محلي بانتظار التسجيل؛ غير قابل للبيع")
-    StockSerialRegistrationStatus.REGISTERED -> text("Registered; other custody/safety restrictions still apply", "مسجل؛ تظل قيود العهدة والسلامة الأخرى سارية")
+    StockSerialRegistrationStatus.REGISTERED -> text("Registered; other hold/safety restrictions still apply", "مسجل؛ تظل قيود العهدة والسلامة الأخرى سارية")
 }
 
 /** Called only while constructing a NEW intent, before the client saves its immutable bytes.

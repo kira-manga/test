@@ -416,8 +416,8 @@ internal fun reportStatus(section: LocalBranchReportSectionV1, status: String, p
         else -> unavailable()
     }
     LocalBranchReportSectionV1.TIPS -> when (status) {
-        "BRANCH_TIP_POOL" -> text("Voluntary tip · branch tip pool custody", "بقشيش طوعي · عهدة صندوق البقشيش بالفرع")
-        "SEPARATE_CUSTODY_HOLD" -> text("Voluntary tip · separate custody hold", "بقشيش طوعي · عهدة منفصلة محتجزة")
+        "BRANCH_TIP_POOL" -> text("Voluntary tip · branch tip pool", "بقشيش طوعي · عهدة صندوق البقشيش بالفرع")
+        "SEPARATE_CUSTODY_HOLD" -> text("Voluntary tip · separate tip hold", "بقشيش طوعي · عهدة منفصلة محتجزة")
         else -> unavailable()
     }
 }
@@ -475,14 +475,14 @@ private fun reportTenderBuckets(payments: List<LocalBranchReportRetailTenderPaym
 }
 
 private fun reportMetricLabel(section: LocalBranchReportSectionV1, metric: LocalBranchReportMetricV1): LocalText = when (metric) {
-    LocalBranchReportMetricV1.OPENING_FLOAT -> text("Opening float · custody, not revenue", "عهدة افتتاحية · ليست إيرادًا")
+    LocalBranchReportMetricV1.OPENING_FLOAT -> text("Opening float · cash on hand, not revenue", "عهدة افتتاحية · ليست إيرادًا")
     LocalBranchReportMetricV1.CASH_RECEIVED -> text("Actual cash received", "النقدية المستلمة فعليًا")
     LocalBranchReportMetricV1.CHANGE_GIVEN -> text("Change given", "الباقي المصروف")
     LocalBranchReportMetricV1.CASH_REFUNDS -> text("Applied cash refunds", "المبالغ النقدية المردودة المطبقة")
     LocalBranchReportMetricV1.PAY_INS -> text("Non-sale pay-ins", "إيداعات غير بيعية")
     LocalBranchReportMetricV1.PAY_OUTS -> text("Non-sale pay-outs", "مدفوعات غير بيعية")
-    LocalBranchReportMetricV1.SAFE_DROPS -> text("Safe drops · custody transfers", "تسليمات الخزنة · تحويلات عهدة")
-    LocalBranchReportMetricV1.EXPECTED_CASH -> text("Expected cash in custody", "النقدية المتوقعة في العهدة")
+    LocalBranchReportMetricV1.SAFE_DROPS -> text("Safe drops · cash transfers", "تسليمات الخزنة · تحويلات عهدة")
+    LocalBranchReportMetricV1.EXPECTED_CASH -> text("Expected cash on hand", "النقدية المتوقعة في العهدة")
     LocalBranchReportMetricV1.RESERVED_CASH_OUT -> text("Cash reserved for unresolved outflow", "نقدية محجوزة لصرف غير محسوم")
     LocalBranchReportMetricV1.EXTERNAL_COLLECTIONS -> text("Applied external collections", "التحصيلات الخارجية المطبقة")
     LocalBranchReportMetricV1.EXTERNAL_REFUNDS -> text("Applied external refunds", "المبالغ الخارجية المردودة المطبقة")
@@ -506,7 +506,7 @@ private fun reportMetricLabel(section: LocalBranchReportSectionV1, metric: Local
     LocalBranchReportMetricV1.PAID_DOCUMENT_TOTAL_BEFORE_DISCOUNTS -> text("Document payable before discounts", "المستحق بالمستند قبل الخصومات")
     LocalBranchReportMetricV1.ADVERTISED_DISCOUNT -> text("Advertised discount · explanatory only", "الخصم المعلن · للتوضيح فقط")
     LocalBranchReportMetricV1.PAID_DOCUMENT_TOTAL -> if (section == LocalBranchReportSectionV1.RETAIL_TENDER_BREAKDOWNS)
-        text("Immutable paid-sale document amount · unchanged", "قيمة مستند البيع المدفوع الثابتة · لم تتغير")
+        text("Final paid-sale receipt amount · unchanged", "قيمة مستند البيع المدفوع الثابتة · لم تتغير")
         else text("Posted paid-document amount", "قيمة مستند البيع المدفوع المرحلة")
     LocalBranchReportMetricV1.ITEM_NET -> text("Recorded item net allocation", "تخصيص صافي الأصناف المسجل")
     LocalBranchReportMetricV1.ITEM_TAX -> text("Recorded item tax allocation", "تخصيص ضريبة الأصناف المسجل")
@@ -515,7 +515,7 @@ private fun reportMetricLabel(section: LocalBranchReportSectionV1, metric: Local
     LocalBranchReportMetricV1.ACCEPTED_RETURN_AMOUNT -> text("Original accepted return amount", "قيمة المرتجع الأصلية المقبولة")
     LocalBranchReportMetricV1.ACTUAL_REFUNDS -> text("Actual applied refunds", "المبالغ المردودة الفعلية المطبقة")
     LocalBranchReportMetricV1.REFUND_DUE -> text("Refund liability still due", "التزام رد المبلغ المتبقي")
-    LocalBranchReportMetricV1.TRANSFER_AMOUNT -> text("Actual custody transfer · not sales or expense", "تحويل العهدة الفعلي · ليس مبيعات أو مصروفًا")
+    LocalBranchReportMetricV1.TRANSFER_AMOUNT -> text("Actual cash transfer · not sales or expense", "تحويل العهدة الفعلي · ليس مبيعات أو مصروفًا")
     LocalBranchReportMetricV1.CANCELLED_COLLECTION_REFUND_LIABILITY ->
         text("Original actually collected tender liability", "التزام وسيلة الدفع المحصلة فعليًا في الأصل")
     LocalBranchReportMetricV1.PREVIOUS_CLASSIFICATION_DELTA ->
@@ -533,5 +533,5 @@ private fun reportMetricLabel(section: LocalBranchReportSectionV1, metric: Local
     LocalBranchReportMetricV1.DEPOSIT_OUTSTANDING ->
         text("Container deposit still held · refundable liability", "تأمين عبوات ما زال محتجزًا · التزام قابل للاسترداد")
     LocalBranchReportMetricV1.TIP_COLLECTED ->
-        text("Voluntary tip · separate custody, not sales revenue", "بقشيش طوعي · عهدة منفصلة وليست إيراد مبيعات")
+        text("Voluntary tip · separate tip hold, not sales revenue", "بقشيش طوعي · عهدة منفصلة وليست إيراد مبيعات")
 }

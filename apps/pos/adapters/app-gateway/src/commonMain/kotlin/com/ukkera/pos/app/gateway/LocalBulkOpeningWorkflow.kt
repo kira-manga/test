@@ -92,7 +92,7 @@ internal suspend fun bulkOpeningBatchWorkflow(
         )
         nextReceiptAlreadyCommitted && nextChunk != null -> text(
             "Chunk ${nextChunk.chunkIndex} receipt (${nextChunk.chunkReceiptId.value}) is already committed in SQLite. Confirm the checkpoint now to advance directly to chunk ${nextChunk.chunkIndex + 1} without duplicating stock.",
-            "تم ترحيل إيصال الدفعة الفرعية ${nextChunk.chunkIndex} (${nextChunk.chunkReceiptId.value}) بالفعل في قاعدة البيانات. أكّد نقطة الاستئناف الآن للانتقال دون تكرار المخزون.",
+            "تم ترحيل إيصال الدفعة الفرعية ${nextChunk.chunkIndex} (${nextChunk.chunkReceiptId.value}) بالفعل في سجلات الفرع. أكّد نقطة الاستئناف الآن للانتقال دون تكرار المخزون.",
         )
         nextChunk != null -> text(
             "Resumable bulk opening batch is IN_PROGRESS (${batch.committedChunks.size}/${batch.chunks.size} chunks committed). Submit chunk ${nextChunk.chunkIndex} (${nextChunk.slices.size} slices) next, then confirm its checkpoint.",
