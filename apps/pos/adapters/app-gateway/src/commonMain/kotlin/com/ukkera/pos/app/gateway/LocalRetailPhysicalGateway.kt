@@ -1140,7 +1140,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
             LocalRetailPhysicalKind.PAYMENT, text("Prepare one physical collection attempt", "إعداد محاولة تحصيل فعلية واحدة"), listOf(
                 recordValue(text("Collection", "التحصيل"), literal(collection.collectionId.value)), recordValue(text("Amount", "المبلغ"), moneyText(amount)),
                 recordValue(text("Tender", "وسيلة الدفع"), literal(tenderId?.value ?: "CASH")),
-                recordValue(text("Original cash held-stock", "العهدة النقدية الأصلية"), literal(cash.id.value)),
+                recordValue(text("Original cash drawer", "العهدة النقدية الأصلية"), literal(cash.id.value)),
                 recordValue(text("Before acting", "قبل التصرف"), text("Save, then start once. Act only on a live native instruction.", "احفظ ثم ابدأ مرة واحدة. تصرف فقط عند وجود تعليمات أصلية سارية."))))
     }
 

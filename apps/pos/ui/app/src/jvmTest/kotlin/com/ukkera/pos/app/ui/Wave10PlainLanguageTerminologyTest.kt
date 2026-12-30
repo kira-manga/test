@@ -115,7 +115,7 @@ class Wave10PlainLanguageTerminologyTest {
             "LocalFoodCashFinancialWorkflow.kt:SQL-only application",
             // Asserted by ImmutableDocumentsAndMarkedReprintsNativeSupportingTest / ImmutableDocumentsLanClientRpcNativeSupportingTest
             "LocalImmutableDocumentWorkflow.kt:Rendered immutable document",
-            "LocalImmutableDocumentWorkflow.kt:Marked reprint",
+            "LocalImmutableDocumentWorkflow.kt:Reopen the immutable document to view the formatted marked copy.",
             // Asserted by ManagerOriginalQuoteGatewaySlicesTest
             "LocalManagerOrderWorkflow.kt:prior collectors/cash custody and unresolved-payment facts are not supplied",
             // Asserted by Pay10PaymentCorrectionUiFixture / Pay10ClassificationCorrectionGatewaySupportingTest
@@ -123,8 +123,8 @@ class Wave10PlainLanguageTerminologyTest {
             "LocalPaymentCorrectionWorkflow.kt:Original attesting employee",
             "LocalPaymentCorrectionWorkflow.kt:Original submitted close — immutable",
             // Asserted by NativeColdOriginalFixturePlan / FoodMenuCurrentSourceRestorationTest
-            "LocalUnpricedArrivalIntentV2.kt:Custody ",
-            "LocalUnpricedArrivalIntentV2.kt:new source ",
+            "LocalUnpricedArrivalIntentV2.kt:Custody \${custody.value}",
+            "LocalUnpricedArrivalIntentV2.kt:new source \${it.sourceId.value}; new custody",
             // Asserted by NativeSupplierDisplay / FoodMenuCurrentSourceRestorationTest
             "LocalWorkflowMapping.kt:Save this immutable intent for separate submission.",
             // Internal require()/check() guard messages (never rendered as user notices)

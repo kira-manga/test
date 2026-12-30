@@ -293,7 +293,7 @@ internal fun renderUnpricedArrivalRecordedV2(entry: StoredClientIntentV1, reply:
     value.failure?.let { return text("Recorded v2 arrival refusal: ${it.name}. No held-stock mutation or financial effect was applied; retained originals are not discarded.",
         "رفض وصول v2 مسجل: ${it.name}. لم يُطبق تغيير عهدة أو أثر مالي؛ لا تُحذف الأصول المحفوظة.") to null }
     val message = if (value.action == LocalArrivalActionV1.DISPATCH) text(
-        "Actual departure of rejected held held-stock recorded to the original supplier. Financial responsibility remains unresolved; no payment, credit or settlement was created.",
+        "Actual departure of rejected held stock recorded to the original supplier. Financial responsibility remains unresolved; no payment, credit or settlement was created.",
         "سُجلت المغادرة الفعلية للعهدة المرفوضة إلى المورد الأصلي. تبقى المسؤولية المالية غير محسومة؛ لم يُنشأ دفع أو إشعار دائن أو تسوية.") else text(
         "Unpriced physical held-stock observation recorded with locked documentary use/retention. Goods remain outside sellable/valued stock; no invoice, payable or payment was created.",
         "سُجلت ملاحظة العهدة الفعلية غير المسعرة مع استخدام واحتفاظ توثيقيين ثابتين. تبقى البضاعة خارج المخزون القابل للبيع أو المقيم؛ لم تُنشأ فاتورة أو التزام أو دفع.")

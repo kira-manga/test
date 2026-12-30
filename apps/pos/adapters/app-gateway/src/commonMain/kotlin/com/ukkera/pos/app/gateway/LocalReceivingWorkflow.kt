@@ -74,7 +74,7 @@ private suspend fun poReceivingWorkflow(access: GatewayAccess, query: LocalWorkf
                 recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(order.supplierId.value)),
                 recordValue(fieldLabel(LocalField.EXPECTED_ORDER_REVISION), literal(order.orderStorageRevision.value.toString()))))
     }, emptyList(), text(
-        "Select an actual approved PO, or use basis:PO-ID / receipt:ID. Quantities are loaded only for the selected PO. No costs, prices or invoice amounts are requested. Cost-authorized opening/manual allowances remain available by exact basis:ID. The separate unpriced-arrival route remains held-stock-only and is held without configured evidence authority; genuine priced quick purchase/adoption is still required next locally. ${readCut(cut.reply).english}",
+        "Select an actual approved PO, or use basis:PO-ID / receipt:ID. Quantities are loaded only for the selected PO. No costs, prices or invoice amounts are requested. Cost-authorized opening/manual allowances remain available by exact basis:ID. The separate unpriced-arrival route remains held-stock only and is held without configured evidence authority; genuine priced quick purchase/adoption is still required next locally. ${readCut(cut.reply).english}",
         "اختر أمر شراء معتمدًا فعليًا، أو استخدم basis:PO-ID / receipt:ID. تُحمّل الكميات للأمر المحدد فقط. لا تُطلب تكاليف أو أسعار أو مبالغ فواتير. تبقى السماحات اليدوية والافتتاحية لمخول التكلفة متاحة عبر basis:ID المحدد. مسار الوصول غير المسعر المنفصل للعهدة فقط وموقوف دون صلاحية إثبات مهيأة؛ ويبقى الشراء السريع المسعر والإدخال في المخزون مطلوبين تاليًا محليًا. ${readCut(cut.reply).arabic}"),
         cursor("receiving-po", cut.page.nextAfter))
     val order = orders.singleOrNull() ?: return null

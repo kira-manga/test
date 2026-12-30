@@ -233,7 +233,7 @@ private fun arrivalRecordForm(supplier: LocalArrivalSupplierViewV1, warehouse: L
         choiceField(LocalField.TRACKING, LocalArrivalTrackingV1.entries.map { LocalChoice(it.name, arrivalTrackingLabel(it)) }).copy(readOnly = true),
         scalar(LocalField.REQUIRES_EXPIRY, LocalInputKind.CHECKBOX, required = false, readOnly = true),
         exactQuantityField(LocalField.QUANTITY), idField(LocalField.LOT_ID, required = false), instantField(LocalField.EXPIRY_AT, required = false),
-        idField(LocalField.SERIAL_ID, required = false).copy(help = text("Only an actual qualified registration may supply this ID. Otherwise leave blank; the local held-stock-unit ID is not registration.",
+        idField(LocalField.SERIAL_ID, required = false).copy(help = text("Only an actual qualified registration may supply this ID. Otherwise leave blank; the local hold-unit ID is not registration.",
             "مصدر تسجيل فعلي مؤهل وحده يوفر هذا المعرف. وإلا اتركه فارغًا؛ معرف وحدة العهدة المحلي ليس تسجيلًا.")),
         scalar(LocalField.SERIAL_CODE, LocalInputKind.TEXT, required = false, maximum = 128),
         scalar(LocalField.EXPECTED_SERIAL_REGISTRATION_REVISION, LocalInputKind.INTEGER, required = false, maximum = 19),
@@ -318,7 +318,7 @@ private suspend fun arrivalDetailWorkflow(access: GatewayAccess, query: LocalWor
             add(recordValue(fieldLabel(LocalField.LINE_ID), literal(slice.lineId.value)))
             add(recordValue(fieldLabel(LocalField.SOURCE_ID), literal(slice.sourceId.value)))
             add(recordValue(text("Original physical source", "المصدر الفعلي الأصلي"), literal(slice.rootSourceId.value)))
-            add(recordValue(text("Original held-stock-unit tag", "وسم وحدة العهدة الأصلي"), literal(slice.originalCustodyUnitId.value)))
+            add(recordValue(text("Original hold-unit tag", "وسم وحدة العهدة الأصلي"), literal(slice.originalCustodyUnitId.value)))
             slice.parentCustodyUnitId?.let { add(recordValue(text("Parent partition", "الجزء الأصل"), literal(it.value))) }
             add(recordValue(fieldLabel(LocalField.OWNERSHIP), arrivalOwnership(slice.ownership)))
             add(recordValue(fieldLabel(LocalField.TRACKING), arrivalTrackingLabel(slice.tracking)))
@@ -378,7 +378,7 @@ private fun arrivalTransitionForm(action: LocalAction, header: LocalArrivalHeade
             else -> emptyList()
         }
     return form(action, fields, text(
-        "Select an exact remaining quantity at the displayed revision. A strict partial quantity uses the reserved NEW source/unit IDs and leaves the remainder on its original IDs; a whole quantity keeps its identity. Serial units cannot split. Known facts cannot be changed. Qualification/inspection does not release or value stock. Dispatch records only actual departure of rejected held held-stock to the original supplier; no credit, loss amount, payment or settlement is implied.",
+        "Select an exact remaining quantity at the displayed revision. A strict partial quantity uses the reserved NEW source/unit IDs and leaves the remainder on its original IDs; a whole quantity keeps its identity. Serial units cannot split. Known facts cannot be changed. Qualification/inspection does not release or value stock. Dispatch records only actual departure of rejected held stock to the original supplier; no credit, loss amount, payment or settlement is implied.",
         "حدد كمية متبقية دقيقة في المراجعة المعروضة. الكمية الجزئية تستخدم معرفي المصدر والوحدة الجديدين المحجوزين وتبقي الباقي على معرفاته الأصلية؛ الكمية الكاملة تحتفظ بهويتها. لا تنقسم الوحدة المسلسلة. لا يمكن تغيير الحقائق المعروفة. التأهيل أو الفحص لا يتيح المخزون ولا يقيمه. الإرسال يسجل فقط المغادرة الفعلية للعهدة المرفوضة المحتفظ بها إلى المورد الأصلي؛ دون افتراض إشعار دائن أو مبلغ خسارة أو دفع أو تسوية.")).copy(confirmation = text(
             "I confirm this actual physical observation/departure and exact quantity. Commercial and financial responsibility remains unresolved.",
             "أشهد بهذه الملاحظة أو المغادرة الفعلية والكمية الدقيقة. تبقى المسؤولية التجارية والمالية غير محسومة."))
