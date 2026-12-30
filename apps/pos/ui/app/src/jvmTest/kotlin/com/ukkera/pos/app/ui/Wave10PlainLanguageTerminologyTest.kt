@@ -103,61 +103,124 @@ class Wave10PlainLanguageTerminologyTest {
         )
     }
 
-    private fun extractKotlinStringLiterals(line: String): List<Pair<String, String>> {
-        val results = mutableListOf<Pair<String, String>>()
-        val n = line.length
+    private data class ExtractedKotlinString(
+        val line: Int,
+        val raw: String,
+        val plain: String,
+    )
+
+    /**
+     * File-level Kotlin lexer that extracts every string literal (both `"..."` and multi-line
+     * `"""..."""`, plus string literals nested inside `${...}` interpolations), strips `//` and
+     * nested `/* ... */` comments, and returns `(1-based line, raw content, plain text without
+     * interpolation code)`.
+     */
+    private fun extractKotlinStringLiteralsFromFile(source: String): List<ExtractedKotlinString> {
+        val results = mutableListOf<ExtractedKotlinString>()
+        val n = source.length
         var i = 0
-        while (i < n) {
-            if (line[i] == '/' && i + 1 < n && line[i + 1] == '/') break
-            if (line[i] == '"') {
-                if (i + 2 < n && line.startsWith("\"\"\"", i)) {
-                    val end = line.indexOf("\"\"\"", i + 3)
-                    if (end < 0) break
-                    i = end + 3
-                    continue
-                }
-                val start = i
-                i++
-                val plain = StringBuilder()
-                while (i < n) {
-                    val ch = line[i]
-                    if (ch == '\\' && i + 1 < n) {
-                        plain.append(line[i]).append(line[i + 1])
+        var line = 1
+
+        fun scanCode(stopOnCloseBrace: Boolean) {
+            var braceDepth = 0
+            while (i < n) {
+                val ch = source[i]
+                when {
+                    ch == '\n' -> { line++; i++ }
+                    ch == '/' && i + 1 < n && source[i + 1] == '/' -> {
                         i += 2
-                    } else if (ch == '$' && i + 1 < n && line[i + 1] == '{') {
-                        var depth = 1
+                        while (i < n && source[i] != '\n') i++
+                    }
+                    ch == '/' && i + 1 < n && source[i + 1] == '*' -> {
+                        var commentDepth = 1
                         i += 2
-                        while (i < n && depth > 0) {
-                            when (line[i]) {
-                                '"' -> {
-                                    i++
-                                    while (i < n) {
-                                        if (line[i] == '\\' && i + 1 < n) i += 2
-                                        else if (line[i] == '"') { i++; break }
-                                        else i++
-                                    }
-                                }
-                                '{' -> { depth++; i++ }
-                                '}' -> { depth--; i++ }
+                        while (i < n && commentDepth > 0) {
+                            when {
+                                source[i] == '\n' -> { line++; i++ }
+                                source[i] == '/' && i + 1 < n && source[i + 1] == '*' -> { commentDepth++; i += 2 }
+                                source[i] == '*' && i + 1 < n && source[i + 1] == '/' -> { commentDepth--; i += 2 }
                                 else -> i++
                             }
                         }
-                    } else if (ch == '$' && i + 1 < n && (line[i + 1].isLetter() || line[i + 1] == '_')) {
-                        i += 2
-                        while (i < n && (line[i].isLetterOrDigit() || line[i] == '_')) i++
-                    } else if (ch == '"') {
-                        results += line.substring(start + 1, i) to plain.toString()
-                        i++
-                        break
-                    } else {
-                        plain.append(ch)
-                        i++
                     }
+                    ch == '\'' -> {
+                        i++
+                        if (i < n && source[i] == '\\') i += 2 else if (i < n) i++
+                        if (i < n && source[i] == '\'') i++
+                    }
+                    ch == '"' && i + 2 < n && source.startsWith("\"\"\"", i) -> {
+                        val startLine = line
+                        i += 3
+                        val contentStart = i
+                        val plain = StringBuilder()
+                        while (i < n) {
+                            when {
+                                source.startsWith("\"\"\"", i) -> {
+                                    // Consume trailing extra quotes per Kotlin raw-string rules.
+                                    while (i + 3 < n && source[i + 3] == '"') {
+                                        plain.append('"')
+                                        i++
+                                    }
+                                    val raw = source.substring(contentStart, i)
+                                    results += ExtractedKotlinString(startLine, raw, plain.toString())
+                                    i += 3
+                                    break
+                                }
+                                source[i] == '$' && i + 1 < n && source[i + 1] == '{' -> {
+                                    i += 2
+                                    scanCode(stopOnCloseBrace = true)
+                                }
+                                source[i] == '$' && i + 1 < n && (source[i + 1].isLetter() || source[i + 1] == '_') -> {
+                                    i += 2
+                                    while (i < n && (source[i].isLetterOrDigit() || source[i] == '_')) i++
+                                }
+                                source[i] == '\n' -> { plain.append('\n'); line++; i++ }
+                                else -> { plain.append(source[i]); i++ }
+                            }
+                        }
+                    }
+                    ch == '"' -> {
+                        val startLine = line
+                        i++
+                        val contentStart = i
+                        val plain = StringBuilder()
+                        while (i < n) {
+                            val c = source[i]
+                            when {
+                                c == '\\' && i + 1 < n -> {
+                                    plain.append(source[i]).append(source[i + 1])
+                                    i += 2
+                                }
+                                c == '$' && i + 1 < n && source[i + 1] == '{' -> {
+                                    i += 2
+                                    scanCode(stopOnCloseBrace = true)
+                                }
+                                c == '$' && i + 1 < n && (source[i + 1].isLetter() || source[i + 1] == '_') -> {
+                                    i += 2
+                                    while (i < n && (source[i].isLetterOrDigit() || source[i] == '_')) i++
+                                }
+                                c == '"' -> {
+                                    val raw = source.substring(contentStart, i)
+                                    results += ExtractedKotlinString(startLine, raw, plain.toString())
+                                    i++
+                                    break
+                                }
+                                c == '\n' -> { line++; i++; break }
+                                else -> { plain.append(c); i++ }
+                            }
+                        }
+                    }
+                    stopOnCloseBrace && ch == '{' -> { braceDepth++; i++ }
+                    stopOnCloseBrace && ch == '}' -> {
+                        i++
+                        if (braceDepth == 0) return else braceDepth--
+                    }
+                    else -> i++
                 }
-            } else {
-                i++
             }
         }
+
+        scanCode(stopOnCloseBrace = false)
         return results
     }
 
@@ -167,21 +230,17 @@ class Wave10PlainLanguageTerminologyTest {
         val gwRoot = File(appsPosRoot, "adapters/app-gateway/src/commonMain/kotlin")
         assertTrue(gwRoot.isDirectory, "Expected app-gateway commonMain directory at $gwRoot")
 
-        // Exactly 10 verified entries: 7 frozen-test-asserted gateway strings + 3 internal require()/check() guards.
+        // Exactly 7 verified entries: 4 genuinely gateway-test-asserted strings + 3 internal require()/check() guards.
         val frozenAllowlist = setOf(
-            // 1. Asserted by SupplierCashAncestryNativeSupportingTest / SupplierSupervisorNativeSupportingTest / FoodRefundSupervisorRefusalNativeSupportingTest
-            "LocalFoodCashFinancialWorkflow.kt:SQL-only application",
-            // 2. Asserted by ImmutableDocumentsAndMarkedReprintsNativeSupportingTest / ImmutableDocumentsLanClientRpcNativeSupportingTest
+            // 1. Asserted by ImmutableDocumentsAndMarkedReprintsNativeSupportingTest / ImmutableDocumentsLanClientRpcNativeSupportingTest
             "LocalImmutableDocumentWorkflow.kt:Rendered immutable document",
-            // 3. Asserted by ManagerOriginalQuoteGatewaySlicesTest
+            // 2. Asserted by ManagerOriginalQuoteGatewaySlicesTest
             "LocalManagerOrderWorkflow.kt:prior collectors/cash custody and unresolved-payment facts are not supplied",
-            // 4-6. Asserted by Pay10PaymentCorrectionUiFixture / Pay10ClassificationCorrectionGatewaySupportingTest
-            "LocalPaymentCorrectionWorkflow.kt:Immutable attestation; classification is separate",
+            // 3. Asserted by Pay10ClassificationCorrectionGatewaySupportingTest
             "LocalPaymentCorrectionWorkflow.kt:Original attesting employee",
-            "LocalPaymentCorrectionWorkflow.kt:Original submitted close — immutable",
-            // 7. Asserted by NativeSupplierDisplay / FoodMenuCurrentSourceRestorationTest
+            // 4. Asserted by NativeSupplierDisplay / FoodMenuCurrentSourceRestorationTest
             "LocalWorkflowMapping.kt:Save this immutable intent for separate submission.",
-            // 8-10. Internal require()/check() guard messages (never rendered as user notices)
+            // 5-7. Internal require()/check() guard messages (never rendered as user notices)
             "LocalSetupLanPlatform.kt:A business RPC workflow requires explicit device and actor custody actions",
             "LocalSetupLanPlatform.kt:The Host endpoint must be in the approved private LAN",
             "SetupNativeOwnership.kt:Original unreturned Client custody remains unconfirmed",
@@ -200,24 +259,22 @@ class Wave10PlainLanguageTerminologyTest {
             .filter { it.isFile && it.extension == "kt" }
             .sortedBy { it.invariantSeparatorsPath }
             .forEach { file ->
-                file.readLines().forEachIndexed { idx, line ->
-                    val trimmed = line.trim()
-                    if (trimmed.startsWith("//") || trimmed.startsWith("*") ||
-                        trimmed.startsWith("import ") || trimmed.startsWith("package ") ||
-                        "PosDiag." in line
-                    ) return@forEachIndexed
-                    extractKotlinStringLiterals(line).forEach { (raw, plain) ->
-                        val hasArabic = plain.any { it in '\u0600'..'\u06FF' }
-                        if (' ' !in plain && !hasArabic) return@forEach
-                        val hits = bannedGateway.findAll(plain).map { it.value }.distinct().toList()
-                        if (hits.isEmpty()) return@forEach
-                        val allowed = frozenAllowlist.any { entry ->
-                            val (allowedFile, needle) = entry.split(':', limit = 2)
-                            file.name == allowedFile && raw.contains(needle)
-                        }
-                        if (!allowed) {
-                            violations += "${file.name}:${idx + 1} -> banned=${hits.joinToString(", ")} | value=\"$raw\""
-                        }
+                val source = file.readText()
+                val sourceLines = source.lines()
+                extractKotlinStringLiteralsFromFile(source).forEach { extracted ->
+                    val lineText = sourceLines.getOrNull(extracted.line - 1).orEmpty()
+                    if ("PosDiag." in lineText) return@forEach
+                    val plain = extracted.plain
+                    val hasArabic = plain.any { it in '\u0600'..'\u06FF' }
+                    if (' ' !in plain && !hasArabic) return@forEach
+                    val hits = bannedGateway.findAll(plain).map { it.value }.distinct().toList()
+                    if (hits.isEmpty()) return@forEach
+                    val allowed = frozenAllowlist.any { entry ->
+                        val (allowedFile, needle) = entry.split(':', limit = 2)
+                        file.name == allowedFile && extracted.raw.contains(needle)
+                    }
+                    if (!allowed) {
+                        violations += "${file.name}:${extracted.line} -> banned=${hits.joinToString(", ")} | value=\"${extracted.raw}\""
                     }
                 }
             }

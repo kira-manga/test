@@ -179,7 +179,7 @@ internal suspend fun prepareFoodCashFinancialIntent(access: GatewayAccess, inten
         recordValue(text("Locked original reference", "بصمة الإفادة الأصلية الثابتة"), literal(summary.bodyDigest.value)),
         recordValue(text("Original amount", "المبلغ الأصلي"), moneyText(summary.amount))) +
         retailObservationSummary(original.outcome.foodUiObservation()) + listOf(
-            recordValue(text("SQL-only application", "تطبيق محاسبي فقط"), foodCashFinancialNotice())))
+            recordValue(text("Branch-record posting", "تطبيق محاسبي فقط"), foodCashFinancialNotice())))
 }
 
 private fun foodCashApplyOriginalForm(summary: LocalFoodPaymentOriginalSummary): LocalActionForm = form(LocalAction.FOOD_PAYMENT_APPLY,

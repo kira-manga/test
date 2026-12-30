@@ -88,7 +88,7 @@ internal fun financialSupervisorReviewProgress(entry: StoredClientIntentV1, repl
 private fun financialReviewProgress(entry: StoredClientIntentV1, body: StoredBytes, code: String): LocalRetailPhysicalProgress {
     requirePhysicalEntry(entry)
     val message = text("Observation disclosure was authorized and recorded for review. Apply and linked resolution require fresh current authorization.",
-        "صُرح بكشف الإفادة وسُجل تدقيقها بشكل دائم. يتطلب التطبيق والتسوية المرتبطة تصريحًا حاليًا جديدًا.")
+        "صُرح بكشف الإفادة وحُفظ سجل مراجعتها. يتطلب التطبيق والتسوية المرتبطة تصريحًا حاليًا جديدًا.")
     return when (entry.localAction) {
         LocalAction.FOOD_REFUND_SUPERVISOR_REVIEW -> {
             if (code != "food.refund.supervisor.reviewed") {

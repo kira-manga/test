@@ -371,7 +371,7 @@ private fun paymentCorrectionForm(page: LocalPaymentCorrectionsPageV1): LocalAct
 
 private fun originalPaymentRecord(saleId: DomainId, value: LocalPaymentCorrectionPaymentViewV1): LocalRecord = LocalRecord(
     LocalRecordReference(LocalRecordKind.PAYMENT_CORRECTION_HISTORY, value.paymentAttemptId, parentId = saleId),
-    text("Original paid payment", "دفع أصلي مدفوع"), text("Immutable attestation; classification is separate", "إفادة ثابتة؛ التصنيف منفصل"), listOf(
+    text("Original paid payment", "دفع أصلي مدفوع"), text("Locked payment confirmation; classification is separate", "إفادة ثابتة؛ التصنيف منفصل"), listOf(
         recordValue(fieldLabel(LocalField.AMOUNT), moneyText(value.amount)),
         recordValue(text("Original reported tender", "وسيلة الدفع المبلغ عنها أصلًا"), tenderText(value.originalTender)),
         recordValue(text("Current historical classification", "التصنيف التاريخي الحالي"), tenderText(value.latestClassification)),
@@ -388,7 +388,7 @@ private fun originalPaymentRecord(saleId: DomainId, value: LocalPaymentCorrectio
 
 private fun originalCloseRecord(close: LocalPaymentCorrectionCloseViewV1): LocalRecord = LocalRecord(
     LocalRecordReference(LocalRecordKind.CASH_SESSION, close.sessionId),
-    text("Original submitted close — immutable", "الإغلاق المقدم الأصلي — ثابت"), values = listOf(
+    text("Original submitted close — locked", "الإغلاق المقدم الأصلي — ثابت"), values = listOf(
         recordValue(text("Original close operation", "عملية الإغلاق الأصلية"), literal(close.originalCloseOperationId.value)),
         recordValue(fieldLabel(LocalField.SESSION_ID), literal(close.sessionId.value)),
         recordValue(text("Original ledger cut", "قطع السجل الأصلي"), literal(close.ledgerRevision.value.toString())),

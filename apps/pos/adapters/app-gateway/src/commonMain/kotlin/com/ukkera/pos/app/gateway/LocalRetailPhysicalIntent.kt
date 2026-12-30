@@ -310,7 +310,7 @@ internal fun retailRecordedProgress(entry: StoredClientIntentV1, reply: Mutation
         val original = review.original
         return LocalRetailPhysicalProgress(id, LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED,
             text("Authorized review recorded. Original record is unchanged. Any resolution is a separate fixed-ID command, never another payment/refund instruction.",
-                "سُجلت المراجعة المصرح بها حاليًا في سجل التدقيق. لم تتغير العهدة الأصلية. أي تسوية أمر منفصل بمعرف ثابت، وليست تعليمات دفع أو رد جديدة."),
+                "سُجلت المراجعة المصرح بها حاليًا في سجل المراجعة. لم يتغير السجل الأصلي. أي تسوية أمر منفصل بمعرف ثابت، وليست تعليمات دفع أو رد جديدة."),
             original.recordingOperationId, original.target.resolutionOperationId, LocalRetailObservationPhase.ORIGINAL,
             review.payment is LocalPaymentOutcomeV3.Unknown || review.refund is LocalRefundOutcomeV3.Unknown,
             original.target.documentId.takeIf { original.target.kind == SalesRecordingKind.PAYMENT_ATTESTATION },
