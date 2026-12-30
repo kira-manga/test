@@ -534,7 +534,7 @@ internal fun documentReprintRecorded(entry: StoredClientIntentV1, reply: Mutatio
                 )
                 when (request) {
                     is LocalDocumentReprintRequestV1.Begin -> text(
-                        "Marked reprint ${reprint.watermarkLabel} recorded. Reopen the immutable document to view the formatted marked copy.",
+                        "Marked reprint ${reprint.watermarkLabel} recorded. Reopen the final document to view the formatted marked copy.",
                         "سُجلت نسخة إعادة الطباعة المميزة ${reprint.watermarkLabel}. أعد فتح المستند الثابت لعرض النسخة المنسقة المميزة.",
                     )
                     is LocalDocumentReprintRequestV1.RecordOutcome -> text(

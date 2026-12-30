@@ -43,7 +43,7 @@ internal fun returnStockRecorded(entry: StoredClientIntentV1, reply: MutationRep
     val (original, value) = decodeReturnStockRecorded(entry, reply)
     if (value is LocalReturnStockResultV1.Rejected) return LocalOperationResult.Recorded(entry.operationId,
         LocalRecordedDecision.REJECTED, text(
-            "Original stock posting durably rejected: ${value.reason}. No successful stock disposition or refund is claimed; preserve this original result.",
+            "Original stock posting rejected: ${value.reason}. No successful stock disposition or refund is claimed; preserve this original result.",
             "رُفض ترحيل المخزون الأصلي وسُجل الرفض: ${value.reason}. لا يُدعى نجاح تصرف بالمخزون أو رد مال؛ احتفظ بهذه النتيجة الأصلية."), replayed = reply.replayed)
     val applied = value as? LocalReturnStockResultV1.Applied ?: unavailable()
     val record = LocalRecord(LocalRecordReference(LocalRecordKind.RETURN_STOCK, original.returnId, parentId = original.caseId),

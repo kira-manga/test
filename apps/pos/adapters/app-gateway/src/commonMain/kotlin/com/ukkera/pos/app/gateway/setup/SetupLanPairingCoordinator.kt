@@ -374,7 +374,7 @@ internal class SetupLanPairingCoordinator(
             } else {
                 lanPairingInvite = parsed
                 lanPairingStatus = LocalText(
-                    "Pairing code loaded (${parsed.shortVerificationCode} · ${parsed.hostAddress}:${parsed.hostPort}). Branch UUIDs filled automatically.",
+                    "Pairing code loaded (${parsed.shortVerificationCode} · ${parsed.hostAddress}:${parsed.hostPort}). Branch details filled automatically.",
                     "تم تحميل رمز الاقتران (\u2066${parsed.shortVerificationCode}\u2069 · \u2066${parsed.hostAddress}:${parsed.hostPort}\u2069). تمت تعبئة معرّفات الفرع تلقائيًا.",
                 )
                 lanPairingStatusCaution = false

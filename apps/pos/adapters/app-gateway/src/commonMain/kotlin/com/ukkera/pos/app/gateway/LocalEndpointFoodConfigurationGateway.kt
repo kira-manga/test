@@ -158,7 +158,7 @@ public class LocalEndpointFoodConfigurationGateway(
                     listOf(recordValue(text("Recipe / signed revision", "الوصفة ومراجعتها الموقعة"),
                         literal("${signed.definition.recipeId.value} / ${signed.definition.revision.value}")),
                         recordValue(text("Original company publication", "إصدار الشركة الأصلي"), literal(signed.definition.publicationId.value)),
-                        recordValue(text("Exact content SHA-256", "بصمة المحتوى الدقيق SHA-256"), literal(output.proposal.contentDigest.value)),
+                        recordValue(text("Content verification code", "رمز التحقق من المحتوى"), literal(output.proposal.contentDigest.value)),
                         recordValue(text("Authority separation", "فصل الصلاحيات"),
                             text("Company signing is complete. This separate employee request activates the exact recipe at this branch; it issues no ingredients, payment or kitchen output.",
                                 "اكتمل توقيع الشركة. يفعّل طلب الموظف المنفصل الوصفة الدقيقة في هذا الفرع؛ لا يصرف مكونات أو مدفوعات أو مخرجات مطبخ.")))

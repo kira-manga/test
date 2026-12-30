@@ -25,9 +25,9 @@ private val arrivalRecordKindsV2 = setOf(LocalRecordKind.ARRIVAL_V2, LocalRecord
 internal fun arrivalNavigationV2(access: GatewayAccess, workflow: LocalWorkflow): List<LocalRecord> =
     if (workflow != LocalWorkflow.RECEIVING) emptyList() else listOf(
         LocalRecord(LocalRecordReference(LocalRecordKind.ARRIVAL_SOURCE_V2, access.view.scope.branchId),
-            text("Unpriced arrival v2 — explicit signed rule and originals", "وصول غير مسعر v2 — قاعدة موقعة وأصول مختارة صراحةً")),
+            text("Unpriced arrival — explicit signed rule and originals", "وصول غير مسعر — قاعدة موقعة وأصول مختارة صراحةً")),
         LocalRecord(LocalRecordReference(LocalRecordKind.ARRIVAL_LIST_V2, access.view.scope.branchId),
-            text("Unpriced arrivals v2 — retained physical history", "الوصول غير المسعر v2 — السجل الفعلي المحفوظ")))
+            text("Unpriced arrivals — saved physical history", "الوصول غير المسعر — السجل الفعلي المحفوظ")))
 
 internal fun isArrivalRouteV2(query: LocalWorkflowQuery): Boolean = query.reference?.kind in arrivalRecordKindsV2 ||
     query.reference == null && query.workflow in setOf(LocalWorkflow.RECEIVING, LocalWorkflow.INVENTORY) &&
@@ -132,11 +132,11 @@ internal fun arrivalPolicyCurrentV2(value: LocalArrivalPurchasingViewV2?, at: Ut
 private fun arrivalCapacityPageV2(query: LocalWorkflowQuery, reply: ReadReply.Data): LocalWorkflowPage =
     LocalWorkflowPage(query.workflow, emptyList(), emptyList(), text(
         "The complete held-stock/source view is unavailable. No partial quantities, substituted revisions or mutation form are shown. ${readCut(reply).english}",
-        "مراجعة العهدة والمصادر v2 الكاملة غير متاحة. لا تُعرض كميات جزئية أو مراجعات بديلة أو نموذج تغيير. ${readCut(reply).arabic}"))
+        "مراجعة العهدة والمصادر الكاملة غير متاحة. لا تُعرض كميات جزئية أو مراجعات بديلة أو نموذج تغيير. ${readCut(reply).arabic}"))
 
 private fun arrivalNoticeV2(value: LocalArrivalPurchasingViewV2?, reply: ReadReply.Data): LocalText {
     val state = if (arrivalPolicyCurrentV2(value, reply.observedAt)) text(
-        "Explicitly choose one exact action rule, retention class/revision and zero or ordered originals. A displayed manifest or matching digest grants no authority; originals must already be durable and genuinely retrievable.",
+        "Explicitly choose one exact action rule, retention class/revision and zero or ordered originals. A displayed manifest or matching digest grants no authority; originals must already be saved and genuinely retrievable.",
         "اختر صراحةً قاعدة إجراء دقيقة واحدة وفئة احتفاظ ومراجعتها وصفرًا من الأصول أو أصولًا مرتبة. القائمة المعروضة أو تطابق البصمة لا يمنح صلاحية؛ يجب أن تكون الأصول محفوظة دائمًا وقابلة للاسترجاع فعليًا.")
     else text("HELD — current authenticated purchasing policy/catalog selections are unavailable. Absence is not optional evidence; no physical mutation form is offered.",
         "موقوف — اختيارات سياسة الشراء والكتالوج الحالية المعتمدة غير متاحة. الغياب ليس اختيارية إثبات؛ لا يُعرض نموذج تغيير فعلي.")
@@ -165,8 +165,8 @@ internal suspend fun unpricedArrivalWorkflowV2(access: GatewayAccess, query: Loc
         val cut = arrivalReadV2(access, LocalArrivalQueryV1(after = parseCursor(query.cursor, "arrivals2")))
         if (cut.value.availability != LocalArrivalAvailabilityV1.AVAILABLE) return arrivalCapacityPageV2(query, cut.reply)
         return LocalWorkflowPage(query.workflow, cut.value.headers.orEmpty().map(::arrivalHeaderRecordV2), emptyList(), text(
-            "Complete v2 header page, not a stock/value report. Select a header or use arrival2:ID. Legacy arrivals remain in their v1 route. ${arrivalScopeNoticeV2.english} ${readCut(cut.reply).english}",
-            "صفحة رؤوس v2 كاملة، وليست تقرير مخزون أو قيمة. اختر رأسًا أو استخدم arrival2:ID. تبقى الوصولات القديمة في مسار v1. ${arrivalScopeNoticeV2.arabic} ${readCut(cut.reply).arabic}"), cursor("arrivals2", cut.value.nextAfter))
+            "Complete unpriced-arrival page, not a stock or value report. Choose an arrival from the list. Older arrivals stay in the earlier route. ${arrivalScopeNoticeV2.english} ${readCut(cut.reply).english}",
+            "صفحة وصولات غير مسعرة كاملة، وليست تقرير مخزون أو قيمة. اختر وصولًا من القائمة. تبقى الوصولات الأقدم في المسار السابق. ${arrivalScopeNoticeV2.arabic} ${readCut(cut.reply).arabic}"), cursor("arrivals2", cut.value.nextAfter))
     }
     if (reference == null && query.search.startsWith("arrival2:"))
         return arrivalDetailWorkflowV2(access, query, LocalRecordReference(LocalRecordKind.ARRIVAL_V2,
@@ -205,8 +205,8 @@ internal suspend fun unpricedArrivalWorkflowV2(access: GatewayAccess, query: Loc
                 LocalRecordReference(LocalRecordKind.ARRIVAL_SUPPLIER_V2, supplier.id), arrivalNamesV2(supplier.names),
                 if (supplier.active) text("Known supplier", "مورد معروف") else text("Inactive — new intake blocked", "غير نشط — الإدخال الجديد موقوف"),
                 listOf(recordValue(fieldLabel(LocalField.EXPECTED_SUPPLIER_STORAGE_REVISION), literal(supplier.storageRevision.value.toString()))))
-            }, emptyList(), text("Select the actual supplier, warehouse and observed known SKU. Exact v2 shortcut: arrival2-new:SUPPLIER/WAREHOUSE[/SKU-or--/DOCUMENT[,DOCUMENT]]. No invented identities or originals.",
-                "اختر المورد والمخزن الفعليين والصنف المعروف المرصود. اختصار v2 المحدد: arrival2-new:SUPPLIER/WAREHOUSE[/SKU-or--/DOCUMENT[,DOCUMENT]]. دون اختلاق هويات أو أصول."),
+            }, emptyList(), text("Select the actual supplier, warehouse and observed known SKU. Choose from the available options below. No invented identities or originals.",
+                "اختر المورد والمخزن الفعليين والصنف المعروف المرصود. اختر من الخيارات المتاحة أدناه. دون اختلاق هويات أو أصول."),
                 cursor("arrival2-suppliers", cut.value.nextAfter))
         }
         else -> invalid()
@@ -266,14 +266,14 @@ private suspend fun arrivalDetailWorkflowV2(access: GatewayAccess, query: LocalW
     val cut = arrivalReadV2(access, LocalArrivalQueryV1(id))
     if (cut.value.availability != LocalArrivalAvailabilityV1.AVAILABLE) return arrivalCapacityPageV2(query, cut.reply)
     val detail = cut.value.detail ?: return LocalWorkflowPage(query.workflow, emptyList(), emptyList(),
-        text("No v2 arrival is present at this protected cut. No v1 record or replacement identity is substituted.",
-            "لا يوجد وصول v2 في هذه المراجعة المحمية. لا يُستبدل بسجل v1 أو هوية بديلة."))
+        text("No unpriced arrival is present in this view. No older or replacement record is substituted.",
+            "لا يوجد وصول غير مسعر في هذا العرض. لا يُستبدل بسجل أقدم أو هوية بديلة."))
     val selected = if (reference.kind == LocalRecordKind.ARRIVAL_SLICE_V2) detail.slices.singleOrNull { it.custodyUnitId == reference.id }
         ?: invalid(LocalField.CUSTODY_UNIT_ID) else null
     if (reference.kind == LocalRecordKind.ARRIVAL_EVENT_V2 && detail.events.none { it.eventId == reference.id }) invalid(LocalField.ARRIVAL_EVENT_ID)
     val records = listOf(arrivalHeaderRecordV2(detail.header)) + detail.slices.map { arrivalSliceRecordV2(it, id) } +
         detail.events.map { event -> LocalRecord(LocalRecordReference(LocalRecordKind.ARRIVAL_EVENT_V2, event.eventId, parentId = id),
-            text("Saved held-stock check/dispatch", "ملاحظة أو مغادرة عهدة v2 محفوظة"), actionLabel(arrivalUiActionV2(event.action)),
+            text("Saved held-stock check/dispatch", "ملاحظة أو مغادرة عهدة محفوظة"), actionLabel(arrivalUiActionV2(event.action)),
             listOf(recordValue(text("Source hold unit", "وحدة العهدة المصدر"), literal(event.sourceCustodyUnitId.value)),
                 recordValue(text("Affected hold unit", "وحدة العهدة المتأثرة"), literal(event.affectedCustodyUnitId.value)),
                 recordValue(fieldLabel(LocalField.QUANTITY), quantityText(event.quantity)),
@@ -375,7 +375,7 @@ private fun arrivalPurchasingRecordsV2(options: LocalArrivalEvidenceOptionsV2): 
 }
 
 private fun arrivalHeaderRecordV2(header: LocalArrivalHeaderV1): LocalRecord = LocalRecord(
-    LocalRecordReference(LocalRecordKind.ARRIVAL_V2, header.arrivalId, header.arrivalRevision), text("Unpriced physical arrival v2", "وصول فعلي غير مسعر v2"),
+    LocalRecordReference(LocalRecordKind.ARRIVAL_V2, header.arrivalId, header.arrivalRevision), text("Unpriced physical arrival", "وصول فعلي غير مسعر"),
     if (header.physicallyClosed) text("Physically closed — financially unresolved", "مغلق فعليًا — غير محسوم ماليًا")
     else text("Physically held — nonsellable and unpriced", "في العهدة فعليًا — غير قابل للبيع وغير مسعر"), buildList {
         add(recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(header.supplierId.value)))
@@ -389,7 +389,7 @@ private fun arrivalHeaderRecordV2(header: LocalArrivalHeaderV1): LocalRecord = L
 
 private fun arrivalSliceRecordV2(slice: LocalArrivalSliceViewV1, arrivalId: DomainId): LocalRecord = LocalRecord(
     LocalRecordReference(LocalRecordKind.ARRIVAL_SLICE_V2, slice.custodyUnitId, parentId = arrivalId),
-    text("Retained physical partition v2", "جزء فعلي محفوظ v2"), literal(slice.disposition.name), buildList {
+    text("Saved physical batch", "جزء فعلي محفوظ"), literal(slice.disposition.name), buildList {
         add(recordValue(fieldLabel(LocalField.QUANTITY), quantityText(slice.quantity)))
         add(recordValue(fieldLabel(LocalField.SKU_ID), literal(slice.skuId.value)))
         add(recordValue(fieldLabel(LocalField.WAREHOUSE_ID), literal(slice.warehouseId.value)))

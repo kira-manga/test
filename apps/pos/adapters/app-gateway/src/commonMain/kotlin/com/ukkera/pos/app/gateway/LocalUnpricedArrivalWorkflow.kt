@@ -31,16 +31,16 @@ internal fun isArrivalRoute(query: LocalWorkflowQuery): Boolean = query.referenc
         query.reference == null && (query.search == "arrivals" || query.search.startsWith("arrival-new:") || query.search.startsWith("arrival-serial:")))
 
 private val arrivalScopeNotice: LocalText get() = text(
-    "Unpriced held-stock is nonsellable and financially unresolved, even after physical closure. It creates no owned value, invoice, payable or settlement. A documentary PO is UNALLOCATED, not reserved, fulfilled or billable. Required next LOCAL work: authoritative evidence policy and durable attachments, then genuine approved quick-purchase pricing, atomic adoption into the same stock, invoice/matching and separate settlement.",
+    "Unpriced held-stock is nonsellable and financially unresolved, even after physical closure. It creates no owned value, invoice, payable or settlement. A documentary PO is UNALLOCATED, not reserved, fulfilled or billable. Required next LOCAL work: authoritative evidence policy and saved attachments, then genuine approved quick-purchase pricing, atomic adoption into the same stock, invoice/matching and separate settlement.",
     "العهدة غير المسعرة غير قابلة للبيع وغير محسومة ماليًا، حتى بعد الإغلاق الفعلي. لا تنشئ قيمة مملوكة أو فاتورة أو التزامًا أو تسوية. مرجع أمر الشراء توثيقي وغير مخصص، وليس حجزًا أو تنفيذًا أو استحقاق فوترة. العمل المحلي التالي لازم: سياسة إثبات معتمدة ومرفقات دائمة، ثم تسعير شراء سريع معتمد فعليًا وإدخال ذري في المخزون نفسه ومطابقة الفواتير وتسوية منفصلة.")
 private val arrivalPolicyHeld: LocalText get() = text(
-    "HELD — no authoritative effective local evidence policy is available. Absence is not optional evidence and does not mean every arrival needs a photo. No physical mutation form is offered; this workflow is incomplete until real configured policy and qualified durable attachments are connected.",
+    "HELD — no authoritative effective local evidence policy is available. Absence is not optional evidence and does not mean every arrival needs a photo. No physical mutation form is offered; this workflow is incomplete until real configured policy and qualified saved attachments are connected.",
     "موقوف — لا تتوفر سياسة إثبات محلية معتمدة وسارية. غيابها لا يعني اختيارية الإثبات ولا أن كل وصول يحتاج صورة. لا يُعرض نموذج تغيير فعلي؛ سير العمل غير مكتمل حتى ربط سياسة فعلية مهيأة ومرفقات دائمة مؤهلة.")
 private fun arrivalPolicyCurrent(policy: LocalArrivalPolicyViewV1?, at: UtcInstant): Boolean = policy != null && at >= policy.validFrom &&
     (policy.validUntil?.let { at < it } ?: true)
 private fun arrivalNotice(policy: LocalArrivalPolicyViewV1?, read: ReadReply.Data): LocalText {
     val state = if (arrivalPolicyCurrent(policy, read.observedAt)) text(
-        "An actual policy version is selected. Required attachments must already exist in the qualified durable local store; an observation reference is not a file or certificate.",
+        "An actual policy version is selected. Required attachments must already exist in the qualified saved local store; an observation reference is not a file or certificate.",
         "تم اختيار مراجعة سياسة فعلية. يجب أن توجد المرفقات المطلوبة مسبقًا في التخزين المحلي الدائم المؤهل؛ مرجع الملاحظة ليس ملفًا أو شهادة.") else arrivalPolicyHeld
     return text("${state.english} ${arrivalScopeNotice.english} ${readCut(read).english}",
         "${state.arabic} ${arrivalScopeNotice.arabic} ${readCut(read).arabic}")
@@ -195,11 +195,11 @@ private fun arrivalOwnership(value: LocalArrivalOwnershipV1): LocalText = when (
 private fun arrivalEvidenceFields(policy: LocalArrivalPolicyViewV1, action: LocalArrivalActionV1): List<LocalFormField> = listOf(
     idField(LocalField.POLICY_ID, policy.policyId), revisionField(LocalField.EXPECTED_EVIDENCE_POLICY_REVISION, policy.revision),
     idField(LocalField.ATTACHMENT_ID, required = action in policy.attachmentRequiredFor, readOnly = false).copy(help = text(
-        "An already durable qualified local attachment, not an arbitrary evidence ID. No upload is performed by this form.",
+        "An already saved qualified local attachment, not an arbitrary evidence ID. No upload is performed by this form.",
         "مرفق محلي مؤهل محفوظ دائمًا مسبقًا، وليس معرف إثبات عشوائيًا. لا يرفع هذا النموذج ملفًا.")),
     scalar(LocalField.EXPECTED_ATTACHMENT_STORAGE_REVISION, LocalInputKind.INTEGER, required = action in policy.attachmentRequiredFor, maximum = 19),
     scalar(LocalField.OBSERVATION_REFERENCE, LocalInputKind.TEXT, maximum = 160, help = text(
-        "Actual physical observation reference; this text is NOT a durable attachment.", "مرجع الملاحظة الفعلية؛ هذا النص ليس مرفقًا دائمًا.")))
+        "Actual physical observation reference; this text is NOT a saved attachment.", "مرجع الملاحظة الفعلية؛ هذا النص ليس مرفقًا دائمًا.")))
 
 private fun arrivalRecordForm(supplier: LocalArrivalSupplierViewV1, warehouse: LocalArrivalWarehouseViewV1,
     items: List<LocalArrivalItemViewV1>, policy: LocalArrivalPolicyViewV1): LocalActionForm {

@@ -309,7 +309,7 @@ internal fun retailRecordedProgress(entry: StoredClientIntentV1, reply: Mutation
         val review = retailReview(entry, reply)
         val original = review.original
         return LocalRetailPhysicalProgress(id, LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED,
-            text("Current-authorized review durably audited. Original record is unchanged. Any resolution is a separate fixed-ID command, never another payment/refund instruction.",
+            text("Authorized review recorded. Original record is unchanged. Any resolution is a separate fixed-ID command, never another payment/refund instruction.",
                 "سُجلت المراجعة المصرح بها حاليًا في سجل التدقيق. لم تتغير العهدة الأصلية. أي تسوية أمر منفصل بمعرف ثابت، وليست تعليمات دفع أو رد جديدة."),
             original.recordingOperationId, original.target.resolutionOperationId, LocalRetailObservationPhase.ORIGINAL,
             review.payment is LocalPaymentOutcomeV3.Unknown || review.refund is LocalRefundOutcomeV3.Unknown,
@@ -373,7 +373,7 @@ internal fun retailRecordedProgress(entry: StoredClientIntentV1, reply: Mutation
             require(value.amount == amount)
             PayloadDigest(value.requirementDigest); PayloadDigest(value.effectsDigest)
             LocalRetailPhysicalProgress(id, LocalRetailDurableState.START_RECORDED_NO_INSTRUCTION,
-                text("Start is durably recorded. This replay/progress display is NOT an instruction. Recover the original observation; never start again for this ID.",
+                text("Start is saved. This replay/progress display is NOT an instruction. Recover the original observation; never start again for this ID.",
                     "سُجل البدء بشكل دائم. عرض الاسترداد أو التقدم هذا ليس تعليمات حركة. استرد الإفادة الأصلية ولا تكرر البدء لهذا المعرف."),
                 value.target.recordingOperationId, value.target.resolutionOperationId,
                 collectionId = value.target.documentId.takeIf { value.target.kind == SalesRecordingKind.PAYMENT_ATTESTATION },
@@ -437,7 +437,7 @@ internal fun retailRecordedProgress(entry: StoredClientIntentV1, reply: Mutation
 }
 
 private fun retailRejected(id: OperationId, code: String) = LocalRetailPhysicalProgress(id, LocalRetailDurableState.REJECTED,
-    text("Command durably refused: $code. This says nothing about an earlier physical action; preserve its original IDs and evidence.",
+    text("Command refused: $code. This says nothing about an earlier physical action; preserve its original IDs and evidence.",
         "رُفض الأمر وسُجل الرفض: $code. لا يثبت ذلك نتيجة حركة فعلية سابقة؛ احتفظ بمعرفاتها وأدلتها الأصلية."))
 
 internal fun retailRecordedDecision(entry: StoredClientIntentV1, result: StoredKernelResultV1): LocalRecordedDecision {

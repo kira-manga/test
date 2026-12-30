@@ -285,7 +285,7 @@ internal fun foodRefundRecordedProgress(entry: StoredClientIntentV1, reply: Muta
     }
     val fact = target?.let { foodRefundFactOperation(it, phase) } ?: (value as? LocalFoodRefundResult.AlreadyApplied)?.recordingOperationId
     val message = if (value is LocalFoodRefundResult.Unavailable)
-        text("Command durably refused: ${value.code}. Preserve the earlier payout IDs and evidence.",
+        text("Command refused: ${value.code}. Preserve the earlier payout IDs and evidence.",
             "رُفض الأمر بشكل دائم: ${value.code}. احتفظ بمعرفات الرد السابقة وأدلتها.")
         else foodRefundProgressMessage(state, (value as? LocalFoodRefundResult.Pending)?.reason)
     return LocalRetailPhysicalProgress(entry.operationId, state, message, fact, target?.resolutionOperationId,
@@ -325,7 +325,7 @@ internal fun foodRefundRecordedUi(entry: StoredClientIntentV1, reply: MutationRe
 
 private fun foodRefundProgressMessage(state: LocalRetailDurableState, reason: LocalFoodRefundPendingReason? = null): LocalText = when (state) {
     LocalRetailDurableState.START_RECORDED_NO_INSTRUCTION -> text(
-        "FOOD CASH refund Start is durably recorded. This display is not an instruction. Recover the original IDs; do not pay again.",
+        "FOOD CASH refund Start is saved. This display is not an instruction. Recover the original IDs; do not pay again.",
         "سُجل بدء رد نقدية الطعام بشكل دائم. هذا العرض ليس تعليمات حركة. استرد المعرفات الأصلية ولا تدفع مجددًا.")
     LocalRetailDurableState.SQL_ORIGINAL_PENDING, LocalRetailDurableState.SQL_RESOLUTION_PENDING -> text(
         "Locked food payout record kept; financial application/reconciliation remains pending: ${reason?.name ?: "PENDING"}. Do not pay again.",

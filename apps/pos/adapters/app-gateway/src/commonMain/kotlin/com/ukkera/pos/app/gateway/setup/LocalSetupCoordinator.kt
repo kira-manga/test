@@ -639,7 +639,7 @@ public class LocalSetupCoordinator(
                 }
                 try { launchRecord.retainStop() } catch (_: Exception) {
                     problemLocked(LocalSetupProblem.AUTOMATIC_REOPEN_UNAVAILABLE)
-                    return CompletableDeferred<Unit>().also { it.completeExceptionally(IllegalStateException("Local stop intent was not durably retained")) }
+                    return CompletableDeferred<Unit>().also { it.completeExceptionally(IllegalStateException("Local stop request was not saved")) }
                 }
             }
             retirement?.let { return it }

@@ -111,8 +111,8 @@ internal fun arrivalEvidenceFieldsV2(options: LocalArrivalEvidenceOptionsV2): Li
         LocalChoice("NONE", text("Explicitly choose zero optional originals", "اختيار صفر من الأصول الاختيارية صراحةً")),
         LocalChoice("SELECTED", text("Use the exact originals in my selected order", "استخدام الأصول الدقيقة بترتيب اختياري")))),
     scalar(LocalField.ARRIVAL_ORIGINAL_DOCUMENTS, LocalInputKind.MULTI_REFERENCE, required = false,
-        help = text("Select only the displayed exact manifests, in operation order. Use the v2 document-ID read control to discover other originals; no file is uploaded here.",
-            "اختر فقط قوائم الأصول الدقيقة المعروضة بترتيب العملية. استخدم تحكم قراءة معرفات المستندات v2 لاكتشاف أصول أخرى؛ لا يُرفع ملف هنا.")).copy(
+        help = text("Select only the displayed exact manifests, in operation order. Use the document-ID lookup control to discover other originals; no file is uploaded here.",
+            "اختر فقط قوائم الأصول الدقيقة المعروضة بترتيب العملية. استخدم خيار البحث عن معرفات المستندات لاكتشاف أصول أخرى؛ لا يُرفع ملف هنا.")).copy(
         references = options.documents.map { document -> LocalReferenceChoice(document.reference,
             literal(arrivalOriginalDescriptionV2(document))) }),
     scalar(LocalField.OBSERVATION_REFERENCE, LocalInputKind.TEXT, maximum = 160,

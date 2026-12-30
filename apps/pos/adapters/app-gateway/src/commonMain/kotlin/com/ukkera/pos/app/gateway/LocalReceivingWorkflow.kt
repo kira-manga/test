@@ -40,7 +40,7 @@ private suspend fun pricedReceivingWorkflow(access: GatewayAccess, query: LocalW
             "No verified approved purchase order is available for this ID. Quantity-only owned receiving needs its retained approved PO; a generic allowance ceiling is not a price. Nothing was received. The separate unpriced-arrival route is shown on this page; its real evidence-policy/attachment gate may hold it. Genuine approved priced quick purchase and adoption remain mandatory next LOCAL work.",
             "لا يوجد أمر شراء معتمد متحقق منه لهذا المعرف. استلام المملوك بالكميات فقط يحتاج أمر الشراء المعتمد المحفوظ؛ حد السماح العام ليس سعرًا. لم يتم استلام شيء. يظهر مسار الوصول غير المسعر المنفصل هنا؛ وقد توقفه بوابة سياسة الإثبات والمرفقات الفعلية. يبقى الشراء السريع المسعر المعتمد والإدخال في المخزون عملًا محليًا تاليًا لازمًا.")
         else text(
-            "The approved-PO quantity-only receive-source service is not installed. No prices were requested and nothing was received. Use the separate unpriced-arrival source route on this page; it remains held without actual configured evidence policy and durable attachments.",
+            "The approved-PO quantity-only receive-source service is not installed. No prices were requested and nothing was received. Use the separate unpriced-arrival source route on this page; it remains held without actual configured evidence policy and saved attachments.",
             "خدمة مصدر الاستلام بالكميات فقط من أمر شراء معتمد غير مثبتة. لم تُطلب أسعار ولم يتم استلام شيء. استخدم مسار مصدر الوصول غير المسعر المنفصل في هذه الصفحة؛ ويبقى موقوفًا دون سياسة إثبات فعلية ومرفقات دائمة."))
 }
 

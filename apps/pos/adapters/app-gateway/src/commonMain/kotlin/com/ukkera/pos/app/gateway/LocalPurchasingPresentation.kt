@@ -109,7 +109,7 @@ internal fun purchasingRecorded(entry: StoredClientIntentV1, reply: MutationRepl
     if (request.command == LocalPurchasingProfile.MATCH_CAPTURED_INVOICE) return capturedInvoiceMatchRecordedUi(entry, reply)
     if (request.command == LocalPurchasingProfile.CAPTURE_INVOICE) {
         val value = supplierInvoiceCaptureRecorded(entry, reply)
-        if (!reply.committed) return text("Invoice capture durably rejected: ${value.code}. No claim, stock, payable or payment was created.",
+        if (!reply.committed) return text("Invoice capture rejected: ${value.code}. No claim, stock, payable or payment was created.",
             "رُفض حفظ مطالبة الفاتورة بشكل دائم: ${value.code}. لم تُنشأ مطالبة أو مخزون أو مستحق أو دفعة.") to null
         return text("Supplier claim captured, unmatched and unapproved. No goods receipt, stock, recognized payable or payment was created.",
             "حُفظت مطالبة المورد غير مطابقة وغير معتمدة. لم يُنشأ استلام بضاعة أو مخزون أو مستحق معترف به أو دفعة.") to LocalRecord(
@@ -139,7 +139,7 @@ internal fun purchasingRecorded(entry: StoredClientIntentV1, reply: MutationRepl
         reply.committed && (value.code != expectedCode || value.revision == null)) unavailable()
     if (reply.committed && credit && (value.revision != Revision(1) || value.progressRevision != null || value.creditRevision !=
         (LocalPurchasingCodec.decodeCredit(request.payload).expectedCreditRevision ?: Revision(0)).next())) unavailable()
-    if (!reply.committed) return text("Purchasing operation durably rejected: ${value.code}. No purchase, stock or payment was applied by this operation.",
+    if (!reply.committed) return text("Purchasing operation rejected: ${value.code}. No purchase, stock or payment was applied by this operation.",
         "رُفضت عملية الشراء بشكل دائم: ${value.code}. لم تطبق هذه العملية شراءً أو مخزونًا أو دفعًا.") to null
     val kind = when (request.command) {
         LocalPurchasingProfile.APPROVE_ORDER -> LocalRecordKind.PURCHASE

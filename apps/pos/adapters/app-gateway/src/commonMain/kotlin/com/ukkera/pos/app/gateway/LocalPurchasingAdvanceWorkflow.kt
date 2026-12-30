@@ -170,7 +170,7 @@ internal fun supplierAdvanceRecorded(entry: StoredClientIntentV1, reply: Mutatio
         val rejection = LocalPurchasingCodec.result(reply.result)
         if (rejection.id != request.invoice.invoiceId || rejection.code != reply.code || rejection.revision != null ||
             rejection.progressRevision != null || rejection.creditRevision != null) unavailable()
-        return text("Advance allocation durably refused: ${rejection.code}. No cash movement or allocation was posted.",
+        return text("Advance allocation refused: ${rejection.code}. No cash movement or allocation was posted.",
             "رُفض تخصيص الدفعة المقدمة بشكل دائم: ${rejection.code}. لم تُرحل حركة نقدية أو تخصيص.") to null
     }
     val value = LocalSupplierSettlementCodec.allocationResult(reply.result)

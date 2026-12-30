@@ -290,15 +290,15 @@ internal fun renderUnpricedArrivalRecordedV2(entry: StoredClientIntentV1, reply:
         value.action != expected.action || value.arrivalId != expected.arrivalId || value.eventId != expected.eventId ||
         (value.failure == null) != reply.committed || value.financialStatus != LocalArrivalFinancialStatusV1.UNPRICED_UNRESOLVED ||
         reply.committed && (value.arrivalRevision != expected.before.next() || value.affectedCustodyUnitId != expected.affected)) unavailable()
-    value.failure?.let { return text("Recorded v2 arrival refusal: ${it.name}. No held-stock mutation or financial effect was applied; retained originals are not discarded.",
-        "رفض وصول v2 مسجل: ${it.name}. لم يُطبق تغيير عهدة أو أثر مالي؛ لا تُحذف الأصول المحفوظة.") to null }
+    value.failure?.let { return text("Recorded unpriced-arrival refusal: ${it.name}. No held-stock mutation or financial effect was applied; retained originals are not discarded.",
+        "رفض وصول غير مسعر مسجل: ${it.name}. لم يُطبق تغيير عهدة أو أثر مالي؛ لا تُحذف الأصول المحفوظة.") to null }
     val message = if (value.action == LocalArrivalActionV1.DISPATCH) text(
         "Actual departure of rejected held stock recorded to the original supplier. Financial responsibility remains unresolved; no payment, credit or settlement was created.",
         "سُجلت المغادرة الفعلية للعهدة المرفوضة إلى المورد الأصلي. تبقى المسؤولية المالية غير محسومة؛ لم يُنشأ دفع أو إشعار دائن أو تسوية.") else text(
         "Unpriced physical held-stock observation recorded with locked documentary use/retention. Goods remain outside sellable/valued stock; no invoice, payable or payment was created.",
         "سُجلت ملاحظة العهدة الفعلية غير المسعرة مع استخدام واحتفاظ توثيقيين ثابتين. تبقى البضاعة خارج المخزون القابل للبيع أو المقيم؛ لم تُنشأ فاتورة أو التزام أو دفع.")
     return message to LocalRecord(LocalRecordReference(LocalRecordKind.ARRIVAL_V2, value.arrivalId, value.arrivalRevision),
-        text("Unpriced arrival v2 — financially unresolved", "وصول غير مسعر v2 — غير محسوم ماليًا"), values = buildList {
+        text("Unpriced arrival — financially unresolved", "وصول غير مسعر — غير محسوم ماليًا"), values = buildList {
             add(recordValue(fieldLabel(LocalField.EXPECTED_ARRIVAL_REVISION), literal(checkNotNull(value.arrivalRevision).value.toString())))
             value.eventId?.let { add(recordValue(fieldLabel(LocalField.ARRIVAL_EVENT_ID), literal(it.value))) }
             value.affectedCustodyUnitId?.let { add(recordValue(fieldLabel(LocalField.CUSTODY_UNIT_ID), literal(it.value))) }
@@ -370,8 +370,8 @@ internal fun unpricedArrivalIntentSummaryV2(request: MutationRequest, originalSu
             addValue("Exact current source selection", "اختيار المصدر الحالي الدقيق",
                 "Original supplier storage ${supplier.value}; ${item(selected)}; warehouse ${warehouse.warehouseId.value} / storage ${warehouse.storageRevision.value}")
             addValue("Exact selected portion / split identities", "الجزء المختار وهويات التقسيم الدقيقة",
-                "Custody ${custody.value}; quantity ${quantityText(quantity).english}; " +
-                    (split?.let { "new source ${it.sourceId.value}; new custody ${it.custodyUnitId.value}" } ?: "whole portion retains identity"))
+                "Held batch ${custody.value}; quantity ${quantityText(quantity).english}; " +
+                    (split?.let { "new source ${it.sourceId.value}; new held batch ${it.custodyUnitId.value}" } ?: "whole portion retains identity"))
             addValue("Physical reason", "السبب الفعلي", reason)
         }
         when (request.command) {

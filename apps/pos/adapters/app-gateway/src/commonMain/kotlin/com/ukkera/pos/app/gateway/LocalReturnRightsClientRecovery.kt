@@ -76,7 +76,7 @@ internal fun returnRightsRecorded(entry: StoredClientIntentV1, reply: MutationRe
                     else -> text("The required policy revision sequence was not met.",
                         "لم يتحقق تسلسل إصدارات السياسة المطلوب.")
                 }
-                text("The master durably refused this documentary policy activation. ${reason.english} It was not applied. Customer rights remain separate, and this refusal grants no refund authority; no stock or money changed here.",
+                text("The master refused this documentary policy activation. ${reason.english} It was not applied. Customer rights remain separate, and this refusal grants no refund authority; no stock or money changed here.",
                     "سجل الجهاز الرئيسي رفض تفعيل هذه السياسة الوثائقية بشكل دائم. ${reason.arabic} لم يُنفذ التفعيل. لا يعني ذلك رفض حقوق العميل ولا يخول رد الأموال؛ لم يتغير المخزون أو النقد هنا.")
             }
             // Reserved signature-refusal syntax supplies no authentic retained negative-trust proof.

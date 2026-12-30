@@ -320,7 +320,7 @@ public class LocalEndpointReturnRightsPublicationGateway(
         recordValue(text("Policy / explicit company revision", "السياسة ومراجعة الشركة الصريحة"),
             literal("${output.signed.definition.policyId.value} / ${output.signed.definition.revision.value}")),
         recordValue(text("Original company publication", "إصدار الشركة الأصلي"), literal(output.signed.definition.publicationId.value)),
-        recordValue(text("Exact documentary content SHA-256", "بصمة المحتوى الوثائقي الدقيق SHA-256"), literal(output.digest.value)),
+        recordValue(text("Document content verification code", "رمز التحقق من محتوى المستند"), literal(output.digest.value)),
         recordValue(text("Original expected local active revision", "مراجعة التفعيل المحلية المتوقعة الأصلية"), literal(expectedRevision.value.toString())),
         recordValue(text("Authority separation", "فصل الصلاحيات"), text(
             "Company signing is complete. This separate employee request stages documentary activation at this branch only. It does not qualify a return, prove customer receipt or authorize a refund; no stock or money changes here.",

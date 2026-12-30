@@ -64,7 +64,7 @@ internal suspend fun openingStockWorkflow(access: GatewayAccess, query: LocalWor
                 recordValue(text("Sum of approved value ceilings — not remaining", "مجموع حدود القيمة المعتمدة — ليس المتبقي"),
                     moneyText(openingValueTotal(lines.map { it.maximumOwnedValue })))))
     }, listOfNotNull(bulkPlanForm), text(
-        "This is an approved allowance, NOT posted opening stock. Select one catalog SKU for bounded single-SKU counted opening, or plan/resume a multi-SKU resumable bulk opening batch partitioned into 16-slice chunks with durable checkpoints surviving restarts. Ceilings are not remaining balances; the master checks exact prior use. ${readCut(cut.reply).english}",
+        "This is an approved allowance, NOT posted opening stock. Select one catalog SKU for bounded single-SKU counted opening, or plan/resume a multi-SKU resumable bulk opening batch partitioned into 16-slice chunks with saved checkpoints surviving restarts. Ceilings are not remaining balances; the master checks exact prior use. ${readCut(cut.reply).english}",
         "هذا سماح معتمد، وليس مخزونًا افتتاحيًا مرحلًا. اختر صنف كتالوج للافتتاحي الفردي المحدود، أو خطّط واستأنف دفعة افتتاحي مجمّعة قابلة للاستئناف مقسَّمة إلى دفعات فرعية من 16 جزءًا بنقاط استئناف دائمة بعد إعادة التشغيل. الحدود ليست أرصدة متبقية؛ يتحقق الجهاز الرئيسي من الاستخدام السابق الدقيق. ${readCut(cut.reply).arabic}"),
         if (offset + visible.size < groups.size) "opening-skus:${offset + visible.size}" else null)
 }

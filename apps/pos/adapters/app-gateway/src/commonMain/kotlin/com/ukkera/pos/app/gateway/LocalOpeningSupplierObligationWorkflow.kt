@@ -143,7 +143,7 @@ internal fun openingSupplierObligationRecorded(entry: StoredClientIntentV1,
         (value.code != "purchasing.opening_obligation_recorded" || value.revision != Revision(1)) ||
         !reply.committed && value.revision != null) unavailable()
     if (!reply.committed) return text(
-        "Opening supplier obligation durably rejected: ${value.code}. This operation applied no debt, purchase, stock, sale or cash movement.",
+        "Opening supplier obligation rejected: ${value.code}. This operation applied no debt, purchase, stock, sale or cash movement.",
         "رُفض التزام المورد الافتتاحي بشكل دائم: ${value.code}. لم تطبق هذه العملية دينًا أو شراءً أو مخزونًا أو بيعًا أو حركة نقدية.") to null
     return text(
         "Original migrated supplier debt recorded once. No purchase, receipt, sale or cash movement was created. Read the separate opening document; its settlement remains a distinct workflow.",

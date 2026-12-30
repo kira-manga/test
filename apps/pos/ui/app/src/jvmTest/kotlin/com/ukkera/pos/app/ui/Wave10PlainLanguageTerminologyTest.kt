@@ -103,31 +103,85 @@ class Wave10PlainLanguageTerminologyTest {
         )
     }
 
+    private fun extractKotlinStringLiterals(line: String): List<Pair<String, String>> {
+        val results = mutableListOf<Pair<String, String>>()
+        val n = line.length
+        var i = 0
+        while (i < n) {
+            if (line[i] == '/' && i + 1 < n && line[i + 1] == '/') break
+            if (line[i] == '"') {
+                if (i + 2 < n && line.startsWith("\"\"\"", i)) {
+                    val end = line.indexOf("\"\"\"", i + 3)
+                    if (end < 0) break
+                    i = end + 3
+                    continue
+                }
+                val start = i
+                i++
+                val plain = StringBuilder()
+                while (i < n) {
+                    val ch = line[i]
+                    if (ch == '\\' && i + 1 < n) {
+                        plain.append(line[i]).append(line[i + 1])
+                        i += 2
+                    } else if (ch == '$' && i + 1 < n && line[i + 1] == '{') {
+                        var depth = 1
+                        i += 2
+                        while (i < n && depth > 0) {
+                            when (line[i]) {
+                                '"' -> {
+                                    i++
+                                    while (i < n) {
+                                        if (line[i] == '\\' && i + 1 < n) i += 2
+                                        else if (line[i] == '"') { i++; break }
+                                        else i++
+                                    }
+                                }
+                                '{' -> { depth++; i++ }
+                                '}' -> { depth--; i++ }
+                                else -> i++
+                            }
+                        }
+                    } else if (ch == '$' && i + 1 < n && (line[i + 1].isLetter() || line[i + 1] == '_')) {
+                        i += 2
+                        while (i < n && (line[i].isLetterOrDigit() || line[i] == '_')) i++
+                    } else if (ch == '"') {
+                        results += line.substring(start + 1, i) to plain.toString()
+                        i++
+                        break
+                    } else {
+                        plain.append(ch)
+                        i++
+                    }
+                }
+            } else {
+                i++
+            }
+        }
+        return results
+    }
+
     @Test
     fun zeroDeveloperOrDatabaseJargonInGatewayUserVisibleNotices() {
         val appsPosRoot = locateAppsPosRoot()
         val gwRoot = File(appsPosRoot, "adapters/app-gateway/src/commonMain/kotlin")
         assertTrue(gwRoot.isDirectory, "Expected app-gateway commonMain directory at $gwRoot")
 
-        // Frozen-test-asserted gateway strings & internal require() guards preserved verbatim.
+        // Exactly 10 verified entries: 7 frozen-test-asserted gateway strings + 3 internal require()/check() guards.
         val frozenAllowlist = setOf(
-            // Asserted by SupplierCashAncestryNativeSupportingTest / SupplierSupervisorNativeSupportingTest / FoodRefundSupervisorRefusalNativeSupportingTest
+            // 1. Asserted by SupplierCashAncestryNativeSupportingTest / SupplierSupervisorNativeSupportingTest / FoodRefundSupervisorRefusalNativeSupportingTest
             "LocalFoodCashFinancialWorkflow.kt:SQL-only application",
-            // Asserted by ImmutableDocumentsAndMarkedReprintsNativeSupportingTest / ImmutableDocumentsLanClientRpcNativeSupportingTest
+            // 2. Asserted by ImmutableDocumentsAndMarkedReprintsNativeSupportingTest / ImmutableDocumentsLanClientRpcNativeSupportingTest
             "LocalImmutableDocumentWorkflow.kt:Rendered immutable document",
-            "LocalImmutableDocumentWorkflow.kt:Reopen the immutable document to view the formatted marked copy.",
-            // Asserted by ManagerOriginalQuoteGatewaySlicesTest
+            // 3. Asserted by ManagerOriginalQuoteGatewaySlicesTest
             "LocalManagerOrderWorkflow.kt:prior collectors/cash custody and unresolved-payment facts are not supplied",
-            // Asserted by Pay10PaymentCorrectionUiFixture / Pay10ClassificationCorrectionGatewaySupportingTest
+            // 4-6. Asserted by Pay10PaymentCorrectionUiFixture / Pay10ClassificationCorrectionGatewaySupportingTest
             "LocalPaymentCorrectionWorkflow.kt:Immutable attestation; classification is separate",
             "LocalPaymentCorrectionWorkflow.kt:Original attesting employee",
             "LocalPaymentCorrectionWorkflow.kt:Original submitted close — immutable",
-            // Asserted by NativeColdOriginalFixturePlan / FoodMenuCurrentSourceRestorationTest
-            "LocalUnpricedArrivalIntentV2.kt:Custody \${custody.value}",
-            "LocalUnpricedArrivalIntentV2.kt:new source \${it.sourceId.value}; new custody",
-            // Asserted by NativeSupplierDisplay / FoodMenuCurrentSourceRestorationTest
+            // 7. Asserted by NativeSupplierDisplay / FoodMenuCurrentSourceRestorationTest
             "LocalWorkflowMapping.kt:Save this immutable intent for separate submission.",
-            // Internal require()/check() guard messages (never rendered as user notices)
+            // 8-10. Internal require()/check() guard messages (never rendered as user notices)
             "LocalSetupLanPlatform.kt:A business RPC workflow requires explicit device and actor custody actions",
             "LocalSetupLanPlatform.kt:The Host endpoint must be in the approved private LAN",
             "SetupNativeOwnership.kt:Original unreturned Client custody remains unconfirmed",
@@ -135,11 +189,11 @@ class Wave10PlainLanguageTerminologyTest {
 
         val bannedGateway = Regex(
             """(?:\bSQL\b|\battest\w*\b|encryption key|\bschema\b|native\s+(?:retention|evidence|file\s+host)|\bendpoint\b|""" +
-                """custody|immutable|مفتاح\s+تشفير|قاعدة\s+البيانات)""",
+                """custody|immutable|مفتاح\s+تشفير|قاعدة\s+البيانات|""" +
+                """UUIDs?|SHA-256|canonical|\bJSON\b|customer-receipt:|customer-receipt-event:|payment-correction:|""" +
+                """\bdurable\b|\bdurably\b|\baudit(?:ed|ing|s)?\b|\bv[12]\b)""",
             RegexOption.IGNORE_CASE,
         )
-        val stringLiteral = Regex(""""([^"\\\n]*(?:\\.[^"\\\n]*)*)"""")
-        val interpolation = Regex("""\$\{[^}]+\}|\$[a-zA-Z_][a-zA-Z0-9_]*""")
 
         val violations = mutableListOf<String>()
         gwRoot.walkTopDown()
@@ -149,11 +203,10 @@ class Wave10PlainLanguageTerminologyTest {
                 file.readLines().forEachIndexed { idx, line ->
                     val trimmed = line.trim()
                     if (trimmed.startsWith("//") || trimmed.startsWith("*") ||
-                        trimmed.startsWith("import ") || trimmed.startsWith("package ")
+                        trimmed.startsWith("import ") || trimmed.startsWith("package ") ||
+                        "PosDiag." in line
                     ) return@forEachIndexed
-                    stringLiteral.findAll(line).forEach { match ->
-                        val raw = match.groupValues[1]
-                        val plain = interpolation.replace(raw, "")
+                    extractKotlinStringLiterals(line).forEach { (raw, plain) ->
                         val hasArabic = plain.any { it in '\u0600'..'\u06FF' }
                         if (' ' !in plain && !hasArabic) return@forEach
                         val hits = bannedGateway.findAll(plain).map { it.value }.distinct().toList()

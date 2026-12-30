@@ -87,7 +87,7 @@ internal fun financialSupervisorReviewProgress(entry: StoredClientIntentV1, repl
 
 private fun financialReviewProgress(entry: StoredClientIntentV1, body: StoredBytes, code: String): LocalRetailPhysicalProgress {
     requirePhysicalEntry(entry)
-    val message = text("Observation disclosure was authorized and durably audited. Apply and linked resolution require fresh current authorization.",
+    val message = text("Observation disclosure was authorized and recorded for review. Apply and linked resolution require fresh current authorization.",
         "صُرح بكشف الإفادة وسُجل تدقيقها بشكل دائم. يتطلب التطبيق والتسوية المرتبطة تصريحًا حاليًا جديدًا.")
     return when (entry.localAction) {
         LocalAction.FOOD_REFUND_SUPERVISOR_REVIEW -> {
@@ -95,7 +95,7 @@ private fun financialReviewProgress(entry: StoredClientIntentV1, body: StoredByt
                 val value = LocalFoodRefundCodec.result(body) as? LocalFoodRefundResult.Unavailable ?: unavailable()
                 require(value.code == code)
                 return LocalRetailPhysicalProgress(entry.operationId, LocalRetailDurableState.REJECTED,
-                    text("Review durably refused: $code", "رُفضت المراجعة بشكل دائم: $code"), subject = LocalPaymentSubject.FOOD,
+                    text("Review refused: $code", "رُفضت المراجعة بشكل دائم: $code"), subject = LocalPaymentSubject.FOOD,
                     financialKind = LocalRetailFinancialKind.REFUND)
             }
             val review = foodRefundReviewBody(entry, body); val original = review.original
@@ -114,7 +114,7 @@ private fun financialReviewProgress(entry: StoredClientIntentV1, body: StoredByt
                 val value = LocalSupplierCashCodec.result(body) as? LocalSupplierCashResult.Unavailable ?: unavailable()
                 require(value.code == code)
                 return LocalRetailPhysicalProgress(entry.operationId, LocalRetailDurableState.REJECTED,
-                    text("Review durably refused: $code", "رُفضت المراجعة بشكل دائم: $code"), subject = LocalPaymentSubject.SUPPLIER,
+                    text("Review refused: $code", "رُفضت المراجعة بشكل دائم: $code"), subject = LocalPaymentSubject.SUPPLIER,
                     financialKind = LocalRetailFinancialKind.SUPPLIER_CASH)
             }
             val review = supplierReviewBody(entry, body); val original = review.original

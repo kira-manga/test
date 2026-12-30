@@ -113,7 +113,7 @@ private fun foodReviewProgress(entry: StoredClientIntentV1, reply: MutationReply
     val reviewed = foodReview(entry, reply)
     val original = reviewed.original
     return LocalRetailPhysicalProgress(entry.operationId, LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED,
-        text("FOOD observation disclosure was authorized and durably audited. This historical review is not an instruction, resolution retention or accounting application.",
+        text("FOOD observation disclosure was authorized and recorded for review. This historical review is not an instruction, resolution retention or accounting application.",
             "صُرّح بكشف إفادة الطعام وسُجل تدقيقها بشكل دائم. هذه مراجعة تاريخية وليست تعليمات حركة أو حفظ تسوية أو تطبيقًا محاسبيًا."),
         original.target.recordingOperationId, original.target.resolutionOperationId, LocalRetailObservationPhase.ORIGINAL,
         reviewed.originalOutcome is LocalFoodCashOutcome.Unknown, original.target.collectionId,
@@ -223,7 +223,7 @@ internal fun foodResolutionRecordedProgress(entry: StoredClientIntentV1, reply: 
         is LocalFoodPaymentResult.AttemptStarted -> unavailable()
     }
     val message = if (value is LocalFoodPaymentResult.Unavailable) text(
-        "FOOD command durably refused: ${value.code}. Preserve the original and fixed resolution IDs.",
+        "FOOD command refused: ${value.code}. Preserve the original and fixed resolution IDs.",
         "رُفض أمر الطعام بشكل دائم: ${value.code}. احتفظ بمعرفي الأصل والتسوية الثابتة.")
         else foodResolutionMessage(state, when (value) {
             is LocalFoodPaymentResult.RawRetained -> value.reason
@@ -256,7 +256,7 @@ internal fun foodResolutionRecordedDecision(entry: StoredClientIntentV1, result:
 
 private fun foodResolutionMessage(state: LocalRetailDurableState, reason: LocalFoodPaymentPendingReason? = null): LocalText = when (state) {
     LocalRetailDurableState.SQL_RESOLUTION_PENDING -> text(
-        "Linked FOOD resolution is retained; accounting remains pending: ${reason?.name ?: "AWAITING_APPLICATION"}. Original UNKNOWN and linked-resolution branch-record postings remain separate. Cross-recorder accounting needs fresh audited review. Do not collect again.",
+        "Linked FOOD resolution is retained; accounting remains pending: ${reason?.name ?: "AWAITING_APPLICATION"}. Original UNKNOWN and linked-resolution branch-record postings remain separate. Cross-recorder accounting needs fresh supervisor review. Do not collect again.",
         "حُفظت تسوية الطعام المرتبطة؛ المحاسبة معلقة: ${reason?.name ?: "AWAITING_APPLICATION"}. يظل تطبيق الأصل المجهول وتطبيق التسوية منفصلين في سجلات الفرع. تحتاج محاسبة إفادة موظف آخر مراجعة مدققة جديدة. لا تكرر التحصيل.")
     LocalRetailDurableState.SQL_ORIGINAL_PENDING -> text("Original FOOD application remains pending: ${reason?.name ?: "PENDING"}. An original UNKNOWN must be applied separately before its linked resolution. No new physical action is authorized.",
         "تطبيق أصل الطعام معلق: ${reason?.name ?: "PENDING"}. يجب تطبيق الأصل المجهول منفصلًا قبل تسويته المرتبطة. لا تُصرّح حركة فعلية جديدة.")
@@ -264,7 +264,7 @@ private fun foodResolutionMessage(state: LocalRetailDurableState, reason: LocalF
         "طُبقت النتيجة الأصلية المجهولة للطعام وتظل دون تغيير. سوِّ النتيجة السابقة عبر تسويتها المرتبطة المعلومة المحفوظة منفصلًا؛ ولا تُصرّح حركة فعلية جديدة.")
     LocalRetailDurableState.OBSERVATION_APPLIED_NO_MONEY -> text("Recorded FOOD NOT PAID was applied once. No money or stock movement was introduced.",
         "طُبقت إفادة عدم دفع الطعام مرة واحدة. لم تُنشأ حركة مالية أو مخزنية.")
-    LocalRetailDurableState.OBSERVATION_ALREADY_APPLIED -> text("This exact FOOD fact was already applied. No effects were repeated; read fresh audited progress for the original and resolution.",
+    LocalRetailDurableState.OBSERVATION_ALREADY_APPLIED -> text("This exact FOOD fact was already applied. No effects were repeated; read fresh recorded progress for the original and resolution.",
         "طُبقت إفادة الطعام الدقيقة بالفعل. لم تتكرر الآثار؛ اقرأ تقدمًا مدققًا جديدًا للأصل والتسوية.")
     else -> text("The existing FOOD cash fact was financially applied once. No new collection or stock action occurred; sale finalization remains separate.",
         "طُبقت إفادة نقدية الطعام الموجودة ماليًا مرة واحدة. لم يحدث تحصيل أو تصرف مخزني جديد؛ وتثبيت البيع منفصل.")

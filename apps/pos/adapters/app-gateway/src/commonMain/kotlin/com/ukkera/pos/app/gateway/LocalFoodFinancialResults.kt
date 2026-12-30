@@ -73,7 +73,7 @@ internal fun foodFinancialRecorded(entry: StoredClientIntentV1, reply: MutationR
             result.code.isBlank() || result.code.length > 160) unavailable()
         if (!reply.committed) {
             if (result.documentId != null || result.revisions.isNotEmpty() || result.amount != null) unavailable()
-            message = text("The food operation was durably rejected: ${result.code}. It was not applied. Existing money, stock and obligations remain; no payment or refund should be repeated.",
+            message = text("The food operation was rejected: ${result.code}. It was not applied. Existing money, stock and obligations remain; no payment or refund should be repeated.",
                 "رُفضت عملية الطعام وسُجل الرفض: ${result.code}. لم تُنفذ. تظل الأموال والمخزون والالتزامات السابقة؛ لا تكرر دفعًا أو رد مبلغ.")
         } else {
             val (code, id, kind) = when (request) {

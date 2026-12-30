@@ -58,7 +58,7 @@ internal fun stockInitializationRecorded(entry: StoredClientIntentV1, reply: Mut
     if (value.freshEmpty != reply.committed) unavailable()
     val message = if (value.freshEmpty) text("The master initialized an empty stock estate. No quantities, costs or supplier obligations were created.",
         "هيأ الجهاز الرئيسي حالة مخزون فارغة. لم تُنشأ كميات أو تكاليف أو التزامات موردين.")
-    else text("Existing stock or retained stock history requires migration. Initialization was durably rejected; nothing was reset or imported.",
+    else text("Existing stock or retained stock history requires migration. Initialization was rejected; nothing was reset or imported.",
         "المخزون القائم أو تاريخه المحفوظ يتطلب ترحيلًا. سُجل رفض التهيئة بشكل دائم؛ لم تتم إعادة ضبط أو استيراد شيء.")
     return LocalOperationResult.Recorded(entry.operationId, if (reply.committed) LocalRecordedDecision.APPLIED else LocalRecordedDecision.REJECTED,
         message, LocalRecord(LocalRecordReference(LocalRecordKind.BRANCH, entry.owner.scope.branchId), entry.label.ui(),

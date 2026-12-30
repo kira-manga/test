@@ -912,7 +912,7 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
     val decision = if (reply.committed) LocalRecordedDecision.APPLIED else LocalRecordedDecision.REJECTED
     var message = if (reply.committed) text("The local master recorded this operation. Review its result before continuing.",
         "سجل الجهاز الرئيسي المحلي هذه العملية. راجع نتيجتها قبل المتابعة.")
-    else text("The local master durably rejected this operation. It was not applied.", "رفض الجهاز الرئيسي المحلي هذه العملية وسجل الرفض بشكل دائم. لم تُنفذ.")
+    else text("The local master rejected this operation. It was not applied.", "رفض الجهاز الرئيسي المحلي هذه العملية وسجل الرفض بشكل دائم. لم تُنفذ.")
     var result: LocalRecord? = null
     var food: LocalFoodOperationDetails? = null
     try {
@@ -936,7 +936,7 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
                     entry.label.ui(), literal(value.code), listOfNotNull(
                         recordValue(text("Stable catalog / independent release revision", "الكتالوج الثابت / مراجعة الإصدار المستقلة"),
                             literal("${saved.catalogId.value} / ${saved.revision.value}")),
-                        recordValue(text("Exact release canonical-content SHA-256", "بصمة محتوى الإصدار الدقيق SHA-256"),
+                        recordValue(text("Release content verification code", "رمز التحقق من محتوى الإصدار"),
                             literal(localCatalogReleaseReference(saved).contentDigest.value)),
                         value.storageRevision?.let { recordValue(text("Recorded active storage revision", "مراجعة تخزين الإصدار النشط المسجلة"),
                             literal(it.value.toString())) }), selectable = false)
@@ -1302,7 +1302,7 @@ internal fun moneyField(
     )
 internal fun instantField(field: LocalField, value: UtcInstant? = null, required: Boolean = true): LocalFormField.Scalar =
     scalar(field, LocalInputKind.TEXT, value?.let { LocalScalarValue.Text(it.canonicalString()) }, required, maximum = 64,
-        help = text("Canonical UTC timestamp ending in Z; a staff confirmation, not master time.", "وقت UTC بصيغة معيارية ينتهي بـ Z؛ إفادة وليست توقيت الجهاز الرئيسي."))
+        help = text("UTC timestamp ending in Z (for example 2026-01-01T12:00:00Z); a staff confirmation, not master time.", "وقت UTC بصيغة معيارية ينتهي بـ Z؛ إفادة وليست توقيت الجهاز الرئيسي."))
 internal fun choiceField(field: LocalField, choices: List<LocalChoice>, initial: String? = null): LocalFormField.Scalar =
     scalar(field, LocalInputKind.CHOICE, initial?.let(LocalScalarValue::Choice)).copy(choices = choices)
 internal fun form(action: LocalAction, fields: List<LocalFormField>, explanation: LocalText? = null, version: Int = 1): LocalActionForm =

@@ -87,7 +87,7 @@ internal suspend fun bulkOpeningBatchWorkflow(
     }
     val statusGuidance = when {
         batch.status == LocalBulkOpeningBatchStatusV1.COMPLETED -> text(
-            "Resumable bulk opening batch is COMPLETED (${batch.committedChunks.size}/${batch.chunks.size} chunks committed). Every planned slice and owned value is durably posted.",
+            "Resumable bulk opening batch is COMPLETED (${batch.committedChunks.size}/${batch.chunks.size} chunks committed). Every planned slice and owned value is saved and posted.",
             "اكتملت دفعة الافتتاحي المجمّعة القابلة للاستئناف (${batch.committedChunks.size}/${batch.chunks.size} دفعات فرعية مرحلة). تم ترحيل جميع الأجزاء والقيم المملوكة بديمومة.",
         )
         nextReceiptAlreadyCommitted && nextChunk != null -> text(
@@ -198,7 +198,7 @@ internal fun openingBulkPlanForm(
             ),
         ),
         explanation = text(
-            "Plans a deterministic, ceiling-checked resumable bulk opening batch across one or many SKUs. Every approved allocation must have positive counted slices or be listed in explicit ZERO allocations. Positive slices are partitioned into 16-slice chunks with durable checkpoints surviving restarts.",
+            "Plans a deterministic, ceiling-checked resumable bulk opening batch across one or many SKUs. Every approved allocation must have positive counted slices or be listed in explicit ZERO allocations. Positive slices are partitioned into 16-slice chunks with saved checkpoints surviving restarts.",
             "يخطط دفعة افتتاحي مجمّعة حتمية قابلة للاستئناف عبر صنف واحد أو عدة أصناف مع التحقق من الحدود. يجب أن يكون لكل تخصيص معتمد أجزاء موجبة أو تأكيد صفر صريح.",
         ),
     )
@@ -232,7 +232,7 @@ private fun bulkOpeningRecordChunkForm(
         idField(LocalField.RECEIPT_ID, chunk.chunkReceiptId),
     ),
     explanation = text(
-        "Verifies committed receipt ${chunk.chunkReceiptId.value} on the Master and advances the durable checkpoint past chunk #${chunk.chunkIndex}.",
+        "Verifies committed receipt ${chunk.chunkReceiptId.value} on the Master and advances the saved checkpoint past chunk #${chunk.chunkIndex}.",
         "يتحقق من الإيصال المرحل ${chunk.chunkReceiptId.value} لدى الجهاز الرئيسي ويحدّث نقطة الاستئناف الدائمة لما بعد الدفعة الفرعية #${chunk.chunkIndex}.",
     ),
 )

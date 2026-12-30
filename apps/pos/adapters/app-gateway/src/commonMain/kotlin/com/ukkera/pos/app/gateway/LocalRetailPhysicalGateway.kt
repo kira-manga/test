@@ -900,7 +900,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
             if (lookup.operationId != entry.operationId || entry.recorded != null || entry.acknowledged) unavailable()
             LocalRetailPhysicalReply.Progress(LocalRetailPhysicalProgress(entry.operationId,
                 if (entry.localPhase == LocalPendingPhase.STAGED) LocalRetailDurableState.SAVED_NOT_DISPATCHED else LocalRetailDurableState.DISPATCH_UNRESOLVED,
-                if (entry.localPhase == LocalPendingPhase.STAGED) text("Original request durably saved; not yet dispatched.", "حُفظ الطلب الأصلي بشكل دائم ولم يُرسل بعد.")
+                if (entry.localPhase == LocalPendingPhase.STAGED) text("Original request saved; not yet dispatched.", "حُفظ الطلب الأصلي بشكل دائم ولم يُرسل بعد.")
                 else text("Original request was dispatched; result is unresolved. Do NOT repeat a physical Start or infer no human action.",
                     "أُرسل الطلب الأصلي؛ النتيجة غير محسومة. لا تكرر البدء الفعلي ولا تفترض عدم حدوث حركة بشرية."),
                 subject = when (entry.localAction) {
@@ -1498,10 +1498,10 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
         val request = if (foodRefund) LocalFoodRefundSupervisorCodec.command(OperationId.random(), LocalFoodRefundSupervisorRequest.Review(originalId))
             else LocalSupplierCashSupervisorCodec.command(OperationId.random(), LocalSupplierCashSupervisorRequest.Review(originalId))
         return prepared(request, LocalRetailPhysicalKind.SUPERVISOR_REVIEW,
-            text("Request scoped audited supervisor review", "طلب مراجعة مشرف محددة ومدققة"), listOf(
+            text("Request supervisor review", "طلب مراجعة مشرف محددة ومدققة"), listOf(
                 recordValue(text("Original observation", "الإفادة الأصلية"), literal(originalId.value)),
                 recordValue(text("Current reviewer", "المراجع الحالي"), literal(access.view.actorId.value)),
-                recordValue(text("Disclosure", "الإفصاح"), text("Current authority and a durable audit precede original details.",
+                recordValue(text("Disclosure", "الإفصاح"), text("Current authority and a recorded review precede original details.",
                     "يسبق التصريح الحالي والتدقيق الدائم كشف التفاصيل الأصلية."))))
     }
 
@@ -1562,7 +1562,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
     }
 
     private fun financialSupervisorSummary(review: OperationId, owner: DomainId, access: GatewayAccess, amount: Money): List<LocalRecordValue> = listOf(
-        recordValue(text("Audited review", "المراجعة المدققة"), literal(review.value)),
+        recordValue(text("Supervisor review", "المراجعة المدققة"), literal(review.value)),
         recordValue(text("Original cash custodian", "موظف العهدة النقدية الأصلي"), literal(owner.value)),
         recordValue(text("Current resolver", "موظف التسوية الحالي"), literal(access.view.actorId.value)),
         recordValue(text("Amount", "المبلغ"), moneyText(amount)),
@@ -1577,7 +1577,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
             text("Request independently authorized FOOD supervisor review", "طلب مراجعة مشرف للطعام بتصريح مستقل"), listOf(
                 recordValue(text("Original FOOD observation", "إفادة الطعام الأصلية"), literal(selected.recordingOperationId.value)),
                 recordValue(text("Current reviewer", "المراجع الحالي"), literal(access.view.actorId.value)),
-                recordValue(text("Disclosure boundary", "حد الإفصاح"), text("No original details are disclosed before current authorization and durable audit.",
+                recordValue(text("Disclosure boundary", "حد الإفصاح"), text("No original details are disclosed before current authorization and recorded review.",
                     "لا تُكشف التفاصيل الأصلية قبل التصريح الحالي والتدقيق الدائم."))))
     }
 
@@ -1602,7 +1602,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
         val id = foodFactOperation(target, phase)
         return prepared(LocalFoodPaymentSupervisorCodec.command(OperationId.random(), LocalFoodPaymentSupervisorRequest.Apply(id, phase)),
             LocalRetailPhysicalKind.APPLICATION, text("Supervised FOOD application — branch records only", "تطبيق الطعام بإشراف — سجلات الفرع فقط"), listOf(
-                recordValue(text("Audited review", "المراجعة المدققة"), literal(selected.reviewOperationId.value)),
+                recordValue(text("Supervisor review", "المراجعة المدققة"), literal(selected.reviewOperationId.value)),
                 recordValue(text("Recorded FOOD fact", "إفادة الطعام المسجلة"), literal(id.value)),
                 recordValue(text("Original custodian", "موظف العهدة الأصلي"), literal(review.original.originalActorId.value)),
                 recordValue(text("Current accounting actor", "موظف المحاسبة الحالي"), literal(access.view.actorId.value)),
@@ -1654,10 +1654,10 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
         // No unauthorized own-fact read or another employee's drawer inspection precedes audit.
         val body = LocalRetailSupervisorCodecV1.encode(LocalRetailSupervisorRequestV1.Review(selected.recordingOperationId))
         return prepared(MutationRequest(OperationId.random(), LocalRetailSupervisorCodecV1.COMMAND, body), LocalRetailPhysicalKind.SUPERVISOR_REVIEW,
-            text("Request separately authorized, audited supervisor review", "طلب مراجعة مشرف بتصريح وتدقيق مستقلين"), listOf(
+            text("Request authorized supervisor review", "طلب مراجعة مشرف بتصريح وتدقيق مستقلين"), listOf(
                 recordValue(text("Original observation ID", "معرف الإفادة الأصلية"), literal(selected.recordingOperationId.value)),
                 recordValue(text("Current reviewer", "المراجع الحالي"), literal(access.view.actorId.value)),
-                recordValue(text("Disclosure boundary", "حد الإفصاح"), text("No original details are disclosed until authorization and audit commit.", "لا تُكشف التفاصيل الأصلية قبل التصريح وتثبيت التدقيق."))))
+                recordValue(text("Disclosure boundary", "حد الإفصاح"), text("No original details are disclosed until authorization and review record.", "لا تُكشف التفاصيل الأصلية قبل التصريح وتثبيت التدقيق."))))
     }
 
     private suspend fun review(access: GatewayAccess, operationId: OperationId): LocalRetailSupervisorReviewV1 {
@@ -1680,7 +1680,7 @@ internal class LocalEndpointRetailPhysicalGateway private constructor(
         val body = LocalRetailSupervisorCodecV1.encode(LocalRetailSupervisorRequestV1.Apply(selectedFact.target.kind, selectedFact.recordingOperationId, phase))
         return prepared(MutationRequest(OperationId.random(), LocalRetailSupervisorCodecV1.COMMAND, body), LocalRetailPhysicalKind.APPLICATION,
             text("Supervised accounting of the recorded fact — branch records only", "معالجة محاسبية بإشراف للإفادة المسجلة — سجلات الفرع فقط"), listOf(
-                recordValue(text("Audited review", "المراجعة المدققة"), literal(selected.reviewOperationId.value)),
+                recordValue(text("Supervisor review", "المراجعة المدققة"), literal(selected.reviewOperationId.value)),
                 recordValue(text("Recorded observation", "الإفادة المسجلة"), literal(selectedFact.recordingOperationId.value)),
                 recordValue(text("Original recording staff member", "موظف العهدة الأصلي"), literal(selectedFact.originalActorId.value)),
                 recordValue(text("Current accounting actor", "موظف المحاسبة الحالي"), literal(access.view.actorId.value)),

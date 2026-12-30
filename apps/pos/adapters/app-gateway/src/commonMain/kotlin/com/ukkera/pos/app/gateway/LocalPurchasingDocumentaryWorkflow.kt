@@ -69,7 +69,7 @@ private fun documentaryRecord(file: LocalPurchasingDocumentFileV1, kind: LocalRe
         add(recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(file.supplierId.value)))
         add(recordValue(text("Original filename", "اسم الملف الأصلي"), literal(file.originalFileName)))
         add(recordValue(text("Declared media / purpose", "نوع الملف والغرض المعلن"), literal("${file.media.name} / ${file.purpose.name}")))
-        add(recordValue(text("Exact original bytes / SHA-256", "حجم البايتات الأصلية وبصمتها"), literal("${file.byteLength} / ${file.exactBytesDigest.value}")))
+        add(recordValue(text("Original file verification code", "حجم البايتات الأصلية وبصمتها"), literal("${file.byteLength} / ${file.exactBytesDigest.value}")))
         add(recordValue(text("Original actor / Begin operation", "الموظف الأصلي وعملية البدء"), literal("${file.originalActorId.value} / ${file.beginOperationId.value}")))
         add(recordValue(text("Captured at / original journal sequence", "وقت الحفظ وتسلسل السجل الأصلي"), literal("${file.capturedAt.value} / ${file.historyOrigin.sequence.value}")))
         attachmentsRevision?.let { add(recordValue(text("Attachments revision", "مراجعة المرفقات"), literal(it.value.toString()))) }

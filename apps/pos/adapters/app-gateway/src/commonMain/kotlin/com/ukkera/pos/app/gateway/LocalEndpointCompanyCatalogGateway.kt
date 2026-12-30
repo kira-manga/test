@@ -585,7 +585,7 @@ public class LocalEndpointCompanyCatalogGateway(
         val summary = listOf(recordValue(text("SKU", "الصنف"), literal(value.skuId.value)),
             recordValue(text("Code", "الرمز"), literal(value.code)),
             recordValue(text("Company publication", "إصدار الشركة"), literal(value.publicationId.value)),
-            recordValue(text("Exact content SHA-256", "بصمة المحتوى الدقيق SHA-256"), literal(output.proposal.contentDigest.value)),
+            recordValue(text("Content verification code", "رمز التحقق من المحتوى"), literal(output.proposal.contentDigest.value)),
             recordValue(text("EGP unit price", "سعر الوحدة بالجنيه"), literal(value.unitPriceEgp)),
             recordValue(text("Tax category / rate / inclusion", "الفئة الضريبية / النسبة / التضمين"),
                 literal("${value.taxCategory} / ${value.taxPercent}% / ${value.taxInclusion.name}")),

@@ -250,7 +250,7 @@ internal fun supplierNonCashRecorded(entry: StoredClientIntentV1, reply: Mutatio
         val rejection = LocalPurchasingCodec.result(reply.result)
         if (rejection.id != expectedInvoiceId || rejection.code != reply.code) unavailable()
         return text(
-            "Non-cash supplier settlement durably refused: ${rejection.code}. No invoice allocation or advance was modified.",
+            "Non-cash supplier settlement refused: ${rejection.code}. No invoice allocation or advance was modified.",
             "رُفضت تسوية المورد غير النقدية بشكل دائم: ${rejection.code}. لم يتغير تخصيص الفاتورة أو الدفعة المقدمة.",
         ) to null
     }
@@ -262,7 +262,7 @@ internal fun supplierNonCashRecorded(entry: StoredClientIntentV1, reply: Mutatio
             "سُجلت التسوية غير النقدية بحالة معلقة للمقاصة. حُجز المتاح للفاتورة ويبقى أي فائض غير متاح حتى المقاصة.",
         )
         SettlementClearanceStatus.CLEARED -> text(
-            "Non-cash settlement CLEARED and posted to the durable Master ledger.",
+            "Non-cash settlement cleared and posted to the Master branch records.",
             "تمت مقاصة التسوية غير النقدية وترحيلها في السجل الدائم للجهاز الرئيسي.",
         )
         SettlementClearanceStatus.BOUNCED_REVERSED -> text(

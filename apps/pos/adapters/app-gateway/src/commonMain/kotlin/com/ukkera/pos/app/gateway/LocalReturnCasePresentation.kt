@@ -202,7 +202,7 @@ internal fun validateReturnCaseRecorded(entry: StoredClientIntentV1, reply: Muta
 internal fun returnCaseRecorded(entry: StoredClientIntentV1, reply: MutationReply.Recorded): Pair<LocalText, LocalRecord?> {
     val (_, value) = decodeReturnCaseRecorded(entry, reply)
     if (value is LocalReturnCaseResultV1.Refused) return text(
-        "This case operation was durably refused: ${value.reason}. Previously recorded claims, obligations and evidence remain unchanged.",
+        "This case operation was refused: ${value.reason}. Previously recorded claims, obligations and evidence remain unchanged.",
         "رُفضت عملية المطالبة وسُجل الرفض: ${value.reason}. تظل المطالبات والالتزامات والأدلة السابقة دون تغيير.") to null
     val applied = value as? LocalReturnCaseResultV1.Applied ?: unavailable()
     val message = when (applied.action) {

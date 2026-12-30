@@ -323,7 +323,7 @@ internal fun supplierRecordedProgress(entry: StoredClientIntentV1, reply: Mutati
     }
     val amount = (value as? LocalSupplierCashResult.AttemptStarted)?.amount ?: (value as? LocalSupplierCashResult.Applied)?.amount
     return LocalRetailPhysicalProgress(entry.operationId, state,
-        if (value is LocalSupplierCashResult.Unavailable) text("Supplier cash command durably refused: ${value.code}. Preserve existing payout IDs/evidence.",
+        if (value is LocalSupplierCashResult.Unavailable) text("Supplier cash command refused: ${value.code}. Preserve existing payout IDs/evidence.",
             "رُفض أمر نقدية المورد بشكل دائم: ${value.code}. احتفظ بمعرفات الدفع وأدلته الموجودة.") else supplierProgressMessage(state),
         target?.factOperation(phase), target?.resolutionOperationId,
         if (phase == LocalSupplierCashPhase.ORIGINAL) LocalRetailObservationPhase.ORIGINAL else LocalRetailObservationPhase.RESOLUTION,
@@ -351,7 +351,7 @@ internal fun supplierRecordedUi(entry: StoredClientIntentV1, reply: MutationRepl
         supplierRecordedProgress(entry, reply).message, null, reply.replayed)
 
 private fun supplierProgressMessage(state: LocalRetailDurableState): LocalText = when (state) {
-    LocalRetailDurableState.START_RECORDED_NO_INSTRUCTION -> text("Supplier cash Start is durably recorded; this recovery view is NOT a payout instruction. Native/human action may exist. Do not pay or Start again.",
+    LocalRetailDurableState.START_RECORDED_NO_INSTRUCTION -> text("Supplier cash Start is saved; this recovery view is NOT a payout instruction. Native/human action may exist. Do not pay or Start again.",
         "سُجل بدء نقدية المورد بشكل دائم؛ عرض الاسترداد ليس تعليمات دفع. قد توجد حركة بشرية أو أدلة أصلية. لا تكرر الدفع أو البدء.")
     LocalRetailDurableState.SQL_ORIGINAL_PENDING, LocalRetailDurableState.SQL_RESOLUTION_PENDING -> text("Locked supplier record kept. Financial application/reconciliation is pending; unsupported amounts/tenders are not shortened or accepted. Do not pay again.",
         "حُفظت إفادة المورد الثابتة. التطبيق المالي أو التسوية معلق؛ لا تُختصر المبالغ غير المدعومة ولا تُقبل وسائل دفعها. لا تدفع مجددًا.")

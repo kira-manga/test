@@ -517,7 +517,7 @@ internal fun skuProjectionMatches(value: LocalPublishedSkuV1, row: LocalConfigur
 private fun summary(value: LocalPublishedCatalogReleaseV1, storageRevision: Revision?): List<LocalRecordValue> = listOf(
     recordValue(text("Company / stable catalog", "الشركة / الكتالوج الثابت"), literal("${value.company.companyId.value} / ${value.catalogId.value}")),
     recordValue(text("Release publication / independent revision", "منشور الإصدار / مراجعته المستقلة"), literal("${value.publicationId.value} / ${value.revision.value}")),
-    recordValue(text("Release canonical-content SHA-256", "بصمة محتوى الإصدار المعياري SHA-256"), literal(localCatalogReleaseReference(value).contentDigest.value)),
+    recordValue(text("Release content verification code", "رمز التحقق من محتوى الإصدار"), literal(localCatalogReleaseReference(value).contentDigest.value)),
     recordValue(text("Exact predecessor", "السلف الدقيق"), value.previous?.let {
         literal("${it.catalogId.value} / ${it.publicationId.value} / ${it.revision.value} / ${it.contentDigest.value}")
     } ?: text("Native release genesis; no predecessor", "بداية إصدار أصلية؛ لا سلف")),

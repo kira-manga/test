@@ -203,8 +203,8 @@ internal suspend fun customerReceiptWorkflow(access: GatewayAccess, query: Local
     if (access.installed.isCustomerReceiptsOnly) {
         requireCustomerReceiptWorkflow(query)
         if (query.reference == null && query.search.isEmpty()) return LocalWorkflowPage(query.workflow, emptyList(), emptyList(),
-            text("Enter customer-receipt:SALE_UUID for an exact known paid sale, or customer-receipt-event:SALE_UUID:OPERATION_UUID for an original observation. This connection has no paid-sale listing. Returns is read-only original evidence; no stock, payment, kitchen or legal-return action is installed.",
-                "أدخل customer-receipt:SALE_UUID لبيع مدفوع معروف بعينه، أو customer-receipt-event:SALE_UUID:OPERATION_UUID لملاحظة أصلية. لا يوفر هذا الاتصال قائمة المبيعات المدفوعة. تعرض المرتجعات دليلًا أصليًا للقراءة فقط؛ لا تتوفر إجراءات مخزون أو دفع أو مطبخ أو تأهيل قانوني للمرتجع."))
+            text("Enter the paid sale reference to view or record a customer goods receipt; for an existing receipt record, enter the sale reference and record reference. This connection has no paid-sale list and only shows saved receipt records without changing stock, payments, kitchen, or returns.",
+                "أدخل مرجع البيع المدفوع لعرض أو تسجيل استلام العميل؛ ولعرض سجل استلام قائم أدخل مرجع البيع ومرجع العملية. لا يوفر هذا الاتصال قائمة المبيعات المدفوعة ويعرض سجلات الاستلام المحفوظة فقط دون تغيير المخزون أو المدفوعات أو المطبخ أو المرتجعات."))
     }
     val ref = query.reference ?: customerReceiptSearchReference(query.search)
     if (ref.kind !in customerReceiptRecordKinds || query.food != null) invalid()

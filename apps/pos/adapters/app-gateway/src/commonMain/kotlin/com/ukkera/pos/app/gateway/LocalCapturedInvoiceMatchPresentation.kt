@@ -62,7 +62,7 @@ private fun capturedMatchUncertain(): Nothing = throw GatewayFailure(LocalServic
 internal fun capturedInvoiceMatchRecordedUi(entry: StoredClientIntentV1, reply: MutationReply.Recorded): Pair<LocalText, LocalRecord?> {
     val value = capturedInvoiceMatchRecorded(entry, reply)
     if (!reply.committed) return text(
-        "Match and recognition durably refused: ${value.code}. This operation allocated no goods or payable and made no payment.",
+        "Match and recognition refused: ${value.code}. This operation allocated no goods or payable and made no payment.",
         "رُفضت المطابقة وإثبات المستحق بشكل دائم: ${value.code}. لم تخصص هذه العملية بضاعة أو مستحقًا ولم تسجل دفعًا.") to null
     return text(
         "The selected accepted goods were matched and recognized once. The original claim is unchanged; any remaining claim still needs resolution. No stock or money moved.",
