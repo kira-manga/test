@@ -61,9 +61,13 @@ internal fun LocalFormDraft.matchesFoodMenu(query: LocalFoodUiQuery.Menu, catalo
     if (catalogRevision == null || values[LocalField.EXPECTED_CATALOG_REVISION]?.text?.toLongOrNull() != catalogRevision.value) return false
     return when (descriptor.action) {
         LocalAction.FOOD_CREATE -> query.orderId == null && query.expectedOrderStorageRevision == null
-        LocalAction.FOOD_ADD -> query.orderId != null && query.expectedOrderStorageRevision != null &&
-            values[LocalField.ORDER_ID]?.text == query.orderId.value &&
-            values[LocalField.EXPECTED_FOOD_ORDER_STORAGE_REVISION]?.text?.toLongOrNull() == query.expectedOrderStorageRevision.value
+        LocalAction.FOOD_ADD -> {
+            val qOrderId = query.orderId
+            val qExpectedRev = query.expectedOrderStorageRevision
+            qOrderId != null && qExpectedRev != null &&
+                values[LocalField.ORDER_ID]?.text == qOrderId.value &&
+                values[LocalField.EXPECTED_FOOD_ORDER_STORAGE_REVISION]?.text?.toLongOrNull() == qExpectedRev.value
+        }
         else -> false
     }
 }

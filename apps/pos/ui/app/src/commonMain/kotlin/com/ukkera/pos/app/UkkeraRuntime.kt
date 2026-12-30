@@ -92,6 +92,12 @@ data class LocalEnrollmentPresentation(
  * platform service lives independently and supplies gateway adapters through AppDependencies.
  */
 class UkkeraRuntime(val dependencies: AppDependencies) {
+    init {
+        if (ScopedMediaThumbnailBridge.decoder == null) {
+            ScopedMediaThumbnailBridge.decoder = ::decodeBoundedScopedMediaThumbnail
+        }
+    }
+
     val navigator = AppNavigator(
         beforeEntryDeparture = { entryId -> rootScope.clearDepartingEntry(entryId) },
         beforeEntryPause = { entryId -> rootScope.pauseDepartingEntry(entryId) },
@@ -487,7 +493,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             }
             val cached = mediaCache.getAsset(after.ticket, after.scope, mediaKey) ?: return null
             if (loaded.decodedThumbnail != null) {
-                ScopedMediaAsset(cached.mediaKey, cached.mimeType, cached.bytes, decodedThumbnail = loaded.decodedThumbnail)
+                ScopedMediaAsset(cached.mediaKey, cached.mimeType, cached.bytes, decodedThumbnailPayload = loaded.decodedThumbnail)
             } else {
                 cached
             }

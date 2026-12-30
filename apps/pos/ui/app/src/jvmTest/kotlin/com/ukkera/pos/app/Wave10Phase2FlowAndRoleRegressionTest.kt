@@ -1,17 +1,26 @@
 package com.ukkera.pos.app
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.navigation.AppArea
+import com.ukkera.pos.app.navigation.AppRoute
 import com.ukkera.pos.app.setup.LocalSetupController
 import com.ukkera.pos.app.setup.LocalSetupPhase
 import com.ukkera.pos.app.setup.LocalSetupScreen
 import com.ukkera.pos.app.setup.LocalSetupView
 import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.PosContentTransition
+import com.ukkera.pos.app.ui.PosFixedProgressSlot
 import com.ukkera.pos.app.ui.PosRegisterErrorReason
 import com.ukkera.pos.app.ui.PosSkeletonCardList
 import com.ukkera.pos.app.ui.PosSkeletonGrid
@@ -22,13 +31,15 @@ import com.ukkera.pos.app.ui.localWorkflows
 import com.ukkera.pos.app.ui.normalizeQuickOpeningQty
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.runBlocking
 
 @OptIn(ExperimentalTestApi::class)
 class Wave10Phase2FlowAndRoleRegressionTest {
@@ -169,6 +180,84 @@ class Wave10Phase2FlowAndRoleRegressionTest {
     }
 
     @Test
+    fun normalizeQuickOpeningQtyHandlesArabicIndicDigitsAndRejectsInvalidInput() {
+        assertEquals("50", com.ukkera.pos.app.ui.normalizeQuickOpeningQty("50", 0))
+        assertEquals("50", com.ukkera.pos.app.ui.normalizeQuickOpeningQty("٥٠", 0))
+        assertEquals("12.50", com.ukkera.pos.app.ui.normalizeQuickOpeningQty("١٢٫٥", 2))
+        assertEquals("12.50", com.ukkera.pos.app.ui.normalizeQuickOpeningQty("12,5", 2))
+        assertEquals("7.250", com.ukkera.pos.app.ui.normalizeQuickOpeningQty("۷٫۲۵", 3))
+        assertEquals(null, com.ukkera.pos.app.ui.normalizeQuickOpeningQty("0", 0))
+        assertEquals(null, com.ukkera.pos.app.ui.normalizeQuickOpeningQty("٠", 0))
+        assertEquals(null, com.ukkera.pos.app.ui.normalizeQuickOpeningQty("abc", 0))
+        assertEquals(null, com.ukkera.pos.app.ui.normalizeQuickOpeningQty("-5", 0))
+        assertEquals(null, com.ukkera.pos.app.ui.normalizeQuickOpeningQty("1.5", 0))
+    }
+
+    @Test
+    fun stockTransfersOnlyWithoutCostReadHidesCostsTab() = runComposeUiTest {
+        val noCostHints = LocalSessionUiHints(
+            allowedWorkflows = setOf(LocalWorkflow.INVENTORY),
+            canViewInventoryCosts = false,
+            canManageInventoryOpening = false,
+            canConfigureWarehouse = false,
+        )
+        setContent {
+            PosTheme {
+                com.ukkera.pos.app.ui.LocalInventoryQuickControls(
+                    section = LocalInventorySection.entries.first(),
+                    stockTransfersOnly = true,
+                    currentSearch = "",
+                    enabled = true,
+                    onSelectSection = {},
+                    onApplySelector = {},
+                    uiHints = noCostHints,
+                )
+            }
+        }
+        onAllNodes(hasText("Costs")).assertCountEquals(0)
+        onAllNodes(hasText("Cost")).assertCountEquals(0)
+    }
+
+    @Test
+    fun retailOrdersOnlyWithoutManagerGrantsHidesOrderQuickActions() = runComposeUiTest {
+        val restrictedOrderHints = LocalSessionUiHints(
+            allowedWorkflows = setOf(LocalWorkflow.CHECKOUT, LocalWorkflow.ORDERS),
+            canViewOrderManagerReview = false,
+            canReassignOrder = false,
+            canCorrectPayment = false,
+            canRecordCustomerReceipt = false,
+        )
+        val orderRecord = LocalRecord(
+            reference = LocalRecordReference(LocalRecordKind.ORDER, DomainId.random()),
+            title = LocalText("Order #204", "طلب #204"),
+        )
+        val saleRecord = LocalRecord(
+            reference = LocalRecordReference(LocalRecordKind.SALE, DomainId.random()),
+            title = LocalText("Sale #309", "بيع #309"),
+        )
+        setContent {
+            PosTheme {
+                com.ukkera.pos.app.ui.LocalOrdersRecordQuickActions(
+                    record = orderRecord,
+                    enabled = true,
+                    onApplySelector = {},
+                    uiHints = restrictedOrderHints,
+                )
+                com.ukkera.pos.app.ui.LocalOrdersRecordQuickActions(
+                    record = saleRecord,
+                    enabled = true,
+                    onApplySelector = {},
+                    uiHints = restrictedOrderHints,
+                )
+            }
+        }
+        onAllNodes(hasText("Manager review")).assertCountEquals(0)
+        onAllNodes(hasText("Reassign")).assertCountEquals(0)
+        onAllNodes(hasText("Payment correction")).assertCountEquals(0)
+        onAllNodes(hasText("Goods receipt")).assertCountEquals(0)
+    }
+
+    @Test
     fun loadingSkeletonsRenderCleanly() = runComposeUiTest {
         setContent {
             PosTheme {
@@ -178,5 +267,93 @@ class Wave10Phase2FlowAndRoleRegressionTest {
         }
         onNode(hasTestTag("pos_skeleton_card_list")).assertIsDisplayed()
         onNode(hasTestTag("pos_skeleton_grid")).assertIsDisplayed()
+    }
+
+    @Test
+    fun orderMoreMenuDispatchesOnlyTheChosenRecordAction() = runComposeUiTest {
+        val id = DomainId.random()
+        var selector: String? = null
+        setContent {
+            PosTheme {
+                com.ukkera.pos.app.ui.LocalOrdersRecordQuickActions(
+                    record = LocalRecord(LocalRecordReference(LocalRecordKind.ORDER, id), LocalText("Order", "طلب")),
+                    enabled = true,
+                    onApplySelector = { selector = it },
+                )
+            }
+        }
+        onAllNodes(hasText("Manager review")).assertCountEquals(0)
+        onNode(hasText("More")).performClick()
+        onNode(hasText("Manager review")).assertIsDisplayed()
+        onNode(hasText("Reassign")).performClick()
+        runOnIdle { assertEquals("reassign:" + id.value, selector) }
+        onAllNodes(hasText("Reassign")).assertCountEquals(0)
+    }
+
+    @Test
+    fun progressSlotReservesThreeDpWhenHiddenAndVisible() = runComposeUiTest {
+        val visible = mutableStateOf(false)
+        setContent { PosTheme { PosFixedProgressSlot(visible.value, Modifier.testTag("slot")) } }
+        onNode(hasTestTag("slot")).assertHeightIsEqualTo(3.dp)
+        runOnIdle { visible.value = true }
+        onNode(hasTestTag("slot")).assertHeightIsEqualTo(3.dp)
+        runOnIdle { visible.value = false }
+        onNode(hasTestTag("slot")).assertHeightIsEqualTo(3.dp)
+    }
+
+    @Test
+    fun skeletonAndContentOverlapDuringFadeThenSkeletonLeaves() = runComposeUiTest {
+        val loading = mutableStateOf(true)
+        setContent {
+            PosTheme {
+                PosContentTransition(loading.value) { pending ->
+                    if (pending) PosSkeletonCardList(rows = 1)
+                    else androidx.compose.material3.Text("Ready")
+                }
+            }
+        }
+        onNode(hasTestTag("pos_skeleton_card_list")).assertIsDisplayed()
+        mainClock.autoAdvance = false
+        runOnUiThread { loading.value = false }
+        mainClock.advanceTimeBy(80)
+        onNode(hasTestTag("pos_skeleton_card_list")).assertExists()
+        onNode(hasText("Ready")).assertExists()
+        mainClock.advanceTimeBy(500)
+        onAllNodes(hasTestTag("pos_skeleton_card_list")).assertCountEquals(0)
+        onNode(hasText("Ready")).assertIsDisplayed()
+    }
+
+    @Test
+    fun administrationShowsSkeletonWhileInitialDirectoryReadIsPending() = runComposeUiTest {
+        val session = object : BranchUiSession {
+            override val display = SessionDisplayContext(
+                DomainId.random(), DomainId.random(), DomainId.random(), "Mona", "Store", "Branch", setOf(AppArea.PEOPLE),
+            )
+            override val lifecycle = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
+            override val administration = object : LocalAdministrationUiGateway by UnavailableLocalAdministration {
+                override val configured = true
+                override suspend fun pending() = LocalAdministrationPendingResult.Available(null)
+                override suspend fun read(query: com.ukkera.pos.security.LocalAdministrationQuery): Nothing = awaitCancellation()
+            }
+            override fun isCurrent() = true
+            override suspend fun current(): Nothing = awaitCancellation()
+            override suspend fun refresh() = LocalSessionCheckResult.Current(display)
+            override suspend fun mayRestore(route: AppRoute) = true
+            override fun close() = Unit
+        }
+        val gateway = object : BranchUiGateway {
+            override val configured = true
+            override suspend fun signIn(account: String, secret: CharArray) = SignInResult.Authenticated(session)
+        }
+        val runtime = UkkeraRuntime(AppDependencies(branchGateway = gateway, platform = PlatformCapabilities(PlatformFamily.DESKTOP)))
+        try {
+            runtime.openSignIn(false, runtime.navigator.token())
+            runBlocking { runtime.signIn("mona", "pass1234".toCharArray(), runtime.navigator.token()) }
+            setContent { UkkeraApp(runtime) }
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasTestTag("pos_skeleton_card_list")).fetchSemanticsNodes().isNotEmpty() }
+            onNode(hasTestTag("pos_skeleton_card_list")).assertIsDisplayed()
+        } finally {
+            runOnUiThread { runtime.close() }
+        }
     }
 }

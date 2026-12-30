@@ -230,7 +230,7 @@ internal class ControlledWorkflowMaster(
 /** Real common choose/spool/publish, but strictly test-only, volatile native primitives. */
 internal class ControlledWorkflowFiles(private val events: MutableList<String>) : LocalBranchReportFileDelivery() {
     override val bound: Boolean = true
-    internal override val commitGate: LocalReportCommitGate = object : LocalReportCommitGate {
+    override val commitGate: LocalReportCommitGate = object : LocalReportCommitGate {
         override fun <T> locked(block: () -> T): T = block()
     }
     private val host = Any()
@@ -252,13 +252,13 @@ internal class ControlledWorkflowFiles(private val events: MutableList<String>) 
     val publishedBytes: List<ByteArray> get() = store.fileBytes.filterKeys { it.startsWith("published/") }.values.map { it.copyOf() }
     val spooledBytes: ByteArray? get() = initial?.let { store.fileBytes[store.spool(it.exportId)]?.copyOf() }
 
-    internal override suspend fun nativeChoice(suggestedName: String, lifetime: LocalBranchReportExportLifetime): LocalReportNativeChoice? {
+    override suspend fun nativeChoice(suggestedName: String, lifetime: LocalBranchReportExportLifetime): LocalReportNativeChoice? {
         emit("native:chooser")
         return if (chooserCancelled) null else LocalReportNativeChoice(host, "report-fixture.csv",
             "Controlled local destination", LocalBranchReportFileDestinationKind.DESKTOP_LOCAL_FILE)
     }
-    internal override fun hostCurrent(host: Any): Boolean = this.host === host && hostAlive
-    internal override suspend fun <T> disk(block: (LocalReportReceiptDisk) -> T): T = block(store)
+    override fun hostCurrent(host: Any): Boolean = this.host === host && hostAlive
+    override suspend fun <T> disk(block: (LocalReportReceiptDisk) -> T): T = block(store)
 
     private fun emit(event: String) { events += event; onNativeEvent(event) }
 

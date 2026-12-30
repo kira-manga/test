@@ -77,10 +77,11 @@ internal fun LazyListScope.localFoodContent(
             FoodPanel {
                 val language = LocalAppLanguage.current
                 FoodIdentifier(posResolvedText(language, Res.string.pos_food_check_id_en, Res.string.pos_food_check_id_ar), body.target.orderId.value)
-                if (body.tableId == null) Notice(posResolvedText(language, Res.string.pos_food_this_check_has_no_managed_table_assi_en, Res.string.pos_food_this_check_has_no_managed_table_assi_ar))
+                val assignedTableId = body.tableId
+                if (assignedTableId == null) Notice(posResolvedText(language, Res.string.pos_food_this_check_has_no_managed_table_assi_en, Res.string.pos_food_this_check_has_no_managed_table_assi_ar))
                 else {
                     FoodIdentifier(posResolvedText(language, Res.string.pos_food_assigned_floor_id_en, Res.string.pos_food_assigned_floor_id_ar), checkNotNull(body.floorId).value)
-                    FoodIdentifier(posResolvedText(language, Res.string.pos_food_assigned_table_id_en, Res.string.pos_food_assigned_table_id_ar), body.tableId.value)
+                    FoodIdentifier(posResolvedText(language, Res.string.pos_food_assigned_table_id_en, Res.string.pos_food_assigned_table_id_ar), assignedTableId.value)
                     body.target.expectedAssignmentStorageRevision?.let { rev ->
                         Text(
                             posResolvedText(language, Res.string.pos_r2_food_assignment_cas_revision_en, Res.string.pos_r2_food_assignment_cas_revision_ar, rev.value.toString(), language.digits(rev.value.toString())),
@@ -164,22 +165,16 @@ internal fun LazyListScope.localFoodContent(
                                             shadowElevation = 1.dp,
                                         ) {
                                             Column(
-                                                Modifier.fillMaxSize().padding(18.dp),
-                                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                                Modifier.fillMaxSize().padding(16.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
                                             ) {
                                                 FoodCheckHeader(check, compact = true)
                                                 Spacer(Modifier.weight(1f))
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                ) {
-                                                    PosPrimaryButton(
-                                                        text = posResolvedText(language, Res.string.pos_food_open_check_decfcf_en, Res.string.pos_food_open_check_decfcf_ar),
-                                                        onClick = { controller.browseFood(LocalFoodUiQuery.Check(check.orderId), token) },
-                                                        enabled = browse,
-                                                    )
-                                                }
+                                                PosPrimaryButton(
+                                                    text = posResolvedText(language, Res.string.pos_food_open_check_decfcf_en, Res.string.pos_food_open_check_decfcf_ar),
+                                                    onClick = { controller.browseFood(LocalFoodUiQuery.Check(check.orderId), token) },
+                                                    enabled = browse,
+                                                )
                                             }
                                         }
                                     }

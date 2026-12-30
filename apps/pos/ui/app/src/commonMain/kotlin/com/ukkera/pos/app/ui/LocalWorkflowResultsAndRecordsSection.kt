@@ -400,7 +400,7 @@ internal fun LazyListScope.workflowPageRecordsItems(
                     PosEmptyState(
                         glyph = Glyph.SEARCH,
                         title = posText(Res.string.pos_workflow_look_up_an_original_sale_en, Res.string.pos_workflow_look_up_an_original_sale_ar),
-                        subtitle = posText(Res.string.pos_workflow_enter_payment_correction_sale_uuid_a_en, Res.string.pos_workflow_enter_payment_correction_sale_uuid_a_ar),
+                        subtitle = LocalAppLanguage.current.text(com.ukkera.pos.app.LocalText("Find by sale reference", "بحث بمرجع البيع")),
                     )
                 } else {
                     val hasTopRefreshButton = state.workflow == LocalWorkflow.RETURNS ||
@@ -431,14 +431,15 @@ internal fun LazyListScope.workflowPageRecordsItems(
                         else -> posLocalText(Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar)
                     })
                 } else null
+                val openRecord: () -> Unit = {
+                    if (modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
+                        state.workflow == LocalWorkflow.ORDERS && state.search.isEmpty() &&
+                        record.reference.kind == LocalRecordKind.ORDER && state.reference == null
+                    ) runtime.navigate(NavigationAction.Push(AppRoute.Order(record.reference.id)), token)
+                    else controller.selectRecord(record.reference, token)
+                }
                 Surface(
-                    onClick = {
-                        if (modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
-                            state.workflow == LocalWorkflow.ORDERS && state.search.isEmpty() &&
-                            record.reference.kind == LocalRecordKind.ORDER && state.reference == null
-                        ) runtime.navigate(NavigationAction.Push(AppRoute.Order(record.reference.id)), token)
-                        else controller.selectRecord(record.reference, token)
-                    },
+                    onClick = openRecord,
                     enabled = record.selectable && !localBusy && !state.formFrozen,
                     color = if (isSelected) Mint else SurfaceWhite,
                     shadowElevation = if (isSelected) 2.dp else 1.dp,
@@ -450,27 +451,41 @@ internal fun LazyListScope.workflowPageRecordsItems(
                     ),
                 ) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        RecordContents(record, selected = isSelected, actionHint = actionHint)
                         val showOrdersQuickActions = state.workflow == LocalWorkflow.ORDERS &&
                             runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
                             !state.managerOrderContext
                         val showReprint = state.workflow in setOf(LocalWorkflow.ORDERS, LocalWorkflow.CHECKOUT) &&
                             record.reference.kind == LocalRecordKind.SALE
+                        RecordContents(record, selected = isSelected, actionHint = actionHint.takeUnless { showOrdersQuickActions })
                         if (showOrdersQuickActions) {
-                            LocalOrdersRecordQuickActions(
-                                record = record,
-                                enabled = !localBusy && !state.formFrozen,
-                                onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
-                                uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL,
-                                saleTrailingAction = if (showReprint) ({
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                itemVerticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (actionHint != null) PosPrimaryButton(
+                                    text = actionHint, onClick = openRecord, enabled = !localBusy && !state.formFrozen,
+                                )
+                                @Composable
+                                fun actions(label: String? = null, print: (() -> Unit)? = null) {
+                                    LocalOrdersRecordQuickActions(
+                                        record = record,
+                                        enabled = !localBusy && !state.formFrozen,
+                                        onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
+                                        uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL,
+                                        reprintLabel = label,
+                                        onReprint = print,
+                                    )
+                                }
+                                if (showReprint) {
+                                    // Keep the print job and its outcome alive when the menu closes.
                                     SaleReprintActionRow(
                                         record = record,
                                         branchName = runtimePresentation.display?.branchName,
                                         actorName = runtimePresentation.display?.actorName,
                                         peripherals = runtime.dependencies.peripherals,
-                                    )
-                                }) else null,
-                            )
+                                    ) { label, ready, print -> actions(label, print.takeIf { ready }) }
+                                } else actions()
+                            }
                         } else if (showReprint) {
                             SaleReprintActionRow(
                                 record = record,

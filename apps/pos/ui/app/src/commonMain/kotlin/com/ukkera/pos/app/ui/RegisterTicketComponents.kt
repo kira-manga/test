@@ -960,6 +960,9 @@ internal fun SaleReprintActionRow(
     branchName: String?,
     actorName: String?,
     peripherals: com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway,
+    action: @Composable (String, Boolean, () -> Unit) -> Unit = { label, enabled, print ->
+        OutlinedButton(onClick = print, enabled = enabled, modifier = Modifier.touchTarget()) { Text(label) }
+    },
 ) {
     val language = LocalAppLanguage.current
     val scope = rememberCoroutineScope()
@@ -968,9 +971,12 @@ internal fun SaleReprintActionRow(
     var status by remember(record.reference.id) { mutableStateOf<LocalReceiptDispatchStatus?>(null) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(
-            onClick = {
-                if (busy) return@OutlinedButton
+        val label = language.text(
+            if (reprintCount == 0) posLocalText(Res.string.pos_register_reprint_receipt_en, Res.string.pos_register_reprint_receipt_ar)
+            else posLocalText(Res.string.pos_register_reprint_receipt_b0a370_en, Res.string.pos_register_reprint_receipt_b0a370_ar, reprintCount + 1),
+        )
+        action(label, !busy) {
+            if (!busy) {
                 busy = true
                 val nextSeq = reprintCount + 1
                 scope.launch {
@@ -996,16 +1002,7 @@ internal fun SaleReprintActionRow(
                         busy = false
                     }
                 }
-            },
-            enabled = !busy,
-            modifier = Modifier.touchTarget(),
-        ) {
-            Text(
-                language.text(
-                    if (reprintCount == 0) posLocalText(Res.string.pos_register_reprint_receipt_en, Res.string.pos_register_reprint_receipt_ar)
-                    else posLocalText(Res.string.pos_register_reprint_receipt_b0a370_en, Res.string.pos_register_reprint_receipt_b0a370_ar, reprintCount + 1),
-                ),
-            )
+            }
         }
         status?.let { feedback ->
             val noticeText = when (feedback) {

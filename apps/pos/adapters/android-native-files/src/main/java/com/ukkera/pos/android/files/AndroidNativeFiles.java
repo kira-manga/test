@@ -2,6 +2,8 @@ package com.ukkera.pos.android.files;
 
 import android.os.ParcelFileDescriptor;
 import android.system.ErrnoException;
+import com.ukkera.pos.security.AndroidNativeDirectoryCursor;
+import com.ukkera.pos.security.AndroidNativeFileClosureUncertainException;
 import java.io.FileDescriptor;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -20,7 +22,7 @@ public final class AndroidNativeFiles {
     private AndroidNativeFiles() {}
 
     /** Acquisition failed and the unreturned native handle could not be proved closed. */
-    public static final class ClosureUncertainException extends IOException {
+    public static final class ClosureUncertainException extends AndroidNativeFileClosureUncertainException {
         public ClosureUncertainException(String message) { super(message); }
         private ClosureUncertainException(String message, Throwable cause) { super(message, cause); }
         private ClosureUncertainException(Throwable acquisition, Throwable cleanup) {
@@ -93,7 +95,7 @@ public final class AndroidNativeFiles {
     }
 
     /** Streaming enumeration: no unbounded File.list allocation and no API26 java.nio.file. */
-    public static final class DirectoryCursor implements AutoCloseable {
+    public static final class DirectoryCursor implements AndroidNativeDirectoryCursor {
         private long pointer;
         private DirectoryCursor() {}
         public synchronized String nextName() throws IOException, ErrnoException {

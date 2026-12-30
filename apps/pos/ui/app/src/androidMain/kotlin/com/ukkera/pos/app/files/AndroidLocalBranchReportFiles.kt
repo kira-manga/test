@@ -11,7 +11,8 @@ import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.system.ErrnoException
 import android.system.Os
-import com.ukkera.pos.android.files.AndroidNativeFiles
+import com.ukkera.pos.security.AndroidNativeFileClosureUncertainException
+import com.ukkera.pos.security.AndroidNativeFilePorts
 import com.ukkera.pos.security.AndroidNativeKeyPolicy
 import android.system.OsConstants
 import android.system.StructStat
@@ -77,7 +78,7 @@ class AndroidLocalBranchReportFiles(
 ) : LocalBranchReportFileDelivery() {
     private val application = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
-    internal override val commitGate: LocalReportCommitGate = object : LocalReportCommitGate {
+    override val commitGate: LocalReportCommitGate = object : LocalReportCommitGate {
         private val lock = ReentrantLock()
         override fun <T> locked(block: () -> T): T = lock.withLock(block)
     }
@@ -224,8 +225,8 @@ internal object AndroidReportFileStorage {
                     storages[storageKind] = it
                 }
             } catch (failure: Throwable) {
-                if (failure is AndroidNativeFiles.ClosureUncertainException ||
-                    failure.suppressed.any { it is AndroidNativeFiles.ClosureUncertainException }
+                if (failure is AndroidNativeFileClosureUncertainException ||
+                    failure.suppressed.any { it is AndroidNativeFileClosureUncertainException }
                 ) {
                     initializationFailed += storageKind
                 }
@@ -249,13 +250,13 @@ internal class AndroidReportReceiptDisk private constructor(
     private var closureUncertain = false
     private inline fun <T> protectedIo(block: () -> T): T = try { block() }
         catch (failure: Throwable) {
-            if (failure is AndroidNativeFiles.ClosureUncertainException ||
-                failure.suppressed.any { it is AndroidNativeFiles.ClosureUncertainException }) closureUncertain = true
+            if (failure is AndroidNativeFileClosureUncertainException ||
+                failure.suppressed.any { it is AndroidNativeFileClosureUncertainException }) closureUncertain = true
             throw failure
         }
     private fun openDescriptor(path: String, flags: Int, mode: Int): FileDescriptor =
-        protectedIo { AndroidNativeFiles.open(path, flags, mode) }
-    private fun closeDescriptor(descriptor: FileDescriptor) = protectedIo { AndroidNativeFiles.close(descriptor) }
+        protectedIo { AndroidNativeFilePorts.current().open(path, flags, mode) }
+    private fun closeDescriptor(descriptor: FileDescriptor) = protectedIo { AndroidNativeFilePorts.current().close(descriptor) }
 
     private fun resolve(relative: String): File {
         check(relative.isEmpty() || relative.split('/').all { it.isNotEmpty() && it != "." && it != ".." && '\\' !in it })
@@ -281,7 +282,7 @@ internal class AndroidReportReceiptDisk private constructor(
         check(maximum >= 0)
         val names = mutableListOf<String>()
         protectedIo {
-            AndroidNativeFiles.openDirectory(at.path).use { cursor ->
+            AndroidNativeFilePorts.current().openDirectory(at.path).use { cursor ->
                 while (true) {
                     val name = cursor.nextName() ?: break
                     check(names.size < maximum)
@@ -424,7 +425,7 @@ internal class AndroidReportReceiptDisk private constructor(
             }
             val lockFile = File(root, "custody.lock")
             if (lockFile.exists()) androidPrivateFile(lockFile, uid)
-            val descriptor = AndroidNativeFiles.open(lockFile.path, OsConstants.O_RDWR or OsConstants.O_CREAT or OsConstants.O_NOFOLLOW, 384)
+            val descriptor = AndroidNativeFilePorts.current().open(lockFile.path, OsConstants.O_RDWR or OsConstants.O_CREAT or OsConstants.O_NOFOLLOW, 384)
             var borrower: FileOutputStream? = null
             var heldLock: FileLock? = null
             try {
@@ -444,7 +445,7 @@ internal class AndroidReportReceiptDisk private constructor(
                 // exactly ONCE. Never retry an uncertain close against a possibly reused fd.
                 try { heldLock?.let { if (it.isValid) it.release() } } catch (cleanup: Throwable) { failure.addSuppressed(cleanup) }
                 try { borrower?.close() } catch (cleanup: Throwable) { failure.addSuppressed(cleanup) }
-                try { AndroidNativeFiles.close(descriptor) } catch (cleanup: Throwable) { failure.addSuppressed(cleanup) }
+                try { AndroidNativeFilePorts.current().close(descriptor) } catch (cleanup: Throwable) { failure.addSuppressed(cleanup) }
                 throw failure
             }
         }
@@ -512,7 +513,7 @@ private fun forceAndroidDirectory(path: File) {
     check(OsConstants.S_ISDIR(before.st_mode) && path.canonicalFile == path)
     // O_DIRECTORY is not a public Android OsConstants field. Do not guess its ABI value:
     // public no-follow/nonblocking open, then validate the ACTUAL descriptor before fsync.
-    val descriptor = AndroidNativeFiles.open(path.path, OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW or OsConstants.O_NONBLOCK, 0)
+    val descriptor = AndroidNativeFilePorts.current().open(path.path, OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW or OsConstants.O_NONBLOCK, 0)
     try {
         val opened = Os.fstat(descriptor)
         check(OsConstants.S_ISDIR(opened.st_mode) && androidIdentity(opened) == androidIdentity(before) &&
@@ -521,7 +522,7 @@ private fun forceAndroidDirectory(path: File) {
         val after = Os.lstat(path.path)
         check(androidIdentity(after) == androidIdentity(before) && after.st_mode == before.st_mode &&
             after.st_uid == before.st_uid && after.st_gid == before.st_gid && path.canonicalFile == path)
-    } finally { AndroidNativeFiles.close(descriptor) }
+    } finally { AndroidNativeFilePorts.current().close(descriptor) }
 }
 private fun readAndroidFile(descriptor: FileDescriptor, maximum: Int): ByteArray {
     val buffer = ByteArray(maximum + 1)

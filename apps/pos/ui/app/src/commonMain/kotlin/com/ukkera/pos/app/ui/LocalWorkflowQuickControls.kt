@@ -3,6 +3,7 @@ package com.ukkera.pos.app.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,17 +12,25 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,12 +44,15 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalInventorySection
 import com.ukkera.pos.app.LocalRecord
 import com.ukkera.pos.app.LocalRecordKind
+import com.ukkera.pos.app.LocalReferenceChoice
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.LocalWorkflowController
+import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.UtcInstant
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
-import com.ukkera.pos.app.resources.*
+import kotlinx.coroutines.CancellationException
 
 internal enum class CatalogPublicationStep {
     NONE,
@@ -117,7 +129,6 @@ internal fun LocalCatalogQuickGuideCard(
                 posText(Res.string.pos_workflow_serial_registration_en, Res.string.pos_workflow_serial_registration_ar)),
         ).filter { it.second }
         if (destinations.isEmpty()) return@PosCard
-        HorizontalDivider(color = Outline)
         PosChip(
             selected = showMoreTools,
             enabled = enabled,
@@ -165,6 +176,7 @@ internal fun buildOrderModeSelector(mode: OrdersLookupMode, rawId: String): Stri
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalOrdersQuickControls(
+    views: (@Composable () -> Unit)? = null,
     currentSearch: String,
     enabled: Boolean,
     onApplySelector: (String) -> Unit,
@@ -209,12 +221,14 @@ internal fun LocalOrdersQuickControls(
     var showMoreOrderTools by remember(initialMode) { mutableStateOf(initialMode != OrdersLookupMode.MY_OPEN_ORDERS) }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (lookupTabs.isNotEmpty()) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
+        if (lookupTabs.isNotEmpty() || views != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                views?.invoke()
+                if (lookupTabs.isEmpty()) return@Row
                 PosChip(
                     selected = mode == OrdersLookupMode.MY_OPEN_ORDERS,
                     enabled = enabled,
@@ -230,28 +244,30 @@ internal fun LocalOrdersQuickControls(
                     selected = showMoreOrderTools || mode != OrdersLookupMode.MY_OPEN_ORDERS,
                     enabled = enabled,
                     onClick = { showMoreOrderTools = !showMoreOrderTools },
-                    label = posText(Res.string.pos_workflow_find_by_id_en, Res.string.pos_workflow_find_by_id_ar),
+                    label = language.text(LocalText("Find by reference", "بحث بالمرجع")),
                     leadingGlyph = if (showMoreOrderTools) Glyph.CHEVRON_DOWN else Glyph.SEARCH,
                 )
             }
         }
         AnimatedVisibility(visible = showMoreOrderTools && lookupTabs.isNotEmpty()) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                lookupTabs.forEach { (tab, label) ->
-                    PosChip(
-                        selected = mode == tab,
-                        enabled = enabled,
-                        onClick = { mode = tab },
-                        label = language.text(label),
-                    )
+            Box {
+                var expanded by remember(enabled) { mutableStateOf(false) }
+                val selected = lookupTabs.firstOrNull { it.first == mode }
+                TextButton(enabled = enabled, onClick = { expanded = true }) {
+                    Text(language.text(selected?.second ?: LocalText("Choose an action", "اختر إجراءً")))
+                    PosIcon(Glyph.CHEVRON_DOWN)
+                }
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    lookupTabs.forEach { (tab, label) ->
+                        DropdownMenuItem(text = { Text(language.text(label)) }, onClick = {
+                            expanded = false
+                            mode = tab
+                        }, enabled = enabled)
+                    }
                 }
             }
         }
-        if (mode != OrdersLookupMode.MY_OPEN_ORDERS) {
+        if (showMoreOrderTools && lookupTabs.any { it.first == mode }) {
             val selector = buildOrderModeSelector(mode, targetId)
             val isSaleMode = mode == OrdersLookupMode.PAYMENT_CORRECTION || mode == OrdersLookupMode.GOODS_RECEIPT
             PosCard(padding = PaddingValues(14.dp)) {
@@ -286,52 +302,52 @@ internal fun LocalOrdersRecordQuickActions(
     record: LocalRecord,
     enabled: Boolean,
     onApplySelector: (String) -> Unit,
-    saleTrailingAction: (@Composable () -> Unit)? = null,
+    reprintLabel: String? = null,
+    onReprint: (() -> Unit)? = null,
     uiHints: com.ukkera.pos.app.LocalSessionUiHints = com.ukkera.pos.app.LocalSessionUiHints.ALL,
 ) {
-    when (record.reference.kind) {
-        LocalRecordKind.ORDER -> {
-            if (!uiHints.canViewOrderManagerReview && !uiHints.canReassignOrder) return
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (uiHints.canViewOrderManagerReview) OutlinedButton(
-                    onClick = { onApplySelector("manager:${record.reference.id.value}") },
-                    enabled = enabled,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.touchTarget(),
-                ) { Text(posText(Res.string.pos_workflow_manager_review_en, Res.string.pos_workflow_manager_review_ar)) }
-                if (uiHints.canReassignOrder) OutlinedButton(
-                    onClick = { onApplySelector("reassign:${record.reference.id.value}") },
-                    enabled = enabled,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.touchTarget(),
-                ) { Text(posText(Res.string.pos_workflow_reassign_en, Res.string.pos_workflow_reassign_ar)) }
+    val actions = buildList {
+        when (record.reference.kind) {
+            LocalRecordKind.ORDER -> {
+                if (uiHints.canViewOrderManagerReview) add("manager" to posText(Res.string.pos_workflow_manager_review_en, Res.string.pos_workflow_manager_review_ar))
+                if (uiHints.canReassignOrder) add("reassign" to posText(Res.string.pos_workflow_reassign_en, Res.string.pos_workflow_reassign_ar))
             }
-        }
-        LocalRecordKind.SALE -> {
-            if (!uiHints.canCorrectPayment && !uiHints.canRecordCustomerReceipt && saleTrailingAction == null) return
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (uiHints.canCorrectPayment) OutlinedButton(
-                    onClick = { onApplySelector("payment-correction:${record.reference.id.value}") },
-                    enabled = enabled,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.touchTarget(),
-                ) { Text(posText(Res.string.pos_workflow_payment_correction_en, Res.string.pos_workflow_payment_correction_ar)) }
-                if (uiHints.canRecordCustomerReceipt) OutlinedButton(
-                    onClick = { onApplySelector("customer-receipt:${record.reference.id.value}") },
-                    enabled = enabled,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.touchTarget(),
-                ) { Text(posText(Res.string.pos_workflow_goods_receipt_en, Res.string.pos_workflow_goods_receipt_ar)) }
-                saleTrailingAction?.invoke()
+            LocalRecordKind.SALE -> {
+                if (uiHints.canCorrectPayment) add("payment-correction" to posText(Res.string.pos_workflow_payment_correction_en, Res.string.pos_workflow_payment_correction_ar))
+                if (uiHints.canRecordCustomerReceipt) add("customer-receipt" to posText(Res.string.pos_workflow_goods_receipt_en, Res.string.pos_workflow_goods_receipt_ar))
             }
+            else -> return
         }
-        else -> Unit
+    }
+    val trailing = reprintLabel.takeIf { record.reference.kind == LocalRecordKind.SALE }
+    if (actions.isEmpty() && trailing == null) return
+    fun apply(prefix: String) = onApplySelector(prefix + ":" + record.reference.id.value)
+    if (actions.size == 1 && trailing == null) {
+        TextButton(onClick = { apply(actions.single().first) }, enabled = enabled) { Text(actions.single().second) }
+        return
+    }
+    Box {
+        var expanded by remember(record.reference, enabled) { mutableStateOf(false) }
+        TextButton(onClick = { expanded = true }, enabled = enabled) {
+            Text(LocalAppLanguage.current.text(LocalText("More", "المزيد")))
+            PosIcon(Glyph.CHEVRON_DOWN)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            actions.forEach { (prefix, label) ->
+                DropdownMenuItem(text = { Text(label) }, onClick = {
+                    expanded = false
+                    apply(prefix)
+                }, enabled = enabled)
+            }
+            if (trailing != null) DropdownMenuItem(
+                text = { Text(trailing) },
+                enabled = enabled && onReprint != null,
+                onClick = {
+                    expanded = false
+                    onReprint?.invoke()
+                },
+            )
+        }
     }
 }
 
@@ -383,6 +399,8 @@ internal fun LocalReceivingQuickControls(
     enabled: Boolean,
     onApplySelector: (String) -> Unit,
     canReceiveDelivery: Boolean = true,
+    canViewDocuments: Boolean,
+    loadChoices: suspend (LocalRecordKind, String?, DomainId?) -> LocalWorkflowController.ReceivingChoices,
 ) {
     val language = LocalAppLanguage.current
     var mode by remember(currentSearch) {
@@ -396,10 +414,8 @@ internal fun LocalReceivingQuickControls(
             },
         )
     }
-    var supplierId by remember { mutableStateOf("") }
-    var warehouseId by remember { mutableStateOf("") }
-    var skuId by remember { mutableStateOf("") }
-    var docsCsv by remember { mutableStateOf("") }
+    var selected by remember(canReceiveDelivery, canViewDocuments) { mutableStateOf(emptyList<LocalReferenceChoice>()) }
+    var picking by remember(canReceiveDelivery, canViewDocuments) { mutableStateOf<LocalRecordKind?>(null) }
     var lookupId by remember(currentSearch) {
         mutableStateOf(
             when {
@@ -444,25 +460,81 @@ internal fun LocalReceivingQuickControls(
                 )
             }
         }
-        if (mode == ReceivingLookupMode.NEW_ARRIVAL) {
-            val built = buildReceivingNewArrivalSelector(supplierId, warehouseId, skuId, docsCsv)
-            val supplierInvalid = supplierId.isNotBlank() && runCatching { DomainId(supplierId.trim()) }.isFailure
-            val warehouseInvalid = warehouseId.isNotBlank() && runCatching { DomainId(warehouseId.trim()) }.isFailure
-            val skuInvalid = skuId.isNotBlank() && runCatching { DomainId(skuId.trim()) }.isFailure
-            val rawDocs = docsCsv.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
-            val docsInvalid = rawDocs.size > 2 ||
-                rawDocs.any { runCatching { DomainId(it) }.isFailure } ||
-                rawDocs.map { runCatching { DomainId(it).value }.getOrNull() }.distinct().size != rawDocs.size
+        if (canReceiveDelivery && mode == ReceivingLookupMode.NEW_ARRIVAL) {
+            val documents = LocalRecordKind.PURCHASING_DOCUMENT
+            fun choices(kind: LocalRecordKind) = selected.filter { it.reference.kind == kind }
+            fun id(kind: LocalRecordKind) = choices(kind).singleOrNull()?.reference?.id?.value.orEmpty()
+            val built = buildReceivingNewArrivalSelector(
+                id(LocalRecordKind.SUPPLIER), id(LocalRecordKind.WAREHOUSE), id(LocalRecordKind.SKU),
+                choices(documents).joinToString(",") { it.reference.id.value },
+            )
+            val labels = listOfNotNull(
+                LocalRecordKind.SUPPLIER to LocalText("Supplier", "المورد"),
+                LocalRecordKind.WAREHOUSE to LocalText("Warehouse", "المخزن"),
+                LocalRecordKind.SKU to LocalText("Product (optional)", "المنتج (اختياري)"),
+                if (canViewDocuments) documents to LocalText("Documents (up to two)", "المستندات (حتى اثنين)") else null,
+            )
             PosCard(padding = PaddingValues(14.dp)) {
                 Text(posText(Res.string.pos_workflow_prepare_unpriced_supplier_arrival_en, Res.string.pos_workflow_prepare_unpriced_supplier_arrival_ar), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-                OutlinedTextField(supplierId, { supplierId = it.take(64) }, enabled = enabled, singleLine = true, isError = supplierInvalid,
-                    label = { Text(posText(Res.string.pos_workflow_supplier_id_required_en, Res.string.pos_workflow_supplier_id_required_ar)) }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(warehouseId, { warehouseId = it.take(64) }, enabled = enabled, singleLine = true, isError = warehouseInvalid,
-                    label = { Text(posText(Res.string.pos_workflow_warehouse_id_required_en, Res.string.pos_workflow_warehouse_id_required_ar)) }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(skuId, { skuId = it.take(64) }, enabled = enabled, singleLine = true, isError = skuInvalid,
-                    label = { Text(posText(Res.string.pos_workflow_item_sku_id_optional_en, Res.string.pos_workflow_item_sku_id_optional_ar)) }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(docsCsv, { docsCsv = it.take(128) }, enabled = enabled, singleLine = true, isError = docsInvalid,
-                    label = { Text(posText(Res.string.pos_workflow_up_to_2_unique_supplier_document_ids_en, Res.string.pos_workflow_up_to_2_unique_supplier_document_ids_ar)) }, modifier = Modifier.fillMaxWidth())
+                labels.forEach { (kind, label) ->
+                    val current = choices(kind)
+                    OutlinedButton(
+                        onClick = { picking = kind },
+                        enabled = enabled && (kind != documents || current.size < 2 && choices(LocalRecordKind.SUPPLIER).isNotEmpty()),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(language.text(label)) }
+                    current.forEach { choice ->
+                        TextButton(onClick = {
+                            selected = selected.filterNot { it == choice || kind == LocalRecordKind.SUPPLIER && it.reference.kind == documents }
+                        }, enabled = enabled) {
+                            Text(language.text(choice.label) + " ×")
+                        }
+                    }
+                }
+                picking?.let { kind ->
+                    var cursor by remember(kind) { mutableStateOf<String?>(null) }
+                    var page by remember(kind, cursor) { mutableStateOf<LocalWorkflowController.ReceivingChoices?>(null) }
+                    LaunchedEffect(kind, cursor) {
+                        page = try {
+                            loadChoices(kind, cursor, choices(LocalRecordKind.SUPPLIER).singleOrNull()?.reference?.id)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            LocalWorkflowController.ReceivingChoices(problem = com.ukkera.pos.app.LocalServiceProblem.UNAVAILABLE)
+                        }
+                    }
+                    AlertDialog(
+                        onDismissRequest = { picking = null },
+                        title = { Text(language.text(labels.first { it.first == kind }.second)) },
+                        text = {
+                            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                                item { PosFixedProgressSlot(visible = page == null) }
+                                page?.problem?.let { problem -> item { Notice(localProblem(problem), caution = true, code = "POS-OPS-987", screen = "receiving.references") } }
+                                if (page?.problem == null && page?.choices?.isEmpty() == true) item { Text(copy(Copy.NO_RECORDS)) }
+                                items(page?.choices.orEmpty()) { choice ->
+                                    TextButton(
+                                        enabled = enabled && selected.none { it.reference.id == choice.reference.id && it.reference.kind == kind },
+                                        onClick = {
+                                            selected = selected.filterNot {
+                                                kind != documents && (it.reference.kind == kind ||
+                                                    kind == LocalRecordKind.SUPPLIER && it.reference.kind == documents)
+                                            } + choice
+                                            picking = null
+                                        },
+                                    ) { Text(language.text(choice.label)) }
+                                }
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { picking = null }) { Text(posText(Res.string.back_en, Res.string.back_ar)) }
+                        },
+                        confirmButton = {
+                            page?.next?.let { next ->
+                                TextButton(onClick = { cursor = next }) { Text(foodCopy(FoodCopy.NEXT)) }
+                            }
+                        },
+                    )
+                }
                 PosPrimaryButton(
                     text = posText(Res.string.pos_workflow_open_arrival_form_en, Res.string.pos_workflow_open_arrival_form_ar),
                     onClick = { built?.let(onApplySelector) },
@@ -587,7 +659,7 @@ internal fun LocalInventoryQuickControls(
                             showIdLookupTools = true
                         }
                     },
-                    label = posText(Res.string.pos_workflow_find_by_id_en, Res.string.pos_workflow_find_by_id_ar),
+                    label = language.text(LocalText("Find by reference", "بحث بالمرجع")),
                     leadingGlyph = if (showIdLookupTools) Glyph.CHEVRON_DOWN else Glyph.SEARCH,
                 )
             }

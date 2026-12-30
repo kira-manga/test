@@ -447,15 +447,20 @@ internal fun isKitchenOnlyWorkspaceCompatible(state: LocalWorkspaceState): Boole
         state.search.isNotEmpty() || state.reference != null ||
         state.form?.descriptor?.let { it.action !in kitchenActions || it.version != 1 } == true ||
         state.formInput?.let { it.action !in kitchenActions || it.version != 1 } == true ||
-        state.page?.let { page -> page.workflow != LocalWorkflow.KITCHEN || page.food == null ||
-            !page.food.query.canAppearIn(LocalWorkflow.KITCHEN) || page.records.isNotEmpty() || page.nextCursor != null ||
-            page.forms.any { it.action !in kitchenActions || it.version != 1 } || page.priceControls != null ||
-            page.returnRights != null || page.branchReport != null || page.openingAllocations != null ||
-            page.managerQuoteDetails != null } == true ||
+        state.page?.let { page ->
+            val pageFood = page.food
+            page.workflow != LocalWorkflow.KITCHEN || pageFood == null ||
+                !pageFood.query.canAppearIn(LocalWorkflow.KITCHEN) || page.records.isNotEmpty() || page.nextCursor != null ||
+                page.forms.any { it.action !in kitchenActions || it.version != 1 } || page.priceControls != null ||
+                page.returnRights != null || page.branchReport != null || page.openingAllocations != null ||
+                page.managerQuoteDetails != null
+        } == true ||
         state.pending.any { it.action !in kitchenActions } ||
         (state.operation as? LocalOperationResult.Pending)?.operation?.action?.let { it !in kitchenActions } == true ||
-        (state.operation as? LocalOperationResult.Recorded)?.let { it.food == null ||
-            it.food.followUp?.canAppearIn(LocalWorkflow.KITCHEN) == false || it.result != null || it.returnStock != null } == true ||
+        (state.operation as? LocalOperationResult.Recorded)?.let { rec ->
+            val recFood = rec.food
+            recFood == null || recFood.followUp?.canAppearIn(LocalWorkflow.KITCHEN) == false || rec.result != null || rec.returnStock != null
+        } == true ||
         state.referencePicker != null || state.openingCounts != null || state.priceDraft != null ||
         state.pricePreview != null || state.foodPricePreview != null || state.actionApproval != null ||
         state.purchasingDocuments.hasDraft)

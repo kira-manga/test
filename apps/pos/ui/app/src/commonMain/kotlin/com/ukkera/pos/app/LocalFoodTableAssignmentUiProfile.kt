@@ -56,9 +56,12 @@ internal fun LocalWorkflowPage.matchesFoodTableAssignmentUiPage(query: LocalFood
         returnRights != null || forms.any { !it.isFoodTableAssignmentUiForm(query, source.body as? LocalFoodUiBody.Table) }) return false
     return when (query) {
         is LocalFoodUiQuery.MyChecks -> source.body is LocalFoodUiBody.Checks && forms.isEmpty()
-        is LocalFoodUiQuery.Check -> source.body is LocalFoodUiBody.Check && forms.isEmpty() &&
-            source.body.check.orderStorageRevision.value >= 1 && source.body.kitchen == null &&
-            source.body.delivery == null && source.body.currentUnpaidPayable == null
+        is LocalFoodUiQuery.Check -> {
+            val checkBody = source.body as? LocalFoodUiBody.Check
+            checkBody != null && forms.isEmpty() &&
+                checkBody.check.orderStorageRevision.value >= 1 && checkBody.kitchen == null &&
+                checkBody.delivery == null && checkBody.currentUnpaidPayable == null
+        }
         is LocalFoodUiQuery.TableAssignment -> source.body is LocalFoodUiBody.TableAssignment && forms.isEmpty()
         is LocalFoodUiQuery.FloorDirectory -> source.body is LocalFoodUiBody.Floors && forms.isEmpty()
         is LocalFoodUiQuery.FloorTables -> source.body is LocalFoodUiBody.Tables && forms.isEmpty()

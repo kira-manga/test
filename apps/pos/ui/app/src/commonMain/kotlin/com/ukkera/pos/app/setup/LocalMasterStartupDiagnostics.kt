@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -34,6 +33,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.*
+import com.ukkera.pos.app.ui.PosFixedProgressSlot
 
 public enum class MasterDiagnosticSeverity {
     OK,
@@ -119,12 +119,8 @@ public fun MasterStartupDiagnosticsCard(
                 )
             }
 
+            PosFixedProgressSlot(visible = diagnostics.fixInProgress)
             if (diagnostics.fixInProgress) {
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = PrimaryEmerald,
-                    trackColor = Mint,
-                )
                 Text(
                     text = posText(Res.string.pos_diag_fix_running_en, Res.string.pos_diag_fix_running_ar),
                     style = MaterialTheme.typography.bodySmall,

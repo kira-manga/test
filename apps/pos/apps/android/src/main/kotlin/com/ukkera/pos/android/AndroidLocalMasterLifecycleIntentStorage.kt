@@ -9,26 +9,7 @@ import android.util.AtomicFile
 import com.ukkera.pos.android.files.AndroidNativeFiles
 import com.ukkera.pos.app.gateway.setup.LocalMasterLifecycleIntentStorage
 import com.ukkera.pos.app.gateway.setup.LocalMasterLifecycleIntentStore
-import com.ukkera.pos.security.AndroidTrainingSetupNamespaces
-import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import java.io.File
-
-/** Fixed additive namespaces; no caller-selected path. */
-internal class AndroidLifecyclePrivateNamespace private constructor(val directoryName: String) {
-    companion object {
-        val INTENT = AndroidLifecyclePrivateNamespace("ukkera.local-master-lifecycle-intent.v1")
-        val STOP_BINDING = AndroidLifecyclePrivateNamespace("ukkera.local-master-stop-binding.v1")
-
-        /** Fixed bounded slot namespaces; never shared with LIVE, the other slot or launch bytes. */
-        fun training(slot: LocalTrainingCompositionSlot,
-            stopBinding: Boolean): AndroidLifecyclePrivateNamespace {
-            val prefix = if (stopBinding) "ukkera.local-master-stop-binding"
-            else "ukkera.local-master-lifecycle-intent"
-            return AndroidLifecyclePrivateNamespace(
-                prefix + AndroidTrainingSetupNamespaces.intentStorageSuffix(slot))
-        }
-    }
-}
 
 /**
  * Additive private lifecycle-intent namespace, separate from the launch record. It never reads

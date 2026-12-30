@@ -1,14 +1,20 @@
 package com.ukkera.pos.app.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -25,9 +31,9 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
-import com.ukkera.pos.app.resources.*
 
 @Composable
 internal fun languageEmptyKitchenTitle(isKitchen: Boolean): String = if (isKitchen) {
@@ -63,10 +69,10 @@ internal fun FoodNavigation(
             style = MaterialTheme.typography.bodySmall,
             color = Muted,
         )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             PosChip(
                 selected = q is LocalFoodUiQuery.MyChecks || q is LocalFoodUiQuery.Check,
@@ -75,37 +81,43 @@ internal fun FoodNavigation(
                 label = foodCopy(FoodCopy.MY_CHECKS),
             )
             if (!fulfillment) {
-                if (!checksOnly && !tablesOnly) PosChip(
-                    selected = q is LocalFoodUiQuery.Incoming || q is LocalFoodUiQuery.IncomingKnownOrder,
-                    enabled = browse,
-                    onClick = { controller.selectFood(LocalFoodUiQuery.Incoming(), token) },
-                    label = foodCopy(FoodCopy.INBOX),
-                )
                 if (!tablesOnly) PosChip(
                     selected = q is LocalFoodUiQuery.Menu,
                     enabled = browse,
                     onClick = { controller.openFoodMenu(token) },
-                    label = foodCopy(FoodCopy.MENU),
+                    label = LocalAppLanguage.current.text(LocalText("Menu", "القائمة")),
                 )
                 if (!checksOnly) {
-                    if (!tablesOnly) PosChip(
-                        selected = q is LocalFoodUiQuery.ConfiguredStations || q is LocalFoodUiQuery.StationLabel || q is LocalFoodUiQuery.StationTasks || q is LocalFoodUiQuery.Task,
-                        enabled = browse,
-                        onClick = { controller.selectFood(LocalFoodUiQuery.ConfiguredStations(), token) },
-                        label = foodCopy(FoodCopy.STATIONS),
-                    )
                     PosChip(
                         selected = q is LocalFoodUiQuery.FloorDirectory || q is LocalFoodUiQuery.FloorTables || q is LocalFoodUiQuery.TableDefinition || q is LocalFoodUiQuery.TableAssignment,
                         enabled = browse,
                         onClick = { controller.browseFood(LocalFoodUiQuery.FloorDirectory(), token) },
-                        label = posText(Res.string.pos_food_floors_and_tables_en, Res.string.pos_food_floors_and_tables_ar),
+                        label = LocalAppLanguage.current.text(LocalText("Floors", "الطوابق")),
                     )
-                    if (!tablesOnly) PosChip(
-                        selected = q is LocalFoodUiQuery.OwnClaims || q is LocalFoodUiQuery.Claim,
-                        enabled = browse,
-                        onClick = { controller.selectFood(LocalFoodUiQuery.OwnClaims(), token) },
-                        label = foodCopy(FoodCopy.MY_CLAIMS),
-                    )
+                    if (!tablesOnly) Box {
+                        var expanded by remember(browse) { mutableStateOf(false) }
+                        val options = listOf(
+                            LocalFoodUiQuery.Incoming() to foodCopy(FoodCopy.INBOX),
+                            LocalFoodUiQuery.OwnPendingPayments() to LocalAppLanguage.current.text(LocalText("Pending payments", "المدفوعات المعلقة")),
+                            LocalFoodUiQuery.OwnClaims() to foodCopy(FoodCopy.MY_CLAIMS),
+                            LocalFoodUiQuery.ConfiguredStations() to foodCopy(FoodCopy.STATIONS),
+                        )
+                        PosChip(
+                            selected = expanded || options.any { it.first::class == q::class },
+                            enabled = browse,
+                            onClick = { expanded = true },
+                            label = LocalAppLanguage.current.text(LocalText("More", "المزيد")),
+                            leadingGlyph = Glyph.CHEVRON_DOWN,
+                        )
+                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            options.forEach { (query, label) ->
+                                DropdownMenuItem(text = { Text(label) }, onClick = {
+                                    expanded = false
+                                    controller.selectFood(query, token)
+                                }, enabled = browse)
+                            }
+                        }
+                    }
                 }
             }
             LiveSyncStatusPill(

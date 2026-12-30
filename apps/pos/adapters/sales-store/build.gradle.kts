@@ -35,6 +35,11 @@ kotlin {
             implementation(libs.serialization.json)
             implementation(libs.datetime)
         }
+        androidMain.dependencies {
+            if (rootProject.findProject(":adapters:android-native-files") != null) {
+                api(project(":adapters:android-native-files"))
+            }
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.coroutines.test)

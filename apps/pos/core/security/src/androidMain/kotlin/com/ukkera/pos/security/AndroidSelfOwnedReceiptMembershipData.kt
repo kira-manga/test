@@ -4,7 +4,6 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.system.StructStat
-import com.ukkera.pos.android.files.AndroidNativeFiles
 import java.io.File
 import java.io.FileDescriptor
 
@@ -80,7 +79,7 @@ private class AndroidSelfOwnedReceiptMembershipPlatform(
             register = register,
         )
         known(
-            AndroidNativeFiles.closeOnExec(descriptor.fd) &&
+            AndroidNativeFilePorts.current().closeOnExec(descriptor.fd) &&
                 expected.sameDirectory(descriptor.stamp()) &&
                 expected.sameDirectory(stamp(Os.lstat(path))),
         )
@@ -117,16 +116,16 @@ private class AndroidSelfOwnedReceiptMembershipPlatform(
         file: SelfOwnedReceiptMembershipHandle,
     ) {
         known(
-            AndroidNativeFiles.closeOnExec(parent.android().fd) &&
-                AndroidNativeFiles.closeOnExec(directory.android().fd) &&
-                AndroidNativeFiles.closeOnExec(file.android().fd),
+            AndroidNativeFilePorts.current().closeOnExec(parent.android().fd) &&
+                AndroidNativeFilePorts.current().closeOnExec(directory.android().fd) &&
+                AndroidNativeFilePorts.current().closeOnExec(file.android().fd),
         )
     }
 
     override fun listNames(directory: String, maxNames: Int, active: Boolean): List<String> {
         if (active) return androidOwnedDirectoryNames(File(directory), maxNames, work)
-        val cursor = try { AndroidNativeFiles.openDirectory(directory) }
-        catch (failure: AndroidNativeFiles.ClosureUncertainException) { work.nativeClosureUnknown(); throw failure }
+        val cursor = try { AndroidNativeFilePorts.current().openDirectory(directory) }
+        catch (failure: AndroidNativeFileClosureUncertainException) { work.nativeClosureUnknown(); throw failure }
         return try {
             val result = mutableListOf<String>()
             while (true) {
@@ -184,7 +183,7 @@ private class AndroidSelfOwnedReceiptMembershipPlatform(
             }
             closeStarted = true
             native?.let {
-                try { AndroidNativeFiles.close(it); native = null }
+                try { AndroidNativeFilePorts.current().close(it); native = null }
                 catch (failure: Throwable) { work.nativeClosureUnknown(); throw failure }
             }
         }

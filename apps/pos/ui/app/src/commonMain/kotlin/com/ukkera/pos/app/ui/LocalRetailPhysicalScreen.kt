@@ -13,7 +13,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -101,8 +100,8 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
             if (refundOnly) Notice(posText(Res.string.pos_workflow_payout_only_use_genuine_existing_acc_en, Res.string.pos_workflow_payout_only_use_genuine_existing_acc_ar))
             Notice(posText(Res.string.pos_workflow_an_instruction_a_captured_observatio_en, Res.string.pos_workflow_an_instruction_a_captured_observatio_ar))
         }
+        PosFixedProgressSlot(visible = state.working)
         if (state.working) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(posText(Res.string.pos_workflow_waiting_for_the_original_request_loc_en, Res.string.pos_workflow_waiting_for_the_original_request_loc_ar),
                 style = MaterialTheme.typography.bodySmall, color = Muted,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

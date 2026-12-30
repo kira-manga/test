@@ -122,13 +122,16 @@ private fun foodCopyResources(key: FoodCopy): PosStringPair = when (key) {
 }
 
 /** No error code or client capability hint is interpreted as a kitchen-only diagnosis. */
-internal fun foodKitchenNoticeText(body: LocalFoodUiBody.Check): LocalText = when (body.kitchen?.status) {
-    LocalFoodUiKitchenStatus.NO_UNSENT_WORK -> posLocalText(Res.string.pos_food_this_current_check_has_no_unsent_ser_en, Res.string.pos_food_this_current_check_has_no_unsent_ser_ar)
-    LocalFoodUiKitchenStatus.UNAVAILABLE -> if (body.check.collectionId == null && body.financial == null &&
-        body.portions.all { it.preparation == LocalFoodPreparation.NOT_SENT } &&
-        body.kitchen.unsentPortionCount == body.check.portionCount) posLocalText(Res.string.pos_food_unpaid_draft_kitchen_sending_is_unav_en, Res.string.pos_food_unpaid_draft_kitchen_sending_is_unav_ar)
-    else posLocalText(Res.string.pos_food_kitchen_sending_is_unavailable_at_th_en, Res.string.pos_food_kitchen_sending_is_unavailable_at_th_ar)
-    LocalFoodUiKitchenStatus.UNKNOWN, null -> posLocalText(Res.string.pos_food_current_kitchen_sending_availability_en, Res.string.pos_food_current_kitchen_sending_availability_ar)
+internal fun foodKitchenNoticeText(body: LocalFoodUiBody.Check): LocalText {
+    val kitchen = body.kitchen
+    return when (kitchen?.status) {
+        LocalFoodUiKitchenStatus.NO_UNSENT_WORK -> posLocalText(Res.string.pos_food_this_current_check_has_no_unsent_ser_en, Res.string.pos_food_this_current_check_has_no_unsent_ser_ar)
+        LocalFoodUiKitchenStatus.UNAVAILABLE -> if (body.check.collectionId == null && body.financial == null &&
+            body.portions.all { it.preparation == LocalFoodPreparation.NOT_SENT } &&
+            kitchen.unsentPortionCount == body.check.portionCount) posLocalText(Res.string.pos_food_unpaid_draft_kitchen_sending_is_unav_en, Res.string.pos_food_unpaid_draft_kitchen_sending_is_unav_ar)
+        else posLocalText(Res.string.pos_food_kitchen_sending_is_unavailable_at_th_en, Res.string.pos_food_kitchen_sending_is_unavailable_at_th_ar)
+        LocalFoodUiKitchenStatus.UNKNOWN, null -> posLocalText(Res.string.pos_food_current_kitchen_sending_availability_en, Res.string.pos_food_current_kitchen_sending_availability_ar)
+    }
 }
 
 /** Financial-only presentation never suggests Draft/Add or a native cash capability. */

@@ -4,7 +4,6 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.system.StructStat
-import com.ukkera.pos.android.files.AndroidNativeFiles
 import java.io.File
 import java.io.FileDescriptor
 
@@ -102,8 +101,8 @@ private class AndroidSelfOwnedHistoryWorkspacePlatform(
         if (active) return androidOwnedDirectoryNames(File(directory), maxNames, work)
         // Terminal owner cleanup is already watched but may be denied/closing. Do not require
         // active data admission or reopen a native source to enumerate its own fixed artifacts.
-        val cursor = try { AndroidNativeFiles.openDirectory(directory) }
-        catch (failure: AndroidNativeFiles.ClosureUncertainException) { work.nativeClosureUnknown(); throw failure }
+        val cursor = try { AndroidNativeFilePorts.current().openDirectory(directory) }
+        catch (failure: AndroidNativeFileClosureUncertainException) { work.nativeClosureUnknown(); throw failure }
         return try {
             val result = mutableListOf<String>()
             while (true) {
@@ -129,7 +128,7 @@ private class AndroidSelfOwnedHistoryWorkspacePlatform(
     ): AndroidWorkspaceHandle {
         val descriptor = AndroidWorkspaceHandle(work).also(register)
         descriptor.native = androidOwnedOpenDescriptor(File(path), flags, mode, work)
-        known(AndroidNativeFiles.closeOnExec(descriptor.fd))
+        known(AndroidNativeFilePorts.current().closeOnExec(descriptor.fd))
         return descriptor
     }
 
@@ -146,7 +145,7 @@ private class AndroidSelfOwnedHistoryWorkspacePlatform(
             if (closeStarted) { work.nativeClosureUnknown(); uncertain() }
             closeStarted = true
             native?.let {
-                try { AndroidNativeFiles.close(it); native = null }
+                try { AndroidNativeFilePorts.current().close(it); native = null }
                 catch (failure: Throwable) { work.nativeClosureUnknown(); throw failure }
             }
         }

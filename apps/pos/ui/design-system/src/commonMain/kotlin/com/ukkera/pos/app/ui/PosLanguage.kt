@@ -5,12 +5,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.Money
 
-/** Bilingual text contract resolved by [AppLanguage] without coupling the design system to app domain models. */
-public interface LocalizedText {
-    public val english: String
-    public val arabic: String
-}
-
 public enum class AppLanguage(public val code: String, public val direction: LayoutDirection) {
     ENGLISH("en", LayoutDirection.Ltr),
     ARABIC("ar", LayoutDirection.Rtl);

@@ -258,7 +258,7 @@ class GuidedPairingBusyLookupTest {
         assertFalse(journey.canRetryBusyAdmissionLookup(unapprovedBusy))
         journey.advance(controller, unapprovedBusy, busyLookupDelayMillis = 0L)
 
-        // Manual mode, locked view, active problem, already applied, approval-stage BUSY,
+        // A reset journey, locked view, active problem, already applied, approval-stage BUSY,
         // and stale view snapshots must never schedule or dispatch a lookup.
         journey.approved = true
         val busyView = admissionView(
@@ -270,11 +270,12 @@ class GuidedPairingBusyLookupTest {
             outcome = LocalSetupDeviceAdmissionOutcome.BUSY,
         )
 
-        journey.manual = true
+        journey.reset()
         controller.mutableState.value = busyView
         assertFalse(journey.canRetryBusyAdmissionLookup(busyView))
         journey.advance(controller, busyView, busyLookupDelayMillis = 0L)
-        journey.manual = false
+        journey.action = actionId
+        journey.approved = true
 
         val problemBusy = busyView.copy(problem = LocalSetupProblem.BUSY)
         controller.mutableState.value = problemBusy

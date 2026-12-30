@@ -29,6 +29,8 @@ kotlin {
             api(project(":core:security"))
             // Public catalog drafts share the exact domain unit/conversion values.
             api(project(":domain:catalog"))
+            // Pure-Kotlin UI/gateway contracts shared cleanly with adapters without inverting UI.
+            api(project(":domain:app-contracts"))
             // Public NavKey exposes Compose runtime; export the already pinned runtime alignment.
             api(compose.runtime)
             implementation(compose.foundation)

@@ -462,11 +462,12 @@ internal class LocalSetupClosureController(
                                     emptyList() else next.catalogRows)
                             LocalSetupOperationKind.OPENING_COMPLETE -> {
                                 val opening = gateway.openingManifestPreview(next.openingStockRows, next.openingFloatRows)
+                                val openingCompletion = result.openingCompletion
                                 next.copy(
-                                    openingStockRows = if (result.openingCompletion != null &&
-                                        opening.stock == result.openingCompletion.stock) emptyList() else next.openingStockRows,
-                                    openingFloatRows = if (result.openingCompletion != null &&
-                                        opening.float == result.openingCompletion.float) emptyList() else next.openingFloatRows)
+                                    openingStockRows = if (openingCompletion != null &&
+                                        opening.stock == openingCompletion.stock) emptyList() else next.openingStockRows,
+                                    openingFloatRows = if (openingCompletion != null &&
+                                        opening.float == openingCompletion.float) emptyList() else next.openingFloatRows)
                             }
                             else -> next
                         }

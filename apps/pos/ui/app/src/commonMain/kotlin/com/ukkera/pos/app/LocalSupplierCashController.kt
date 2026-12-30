@@ -523,7 +523,7 @@ internal class LocalSupplierCashController(
     private fun supplierProgress(value: LocalRetailPhysicalProgress): Boolean = value.subject == LocalPaymentSubject.SUPPLIER &&
         value.financialKind == LocalRetailFinancialKind.SUPPLIER_CASH && value.state !in setOf(LocalRetailDurableState.COLLECTION_PREPARED,
             LocalRetailDurableState.STOCK_HELD_NO_INSTRUCTION) &&
-        (value.reviewDisplay == null || supplierDisplay(value.reviewDisplay)) && value.reviewValues.size <= 32
+        value.reviewDisplay.let { it == null || supplierDisplay(it) } && value.reviewValues.size <= 32
 
     private fun unavailable(problem: LocalServiceProblem) {
         if (problem == LocalServiceProblem.SESSION_ENDED) {

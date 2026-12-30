@@ -572,6 +572,51 @@ internal class LocalWorkflowController(
     fun countOpeningAllocation(allocationId: DomainId, token: NavigationToken) = formEditor.countOpeningAllocation(allocationId, token)
     fun confirmOpeningZero(allocationId: DomainId, zero: Boolean, token: NavigationToken) = formEditor.confirmOpeningZero(allocationId, zero, token)
     fun pageOpeningSlices(token: NavigationToken, nextPage: Boolean) = formEditor.pageOpeningSlices(token, nextPage)
+    /** Receiving has no draft form until the operator selects the arrival sources. */
+    suspend fun receivingChoices(kind: LocalRecordKind, cursor: String?, supplier: DomainId?, token: NavigationToken): ReceivingChoices {
+        val ticket = activation
+        fun available(): Boolean = current(ticket) && accepts(token) &&
+            state.value.workflow == LocalWorkflow.RECEIVING && state.value.form == null &&
+            !state.value.formFrozen && session.display.uiHints.canReceiveDelivery
+        val unavailable = ReceivingChoices(problem = LocalServiceProblem.UNAVAILABLE)
+        if (!available()) return unavailable
+        val result = if (kind == LocalRecordKind.PURCHASING_DOCUMENT) {
+            if (!session.display.uiHints.canViewPurchasingDocuments || supplier == null) return unavailable
+            val query = LocalWorkflowQuery(
+                workflow = LocalWorkflow.PURCHASING, cursor = cursor, search = supplier.value,
+                purchasing = LocalPurchasingUiQuery(LocalPurchasingSection.DOCUMENTS),
+            )
+            when (val read = gateway.read(query)) {
+                is LocalReadResult.Unavailable -> ReceivingChoices(problem = read.problem)
+                is LocalReadResult.Available -> {
+                    if (read.page.workflow != query.workflow) return unavailable
+                    ReceivingChoices(
+                        read.page.records.filter { it.reference.kind == kind && it.supplierId == supplier && it.reference.parentId == null }
+                            .map { LocalReferenceChoice(it.reference, it.title) },
+                        read.page.nextCursor,
+                    )
+                }
+            }
+        } else {
+            val query = LocalReferenceQuery(LocalReferenceSource(kind), after = cursor?.let { DomainId(it) })
+            when (val read = gateway.references(query)) {
+                is LocalReferenceResult.Unavailable -> ReceivingChoices(problem = read.problem)
+                is LocalReferenceResult.Available -> {
+                    if (read.page.query != query) return unavailable
+                    ReceivingChoices(read.page.choices, read.page.nextAfter?.value)
+                }
+            }
+        }
+        currentCoroutineContext().ensureActive()
+        return if (available()) result else unavailable
+    }
+
+    data class ReceivingChoices(
+        val choices: List<LocalReferenceChoice> = emptyList(),
+        val next: String? = null,
+        val problem: LocalServiceProblem? = null,
+    )
+
     fun openReferencePicker(field: LocalField, token: NavigationToken, lineId: DomainId? = null) = formEditor.openReferencePicker(field, token, lineId)
     fun closeReferencePicker(token: NavigationToken) = formEditor.closeReferencePicker(token)
     fun changeReferenceId(value: String, token: NavigationToken) = formEditor.changeReferenceId(value, token)

@@ -230,8 +230,8 @@ internal fun Sidebar(
                 .width(if (narrow) 204.dp else 242.dp)
                 .fillMaxHeight()
                 .background(sb.background)
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
                 Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -282,7 +282,7 @@ internal fun Sidebar(
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .touchTarget()
+                                .height(38.dp)
                                 .testTag("nav-sidebar-${area.name}")
                                 .semantics {
                                     role = Role.Button
@@ -290,7 +290,7 @@ internal fun Sidebar(
                                 },
                         ) {
                             Row(
-                                Modifier.fillMaxWidth().padding(vertical = 6.dp, horizontal = 11.dp),
+                                Modifier.fillMaxWidth().padding(horizontal = 11.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
@@ -321,7 +321,7 @@ internal fun Sidebar(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -347,22 +347,24 @@ internal fun Sidebar(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    SideNavLock(runtime, state, token, trainingSurface)
                 }
             }
-            OutlinedButton(
-                onClick = { runtime.navigate(NavigationAction.ExitWorkspace, token, exit) },
-                modifier = Modifier.fillMaxWidth().touchTarget().testTag("nav-sign-out"),
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, sb.border),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = sb.surface,
-                    contentColor = sb.text,
-                ),
-            ) {
-                PosIcon(Glyph.EXIT, tint = sb.muted, modifier = Modifier.size(17.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(copy(if (trainingSurface) Copy.EXIT_TRAINING else Copy.SIGN_OUT))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(
+                    onClick = { runtime.navigate(NavigationAction.ExitWorkspace, token, exit) },
+                    modifier = Modifier.weight(1f).touchTarget().testTag("nav-sign-out"),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, sb.border),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = sb.surface,
+                        contentColor = sb.text,
+                    ),
+                ) {
+                    PosIcon(Glyph.EXIT, tint = sb.muted, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(copy(if (trainingSurface) Copy.EXIT_TRAINING else Copy.SIGN_OUT))
+                }
+                SideNavLock(runtime, state, token, trainingSurface)
             }
         }
         VerticalDivider(thickness = 1.dp, color = sb.border)

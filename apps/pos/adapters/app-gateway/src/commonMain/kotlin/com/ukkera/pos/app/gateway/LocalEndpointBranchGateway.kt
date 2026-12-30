@@ -1205,7 +1205,7 @@ internal fun creationHint(display: SessionDisplayContext, policy: ActivatedLocal
     return if (allowed) display.copy(allowedAreas = display.allowedAreas + AppArea.PEOPLE) else display
 }
 
-private fun display(policy: ActivatedLocalPolicy, login: LocalLoginIdentifier, labels: LocalBranchDisplayLabels,
+internal fun display(policy: ActivatedLocalPolicy, login: LocalLoginIdentifier, labels: LocalBranchDisplayLabels,
     administrationAvailable: Boolean, workspaceMode: LocalSessionWorkspaceMode): SessionDisplayContext {
     fun hint(action: SecurityAction, verb: PermissionVerb = PermissionVerb.PERFORM): Boolean {
         val permission = Permission(action, verb)
@@ -1290,13 +1290,15 @@ private fun display(policy: ActivatedLocalPolicy, login: LocalLoginIdentifier, l
         if (administrationAvailable && hint(SecurityAction.DEVICE_ADMINISTRATION, PermissionVerb.ADMINISTER)) add(AppArea.DEVICES)
         }
     }
-    val uiHints = if (workspaceMode != LocalSessionWorkspaceMode.POLICY_FILTERED) {
-        LocalSessionUiHints.ALL
-    } else {
-        val allowedWorkflows = buildSet {
-            if (AppArea.CASHIER in areas) add(LocalWorkflow.CHECKOUT)
+    val allowedWorkflows = buildSet {
+        if (AppArea.CASHIER in areas) add(LocalWorkflow.CHECKOUT)
+        if (AppArea.ORDERS in areas) {
             if (listOf(SecurityAction.ORDER_READ, SecurityAction.ORDER_HANDOFF,
-                    SecurityAction.ORDER_REASSIGN, SecurityAction.ORDER_CREATE).any { hint(it) }) {
+                    SecurityAction.ORDER_REASSIGN, SecurityAction.ORDER_CREATE,
+                    SecurityAction.ORDER_EDIT, SecurityAction.PAYMENT_CLASSIFICATION_CORRECT,
+                    SecurityAction.CASH_REVIEW, SecurityAction.COLLECTION_BEGIN,
+                    SecurityAction.COLLECTION_ATTEST, SecurityAction.COLLECTION_FINALIZE,
+                    SecurityAction.COLLECTION_FINALIZE_ZERO).any { hint(it) }) {
                 add(LocalWorkflow.ORDERS)
             }
             if (listOf(SecurityAction.RETURN_CLAIM, SecurityAction.RETURN_RECEIPT_LOOKUP,
@@ -1315,52 +1317,54 @@ private fun display(policy: ActivatedLocalPolicy, login: LocalLoginIdentifier, l
                     SecurityAction.REFUND_RESOLVE, SecurityAction.ORDER_REASSIGN).any { hint(it) }) {
                 add(LocalWorkflow.EXCEPTIONS)
             }
-            if (AppArea.DRAWER in areas) add(LocalWorkflow.CASH)
-            if (AppArea.STOCK in areas) add(LocalWorkflow.INVENTORY)
+        }
+        if (AppArea.DRAWER in areas) add(LocalWorkflow.CASH)
+        if (AppArea.STOCK in areas) {
+            add(LocalWorkflow.INVENTORY)
             if (hint(SecurityAction.PURCHASING_READ) || hint(SecurityAction.INVENTORY_ADJUST) ||
                 hint(SecurityAction.PURCHASING_APPROVE)) {
                 add(LocalWorkflow.RECEIVING)
             }
-            if (AppArea.CATALOG in areas) add(LocalWorkflow.CATALOG)
-            if (AppArea.PURCHASING in areas) add(LocalWorkflow.PURCHASING)
-            if (AppArea.REPORTS in areas) add(LocalWorkflow.REPORTS)
-            if (AppArea.SETUP in areas) add(LocalWorkflow.SETUP)
-            if (AppArea.PEOPLE in areas) add(LocalWorkflow.PEOPLE)
-            if (AppArea.DEVICES in areas) add(LocalWorkflow.DEVICES)
         }
-        LocalSessionUiHints(
-            allowedWorkflows = allowedWorkflows,
-            canAuthorCatalog = hint(SecurityAction.CATALOG_ACTIVATE, PermissionVerb.ADMINISTER) ||
-                hint(SecurityAction.CATALOG_ACTIVATE),
-            canViewOrderIncomingHandoff = hint(SecurityAction.ORDER_HANDOFF),
-            canViewOrderManagerReview = hint(SecurityAction.ORDER_REASSIGN) || hint(SecurityAction.CASH_REVIEW),
-            canReassignOrder = hint(SecurityAction.ORDER_REASSIGN),
-            canCorrectPayment = hint(SecurityAction.CASH_REVIEW) || hint(SecurityAction.PAYMENT_CLASSIFICATION_CORRECT),
-            canRecordCustomerReceipt = hint(SecurityAction.CUSTOMER_RECEIPT_RECORD),
-            canViewCashClosedReview = hint(SecurityAction.CASH_REVIEW),
-            canViewCashSafeAndTransfers = hint(SecurityAction.CASH_TRANSFER) || hint(SecurityAction.CASH_RECEIVE) ||
-                hint(SecurityAction.CASH_REVIEW),
-            canViewInventoryCosts = hint(SecurityAction.INVENTORY_COST_READ),
-            canManageInventoryOpening = hint(SecurityAction.OPENING_INVENTORY_APPROVE, PermissionVerb.ADMINISTER) ||
-                hint(SecurityAction.OPENING_INVENTORY_APPROVE) || hint(SecurityAction.INVENTORY_ADJUST),
-            canConfigureWarehouse = hint(SecurityAction.WAREHOUSE_CONFIGURE, PermissionVerb.ADMINISTER),
-            canViewPurchasingDocuments = hint(SecurityAction.PURCHASING_DOCUMENT_READ),
-            canManageSupplierCash = hint(SecurityAction.SUPPLIER_CASH_RESOLVE),
-            canViewReturnCases = hint(SecurityAction.RETURN_CLAIM) || hint(SecurityAction.RETURN_ACCEPT),
-            canViewReturnReceipts = hint(SecurityAction.RETURN_RECEIPT_LOOKUP) || hint(SecurityAction.CUSTOMER_RECEIPT_RECORD),
-            canOpenSetupClosure = listOf(
-                SecurityAction.SETUP_RESULT_READ,
-                SecurityAction.SETUP_RESULT_DELIVERY_ACKNOWLEDGE,
-                SecurityAction.SETUP_BUSINESS_GO_LIVE,
-                SecurityAction.SETUP_CHECKPOINTS_READ,
-            ).any { hint(it) } || listOf(
-                SecurityAction.SETUP_CONFIGURATION_SETTLE,
-                SecurityAction.SETUP_CATALOG_IMPORT_SETTLE,
-                SecurityAction.SETUP_OPENING_SETTLE,
-            ).any { hint(it, PermissionVerb.ADMINISTER) },
-            canReceiveDelivery = hint(SecurityAction.INVENTORY_ADJUST) || hint(SecurityAction.PURCHASING_APPROVE),
-        )
+        if (AppArea.CATALOG in areas) add(LocalWorkflow.CATALOG)
+        if (AppArea.PURCHASING in areas) add(LocalWorkflow.PURCHASING)
+        if (AppArea.REPORTS in areas) add(LocalWorkflow.REPORTS)
+        if (AppArea.SETUP in areas) add(LocalWorkflow.SETUP)
+        if (AppArea.PEOPLE in areas) add(LocalWorkflow.PEOPLE)
+        if (AppArea.DEVICES in areas) add(LocalWorkflow.DEVICES)
     }
+    val uiHints = LocalSessionUiHints(
+        allowedWorkflows = allowedWorkflows,
+        canAuthorCatalog = hint(SecurityAction.CATALOG_ACTIVATE, PermissionVerb.ADMINISTER) ||
+            hint(SecurityAction.CATALOG_ACTIVATE),
+        canViewOrderIncomingHandoff = hint(SecurityAction.ORDER_HANDOFF),
+        canViewOrderManagerReview = hint(SecurityAction.ORDER_REASSIGN) || hint(SecurityAction.CASH_REVIEW),
+        canReassignOrder = hint(SecurityAction.ORDER_REASSIGN),
+        canCorrectPayment = hint(SecurityAction.CASH_REVIEW) || hint(SecurityAction.PAYMENT_CLASSIFICATION_CORRECT),
+        canRecordCustomerReceipt = hint(SecurityAction.CUSTOMER_RECEIPT_RECORD),
+        canViewCashClosedReview = hint(SecurityAction.CASH_REVIEW),
+        canViewCashSafeAndTransfers = hint(SecurityAction.CASH_TRANSFER) || hint(SecurityAction.CASH_RECEIVE) ||
+            hint(SecurityAction.CASH_REVIEW),
+        canViewInventoryCosts = hint(SecurityAction.INVENTORY_COST_READ),
+        canManageInventoryOpening = hint(SecurityAction.OPENING_INVENTORY_APPROVE, PermissionVerb.ADMINISTER) ||
+            hint(SecurityAction.OPENING_INVENTORY_APPROVE) || hint(SecurityAction.INVENTORY_ADJUST),
+        canConfigureWarehouse = hint(SecurityAction.WAREHOUSE_CONFIGURE, PermissionVerb.ADMINISTER),
+        canViewPurchasingDocuments = hint(SecurityAction.PURCHASING_DOCUMENT_READ),
+        canManageSupplierCash = hint(SecurityAction.SUPPLIER_CASH_RESOLVE),
+        canViewReturnCases = hint(SecurityAction.RETURN_CLAIM) || hint(SecurityAction.RETURN_ACCEPT),
+        canViewReturnReceipts = hint(SecurityAction.RETURN_RECEIPT_LOOKUP) || hint(SecurityAction.CUSTOMER_RECEIPT_RECORD),
+        canOpenSetupClosure = listOf(
+            SecurityAction.SETUP_RESULT_READ,
+            SecurityAction.SETUP_RESULT_DELIVERY_ACKNOWLEDGE,
+            SecurityAction.SETUP_BUSINESS_GO_LIVE,
+            SecurityAction.SETUP_CHECKPOINTS_READ,
+        ).any { hint(it) } || listOf(
+            SecurityAction.SETUP_CONFIGURATION_SETTLE,
+            SecurityAction.SETUP_CATALOG_IMPORT_SETTLE,
+            SecurityAction.SETUP_OPENING_SETTLE,
+        ).any { hint(it, PermissionVerb.ADMINISTER) },
+        canReceiveDelivery = hint(SecurityAction.INVENTORY_ADJUST) || hint(SecurityAction.PURCHASING_APPROVE),
+    )
     return SessionDisplayContext(policy.actorId, policy.scope.companyId, policy.scope.branchId,
         login.value, labels.companyName, labels.branchName, areas,
         workspaceMode = workspaceMode, branchCurrency = labels.branchCurrency, uiHints = uiHints)

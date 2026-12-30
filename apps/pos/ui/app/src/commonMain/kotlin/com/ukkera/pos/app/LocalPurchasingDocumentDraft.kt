@@ -126,10 +126,10 @@ internal fun LocalPurchasingDocumentDraft.capture(file: LocalPurchasingDocumentS
     val byteLimit = if (kind == LocalPurchasingDocumentKind.ATTACHMENT) MAX_LOCAL_DOCUMENT_ATTACHMENT_BYTES
         else MAX_LOCAL_PURCHASING_DOCUMENT_FILE_BYTES
     if (original.byteCount !in 1..byteLimit) return invalid(LocalPurchasingDocumentField.ORIGINAL_FILE,
-        if (kind == LocalPurchasingDocumentKind.ATTACHMENT) "An attachment must be at most 256 KiB; choose a smaller original file."
-        else "An original must be at most 512 KiB; choose a smaller original file.",
-        if (kind == LocalPurchasingDocumentKind.ATTACHMENT) "يجب ألا يتجاوز المرفق 256 KiB؛ اختر ملفًا أصليًا أصغر."
-        else "يجب ألا يتجاوز الأصل 512 KiB؛ اختر ملفًا أصليًا أصغر.")
+        if (kind == LocalPurchasingDocumentKind.ATTACHMENT) "Attachment must be 256 KB or smaller. Choose a smaller file."
+        else "Document file must be 512 KB or smaller. Choose a smaller file.",
+        if (kind == LocalPurchasingDocumentKind.ATTACHMENT) "يجب ألا يتجاوز حجم المرفق 256 كيلوبايت. اختر ملفًا أصغر."
+        else "يجب ألا يتجاوز حجم ملف المستند 512 كيلوبايت. اختر ملفًا أصغر.")
     if (!validLocalPurchasingDocumentFileName(original.originalFileName)) return invalid(LocalPurchasingDocumentField.ORIGINAL_FILE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_the_original_filename_is_unavailable_f3562e_en, Res.string.pos_workflow_the_original_filename_is_unavailable_f3562e_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_the_original_filename_is_unavailable_f3562e_en, Res.string.pos_workflow_the_original_filename_is_unavailable_f3562e_ar))
 
     val parent = if (kind == LocalPurchasingDocumentKind.ATTACHMENT) identifier(parentOriginalId)

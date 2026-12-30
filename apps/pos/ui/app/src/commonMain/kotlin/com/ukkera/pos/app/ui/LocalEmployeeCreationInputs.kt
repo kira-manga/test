@@ -58,10 +58,26 @@ internal fun LocalEmployeeCreationInputs(controller: LocalAdministrationControll
                 enabled = enabled && state.original == null,
                 glyph = Glyph.PLUS,
             )
-            if (creation.target == null) ExpandableDetailsSection(posText(Res.string.pos_admin_use_an_existing_id_en, Res.string.pos_admin_use_an_existing_id_ar)) {
-                OutlinedTextField(actor, { if (it.length <= 36) { actor = it; invalid = false } },
+            if (creation.target == null) ExpandableDetailsSection(
+                title = posText(Res.string.pos_admin_custom_reference_code_en, Res.string.pos_admin_custom_reference_code_ar),
+                subtitle = posText(Res.string.pos_admin_leave_blank_auto_generate_en, Res.string.pos_admin_leave_blank_auto_generate_ar),
+                initiallyExpanded = false,
+            ) {
+                OutlinedTextField(
+                    value = actor,
+                    onValueChange = { if (it.length <= 36) { actor = it; invalid = false } },
                     label = { Text(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar)) },
-                    enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    supportingText = { Text(posText(Res.string.pos_admin_leave_blank_auto_generate_en, Res.string.pos_admin_leave_blank_auto_generate_ar)) },
+                    enabled = enabled,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PosChip(
+                    selected = false,
+                    enabled = enabled,
+                    onClick = { actor = DomainId.random().value; invalid = false },
+                    label = posText(Res.string.pos_admin_generate_reference_en, Res.string.pos_admin_generate_reference_ar),
+                )
             }
         }
         if (creation.target != null && creation.original == null) OutlinedButton(

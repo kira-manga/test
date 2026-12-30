@@ -43,12 +43,14 @@ internal fun ReportReadMetadataContent(page: LocalBranchReportPage) {
     ReportScalar(posText(Res.string.pos_reports_observed_at_the_local_master_utc_en, Res.string.pos_reports_observed_at_the_local_master_utc_ar), observedDisplay)
     ReportScalar(posText(Res.string.pos_reports_branch_id_en, Res.string.pos_reports_branch_id_ar), page.branchId.value)
     ReportScalar(posText(Res.string.pos_reports_authorized_local_actor_id_en, Res.string.pos_reports_authorized_local_actor_id_ar), page.actorId.value)
-    if (page.selectedSaleId != null) {
-        ReportScalar(posText(Res.string.pos_reports_explicitly_selected_paid_sale_id_en, Res.string.pos_reports_explicitly_selected_paid_sale_id_ar), page.selectedSaleId.value)
-    } else if (page.after == null) {
+    val selectedSaleId = page.selectedSaleId
+    val pageAfter = page.after
+    if (selectedSaleId != null) {
+        ReportScalar(posText(Res.string.pos_reports_explicitly_selected_paid_sale_id_en, Res.string.pos_reports_explicitly_selected_paid_sale_id_ar), selectedSaleId.value)
+    } else if (pageAfter == null) {
         Text(posText(Res.string.pos_reports_first_document_id_page_en, Res.string.pos_reports_first_document_id_page_ar), style = MaterialTheme.typography.bodySmall, color = Muted)
     } else {
-        ReportScalar(posText(Res.string.pos_reports_page_after_document_id_en, Res.string.pos_reports_page_after_document_id_ar), page.after.value)
+        ReportScalar(posText(Res.string.pos_reports_page_after_document_id_en, Res.string.pos_reports_page_after_document_id_ar), pageAfter.value)
     }
     Text(
         posText(Res.string.pos_reports_these_amounts_describe_the_recorded_en, Res.string.pos_reports_these_amounts_describe_the_recorded_ar),
@@ -75,6 +77,7 @@ internal fun ReportReadMetadataContent(page: LocalBranchReportPage) {
 @Composable
 internal fun ReportDocumentCard(section: LocalBranchReportSection, document: LocalBranchReportDocument) {
     val language = LocalAppLanguage.current
+    val shortRef = BilingualRtlFormatting.isolateCode("…${document.id.value.takeLast(8)}")
     PosCard {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -87,45 +90,11 @@ internal fun ReportDocumentCard(section: LocalBranchReportSection, document: Loc
                     LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS -> posText(Res.string.pos_reports_original_paid_sale_id_en, Res.string.pos_reports_original_paid_sale_id_ar)
                     else -> posText(Res.string.pos_reports_document_id_en, Res.string.pos_reports_document_id_ar)
                 },
-                document.id.value,
+                shortRef,
             )
             StatusPill(
                 language.text(document.status),
                 caution = document.pendingCount > 0 || section == LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS,
-            )
-        }
-        ReportScalar(
-            if (section == LocalBranchReportSection.PAYMENT_CORRECTIONS) {
-                posText(Res.string.pos_reports_linked_correction_position_not_the_c_en, Res.string.pos_reports_linked_correction_position_not_the_c_ar)
-            } else {
-                posText(Res.string.pos_reports_document_revision_en, Res.string.pos_reports_document_revision_ar)
-            },
-            language.digits(document.revision.value.toString()),
-        )
-        document.storageRevision?.let {
-            ReportScalar(
-                posText(Res.string.pos_reports_food_storage_generation_distinct_fro_en, Res.string.pos_reports_food_storage_generation_distinct_fro_ar),
-                language.digits(it.value.toString()),
-            )
-        }
-        document.relatedDocumentId?.let { ReportScalar(reportRelatedLabel(section), it.value) }
-        document.cashSessionId?.let {
-            ReportScalar(
-                if (section == LocalBranchReportSection.PAYMENT_CORRECTIONS || section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS) {
-                    posText(Res.string.pos_reports_original_collecting_cash_session_id_en, Res.string.pos_reports_original_collecting_cash_session_id_ar)
-                } else {
-                    posText(Res.string.pos_reports_cash_session_id_en, Res.string.pos_reports_cash_session_id_ar)
-                },
-                it.value,
-            )
-        }
-        document.originalPaidDocumentId?.let {
-            ReportScalar(posText(Res.string.pos_reports_original_paid_document_id_before_foo_en, Res.string.pos_reports_original_paid_document_id_before_foo_ar), it.value)
-        }
-        document.finalizedAt?.let {
-            ReportScalar(
-                posText(Res.string.pos_reports_original_food_paid_document_finaliza_en, Res.string.pos_reports_original_food_paid_document_finaliza_ar),
-                it.canonicalString(),
             )
         }
         document.cashSessionBusinessDate?.let {
@@ -134,12 +103,12 @@ internal fun ReportDocumentCard(section: LocalBranchReportSection, document: Loc
                 language.digits(it.canonicalString()),
             )
         }
-        document.paymentCorrection?.let { ReportPaymentCorrectionMetadata(it) }
-        document.retailTenderBreakdown?.let { detail ->
-            ReportScalar(posText(Res.string.pos_reports_original_submitted_close_operation_i_en, Res.string.pos_reports_original_submitted_close_operation_i_ar), detail.originalCloseOperationId.value)
-            ReportScalar(posText(Res.string.pos_reports_original_accountable_collector_id_en, Res.string.pos_reports_original_accountable_collector_id_ar), detail.originalCollectorId.value)
-        }
-        if (section != LocalBranchReportSection.PAYMENT_CORRECTIONS && section != LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS) {
+        if (section != LocalBranchReportSection.PAYMENT_CORRECTIONS &&
+            section != LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS &&
+            (document.pendingCount > 0 ||
+                section == LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS ||
+                section == LocalBranchReportSection.CONTAINER_DEPOSITS)
+        ) {
             ReportScalar(
                 when (section) {
                     LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS -> posText(Res.string.pos_reports_unresolved_refund_attempts_en, Res.string.pos_reports_unresolved_refund_attempts_ar)
@@ -195,6 +164,58 @@ internal fun ReportDocumentCard(section: LocalBranchReportSection, document: Loc
             ReportRetailTenderBreakdown(document)
         } else {
             ReportAmountFields(document.amounts)
+        }
+        ExpandableDetailsSection(
+            title = posText(Res.string.pos_reports_document_details_toggle_en, Res.string.pos_reports_document_details_toggle_ar),
+            initiallyExpanded = false,
+        ) {
+            ReportScalar(
+                when (section) {
+                    LocalBranchReportSection.PAYMENT_CORRECTIONS -> posText(Res.string.pos_reports_linked_correction_id_en, Res.string.pos_reports_linked_correction_id_ar)
+                    LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS -> posText(Res.string.pos_reports_original_paid_sale_id_en, Res.string.pos_reports_original_paid_sale_id_ar)
+                    else -> posText(Res.string.pos_reports_document_id_en, Res.string.pos_reports_document_id_ar)
+                },
+                document.id.value,
+            )
+            ReportScalar(
+                if (section == LocalBranchReportSection.PAYMENT_CORRECTIONS) {
+                    posText(Res.string.pos_reports_linked_correction_position_not_the_c_en, Res.string.pos_reports_linked_correction_position_not_the_c_ar)
+                } else {
+                    posText(Res.string.pos_reports_document_revision_en, Res.string.pos_reports_document_revision_ar)
+                },
+                language.digits(document.revision.value.toString()),
+            )
+            document.storageRevision?.let {
+                ReportScalar(
+                    posText(Res.string.pos_reports_food_storage_generation_distinct_fro_en, Res.string.pos_reports_food_storage_generation_distinct_fro_ar),
+                    language.digits(it.value.toString()),
+                )
+            }
+            document.relatedDocumentId?.let { ReportScalar(reportRelatedLabel(section), it.value) }
+            document.cashSessionId?.let {
+                ReportScalar(
+                    if (section == LocalBranchReportSection.PAYMENT_CORRECTIONS || section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS) {
+                        posText(Res.string.pos_reports_original_collecting_cash_session_id_en, Res.string.pos_reports_original_collecting_cash_session_id_ar)
+                    } else {
+                        posText(Res.string.pos_reports_cash_session_id_en, Res.string.pos_reports_cash_session_id_ar)
+                    },
+                    it.value,
+                )
+            }
+            document.originalPaidDocumentId?.let {
+                ReportScalar(posText(Res.string.pos_reports_original_paid_document_id_before_foo_en, Res.string.pos_reports_original_paid_document_id_before_foo_ar), it.value)
+            }
+            document.finalizedAt?.let {
+                ReportScalar(
+                    posText(Res.string.pos_reports_original_food_paid_document_finaliza_en, Res.string.pos_reports_original_food_paid_document_finaliza_ar),
+                    it.canonicalString(),
+                )
+            }
+            document.paymentCorrection?.let { ReportPaymentCorrectionMetadata(it) }
+            document.retailTenderBreakdown?.let { detail ->
+                ReportScalar(posText(Res.string.pos_reports_original_submitted_close_operation_i_en, Res.string.pos_reports_original_submitted_close_operation_i_ar), detail.originalCloseOperationId.value)
+                ReportScalar(posText(Res.string.pos_reports_original_accountable_collector_id_en, Res.string.pos_reports_original_accountable_collector_id_ar), detail.originalCollectorId.value)
+            }
         }
     }
 }

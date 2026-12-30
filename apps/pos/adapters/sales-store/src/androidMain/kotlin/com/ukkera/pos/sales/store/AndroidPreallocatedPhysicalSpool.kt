@@ -321,7 +321,7 @@ private fun androidProvePhysicalAnchor(owner: LocalPhysicalCatalogueBinding, nat
             check(root.catalogue.profile == native.profile &&
                 root.catalogue.cryptographyIdentity == native.cryptographyIdentity)
             AndroidPhysicalAnchorProof(native, root.catalogue)
-        } finally { root.bytes.fill(0); root.header.fill(0) }
+        } finally { root.wipeSecrets() }
     }
 
 private const val ANDROID_PHYSICAL_SPOOL_FILE: String = "allocation.native-v1.enc"

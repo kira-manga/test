@@ -266,14 +266,12 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
         runtime, token, identity, cardWorkKey, parentReady, drafts.lifetime.accessDenied,
         statusRequested, status != null, working,
     ) { readStatus() }
-    if (statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading) {
-        PosLoadingState()
-    }
+    val loadingStatus = statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading
     PosCard {
         Text(posText(Res.string.pos_admin_original_local_serial_registration_en, Res.string.pos_admin_original_local_serial_registration_ar), style = MaterialTheme.typography.titleMedium)
         Text(posText(Res.string.pos_admin_signing_does_not_activate_or_receive_en, Res.string.pos_admin_signing_does_not_activate_or_receive_ar))
         notice?.let { Text(language.text(it)) }
-        if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
+        PosFixedProgressSlot(visible = working || loadingStatus)
         if (review == null && completed == null && original == null) {
             OutlinedButton(onClick = { readStatus() }, enabled = ready(), modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_admin_read_retained_originals_en, Res.string.pos_admin_read_retained_originals_ar)) }
             OutlinedButton(onClick = { run { val result = gateway.prepareAuthority(); if (owns()) adopt(result) } }, enabled = ready() && latestStart && !drafts.lifetime.accessDenied && !editor.dirty, modifier = Modifier.touchTarget()) {

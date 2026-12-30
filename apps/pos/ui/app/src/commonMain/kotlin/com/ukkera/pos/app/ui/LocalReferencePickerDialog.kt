@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -66,7 +65,7 @@ internal fun LocalReferencePickerDialog(picker: LocalReferencePickerState, worki
                         label = { Text(posText(Res.string.pos_workflow_filter_this_page_only_en, Res.string.pos_workflow_filter_this_page_only_ar)) }, singleLine = true,
                         modifier = Modifier.fillMaxWidth())
                 }
-                if (working) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                item { PosFixedProgressSlot(visible = working) }
                 picker.problem?.let { problem -> item { Notice(localReadProblem(problem, remoteMasterClient), caution = true, code = "POS-OPS-006", screen = "reference.picker.dialog") } }
                 if (!working && picker.page != null && choices.isEmpty()) item {
                     Text(posText(Res.string.pos_workflow_no_active_matching_records_on_this_p_en, Res.string.pos_workflow_no_active_matching_records_on_this_p_ar),

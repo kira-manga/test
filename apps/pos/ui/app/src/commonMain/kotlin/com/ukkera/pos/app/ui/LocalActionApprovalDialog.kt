@@ -7,7 +7,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,7 +65,7 @@ internal fun LocalActionApprovalDialog(presentation: LocalActionApprovalPresenta
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 IdentifierText(copy(Copy.OPERATION_ID), presentation.operationId.value)
                 Text(posText(Res.string.pos_workflow_approval_does_not_submit_the_operati_en, Res.string.pos_workflow_approval_does_not_submit_the_operati_ar))
-                if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
+                PosFixedProgressSlot(visible = working)
                 presentation.problem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-005", screen = "action.approval.dialog") }
                 approval?.let {
                     Text(posText(Res.string.pos_setup_status_en, Res.string.pos_setup_status_ar) + ": " + approvalPhaseText(it.phase))

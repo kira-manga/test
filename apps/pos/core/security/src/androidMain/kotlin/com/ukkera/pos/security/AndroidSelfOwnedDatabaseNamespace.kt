@@ -11,7 +11,6 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.system.StructStat
-import com.ukkera.pos.android.files.AndroidNativeFiles
 import java.io.File
 import java.io.FileDescriptor
 import java.io.FileOutputStream
@@ -514,7 +513,7 @@ internal class AndroidSelfOwnedDatabaseNamespace(
         val owned = OwnedDescriptor()
         descriptors.add(owned)
         owned.native = androidOwnedOpenDescriptor(path, flags, mode, work)
-        known(AndroidNativeFiles.closeOnExec(owned.fd))
+        known(AndroidNativeFilePorts.current().closeOnExec(owned.fd))
         return owned
     }
     private fun closeTransient(value: OwnedDescriptor) { value.closeOnce(); descriptors.remove(value) }
@@ -554,7 +553,7 @@ internal class AndroidSelfOwnedDatabaseNamespace(
                 // Android FileOutputStream(fd) borrows fd; close its borrower/channel first.
                 // The closeStarted guard forbids retry after either close stage is uncertain.
                 streamOwner?.close()
-                AndroidNativeFiles.close(actual)
+                AndroidNativeFilePorts.current().close(actual)
                 closed = true
             } catch (failure: Throwable) { work.nativeClosureUnknown(); throw failure }
         }

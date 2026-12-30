@@ -355,7 +355,6 @@ class OvernightUiTelemetryAndVisualCaptureTest {
             }
         }
 
-        // Pair 04: Pure-KMP QR Code & Direct LAN Pairing card
         // Pair 04: Guided LAN Pairing invite verification screen (EN + AR)
         val lanInvite = LocalLanPairingInviteV1(
             scope = BranchScope(ORG_ID, COMPANY_ID, BRANCH_ID),
@@ -372,13 +371,15 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             com.ukkera.pos.app.ui.PosCard {
-                                com.ukkera.pos.app.ui.SectionHeading(
-                                    title = if (lang == AppLanguage.ENGLISH) "Pair a register on this network" else "ربط جهاز كاشير على نفس الشبكة",
-                                    subtitle = if (lang == AppLanguage.ENGLISH) "Verification code" else "رمز التحقق",
-                                )
-                                androidx.compose.material3.Text(
-                                    text = lanInvite.shortVerificationCode,
-                                    style = MaterialTheme.typography.headlineMedium,
+                                com.ukkera.pos.app.setup.GuidedPairingInviteCard(
+                                    identityReceivedOnLan = true,
+                                    matchCode = com.ukkera.pos.app.setup.computePairingMatchCodeV1(
+                                        scope = lanInvite.scope,
+                                        sessionTag = lanInvite.pairingToken,
+                                        deviceId = DomainId("00000000-0000-4000-8000-000000000902"),
+                                        materialDigestHex = "ab".repeat(32),
+                                    ),
+                                    manualHostPortHint = lanInvite.hostAddress + ":" + lanInvite.hostPort,
                                 )
                             }
                         }
@@ -501,6 +502,7 @@ class OvernightUiTelemetryAndVisualCaptureTest {
 
                     // Pair 09: Supervisor Exceptions & Reconciliation workspace with bilingual filter chips
                     val exceptionsChip = runBlocking { getString(if (isEn) Copy.EXCEPTIONS.en else Copy.EXCEPTIONS.ar) }
+                    onNodeWithText(if (isEn) "Views" else "العروض").performClick()
                     onNodeWithText(exceptionsChip).performClick()
                     waitUntil(timeoutMillis = 8_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.EXCEPTIONS }
                     settleUi()
@@ -521,8 +523,7 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                     captured += captureWindowPng(screenshotsDir, "16_food_dining_$suffix.png")
 
                     // Pair 17: Kitchen Display (KDS) populated station ticket board (in Orders area)
-                    val kitchenChip = runBlocking { getString(if (isEn) Copy.KITCHEN_WORKFLOW.en else Copy.KITCHEN_WORKFLOW.ar) }
-                    onNodeWithText(kitchenChip).performClick()
+                    runOnUiThread { rt.openDestination(AppRoute.Kitchen, rt.navigator.token()) }
                     waitUntil(timeoutMillis = 8_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.KITCHEN }
                     settleUi()
                     val openStationBtn = if (isEn) "Open station queue" else "فتح طابور المحطة"

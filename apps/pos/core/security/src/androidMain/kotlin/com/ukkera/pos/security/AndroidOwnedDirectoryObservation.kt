@@ -1,6 +1,5 @@
 package com.ukkera.pos.security
 
-import com.ukkera.pos.android.files.AndroidNativeFiles
 import java.io.File
 import java.io.FileDescriptor
 
@@ -10,8 +9,8 @@ internal fun androidOwnedOpenDescriptor(
     flags: Int,
     mode: Int,
     work: AndroidOwnedInstallationWork,
-): FileDescriptor = try { AndroidNativeFiles.open(path.path, flags, mode) }
-catch (failure: AndroidNativeFiles.ClosureUncertainException) { work.nativeClosureUnknown(); throw failure }
+): FileDescriptor = try { AndroidNativeFilePorts.current().open(path.path, flags, mode) }
+catch (failure: AndroidNativeFileClosureUncertainException) { work.nativeClosureUnknown(); throw failure }
 
 /** Bounded native enumeration under the actual owner's close/watchdog obligation. */
 internal fun androidOwnedDirectoryNames(
@@ -21,8 +20,8 @@ internal fun androidOwnedDirectoryNames(
 ): List<String> {
     require(maximumNames >= 0)
     work.requireActive()
-    val cursor = try { AndroidNativeFiles.openDirectory(path.path) }
-    catch (failure: AndroidNativeFiles.ClosureUncertainException) { work.nativeClosureUnknown(); throw failure }
+    val cursor = try { AndroidNativeFilePorts.current().openDirectory(path.path) }
+    catch (failure: AndroidNativeFileClosureUncertainException) { work.nativeClosureUnknown(); throw failure }
     return try {
         val names = mutableListOf<String>()
         while (true) {

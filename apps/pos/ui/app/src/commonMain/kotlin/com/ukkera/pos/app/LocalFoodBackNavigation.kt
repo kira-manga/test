@@ -12,7 +12,7 @@ internal fun LocalFoodUiQuery.backTarget(root: LocalFoodUiQuery, workflow: Local
         is LocalFoodUiQuery.Check -> if (afterPortionId != null) copy(afterPortionId = null) else root
         is LocalFoodUiQuery.Menu -> when {
             after != null -> copy(after = null)
-            orderId != null -> LocalFoodUiQuery.Check(orderId)
+            orderId != null -> LocalFoodUiQuery.Check(checkNotNull(orderId))
             else -> root
         }
         is LocalFoodUiQuery.ConfiguredStations -> if (after != null) copy(after = null) else root
@@ -30,10 +30,13 @@ internal fun LocalFoodUiQuery.backTarget(root: LocalFoodUiQuery, workflow: Local
         is LocalFoodUiQuery.IncomingKnownOrder -> LocalFoodUiQuery.Incoming()
         is LocalFoodUiQuery.OwnPendingPayments -> if (after != null) copy(after = null) else root
         is LocalFoodUiQuery.OwnClaims -> if (after != null) copy(after = null) else root
-        is LocalFoodUiQuery.FloorDirectory -> when {
-            after != null -> copy(after = null)
-            assignment != null -> LocalFoodUiQuery.TableAssignment(assignment.orderId, assignment.expectedOrderStorageRevision)
-            else -> root
+        is LocalFoodUiQuery.FloorDirectory -> {
+            val targetAssignment = assignment
+            when {
+                after != null -> copy(after = null)
+                targetAssignment != null -> LocalFoodUiQuery.TableAssignment(targetAssignment.orderId, targetAssignment.expectedOrderStorageRevision)
+                else -> root
+            }
         }
         is LocalFoodUiQuery.FloorTables ->
             if (after != null) copy(after = null) else LocalFoodUiQuery.FloorDirectory(assignment = assignment)

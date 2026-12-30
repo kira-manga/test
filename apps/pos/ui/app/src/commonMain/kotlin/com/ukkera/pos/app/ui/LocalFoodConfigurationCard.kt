@@ -14,7 +14,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -396,9 +395,7 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
         runtime, token, presentationIdentity, cardWorkKey, parentReady, drafts.lifetime.accessDenied,
         initialStatusRequested, status != null, working,
     ) { readStatus() }
-    if (statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading) {
-        PosLoadingState()
-    }
+    val loadingStatus = statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading
 
     val ready = parentReady && !working && owns()
     val canCreate = mayCreate()
@@ -406,8 +403,8 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionHeading(posText(Res.string.pos_food_local_restaurant_caf_configuration_en, Res.string.pos_food_local_restaurant_caf_configuration_ar))
             Notice(posText(Res.string.pos_food_finite_template_one_complete_recipe_en, Res.string.pos_food_finite_template_one_complete_recipe_ar))
+            PosFixedProgressSlot(visible = working || loadingStatus)
             if (working) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(posText(Res.string.pos_food_waiting_for_the_original_native_read_en, Res.string.pos_food_waiting_for_the_original_native_read_ar),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }

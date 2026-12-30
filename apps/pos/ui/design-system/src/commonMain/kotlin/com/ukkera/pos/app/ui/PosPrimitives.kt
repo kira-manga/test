@@ -26,7 +26,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -658,5 +657,5 @@ public fun PosTextField(
 
 @Composable
 public fun PosLoadingState(modifier: Modifier = Modifier) {
-    LinearProgressIndicator(modifier.fillMaxWidth())
+    PosFixedProgressSlot(visible = true, modifier = modifier)
 }

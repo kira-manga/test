@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -393,13 +392,7 @@ internal fun LocalCashierRegisterScreen(
                 onOpenParked = { registerController.setParkedDrawerOpen(true) },
             )
 
-            if (busy) {
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = PrimaryEmerald,
-                    trackColor = Mint,
-                )
-            }
+            PosFixedProgressSlot(visible = busy)
 
             // Pending recovery alert banner
             if (hasPendingRecovery) {
@@ -580,211 +573,214 @@ internal fun LocalCashierRegisterScreen(
                     }
                 }
                 else -> {
-                    if (split) {
-                        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                            // Left: Search & Product Grid
-                            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                RegisterSearchField(
-                                    query = state.search,
-                                    enabled = !busy,
-                                    focusRequester = searchFocus,
-                                    onChange = { controller.changeSearch(it, token) },
-                                    enterHeld = searchEnterHeld,
-                                    setEnterHeld = { searchEnterHeld = it },
-                                    onSubmit = submitScanOrSearch,
-                                )
-                                if (skus.isEmpty() && state.working && state.page == null) {
-                                    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
-                                        PosSkeletonGrid(columns = if (effectiveWidthDp >= 1100f) 3 else 2, rows = 2)
+                    PosContentTransition(
+                        targetState = initialPageLoading(state, controller) && skus.isEmpty(),
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    ) { loading ->
+                        if (loading) {
+                            PosSkeletonGrid(columns = if (effectiveWidthDp >= 1100f) 3 else if (effectiveWidthDp < 260f) 1 else 2)
+                            return@PosContentTransition
+                        }
+                        Column(Modifier.fillMaxSize()) {
+                            if (split) {
+                                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                                    // Left: Search & Product Grid
+                                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        RegisterSearchField(
+                                            query = state.search,
+                                            enabled = !busy,
+                                            focusRequester = searchFocus,
+                                            onChange = { controller.changeSearch(it, token) },
+                                            enterHeld = searchEnterHeld,
+                                            setEnterHeld = { searchEnterHeld = it },
+                                            onSubmit = submitScanOrSearch,
+                                        )
+                                        if (skus.isEmpty()) {
+                                            Box(
+                                                Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp),
+                                                contentAlignment = Alignment.TopCenter,
+                                            ) {
+                                                RegisterCatalogEmptyOrUnavailableState(
+                                                    readProblem = state.readProblem,
+                                                    searchQuery = state.search,
+                                                    onRefresh = { controller.refresh(token) },
+                                                    onClearSearch = {
+                                                        lastRegisterAutoSearch = ""
+                                                        controller.changeSearch("", token)
+                                                        controller.refresh(token)
+                                                    },
+                                                    onOpenCatalog = { runtime.navigate(NavigationAction.SelectArea(AppArea.CATALOG), token) },
+                                                    modifier = Modifier.widthIn(max = 460.dp),
+                                                    remoteMasterClient = runtimePresentation.remoteMasterClient,
+                                                )
+                                            }
+                                        } else {
+                                            LazyVerticalGrid(
+                                                columns = GridCells.Adaptive((168 * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp),
+                                                state = catalogGridState,
+                                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            ) {
+                                                items(skus, key = { it.reference.id.value }) { sku ->
+                                                    val inCart = cartQtyBySkuId[sku.reference.id]
+                                                    RegisterProductTile(sku, inCart, enabled = !busy) { registerController.addSkuToCart(sku) }
+                                                }
+                                            }
+                                            if (page?.nextCursor != null) {
+                                                OutlinedButton(
+                                                    onClick = { controller.refresh(token, nextPage = true) },
+                                                    enabled = !busy,
+                                                    shape = RoundedCornerShape(12.dp),
+                                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite),
+                                                    modifier = Modifier.fillMaxWidth().touchTarget(),
+                                                ) { Text(copy(Copy.NEXT_PAGE)) }
+                                            }
+                                        }
                                     }
-                                } else if (skus.isEmpty()) {
-                                    Box(
-                                        Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp),
-                                        contentAlignment = Alignment.TopCenter,
-                                    ) {
-                                        RegisterCatalogEmptyOrUnavailableState(
-                                            readProblem = state.readProblem,
-                                            searchQuery = state.search,
-                                            onRefresh = { controller.refresh(token) },
-                                            onClearSearch = {
-                                                lastRegisterAutoSearch = ""
-                                                controller.changeSearch("", token)
-                                                controller.refresh(token)
-                                            },
-                                            onOpenCatalog = { runtime.navigate(NavigationAction.SelectArea(AppArea.CATALOG), token) },
-                                            modifier = Modifier.widthIn(max = 460.dp),
-                                            remoteMasterClient = runtimePresentation.remoteMasterClient,
+                                    // Right: Live Ticket & Pay Panel
+                                    RegisterTicketPanel(
+                                        cart = cart,
+                                        channel = registerState.selectedChannel,
+                                        channels = channelChoices,
+                                        busy = busy,
+                                        canSell = orderCreateForm != null && !state.recoveryRequired,
+                                        hasActiveDraftOrder = registerState.activeDraftOrder != null,
+                                        onSelectChannel = registerController::selectChannel,
+                                        onStepQty = registerController::updateItemQty,
+                                        onEditQty = registerController::editItemQty,
+                                        onRemove = registerController::removeItem,
+                                        onClear = registerController::clearCart,
+                                        onPayCash = payCash,
+                                        onPayCard = payCard,
+                                        modifier = Modifier
+                                            .width(
+                                                when {
+                                                    availableWidth >= 1040.dp -> 384.dp
+                                                    availableWidth >= 920.dp -> 360.dp
+                                                    availableWidth >= 740.dp -> 320.dp
+                                                    else -> 300.dp
+                                                },
+                                            )
+                                            .fillMaxHeight(),
+                                        onHoldTicket = { registerController.holdCurrentTicket() },
+                                        manualDiscountMode = registerState.manualDiscountMode,
+                                        manualDiscountInput = registerState.manualDiscountInput,
+                                        promoCode = registerState.promoCode,
+                                        onManualDiscountModeChange = registerController::setManualDiscountMode,
+                                        onManualDiscountInputChange = registerController::setManualDiscountInput,
+                                        onPromoCodeChange = registerController::setPromoCode,
+                                        onSerialIdChange = registerController::setItemSerialId,
+                                        onConversionSelect = registerController::selectItemConversion,
+                                        onAddAnotherSerialUnit = registerController::addAnotherSerializedUnit,
+                                        basketCurrency = basketCurrency,
+                                    )
+                                }
+                            } else {
+                                // Compact phone layout
+                                if (registerState.compactTicketOpen) {
+                                    Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        OutlinedButton(
+                                            onClick = { registerController.setCompactTicketOpen(false) },
+                                            shape = RoundedCornerShape(10.dp),
+                                            colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
+                                            modifier = Modifier.touchTarget(),
+                                        ) {
+                                            PosIcon(Glyph.BACK, tint = TextPrimary, modifier = Modifier.size(18.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(posText(Res.string.pos_register_back_to_items_en, Res.string.pos_register_back_to_items_ar))
+                                        }
+                                        RegisterTicketPanel(
+                                            cart = cart,
+                                            channel = registerState.selectedChannel,
+                                            channels = channelChoices,
+                                            busy = busy,
+                                            canSell = orderCreateForm != null && !state.recoveryRequired,
+                                            hasActiveDraftOrder = registerState.activeDraftOrder != null,
+                                            onSelectChannel = registerController::selectChannel,
+                                            onStepQty = registerController::updateItemQty,
+                                            onEditQty = registerController::editItemQty,
+                                            onRemove = registerController::removeItem,
+                                            onClear = registerController::clearCart,
+                                            onPayCash = payCash,
+                                            onPayCard = payCard,
+                                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                                            compactScrollable = true,
+                                            onHoldTicket = { registerController.holdCurrentTicket() },
+                                            manualDiscountMode = registerState.manualDiscountMode,
+                                            manualDiscountInput = registerState.manualDiscountInput,
+                                            promoCode = registerState.promoCode,
+                                            onManualDiscountModeChange = registerController::setManualDiscountMode,
+                                            onManualDiscountInputChange = registerController::setManualDiscountInput,
+                                            onPromoCodeChange = registerController::setPromoCode,
+                                            onSerialIdChange = registerController::setItemSerialId,
+                                            onConversionSelect = registerController::selectItemConversion,
+                                            onAddAnotherSerialUnit = registerController::addAnotherSerializedUnit,
+                                            basketCurrency = basketCurrency,
                                         )
                                     }
                                 } else {
                                     LazyVerticalGrid(
-                                        columns = GridCells.Adaptive((168 * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp),
+                                        columns = GridCells.Fixed(if (effectiveWidthDp < 260f) 1 else 2),
                                         state = catalogGridState,
                                         modifier = Modifier.weight(1f).fillMaxWidth(),
-                                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
+                                        item(key = "reg-search", span = { GridItemSpan(maxLineSpan) }) {
+                                            RegisterSearchField(
+                                                query = state.search,
+                                                enabled = !busy,
+                                                focusRequester = searchFocus,
+                                                onChange = { controller.changeSearch(it, token) },
+                                                enterHeld = searchEnterHeld,
+                                                setEnterHeld = { searchEnterHeld = it },
+                                                onSubmit = submitScanOrSearch,
+                                            )
+                                        }
+                                        if (skus.isEmpty()) {
+                                            item(key = "reg-empty", span = { GridItemSpan(maxLineSpan) }) {
+                                                RegisterCatalogEmptyOrUnavailableState(
+                                                    readProblem = state.readProblem,
+                                                    searchQuery = state.search,
+                                                    onRefresh = { controller.refresh(token) },
+                                                    onClearSearch = {
+                                                        lastRegisterAutoSearch = ""
+                                                        controller.changeSearch("", token)
+                                                        controller.refresh(token)
+                                                    },
+                                                    onOpenCatalog = { runtime.navigate(NavigationAction.SelectArea(AppArea.CATALOG), token) },
+                                                    remoteMasterClient = runtimePresentation.remoteMasterClient,
+                                                )
+                                            }
+                                        }
                                         items(skus, key = { it.reference.id.value }) { sku ->
                                             val inCart = cartQtyBySkuId[sku.reference.id]
                                             RegisterProductTile(sku, inCart, enabled = !busy) { registerController.addSkuToCart(sku) }
                                         }
+                                        if (page?.nextCursor != null) {
+                                            item(key = "reg-next", span = { GridItemSpan(maxLineSpan) }) {
+                                                OutlinedButton(
+                                                    onClick = { controller.refresh(token, nextPage = true) },
+                                                    enabled = !busy,
+                                                    shape = RoundedCornerShape(12.dp),
+                                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite),
+                                                    modifier = Modifier.fillMaxWidth().touchTarget(),
+                                                ) { Text(copy(Copy.NEXT_PAGE)) }
+                                            }
+                                        }
                                     }
-                                    if (page?.nextCursor != null) {
-                                        OutlinedButton(
-                                            onClick = { controller.refresh(token, nextPage = true) },
-                                            enabled = !busy,
-                                            shape = RoundedCornerShape(12.dp),
-                                            colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite),
-                                            modifier = Modifier.fillMaxWidth().touchTarget(),
-                                        ) { Text(copy(Copy.NEXT_PAGE)) }
-                                    }
-                                }
-                            }
-                            // Right: Live Ticket & Pay Panel
-                            RegisterTicketPanel(
-                                cart = cart,
-                                channel = registerState.selectedChannel,
-                                channels = channelChoices,
-                                busy = busy,
-                                canSell = orderCreateForm != null && !state.recoveryRequired,
-                                hasActiveDraftOrder = registerState.activeDraftOrder != null,
-                                onSelectChannel = registerController::selectChannel,
-                                onStepQty = registerController::updateItemQty,
-                                onEditQty = registerController::editItemQty,
-                                onRemove = registerController::removeItem,
-                                onClear = registerController::clearCart,
-                                onPayCash = payCash,
-                                onPayCard = payCard,
-                                modifier = Modifier
-                                    .width(
-                                        when {
-                                            availableWidth >= 1040.dp -> 384.dp
-                                            availableWidth >= 920.dp -> 360.dp
-                                            availableWidth >= 740.dp -> 320.dp
-                                            else -> 300.dp
+                                    CompactRegisterCheckoutBar(
+                                        itemCount = registerCartUnitCount(cart),
+                                        provisionalSubtotalMinor = remember(cart, basketCurrency) {
+                                            computeProvisionalBasketMinor(cart, basketCurrency)
                                         },
-                                    )
-                                    .fillMaxHeight(),
-                                onHoldTicket = { registerController.holdCurrentTicket() },
-                                manualDiscountMode = registerState.manualDiscountMode,
-                                manualDiscountInput = registerState.manualDiscountInput,
-                                promoCode = registerState.promoCode,
-                                onManualDiscountModeChange = registerController::setManualDiscountMode,
-                                onManualDiscountInputChange = registerController::setManualDiscountInput,
-                                onPromoCodeChange = registerController::setPromoCode,
-                                onSerialIdChange = registerController::setItemSerialId,
-                                onConversionSelect = registerController::selectItemConversion,
-                                onAddAnotherSerialUnit = registerController::addAnotherSerializedUnit,
-                                basketCurrency = basketCurrency,
-                            )
-                        }
-                    } else {
-                        // Compact phone layout
-                        if (registerState.compactTicketOpen) {
-                            Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                OutlinedButton(
-                                    onClick = { registerController.setCompactTicketOpen(false) },
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
-                                    modifier = Modifier.touchTarget(),
-                                ) {
-                                    PosIcon(Glyph.BACK, tint = TextPrimary, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(posText(Res.string.pos_register_back_to_items_en, Res.string.pos_register_back_to_items_ar))
-                                }
-                                RegisterTicketPanel(
-                                    cart = cart,
-                                    channel = registerState.selectedChannel,
-                                    channels = channelChoices,
-                                    busy = busy,
-                                    canSell = orderCreateForm != null && !state.recoveryRequired,
-                                    hasActiveDraftOrder = registerState.activeDraftOrder != null,
-                                    onSelectChannel = registerController::selectChannel,
-                                    onStepQty = registerController::updateItemQty,
-                                    onEditQty = registerController::editItemQty,
-                                    onRemove = registerController::removeItem,
-                                    onClear = registerController::clearCart,
-                                    onPayCash = payCash,
-                                    onPayCard = payCard,
-                                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                                    compactScrollable = true,
-                                    onHoldTicket = { registerController.holdCurrentTicket() },
-                                    manualDiscountMode = registerState.manualDiscountMode,
-                                    manualDiscountInput = registerState.manualDiscountInput,
-                                    promoCode = registerState.promoCode,
-                                    onManualDiscountModeChange = registerController::setManualDiscountMode,
-                                    onManualDiscountInputChange = registerController::setManualDiscountInput,
-                                    onPromoCodeChange = registerController::setPromoCode,
-                                    onSerialIdChange = registerController::setItemSerialId,
-                                    onConversionSelect = registerController::selectItemConversion,
-                                    onAddAnotherSerialUnit = registerController::addAnotherSerializedUnit,
-                                    basketCurrency = basketCurrency,
-                                )
-                            }
-                        } else {
-                            LazyVerticalGrid(
-                                columns = GridCells.Fixed(if (effectiveWidthDp < 260f) 1 else 2),
-                                state = catalogGridState,
-                                modifier = Modifier.weight(1f).fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                item(key = "reg-search", span = { GridItemSpan(maxLineSpan) }) {
-                                    RegisterSearchField(
-                                        query = state.search,
-                                        enabled = !busy,
-                                        focusRequester = searchFocus,
-                                        onChange = { controller.changeSearch(it, token) },
-                                        enterHeld = searchEnterHeld,
-                                        setEnterHeld = { searchEnterHeld = it },
-                                        onSubmit = submitScanOrSearch,
+                                        busy = busy,
+                                        onReview = { registerController.setCompactTicketOpen(true) },
+                                        currency = basketCurrency,
                                     )
                                 }
-                                if (skus.isEmpty() && state.working && state.page == null) {
-                                    item(key = "reg-loading-skeleton", span = { GridItemSpan(maxLineSpan) }) {
-                                        PosSkeletonGrid(columns = if (effectiveWidthDp < 260f) 1 else 2, rows = 2)
-                                    }
-                                } else if (skus.isEmpty()) {
-                                    item(key = "reg-empty", span = { GridItemSpan(maxLineSpan) }) {
-                                        RegisterCatalogEmptyOrUnavailableState(
-                                            readProblem = state.readProblem,
-                                            searchQuery = state.search,
-                                            onRefresh = { controller.refresh(token) },
-                                            onClearSearch = {
-                                                lastRegisterAutoSearch = ""
-                                                controller.changeSearch("", token)
-                                                controller.refresh(token)
-                                            },
-                                            onOpenCatalog = { runtime.navigate(NavigationAction.SelectArea(AppArea.CATALOG), token) },
-                                            remoteMasterClient = runtimePresentation.remoteMasterClient,
-                                        )
-                                    }
-                                }
-                                items(skus, key = { it.reference.id.value }) { sku ->
-                                    val inCart = cartQtyBySkuId[sku.reference.id]
-                                    RegisterProductTile(sku, inCart, enabled = !busy) { registerController.addSkuToCart(sku) }
-                                }
-                                if (page?.nextCursor != null) {
-                                    item(key = "reg-next", span = { GridItemSpan(maxLineSpan) }) {
-                                        OutlinedButton(
-                                            onClick = { controller.refresh(token, nextPage = true) },
-                                            enabled = !busy,
-                                            shape = RoundedCornerShape(12.dp),
-                                            colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite),
-                                            modifier = Modifier.fillMaxWidth().touchTarget(),
-                                        ) { Text(copy(Copy.NEXT_PAGE)) }
-                                    }
-                                }
                             }
-                            CompactRegisterCheckoutBar(
-                                itemCount = registerCartUnitCount(cart),
-                                provisionalSubtotalMinor = remember(cart, basketCurrency) {
-                                    computeProvisionalBasketMinor(cart, basketCurrency)
-                                },
-                                busy = busy,
-                                onReview = { registerController.setCompactTicketOpen(true) },
-                                currency = basketCurrency,
-                            )
                         }
                     }
                 }

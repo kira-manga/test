@@ -16,7 +16,7 @@ import com.ukkera.pos.app.peripherals.LocalPeripheralDriverCapabilities
 import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.LocalPeripheralStationConfig
 import com.ukkera.pos.app.peripherals.LocalPeripheralUncertainCause
-import com.ukkera.pos.app.ui.BilingualRtlFormatting
+import com.ukkera.pos.app.ui.BilingualRtlCodeIsolation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -158,16 +158,16 @@ public fun createDesktopPeripheralHardwareGateway(
     initialConfig: LocalPeripheralStationConfig = LocalPeripheralStationConfig(),
     configStore: LocalPeripheralStationConfigStore? = null,
 ): LocalPeripheralHardwareGateway {
-    val tcp = BilingualRtlFormatting.isolateCode("TCP/IP 9100")
-    val usb = BilingualRtlFormatting.isolateCode("USB")
-    val spp = BilingualRtlFormatting.isolateCode("SPP")
-    val rfcomm = BilingualRtlFormatting.isolateCode("/dev/rfcomm*")
-    val macCu = BilingualRtlFormatting.isolateCode("/dev/cu.*")
-    val com = BilingualRtlFormatting.isolateCode("COM*")
-    val hid = BilingualRtlFormatting.isolateCode("HID")
-    val ean13 = BilingualRtlFormatting.isolateCode("EAN-13")
-    val cas = BilingualRtlFormatting.isolateCode("CAS")
-    val sics = BilingualRtlFormatting.isolateCode("Mettler-Toledo SICS")
+    val tcp = BilingualRtlCodeIsolation.isolateCode("TCP/IP 9100")
+    val usb = BilingualRtlCodeIsolation.isolateCode("USB")
+    val spp = BilingualRtlCodeIsolation.isolateCode("SPP")
+    val rfcomm = BilingualRtlCodeIsolation.isolateCode("/dev/rfcomm*")
+    val macCu = BilingualRtlCodeIsolation.isolateCode("/dev/cu.*")
+    val com = BilingualRtlCodeIsolation.isolateCode("COM*")
+    val hid = BilingualRtlCodeIsolation.isolateCode("HID")
+    val ean13 = BilingualRtlCodeIsolation.isolateCode("EAN-13")
+    val cas = BilingualRtlCodeIsolation.isolateCode("CAS")
+    val sics = BilingualRtlCodeIsolation.isolateCode("Mettler-Toledo SICS")
     return LocalPeripheralHardwareDriverBase(
         capabilities = LocalPeripheralDriverCapabilities(
             platformFamily = PlatformFamily.DESKTOP,

@@ -65,9 +65,8 @@ import com.ukkera.pos.app.ui.posText
 internal const val MAX_BUSY_ADMISSION_LOOKUPS: Int = 6
 private const val BUSY_ADMISSION_LOOKUP_DELAY_MILLIS: Long = 450L
 
-/** Foreground intent only. Locking, disposal or choosing manual controls drops all automatic steps. */
+/** Foreground intent only. Locking, disposal or resetting the journey drops all automatic steps. */
 internal class PairingJourney {
-    var manual by mutableStateOf(false)
     var master = false
     var invite by mutableStateOf<LocalLanPairingInviteV1?>(null)
     var input by mutableStateOf<LocalSetupFreshDeviceTargetInput?>(null)
@@ -94,7 +93,6 @@ internal class PairingJourney {
         input = null
         invite = null
         action = null
-        manual = false
         approved = false
         applied = false
         observed = false
@@ -105,8 +103,7 @@ internal class PairingJourney {
 
     internal fun canRetryBusyAdmissionLookup(view: LocalSetupView): Boolean {
         val review = view.deviceAdmission ?: return false
-        return !manual &&
-            !view.locked &&
+        return !view.locked &&
             view.problem == null &&
             view.phase == LocalSetupPhase.DEVICE_ADMISSION &&
             approved &&
@@ -139,7 +136,7 @@ internal class PairingJourney {
                 // RpcHostTrustReadWork on the same service slot immediately after commit.
                 LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED -> if (canRetryBusyAdmissionLookup(view)) {
                     if (busyLookupDelayMillis > 0L) delay(busyLookupDelayMillis)
-                    if (!manual && controller.state.value == view && canRetryBusyAdmissionLookup(view)) {
+                    if (controller.state.value == view && canRetryBusyAdmissionLookup(view)) {
                         busyAdmissionLookups += 1
                         controller.lookupDeviceAdmission(review.reviewId)
                     }
@@ -273,9 +270,9 @@ internal class PairingJourney {
     // and wakes up in <5ms on publish, so a tight 50ms client cadence delivers instant transitions.
     private suspend fun poll(controller: LocalSetupController, expected: LocalSetupView, fetch: () -> Unit) {
         var waitMs = 50L
-        while (!manual) {
+        while (controller.state.value == expected) {
             delay(waitMs)
-            if (manual || controller.state.value != expected) return
+            if (controller.state.value != expected) return
             fetch()
             waitMs = (waitMs + 100L).coerceAtMost(500L)
         }
@@ -327,20 +324,16 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
             controller.refreshExistingLocalRoleState()
         }
     }
-    LaunchedEffect(controller, view, permission, journey.manual, journey.input, expired, connected) {
-        if (ready && !connected && !journey.manual && !published && controller.state.value == view) journey.advance(controller, view)
+    LaunchedEffect(controller, view, permission, journey.input, expired, connected) {
+        if (ready && !connected && !published && controller.state.value == view) journey.advance(controller, view)
     }
-    LaunchedEffect(controller, view, journey.observed, journey.manual, ready) {
-        if (ready && journey.observed && !journey.manual && !published && !connected &&
+    LaunchedEffect(controller, view, journey.observed, ready) {
+        if (ready && journey.observed && !published && !connected &&
             view.lan.status == LocalSetupLanStatus.NOT_ATTACHED &&
             selected?.stage in setOf(Stage.MASTER_IDENTITY_IMPORT, Stage.TARGET_MASTER_VERIFIED)) {
             delay(2500)
-            if (controller.state.value == view && !journey.manual) journey.advance(controller, view)
+            if (controller.state.value == view) journey.advance(controller, view)
         }
-    }
-    if (journey.manual && view.phase == LocalSetupPhase.DEVICE_ADMISSION) {
-        LocalSetupDeviceAdmissionScreen(controller, view, language, change, modifier, back)
-        return
     }
     var showRegisterAccount by remember(controller, connected) { mutableStateOf(false) }
     var showActiveRoleResetConfirm by remember(controller) { mutableStateOf<Pair<Boolean, Boolean>?>(null) } // (isMasterData, openClientAfter)
@@ -572,30 +565,11 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                                 },
                                             )
                                         } else {
-                                            StatusPill(if (courier?.identityReceivedOnLan == false)
-                                                posText(Res.string.pos_setup_lan_ready_status_en, Res.string.pos_setup_lan_ready_status_ar)
-                                            else posText(Res.string.pos_setup_checking_device_en, Res.string.pos_setup_checking_device_ar))
-                                            SectionHeading(
-                                                title = posText(Res.string.pos_setup_master_broadcasting_title_en, Res.string.pos_setup_master_broadcasting_title_ar),
-                                                subtitle = posText(Res.string.pos_setup_master_broadcasting_sub_en, Res.string.pos_setup_master_broadcasting_sub_ar),
+                                            GuidedPairingInviteCard(
+                                                identityReceivedOnLan = courier?.identityReceivedOnLan,
+                                                matchCode = matchCode,
+                                                manualHostPortHint = courier?.manualHostPortHint,
                                             )
-                                            matchCode?.let { code ->
-                                                SixDigitConfirmationBadge(
-                                                    code = code,
-                                                    subtitle = posText(Res.string.pos_setup_confirm_6digit_master_sub_en, Res.string.pos_setup_confirm_6digit_master_sub_ar),
-                                                )
-                                            }
-                                            courier?.manualHostPortHint?.let { hint ->
-                                                Text(
-                                                    text = posText(
-                                                        Res.string.pos_setup_manual_address_help_en,
-                                                        Res.string.pos_setup_manual_address_help_ar,
-                                                        BilingualRtlFormatting.isolateCode(hint),
-                                                    ),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = Muted,
-                                                )
-                                            }
                                             if (canCloseIdlePairing) {
                                                 SetupAction(posText(Res.string.pos_setup_cancel_back_en, Res.string.pos_setup_cancel_back_ar), idle) {
                                                     journey.reset()
@@ -910,5 +884,37 @@ private fun DeviceApproval(
             password = ""
             try { onLegacyApprove(owned) } finally { owned.fill('\u0000') }
         }, Modifier.fillMaxWidth(), enabled && login == review.headLogin && password.length in 12..256)
+    }
+}
+
+@Composable
+internal fun GuidedPairingInviteCard(
+    identityReceivedOnLan: Boolean?,
+    matchCode: String?,
+    manualHostPortHint: String?,
+) {
+    StatusPill(if (identityReceivedOnLan == false)
+        posText(Res.string.pos_setup_lan_ready_status_en, Res.string.pos_setup_lan_ready_status_ar)
+    else posText(Res.string.pos_setup_checking_device_en, Res.string.pos_setup_checking_device_ar))
+    SectionHeading(
+        title = posText(Res.string.pos_setup_master_broadcasting_title_en, Res.string.pos_setup_master_broadcasting_title_ar),
+        subtitle = posText(Res.string.pos_setup_master_broadcasting_sub_en, Res.string.pos_setup_master_broadcasting_sub_ar),
+    )
+    matchCode?.let { code ->
+        SixDigitConfirmationBadge(
+            code = code,
+            subtitle = posText(Res.string.pos_setup_confirm_6digit_master_sub_en, Res.string.pos_setup_confirm_6digit_master_sub_ar),
+        )
+    }
+    manualHostPortHint?.let { hint ->
+        Text(
+            text = posText(
+                Res.string.pos_setup_manual_address_help_en,
+                Res.string.pos_setup_manual_address_help_ar,
+                BilingualRtlFormatting.isolateCode(hint),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = Muted,
+        )
     }
 }

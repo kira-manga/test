@@ -328,6 +328,155 @@ private fun journalAad(purpose: String, binding: PayloadDigest, index: Int,
     LocalPhysicalJournalFormatV1.CELL_BYTES.toString(), maximumBody.toString(), header?.value ?: "immutable-root",
 ).map(::journalText))
 
+internal const val PHYSICAL_CATALOGUE_VACANCY_KEY_BYTES: Int = 32
+internal const val PHYSICAL_CATALOGUE_VACANT_V2_MAGIC: Int = 0x55505632 // "UPV2"
+private const val PHYSICAL_CATALOGUE_VACANT_V2_VERSION: Int = 2
+private const val PHYSICAL_CATALOGUE_VACANT_V2_TAG_BYTES: Int = 32
+
+private val CATALOGUE_VACANT_V2_MAC_DOMAIN: ByteArray = journalFrame(listOf(
+    journalText("physical.journal-first/catalogue-vacant-v2"),
+    journalText("catalogue"),
+    journalText(LocalPhysicalJournalFormatV1.CELL_BYTES.toString()),
+    journalText(LocalPhysicalJournalFormatV1.MAX_CATALOGUE_ENTRY_BYTES.toString()),
+))
+
+internal fun isCatalogueVacantV2Cell(cell: ByteArray): Boolean =
+    cell.size == LocalPhysicalJournalFormatV1.CELL_BYTES &&
+        journalInt(cell, 0) == PHYSICAL_CATALOGUE_VACANT_V2_MAGIC
+
+internal fun catalogueCellNonceIdentity(cell: ByteArray): String {
+    check(cell.size >= PHYSICAL_SPOOL_ENVELOPE_BYTES)
+    return if (journalInt(cell, 0) == PHYSICAL_CATALOGUE_VACANT_V2_MAGIC) {
+        cell.copyOfRange(4, 16).withSpoolBytes { nonce ->
+            nonce.joinToString("") { byte -> (byte.toInt() and 0xff).toString(16).padStart(2, '0') }
+        }
+    } else {
+        physicalSpoolNonceIdentity(cell)
+    }
+}
+
+/**
+ * Software-authenticated 32 KiB vacant catalogue cell for v2 catalogues.
+ *
+ * Layout (exact [LocalPhysicalJournalFormatV1.CELL_BYTES] = 32_768 bytes):
+ * - 0..3:     magic "UPV2" (distinct from TEE AEAD magic "UPS1")
+ * - 4..15:    12-byte CSPRNG nonce (participates in per-catalogue nonce uniqueness)
+ * - 16..19:   format version (2)
+ * - 20..23:   1-based cellIndex (1..128)
+ * - 24..55:   32-byte planDigest
+ * - 56..87:   32-byte headerDigest
+ * - 88..32735: incompressible CSPRNG padding
+ * - 32736..32767: 32-byte HMAC-SHA256(vacancyKey, domain || cell[0..32735])
+ */
+internal fun sealCatalogueVacantCellV2(
+    vacancyKey: ByteArray,
+    planDigest: PayloadDigest,
+    cellIndex: Int,
+    headerDigest: PayloadDigest,
+): ByteArray {
+    check(vacancyKey.size == PHYSICAL_CATALOGUE_VACANCY_KEY_BYTES)
+    check(cellIndex in 1..LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES)
+    val cellBytes = LocalPhysicalJournalFormatV1.CELL_BYTES
+    val tagOffset = cellBytes - PHYSICAL_CATALOGUE_VACANT_V2_TAG_BYTES
+    val cell = physicalSpoolSecureRandomBytes(cellBytes)
+    var transferred = false
+    try {
+        journalPutInt(cell, 0, PHYSICAL_CATALOGUE_VACANT_V2_MAGIC)
+        journalPutInt(cell, 16, PHYSICAL_CATALOGUE_VACANT_V2_VERSION)
+        journalPutInt(cell, 20, cellIndex)
+        journalDigestBytes(planDigest).withSpoolBytes { it.copyInto(cell, 24) }
+        journalDigestBytes(headerDigest).withSpoolBytes { it.copyInto(cell, 56) }
+        journalHmacSha256(vacancyKey, CATALOGUE_VACANT_V2_MAC_DOMAIN, cell, 0, tagOffset).withSpoolBytes { tag ->
+            check(tag.size == PHYSICAL_CATALOGUE_VACANT_V2_TAG_BYTES)
+            tag.copyInto(cell, tagOffset)
+        }
+        transferred = true
+        return cell
+    } finally {
+        if (!transferred) cell.fill(0)
+    }
+}
+
+internal fun verifyCatalogueVacantCellV2(
+    vacancyKey: ByteArray,
+    planDigest: PayloadDigest,
+    cellIndex: Int,
+    headerDigest: PayloadDigest,
+    cell: ByteArray,
+) {
+    check(vacancyKey.size == PHYSICAL_CATALOGUE_VACANCY_KEY_BYTES)
+    check(cellIndex in 1..LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES)
+    val cellBytes = LocalPhysicalJournalFormatV1.CELL_BYTES
+    val tagOffset = cellBytes - PHYSICAL_CATALOGUE_VACANT_V2_TAG_BYTES
+    check(cell.size == cellBytes)
+    check(journalInt(cell, 0) == PHYSICAL_CATALOGUE_VACANT_V2_MAGIC)
+    check(journalInt(cell, 16) == PHYSICAL_CATALOGUE_VACANT_V2_VERSION)
+    check(journalInt(cell, 20) == cellIndex)
+    val expectedPlan = journalDigestBytes(planDigest)
+    val expectedHeader = journalDigestBytes(headerDigest)
+    try {
+        val planMatches = constantTimeEquals(cell, 24, expectedPlan, 0, 32)
+        val headerMatches = constantTimeEquals(cell, 56, expectedHeader, 0, 32)
+        val tagMatches = journalHmacSha256(vacancyKey, CATALOGUE_VACANT_V2_MAC_DOMAIN, cell, 0, tagOffset)
+            .withSpoolBytes { expectedTag ->
+                constantTimeEquals(cell, tagOffset, expectedTag, 0, PHYSICAL_CATALOGUE_VACANT_V2_TAG_BYTES)
+            }
+        check(planMatches && headerMatches && tagMatches) { "physical.catalogue.vacant_v2_mac" }
+    } finally {
+        expectedPlan.fill(0)
+        expectedHeader.fill(0)
+    }
+}
+
+internal fun journalHmacSha256(
+    key: ByteArray,
+    domain: ByteArray,
+    data: ByteArray,
+    dataOffset: Int,
+    dataLength: Int,
+): ByteArray {
+    check(key.size == PHYSICAL_CATALOGUE_VACANCY_KEY_BYTES)
+    check(dataOffset >= 0 && dataLength >= 0 && dataOffset.toLong() + dataLength <= data.size.toLong())
+    val blockSize = 64
+    val innerInput = ByteArray(blockSize + domain.size + dataLength)
+    val outerInput = ByteArray(blockSize + 32)
+    var innerHash: ByteArray? = null
+    try {
+        for (i in 0 until blockSize) {
+            val k = if (i < key.size) key[i].toInt() and 0xff else 0
+            innerInput[i] = (k xor 0x36).toByte()
+            outerInput[i] = (k xor 0x5c).toByte()
+        }
+        domain.copyInto(innerInput, blockSize)
+        data.copyInto(innerInput, blockSize + domain.size, dataOffset, dataOffset + dataLength)
+        val ih = journalDigestBytes(sha256(innerInput))
+        innerHash = ih
+        ih.copyInto(outerInput, blockSize)
+        return journalDigestBytes(sha256(outerInput))
+    } finally {
+        innerInput.fill(0)
+        outerInput.fill(0)
+        innerHash?.fill(0)
+    }
+}
+
+internal fun constantTimeEquals(
+    left: ByteArray,
+    leftOffset: Int,
+    right: ByteArray,
+    rightOffset: Int,
+    length: Int,
+): Boolean {
+    check(length >= 0 && leftOffset >= 0 && rightOffset >= 0 &&
+        leftOffset.toLong() + length <= left.size.toLong() &&
+        rightOffset.toLong() + length <= right.size.toLong())
+    var diff = 0
+    for (i in 0 until length) {
+        diff = diff or ((left[leftOffset + i].toInt() and 0xff) xor (right[rightOffset + i].toInt() and 0xff))
+    }
+    return diff == 0
+}
+
 internal fun journalFrame(fields: List<ByteArray>, maximum: Int = LocalPhysicalJournalFormatV1.MAX_HEADER_BYTES): ByteArray {
     check(fields.size <= 64)
     val size = 4L + fields.sumOf { 4L + it.size }

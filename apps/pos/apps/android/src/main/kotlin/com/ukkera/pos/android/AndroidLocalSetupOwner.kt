@@ -28,7 +28,11 @@ internal class AndroidLocalSetupOwner(
     private val headCustody = AndroidMasterHeadCustody(application)
 
     val controller = LocalSetupCoordinator(
-        services = AndroidLocalSetupNativeServices(application, headCustody = headCustody),
+        services = AndroidLocalSetupNativeServices(
+            application = application,
+            publication = (application as PosApplication).localClient,
+            headCustody = headCustody,
+        ),
         employeeSetupIntents = LocalEmployeeSetupIntents(AndroidSetupIntentStorage(application)),
         launchRecord = LocalMasterLaunchRecord(AndroidLocalMasterLaunchStorage(application)),
         lanLaunchRecord = LocalLanLaunchRecord(AndroidLocalMasterLaunchStorage(application,

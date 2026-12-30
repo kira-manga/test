@@ -16,7 +16,7 @@ rootProject.name = "ukkera-pos"
 include(":core:types")
 include(":core:recovery", ":core:security", ":core:database")
 include(":domain:pricing", ":domain:inventory", ":domain:sales")
-include(":domain:catalog", ":adapters:sales-store", ":adapters:inventory-store")
+include(":domain:catalog", ":domain:app-contracts", ":adapters:sales-store", ":adapters:inventory-store")
 include(":adapters:catalog-store", ":adapters:recovery-store")
 include(":adapters:app-gateway")
 include(":adapters:local-rpc")

@@ -86,7 +86,7 @@ class DesktopLocalBranchReportFiles private constructor(
 
     constructor(storage: DesktopLocalBranchReportStorageV1) : this(desktopReportDirectory(storage), storage)
 
-    internal override val commitGate: LocalReportCommitGate = object : LocalReportCommitGate {
+    override val commitGate: LocalReportCommitGate = object : LocalReportCommitGate {
         private val lock = ReentrantLock()
         override fun <T> locked(block: () -> T): T = lock.withLock(block)
     }

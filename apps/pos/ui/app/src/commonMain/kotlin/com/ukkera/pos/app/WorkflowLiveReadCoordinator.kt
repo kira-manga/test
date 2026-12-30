@@ -491,8 +491,9 @@ internal class WorkflowLiveReadCoordinator(
             form = null, openingCounts = null, referencePicker = null, issue = null,
             stageProblem = null, pending = emptyList(), pendingLoaded = false, pendingProblem = null,
             pendingCursor = null, pendingPageIsFirst = true, foodUnavailable = null, liveUpdatesDeferred = false) }
-        if (query.workflow == LocalWorkflow.REPORTS && query.branchReport?.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS &&
-            query.branchReport.selectedSaleId == null) {
+        val reportQuery = query.branchReport
+        if (query.workflow == LocalWorkflow.REPORTS && reportQuery?.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS &&
+            reportQuery.selectedSaleId == null) {
             context.mutableState.update { it.copy(reconnectingFromOffline = false) }
             context.syncGuard()
             return
@@ -577,8 +578,9 @@ internal class WorkflowLiveReadCoordinator(
             context.readUnavailable(LocalServiceProblem.UNAVAILABLE)
             return
         }
-        if (page.managerQuoteDetails != null && (!query.workflow.isManagerOrderReview(query.search) ||
-                page.managerQuoteDetails.orderId.value != query.search.removePrefix("manager:"))) {
+        val quoteDetails = page.managerQuoteDetails
+        if (quoteDetails != null && (!query.workflow.isManagerOrderReview(query.search) ||
+                quoteDetails.orderId.value != query.search.removePrefix("manager:"))) {
             context.readUnavailable(LocalServiceProblem.UNAVAILABLE)
             return
         }

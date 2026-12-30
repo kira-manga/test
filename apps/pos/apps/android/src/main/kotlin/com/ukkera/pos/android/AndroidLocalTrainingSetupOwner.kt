@@ -35,7 +35,12 @@ internal class AndroidLocalTrainingSetupOwner(
         val storage = AndroidSetupIntentStorage(application, AndroidSetupIntentRole.EMPLOYEE, suffix)
         val trainingHeadCustody = AndroidMasterHeadCustody(application, suffix)
         controller = LocalSetupCoordinator(
-            services = AndroidLocalSetupNativeServices(application, trainingSlot = slot, headCustody = trainingHeadCustody),
+            services = AndroidLocalSetupNativeServices(
+                application = application,
+                publication = (application as PosApplication).trainingLocalClient,
+                trainingSlot = slot,
+                headCustody = trainingHeadCustody,
+            ),
             employeeSetupIntents = LocalEmployeeSetupIntents(storage),
             lanLaunchRecord = LocalLanLaunchRecord(AndroidLocalMasterLaunchStorage(application,
                 "ukkera.local-lan-launch.v1$suffix", LocalLanLaunchRecord.MAXIMUM_BYTES)),

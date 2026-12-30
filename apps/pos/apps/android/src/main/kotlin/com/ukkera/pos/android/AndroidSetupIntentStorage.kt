@@ -6,19 +6,8 @@ import android.system.ErrnoException
 import android.system.Os
 import com.ukkera.pos.android.files.AndroidNativeFiles
 import android.system.OsConstants
-import com.ukkera.pos.app.gateway.setup.LocalEmployeeSetupIntents
-import com.ukkera.pos.app.gateway.setup.LocalDeviceAdmissionIntents
-import com.ukkera.pos.app.gateway.setup.LocalFreshDevicePairingIntents
 import com.ukkera.pos.app.gateway.setup.LocalSetupIntentStorage
 import java.io.File
-
-/** Fixed application-owned namespaces only, never a caller-selected storage path. */
-internal enum class AndroidSetupIntentRole(val directoryName: String, val maximumBytes: Int, val maximumFiles: Int) {
-    EMPLOYEE("ukkera.employee-enrollment-setup-ui.v1", LocalEmployeeSetupIntents.MAXIMUM_BYTES, LocalEmployeeSetupIntents.MAXIMUM_FILES),
-    DEVICE_ADMISSION("ukkera.original-device-admission-setup-ui.v1", LocalDeviceAdmissionIntents.MAXIMUM_BYTES, LocalDeviceAdmissionIntents.MAXIMUM_FILES),
-    FRESH_DEVICE_TARGET("ukkera.fresh-device-pairing-target-setup-ui.v1", LocalFreshDevicePairingIntents.MAXIMUM_BYTES, LocalFreshDevicePairingIntents.MAXIMUM_FILES),
-    FRESH_DEVICE_MASTER("ukkera.fresh-device-pairing-master-setup-ui.v1", LocalFreshDevicePairingIntents.MAXIMUM_BYTES, LocalFreshDevicePairingIntents.MAXIMUM_FILES),
-}
 
 /** Native private-file adapter only; intent interpretation/order/encoding live in commonMain. */
 internal class AndroidSetupIntentStorage(

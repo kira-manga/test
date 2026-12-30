@@ -7,7 +7,7 @@ import com.ukkera.pos.app.peripherals.LocalPeripheralDriverCapabilities
 import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.LocalPeripheralStationConfig
 import com.ukkera.pos.app.peripherals.LocalPeripheralUncertainCause
-import com.ukkera.pos.app.ui.BilingualRtlFormatting
+import com.ukkera.pos.app.ui.BilingualRtlCodeIsolation
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -192,13 +192,13 @@ public fun createIosPeripheralHardwareGateway(
     initialConfig: LocalPeripheralStationConfig = LocalPeripheralStationConfig(),
     configStore: LocalPeripheralStationConfigStore? = null,
 ): LocalPeripheralHardwareGateway {
-    val ios = BilingualRtlFormatting.isolateCode("iOS")
-    val tcp = BilingualRtlFormatting.isolateCode("TCP/IP 9100")
-    val extAcc = BilingualRtlFormatting.isolateCode("ExternalAccessory")
-    val hid = BilingualRtlFormatting.isolateCode("HID")
-    val usb = BilingualRtlFormatting.isolateCode("USB")
-    val ean13 = BilingualRtlFormatting.isolateCode("EAN-13")
-    val mfi = BilingualRtlFormatting.isolateCode("Apple MFi ExternalAccessory")
+    val ios = BilingualRtlCodeIsolation.isolateCode("iOS")
+    val tcp = BilingualRtlCodeIsolation.isolateCode("TCP/IP 9100")
+    val extAcc = BilingualRtlCodeIsolation.isolateCode("ExternalAccessory")
+    val hid = BilingualRtlCodeIsolation.isolateCode("HID")
+    val usb = BilingualRtlCodeIsolation.isolateCode("USB")
+    val ean13 = BilingualRtlCodeIsolation.isolateCode("EAN-13")
+    val mfi = BilingualRtlCodeIsolation.isolateCode("Apple MFi ExternalAccessory")
     return LocalPeripheralHardwareDriverBase(
         capabilities = LocalPeripheralDriverCapabilities(
             platformFamily = PlatformFamily.IOS,

@@ -57,6 +57,7 @@ public object PosUiNoticeCodes {
     public const val CAT_ACK_PENDING: String = "POS-CAT-12"
     public const val CAT_APPROVE_INCOMPLETE: String = "POS-CAT-13"
     public const val CAT_START_BLOCKED: String = "POS-CAT-14"
+    public const val CAT_INVALID_INITIAL_STOCK: String = "POS-CAT-16"
 
     // Branch Setup & Go-Live
     public const val SET_SESSION_UNAVAILABLE: String = "POS-SET-01"

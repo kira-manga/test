@@ -175,7 +175,7 @@ class Wave4UiPolishAccessibilityTest {
         // English portrait layout: prune button is disabled when unsupported; status/compaction work.
         compose.onNodeWithText("Remove archive copies older than 90 days").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithText("Check storage status").performScrollTo().assertIsEnabled().performClick()
-        compose.onNodeWithText("Run safe compaction").performScrollTo().assertIsEnabled().performClick()
+        compose.onNodeWithText("Free up space").performScrollTo().assertIsEnabled().performClick()
         assertEquals(1, controller.refreshCalls)
         assertEquals(1, controller.compactCalls)
         compose.onNode(hasText("active holds=yes, open operational records=3", substring = true)).performScrollTo().assertIsDisplayed()

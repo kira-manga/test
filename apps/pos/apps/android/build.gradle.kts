@@ -66,11 +66,8 @@ androidComponents {
 dependencies {
     coreLibraryDesugaring(libs.android.desugar)
     implementation(project(":ui:app"))
-    // The real same-process setup owner invokes the native receipt/company services.
-    // ui/app deliberately does not export these implementation capabilities.
-    implementation(project(":core:database"))
     implementation(project(":adapters:app-gateway"))
-    implementation(project(":adapters:local-rpc"))
+    implementation(project(":adapters:android-native-files"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.coroutines.core)
     testImplementation(kotlin("test-junit"))

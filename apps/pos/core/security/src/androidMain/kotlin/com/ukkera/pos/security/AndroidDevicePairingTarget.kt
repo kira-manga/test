@@ -8,7 +8,6 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.system.StructStat
-import com.ukkera.pos.android.files.AndroidNativeFiles
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import dev.p2pkit.core.AppId
@@ -300,7 +299,7 @@ public class AndroidDevicePairingTarget private constructor(
                     }
                     val lockFile = File(targetDir, DevicePairingTargetFiles.LOCK)
                     val lockFd = try {
-                        AndroidNativeFiles.open(
+                        AndroidNativeFilePorts.current().open(
                             lockFile.path,
                             OsConstants.O_RDWR or OsConstants.O_CREAT or OsConstants.O_NOFOLLOW,
                             384,
@@ -312,7 +311,7 @@ public class AndroidDevicePairingTarget private constructor(
                     var lock: FileLock? = null
                     var deletedContent = false
                     try {
-                        if (!AndroidNativeFiles.closeOnExec(lockFd)) {
+                        if (!AndroidNativeFilePorts.current().closeOnExec(lockFd)) {
                             return@withContext false
                         }
                         val lockFdStat = Os.fstat(lockFd)
@@ -364,7 +363,7 @@ public class AndroidDevicePairingTarget private constructor(
                     } finally {
                         runCatching { lock?.release() }
                         runCatching { lockStream?.close() }
-                        runCatching { AndroidNativeFiles.close(lockFd) }
+                        runCatching { AndroidNativeFilePorts.current().close(lockFd) }
                     }
                     if (!deletedContent) return@withContext false
                     Os.remove(lockFile.path)
@@ -773,7 +772,7 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
         val owned = OwnedDescriptor()
         descriptors.add(owned)
         owned.native = androidOwnedOpenDescriptor(path, flags, mode, work)
-        known(AndroidNativeFiles.closeOnExec(owned.fd))
+        known(AndroidNativeFilePorts.current().closeOnExec(owned.fd))
         return owned
     }
     private fun closeTransient(value: OwnedDescriptor) { value.closeOnce(); descriptors.remove(value) }    override fun releaseNative() {
@@ -800,7 +799,7 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
             closeStarted = true
             val actual = native
             if (actual == null) { closed = true; return }
-            try { streamOwner?.close(); AndroidNativeFiles.close(actual); closed = true }
+            try { streamOwner?.close(); AndroidNativeFilePorts.current().close(actual); closed = true }
             catch (failure: Throwable) { work.nativeClosureUnknown(); throw failure }
         }
     }

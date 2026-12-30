@@ -85,8 +85,17 @@ internal fun AdministrationPendingContent(
                 caution = true, code = "POS-ADM-004", screen = "administration.pending.components")
         }
     } else {
-        ReviewField(posText(Res.string.pos_admin_original_operator_id_en, Res.string.pos_admin_original_operator_id_ar), controller.operatorId.value)
-        AdministrationRequest(command)
+        val targetDisplayName = remember(state.view, command.targetId) {
+            state.view?.accounts?.firstOrNull { it.actorId == command.targetId }?.login?.value
+                ?: "…${command.targetId.value.takeLast(8)}"
+        }
+        AdministrationRequest(
+            command = command,
+            targetDisplayName = targetDisplayName,
+            operatorId = controller.operatorId.value,
+            receiptDigest = pending?.receipt?.requestDigest?.value,
+            resultingAccountRevision = pending?.receipt?.resultingAccountRevision?.value?.toString(),
+        )
         Text(
             when (pending?.phase) {
                 LocalAdministrationPhase.PREPARED -> posText(Res.string.pos_admin_last_observed_prepared_locally_not_a_en, Res.string.pos_admin_last_observed_prepared_locally_not_a_ar)
@@ -97,12 +106,6 @@ internal fun AdministrationPendingContent(
             },
             style = MaterialTheme.typography.bodyMedium,
         )
-        pending?.receipt?.let { receipt ->
-            ReviewField(posText(Res.string.pos_admin_original_receipt_digest_en, Res.string.pos_admin_original_receipt_digest_ar), receipt.requestDigest.value)
-            receipt.resultingAccountRevision?.let { revision ->
-                ReviewField(posText(Res.string.pos_admin_originally_resulting_account_revisio_en, Res.string.pos_admin_originally_resulting_account_revisio_ar), revision.value.toString())
-            }
-        }
         if (pending?.phase == LocalAdministrationPhase.APPLIED && pending.receipt == null) {
             Notice(
                 posText(Res.string.pos_admin_the_exact_applied_response_is_retain_en, Res.string.pos_admin_the_exact_applied_response_is_retain_ar),
@@ -184,8 +187,13 @@ internal fun AdministrationPendingContent(
 }
 
 @Composable
-private fun AdministrationRequest(command: LocalAdministrationCommand) {
-    ReviewField(posText(Res.string.pos_admin_request_id_en, Res.string.pos_admin_request_id_ar), command.requestId.value)
+private fun AdministrationRequest(
+    command: LocalAdministrationCommand,
+    targetDisplayName: String = "…${command.targetId.value.takeLast(8)}",
+    operatorId: String? = null,
+    receiptDigest: String? = null,
+    resultingAccountRevision: String? = null,
+) {
     ReviewField(
         posText(Res.string.pos_admin_action_en, Res.string.pos_admin_action_ar),
         when (command.action) {
@@ -198,24 +206,42 @@ private fun AdministrationRequest(command: LocalAdministrationCommand) {
         },
         code = false,
     )
-    ReviewField(posText(Res.string.pos_admin_exact_target_id_en, Res.string.pos_admin_exact_target_id_ar), command.targetId.value)
-    ReviewField(posText(Res.string.pos_admin_expected_account_admission_revision_en, Res.string.pos_admin_expected_account_admission_revision_ar), command.expectedRevision.value.toString())
-    command.sessionId?.let { ReviewField(posText(Res.string.pos_admin_exact_session_id_en, Res.string.pos_admin_exact_session_id_ar), it.value) }
-    command.expectedCredentialRevision?.let { ReviewField(posText(Res.string.pos_admin_expected_credential_revision_en, Res.string.pos_admin_expected_credential_revision_ar), it.value.toString()) }
-    command.activationRevisions?.let { expected ->
-        ReviewField(posText(Res.string.pos_admin_expected_activated_policy_revision_en, Res.string.pos_admin_expected_activated_policy_revision_ar), expected.policy.value.toString())
-        ReviewField(posText(Res.string.pos_admin_expected_authentication_configuratio_en, Res.string.pos_admin_expected_authentication_configuratio_ar), expected.configuration.value.toString())
+    ReviewField(
+        posText(Res.string.pos_admin_target_account_or_device_en, Res.string.pos_admin_target_account_or_device_ar),
+        targetDisplayName,
+        code = false,
+    )
+    command.activationRevisions?.let {
         Notice(
             posText(Res.string.pos_admin_this_activates_only_this_disabled_ac_en, Res.string.pos_admin_this_activates_only_this_disabled_ac_ar),
         )
     }
-    command.reactivationRevisions?.let { expected ->
-        ReviewField(posText(Res.string.pos_admin_expected_credential_revision_en, Res.string.pos_admin_expected_credential_revision_ar), expected.credential.value.toString())
-        ReviewField(posText(Res.string.pos_admin_expected_activated_policy_revision_en, Res.string.pos_admin_expected_activated_policy_revision_ar), expected.policy.value.toString())
-        ReviewField(posText(Res.string.pos_admin_expected_authentication_configuratio_en, Res.string.pos_admin_expected_authentication_configuratio_ar), expected.configuration.value.toString())
+    command.reactivationRevisions?.let {
         Notice(
             posText(Res.string.pos_admin_this_is_a_newer_explicit_resolution_en, Res.string.pos_admin_this_is_a_newer_explicit_resolution_ar),
         )
+    }
+    ExpandableDetailsSection(
+        title = posText(Res.string.pos_admin_request_support_details_en, Res.string.pos_admin_request_support_details_ar),
+        initiallyExpanded = false,
+    ) {
+        ReviewField(posText(Res.string.pos_admin_request_id_en, Res.string.pos_admin_request_id_ar), command.requestId.value)
+        operatorId?.let { ReviewField(posText(Res.string.pos_admin_original_operator_id_en, Res.string.pos_admin_original_operator_id_ar), it) }
+        ReviewField(posText(Res.string.pos_admin_exact_target_id_en, Res.string.pos_admin_exact_target_id_ar), command.targetId.value)
+        ReviewField(posText(Res.string.pos_admin_expected_account_admission_revision_en, Res.string.pos_admin_expected_account_admission_revision_ar), command.expectedRevision.value.toString())
+        command.sessionId?.let { ReviewField(posText(Res.string.pos_admin_exact_session_id_en, Res.string.pos_admin_exact_session_id_ar), it.value) }
+        command.expectedCredentialRevision?.let { ReviewField(posText(Res.string.pos_admin_expected_credential_revision_en, Res.string.pos_admin_expected_credential_revision_ar), it.value.toString()) }
+        command.activationRevisions?.let { expected ->
+            ReviewField(posText(Res.string.pos_admin_expected_activated_policy_revision_en, Res.string.pos_admin_expected_activated_policy_revision_ar), expected.policy.value.toString())
+            ReviewField(posText(Res.string.pos_admin_expected_authentication_configuratio_en, Res.string.pos_admin_expected_authentication_configuratio_ar), expected.configuration.value.toString())
+        }
+        command.reactivationRevisions?.let { expected ->
+            ReviewField(posText(Res.string.pos_admin_expected_credential_revision_en, Res.string.pos_admin_expected_credential_revision_ar), expected.credential.value.toString())
+            ReviewField(posText(Res.string.pos_admin_expected_activated_policy_revision_en, Res.string.pos_admin_expected_activated_policy_revision_ar), expected.policy.value.toString())
+            ReviewField(posText(Res.string.pos_admin_expected_authentication_configuratio_en, Res.string.pos_admin_expected_authentication_configuratio_ar), expected.configuration.value.toString())
+        }
+        receiptDigest?.let { ReviewField(posText(Res.string.pos_admin_original_receipt_digest_en, Res.string.pos_admin_original_receipt_digest_ar), it) }
+        resultingAccountRevision?.let { ReviewField(posText(Res.string.pos_admin_originally_resulting_account_revisio_en, Res.string.pos_admin_originally_resulting_account_revisio_ar), it) }
     }
 }
 

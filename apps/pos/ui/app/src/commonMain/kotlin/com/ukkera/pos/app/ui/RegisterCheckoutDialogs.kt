@@ -22,7 +22,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -497,12 +496,8 @@ internal fun RegisterCompletedReceiptCard(
                     }
                 }
             }
+            PosFixedProgressSlot(visible = completed.hardwareBusy)
             if (completed.hardwareBusy) {
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = PrimaryEmerald,
-                    trackColor = Mint,
-                )
                 Text(
                     posText(Res.string.pos_register_sending_receipt_to_thermal_printer_en, Res.string.pos_register_sending_receipt_to_thermal_printer_ar),
                     style = MaterialTheme.typography.bodySmall,

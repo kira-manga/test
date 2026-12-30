@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -215,16 +214,14 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
         runtime, token, identity, cardWorkKey, parentReady, drafts.lifetime.accessDenied,
         statusRequested, status != null, working,
     ) { readStatus() }
-    if (statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading) {
-        PosLoadingState()
-    }
+    val loadingStatus = statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading
 
 
     Surface(shape = MaterialTheme.shapes.medium, tonalElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(posText(Res.string.pos_admin_company_return_rights_documentary_po_en, Res.string.pos_admin_company_return_rights_documentary_po_ar), style = MaterialTheme.typography.titleMedium)
             Notice(posText(Res.string.pos_admin_documentary_rules_only_no_customer_r_en, Res.string.pos_admin_documentary_rules_only_no_customer_r_ar), info = true, screen = "catalog.return_rights")
-            if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
+            PosFixedProgressSlot(visible = working || loadingStatus)
             problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.return_rights", code = "POS-CAT-020") }
             notice?.let { Notice(language.text(it), info = true, screen = "catalog.return_rights") }
             OutlinedButton(onClick = ::readStatus, enabled = ready(), modifier = Modifier.touchTarget()) {

@@ -120,7 +120,7 @@ class IosLocalBranchReportFiles(
     private val storage: IosLocalBranchReportStorageV1 = IosLocalBranchReportStorageV1.LIVE,
 ) : LocalBranchReportFileDelivery(), AutoCloseable {
     private val gateLock = NSRecursiveLock()
-    internal override val commitGate: LocalReportCommitGate = object : LocalReportCommitGate {
+    override val commitGate: LocalReportCommitGate = object : LocalReportCommitGate {
         override fun <T> locked(block: () -> T): T = gateLock.withLock(block)
     }
 

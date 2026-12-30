@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Switch
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -155,9 +154,7 @@ internal fun LocalRoleTemplatesSection(
             }
         }
 
-        if (state.working) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
-        }
+        PosFixedProgressSlot(visible = state.working)
         ws.problem?.let {
             Notice(
                 localProblem(it),

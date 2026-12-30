@@ -12,7 +12,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -195,10 +194,26 @@ internal fun buildQuickProductSkuDraft(
     }
 }
 
+internal enum class QuickOpeningStockOutcome {
+    POSTED,
+    PENDING_RECOVERY,
+    SKIPPED,
+}
+
 internal fun normalizeQuickOpeningQty(raw: String, scale: Int): String? {
     val trimmed = raw.trim()
     if (trimmed.isEmpty()) return null
-    val match = Regex("^([0-9]+)(?:\\.([0-9]+))?$").matchEntire(trimmed) ?: return null
+    val normalized = buildString(trimmed.length) {
+        for (ch in trimmed) {
+            when (ch) {
+                in '\u0660'..'\u0669' -> append(('0'.code + (ch.code - 0x0660)).toChar())
+                in '\u06F0'..'\u06F9' -> append(('0'.code + (ch.code - 0x06F0)).toChar())
+                '\u066B', ',' -> append('.')
+                else -> append(ch)
+            }
+        }
+    }
+    val match = Regex("^([0-9]+)(?:\\.([0-9]+))?$").matchEntire(normalized) ?: return null
     val intPart = match.groupValues[1].trimStart('0').ifEmpty { "0" }
     val fracPart = match.groupValues[2]
     if (fracPart.length > scale) return null
@@ -381,18 +396,50 @@ internal fun LocalQuickAddProductCard(
         skuId: DomainId,
         normalizedQty: String,
         warehouseRef: LocalRecordReference,
-    ): Boolean {
-        suspend fun submitAndAckStock(intent: LocalCommandIntent): LocalOperationResult.Recorded? {
+    ): QuickOpeningStockOutcome {
+        var needsPendingRecovery = false
+        suspend fun submitAndAckStock(stage: String, intent: LocalCommandIntent): LocalOperationResult.Recorded? {
             val staged = session.workflows.stage(intent) as? LocalStageResult.Staged ?: return null
-            val result = session.workflows.submit(staged.operation.operationId) as? LocalOperationResult.Recorded ?: return null
-            session.workflows.acknowledgeRecorded(result.operationId)
-            return result
+            return when (val result = session.workflows.submit(staged.operation.operationId)) {
+                is LocalOperationResult.Recorded -> {
+                    when (val ack = session.workflows.acknowledgeRecorded(result.operationId)) {
+                        is LocalAcknowledgementResult.Acknowledged -> result
+                        is LocalAcknowledgementResult.Unresolved -> {
+                            com.ukkera.pos.diagnostics.PosDiag.warn(
+                                component = "catalog.quick_add",
+                                event = "initial_stock_ack_unresolved",
+                                fields = mapOf(
+                                    "stage" to stage,
+                                    "code" to PosUiNoticeCodes.CAT_PENDING_RECOVERY,
+                                    "problem" to ack.problem.name,
+                                ),
+                            )
+                            needsPendingRecovery = true
+                            null
+                        }
+                    }
+                }
+                is LocalOperationResult.Pending,
+                is LocalOperationResult.Unresolved -> {
+                    com.ukkera.pos.diagnostics.PosDiag.warn(
+                        component = "catalog.quick_add",
+                        event = "initial_stock_pending_recovery",
+                        fields = mapOf(
+                            "stage" to stage,
+                            "code" to PosUiNoticeCodes.CAT_PENDING_RECOVERY,
+                        ),
+                    )
+                    needsPendingRecovery = true
+                    null
+                }
+                else -> null
+            }
         }
         val skuPage = (session.workflows.read(
             LocalWorkflowQuery(LocalWorkflow.CATALOG, reference = LocalRecordReference(LocalRecordKind.SKU, skuId)),
-        ) as? LocalReadResult.Available)?.page ?: return false
+        ) as? LocalReadResult.Available)?.page ?: return QuickOpeningStockOutcome.SKIPPED
         val skuRef = skuPage.records.firstOrNull { it.reference.kind == LocalRecordKind.SKU && it.reference.id == skuId }?.reference
-            ?: return false
+            ?: return QuickOpeningStockOutcome.SKIPPED
         val basisId = DomainId.random()
         val validFrom = UtcInstant(Clock.System.now() - 1.minutes)
         val approveLine = LocalInputLine(
@@ -406,6 +453,7 @@ internal fun LocalQuickAddProductCard(
             ),
         )
         val approved = submitAndAckStock(
+            "receiving_approve",
             LocalCommandIntent(
                 operationId = OperationId.random(),
                 action = LocalAction.RECEIVING_APPROVE,
@@ -419,20 +467,20 @@ internal fun LocalQuickAddProductCard(
                 lineField = LocalField.LINES,
                 lines = listOf(approveLine),
             ),
-        ) ?: return false
-        if (approved.decision != LocalRecordedDecision.APPLIED) return false
+        ) ?: return if (needsPendingRecovery) QuickOpeningStockOutcome.PENDING_RECOVERY else QuickOpeningStockOutcome.SKIPPED
+        if (approved.decision != LocalRecordedDecision.APPLIED) return QuickOpeningStockOutcome.SKIPPED
         val openingPage = (session.workflows.read(
             LocalWorkflowQuery(
                 LocalWorkflow.INVENTORY,
                 inventory = LocalInventorySection.OPENING,
                 reference = LocalRecordReference(LocalRecordKind.SKU, skuId, parentId = basisId),
             ),
-        ) as? LocalReadResult.Available)?.page ?: return false
-        val openingForm = openingPage.forms.firstOrNull { it.action == LocalAction.STOCK_OPENING } ?: return false
-        val allocationTemplate = openingForm.openingAllocations?.rows?.firstOrNull()?.initialLine ?: return false
+        ) as? LocalReadResult.Available)?.page ?: return QuickOpeningStockOutcome.SKIPPED
+        val openingForm = openingPage.forms.firstOrNull { it.action == LocalAction.STOCK_OPENING } ?: return QuickOpeningStockOutcome.SKIPPED
+        val allocationTemplate = openingForm.openingAllocations?.rows?.firstOrNull()?.initialLine ?: return QuickOpeningStockOutcome.SKIPPED
         val basisRev = openingForm.fields.filterIsInstance<LocalFormField.Scalar>()
             .firstOrNull { it.field == LocalField.EXPECTED_BASIS_REVISION }?.initialValue as? LocalScalarValue.Integer
-            ?: return false
+            ?: return QuickOpeningStockOutcome.SKIPPED
         val openingLineValues = allocationTemplate.values
             .filterNot { it.field in setOf(LocalField.NEW_ITEM, LocalField.QUANTITY, LocalField.DISPOSITION, LocalField.ORIGINAL_OWNED_VALUE) } +
             listOf(
@@ -442,6 +490,7 @@ internal fun LocalQuickAddProductCard(
                 LocalScalarInput(LocalField.ORIGINAL_OWNED_VALUE, LocalScalarValue.Decimal("0.00")),
             )
         val posted = submitAndAckStock(
+            "stock_opening",
             LocalCommandIntent(
                 operationId = OperationId.random(),
                 action = LocalAction.STOCK_OPENING,
@@ -456,8 +505,8 @@ internal fun LocalQuickAddProductCard(
                 lineField = LocalField.LINES,
                 lines = listOf(LocalInputLine(DomainId.random(), openingLineValues)),
             ),
-        ) ?: return false
-        return posted.decision == LocalRecordedDecision.APPLIED
+        ) ?: return if (needsPendingRecovery) QuickOpeningStockOutcome.PENDING_RECOVERY else QuickOpeningStockOutcome.SKIPPED
+        return if (posted.decision == LocalRecordedDecision.APPLIED) QuickOpeningStockOutcome.POSTED else QuickOpeningStockOutcome.SKIPPED
     }
 
     suspend fun finishActivation(originalActionId: DomainId, publishedSkuId: DomainId? = lastSubmittedSkuId) {
@@ -516,11 +565,11 @@ internal fun LocalQuickAddProductCard(
                             )
                             val requestedStockQty = normalizeQuickOpeningQty(initialStockQty, quantityScale)
                             val targetWarehouse = selectedWarehouseRef
-                            var stockPosted = false
+                            var stockOutcome = QuickOpeningStockOutcome.SKIPPED
                             var stockAttempted = false
                             if (ackConfirmed && requestedStockQty != null && targetWarehouse != null && publishedSkuId != null) {
                                 stockAttempted = true
-                                stockPosted = try {
+                                stockOutcome = try {
                                     postOpeningStockForNewSku(publishedSkuId, requestedStockQty, targetWarehouse)
                                 } catch (c: CancellationException) {
                                     throw c
@@ -530,7 +579,7 @@ internal fun LocalQuickAddProductCard(
                                         event = "initial_stock_post_failed",
                                         error = failure,
                                     )
-                                    false
+                                    QuickOpeningStockOutcome.SKIPPED
                                 }
                                 com.ukkera.pos.diagnostics.PosDiag.info(
                                     component = "catalog.quick_add",
@@ -539,9 +588,25 @@ internal fun LocalQuickAddProductCard(
                                         "skuId" to publishedSkuId.value,
                                         "warehouseId" to targetWarehouse.id.value,
                                         "qty" to requestedStockQty,
-                                        "posted" to stockPosted.toString(),
+                                        "outcome" to stockOutcome.name,
                                     ),
                                 )
+                            }
+                            if (stockOutcome == QuickOpeningStockOutcome.PENDING_RECOVERY) {
+                                pendingReview = null
+                                ownerPassword = ""
+                                recoveryHandoffActive = true
+                                errorProblem = null
+                                successNotice = null
+                                errorNotice = posLocalText(
+                                    Res.string.pos_workflow_quick_add_ack_pending_en,
+                                    Res.string.pos_workflow_quick_add_ack_pending_ar,
+                                )
+                                errorNoticeCode = PosUiNoticeCodes.CAT_PENDING_RECOVERY
+                                localWorking = false
+                                latestGuard(false, false)
+                                latestPendingRecovery(runtime.navigator.token())
+                                return
                             }
                             englishName = ""
                             arabicName = ""
@@ -558,7 +623,7 @@ internal fun LocalQuickAddProductCard(
                                 errorNotice = null
                                 errorNoticeCode = null
                                 successNotice = when {
-                                    stockAttempted && stockPosted -> posLocalText(
+                                    stockAttempted && stockOutcome == QuickOpeningStockOutcome.POSTED -> posLocalText(
                                         Res.string.pos_workflow_quick_add_saved_with_stock_en,
                                         Res.string.pos_workflow_quick_add_saved_with_stock_ar,
                                     )
@@ -723,6 +788,19 @@ internal fun LocalQuickAddProductCard(
                 )
             }
             errorNoticeCode = code
+            return
+        }
+        if (initialStockQty.isNotBlank() && normalizeQuickOpeningQty(initialStockQty, quantityScale) == null) {
+            com.ukkera.pos.diagnostics.PosDiag.warn(
+                component = "catalog.quick_add",
+                event = "invalid_initial_stock",
+                fields = mapOf("code" to PosUiNoticeCodes.CAT_INVALID_INITIAL_STOCK, "scale" to quantityScale.toString()),
+            )
+            errorNotice = LocalText(
+                english = "Enter a valid starting stock number (or leave it empty).",
+                arabic = "أدخل رقم رصيد افتتاحي صحيح (أو اتركه فارغاً).",
+            )
+            errorNoticeCode = PosUiNoticeCodes.CAT_INVALID_INITIAL_STOCK
             return
         }
         lastSubmittedSkuId = draft.skuId
@@ -890,8 +968,8 @@ internal fun LocalQuickAddProductCard(
                 ),
             )
 
+            PosFixedProgressSlot(visible = working)
             if (working) {
-                LinearProgressIndicator(Modifier.fillMaxWidth(), color = PrimaryEmerald, trackColor = Mint)
                 Text(
                     posText(
                         Res.string.pos_workflow_quick_add_saving_en,

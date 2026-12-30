@@ -10,7 +10,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -71,8 +70,8 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
             style = MaterialTheme.typography.bodySmall,
             color = Muted,
         )
+        PosFixedProgressSlot(visible = state.working)
         if (state.working) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(posText(Res.string.pos_workflow_waiting_for_the_original_supplier_re_en, Res.string.pos_workflow_waiting_for_the_original_supplier_re_ar), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
         state.problem?.let { Notice(localProblem(it), caution = true, code = "POS-PUR-017", screen = "supplier.cash.panel") }

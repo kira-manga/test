@@ -2,8 +2,8 @@ package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,15 +14,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -55,6 +59,7 @@ import com.ukkera.pos.app.LocalRecordKind
 import com.ukkera.pos.app.LocalReturnSection
 import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.LocalSessionWorkspaceMode
+import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.LocalWorkflow
 import com.ukkera.pos.app.LocalWorkflowController
 import com.ukkera.pos.app.LocalWorkspaceState
@@ -209,7 +214,38 @@ internal fun LazyListScope.workflowHeaderItem(
                 !policyFiltered -> if (workflows.size > 1) workflows else emptyList()
                 else -> workflows.filter { it != state.workflow && (areaRoot || it != workflows.first()) }
             }
-            if (destinations.isNotEmpty() || policyFiltered && compact && state.workflow == LocalWorkflow.ORDERS) {
+            if (state.workflow == LocalWorkflow.ORDERS && policyFiltered) {
+                LocalOrdersQuickControls(
+                    currentSearch = state.search,
+                    enabled = !localBusy && state.form == null && !state.formFrozen,
+                    onApplySelector = { controller.applyQuickSelector(it, token) },
+                    uiHints = uiHints,
+                    views = if (destinations.isEmpty()) null else ({
+                        Box {
+                            var expanded by remember { mutableStateOf(false) }
+                            PosChip(
+                                selected = expanded,
+                                enabled = !localBusy && state.form == null && !state.formFrozen,
+                                onClick = { expanded = true },
+                                label = language.text(LocalText("Views", "العروض")),
+                                leadingGlyph = Glyph.CHEVRON_DOWN,
+                            )
+                            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                destinations.forEach { destination ->
+                                    DropdownMenuItem(
+                                        text = { Text(workflowTitle(destination)) },
+                                        enabled = !localBusy && state.form == null && !state.formFrozen,
+                                        onClick = {
+                                            expanded = false
+                                            openWorkflow(destination)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }),
+                )
+            } else if (destinations.isNotEmpty() && !(policyFiltered && state.workflow == LocalWorkflow.FOOD)) {
                 if (compact) PosChip(
                     selected = searchUiState.showCompactSections,
                     enabled = !localBusy && state.form == null && !state.formFrozen,
@@ -327,11 +363,7 @@ private fun WorkflowSearchAndFiltersSection(
         )
         val isStructuredSelector = raw.contains(':') || raw.startsWith("arrival2")
         if (requiresSaleUuidLookup && trimmed.isNotEmpty() && !isStructuredSelector && !looksLikeUuid(trimmed)) {
-            val errMsg = posResolvedText(
-                language,
-                Res.string.pos_workflow_invalid_sale_uuid_en,
-                Res.string.pos_workflow_invalid_sale_uuid_ar,
-            )
+            val errMsg = language.text(LocalText("Check the sale reference and try again", "تحقق من مرجع البيع وحاول مجدداً"))
             searchUiState.searchValidationError = errMsg
             searchUiState.workflowScanBanner = errMsg to true
             searchUiState.lastWorkflowAutoSearch = raw
@@ -472,23 +504,6 @@ private fun WorkflowSearchAndFiltersSection(
                 },
             )
         }
-        if (state.workflow == LocalWorkflow.ORDERS &&
-            runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED
-        ) {
-            val hasActiveOrderSelector = state.search.startsWith("handoff:") ||
-                state.search.startsWith("manager:") ||
-                state.search.startsWith("reassign:") ||
-                state.search.startsWith("payment-correction:") ||
-                state.search.startsWith("customer-receipt:")
-            if (!compact || searchUiState.showCompactSections || hasActiveOrderSelector) {
-                LocalOrdersQuickControls(
-                    currentSearch = state.search,
-                    enabled = !localBusy && !state.formFrozen,
-                    onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
-                    uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL,
-                )
-            }
-        }
         if (state.workflow == LocalWorkflow.RECEIVING) {
             val uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL
             LocalReceivingQuickControls(
@@ -496,6 +511,8 @@ private fun WorkflowSearchAndFiltersSection(
                 enabled = !localBusy && !state.formFrozen,
                 onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
                 canReceiveDelivery = uiHints.canReceiveDelivery,
+                canViewDocuments = uiHints.canViewPurchasingDocuments,
+                loadChoices = { kind, cursor, supplier -> controller.receivingChoices(kind, cursor, supplier, token) },
             )
         }
         if (state.workflow == LocalWorkflow.INVENTORY) {
@@ -658,7 +675,7 @@ private fun WorkflowSearchAndFiltersSection(
                 }
             }
         }
-        val searchLabel = if (paymentCorrectionsOnly || customerReceiptsOnly) copy(Copy.LOCAL_SEARCH) else when (state.workflow) {
+        val searchLabel = if (requiresSaleUuidLookup) language.text(LocalText("Find by reference", "بحث بالمرجع")) else when (state.workflow) {
             LocalWorkflow.CASH -> posText(Res.string.pos_workflow_search_drawers_or_shifts_en, Res.string.pos_workflow_search_drawers_or_shifts_ar)
             LocalWorkflow.RECEIVING -> posText(Res.string.pos_workflow_search_deliveries_suppliers_or_seria_en, Res.string.pos_workflow_search_deliveries_suppliers_or_seria_ar)
             LocalWorkflow.RETURNS -> posText(Res.string.pos_workflow_search_by_receipt_or_return_number_en, Res.string.pos_workflow_search_by_receipt_or_return_number_ar)
@@ -739,9 +756,9 @@ private fun WorkflowSearchAndFiltersSection(
                 }) else if (invoiceCaptureOnly) ({
                     Text(posText(Res.string.pos_workflow_browse_invoices_to_capture_without_a_en, Res.string.pos_workflow_browse_invoices_to_capture_without_a_ar))
                 }) else if (customerReceiptsOnly) ({
-                    Text(posText(Res.string.pos_workflow_enter_customer_receipt_sale_uuid_or_en, Res.string.pos_workflow_enter_customer_receipt_sale_uuid_or_ar))
+                    Text(language.text(LocalText("Find by sale reference", "بحث بمرجع البيع")))
                 }) else if (paymentCorrectionsOnly) ({
-                    Text(posText(Res.string.pos_workflow_enter_payment_correction_sale_uuid_t_6f45d9_en, Res.string.pos_workflow_enter_payment_correction_sale_uuid_t_6f45d9_ar))
+                    Text(language.text(LocalText("Find by sale reference", "بحث بمرجع البيع")))
                 }) else null,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { submitWorkflowSearch() }),

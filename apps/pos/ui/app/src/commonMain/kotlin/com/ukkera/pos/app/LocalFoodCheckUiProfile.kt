@@ -51,11 +51,13 @@ internal fun LocalActionForm.isFoodCheckUiForm(query: LocalFoodUiQuery): Boolean
             scalars.single { it.field == LocalField.ORDER_ID }.let { it.readOnly && it.kind == LocalInputKind.IDENTIFIER }
         LocalAction.FOOD_ADD -> {
             val menu = query as? LocalFoodUiQuery.Menu ?: return false
-            if (menu.orderId == null || menu.expectedOrderStorageRevision == null ||
+            val menuOrderId = menu.orderId
+            val menuExpectedRev = menu.expectedOrderStorageRevision
+            if (menuOrderId == null || menuExpectedRev == null ||
                 scalars.map { it.field }.toSet() != foodCheckAddFields || scalars.any { !it.readOnly }) return false
             fun fixed(field: LocalField): LocalScalarValue? = scalars.single { it.field == field }.initialValue
-            fixed(LocalField.ORDER_ID) == LocalScalarValue.Identifier(menu.orderId) &&
-                fixed(LocalField.EXPECTED_FOOD_ORDER_STORAGE_REVISION) == LocalScalarValue.Integer(menu.expectedOrderStorageRevision.value) &&
+            fixed(LocalField.ORDER_ID) == LocalScalarValue.Identifier(menuOrderId) &&
+                fixed(LocalField.EXPECTED_FOOD_ORDER_STORAGE_REVISION) == LocalScalarValue.Integer(menuExpectedRev.value) &&
                 (fixed(LocalField.EXPECTED_CATALOG_REVISION) as? LocalScalarValue.Integer)?.value?.let { it >= 0 } == true &&
                 (group == null || group.field == LocalField.LINES && group.minimumLines == 1 && group.maximumLines == 8 &&
                     !group.allowBlankLines && group.columns.map { it.field }.toSet() == foodCheckSelectionFields &&
@@ -116,22 +118,24 @@ internal fun LocalOperationResult.isFoodCheckUiResult(action: LocalAction? = nul
                     null -> details.code in setOf("food.stock.rule.duplicate_source_allocation", "food.stock.rule.revision_conflict")
                     else -> false
                 }
-            if (decision != LocalRecordedDecision.APPLIED || details.orderId == null || details.orderStorageRevision == null ||
-                details.followUp != LocalFoodUiQuery.Check(details.orderId)) return false
+            val detailsOrderId = details.orderId
+            val detailsOrderRev = details.orderStorageRevision
+            if (decision != LocalRecordedDecision.APPLIED || detailsOrderId == null || detailsOrderRev == null ||
+                details.followUp != LocalFoodUiQuery.Check(detailsOrderId)) return false
             val draft = details.code == "food.order.draft_created"
             val added = details.code == "food.order.added"
             if ((!draft && !added) || action == LocalAction.FOOD_CREATE_DRAFT && !draft || action == LocalAction.FOOD_ADD && !added ||
-                draft && (details.orderStorageRevision.value != 1L || details.portions.isNotEmpty()) ||
-                added && (details.orderStorageRevision.value < 2 || details.portions.size !in 1..8 || details.portions.any {
+                draft && (detailsOrderRev.value != 1L || details.portions.isNotEmpty()) ||
+                added && (detailsOrderRev.value < 2 || details.portions.size !in 1..8 || details.portions.any {
                     it.preparation != LocalFoodPreparation.NOT_SENT || it.preparationDomainRevision.value != 0L || it.originalIssueId != null
                 })) return false
             if (original != null) {
                 val order = original.values.singleOrNull { it.field == LocalField.ORDER_ID }?.value as? LocalScalarValue.Identifier
-                if (order?.value != details.orderId) return false
+                if (order?.value != detailsOrderId) return false
                 if (added) {
                     val expected = original.values.singleOrNull { it.field == LocalField.EXPECTED_FOOD_ORDER_STORAGE_REVISION }
                         ?.value as? LocalScalarValue.Integer ?: return false
-                    if (expected.value !in 1 until Long.MAX_VALUE || details.orderStorageRevision.value != expected.value + 1 ||
+                    if (expected.value !in 1 until Long.MAX_VALUE || detailsOrderRev.value != expected.value + 1 ||
                         original.foodCheckPortionIds() != details.portions.map { it.portionId }) return false
                 }
             }

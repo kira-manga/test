@@ -5,7 +5,6 @@ import android.system.Os
 import android.system.OsConstants
 import android.system.StructStat
 import android.util.Log
-import com.ukkera.pos.android.files.AndroidNativeFiles
 import com.ukkera.pos.types.DomainId
 import java.io.File
 import java.io.FileDescriptor
@@ -1401,7 +1400,7 @@ internal class AndroidLocalProvisionerRegistry(
         val owned = OwnedDescriptor()
         descriptors.add(owned)
         owned.native = androidOwnedOpenDescriptor(path, flags, mode, work)
-        known(AndroidNativeFiles.closeOnExec(owned.fd))
+        known(AndroidNativeFilePorts.current().closeOnExec(owned.fd))
         return owned
     }
 
@@ -1457,7 +1456,7 @@ internal class AndroidLocalProvisionerRegistry(
                 // Android FileOutputStream(fd) borrows fd; close its borrower/channel first.
                 // The closeStarted guard forbids retry after either close stage is uncertain.
                 streamOwner?.close()
-                AndroidNativeFiles.close(actual)
+                AndroidNativeFilePorts.current().close(actual)
                 closed = true
             } catch (failure: Throwable) { work.nativeClosureUnknown(); throw failure }
         }

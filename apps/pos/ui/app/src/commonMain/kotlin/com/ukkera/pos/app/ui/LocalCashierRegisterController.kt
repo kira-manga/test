@@ -2455,13 +2455,14 @@ internal class LocalCashierRegisterController(
                             effectiveAction == LocalAction.SALE_FINALIZE &&
                             looked.result?.reference?.kind == LocalRecordKind.SALE
                         ) {
+                            val lookedResult = checkNotNull(looked.result)
                             val summary = if (recovery.stagedConfirm != null && recovery.stagedCartSnapshot.isNotEmpty()) {
                                 buildReceiptSummary(
                                     confirm = recovery.stagedConfirm,
                                     cartSnapshot = recovery.stagedCartSnapshot,
                                     effectiveMethod = recovery.preferredMethod,
                                     tenderedMinor = recovery.stagedTenderedMinor ?: recovery.stagedConfirm.payableMinor,
-                                    committedSaleId = looked.result.reference.id,
+                                    committedSaleId = lookedResult.reference.id,
                                     nowIso = UtcInstant(clock.now()).canonicalString(),
                                     language = recovery.stagedLanguage,
                                 )
@@ -2486,7 +2487,7 @@ internal class LocalCashierRegisterController(
                                     "${formatMoneyCanonical(recovery.stagedTenderedMinor, fallbackCurrency)} ${fallbackCurrency.name}"
                                 } else null
                                 LocalSaleReceiptPrinter.buildReceiptSummaryFromRecord(
-                                    record = looked.result,
+                                    record = lookedResult,
                                     branchName = display?.branchName,
                                     cashierName = display?.actorName,
                                     fallbackLines = fallbackLines,

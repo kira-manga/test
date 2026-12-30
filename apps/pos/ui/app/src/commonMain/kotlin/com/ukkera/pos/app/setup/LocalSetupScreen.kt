@@ -115,7 +115,6 @@ public fun LocalSetupScreen(
             LocalSetupPhase.INSTALLATION_ACK_PENDING, LocalSetupPhase.ORIGINAL_RECEIPT_FOUND) ||
         view.problem in setOf(LocalSetupProblem.CLIENT_JOURNAL_UNAVAILABLE, LocalSetupProblem.STATE_UNCERTAIN,
             LocalSetupProblem.CLOSE_UNCONFIRMED, LocalSetupProblem.AUTOMATIC_REOPEN_UNAVAILABLE))
-    var manual by remember(controller, view.locked) { mutableStateOf(false) }
     var selectedBranchCurrency by remember(controller) { mutableStateOf(view.branchCurrency ?: Currency.EGP) }
     LaunchedEffect(view.branchCurrency) {
         view.branchCurrency?.let { selectedBranchCurrency = it }
@@ -126,9 +125,9 @@ public fun LocalSetupScreen(
     val editable = !view.locked && view.work == null && view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED
     var enterClient by remember(controller, clientOnlyMode) { mutableStateOf(clientOnlyMode) }
     var enterMasterPairing by remember(controller, autoStartMasterPairing) { mutableStateOf(autoStartMasterPairing) }
-    LaunchedEffect(controller, view, manual, interrupted, lanPermissionGranted, enterClient, enterMasterPairing) {
+    LaunchedEffect(controller, view, advanced, interrupted, lanPermissionGranted, enterClient, enterMasterPairing) {
         if (controller.state.value != view) return@LaunchedEffect
-        if (interrupted || manual) guide.stop()
+        if (interrupted || advanced) guide.stop()
         if (!editable) return@LaunchedEffect
         if (enterClient && !advanced) {
             enterClient = false
@@ -147,7 +146,7 @@ public fun LocalSetupScreen(
                 return@LaunchedEffect
             }
         }
-        if (!manual && !interrupted) guide.advance(controller, view, lanPermissionGranted)
+        if (!advanced && !interrupted) guide.advance(controller, view, lanPermissionGranted)
     }
     // StateFlow may coalesce a quick refresh with identical results, including no adapters.
     LaunchedEffect(guide, guide.next, view, lanPermissionGranted) {
@@ -170,7 +169,7 @@ public fun LocalSetupScreen(
         view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING && view.retainedReadmission != null -> SetupDestination.Readmission
         pairing.inAdmission -> SetupDestination.PairingApproval
         view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING -> when {
-            pairing.manual || pairing.stalled -> SetupDestination.PairingRecovery
+            pairing.stalled -> SetupDestination.PairingRecovery
             pairing.lastKnownMatchCode != null -> SetupDestination.PairingConfirmation
             pairing.invite != null -> SetupDestination.PairingInvite
             else -> SetupDestination.PairingDiscovery
@@ -253,7 +252,7 @@ public fun LocalSetupScreen(
                         controller = controller,
                         language = language,
                         change = onLanguageChange,
-                        back = if (advanced && !interrupted) ({ advanced = false; manual = false }) else onBack,
+                        back = if (advanced && !interrupted) ({ advanced = false }) else onBack,
                         locked = view.locked,
                         title = if (compositionMode == LocalSetupCompositionMode.TRAINING) {
                             posText(Res.string.pos_setup_demo_store_setup_en, Res.string.pos_setup_demo_store_setup_ar)
@@ -297,7 +296,7 @@ public fun LocalSetupScreen(
                             return@Column
                         }
                         if (!advanced || interrupted) {
-                        val progressing = !manual && guide.next != null && !interrupted
+                        val progressing = !advanced && guide.next != null && !interrupted
                         val rawWizardStep = setupWizardStepIndex(view)
                         val activeWizardProgress = progressing || view.work != null || view.quickStoreProgressStep != null
                         val displayedWizardStep = when {
@@ -418,7 +417,7 @@ public fun LocalSetupScreen(
                             LocalSetupPhase.NEW_COMPANY_DETAILS -> PosCard {
                                 CreateYourStoreCard(editable, initialCurrency = activeBranchCurrency) { input, password ->
                                     selectedBranchCurrency = Currency.entries.firstOrNull { it.name == input.currencyCode } ?: Currency.EGP
-                                    if (!manual) guide.next = StoreStep.ENROLL
+                                    if (!advanced) guide.next = StoreStep.ENROLL
                                     controller.createStoreWithSingleOwner(input, password)
                                 }
                             }
@@ -434,7 +433,7 @@ public fun LocalSetupScreen(
                             LocalSetupPhase.BRANCH_REVIEW -> view.branchReview?.let {
                                 PosCard {
                                     BranchReview(it, view.company?.installerLogin.orEmpty(), editable) { id, password ->
-                                        if (!manual) guide.next = StoreStep.TARGET
+                                        if (!advanced) guide.next = StoreStep.TARGET
                                         controller.issueOriginalBranch(id, password)
                                     }
                                 }
@@ -459,7 +458,7 @@ public fun LocalSetupScreen(
                                         ScopeDetails(review.snapshot.definition.masterAdmission.scope)
                                     }
                                     FirstAccountSubmission(review, editable) { id, head, password ->
-                                        if (!manual) guide.next = StoreStep.ENROLL
+                                        if (!advanced) guide.next = StoreStep.ENROLL
                                         controller.installFirstAccount(id, head, password)
                                     }
                                 }
@@ -595,7 +594,6 @@ public fun LocalSetupScreen(
                                 TextButton(
                                     onClick = {
                                         advanced = !advanced
-                                        manual = advanced
                                         if (advanced) guide.stop()
                                     },
                                     modifier = Modifier.touchTarget(),

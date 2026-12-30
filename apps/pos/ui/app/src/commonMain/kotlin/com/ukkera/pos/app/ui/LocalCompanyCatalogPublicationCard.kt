@@ -14,7 +14,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -268,9 +267,7 @@ internal fun LocalCompanyCatalogPublicationCard(
         runtime, token, presentationIdentity, cardWorkKey, parentReady, drafts.lifetime.accessDenied,
         initialStatusRequested, status != null, working,
     ) { readStatus() }
-    if (statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading) {
-        PosLoadingState()
-    }
+    val loadingStatus = statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading
 
     val ready = parentReady && !working && owns()
     Surface(shape = RoundedCornerShape(16.dp), color = SurfaceWhite, border = BorderStroke(1.dp, Outline), shadowElevation = 1.dp) {
@@ -279,8 +276,8 @@ internal fun LocalCompanyCatalogPublicationCard(
                 title = posText(Res.string.pos_admin_add_publish_product_en, Res.string.pos_admin_add_publish_product_ar),
                 subtitle = posText(Res.string.pos_admin_enter_basic_product_details_sign_as_en, Res.string.pos_admin_enter_basic_product_details_sign_as_ar),
             )
+            PosFixedProgressSlot(visible = working || loadingStatus)
             if (working) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
                 val progressText = if (workingIsRead) {
                     posText(Res.string.pos_admin_loading_product_drafts_en, Res.string.pos_admin_loading_product_drafts_ar)
                 } else {
@@ -864,6 +861,27 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, companyId: DomainId, e
             },
             label = posText(Res.string.pos_admin_liter_l_en, Res.string.pos_admin_liter_l_ar),
         )
+        listOf(
+            "G" to UnitDimension.MASS,
+            "ML" to UnitDimension.VOLUME,
+            "BOX" to UnitDimension.COUNT,
+            "PACK" to UnitDimension.COUNT,
+        ).forEach { (code, dimension) ->
+            val count = dimension == UnitDimension.COUNT
+            PosChip(
+                selected = value.baseUnitCode == code && value.unitDimension == dimension,
+                enabled = enabled && (count || value.tracking != LocalCompanyStockTracking.SERIAL && !value.containerDepositEnabled),
+                onClick = {
+                    val id = canonicalStandardUnitId(companyId, code)
+                    val scale = if (count) 0 else 3
+                    edit(value.copy(
+                        baseUnitId = id, baseUnitIdentity = id.value, baseUnitCode = code,
+                        unitDimension = dimension, baseMaximumScale = scale, quantityScale = scale,
+                    ))
+                },
+                label = code,
+            )
+        }
     }
 
     Text(posText(Res.string.pos_admin_tax_en, Res.string.pos_admin_tax_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
@@ -929,9 +947,6 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, companyId: DomainId, e
                     }) }, modifier = Modifier.touchTarget())
             }
         }
-        CompanyField(posText(Res.string.pos_admin_exact_base_unit_identity_lowercase_u_en, Res.string.pos_admin_exact_base_unit_identity_lowercase_u_ar),
-            value.baseUnitIdentity, 36, enabled) { edit(value.copy(baseUnitIdentity = it)) }
-        CompanyField(posText(Res.string.pos_admin_exact_base_unit_code_en, Res.string.pos_admin_exact_base_unit_code_ar), value.baseUnitCode, 256, enabled) { edit(value.copy(baseUnitCode = it)) }
         Text(posText(Res.string.pos_admin_explicit_unit_dimension_en, Res.string.pos_admin_explicit_unit_dimension_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             UnitDimension.entries.forEach { dimension ->

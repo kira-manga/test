@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,8 +38,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryViewModel
-import com.ukkera.pos.app.backTarget
-import com.ukkera.pos.app.defaultFoodQuery
 import com.ukkera.pos.app.LocalFoodUiQuery
 import com.ukkera.pos.app.LocalPendingOperation
 import com.ukkera.pos.app.LocalPurchasingSection
@@ -48,12 +46,15 @@ import com.ukkera.pos.app.LocalRecordReference
 import com.ukkera.pos.app.LocalSessionWorkspaceMode
 import com.ukkera.pos.app.LocalWorkBusy
 import com.ukkera.pos.app.LocalWorkflow
+import com.ukkera.pos.app.LocalWorkspaceState
 import com.ukkera.pos.app.UkkeraRuntime
+import com.ukkera.pos.app.backTarget
+import com.ukkera.pos.app.defaultFoodQuery
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.AppRoute
 import com.ukkera.pos.app.navigation.NavigationAction
-import com.ukkera.pos.app.navigation.RouteAccessPolicy
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.navigation.RouteAccessPolicy
 import com.ukkera.pos.app.navigation.RouteRegistry
 import com.ukkera.pos.app.policy
 import com.ukkera.pos.app.retailWorkflows
@@ -160,7 +161,7 @@ internal fun LocalWorkflowScreen(
         LocalRecordKind.RETURN_RIGHTS_CURRENT, LocalRecordKind.RETURN_RIGHTS_PUBLICATION)
     val catalogDedicatedSubViewOpen = showCatalogPublicationCards && catalogStep != CatalogPublicationStep.NONE
     // Header, then the catalog actions card, then the live-region progress row.
-    val searchItemIndex = 1 + (if (showCatalogPublicationCards) 1 else 0) + (if (state.working) 1 else 0)
+    val searchItemIndex = 1 + (if (showCatalogPublicationCards) 1 else 0) + 1
     val focusSearch: () -> Unit = {
         if (state.form == null && !localBusy && !state.workflow.usesFoodQueries && !catalogDedicatedSubViewOpen) {
             if (listState.layoutInfo.visibleItemsInfo.any { it.key == "local-workflow-search" }) {
@@ -219,107 +220,110 @@ internal fun LocalWorkflowScreen(
         contentAlignment = Alignment.TopCenter,
     ) {
         val compact = maxWidth < 600.dp
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = if (compact) 12.dp else 20.dp, vertical = if (compact) 8.dp else 10.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
-        ) {
-            if (!catalogDedicatedSubViewOpen) workflowHeaderItem(
-                runtime, runtimePresentation, controller, state, token, area, modePolicy, workflows,
-                compact, localBusy, registerRecovery = recovery,
-                onExitRegisterRecovery = { runtime.navigate(NavigationAction.Back, token) },
-                onRequestDiscardForm = { discardForm = true },
-                searchUiState = searchUiState,
-                areaRoot = areaRoot,
-            )
-            catalogPublicationItems(
-                runtime, model, controller, state, token, catalogGuards, otherBusy,
-                showCatalogPublicationCards, catalogStep, onSelectStep = { step ->
-                    if (step != CatalogPublicationStep.NONE) runtime.navigate(NavigationAction.Push(owner.destination(step)), token)
-                    else if (catalogDedicatedSubViewOpen) runtime.navigate(NavigationAction.Back, token)
-                },
-                employeeAccessDenied = ::employeeConfigurationAccessDenied,
-            )
-            if (state.working) item(key = "local-workflow-loading") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-                    if (state.page == null && state.form == null && !catalogDedicatedSubViewOpen) {
-                        PosSkeletonCardList(rows = 4)
-                    } else {
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
+        val initialRead = initialPageLoading(state, controller)
+        PosContentTransition(targetState = initialRead && state.form == null && !catalogDedicatedSubViewOpen && state.reference == null) { loading ->
+            if (loading) {
+                PosSkeletonCardList(rows = 4, modifier = Modifier.padding(20.dp))
+                return@PosContentTransition
+            }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = if (compact) 12.dp else 20.dp, vertical = if (compact) 8.dp else 10.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
+            ) {
+                if (!catalogDedicatedSubViewOpen) workflowHeaderItem(
+                    runtime, runtimePresentation, controller, state, token, area, modePolicy, workflows,
+                    compact, localBusy, registerRecovery = recovery,
+                    onExitRegisterRecovery = { runtime.navigate(NavigationAction.Back, token) },
+                    onRequestDiscardForm = { discardForm = true },
+                    searchUiState = searchUiState,
+                    areaRoot = areaRoot,
+                )
+                catalogPublicationItems(
+                    runtime, model, controller, state, token, catalogGuards, otherBusy,
+                    showCatalogPublicationCards, catalogStep, onSelectStep = { step ->
+                        if (step != CatalogPublicationStep.NONE) runtime.navigate(NavigationAction.Push(owner.destination(step)), token)
+                        else if (catalogDedicatedSubViewOpen) runtime.navigate(NavigationAction.Back, token)
+                    },
+                    employeeAccessDenied = ::employeeConfigurationAccessDenied,
+                )
+                item { PosFixedProgressSlot(visible = state.working) }
+                if (state.working && state.busy in setOf(LocalWorkBusy.STAGING, LocalWorkBusy.SUBMITTING, LocalWorkBusy.ACKNOWLEDGING)) item(key = "local-workflow-loading") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                        Text(copy(when (state.busy) {
+                            LocalWorkBusy.STAGING -> Copy.STAGING_OPERATION
+                            LocalWorkBusy.SUBMITTING -> Copy.SUBMITTING_OPERATION
+                            LocalWorkBusy.ACKNOWLEDGING -> Copy.ACKNOWLEDGING_RESULT
+                            else -> workflowLoadingCopy(runtimePresentation.remoteMasterClient)
+                        }), style = MaterialTheme.typography.bodySmall, color = Muted)
                     }
-                    Text(copy(when (state.busy) {
-                        LocalWorkBusy.STAGING -> Copy.STAGING_OPERATION
-                        LocalWorkBusy.SUBMITTING -> Copy.SUBMITTING_OPERATION
-                        LocalWorkBusy.ACKNOWLEDGING -> Copy.ACKNOWLEDGING_RESULT
-                        else -> workflowLoadingCopy(runtimePresentation.remoteMasterClient)
-                    }), style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
-            }
-            if (!catalogDedicatedSubViewOpen) {
-                workflowSearchAndFiltersItem(
-                    runtime, runtimePresentation, controller, state, token, modePolicy,
-                    compact, localBusy, searchFocus, searchUiState, areaRoot,
-                )
-            }
-            if (!catalogDedicatedSubViewOpen || state.readProblem != null) workflowStatusBannerItems(
-                controller,
-                state,
-                token,
-                localBusy,
-                remoteMasterClient = runtimePresentation.remoteMasterClient,
-            )
-            if (showRetailPhysical && retailHasActiveWork) item(key = "retail-physical-active") {
-                LocalRetailPhysicalScreen(controller.retailPhysical, state, token) { controller.openRetailCollection(token) }
-            }
-            if (showSupplierCash && supplierHasActiveWork) item(key = "supplier-cash-payout-recovery-active") {
-                LocalSupplierCashPanel(controller.supplierPhysical, state, token)
-            }
-            if (!modePolicy.isInvoiceOnly && workspaceMode != LocalSessionWorkspaceMode.SUPPLIER_ONLY &&
-                state.workflow == LocalWorkflow.PURCHASING && state.purchasingQuery.section == LocalPurchasingSection.DOCUMENTS
-            ) item(key = "purchasing-document-intake") {
-                LocalPurchasingDocumentCard(
+                if (!catalogDedicatedSubViewOpen) {
+                    workflowSearchAndFiltersItem(
+                        runtime, runtimePresentation, controller, state, token, modePolicy,
+                        compact, localBusy, searchFocus, searchUiState, areaRoot,
+                    )
+                }
+                if (!catalogDedicatedSubViewOpen || state.readProblem != null) workflowStatusBannerItems(
                     controller,
                     state,
-                    token,
-                    remoteMasterClient = runtimePresentation.remoteMasterClient,
-                )
-            }
-            if (state.form == null && !state.formFrozen) state.priceDraft?.takeIf { it.controls == state.page?.priceControls }?.let { draft -> item {
-                PricePreviewControls(draft, enabled = !localBusy,
-                    changeQuantity = { controller.changePriceQuantity(it, token) },
-                    changeChannel = { controller.changePriceChannel(it, token) }, preview = { controller.previewPrice(token) })
-            } }
-            if (!catalogDedicatedSubViewOpen || hasActiveSavedOperations) workflowSavedAndOperationItems(
-                runtime, runtimePresentation, controller, state, token, modePolicy.isInvoiceOnly,
-                localBusy, hasActiveSavedOperations, onReviewOperation = { review = it },
-            )
-            if (state.workflow.usesFoodQueries) localFoodContent(
-                state,
-                controller,
-                token,
-                sessionProblem = runtimePresentation.sessionProblem,
-            )
-            val form = state.form
-            if (form != null) {
-                workflowFormEditorItems(
-                    form,
-                    state,
-                    controller,
                     token,
                     localBusy,
-                    onRequestDiscardForm = { discardForm = true },
                     remoteMasterClient = runtimePresentation.remoteMasterClient,
                 )
-            } else if (!catalogDedicatedSubViewOpen) {
-                workflowPageRecordsItems(runtime, runtimePresentation, controller, state, token, area, modePolicy, localBusy)
-            }
-            if (!catalogDedicatedSubViewOpen) {
-                workflowIdleFooterItems(
-                    controller, state, token, modePolicy.isInvoiceOnly, localBusy,
-                    showRetailPhysical, retailHasActiveWork, showSupplierCash, supplierHasActiveWork,
-                    hasActiveSavedOperations, isRegisterRecovery = recovery,
+                if (showRetailPhysical && retailHasActiveWork) item(key = "retail-physical-active") {
+                    LocalRetailPhysicalScreen(controller.retailPhysical, state, token) { controller.openRetailCollection(token) }
+                }
+                if (showSupplierCash && supplierHasActiveWork) item(key = "supplier-cash-payout-recovery-active") {
+                    LocalSupplierCashPanel(controller.supplierPhysical, state, token)
+                }
+                if (!modePolicy.isInvoiceOnly && workspaceMode != LocalSessionWorkspaceMode.SUPPLIER_ONLY &&
+                    state.workflow == LocalWorkflow.PURCHASING && state.purchasingQuery.section == LocalPurchasingSection.DOCUMENTS
+                ) item(key = "purchasing-document-intake") {
+                    LocalPurchasingDocumentCard(
+                        controller,
+                        state,
+                        token,
+                        remoteMasterClient = runtimePresentation.remoteMasterClient,
+                    )
+                }
+                if (state.form == null && !state.formFrozen) state.priceDraft?.takeIf { it.controls == state.page?.priceControls }?.let { draft -> item {
+                    PricePreviewControls(draft, enabled = !localBusy,
+                        changeQuantity = { controller.changePriceQuantity(it, token) },
+                        changeChannel = { controller.changePriceChannel(it, token) }, preview = { controller.previewPrice(token) })
+                } }
+                if (!catalogDedicatedSubViewOpen || hasActiveSavedOperations) workflowSavedAndOperationItems(
+                    runtime, runtimePresentation, controller, state, token, modePolicy.isInvoiceOnly,
+                    localBusy, hasActiveSavedOperations, onReviewOperation = { review = it },
                 )
+                if (state.workflow.usesFoodQueries) localFoodContent(
+                    state,
+                    controller,
+                    token,
+                    sessionProblem = runtimePresentation.sessionProblem,
+                )
+                val form = state.form
+                if (form != null) {
+                    workflowFormEditorItems(
+                        form,
+                        state,
+                        controller,
+                        token,
+                        localBusy,
+                        onRequestDiscardForm = { discardForm = true },
+                        remoteMasterClient = runtimePresentation.remoteMasterClient,
+                    )
+                } else if (!catalogDedicatedSubViewOpen) {
+                    workflowPageRecordsItems(runtime, runtimePresentation, controller, state, token, area, modePolicy, localBusy)
+                }
+                if (!catalogDedicatedSubViewOpen) {
+                    workflowIdleFooterItems(
+                        controller, state, token, modePolicy.isInvoiceOnly, localBusy,
+                        showRetailPhysical, retailHasActiveWork, showSupplierCash, supplierHasActiveWork,
+                        hasActiveSavedOperations, isRegisterRecovery = recovery,
+                    )
+                }
             }
         }
     }
@@ -344,4 +348,13 @@ internal fun LocalWorkflowScreen(
             onDismiss = { review = null },
         )
     }
+}
+
+/** A refresh clears the authorized page too. Keep the search field and local drafts mounted then. */
+@Composable
+internal fun initialPageLoading(state: LocalWorkspaceState, owner: Any): Boolean {
+    var loaded by remember(owner, state.workflow) { mutableStateOf(false) }
+    val resolved = state.page != null || state.readProblem != null
+    if (resolved && !loaded) SideEffect { loaded = true }
+    return !loaded && !resolved && state.busy == LocalWorkBusy.READING
 }

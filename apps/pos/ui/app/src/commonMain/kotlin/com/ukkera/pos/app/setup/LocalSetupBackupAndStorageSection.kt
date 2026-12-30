@@ -124,7 +124,7 @@ internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupCon
                 } else {
                     posText(Res.string.pos_setup_on_demand_en, Res.string.pos_setup_on_demand_ar)
                 }
-                val sizeLabel = BilingualRtlFormatting.isolateCode("${entry.snapshotBytes} B")
+                val sizeLabel = formatStorageBytes(entry.snapshotBytes, language)
                 val formattedTimestamp = BilingualRtlFormatting.isolateCode(
                     runCatching { UtcInstant(Instant.fromEpochMilliseconds(entry.createdAtEpochMillis)).canonicalString() }
                         .getOrElse { entry.createdAtEpochMillis.toString() },
@@ -388,7 +388,7 @@ internal fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSe
                 ) {
                     val lagMiB = maintenance.minimumCursorLagBytes / (1024 * 1024)
                     Text(
-                        posText(Res.string.pos_setup_policy_floor_days_positions_mib_trai_en, Res.string.pos_setup_policy_floor_days_positions_mib_trai_ar, maintenance.retentionDays, maintenance.minimumCursorLagPositions, lagMiB, BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString()), BilingualRtlFormatting.isolateCode(maintenance.minimumCursorLagPositions.toString()), BilingualRtlFormatting.isolateCode("$lagMiB MiB")),
+                        posText(Res.string.pos_setup_policy_floor_days_positions_mib_trai_en, Res.string.pos_setup_policy_floor_days_positions_mib_trai_ar, maintenance.retentionDays, maintenance.minimumCursorLagPositions, lagMiB, BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString()), BilingualRtlFormatting.isolateCode(maintenance.minimumCursorLagPositions.toString()), BilingualRtlFormatting.isolateCode("$lagMiB MB")),
                         style = MaterialTheme.typography.bodySmall,
                         color = Muted,
                     )

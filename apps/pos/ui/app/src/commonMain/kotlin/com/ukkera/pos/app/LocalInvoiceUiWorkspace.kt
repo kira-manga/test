@@ -61,9 +61,11 @@ internal fun LocalCommandIntent.isInvoiceUiIntent(action: LocalAction): Boolean 
     this.action == action && formVersion == 1 && arrivalEvidence == null && when (action) {
         LocalAction.SUPPLIER_INVOICE_CAPTURE ->
             reference?.isInvoiceUiSelection(LocalPurchasingSection.ORDERS) != false && lineField == LocalField.LINES
-        LocalAction.SUPPLIER_INVOICE_MATCH_RECOGNIZE ->
-            reference != null && reference.isInvoiceUiSelection(LocalPurchasingSection.INVOICES) && lineField == null && lines.isEmpty() &&
-                values.all { it.value.isInvoiceMatchValue(reference.id) }
+        LocalAction.SUPPLIER_INVOICE_MATCH_RECOGNIZE -> {
+            val ref = reference
+            ref != null && ref.isInvoiceUiSelection(LocalPurchasingSection.INVOICES) && lineField == null && lines.isEmpty() &&
+                values.all { it.value.isInvoiceMatchValue(ref.id) }
+        }
         else -> false
     }
 

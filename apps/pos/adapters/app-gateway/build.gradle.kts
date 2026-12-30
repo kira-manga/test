@@ -41,7 +41,7 @@ kotlin {
         jvmMain.get().dependsOn(jcaMain)
         androidMain.get().dependsOn(jcaMain)
         commonMain.dependencies {
-            api(project(":ui:app"))
+            api(project(":domain:app-contracts"))
             api(project(":core:database"))
             api(project(":adapters:local-rpc"))
             api(project(":adapters:recovery-store"))
@@ -53,11 +53,17 @@ kotlin {
             api(libs.p2pkit.lan)
             api(libs.p2pkit.rpc)
         }
+        androidMain.dependencies {
+            if (rootProject.findProject(":adapters:android-native-files") != null) {
+                api(project(":adapters:android-native-files"))
+            }
+        }
         jvmMain.dependencies {
             implementation(libs.jna)
             implementation(libs.jna.platform)
         }
         commonTest.dependencies {
+            implementation(project(":ui:app"))
             implementation(kotlin("test"))
             implementation(libs.coroutines.test)
         }
@@ -72,12 +78,15 @@ kotlin {
 }
 // JVM workflow tests use UI-owned seams and controlled database/security DATA constructors only.
 // Include both ordinary main output forms so friendship matches the dependency artifact in use.
+evaluationDependsOn(":domain:app-contracts")
 evaluationDependsOn(":ui:app")
 evaluationDependsOn(":core:database")
 evaluationDependsOn(":core:security")
 evaluationDependsOn(":adapters:sales-store")
 evaluationDependsOn(":adapters:catalog-store")
 evaluationDependsOn(":adapters:inventory-store")
+val appContractsJvmMain = project(":domain:app-contracts").tasks.named<KotlinCompile>("compileKotlinJvm")
+val appContractsJvmJar = project(":domain:app-contracts").tasks.named<Jar>("jvmJar")
 val uiAppJvmMain = project(":ui:app").tasks.named<KotlinCompile>("compileKotlinJvm")
 val uiAppJvmJar = project(":ui:app").tasks.named<Jar>("jvmJar")
 val databaseJvmMain = project(":core:database").tasks.named<KotlinCompile>("compileKotlinJvm")
@@ -87,6 +96,8 @@ val securityJvmJar = project(":core:security").tasks.named<Jar>("jvmJar")
 val salesStoreJvmMain = project(":adapters:sales-store").tasks.named<KotlinCompile>("compileKotlinJvm")
 val salesStoreJvmJar = project(":adapters:sales-store").tasks.named<Jar>("jvmJar")
 tasks.named<KotlinCompile>("compileTestKotlinJvm") {
+    friendPaths.from(appContractsJvmMain.flatMap { it.destinationDirectory })
+    friendPaths.from(appContractsJvmJar.flatMap { it.archiveFile })
     friendPaths.from(uiAppJvmMain.flatMap { it.destinationDirectory })
     friendPaths.from(uiAppJvmJar.flatMap { it.archiveFile })
     friendPaths.from(databaseJvmMain.flatMap { it.destinationDirectory })
@@ -99,7 +110,7 @@ tasks.named<KotlinCompile>("compileTestKotlinJvm") {
 
 // The same shared fixtures compile against Android's test classpath and compile jars.
 tasks.named<KotlinCompile>("compileAndroidHostTest") {
-    listOf(":ui:app", ":core:database", ":core:security").forEach { path ->
+    listOf(":domain:app-contracts", ":ui:app", ":core:database", ":core:security").forEach { path ->
         val ownerTasks = project(path).tasks
         friendPaths.from(ownerTasks.named<KotlinCompile>("compileAndroidMain").flatMap { it.destinationDirectory })
         friendPaths.from(ownerTasks.named("bundleAndroidMainClassesToCompileJar").map { it.outputs.files })
@@ -108,7 +119,7 @@ tasks.named<KotlinCompile>("compileAndroidHostTest") {
 
 // The same shared commonTest fixtures also compile against iOS simulator main klibs.
 tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinNativeCompile>("compileTestKotlinIosSimulatorArm64") {
-    val friendKlibs = listOf(project.path, ":ui:app", ":core:database", ":core:security").map { path ->
+    val friendKlibs = listOf(project.path, ":domain:app-contracts", ":ui:app", ":core:database", ":core:security").map { path ->
         val compileMain = project(path).tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinNativeCompile>(
             "compileKotlinIosSimulatorArm64",
         )

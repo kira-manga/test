@@ -13,10 +13,6 @@ internal val foodCashFinancialUiActions: Set<LocalAction> = setOf(LocalAction.FO
 internal fun foodCashFinancialUiRoute(route: AppRoute): Boolean = route == AppRoute.Orders || route == AppRoute.Food ||
     route is AppRoute.FoodOrder || route == AppRoute.SessionAccess
 
-internal fun LocalFoodUiQuery.isFoodCashFinancialUiQuery(): Boolean = this is LocalFoodUiQuery.MyChecks ||
-    this is LocalFoodUiQuery.Check || this is LocalFoodUiQuery.Collection || this is LocalFoodUiQuery.Receipt ||
-    this is LocalFoodUiQuery.PaymentOriginal || this is LocalFoodUiQuery.PaymentAttempt || this is LocalFoodUiQuery.OwnPendingPayments
-
 private fun foodCashFinancialFields(action: LocalAction): Set<LocalField> = when (action) {
     LocalAction.FOOD_BEGIN_COLLECTION -> setOf(LocalField.ORDER_ID, LocalField.EXPECTED_FOOD_ORDER_STORAGE_REVISION,
         LocalField.COLLECTION_ID, LocalField.SESSION_ID, LocalField.EXPECTED_SESSION_REVISION, LocalField.AMOUNT)
@@ -195,15 +191,16 @@ internal fun LocalOperationResult.isFoodCashFinancialUiResult(action: LocalActio
         }
     }
     if (details.saleId != null || details.amount != null) return false
+    val detailCollectionId = details.collectionId
     return when (details.application) {
         LocalFoodCashFinancialApplication.CASH_PAID, LocalFoodCashFinancialApplication.NOT_PAID, LocalFoodCashFinancialApplication.UNKNOWN ->
-            details.committed && details.code == "committed" && details.collectionId != null &&
+            details.committed && details.code == "committed" && detailCollectionId != null &&
                 details.applicationOperationId == recorded.operationId && details.pendingReason == null &&
                 recorded.decision == (if (details.application == LocalFoodCashFinancialApplication.CASH_PAID) LocalRecordedDecision.APPLIED else LocalRecordedDecision.RECORDED_ONLY) &&
-                reference(LocalRecordKind.FOOD_COLLECTION, details.collectionId) && details.followUp == LocalFoodUiQuery.Collection(details.collectionId)
+                reference(LocalRecordKind.FOOD_COLLECTION, detailCollectionId) && details.followUp == LocalFoodUiQuery.Collection(detailCollectionId)
         LocalFoodCashFinancialApplication.PENDING_RECONCILIATION -> !details.committed && details.code == "food.payment.pending_reconciliation" &&
-            recorded.decision == LocalRecordedDecision.RECORDED_ONLY && details.collectionId != null && details.pendingReason != null &&
-            details.applicationOperationId == null && reference(LocalRecordKind.FOOD_COLLECTION, details.collectionId) &&
+            recorded.decision == LocalRecordedDecision.RECORDED_ONLY && detailCollectionId != null && details.pendingReason != null &&
+            details.applicationOperationId == null && reference(LocalRecordKind.FOOD_COLLECTION, detailCollectionId) &&
             details.followUp == LocalFoodUiQuery.PaymentOriginal(original.recordingOperationId)
         LocalFoodCashFinancialApplication.ALREADY_APPLIED -> !details.committed && details.code == "food.payment.already_applied" &&
             recorded.decision == LocalRecordedDecision.RECORDED_ONLY && recorded.result == null && details.collectionId == null &&
