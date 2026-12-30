@@ -246,23 +246,28 @@ internal fun SavedOperationsBody(
             Text(copy(Copy.PENDING_NEXT))
         }
     }
-    OutlinedTextField(
-        value = state.originalLookupInput,
-        onValueChange = { controller.changeOriginalOperationId(it, token) },
-        label = { Text(posText(Res.string.pos_workflow_original_operation_id_en, Res.string.pos_workflow_original_operation_id_ar)) },
-        enabled = !localBusy,
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    OutlinedButton(
-        onClick = { controller.lookupOriginal(token) },
-        enabled = !localBusy && state.canLookupOriginal,
-        shape = RoundedCornerShape(10.dp),
-        modifier = Modifier.touchTarget(),
+    ExpandableDetailsSection(
+        title = posText(Res.string.pos_w12_b2_support_details_en, Res.string.pos_w12_b2_support_details_ar),
+        initiallyExpanded = remember { state.originalLookupInput.isNotBlank() || state.originalLookupProblem != null },
     ) {
-        Text(posText(Res.string.pos_workflow_look_up_original_result_en, Res.string.pos_workflow_look_up_original_result_ar))
+        OutlinedTextField(
+            value = state.originalLookupInput,
+            onValueChange = { controller.changeOriginalOperationId(it, token) },
+            label = { Text(posText(Res.string.pos_workflow_original_operation_id_en, Res.string.pos_workflow_original_operation_id_ar)) },
+            enabled = !localBusy,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedButton(
+            onClick = { controller.lookupOriginal(token) },
+            enabled = !localBusy && state.canLookupOriginal,
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.touchTarget(),
+        ) {
+            Text(posText(Res.string.pos_workflow_look_up_original_result_en, Res.string.pos_workflow_look_up_original_result_ar))
+        }
+        state.originalLookupProblem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-035", screen = "workflow.results.and.records.section") }
     }
-    state.originalLookupProblem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-035", screen = "workflow.results.and.records.section") }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

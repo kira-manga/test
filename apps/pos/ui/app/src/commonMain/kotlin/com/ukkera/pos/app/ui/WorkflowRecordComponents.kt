@@ -147,13 +147,18 @@ internal fun SavedOperationCard(
                 )
             }
         }
-        IdentifierText(copy(Copy.OPERATION_ID), operation.operationId.value)
         Notice(copy(when (operation.phase) {
             LocalPendingPhase.STAGED -> Copy.SAVED_NOT_SUBMITTED
             LocalPendingPhase.DISPATCH_UNRESOLVED -> Copy.OPERATION_UNKNOWN
             LocalPendingPhase.RECORDED_UNACKNOWLEDGED -> Copy.RESULT_AWAITING_ACK
         }), caution = operation.phase == LocalPendingPhase.DISPATCH_UNRESOLVED, code = "POS-OPS-045", screen = "workflow.record.components")
         RecordValues(operation.listSummary())
+        ExpandableDetailsSection(
+            title = posText(Res.string.pos_w12_b2_support_details_en, Res.string.pos_w12_b2_support_details_ar),
+            initiallyExpanded = false,
+        ) {
+            IdentifierText(copy(Copy.OPERATION_ID), operation.operationId.value)
+        }
         if (!canReview && operation.phase != LocalPendingPhase.RECORDED_UNACKNOWLEDGED)
             Text(copy(Copy.SAVED_REVIEW_UNAVAILABLE), style = MaterialTheme.typography.bodySmall, color = Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

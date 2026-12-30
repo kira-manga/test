@@ -219,7 +219,7 @@ internal fun LocalRoleTemplatesSection(
                     }
                 }
                 Text(
-                    posText(Res.string.pos_admin_grants_max_sessions_approval_s_en, Res.string.pos_admin_grants_max_sessions_approval_s_ar, template.grants.size, template.maximumConcurrentSessions, template.approvalValidityMillis / 1000, BilingualRtlFormatting.isolateCode(template.grants.size.toString()), BilingualRtlFormatting.isolateCode(template.maximumConcurrentSessions.toString()), BilingualRtlFormatting.isolateCode("${template.approvalValidityMillis / 1000}s")),
+                    posText(Res.string.pos_admin_grants_max_sessions_approval_s_en, Res.string.pos_admin_grants_max_sessions_approval_s_ar, template.grants.size, template.maximumConcurrentSessions, template.approvalValidityMillis / 1000, BilingualRtlFormatting.isolateCode(template.grants.size.toString()), BilingualRtlFormatting.isolateCode(template.maximumConcurrentSessions.toString()), BilingualRtlFormatting.isolateCode((template.approvalValidityMillis / 1000).toString())),
                     style = MaterialTheme.typography.bodySmall,
                     color = Muted,
                 )

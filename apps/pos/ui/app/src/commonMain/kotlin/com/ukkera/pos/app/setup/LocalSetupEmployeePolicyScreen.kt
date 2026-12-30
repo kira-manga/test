@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
@@ -21,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,11 +75,27 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                 PosBackHandler(policyBack?.let { action ->
                     { if (action === onBack) controller.lockPresentation(); action() }
                 })
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().navigationBarsPadding().imePadding(),
-                    contentPadding = PaddingValues(bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
+                val listState = rememberLazyListState()
+                val showPinnedToolbar by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+                Column(modifier = Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
+                    if (showPinnedToolbar) {
+                        Surface(Modifier.fillMaxWidth(), color = CanvasBg) {
+                            SetupToolbar(
+                                controller = controller,
+                                language = language,
+                                change = onLanguageChange,
+                                back = policyBack,
+                                title = posText(Res.string.pos_setup_staff_permissions_en, Res.string.pos_setup_staff_permissions_ar),
+                                lockOnBack = policyBack === onBack,
+                            )
+                        }
+                    }
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                     item(key = "policy-toolbar", contentType = "toolbar") {
                         Surface(Modifier.fillMaxWidth(), color = CanvasBg) {
                             SetupToolbar(
@@ -247,6 +265,7 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                     }
                         }
                     }
+                }
                 }
                 }
             }

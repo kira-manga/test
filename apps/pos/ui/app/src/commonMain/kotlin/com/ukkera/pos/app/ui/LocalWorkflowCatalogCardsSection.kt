@@ -186,29 +186,6 @@ internal fun LazyListScope.catalogPublicationItems(
         !state.attachmentReviewRequired && !state.recoveryRequired && state.form == null &&
         state.formInput == null && !state.purchasingDocuments.hasDraft
 
-    if (catalogStep != CatalogPublicationStep.NONE) item(key = "catalog-subview-breadcrumb") {
-        val currentTitle = when (catalogStep) {
-            CatalogPublicationStep.QUICK_ADD -> posText(Res.string.pos_w12_b3_step_quick_add_en, Res.string.pos_w12_b3_step_quick_add_ar)
-            CatalogPublicationStep.PRODUCT_SKU -> posText(Res.string.pos_w12_b3_step_product_sku_en, Res.string.pos_w12_b3_step_product_sku_ar)
-            CatalogPublicationStep.PRICE_POLICY -> posText(Res.string.pos_w12_b3_step_price_policy_en, Res.string.pos_w12_b3_step_price_policy_ar)
-            CatalogPublicationStep.FOOD_CONFIG -> posText(Res.string.pos_w12_b3_step_food_config_en, Res.string.pos_w12_b3_step_food_config_ar)
-            CatalogPublicationStep.RETURN_RIGHTS -> posText(Res.string.pos_w12_b3_step_return_rights_en, Res.string.pos_w12_b3_step_return_rights_ar)
-            CatalogPublicationStep.CATALOG_RELEASE -> posText(Res.string.pos_w12_b3_step_catalog_release_en, Res.string.pos_w12_b3_step_catalog_release_ar)
-            CatalogPublicationStep.SERIAL_REGISTRATION -> posText(Res.string.pos_w12_b3_step_serial_registration_en, Res.string.pos_w12_b3_step_serial_registration_ar)
-            CatalogPublicationStep.NONE -> ""
-        }
-        PosBreadcrumbHeader(
-            parentTitle = posText(Res.string.pos_w12_b3_catalog_parent_title_en, Res.string.pos_w12_b3_catalog_parent_title_ar),
-            currentTitle = currentTitle,
-            onBack = {
-                if (catalogStep == CatalogPublicationStep.QUICK_ADD && !guards.quickAdd.working) {
-                    guards.quickAdd.draft = false
-                    controller.companyCatalogGuard(guards.companyHasDraft, guards.quickAdd.working || guards.companyCatalog.working)
-                }
-                onSelectStep(CatalogPublicationStep.NONE)
-            },
-        )
-    }
     if (catalogStep == CatalogPublicationStep.NONE) item(key = "catalog-quick-guide-stepper") {
         LocalCatalogQuickGuideCard(
             onOpen = onSelectStep,

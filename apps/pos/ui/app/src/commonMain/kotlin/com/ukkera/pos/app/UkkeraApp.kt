@@ -87,6 +87,12 @@ fun UkkeraApp(
         when {
             !navigation.attached -> Unit
             platformBack != null -> platformBack()
+            onLocalSetupRequest != null &&
+                navigation.root == SecurityRoot.BRANCH_SIGN_IN &&
+                navigation.activeStack.size == 1 -> {
+                runtime.navigate(NavigationAction.Back, token)
+                onExitRequest()
+            }
             else -> runtime.navigate(NavigationAction.Back, token, onExitRequest)
         }
     }

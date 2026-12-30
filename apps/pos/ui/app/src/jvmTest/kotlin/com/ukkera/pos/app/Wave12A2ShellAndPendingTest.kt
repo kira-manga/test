@@ -244,13 +244,18 @@ class Wave12A2ShellAndPendingTest {
         compose.waitForIdle()
         assertEquals(SecurityRoot.BRANCH_WORKSPACE, app.navigator.state.value.root)
 
-        // Lock / Sign out must land directly on BranchSignIn (not WelcomeScreen) with Back to station options!
+        // Lock / Sign out must land directly on BranchSignIn (not WelcomeScreen) with working Back controls!
         compose.onNodeWithTag("nav-sign-out").performClick()
         compose.waitForIdle()
         assertEquals(SecurityRoot.BRANCH_SIGN_IN, app.navigator.state.value.root)
-        compose.onNodeWithTag("sign-in-back-to-station").assertIsDisplayed().performClick()
+        // Top-bar header-back on SignInScreen must invoke onExitRequest instead of bouncing back to SignIn.
+        compose.onNodeWithTag("header-back").assertIsDisplayed().performClick()
         compose.waitForIdle()
         assertEquals(1, exitCalls)
+        // In-card Back to station options button must also invoke onExitRequest.
+        compose.onNodeWithTag("sign-in-back-to-station").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        assertEquals(2, exitCalls)
     }
 
     @Test

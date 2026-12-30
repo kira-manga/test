@@ -137,26 +137,6 @@ internal fun LocalSetupClosureScreen(
 
     Column(Modifier.fillMaxSize().testTag(PosTestTags.SETUP_CLOSURE_SCREEN)) {
         if (isSubRoute) {
-            val subTitle = when (route) {
-                AppRoute.SetupConfiguration -> posText(Res.string.pos_workflow_setup_tab_config_en, Res.string.pos_workflow_setup_tab_config_ar)
-                AppRoute.SetupCatalogImport -> posText(Res.string.pos_workflow_setup_tab_import_en, Res.string.pos_workflow_setup_tab_import_ar)
-                AppRoute.SetupOpening -> posText(Res.string.pos_workflow_setup_tab_opening_en, Res.string.pos_workflow_setup_tab_opening_ar)
-                else -> posText(Res.string.pos_setup_detailed_checkpoints_en, Res.string.pos_setup_detailed_checkpoints_ar)
-            }
-            PosBreadcrumbHeader(
-                parentTitle = posText(Res.string.pos_w12_b6_adm_setup_parent_en, Res.string.pos_w12_b6_adm_setup_parent_ar),
-                currentTitle = subTitle,
-                onBack = { runtime.navigate(NavigationAction.Back, token) },
-                actions = {
-                    PosTopBarIconButton(
-                        glyph = Glyph.REFRESH,
-                        contentDescription = posText(Res.string.pos_setup_reload_checkpoints_and_saved_rows_en, Res.string.pos_setup_reload_checkpoints_and_saved_rows_ar),
-                        enabled = !state.busy,
-                        onClick = { controller.loadCheckpoints(token) },
-                        modifier = Modifier.testTag(PosTestTags.SETUP_CLOSURE_REFRESH_BUTTON),
-                    )
-                },
-            )
             PosFixedProgressSlot(visible = state.busy)
         }
 
@@ -172,6 +152,23 @@ internal fun LocalSetupClosureScreen(
                 ) {
                     if (!isSubRoute) {
                         item { MainHeader(state, controller, token) }
+                    } else {
+                        item(key = "setup-closure-subroute-actions") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                OutlinedButton(
+                                    onClick = { controller.loadCheckpoints(token) },
+                                    enabled = !state.busy,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.touchTarget().testTag(PosTestTags.SETUP_CLOSURE_REFRESH_BUTTON),
+                                ) {
+                                    Text(posText(Res.string.pos_setup_reload_checkpoints_and_saved_rows_en, Res.string.pos_setup_reload_checkpoints_and_saved_rows_ar))
+                                }
+                            }
+                        }
                     }
                     if (state.availability != LocalSetupClosureAvailability.AVAILABLE) item {
                         Notice(
@@ -568,9 +565,11 @@ private fun ConfigurationSection(
 
     val currencyOptions = remember(language) {
         Currency.entries.map { cur ->
+            val localized = language.currencyLabel(cur)
+            val displayLabel = if (localized.equals(cur.name, ignoreCase = true)) cur.name else "${cur.name} — $localized"
             PosDropdownOption(
                 value = cur,
-                label = "${cur.name} — ${language.currencyLabel(cur)}",
+                label = displayLabel,
             )
         }
     }

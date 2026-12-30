@@ -123,7 +123,7 @@ internal fun DesktopMasterConsole(
             }
         }
         unavailable = controller == null
-        if (unavailable) {
+        if (unavailable && slot == null) {
             diagnostics = withContext(Dispatchers.IO) {
                 runCatching { DesktopMasterDiagnostics.probe() }
                     .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
@@ -134,6 +134,19 @@ internal fun DesktopMasterConsole(
     DisposableEffect(Unit) { onDispose { controller?.close() } }
     val current = controller
     if (current == null) {
+        if (unavailable && slot != null) {
+            // Desktop client-only PC without a local Master service: launch the standalone
+            // in-memory TrainingWorkspace instead of stranding Demo Mode on UNAVAILABLE.
+            DesktopStandaloneDemoWorkspace(
+                key = slot,
+                language = language,
+                onLanguageChange = onLanguageChange,
+                window = window,
+                onRuntime = onRuntime,
+                onExitRequest = onBack,
+            )
+            return
+        }
         CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
             PosTheme {
                 Surface(Modifier.fillMaxSize(), color = CanvasBg) {
@@ -380,6 +393,50 @@ internal fun DesktopMasterConsole(
             }
         }
     }
+}
+
+@Composable
+private fun DesktopStandaloneDemoWorkspace(
+    key: Any?,
+    language: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
+    window: java.awt.Window,
+    onRuntime: (UkkeraRuntime?) -> Unit,
+    onExitRequest: () -> Unit,
+) {
+    val host = remember(key) {
+        DesktopAppHost(
+            AppDependencies(
+                platform = PlatformCapabilities(PlatformFamily.DESKTOP),
+                centralServicesEnabled = false,
+                compositionMode = LocalSetupCompositionMode.TRAINING,
+                peripherals = UnavailableLocalPeripheralHardware,
+            ),
+        ).also {
+            it.runtime.changeLanguage(language)
+            it.runtime.openTraining(company = false, token = it.runtime.navigator.token())
+        }
+    }
+    DisposableEffect(host, window) {
+        val binding = host.bind(window)
+        onRuntime(host.runtime)
+        onDispose { onRuntime(null); binding.close(); host.close() }
+    }
+    val hostPresentation by host.runtime.presentation.collectAsState()
+    val hostNav by host.runtime.navigator.state.collectAsState()
+    LaunchedEffect(language, host) { host.runtime.changeLanguage(language) }
+    LaunchedEffect(hostPresentation.language) {
+        if (hostPresentation.language != language) onLanguageChange(hostPresentation.language)
+    }
+    LaunchedEffect(hostNav.root, hostNav.rootGeneration) {
+        if (hostNav.root == com.ukkera.pos.app.navigation.SecurityRoot.BOOTSTRAP) {
+            onExitRequest()
+        }
+    }
+    UkkeraApp(
+        host.runtime,
+        onExitRequest = onExitRequest,
+    )
 }
 
 /** macOS (test only): register or remove the per-user LaunchAgent that runs the service mode. */

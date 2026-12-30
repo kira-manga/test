@@ -1041,9 +1041,9 @@ class Wave12OverhaulAndPickersTest {
                         rt.selectPrimaryArea(AppArea.CATALOG, rt.navigator.token())
                         rt.navigate(NavigationAction.Push(AppRoute.QuickAddProduct), rt.navigator.token())
                     }
-                    val quickAddTitle = if (isEn) "Add product" else "إضافة منتج"
+                    val quickAddTitle = if (isEn) "Add Product" else "إضافة منتج"
                     waitUntil(timeoutMillis = 8_000) {
-                        onAllNodesWithText(quickAddTitle, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                        onAllNodesWithText(quickAddTitle, substring = true, ignoreCase = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
                     }
                     settleUi()
                     captureVerifiedPng(dir, "desktop_06_catalog_quick_add_$suffix.png", DESKTOP_W, DESKTOP_H)
