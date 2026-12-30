@@ -244,7 +244,7 @@ internal fun LocalOrdersQuickControls(
                     selected = showMoreOrderTools || mode != OrdersLookupMode.MY_OPEN_ORDERS,
                     enabled = enabled,
                     onClick = { showMoreOrderTools = !showMoreOrderTools },
-                    label = language.text(LocalText("Find by reference", "بحث بالمرجع")),
+                    label = posText(Res.string.pos_workflow_find_by_reference_en, Res.string.pos_workflow_find_by_reference_ar),
                     leadingGlyph = if (showMoreOrderTools) Glyph.CHEVRON_DOWN else Glyph.SEARCH,
                 )
             }
@@ -254,7 +254,7 @@ internal fun LocalOrdersQuickControls(
                 var expanded by remember(enabled) { mutableStateOf(false) }
                 val selected = lookupTabs.firstOrNull { it.first == mode }
                 TextButton(enabled = enabled, onClick = { expanded = true }) {
-                    Text(language.text(selected?.second ?: LocalText("Choose an action", "اختر إجراءً")))
+                    Text(selected?.second?.let { language.text(it) } ?: posText(Res.string.pos_workflow_choose_an_action_en, Res.string.pos_workflow_choose_an_action_ar))
                     PosIcon(Glyph.CHEVRON_DOWN)
                 }
                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -329,7 +329,7 @@ internal fun LocalOrdersRecordQuickActions(
     Box {
         var expanded by remember(record.reference, enabled) { mutableStateOf(false) }
         TextButton(onClick = { expanded = true }, enabled = enabled) {
-            Text(LocalAppLanguage.current.text(LocalText("More", "المزيد")))
+            Text(posText(Res.string.pos_workflow_more_actions_en, Res.string.pos_workflow_more_actions_ar))
             PosIcon(Glyph.CHEVRON_DOWN)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -469,10 +469,10 @@ internal fun LocalReceivingQuickControls(
                 choices(documents).joinToString(",") { it.reference.id.value },
             )
             val labels = listOfNotNull(
-                LocalRecordKind.SUPPLIER to LocalText("Supplier", "المورد"),
-                LocalRecordKind.WAREHOUSE to LocalText("Warehouse", "المخزن"),
-                LocalRecordKind.SKU to LocalText("Product (optional)", "المنتج (اختياري)"),
-                if (canViewDocuments) documents to LocalText("Documents (up to two)", "المستندات (حتى اثنين)") else null,
+                LocalRecordKind.SUPPLIER to posLocalText(Res.string.pos_workflow_receiving_picker_supplier_en, Res.string.pos_workflow_receiving_picker_supplier_ar),
+                LocalRecordKind.WAREHOUSE to posLocalText(Res.string.pos_workflow_receiving_picker_warehouse_en, Res.string.pos_workflow_receiving_picker_warehouse_ar),
+                LocalRecordKind.SKU to posLocalText(Res.string.pos_workflow_receiving_picker_product_optional_en, Res.string.pos_workflow_receiving_picker_product_optional_ar),
+                if (canViewDocuments) documents to posLocalText(Res.string.pos_workflow_receiving_picker_documents_en, Res.string.pos_workflow_receiving_picker_documents_ar) else null,
             )
             PosCard(padding = PaddingValues(14.dp)) {
                 Text(posText(Res.string.pos_workflow_prepare_unpriced_supplier_arrival_en, Res.string.pos_workflow_prepare_unpriced_supplier_arrival_ar), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
@@ -659,7 +659,7 @@ internal fun LocalInventoryQuickControls(
                             showIdLookupTools = true
                         }
                     },
-                    label = language.text(LocalText("Find by reference", "بحث بالمرجع")),
+                    label = posText(Res.string.pos_workflow_find_by_reference_en, Res.string.pos_workflow_find_by_reference_ar),
                     leadingGlyph = if (showIdLookupTools) Glyph.CHEVRON_DOWN else Glyph.SEARCH,
                 )
             }

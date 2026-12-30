@@ -788,4 +788,12 @@
     <string name="pos_food_occupancy_dirty_cleaning_ar">تحتاج تنظيف</string>
     <string name="pos_food_sku_label_en">SKU</string>
     <string name="pos_food_sku_label_ar">رمز الصنف</string>
+    <string name="pos_food_nav_menu_en">Menu</string>
+    <string name="pos_food_nav_menu_ar">القائمة</string>
+    <string name="pos_food_nav_floors_en">Floors</string>
+    <string name="pos_food_nav_floors_ar">الطوابق</string>
+    <string name="pos_food_nav_pending_payments_en">Pending payments</string>
+    <string name="pos_food_nav_pending_payments_ar">المدفوعات المعلقة</string>
+    <string name="pos_food_nav_more_en">More</string>
+    <string name="pos_food_nav_more_ar">المزيد</string>
 </resources>

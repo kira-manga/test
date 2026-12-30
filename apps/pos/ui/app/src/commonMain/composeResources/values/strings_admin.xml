@@ -276,8 +276,8 @@
     <string name="pos_admin_member_sku_revision_ar">العضو %1$s — الصنف %2$s؛ المراجعة %3$s</string>
     <string name="pos_admin_sku_publication_en">SKU publication: %1$s</string>
     <string name="pos_admin_sku_publication_ar">منشور الصنف: %1$s</string>
-    <string name="pos_admin_exact_sku_canonical_content_sha_256_en">Item verification code: %1$s</string>
-    <string name="pos_admin_exact_sku_canonical_content_sha_256_ar">رمز تحقق الصنف: %1$s</string>
+    <string name="pos_admin_exact_sku_canonical_content_sha_256_en">Exact SKU canonical-content SHA-256: %1$s</string>
+    <string name="pos_admin_exact_sku_canonical_content_sha_256_ar">بصمة محتوى الصنف المعياري الدقيق SHA-256: %1$s</string>
     <string name="pos_admin_product_independent_revision_en">Product: %1$s; independent revision: %2$s</string>
     <string name="pos_admin_product_independent_revision_ar">المنتج: %1$s؛ مراجعته المستقلة: %2$s</string>
     <string name="pos_admin_exact_complete_retained_catalog_rele_en">Full product list release</string>
@@ -1294,4 +1294,10 @@
     <string name="pos_admin_request_support_details_ar">تفاصيل الدعم</string>
     <string name="pos_admin_target_account_or_device_en">Target</string>
     <string name="pos_admin_target_account_or_device_ar">الهدف</string>
+    <string name="pos_admin_find_by_reference_en">Find by reference</string>
+    <string name="pos_admin_find_by_reference_ar">بحث بالمرجع</string>
+    <string name="pos_admin_employee_or_device_reference_en">Employee or device reference</string>
+    <string name="pos_admin_employee_or_device_reference_ar">مرجع الموظف أو الجهاز</string>
+    <string name="pos_admin_check_reference_try_again_en">Check the reference and try again</string>
+    <string name="pos_admin_check_reference_try_again_ar">تحقق من المرجع وحاول مجدداً</string>
 </resources>

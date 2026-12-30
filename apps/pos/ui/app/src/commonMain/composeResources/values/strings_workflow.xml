@@ -458,8 +458,8 @@
     <string name="pos_workflow_current_return_rights_policy_ar">سياسة حقوق المرتجعات الحالية</string>
     <string name="pos_workflow_look_up_an_original_sale_en">Find a sale</string>
     <string name="pos_workflow_look_up_an_original_sale_ar">البحث عن بيع</string>
-    <string name="pos_workflow_enter_payment_correction_sale_uuid_a_en">Enter the sale reference code and tap Refresh to view the original payment and corrections.</string>
-    <string name="pos_workflow_enter_payment_correction_sale_uuid_a_ar">أدخل رقم مرجع البيع واضغط تحديث لعرض الدفع الأصلي والتصحيحات.</string>
+    <string name="pos_workflow_enter_payment_correction_sale_uuid_a_en">Enter payment-correction:SALE_UUID and choose Refresh to read the original payment and linked history.</string>
+    <string name="pos_workflow_enter_payment_correction_sale_uuid_a_ar">أدخل payment-correction:SALE_UUID واختر تحديث لقراءة الدفع الأصلي والسجل المرتبط.</string>
     <string name="pos_workflow_try_adjusting_your_search_filter_or_en">Try adjusting your search filter or refreshing the view.</string>
     <string name="pos_workflow_try_adjusting_your_search_filter_or_ar">جرّب تعديل الفلتر أو تحديث العرض.</string>
     <string name="pos_workflow_inspect_en">Inspect</string>
@@ -1496,4 +1496,26 @@
     <string name="pos_workflow_find_by_id_ar">بحث بالمعرّف</string>
     <string name="pos_workflow_lookup_operation_en">Lookup operation</string>
     <string name="pos_workflow_lookup_operation_ar">بحث عن عملية</string>
+    <string name="pos_workflow_find_by_reference_en">Find by reference</string>
+    <string name="pos_workflow_find_by_reference_ar">بحث بالمرجع</string>
+    <string name="pos_workflow_find_by_sale_reference_en">Find by sale reference</string>
+    <string name="pos_workflow_find_by_sale_reference_ar">بحث بمرجع البيع</string>
+    <string name="pos_workflow_choose_an_action_en">Choose an action</string>
+    <string name="pos_workflow_choose_an_action_ar">اختر إجراءً</string>
+    <string name="pos_workflow_more_actions_en">More</string>
+    <string name="pos_workflow_more_actions_ar">المزيد</string>
+    <string name="pos_workflow_views_dropdown_en">Views</string>
+    <string name="pos_workflow_views_dropdown_ar">العروض</string>
+    <string name="pos_workflow_check_sale_reference_try_again_en">Check the sale reference and try again</string>
+    <string name="pos_workflow_check_sale_reference_try_again_ar">تحقق من مرجع البيع وحاول مجدداً</string>
+    <string name="pos_workflow_receiving_picker_supplier_en">Supplier</string>
+    <string name="pos_workflow_receiving_picker_supplier_ar">المورد</string>
+    <string name="pos_workflow_receiving_picker_warehouse_en">Warehouse</string>
+    <string name="pos_workflow_receiving_picker_warehouse_ar">المخزن</string>
+    <string name="pos_workflow_receiving_picker_product_optional_en">Product (optional)</string>
+    <string name="pos_workflow_receiving_picker_product_optional_ar">المنتج (اختياري)</string>
+    <string name="pos_workflow_receiving_picker_documents_en">Documents (up to two)</string>
+    <string name="pos_workflow_receiving_picker_documents_ar">المستندات (حتى اثنين)</string>
+    <string name="pos_workflow_quick_add_invalid_opening_stock_en">Enter a valid starting stock number (or leave it empty).</string>
+    <string name="pos_workflow_quick_add_invalid_opening_stock_ar">أدخل رقم رصيد افتتاحي صحيح (أو اتركه فارغاً).</string>
 </resources>

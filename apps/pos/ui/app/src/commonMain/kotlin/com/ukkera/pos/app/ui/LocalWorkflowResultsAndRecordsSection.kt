@@ -400,7 +400,7 @@ internal fun LazyListScope.workflowPageRecordsItems(
                     PosEmptyState(
                         glyph = Glyph.SEARCH,
                         title = posText(Res.string.pos_workflow_look_up_an_original_sale_en, Res.string.pos_workflow_look_up_an_original_sale_ar),
-                        subtitle = LocalAppLanguage.current.text(com.ukkera.pos.app.LocalText("Find by sale reference", "بحث بمرجع البيع")),
+                        subtitle = posText(Res.string.pos_workflow_enter_payment_correction_sale_uuid_a_en, Res.string.pos_workflow_enter_payment_correction_sale_uuid_a_ar),
                     )
                 } else {
                     val hasTopRefreshButton = state.workflow == LocalWorkflow.RETURNS ||

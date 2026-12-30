@@ -227,7 +227,7 @@ internal fun LazyListScope.workflowHeaderItem(
                                 selected = expanded,
                                 enabled = !localBusy && state.form == null && !state.formFrozen,
                                 onClick = { expanded = true },
-                                label = language.text(LocalText("Views", "العروض")),
+                                label = posText(Res.string.pos_workflow_views_dropdown_en, Res.string.pos_workflow_views_dropdown_ar),
                                 leadingGlyph = Glyph.CHEVRON_DOWN,
                             )
                             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -363,7 +363,7 @@ private fun WorkflowSearchAndFiltersSection(
         )
         val isStructuredSelector = raw.contains(':') || raw.startsWith("arrival2")
         if (requiresSaleUuidLookup && trimmed.isNotEmpty() && !isStructuredSelector && !looksLikeUuid(trimmed)) {
-            val errMsg = language.text(LocalText("Check the sale reference and try again", "تحقق من مرجع البيع وحاول مجدداً"))
+            val errMsg = posResolvedText(language, Res.string.pos_workflow_check_sale_reference_try_again_en, Res.string.pos_workflow_check_sale_reference_try_again_ar)
             searchUiState.searchValidationError = errMsg
             searchUiState.workflowScanBanner = errMsg to true
             searchUiState.lastWorkflowAutoSearch = raw
@@ -675,7 +675,7 @@ private fun WorkflowSearchAndFiltersSection(
                 }
             }
         }
-        val searchLabel = if (requiresSaleUuidLookup) language.text(LocalText("Find by reference", "بحث بالمرجع")) else when (state.workflow) {
+        val searchLabel = if (requiresSaleUuidLookup) copy(Copy.LOCAL_SEARCH) else when (state.workflow) {
             LocalWorkflow.CASH -> posText(Res.string.pos_workflow_search_drawers_or_shifts_en, Res.string.pos_workflow_search_drawers_or_shifts_ar)
             LocalWorkflow.RECEIVING -> posText(Res.string.pos_workflow_search_deliveries_suppliers_or_seria_en, Res.string.pos_workflow_search_deliveries_suppliers_or_seria_ar)
             LocalWorkflow.RETURNS -> posText(Res.string.pos_workflow_search_by_receipt_or_return_number_en, Res.string.pos_workflow_search_by_receipt_or_return_number_ar)
@@ -756,9 +756,9 @@ private fun WorkflowSearchAndFiltersSection(
                 }) else if (invoiceCaptureOnly) ({
                     Text(posText(Res.string.pos_workflow_browse_invoices_to_capture_without_a_en, Res.string.pos_workflow_browse_invoices_to_capture_without_a_ar))
                 }) else if (customerReceiptsOnly) ({
-                    Text(language.text(LocalText("Find by sale reference", "بحث بمرجع البيع")))
+                    Text(posText(Res.string.pos_workflow_find_by_sale_reference_en, Res.string.pos_workflow_find_by_sale_reference_ar))
                 }) else if (paymentCorrectionsOnly) ({
-                    Text(language.text(LocalText("Find by sale reference", "بحث بمرجع البيع")))
+                    Text(posText(Res.string.pos_workflow_find_by_sale_reference_en, Res.string.pos_workflow_find_by_sale_reference_ar))
                 }) else null,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { submitWorkflowSearch() }),

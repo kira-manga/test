@@ -549,7 +549,7 @@ internal fun LocalAdministrationScreen(
                 if (forceIdLookupOpen || showIdleIdLookup) {
                     item(key = "admin-id-lookup-panel") {
                         ExpandableDetailsSection(
-                            title = LocalAppLanguage.current.text(LocalText("Find by reference", "بحث بالمرجع")),
+                            title = posText(Res.string.pos_admin_find_by_reference_en, Res.string.pos_admin_find_by_reference_ar),
                             subtitle = posText(Res.string.pos_admin_look_up_a_specific_employee_or_devic_en, Res.string.pos_admin_look_up_a_specific_employee_or_devic_ar),
                             initiallyExpanded = true,
                         ) {
@@ -577,7 +577,7 @@ internal fun LocalAdministrationScreen(
                                 { controller.changeTarget(it, token) },
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp),
-                                label = { Text(LocalAppLanguage.current.text(LocalText("Employee or device reference", "مرجع الموظف أو الجهاز"))) },
+                                label = { Text(posText(Res.string.pos_admin_employee_or_device_reference_en, Res.string.pos_admin_employee_or_device_reference_ar)) },
                                 enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
                                 modifier = Modifier.fillMaxWidth(),
                                 isError = state.invalidTarget,
@@ -586,7 +586,7 @@ internal fun LocalAdministrationScreen(
                             )
                             if (state.invalidTarget) {
                                 Text(
-                                    LocalAppLanguage.current.text(LocalText("Check the reference and try again", "تحقق من المرجع وحاول مجدداً")),
+                                    posText(Res.string.pos_admin_check_reference_try_again_en, Res.string.pos_admin_check_reference_try_again_ar),
                                     color = MaterialTheme.colorScheme.error,
                                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                                 )
@@ -652,7 +652,7 @@ internal fun LocalAdministrationScreen(
                                         modifier = Modifier.size(15.dp),
                                     )
                                     Text(
-                                        " " + LocalAppLanguage.current.text(LocalText("Find by reference", "بحث بالمرجع")),
+                                        " " + posText(Res.string.pos_admin_find_by_reference_en, Res.string.pos_admin_find_by_reference_ar),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = Muted,
                                     )

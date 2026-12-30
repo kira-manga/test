@@ -1807,4 +1807,18 @@
     <string name="pos_setup_reset_role_cancel_ar">إلغاء</string>
     <string name="pos_setup_verification_code_match_hint_en">Confirm this 6-digit code matches the new device before approving.</string>
     <string name="pos_setup_verification_code_match_hint_ar">تأكد من تطابق هذا الرمز المكوّن من 6 أرقام مع الجهاز الجديد قبل الاعتماد.</string>
+    <string name="pos_setup_closure_source_reference_en">Source reference</string>
+    <string name="pos_setup_closure_source_reference_ar">مرجع المصدر</string>
+    <string name="pos_setup_closure_product_reference_en">Product reference</string>
+    <string name="pos_setup_closure_product_reference_ar">مرجع المنتج</string>
+    <string name="pos_setup_closure_stock_source_reference_en">Stock source reference</string>
+    <string name="pos_setup_closure_stock_source_reference_ar">مرجع مصدر المخزون</string>
+    <string name="pos_setup_closure_stock_receipt_reference_en">Stock receipt reference</string>
+    <string name="pos_setup_closure_stock_receipt_reference_ar">مرجع استلام المخزون</string>
+    <string name="pos_setup_closure_opening_balance_reference_en">Opening balance reference</string>
+    <string name="pos_setup_closure_opening_balance_reference_ar">مرجع الرصيد الافتتاحي</string>
+    <string name="pos_setup_closure_cash_session_reference_en">Cash session reference</string>
+    <string name="pos_setup_closure_cash_session_reference_ar">مرجع جلسة النقد</string>
+    <string name="pos_setup_closure_opening_transaction_reference_en">Opening transaction reference</string>
+    <string name="pos_setup_closure_opening_transaction_reference_ar">مرجع عملية الافتتاح</string>
 </resources>

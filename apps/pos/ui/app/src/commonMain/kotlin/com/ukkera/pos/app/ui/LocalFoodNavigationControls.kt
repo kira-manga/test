@@ -85,20 +85,20 @@ internal fun FoodNavigation(
                     selected = q is LocalFoodUiQuery.Menu,
                     enabled = browse,
                     onClick = { controller.openFoodMenu(token) },
-                    label = LocalAppLanguage.current.text(LocalText("Menu", "القائمة")),
+                    label = posText(Res.string.pos_food_nav_menu_en, Res.string.pos_food_nav_menu_ar),
                 )
                 if (!checksOnly) {
                     PosChip(
                         selected = q is LocalFoodUiQuery.FloorDirectory || q is LocalFoodUiQuery.FloorTables || q is LocalFoodUiQuery.TableDefinition || q is LocalFoodUiQuery.TableAssignment,
                         enabled = browse,
                         onClick = { controller.browseFood(LocalFoodUiQuery.FloorDirectory(), token) },
-                        label = LocalAppLanguage.current.text(LocalText("Floors", "الطوابق")),
+                        label = posText(Res.string.pos_food_nav_floors_en, Res.string.pos_food_nav_floors_ar),
                     )
                     if (!tablesOnly) Box {
                         var expanded by remember(browse) { mutableStateOf(false) }
                         val options = listOf(
                             LocalFoodUiQuery.Incoming() to foodCopy(FoodCopy.INBOX),
-                            LocalFoodUiQuery.OwnPendingPayments() to LocalAppLanguage.current.text(LocalText("Pending payments", "المدفوعات المعلقة")),
+                            LocalFoodUiQuery.OwnPendingPayments() to posText(Res.string.pos_food_nav_pending_payments_en, Res.string.pos_food_nav_pending_payments_ar),
                             LocalFoodUiQuery.OwnClaims() to foodCopy(FoodCopy.MY_CLAIMS),
                             LocalFoodUiQuery.ConfiguredStations() to foodCopy(FoodCopy.STATIONS),
                         )
@@ -106,7 +106,7 @@ internal fun FoodNavigation(
                             selected = expanded || options.any { it.first::class == q::class },
                             enabled = browse,
                             onClick = { expanded = true },
-                            label = LocalAppLanguage.current.text(LocalText("More", "المزيد")),
+                            label = posText(Res.string.pos_food_nav_more_en, Res.string.pos_food_nav_more_ar),
                             leadingGlyph = Glyph.CHEVRON_DOWN,
                         )
                         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

@@ -505,8 +505,8 @@ private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
             val preview = remember(state.catalogRows) { controller.catalogPreview() }
             ReviewField(posText(Res.string.pos_setup_explicit_manifest_count_en, Res.string.pos_setup_explicit_manifest_count_ar), preview.rowCount.toString())
             ReviewField(posText(Res.string.pos_setup_explicit_manifest_digest_en, Res.string.pos_setup_explicit_manifest_digest_ar), preview.digest ?: posText(Res.string.pos_setup_computed_after_at_least_one_row_en, Res.string.pos_setup_computed_after_at_least_one_row_ar))
-            SetupTextField(LocalAppLanguage.current.text(LocalText("Source reference", "مرجع المصدر")), sourceId, { sourceId = it })
-            SetupTextField(LocalAppLanguage.current.text(LocalText("Product reference", "مرجع المنتج")), skuId, { skuId = it })
+            SetupTextField(posText(Res.string.pos_setup_closure_source_reference_en, Res.string.pos_setup_closure_source_reference_ar), sourceId, { sourceId = it })
+            SetupTextField(posText(Res.string.pos_setup_closure_product_reference_en, Res.string.pos_setup_closure_product_reference_ar), skuId, { skuId = it })
             SetupTextField(posText(Res.string.pos_setup_retained_catalog_source_operation_uu_en, Res.string.pos_setup_retained_catalog_source_operation_uu_ar), catalogOperation, { catalogOperation = it })
             localProblem?.let { Notice(LocalAppLanguage.current.text(it), caution = true, code = "POS-SET-043", screen = "setup.closure.screen") }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -625,8 +625,8 @@ private fun OpeningSection(checkpoints: LocalSetupCheckpointView,
             }
             ReviewField(posText(Res.string.pos_setup_stock_count_digest_en, Res.string.pos_setup_stock_count_digest_ar),
                 "${preview.stock.rowCount} / ${preview.stock.digest ?: posText(Res.string.pos_setup_none_a4c6b4_en, Res.string.pos_setup_none_a4c6b4_ar)}")
-            SetupTextField(LocalAppLanguage.current.text(LocalText("Stock source reference", "مرجع مصدر المخزون")), stockSource, { stockSource = it })
-            SetupTextField(LocalAppLanguage.current.text(LocalText("Stock receipt reference", "مرجع استلام المخزون")), stockReceipt, { stockReceipt = it })
+            SetupTextField(posText(Res.string.pos_setup_closure_stock_source_reference_en, Res.string.pos_setup_closure_stock_source_reference_ar), stockSource, { stockSource = it })
+            SetupTextField(posText(Res.string.pos_setup_closure_stock_receipt_reference_en, Res.string.pos_setup_closure_stock_receipt_reference_ar), stockReceipt, { stockReceipt = it })
             SetupTextField(posText(Res.string.pos_setup_retained_stock_opening_operation_uui_en, Res.string.pos_setup_retained_stock_opening_operation_uui_ar), stockOperation, { stockOperation = it })
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
@@ -665,9 +665,9 @@ private fun OpeningSection(checkpoints: LocalSetupCheckpointView,
             }
             ReviewField(posText(Res.string.pos_setup_float_count_digest_en, Res.string.pos_setup_float_count_digest_ar),
                 "${preview.float.rowCount} / ${preview.float.digest ?: posText(Res.string.pos_setup_none_a4c6b4_en, Res.string.pos_setup_none_a4c6b4_ar)}")
-            SetupTextField(LocalAppLanguage.current.text(LocalText("Opening balance reference", "مرجع الرصيد الافتتاحي")), floatSource, { floatSource = it })
-            SetupTextField(LocalAppLanguage.current.text(LocalText("Cash session reference", "مرجع جلسة النقد")), floatSession, { floatSession = it })
-            SetupTextField(LocalAppLanguage.current.text(LocalText("Opening transaction reference", "مرجع عملية الافتتاح")), floatOperation, { floatOperation = it })
+            SetupTextField(posText(Res.string.pos_setup_closure_opening_balance_reference_en, Res.string.pos_setup_closure_opening_balance_reference_ar), floatSource, { floatSource = it })
+            SetupTextField(posText(Res.string.pos_setup_closure_cash_session_reference_en, Res.string.pos_setup_closure_cash_session_reference_ar), floatSession, { floatSession = it })
+            SetupTextField(posText(Res.string.pos_setup_closure_opening_transaction_reference_en, Res.string.pos_setup_closure_opening_transaction_reference_ar), floatOperation, { floatOperation = it })
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = {

@@ -796,9 +796,9 @@ internal fun LocalQuickAddProductCard(
                 event = "invalid_initial_stock",
                 fields = mapOf("code" to PosUiNoticeCodes.CAT_INVALID_INITIAL_STOCK, "scale" to quantityScale.toString()),
             )
-            errorNotice = LocalText(
-                english = "Enter a valid starting stock number (or leave it empty).",
-                arabic = "أدخل رقم رصيد افتتاحي صحيح (أو اتركه فارغاً).",
+            errorNotice = posLocalText(
+                Res.string.pos_workflow_quick_add_invalid_opening_stock_en,
+                Res.string.pos_workflow_quick_add_invalid_opening_stock_ar,
             )
             errorNoticeCode = PosUiNoticeCodes.CAT_INVALID_INITIAL_STOCK
             return

@@ -63,6 +63,7 @@ kotlin {
             // Test-only reverse edge: real grouped auth/Room -> public client root and
             // encrypted journals. No production database -> application dependency.
             implementation(project(":adapters:app-gateway"))
+            implementation(project(":ui:app"))
             // Test-only reverse edge for the production authentication wire codecs.
             // Native RPC owners/registration are not constructed by this harness.
             implementation(project(":adapters:local-rpc"))
