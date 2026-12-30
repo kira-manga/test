@@ -130,12 +130,27 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                         selected.serviceProblem?.let { Notice(localProblem(it), caution = true, code = "POS-SET-013", screen = "setup.employee.enrollment.screen") }
                         if (selected.stage == LocalSetupEmployeeEnrollmentStage.DEFINITION) {
                             Notice(posText(Res.string.pos_setup_no_grants_are_preselected_choose_thi_en, Res.string.pos_setup_no_grants_are_preselected_choose_thi_ar))
+                            val enrollmentTargets = remember(view.employeeEnrollments, view.deviceAdmissions, selected.actorId, selected.admittedDeviceIds) {
+                                buildList {
+                                    add(selected.actorId to selected.actorId.value.takeLast(8))
+                                    view.employeeEnrollments?.originals.orEmpty().forEach { ref ->
+                                        add(ref.actorId to ref.actorId.value.takeLast(8))
+                                    }
+                                    selected.admittedDeviceIds.sortedBy { it.value }.forEach { deviceId ->
+                                        add(deviceId to deviceId.value.takeLast(8))
+                                    }
+                                    view.deviceAdmissions?.originals.orEmpty().forEach { dev ->
+                                        add(dev.deviceId to dev.deviceId.value.takeLast(8))
+                                    }
+                                }.distinctBy { it.first }
+                            }
                             LocalSetupAccountDefinitionInputs(
                                 scope = selected.scope,
                                 actorId = selected.actorId,
                                 admittedDeviceIds = selected.admittedDeviceIds,
                                 enabled = enabled,
                                 currency = currency,
+                                targetChoices = enrollmentTargets,
                                 prepare = controller::prepareEmployeeEnrollment,
                             )
                         }

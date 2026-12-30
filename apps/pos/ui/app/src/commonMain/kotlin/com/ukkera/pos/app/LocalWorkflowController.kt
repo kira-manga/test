@@ -617,24 +617,6 @@ internal class LocalWorkflowController(
         val problem: LocalServiceProblem? = null,
     )
 
-    /** On-demand authorized reference lookup (for example, picking a sale in Payment Corrections). */
-    suspend fun lookupChoices(kind: LocalRecordKind, cursor: String?, token: NavigationToken): ReceivingChoices {
-        val ticket = activation
-        fun available(): Boolean = current(ticket) && accepts(token) && state.value.form == null && !state.value.formFrozen
-        val unavailable = ReceivingChoices(problem = LocalServiceProblem.UNAVAILABLE)
-        if (!available()) return unavailable
-        val query = LocalReferenceQuery(LocalReferenceSource(kind), after = cursor?.let { DomainId(it) })
-        val result = when (val read = gateway.references(query)) {
-            is LocalReferenceResult.Unavailable -> ReceivingChoices(problem = read.problem)
-            is LocalReferenceResult.Available -> {
-                if (read.page.query != query) return unavailable
-                ReceivingChoices(read.page.choices, read.page.nextAfter?.value)
-            }
-        }
-        currentCoroutineContext().ensureActive()
-        return if (available()) result else unavailable
-    }
-
     fun openReferencePicker(field: LocalField, token: NavigationToken, lineId: DomainId? = null) = formEditor.openReferencePicker(field, token, lineId)
     fun closeReferencePicker(token: NavigationToken) = formEditor.closeReferencePicker(token)
     fun changeReferenceId(value: String, token: NavigationToken) = formEditor.changeReferenceId(value, token)

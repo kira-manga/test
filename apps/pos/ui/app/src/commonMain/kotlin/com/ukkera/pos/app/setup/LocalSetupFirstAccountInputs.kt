@@ -153,6 +153,7 @@ internal fun LocalSetupAccountDefinitionInputs(
     enabled: Boolean,
     showStepHeader: Boolean = false,
     currency: Currency = Currency.EGP,
+    targetChoices: List<Pair<DomainId, String>> = emptyList(),
     technicalDetails: (@Composable () -> Unit)? = null,
     prepare: (LocalAccountProvisioning) -> Unit,
 ) {
@@ -203,12 +204,29 @@ internal fun LocalSetupAccountDefinitionInputs(
                 info = true)
         }
         GrantSwitches(actorId, grants, enabled) { grants = it; consent = false }
+        val resolvedTargetChoices = remember(targetChoices, actorId, admittedDeviceIds, login) {
+            buildList {
+                addAll(targetChoices)
+                val actorLabel = login.trim().takeIf { it.isNotEmpty() } ?: actorId.value.takeLast(8)
+                add(actorId to actorLabel)
+                admittedDeviceIds.sortedBy { it.value }.forEach { deviceId ->
+                    add(deviceId to deviceId.value.takeLast(8))
+                }
+            }.distinctBy { it.first }
+        }
         ExpandableDetailsSection(
             title = posText(Res.string.pos_setup_add_an_individual_custom_grant_en, Res.string.pos_setup_add_an_individual_custom_grant_ar),
             subtitle = posText(Res.string.pos_setup_configure_a_single_action_ownership_en, Res.string.pos_setup_configure_a_single_action_ownership_ar),
             initiallyExpanded = false,
         ) {
-            LocalSetupGrantInput(scope, actorId, enabled && grants.size < 1024, humanFriendlyUnits = true, currency = currency) {
+            LocalSetupGrantInput(
+                scope = scope,
+                actor = actorId,
+                enabled = enabled && grants.size < 1024,
+                humanFriendlyUnits = true,
+                currency = currency,
+                targetChoices = resolvedTargetChoices,
+            ) {
                 grants = grants + it
                 consent = false
             }

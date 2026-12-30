@@ -458,8 +458,8 @@
     <string name="pos_workflow_current_return_rights_policy_ar">سياسة حقوق المرتجعات الحالية</string>
     <string name="pos_workflow_look_up_an_original_sale_en">Find a sale</string>
     <string name="pos_workflow_look_up_an_original_sale_ar">البحث عن بيع</string>
-    <string name="pos_workflow_enter_payment_correction_sale_uuid_a_en">Search for the sale or select it from the list to review its payment and linked corrections.</string>
-    <string name="pos_workflow_enter_payment_correction_sale_uuid_a_ar">ابحث عن عملية البيع أو اخترها من القائمة لمراجعة الدفع الأصلي والتصحيحات المرتبطة.</string>
+    <string name="pos_workflow_enter_payment_correction_sale_uuid_a_en">Enter a sale reference and tap Refresh to review its original payment and linked corrections.</string>
+    <string name="pos_workflow_enter_payment_correction_sale_uuid_a_ar">أدخل مرجع عملية البيع واضغط تحديث لمراجعة الدفع الأصلي والتصحيحات المرتبطة.</string>
     <string name="pos_workflow_try_adjusting_your_search_filter_or_en">Try adjusting your search filter or refreshing the view.</string>
     <string name="pos_workflow_try_adjusting_your_search_filter_or_ar">جرّب تعديل الفلتر أو تحديث العرض.</string>
     <string name="pos_workflow_inspect_en">Inspect</string>
@@ -1518,6 +1518,4 @@
     <string name="pos_workflow_receiving_picker_documents_ar">المستندات (حتى اثنين)</string>
     <string name="pos_workflow_quick_add_invalid_opening_stock_en">Enter a valid starting stock number (or leave it empty).</string>
     <string name="pos_workflow_quick_add_invalid_opening_stock_ar">أدخل رقم رصيد افتتاحي صحيح (أو اتركه فارغاً).</string>
-    <string name="pos_workflow_pick_sale_en">Pick sale</string>
-    <string name="pos_workflow_pick_sale_ar">اختر عملية بيع</string>
 </resources>

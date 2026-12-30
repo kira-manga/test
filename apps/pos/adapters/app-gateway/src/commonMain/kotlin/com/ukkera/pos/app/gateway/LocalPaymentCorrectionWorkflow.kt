@@ -209,8 +209,8 @@ internal suspend fun paymentCorrectionWorkflow(access: GatewayAccess, query: Loc
     if (query.workflow !in setOf(LocalWorkflow.CHECKOUT, LocalWorkflow.ORDERS)) invalid()
     if (access.installed.isPaymentCorrectionsOnly && query.reference == null && query.search.isEmpty())
         return LocalWorkflowPage(query.workflow, emptyList(), emptyList(), text(
-            "Enter payment-correction:SALE_UUID to review an original payment and its immutable closed-session history. This connection cannot collect money or create a sale.",
-            "أدخل payment-correction:SALE_UUID لمراجعة دفع أصلي وسجل جلسة الإغلاق الثابتة. لا يمكن لهذا الاتصال تحصيل المال أو إنشاء بيع."))
+            "Enter a sale reference to review its original payment and closed-session history. This view cannot collect money or create a sale.",
+            "أدخل مرجع عملية البيع لمراجعة الدفع الأصلي وسجل الجلسة المغلقة. لا يمكن لهذه الشاشة تحصيل المال أو إنشاء بيع."))
     val selected = query.reference ?: if (isPaymentCorrectionSearch(query.search))
         LocalRecordReference(LocalRecordKind.PAYMENT_CORRECTION_SOURCE,
             searchedId(query.search.removePrefix("payment-correction:"))) else invalid()
