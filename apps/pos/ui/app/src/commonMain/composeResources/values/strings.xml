@@ -304,8 +304,8 @@
     <string name="purchasing_body_ar">تبقى أوامر الشراء والاستلام الجزئي والفحص ومطابقة الفواتير والتسوية الفعلية وتصحيحات التقييم منفصلة.</string>
     <string name="devices_body_en">See and manage the devices paired with this branch.</string>
     <string name="devices_body_ar">عرض الأجهزة المقترنة بهذا الفرع وإدارتها.</string>
-    <string name="company_settings_body_en">Legal identity, activities, branch policies, named recovery access and financial limits, with auditable versioned changes.</string>
-    <string name="company_settings_body_ar">الهوية القانونية والأنشطة وسياسات الفروع وصلاحيات الاسترداد المسماة والحدود المالية، مع تغييرات موثقة ذات إصدارات.</string>
+    <string name="company_settings_body_en">Business details, activities, branch rules, recovery access, and spending limits, with tracked version history.</string>
+    <string name="company_settings_body_ar">تفاصيل النشاط التجاري والأنشطة وقواعد الفروع وصلاحيات الاستعادة والحدود المالية مع سجل تغييرات محفوظ.</string>
     <string name="edit_company_en">Edit company configuration</string>
     <string name="edit_company_ar">تعديل إعدادات الشركة</string>
     <string name="publish_catalog_en">Publish catalog changes</string>
@@ -474,8 +474,8 @@
     <string name="enrollment_create_ar">إنشاء الحساب المحلي المصرح به</string>
     <string name="enrollment_busy_en">Setting up account…</string>
     <string name="enrollment_busy_ar">جارٍ إعداد الحساب…</string>
-    <string name="enrollment_created_en">The service confirmed durable account creation. Sign in separately using your local credentials.</string>
-    <string name="enrollment_created_ar">أكدت الخدمة إنشاء الحساب بشكل دائم. سجّل الدخول بشكل منفصل باستخدام بياناتك المحلية.</string>
+    <string name="enrollment_created_en">Your account has been saved. Sign in separately using your local username and password.</string>
+    <string name="enrollment_created_ar">تم حفظ حسابك بنجاح. سجّل الدخول بشكل منفصل باستخدام اسم المستخدم وكلمة المرور المحلية.</string>
     <string name="enrollment_unknown_en">We could not confirm whether the account was created. Do not register again. Check the first request; your password was not saved.</string>
     <string name="enrollment_unknown_ar">لم نتمكن من تأكيد إنشاء الحساب. لا تسجّل مرة أخرى. تحقق من الطلب الأول؛ لم تُحفظ كلمة مرورك.</string>
     <string name="enrollment_recover_en">Check my first request</string>

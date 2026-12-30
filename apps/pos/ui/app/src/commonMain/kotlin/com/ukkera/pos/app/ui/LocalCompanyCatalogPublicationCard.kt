@@ -947,9 +947,17 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, companyId: DomainId, e
                     }) }, modifier = Modifier.touchTarget())
             }
         }
-        CompanyField(posText(Res.string.pos_admin_exact_base_unit_identity_lowercase_u_en, Res.string.pos_admin_exact_base_unit_identity_lowercase_u_ar),
-            value.baseUnitIdentity, 36, enabled) { edit(value.copy(baseUnitIdentity = it)) }
-        CompanyField(posText(Res.string.pos_admin_exact_base_unit_code_en, Res.string.pos_admin_exact_base_unit_code_ar), value.baseUnitCode, 256, enabled) { edit(value.copy(baseUnitCode = it)) }
+        val showBaseUnitSupport = remember(value.publicationId) {
+            value.packEnabled || value.baseUnitIdentity != value.baseUnitId.value || value.baseUnitCode.isBlank()
+        }
+        ExpandableDetailsSection(
+            title = posText(Res.string.pos_admin_request_support_details_en, Res.string.pos_admin_request_support_details_ar),
+            initiallyExpanded = showBaseUnitSupport || value.packEnabled,
+        ) {
+            CompanyField(posText(Res.string.pos_admin_exact_base_unit_identity_lowercase_u_en, Res.string.pos_admin_exact_base_unit_identity_lowercase_u_ar),
+                value.baseUnitIdentity, 36, enabled) { edit(value.copy(baseUnitIdentity = it)) }
+            CompanyField(posText(Res.string.pos_admin_exact_base_unit_code_en, Res.string.pos_admin_exact_base_unit_code_ar), value.baseUnitCode, 256, enabled) { edit(value.copy(baseUnitCode = it)) }
+        }
         Text(posText(Res.string.pos_admin_explicit_unit_dimension_en, Res.string.pos_admin_explicit_unit_dimension_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             UnitDimension.entries.forEach { dimension ->

@@ -90,8 +90,8 @@ class CatalogReleaseFrozenRenderedSlicesTest {
         assertEquals(members.map { it.publicationId.value },
             texts.filter { it.startsWith("SKU publication: ") }.map { it.substringAfter("SKU publication: ") })
         assertEquals(members.map { it.contentDigest.value },
-            texts.filter { it.startsWith("Exact SKU canonical-content SHA-256: ") }
-                .map { it.substringAfter("Exact SKU canonical-content SHA-256: ") })
+            texts.filter { it.startsWith("Item verification code: ") }
+                .map { it.substringAfter("Item verification code: ") })
         val productRows = texts.mapNotNull {
             Regex("Product: ([0-9a-f-]{36}); independent revision: ([0-9]+)").matchEntire(it)
         }

@@ -42,7 +42,14 @@ internal fun LocalEmployeeCreationInputs(controller: LocalAdministrationControll
         if (creation.context != null) SectionHeading(posText(Res.string.pos_admin_new_employee_en, Res.string.pos_admin_new_employee_ar))
         val context = creation.context
         if (context != null) {
-            EmployeeDefinitionInputs(context, enabled) { definition, withPassword ->
+            val targetChoices = remember(state.view, context.admittedDeviceIds) {
+                buildList {
+                    state.view?.accounts.orEmpty().forEach { add(it.actorId to it.login.value) }
+                    state.view?.devices.orEmpty().forEach { add(it.deviceId to it.deviceId.value.takeLast(8)) }
+                    context.admittedDeviceIds.sortedBy { it.value }.forEach { add(it to it.value.takeLast(8)) }
+                }.distinctBy { it.first }
+            }
+            EmployeeDefinitionInputs(context, enabled, targetChoices) { definition, withPassword ->
                 controller.prepareCreation(token, definition, withPassword)
             }
         } else if (creation.original == null && creation.loaded && !creation.restricted && creation.problem == null) {
@@ -88,8 +95,12 @@ internal fun LocalEmployeeCreationInputs(controller: LocalAdministrationControll
 }
 
 @Composable
-private fun EmployeeDefinitionInputs(context: LocalEmployeeCreationContextV1, enabled: Boolean,
-    prepare: (LocalAccountProvisioning, Boolean) -> Unit) {
+private fun EmployeeDefinitionInputs(
+    context: LocalEmployeeCreationContextV1,
+    enabled: Boolean,
+    targetChoices: List<Pair<DomainId, String>> = emptyList(),
+    prepare: (LocalAccountProvisioning, Boolean) -> Unit,
+) {
     var login by remember(context) { mutableStateOf("") }
     var grants by remember(context) { mutableStateOf(emptyList<PermissionGrant>()) }
     var profileIndex by remember(context) { mutableStateOf<Int?>(null) }
@@ -119,7 +130,7 @@ private fun EmployeeDefinitionInputs(context: LocalEmployeeCreationContextV1, en
     }
     GrantSwitches(context.target.actorId, grants, enabled) { grants = it; consent = false }
     ExpandableDetailsSection(posText(Res.string.pos_setup_custom_permission_en, Res.string.pos_setup_custom_permission_ar)) {
-        LocalSetupGrantInput(context.scope, context.target.actorId, enabled && grants.size < 1024) {
+        LocalSetupGrantInput(context.scope, context.target.actorId, enabled && grants.size < 1024, targetChoices = targetChoices) {
             grants = grants + it; consent = false
         }
     }

@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
@@ -22,6 +24,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +40,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryViewModel
+import com.ukkera.pos.app.LocalRecordKind
+import com.ukkera.pos.app.LocalReferenceChoice
+import com.ukkera.pos.app.LocalReferenceQuery
+import com.ukkera.pos.app.LocalReferenceResult
+import com.ukkera.pos.app.LocalReferenceSource
 import com.ukkera.pos.app.LocalSetupCatalogRow
 import com.ukkera.pos.app.LocalSetupCheckpointView
 import com.ukkera.pos.app.LocalSetupClosureAvailability
@@ -147,7 +155,7 @@ internal fun LocalSetupClosureScreen(runtime: UkkeraRuntime, token: NavigationTo
                         if (checkpoints != null) {
                             when (route) {
                                 AppRoute.SetupConfiguration -> item { ConfigurationSection(checkpoints, state, controller, token) }
-                                AppRoute.SetupCatalogImport -> item { CatalogImportSection(checkpoints, state, controller, token) }
+                                AppRoute.SetupCatalogImport -> item { CatalogImportSection(runtime, checkpoints, state, controller, token) }
                                 AppRoute.SetupOpening -> item { OpeningSection(checkpoints, state, controller, token) }
                                 else -> Unit
                             }
@@ -465,7 +473,7 @@ private fun ConfigurationSection(checkpoints: LocalSetupCheckpointView,
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
+private fun CatalogImportSection(runtime: UkkeraRuntime, checkpoints: LocalSetupCheckpointView,
     state: LocalSetupClosureState, controller: LocalSetupClosureController, token: NavigationToken) {
     SectionHeading(posText(Res.string.pos_setup_catalog_import_settlement_en, Res.string.pos_setup_catalog_import_settlement_ar))
     val completed = checkpoints.catalogImport
@@ -505,37 +513,112 @@ private fun CatalogImportSection(checkpoints: LocalSetupCheckpointView,
             val preview = remember(state.catalogRows) { controller.catalogPreview() }
             ReviewField(posText(Res.string.pos_setup_explicit_manifest_count_en, Res.string.pos_setup_explicit_manifest_count_ar), preview.rowCount.toString())
             ReviewField(posText(Res.string.pos_setup_explicit_manifest_digest_en, Res.string.pos_setup_explicit_manifest_digest_ar), preview.digest ?: posText(Res.string.pos_setup_computed_after_at_least_one_row_en, Res.string.pos_setup_computed_after_at_least_one_row_ar))
-            SetupTextField(posText(Res.string.pos_setup_closure_source_reference_en, Res.string.pos_setup_closure_source_reference_ar), sourceId, { sourceId = it })
-            SetupTextField(posText(Res.string.pos_setup_closure_product_reference_en, Res.string.pos_setup_closure_product_reference_ar), skuId, { skuId = it })
-            SetupTextField(posText(Res.string.pos_setup_retained_catalog_source_operation_uu_en, Res.string.pos_setup_retained_catalog_source_operation_uu_ar), catalogOperation, { catalogOperation = it })
-            localProblem?.let { Notice(LocalAppLanguage.current.text(it), caution = true, code = "POS-SET-043", screen = "setup.closure.screen") }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = {
-                        val row = parseCatalogRow(sourceId, skuId, catalogOperation)
-                        if (row == null) {
-                            localProblem = posLocalText(Res.string.pos_setup_enter_exact_source_sku_and_retained_en, Res.string.pos_setup_enter_exact_source_sku_and_retained_ar)
-                        } else {
-                            localProblem = null
-                            controller.addCatalogReference(token, row)
+            var pickingSku by remember { mutableStateOf(false) }
+            val language = LocalAppLanguage.current
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_setup_closure_advanced_references_title_en, Res.string.pos_setup_closure_advanced_references_title_ar),
+                subtitle = posText(Res.string.pos_setup_closure_advanced_references_subtitle_en, Res.string.pos_setup_closure_advanced_references_subtitle_ar),
+                initiallyExpanded = state.catalogRows.isNotEmpty() || sourceId.isNotBlank() || skuId.isNotBlank() || catalogOperation.isNotBlank(),
+            ) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PosChip(
+                        selected = false,
+                        enabled = state.canMutate,
+                        onClick = { pickingSku = true },
+                        label = posText(Res.string.pos_setup_closure_pick_product_en, Res.string.pos_setup_closure_pick_product_ar),
+                    )
+                    PosChip(
+                        selected = false,
+                        enabled = state.canMutate,
+                        onClick = {
+                            if (sourceId.isBlank()) sourceId = "cat-" + DomainId.random().value.take(8)
+                            if (catalogOperation.isBlank()) catalogOperation = DomainId.random().value
+                        },
+                        label = posText(Res.string.pos_setup_closure_generate_source_ref_en, Res.string.pos_setup_closure_generate_source_ref_ar),
+                    )
+                }
+                SetupTextField(posText(Res.string.pos_setup_closure_source_reference_en, Res.string.pos_setup_closure_source_reference_ar), sourceId, { sourceId = it })
+                SetupTextField(posText(Res.string.pos_setup_closure_product_reference_en, Res.string.pos_setup_closure_product_reference_ar), skuId, { skuId = it })
+                SetupTextField(posText(Res.string.pos_setup_retained_catalog_source_operation_uu_en, Res.string.pos_setup_retained_catalog_source_operation_uu_ar), catalogOperation, { catalogOperation = it })
+                localProblem?.let { Notice(LocalAppLanguage.current.text(it), caution = true, code = "POS-SET-043", screen = "setup.closure.screen") }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            val row = parseCatalogRow(sourceId, skuId, catalogOperation)
+                            if (row == null) {
+                                localProblem = posLocalText(Res.string.pos_setup_enter_exact_source_sku_and_retained_en, Res.string.pos_setup_enter_exact_source_sku_and_retained_ar)
+                            } else {
+                                localProblem = null
+                                controller.addCatalogReference(token, row)
+                            }
+                        },
+                        enabled = state.canMutate,
+                        modifier = Modifier.touchTarget(),
+                    ) { Text(posText(Res.string.pos_setup_add_already_retained_reference_only_en, Res.string.pos_setup_add_already_retained_reference_only_ar)) }
+                    Button(
+                        onClick = {
+                            val row = parseCatalogRow(sourceId, skuId, catalogOperation)
+                            if (row == null) {
+                                localProblem = posLocalText(Res.string.pos_setup_enter_exact_source_sku_and_retained_en, Res.string.pos_setup_enter_exact_source_sku_and_retained_ar)
+                            } else {
+                                localProblem = null
+                                controller.recordCatalogRow(token, row)
+                            }
+                        },
+                        enabled = state.canMutate && state.catalogRowOperation == null,
+                        modifier = Modifier.touchTarget(),
+                    ) { Text(posText(Res.string.pos_setup_record_new_catalog_row_en, Res.string.pos_setup_record_new_catalog_row_ar)) }
+                }
+            }
+            if (pickingSku) {
+                var skuCursor by remember { mutableStateOf<DomainId?>(null) }
+                var skuChoices by remember(skuCursor) { mutableStateOf<List<LocalReferenceChoice>?>(null) }
+                var skuNext by remember(skuCursor) { mutableStateOf<DomainId?>(null) }
+                var skuProblem by remember(skuCursor) { mutableStateOf<com.ukkera.pos.app.LocalServiceProblem?>(null) }
+                LaunchedEffect(skuCursor) {
+                    val workflows = runtime.localSessionFor(token)?.workflows
+                    if (workflows == null) {
+                        skuChoices = emptyList()
+                        skuProblem = com.ukkera.pos.app.LocalServiceProblem.UNAVAILABLE
+                    } else {
+                        when (val res = workflows.references(LocalReferenceQuery(LocalReferenceSource(LocalRecordKind.SKU), after = skuCursor))) {
+                            is LocalReferenceResult.Available -> {
+                                skuChoices = res.page.choices
+                                skuNext = res.page.nextAfter
+                                skuProblem = null
+                            }
+                            is LocalReferenceResult.Unavailable -> {
+                                skuChoices = emptyList()
+                                skuNext = null
+                                skuProblem = res.problem
+                            }
+                        }
+                    }
+                }
+                AlertDialog(
+                    onDismissRequest = { pickingSku = false },
+                    title = { Text(posText(Res.string.pos_setup_closure_pick_product_en, Res.string.pos_setup_closure_pick_product_ar)) },
+                    text = {
+                        LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                            item { PosFixedProgressSlot(visible = skuChoices == null) }
+                            skuProblem?.let { p -> item { Notice(localProblem(p), caution = true, code = "POS-SET-056", screen = "setup.closure.picker") } }
+                            items(skuChoices.orEmpty()) { choice ->
+                                TextButton(onClick = {
+                                    skuId = choice.reference.id.value
+                                    pickingSku = false
+                                }) { Text(language.text(choice.label)) }
+                            }
                         }
                     },
-                    enabled = state.canMutate,
-                    modifier = Modifier.touchTarget(),
-                ) { Text(posText(Res.string.pos_setup_add_already_retained_reference_only_en, Res.string.pos_setup_add_already_retained_reference_only_ar)) }
-                Button(
-                    onClick = {
-                        val row = parseCatalogRow(sourceId, skuId, catalogOperation)
-                        if (row == null) {
-                            localProblem = posLocalText(Res.string.pos_setup_enter_exact_source_sku_and_retained_en, Res.string.pos_setup_enter_exact_source_sku_and_retained_ar)
-                        } else {
-                            localProblem = null
-                            controller.recordCatalogRow(token, row)
+                    dismissButton = {
+                        TextButton(onClick = { pickingSku = false }) { Text(posText(Res.string.back_en, Res.string.back_ar)) }
+                    },
+                    confirmButton = {
+                        skuNext?.let { next ->
+                            TextButton(onClick = { skuCursor = next }) { Text(foodCopy(FoodCopy.NEXT)) }
                         }
                     },
-                    enabled = state.canMutate && state.catalogRowOperation == null,
-                    modifier = Modifier.touchTarget(),
-                ) { Text(posText(Res.string.pos_setup_record_new_catalog_row_en, Res.string.pos_setup_record_new_catalog_row_ar)) }
+                )
             }
             Text(posText(Res.string.pos_setup_declared_manifest_and_explicit_no_im_en, Res.string.pos_setup_declared_manifest_and_explicit_no_im_ar),
                 style = MaterialTheme.typography.labelLarge)

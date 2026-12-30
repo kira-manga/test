@@ -50,7 +50,7 @@ class Pay10PaymentCorrectionRenderedTest {
         }
         scrollTo("تصنيف المدفوعات التاريخية")
         compose.onNodeWithText("تصنيف المدفوعات التاريخية").assertIsDisplayed()
-        val arabicPrompt = "أدخل payment-correction:SALE_UUID واختر تحديث لقراءة الدفع الأصلي والسجل المرتبط."
+        val arabicPrompt = "ابحث عن عملية البيع أو اخترها من القائمة لمراجعة الدفع الأصلي والتصحيحات المرتبطة."
         scrollTo(arabicPrompt)
         assertTrue(compose.onAllNodesWithText(arabicPrompt).fetchSemanticsNodes().isNotEmpty())
         compose.runOnIdle {

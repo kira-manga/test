@@ -10,14 +10,18 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -336,6 +340,7 @@ private fun WorkflowSearchAndFiltersSection(
     val requiresSaleUuidLookup =
         (state.workflow == LocalWorkflow.RETURNS && state.returnQuery.section == LocalReturnSection.RECEIPTS) ||
             customerReceiptsOnly || paymentCorrectionsOnly
+    var pickingSaleForCorrection by remember(state.workflow, paymentCorrectionsOnly) { mutableStateOf(false) }
 
     fun looksLikeUuid(input: String): Boolean {
         val s = input.trim()
@@ -784,6 +789,18 @@ private fun WorkflowSearchAndFiltersSection(
                     },
             )
             if (needsExplicitLookup) {
+                if (paymentCorrectionsOnly) {
+                    OutlinedButton(
+                        onClick = { pickingSaleForCorrection = true },
+                        enabled = !localBusy && !state.formFrozen,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.touchTarget(),
+                    ) {
+                        PosIcon(Glyph.SEARCH, tint = Muted, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(posText(Res.string.pos_workflow_pick_sale_en, Res.string.pos_workflow_pick_sale_ar))
+                    }
+                }
                 OutlinedButton(
                     onClick = { submitWorkflowSearch() },
                     enabled = !localBusy && !state.formFrozen,
@@ -820,6 +837,51 @@ private fun WorkflowSearchAndFiltersSection(
                     )
                 }
             }
+        }
+        if (pickingSaleForCorrection && paymentCorrectionsOnly) {
+            var saleCursor by remember { mutableStateOf<String?>(null) }
+            var salePage by remember(saleCursor) { mutableStateOf<LocalWorkflowController.ReceivingChoices?>(null) }
+            LaunchedEffect(saleCursor) {
+                salePage = try {
+                    controller.lookupChoices(LocalRecordKind.SALE, saleCursor, token)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    LocalWorkflowController.ReceivingChoices(problem = LocalServiceProblem.UNAVAILABLE)
+                }
+            }
+            AlertDialog(
+                onDismissRequest = { pickingSaleForCorrection = false },
+                title = { Text(posText(Res.string.pos_workflow_pick_sale_en, Res.string.pos_workflow_pick_sale_ar)) },
+                text = {
+                    LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                        item { PosFixedProgressSlot(visible = salePage == null) }
+                        salePage?.problem?.let { problem ->
+                            item { Notice(localProblem(problem), caution = true, code = "POS-OPS-988", screen = "payment.corrections.picker") }
+                        }
+                        if (salePage?.problem == null && salePage?.choices?.isEmpty() == true) {
+                            item { Text(posText(Res.string.pos_workflow_try_adjusting_your_search_filter_or_en, Res.string.pos_workflow_try_adjusting_your_search_filter_or_ar)) }
+                        }
+                        items(salePage?.choices.orEmpty()) { choice ->
+                            TextButton(
+                                enabled = !localBusy && !state.formFrozen,
+                                onClick = {
+                                    pickingSaleForCorrection = false
+                                    controller.applyQuickSelector("payment-correction:${choice.reference.id.value}", token)
+                                },
+                            ) { Text(language.text(choice.label)) }
+                        }
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pickingSaleForCorrection = false }) { Text(posText(Res.string.back_en, Res.string.back_ar)) }
+                },
+                confirmButton = {
+                    salePage?.next?.let { next ->
+                        TextButton(onClick = { saleCursor = next }) { Text(foodCopy(FoodCopy.NEXT)) }
+                    }
+                },
+            )
         }
         if (compact && state.reference != null) {
             OutlinedButton(

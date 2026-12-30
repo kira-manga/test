@@ -572,6 +572,7 @@ private fun positiveWhole(text: String): Long {
     return trimmed.toLong().also { require(it > 0L) }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalSetupGrantInput(
     scope: BranchScope,
@@ -579,6 +580,7 @@ internal fun LocalSetupGrantInput(
     enabled: Boolean,
     humanFriendlyUnits: Boolean = false,
     currency: Currency = Currency.EGP,
+    targetChoices: List<Pair<DomainId, String>> = emptyList(),
     add: (PermissionGrant) -> Unit,
 ) {
     var action by remember { mutableStateOf(SecurityAction.ORDER_CREATE) }
@@ -592,6 +594,9 @@ internal fun LocalSetupGrantInput(
     var hasCeiling by remember { mutableStateOf(false) }
     var ceiling by remember { mutableStateOf(SetupLimitsDraft()) }
     var invalid by remember { mutableStateOf(false) }
+    val selectedTargets = remember(targets) {
+        targets.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionHeading(posText(Res.string.pos_setup_add_one_complete_grant_en, Res.string.pos_setup_add_one_complete_grant_ar))
         SetupEnumPicker(posText(Res.string.pos_setup_action_code_en, Res.string.pos_setup_action_code_ar), action, firstAccountActions, enabled) { action = it }
@@ -600,6 +605,25 @@ internal fun LocalSetupGrantInput(
         SetupEnumPicker(posText(Res.string.pos_setup_owner_access_en, Res.string.pos_setup_owner_access_ar), ownerAccess, OwnerAccess.entries, enabled) { ownerAccess = it }
         Consent(posText(Res.string.pos_setup_company_scope_instead_of_only_this_b_en, Res.string.pos_setup_company_scope_instead_of_only_this_b_ar), companyScope, enabled) { companyScope = it }
         Consent(posText(Res.string.pos_setup_explicitly_name_only_this_employee_en, Res.string.pos_setup_explicitly_name_only_this_employee_ar), named, enabled) { named = it }
+        if (targetChoices.isNotEmpty()) {
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                targetChoices.forEach { (id, label) ->
+                    val active = id.value in selectedTargets
+                    com.ukkera.pos.app.ui.PosChip(
+                        selected = active,
+                        enabled = enabled,
+                        onClick = {
+                            val next = if (active) selectedTargets - id.value else selectedTargets + id.value
+                            targets = next.sorted().joinToString("\n")
+                        },
+                        label = label,
+                    )
+                }
+            }
+        }
         SetupLines(targets, { targets = it }, posText(Res.string.pos_setup_exact_target_uuids_one_per_line_empt_en, Res.string.pos_setup_exact_target_uuids_one_per_line_empt_ar), enabled, 9472)
         LimitsInputs(limits, enabled, humanFriendlyUnits, currency) { limits = it }
         Consent(posText(Res.string.pos_setup_also_impose_a_delegation_ceiling_en, Res.string.pos_setup_also_impose_a_delegation_ceiling_ar), hasCeiling, enabled) { hasCeiling = it }

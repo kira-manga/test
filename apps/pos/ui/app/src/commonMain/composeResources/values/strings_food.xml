@@ -82,8 +82,8 @@
     <string name="pos_food_protected_source_selection_ar">اختيار مصدر محمي · %1$s</string>
     <string name="pos_food_labels_are_actual_bounded_branch_rea_en">Labels are actual bounded branch reads. Selecting one reads its complete current definition; the gateway rechecks exact selected revisions before a NEW proposal. IDs alone never authorize a recipe or route.</string>
     <string name="pos_food_labels_are_actual_bounded_branch_rea_ar">الأوصاف قراءات فرع فعلية محدودة. يقرأ الاختيار تعريف المصدر الحالي الكامل؛ يتحقق المدخل من المراجعات المختارة الدقيقة قبل اقتراح جديد. المعرفات وحدها لا تجيز وصفة أو مسارًا.</string>
-    <string name="pos_food_no_sources_in_this_page_configure_an_en">No sources in this page. Configure and durably activate the required source first.</string>
-    <string name="pos_food_no_sources_in_this_page_configure_an_ar">لا توجد مصادر بهذه الصفحة. اضبط المصدر المطلوب وفعّله بصورة دائمة أولًا.</string>
+    <string name="pos_food_no_sources_in_this_page_configure_an_en">No active sources on this page yet. Set up and activate the required source first.</string>
+    <string name="pos_food_no_sources_in_this_page_configure_an_ar">لا توجد مصادر نشطة في هذه الصفحة بعد. أضف المصدر المطلوب وفعّله أولًا.</string>
     <string name="pos_food_refresh_first_source_page_en">Refresh first source page</string>
     <string name="pos_food_refresh_first_source_page_ar">تحديث صفحة المصادر الأولى</string>
     <string name="pos_food_read_next_source_page_en">Read next source page</string>
@@ -404,8 +404,8 @@
     <string name="pos_food_physical_food_payment_refund_recordi_ar">لا يمكن تسجيل المدفوعات والمرتجعات هنا. لا تحصّل المال أو تردّه على هذه الشاشة.</string>
     <string name="pos_food_preparation_handover_and_money_are_s_en">Preparation, handover and money are separate. A cancellation request is not kitchen confirmation. Started ingredients remain consumed when work is classified as waste.</string>
     <string name="pos_food_preparation_handover_and_money_are_s_ar">التحضير والتسليم والنقد حالات منفصلة. طلب الإلغاء ليس تأكيدًا من المطبخ. تظل المكونات التي بدأ استخدامها مستهلكة عند تصنيف العمل كهالك.</string>
-    <string name="pos_food_durable_delivery_intent_only_not_pro_en">Durable delivery intent only — not proof of printing, viewing or physical preparation. A delivery failure does not authorize another send or another stock issue.</string>
-    <string name="pos_food_durable_delivery_intent_only_not_pro_ar">نية إرسال مسجلة فقط — ليست إثباتًا للطباعة أو المشاهدة أو التحضير الفعلي. تعطل الإرسال لا يسمح بتكرار الإرسال أو صرف المخزون.</string>
+    <string name="pos_food_durable_delivery_intent_only_not_pro_en">Saved kitchen send request only — this does not confirm printing, viewing, or preparation. If sending fails, do not send a duplicate ticket or issue stock again.</string>
+    <string name="pos_food_durable_delivery_intent_only_not_pro_ar">طلب إرسال محفوظ للمطبخ فقط — ولا يثبت الطباعة أو المشاهدة أو التحضير الفعلي. في حال فشل الإرسال لا تكرر الإرسال ولا تصرف مخزونًا مرة أخرى.</string>
     <string name="pos_food_review_the_entire_food_responsibilit_en">Check everything on this order before handing it over. It stays yours until the other person accepts.</string>
     <string name="pos_food_review_the_entire_food_responsibilit_ar">راجع كل ما في هذا الطلب قبل تسليمه. يبقى مسؤوليتك حتى يقبله الشخص الآخر.</string>
     <string name="pos_food_table_reference_label_not_managed_oc_en">Table/reference label — not managed occupancy</string>
@@ -548,8 +548,8 @@
     <string name="pos_food_this_read_does_not_prove_kitchen_or_ar">لا تثبت هذه القراءة قدرة المطبخ أو التحصيل النقدي الفعلي. يعيد الجهاز الرئيسي فحص متطلبات المطبخ الفعلية عند بدء التحصيل. لا ينشئ تطبيق واقعة دفع أصلية محفوظة أو إتمام التغطية الدقيقة تعليمات فعلية أخرى ولا يصرف المكونات مجددًا.</string>
     <string name="pos_food_this_exact_food_target_or_source_rev_en">This exact food target or source revision is unavailable to this actor. Refresh and review; no empty or partial success was substituted.</string>
     <string name="pos_food_this_exact_food_target_or_source_rev_ar">هدف الطعام أو مراجعة المصدر المحددة غير متاحة لهذا المستخدم. حدّث وراجع؛ لم تُستبدل بنجاح فارغ أو جزئي.</string>
-    <string name="pos_food_the_actual_food_read_cannot_fit_the_en">The actual food read cannot fit the current bounded capacity. Its result is unavailable, not an empty ledger or permission to repeat an operation.</string>
-    <string name="pos_food_the_actual_food_read_cannot_fit_the_ar">قراءة الطعام الفعلية تتجاوز السعة المحدودة الحالية. النتيجة غير متاحة، وليست سجلًا فارغًا أو إذنًا بتكرار العملية.</string>
+    <string name="pos_food_the_actual_food_read_cannot_fit_the_en">This list is too large to display all at once. Refine your filter — this does not mean the list is empty or that you should repeat an action.</string>
+    <string name="pos_food_the_actual_food_read_cannot_fit_the_ar">هذه القائمة كبيرة جدًا ولا يمكن عرضها دفعة واحدة. عدّل التصفية — ولا يعني ذلك أن السجل فارغ أو أنه يجب تكرار العملية.</string>
     <string name="pos_food_this_check_is_not_transferable_throu_en">This order cannot be handed over here. It is still yours, and so is any cash you collected.</string>
     <string name="pos_food_this_check_is_not_transferable_throu_ar">لا يمكن تسليم هذا الطلب من هنا. لا يزال مسؤوليتك وكذلك أي نقدية حصّلتها.</string>
     <string name="pos_food_a_payment_or_refund_still_has_an_unr_en">A payment or refund on this order is not confirmed yet. Check it before handing the order over.</string>
@@ -706,8 +706,8 @@
     <string name="pos_food_original_quoted_total_not_refund_val_ar">إجمالي التسعير الأصلي — ليس قيمة الرد: %1$s</string>
     <string name="pos_food_actual_collected_tender_recorded_ref_en">Actual collected tender: %1$s · Recorded refunds: %2$s · Due: %3$s</string>
     <string name="pos_food_actual_collected_tender_recorded_ref_ar">وسيلة الدفع المحصلة فعليًا: %1$s · الرد المسجل: %2$s · المستحق: %3$s</string>
-    <string name="pos_food_no_actual_tender_due_is_present_in_t_en">No actual-tender due is present in this complete read. This does not remove any native or audit evidence.</string>
-    <string name="pos_food_no_actual_tender_due_is_present_in_t_ar">لا يوجد مستحق بوسيلة دفع فعلية في هذه القراءة الكاملة. لا يُحذف أي دليل أصلي أو تدقيقي.</string>
+    <string name="pos_food_no_actual_tender_due_is_present_in_t_en">No cash or payment refund is due right now. Previous saved records remain unchanged.</string>
+    <string name="pos_food_no_actual_tender_due_is_present_in_t_ar">لا يوجد مبلغ مستحق للدفع أو الاسترداد حاليًا. تبقى السجلات المحفوظة السابقة دون تغيير.</string>
     <string name="pos_food_authentic_original_payment_en">Authentic original payment</string>
     <string name="pos_food_authentic_original_payment_ar">الدفع الأصلي الموثوق</string>
     <string name="pos_food_an_earlier_payout_attempt_is_unresol_en">An earlier payout attempt is unresolved. Do not pay again; recover that original attempt.</string>
@@ -726,8 +726,8 @@
     <string name="pos_food_fixed_resolution_id_ar">معرف التسوية الثابت</string>
     <string name="pos_food_read_this_exact_attempt_never_repeat_en">Read this exact attempt — never repeat payout/capture</string>
     <string name="pos_food_read_this_exact_attempt_never_repeat_ar">قراءة هذه المحاولة الدقيقة — دون تكرار الدفع أو التسجيل</string>
-    <string name="pos_food_no_genuine_own_native_slot_selector_en">No genuine own native-slot selector is available here. Another payer's custody or older unsupported recording stays held; never manufacture IDs or start a replacement payout.</string>
-    <string name="pos_food_no_genuine_own_native_slot_selector_ar">لا يتاح هنا محدد أصلي موثوق خاص لخانة التخزين. تظل عهدة موظف آخر أو التسجيل القديم غير المدعوم معلقة؛ لا تختلق معرفات أو تبدأ ردًا بديلًا.</string>
+    <string name="pos_food_no_genuine_own_native_slot_selector_en">No eligible payout owned by your shift is available here. Payouts from another cashier or unsupported records stay held; do not start a duplicate payout.</string>
+    <string name="pos_food_no_genuine_own_native_slot_selector_ar">لا توجد دفعة استرداد مستحقة تخص ورديتك هنا. تبقى المدفوعات المسجلة على كاشير آخر معلّقة؛ لا تبدأ دفعة بديلة.</string>
     <string name="pos_food_own_food_payout_pending_separate_rep_en">Own FOOD payout pending — separate replacing pages</string>
     <string name="pos_food_own_food_payout_pending_separate_rep_ar">معلقات رد الطعام الخاصة — صفحات مستقلة تستبدل المعروضة</string>
     <string name="pos_food_read_own_original_payout_pending_en">Read own ORIGINAL payout pending</string>

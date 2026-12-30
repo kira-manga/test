@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pos_setup_os_isolated_androidkeystore_software_en">OS-isolated AndroidKeyStore (software permitted)</string>
-    <string name="pos_setup_os_isolated_androidkeystore_software_ar">AndroidKeyStore معزول بالنظام (يسمح بالتنفيذ البرمجي)</string>
-    <string name="pos_setup_os_isolated_apple_keychain_software_en">OS-isolated Apple Keychain (software permitted)</string>
-    <string name="pos_setup_os_isolated_apple_keychain_software_ar">سلسلة مفاتيح Apple المعزولة بالنظام (يسمح بالتنفيذ البرمجي)</string>
+    <string name="pos_setup_os_isolated_androidkeystore_software_en">Android device secure storage</string>
+    <string name="pos_setup_os_isolated_androidkeystore_software_ar">التخزين الآمن لجهاز أندرويد</string>
+    <string name="pos_setup_os_isolated_apple_keychain_software_en">Apple device secure storage</string>
+    <string name="pos_setup_os_isolated_apple_keychain_software_ar">التخزين الآمن لجهاز آبل</string>
     <string name="pos_setup_the_reviewed_client_result_was_archi_en">Saved result confirmed and stored.</string>
     <string name="pos_setup_the_reviewed_client_result_was_archi_ar">تم تأكيد النتيجة وحفظها.</string>
     <string name="pos_setup_no_terminal_result_was_observed_keep_en">We didn’t receive confirmation yet. Tap Resume below to check the result without duplicating it.</string>
@@ -718,26 +718,26 @@
     <string name="pos_setup_no_authentication_configuration_is_d_ar">لم يُفوَّض أي إعداد للمصادقة. لا يسمح الاختيار الفارغ بإعدادات غير محددة.</string>
     <string name="pos_setup_add_an_explicit_complete_authenticat_en">Add an explicit complete authentication choice</string>
     <string name="pos_setup_add_an_explicit_complete_authenticat_ar">إضافة خيار مصادقة صريح وكامل</string>
-    <string name="pos_setup_named_recipient_uuid_empty_allows_re_en">Named recipient UUID; empty allows recipients within the separate grants</string>
-    <string name="pos_setup_named_recipient_uuid_empty_allows_re_ar">معرّف UUID للمستفيد المسمّى؛ الفارغ يسمح بالمستفيدين ضمن الصلاحيات المنفصلة</string>
+    <string name="pos_setup_named_recipient_uuid_empty_allows_re_en">Specific employee (optional — leave empty to allow any permitted employee)</string>
+    <string name="pos_setup_named_recipient_uuid_empty_allows_re_ar">موظف محدد (اختياري — اتركه فارغًا للسماح لأي موظف مخوّل)</string>
     <string name="pos_setup_maximum_concurrent_sessions_1_16_en">Maximum concurrent sessions (1–16)</string>
     <string name="pos_setup_maximum_concurrent_sessions_1_16_ar">أقصى جلسات متزامنة (1–16)</string>
     <string name="pos_setup_free_failed_attempts_0_5_en">Free failed attempts (0–5)</string>
     <string name="pos_setup_free_failed_attempts_0_5_ar">المحاولات الفاشلة قبل التأخير (0–5)</string>
-    <string name="pos_setup_initial_delay_in_ms_1000_60000_en">Initial delay in ms (1000–60000)</string>
-    <string name="pos_setup_initial_delay_in_ms_1000_60000_ar">التأخير الأولي بالمللي ثانية (1000–60000)</string>
-    <string name="pos_setup_maximum_delay_in_ms_initial_delay_86_en">Maximum delay in ms (initial delay–86400000)</string>
-    <string name="pos_setup_maximum_delay_in_ms_initial_delay_86_ar">أقصى تأخير بالمللي ثانية (التأخير الأولي–86400000)</string>
-    <string name="pos_setup_attempt_timeout_in_ms_1000_300000_en">Attempt timeout in ms (1000–300000)</string>
-    <string name="pos_setup_attempt_timeout_in_ms_1000_300000_ar">مهلة المحاولة بالمللي ثانية (1000–300000)</string>
-    <string name="pos_setup_access_lifetime_in_ms_en">Access lifetime in ms</string>
-    <string name="pos_setup_access_lifetime_in_ms_ar">مدة الوصول بالمللي ثانية</string>
-    <string name="pos_setup_work_lifetime_in_ms_at_least_access_en">Work lifetime in ms, at least access lifetime</string>
-    <string name="pos_setup_work_lifetime_in_ms_at_least_access_ar">مدة العمل بالمللي ثانية، لا تقل عن مدة الوصول</string>
+    <string name="pos_setup_initial_delay_in_ms_1000_60000_en">Initial retry wait (1000–60000, where 1000 = 1 second)</string>
+    <string name="pos_setup_initial_delay_in_ms_1000_60000_ar">الانتظار الأولي قبل إعادة المحاولة (1000–60000، حيث 1000 = ثانية واحدة)</string>
+    <string name="pos_setup_maximum_delay_in_ms_initial_delay_86_en">Maximum retry wait (initial wait–86400000, where 1000 = 1 second)</string>
+    <string name="pos_setup_maximum_delay_in_ms_initial_delay_86_ar">أقصى انتظار قبل إعادة المحاولة (من الانتظار الأولي حتى 86400000، حيث 1000 = ثانية واحدة)</string>
+    <string name="pos_setup_attempt_timeout_in_ms_1000_300000_en">Sign-in attempt timeout (1000–300000, where 1000 = 1 second)</string>
+    <string name="pos_setup_attempt_timeout_in_ms_1000_300000_ar">مهلة محاولة الدخول (1000–300000، حيث 1000 = ثانية واحدة)</string>
+    <string name="pos_setup_access_lifetime_in_ms_en">Sign-in session lifetime (where 1000 = 1 second)</string>
+    <string name="pos_setup_access_lifetime_in_ms_ar">مدة جلسة الدخول (حيث 1000 = ثانية واحدة)</string>
+    <string name="pos_setup_work_lifetime_in_ms_at_least_access_en">Work session lifetime (at least session lifetime, where 1000 = 1 second)</string>
+    <string name="pos_setup_work_lifetime_in_ms_at_least_access_ar">مدة جلسة العمل (لا تقل عن مدة جلسة الدخول، حيث 1000 = ثانية واحدة)</string>
     <string name="pos_setup_include_an_explicit_manager_approval_en">Include an explicit manager-approval policy</string>
     <string name="pos_setup_include_an_explicit_manager_approval_ar">تضمين سياسة صريحة لموافقة المدير</string>
-    <string name="pos_setup_approval_lifetime_in_ms_1_600000_en">Approval lifetime in ms (1–600000)</string>
-    <string name="pos_setup_approval_lifetime_in_ms_1_600000_ar">مدة الموافقة بالمللي ثانية (1–600000)</string>
+    <string name="pos_setup_approval_lifetime_in_ms_1_600000_en">Manager approval validity (1–600000, where 1000 = 1 second)</string>
+    <string name="pos_setup_approval_lifetime_in_ms_1_600000_ar">صلاحية موافقة المدير (1–600000، حيث 1000 = ثانية واحدة)</string>
     <string name="pos_setup_exact_self_approval_action_codes_one_en">Exact self-approval action codes, one per line; empty means none</string>
     <string name="pos_setup_exact_self_approval_action_codes_one_ar">رموز إجراءات الموافقة الذاتية الدقيقة، واحد في كل سطر؛ فارغ يعني لا شيء</string>
     <string name="pos_setup_a_self_approval_exception_requires_t_en">A self-approval exception requires the exact named recipient above and the company owner's explicit review.</string>
@@ -828,8 +828,8 @@
     <string name="pos_setup_the_exact_original_could_not_be_veri_ar">لم نتمكن من التحقق من هذا الطلب. حاول مرة أخرى؛ لا تنشئ حسابًا آخر.</string>
     <string name="pos_setup_the_original_enrollment_was_rejected_en">This employee was not added. Check the request for details.</string>
     <string name="pos_setup_the_original_enrollment_was_rejected_ar">لم يُضف هذا الموظف. راجع الطلب لمعرفة التفاصيل.</string>
-    <string name="pos_setup_exact_existing_employee_uuid_en">Exact existing employee UUID</string>
-    <string name="pos_setup_exact_existing_employee_uuid_ar">معرّف UUID الدقيق للموظف الموجود</string>
+    <string name="pos_setup_exact_existing_employee_uuid_en">Employee</string>
+    <string name="pos_setup_exact_existing_employee_uuid_ar">الموظف</string>
     <string name="pos_setup_check_the_employee_id_en">Check the employee ID</string>
     <string name="pos_setup_check_the_employee_id_ar">تحقق من معرّف الموظف</string>
     <string name="pos_setup_expected_existing_policy_revision_en">Expected existing policy revision</string>
@@ -1060,8 +1060,8 @@
     <string name="pos_setup_company_scope_instead_of_only_this_b_ar">نطاق الشركة بدل هذا الفرع فقط (يبقى الحساب محليًا للفرع)</string>
     <string name="pos_setup_explicitly_name_only_this_employee_en">Explicitly name only this employee</string>
     <string name="pos_setup_explicitly_name_only_this_employee_ar">تسمية هذا الموظف وحده صراحة</string>
-    <string name="pos_setup_exact_target_uuids_one_per_line_empt_en">Exact target UUIDs, one per line; empty means no target restriction</string>
-    <string name="pos_setup_exact_target_uuids_one_per_line_empt_ar">معرّفات الأهداف الدقيقة، واحد في كل سطر؛ فارغ يعني عدم تقييد الأهداف</string>
+    <string name="pos_setup_exact_target_uuids_one_per_line_empt_en">Limit to specific employees or devices (optional, one per line)</string>
+    <string name="pos_setup_exact_target_uuids_one_per_line_empt_ar">قصر الصلاحية على موظفين أو أجهزة محددة (اختياري، واحد في كل سطر)</string>
     <string name="pos_setup_also_impose_a_delegation_ceiling_en">Also impose a delegation ceiling</string>
     <string name="pos_setup_also_impose_a_delegation_ceiling_ar">فرض حد تفويض أيضًا</string>
     <string name="pos_setup_check_the_grant_an_allowed_monetary_en">Finish this permission. Money actions need a limit or “no limit”; percentage actions also need a maximum. IDs must not repeat.</string>
@@ -1104,8 +1104,8 @@
     <string name="pos_setup_retaining_independent_installer_head_ar">جارٍ حفظ بيانات دخول المثبّت والمالك…</string>
     <string name="pos_setup_reading_only_the_original_local_comp_en">Reading only the original local company…</string>
     <string name="pos_setup_reading_only_the_original_local_comp_ar">قراءة الشركة المحلية الأصلية فقط…</string>
-    <string name="pos_setup_continuing_only_the_original_company_en">Continuing only the original company key intents…</string>
-    <string name="pos_setup_continuing_only_the_original_company_ar">متابعة نوايا مفاتيح الشركة الأصلية فقط…</string>
+    <string name="pos_setup_continuing_only_the_original_company_en">Continuing the pending store setup request…</string>
+    <string name="pos_setup_continuing_only_the_original_company_ar">جارٍ متابعة طلب إعداد المتجر المعلّق…</string>
     <string name="pos_setup_reading_retained_company_state_en">Reading retained company state…</string>
     <string name="pos_setup_reading_retained_company_state_ar">قراءة حالة الشركة المحفوظة…</string>
     <string name="pos_setup_reserving_the_original_branch_ids_en">Reserving the original branch IDs…</string>
@@ -1122,12 +1122,12 @@
     <string name="pos_setup_opening_only_the_original_installati_ar">فتح مالك التثبيت الأصلي فقط…</string>
     <string name="pos_setup_checking_the_complete_first_account_en">Checking the complete first-account definition…</string>
     <string name="pos_setup_checking_the_complete_first_account_ar">فحص تعريف الحساب الأول الكامل…</string>
-    <string name="pos_setup_awaiting_original_approval_durable_i_en">Awaiting original approval, durable installation and acknowledgement…</string>
-    <string name="pos_setup_awaiting_original_approval_durable_i_ar">بانتظار الاعتماد الأصلي والتثبيت الدائم والإقرار…</string>
+    <string name="pos_setup_awaiting_original_approval_durable_i_en">Waiting for owner approval and final store setup confirmation…</string>
+    <string name="pos_setup_awaiting_original_approval_durable_i_ar">بانتظار موافقة المالك وتأكيد إتمام إعداد المتجر…</string>
     <string name="pos_setup_completing_only_the_original_company_en">Completing only the original company acknowledgement…</string>
     <string name="pos_setup_completing_only_the_original_company_ar">إكمال إقرار الشركة الأصلي فقط…</string>
-    <string name="pos_setup_opening_protected_original_client_jo_en">Opening protected original client journals…</string>
-    <string name="pos_setup_opening_protected_original_client_jo_ar">فتح سجلات العميل الأصلي المحمية…</string>
+    <string name="pos_setup_opening_protected_original_client_jo_en">Opening saved local device records…</string>
+    <string name="pos_setup_opening_protected_original_client_jo_ar">جارٍ فتح السجلات المحلية المحفوظة على الجهاز…</string>
     <string name="pos_setup_reading_the_exact_retained_employee_en">Reading the exact retained employee original…</string>
     <string name="pos_setup_reading_the_exact_retained_employee_ar">قراءة الأصل المحفوظ للموظف بعينه…</string>
     <string name="pos_setup_retaining_the_employee_s_original_re_en">Retaining the employee's original request identity…</string>
@@ -1160,8 +1160,8 @@
     <string name="pos_setup_looking_up_only_this_original_device_ar">الاستعلام عن نتيجة هذا الجهاز الأصلي فقط…</string>
     <string name="pos_setup_reading_the_exact_original_pairing_c_en">Reading the exact original pairing context…</string>
     <string name="pos_setup_reading_the_exact_original_pairing_c_ar">قراءة سياق الاقتران الأصلي الدقيق…</string>
-    <string name="pos_setup_retaining_intent_and_preparing_the_n_en">Retaining intent and preparing the new physical target…</string>
-    <string name="pos_setup_retaining_intent_and_preparing_the_n_ar">حفظ النية وتحضير الهدف الفعلي الجديد…</string>
+    <string name="pos_setup_retaining_intent_and_preparing_the_n_en">Saving this request and preparing the new device…</string>
+    <string name="pos_setup_retaining_intent_and_preparing_the_n_ar">جارٍ حفظ هذا الطلب وتجهيز الجهاز الجديد…</string>
     <string name="pos_setup_acquiring_this_target_s_original_sdk_en">Preparing device pairing details…</string>
     <string name="pos_setup_acquiring_this_target_s_original_sdk_ar">جارٍ تجهيز تفاصيل اقتران الجهاز…</string>
     <string name="pos_setup_preparing_the_exact_original_master_en">Preparing the exact original Master challenge…</string>
@@ -1216,12 +1216,12 @@
     <string name="pos_setup_the_protected_local_authentication_d_ar">لا يزال تأخير التحقق المحلي المحمي ساريًا.</string>
     <string name="pos_setup_this_native_engineering_profile_is_u_en">This native engineering profile is unsupported on this device.</string>
     <string name="pos_setup_this_native_engineering_profile_is_u_ar">هذا الملف الهندسي الأصلي غير مدعوم على الجهاز.</string>
-    <string name="pos_setup_installed_application_or_native_cust_en">Installed application or native custody could not be confirmed.</string>
-    <string name="pos_setup_installed_application_or_native_cust_ar">تعذر تأكيد التطبيق المثبت أو حيازة البيئة الأصلية.</string>
+    <string name="pos_setup_installed_application_or_native_cust_en">This device's saved setup files could not be verified.</string>
+    <string name="pos_setup_installed_application_or_native_cust_ar">تعذر التحقق من ملفات الإعداد المحفوظة على هذا الجهاز.</string>
     <string name="pos_setup_unlock_the_device_s_operating_system_en">Unlock the device's operating-system user first.</string>
     <string name="pos_setup_unlock_the_device_s_operating_system_ar">افتح قفل مستخدم نظام التشغيل أولًا.</string>
-    <string name="pos_setup_required_durable_capacity_is_unavail_en">Required durable capacity is unavailable. No reduced definition was substituted.</string>
-    <string name="pos_setup_required_durable_capacity_is_unavail_ar">السعة الدائمة المطلوبة غير متاحة. لم يُستبدل التعريف بتعريف ناقص.</string>
+    <string name="pos_setup_required_durable_capacity_is_unavail_en">Required storage capacity is unavailable. No smaller setting was substituted.</string>
+    <string name="pos_setup_required_durable_capacity_is_unavail_ar">سعة التخزين المطلوبة غير متاحة حاليًا ولم يتم استبدالها بسعة أقل.</string>
     <string name="pos_setup_the_exact_retained_original_action_i_en">The exact retained original action is required; do not create a replacement.</string>
     <string name="pos_setup_the_exact_retained_original_action_i_ar">يلزم الإجراء الأصلي المحفوظ بعينه؛ لا تنشئ بديلًا.</string>
     <string name="pos_setup_new_issuance_was_disabled_existing_e_en">New issuance was disabled. Existing evidence is preserved.</string>
@@ -1246,8 +1246,8 @@
     <string name="pos_setup_the_original_native_key_preparation_ar">يجب متابعة تحضير المفاتيح الأصلي صراحةً؛ ولا يُسمح بمفاتيح أو معرّفات بديلة.</string>
     <string name="pos_setup_the_local_master_was_explicitly_stop_en">The local master was explicitly stopped. Reopen the original installation deliberately; no new master or employee session was started.</string>
     <string name="pos_setup_the_local_master_was_explicitly_stop_ar">أُوقف الجهاز الرئيسي المحلي صراحةً. أعد فتح التثبيت الأصلي بإجراء واضح؛ لم يبدأ جهاز رئيسي جديد أو جلسة موظف.</string>
-    <string name="pos_setup_the_saved_startup_or_stop_intent_cou_en">The saved startup or stop intent could not be verified. Keep the original storage and use explicit original-state recovery; no automatic repair was attempted.</string>
-    <string name="pos_setup_the_saved_startup_or_stop_intent_cou_ar">تعذر التحقق من نية التشغيل أو الإيقاف المحفوظة. احتفظ بالتخزين الأصلي واستخدم استرداد الحالة الأصلية صراحةً؛ لم تُجرَ محاولة إصلاح تلقائي.</string>
+    <string name="pos_setup_the_saved_startup_or_stop_intent_cou_en">The saved startup or stop request could not be verified. Keep the existing storage and use explicit recovery; no automatic repair was run.</string>
+    <string name="pos_setup_the_saved_startup_or_stop_intent_cou_ar">تعذر التحقق من طلب التشغيل أو الإيقاف المحفوظ. احتفظ بالتخزين الحالي واستخدم الاستعادة الصريحة؛ لم يُجرَ أي إصلاح تلقائي.</string>
     <string name="pos_setup_this_stop_record_predates_exact_orig_en">This STOP record predates exact original-coordinate binding. It cannot be resumed as if it belonged to the currently visible original. Preserve storage and use explicit original recovery; no replacement binding or grant was invented.</string>
     <string name="pos_setup_this_stop_record_predates_exact_orig_ar">سجل الإيقاف هذا أقدم من ربط إحداثيات الأصل الدقيقة. لا يمكن استئنافه كأنه يخص الأصل الظاهر حاليًا. احتفظ بالتخزين واستخدم استرداد الأصل صراحةً؛ لم يُنشأ ربط أو تصريح بديل.</string>
     <string name="pos_setup_username_already_exists_en">This username is already taken. Choose a different username and try again.</string>
@@ -1514,14 +1514,14 @@
     <string name="pos_setup_set_up_this_device_for_this_branch_ar">إعداد هذا الجهاز لهذا الفرع</string>
     <string name="pos_setup_set_up_branch_en">Set up branch</string>
     <string name="pos_setup_set_up_branch_ar">إعداد الفرع</string>
-    <string name="pos_setup_os_isolated_windows_cng_dpapi_softwa_en">OS-isolated Windows CNG / DPAPI (software permitted)</string>
-    <string name="pos_setup_os_isolated_windows_cng_dpapi_softwa_ar">تخزين Windows CNG / DPAPI المعزول بالنظام (يسمح بالتنفيذ البرمجي)</string>
-    <string name="pos_setup_os_isolated_macos_keychain_software_en">OS-isolated macOS Keychain (software permitted)</string>
-    <string name="pos_setup_os_isolated_macos_keychain_software_ar">سلسلة مفاتيح macOS المعزولة بالنظام (يسمح بالتنفيذ البرمجي)</string>
-    <string name="pos_setup_os_isolated_linux_user_vault_0700_06_en">OS-isolated Linux user vault (0700/0600, software permitted)</string>
-    <string name="pos_setup_os_isolated_linux_user_vault_0700_06_ar">خزنة مستخدم Linux المعزولة بالنظام (0700/0600، يسمح بالتنفيذ البرمجي)</string>
-    <string name="pos_setup_os_isolated_desktop_keystore_softwar_en">OS-isolated Desktop keystore (software permitted)</string>
-    <string name="pos_setup_os_isolated_desktop_keystore_softwar_ar">مخزن مفاتيح سطح المكتب المعزول بالنظام (يسمح بالتنفيذ البرمجي)</string>
+    <string name="pos_setup_os_isolated_windows_cng_dpapi_softwa_en">Windows device secure storage</string>
+    <string name="pos_setup_os_isolated_windows_cng_dpapi_softwa_ar">التخزين الآمن لجهاز ويندوز</string>
+    <string name="pos_setup_os_isolated_macos_keychain_software_en">macOS device secure storage</string>
+    <string name="pos_setup_os_isolated_macos_keychain_software_ar">التخزين الآمن لجهاز ماك</string>
+    <string name="pos_setup_os_isolated_linux_user_vault_0700_06_en">Linux device secure storage</string>
+    <string name="pos_setup_os_isolated_linux_user_vault_0700_06_ar">التخزين الآمن لجهاز لينكس</string>
+    <string name="pos_setup_os_isolated_desktop_keystore_softwar_en">Desktop device secure storage</string>
+    <string name="pos_setup_os_isolated_desktop_keystore_softwar_ar">التخزين الآمن للجهاز المكتبي</string>
     <string name="pos_setup_employee_sign_in_en">Employee Sign-In</string>
     <string name="pos_setup_employee_sign_in_ar">دخول الموظف</string>
     <string name="pos_setup_open_your_register_orders_cash_drawe_en">Open your register, orders, cash drawer, and shift.</string>
@@ -1821,4 +1821,20 @@
     <string name="pos_setup_closure_cash_session_reference_ar">مرجع جلسة النقد</string>
     <string name="pos_setup_closure_opening_transaction_reference_en">Opening transaction reference</string>
     <string name="pos_setup_closure_opening_transaction_reference_ar">مرجع عملية الافتتاح</string>
+    <string name="pos_setup_any_permitted_employee_en">Any permitted employee</string>
+    <string name="pos_setup_any_permitted_employee_ar">أي موظف مخوّل</string>
+    <string name="pos_setup_sign_in_timing_limits_title_en">Sign-in timing &amp; security limits</string>
+    <string name="pos_setup_sign_in_timing_limits_title_ar">توقيت الدخول وحدود الأمان</string>
+    <string name="pos_setup_sign_in_timing_limits_subtitle_en">Retry wait times, session duration, and manager approval timeout</string>
+    <string name="pos_setup_sign_in_timing_limits_subtitle_ar">مدد الانتظار ومدة الجلسة ومهلة موافقة المدير</string>
+    <string name="pos_setup_use_standard_retail_defaults_en">Fill standard retail defaults</string>
+    <string name="pos_setup_use_standard_retail_defaults_ar">تعبئة الإعدادات القياسية للمتجر</string>
+    <string name="pos_setup_closure_advanced_references_title_en">Support &amp; advanced details — add existing records</string>
+    <string name="pos_setup_closure_advanced_references_title_ar">تفاصيل الدعم والخيارات المتقدمة — إضافة سجلات موجودة</string>
+    <string name="pos_setup_closure_advanced_references_subtitle_en">Pick a saved product or enter existing record references when completing a manual migration</string>
+    <string name="pos_setup_closure_advanced_references_subtitle_ar">اختر منتجًا محفوظًا أو أدخل مراجع السجلات الموجودة عند إتمام ترحيل يدوي</string>
+    <string name="pos_setup_closure_pick_product_en">Pick product</string>
+    <string name="pos_setup_closure_pick_product_ar">اختر منتجًا</string>
+    <string name="pos_setup_closure_generate_source_ref_en">Generate reference</string>
+    <string name="pos_setup_closure_generate_source_ref_ar">إنشاء مرجع</string>
 </resources>

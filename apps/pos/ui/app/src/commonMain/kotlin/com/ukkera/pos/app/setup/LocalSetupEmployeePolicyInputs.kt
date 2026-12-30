@@ -1,5 +1,8 @@
 package com.ukkera.pos.app.setup
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -10,7 +13,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.Notice
+import com.ukkera.pos.app.ui.PosChip
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.touchTarget
@@ -29,9 +34,16 @@ import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posText
 
 /** Unsaved complete replacement selections. No current directory or inherited grants are inferred. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun LocalSetupEmployeePolicyInputs(review: LocalSetupEmployeePolicyView, enabled: Boolean,
-    prepare: (DomainId, ActivatedLocalPolicy) -> Unit, currency: Currency = Currency.EGP) {
+internal fun LocalSetupEmployeePolicyInputs(
+    review: LocalSetupEmployeePolicyView,
+    enabled: Boolean,
+    prepare: (DomainId, ActivatedLocalPolicy) -> Unit,
+    currency: Currency = Currency.EGP,
+    employeeChoices: List<Pair<DomainId, String>> = emptyList(),
+    targetChoices: List<Pair<DomainId, String>> = employeeChoices,
+) {
     var actorText by remember(review.reviewId) { mutableStateOf(review.suggestedTarget?.actorId?.value.orEmpty()) }
     var predecessorText by remember(review.reviewId) {
         mutableStateOf(review.suggestedTarget?.expectedPolicyRevision?.value?.toString().orEmpty())
@@ -39,6 +51,18 @@ internal fun LocalSetupEmployeePolicyInputs(review: LocalSetupEmployeePolicyView
     val actor = actorText.takeIf { policyTargetUuid.matches(it) }?.let(::DomainId)
     val predecessor = predecessorText.takeIf { it.isNotEmpty() && it.all { char -> char in '0'..'9' } }
         ?.toLongOrNull()?.takeIf { it < Long.MAX_VALUE }
+    if (employeeChoices.isNotEmpty()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            employeeChoices.forEach { (id, label) ->
+                PosChip(
+                    selected = actorText == id.value,
+                    enabled = enabled,
+                    onClick = { actorText = id.value },
+                    label = label,
+                )
+            }
+        }
+    }
     SetupInput(actorText, { actorText = it }, posText(Res.string.pos_setup_exact_existing_employee_uuid_en, Res.string.pos_setup_exact_existing_employee_uuid_ar), enabled, 36,
         if (actorText.isNotEmpty() && actor == null) posText(Res.string.pos_setup_check_the_employee_id_en, Res.string.pos_setup_check_the_employee_id_ar) else null)
     SetupInput(predecessorText, { predecessorText = it }, posText(Res.string.pos_setup_expected_existing_policy_revision_en, Res.string.pos_setup_expected_existing_policy_revision_ar), enabled, 19,
@@ -48,13 +72,21 @@ internal fun LocalSetupEmployeePolicyInputs(review: LocalSetupEmployeePolicyView
     ReviewField(posText(Res.string.pos_setup_expected_predecessor_revision_en, Res.string.pos_setup_expected_predecessor_revision_ar), predecessor.toString())
     ReviewField(posText(Res.string.pos_setup_requested_replacement_revision_en, Res.string.pos_setup_requested_replacement_revision_ar), successor.value.toString())
     key(review.reviewId, actor, successor) {
-        EmployeePolicySelections(review.scope, actor, successor, enabled, currency) { prepare(review.reviewId, it) }
+        EmployeePolicySelections(review.scope, actor, successor, enabled, currency, employeeChoices, targetChoices) { prepare(review.reviewId, it) }
     }
 }
 
 @Composable
-private fun EmployeePolicySelections(scope: BranchScope, actor: DomainId, revision: Revision, enabled: Boolean,
-    currency: Currency = Currency.EGP, prepare: (ActivatedLocalPolicy) -> Unit) {
+private fun EmployeePolicySelections(
+    scope: BranchScope,
+    actor: DomainId,
+    revision: Revision,
+    enabled: Boolean,
+    currency: Currency = Currency.EGP,
+    employeeChoices: List<Pair<DomainId, String>> = emptyList(),
+    targetChoices: List<Pair<DomainId, String>> = emptyList(),
+    prepare: (ActivatedLocalPolicy) -> Unit,
+) {
     var grants by remember { mutableStateOf<List<PermissionGrant>>(emptyList()) }
     var creationProfiles by remember { mutableStateOf<List<LocalEmployeeCreationAuthenticationProfileV1>>(emptyList()) }
     var sessions by remember { mutableStateOf("") }
@@ -73,7 +105,7 @@ private fun EmployeePolicySelections(scope: BranchScope, actor: DomainId, revisi
     LocalSetupPermissionSets(scope, actor, grants, enabled, currency = currency) { grants = grants + it; consent = false }
     GrantSwitches(actor, grants, enabled) { grants = it; consent = false }
     SectionHeading(posText(Res.string.pos_setup_custom_permission_en, Res.string.pos_setup_custom_permission_ar))
-    LocalSetupGrantInput(scope, actor, enabled && grants.size < 1024, currency = currency) { grants = grants + it; consent = false }
+    LocalSetupGrantInput(scope, actor, enabled && grants.size < 1024, currency = currency, targetChoices = targetChoices) { grants = grants + it; consent = false }
     ReviewField(posText(Res.string.pos_admin_complete_grant_count_en, Res.string.pos_admin_complete_grant_count_ar), grants.size.toString())
     if (grants.isEmpty()) Notice(posText(Res.string.pos_setup_the_replacement_contains_no_grants_a_en, Res.string.pos_setup_the_replacement_contains_no_grants_a_ar), info = true)
 
@@ -92,7 +124,7 @@ private fun EmployeePolicySelections(scope: BranchScope, actor: DomainId, revisi
         SetupLines(selfApprovals, { selfApprovals = it; consent = false }, posText(Res.string.pos_setup_exact_self_approval_action_codes_one_en, Res.string.pos_setup_exact_self_approval_action_codes_one_ar), enabled, 8192)
     } else ReviewField(posText(Res.string.pos_setup_manager_approval_policy_en, Res.string.pos_setup_manager_approval_policy_ar), posText(Res.string.pos_setup_absent_none_inherited_en, Res.string.pos_setup_absent_none_inherited_ar), code = false)
     LocalSetupEmployeeCreationConfigurationInputs(creationProfiles, enabled,
-        changed = { creationProfiles = it; consent = false }, editing = { consent = false })
+        changed = { creationProfiles = it; consent = false }, editing = { consent = false }, employeeChoices = employeeChoices)
     if (invalid) Notice(posText(Res.string.pos_setup_enter_every_session_throttle_and_app_en, Res.string.pos_setup_enter_every_session_throttle_and_app_ar), info = true)
     Consent(posText(Res.string.pos_setup_prepare_exactly_this_complete_replac_en, Res.string.pos_setup_prepare_exactly_this_complete_replac_ar), consent, enabled) { consent = it }
     Button(onClick = {

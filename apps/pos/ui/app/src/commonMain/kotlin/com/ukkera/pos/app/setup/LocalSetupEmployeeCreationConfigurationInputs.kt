@@ -1,5 +1,8 @@
 package com.ukkera.pos.app.setup
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -10,7 +13,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import com.ukkera.pos.app.ui.Notice
+import com.ukkera.pos.app.ui.PosChip
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.CreationAuthenticationProfileDetails
@@ -31,6 +37,7 @@ internal fun LocalSetupEmployeeCreationConfigurationInputs(
     profiles: List<LocalEmployeeCreationAuthenticationProfileV1>, enabled: Boolean,
     changed: (List<LocalEmployeeCreationAuthenticationProfileV1>) -> Unit,
     editing: () -> Unit,
+    employeeChoices: List<Pair<DomainId, String>> = emptyList(),
 ) {
     SectionHeading(posText(Res.string.pos_setup_authentication_choices_for_delegated_en, Res.string.pos_setup_authentication_choices_for_delegated_ar))
     Notice(posText(Res.string.pos_setup_only_the_complete_choices_added_here_en, Res.string.pos_setup_only_the_complete_choices_added_here_ar))
@@ -46,7 +53,7 @@ internal fun LocalSetupEmployeeCreationConfigurationInputs(
     var adding by remember { mutableStateOf(false) }
     Consent(posText(Res.string.pos_setup_add_an_explicit_complete_authenticat_en, Res.string.pos_setup_add_an_explicit_complete_authenticat_ar), adding,
         enabled && profiles.size < LocalEmployeeCreationConfigurationV1.MAXIMUM_PROFILES) { adding = it; editing() }
-    if (adding) CreationAuthenticationChoiceInput(enabled, editing) { profile ->
+    if (adding) CreationAuthenticationChoiceInput(enabled, editing, employeeChoices) { profile ->
         // Canonical capture enforces catalogue size and rejects exact duplicate profiles.
         val proposed = profiles + profile
         LocalEmployeeCreationConfigurationV1.capture(proposed)
@@ -55,9 +62,14 @@ internal fun LocalSetupEmployeeCreationConfigurationInputs(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CreationAuthenticationChoiceInput(enabled: Boolean, editing: () -> Unit,
-    add: (LocalEmployeeCreationAuthenticationProfileV1) -> Unit) {
+private fun CreationAuthenticationChoiceInput(
+    enabled: Boolean,
+    editing: () -> Unit,
+    employeeChoices: List<Pair<DomainId, String>> = emptyList(),
+    add: (LocalEmployeeCreationAuthenticationProfileV1) -> Unit,
+) {
     var recipient by remember { mutableStateOf("") }
     var sessions by remember { mutableStateOf("") }
     var freeFailures by remember { mutableStateOf("") }
@@ -71,14 +83,51 @@ private fun CreationAuthenticationChoiceInput(enabled: Boolean, editing: () -> U
     var selfApprovals by remember { mutableStateOf("") }
     var invalid by remember { mutableStateOf(false) }
 
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PosChip(
+            selected = recipient.isBlank(),
+            enabled = enabled,
+            onClick = { recipient = ""; editing() },
+            label = posText(Res.string.pos_setup_any_permitted_employee_en, Res.string.pos_setup_any_permitted_employee_ar),
+        )
+        employeeChoices.forEach { (id, label) ->
+            PosChip(
+                selected = recipient == id.value,
+                enabled = enabled,
+                onClick = { recipient = id.value; editing() },
+                label = label,
+            )
+        }
+        PosChip(
+            selected = false,
+            enabled = enabled,
+            onClick = {
+                sessions = "2"
+                freeFailures = "3"
+                initialDelay = "1000"
+                maximumDelay = "30000"
+                attemptTimeout = "30000"
+                accessLifetime = "3600000"
+                workLifetime = "28800000"
+                editing()
+            },
+            label = posText(Res.string.pos_setup_use_standard_retail_defaults_en, Res.string.pos_setup_use_standard_retail_defaults_ar),
+        )
+    }
     SetupInput(recipient, { recipient = it; editing() }, posText(Res.string.pos_setup_named_recipient_uuid_empty_allows_re_en, Res.string.pos_setup_named_recipient_uuid_empty_allows_re_ar), enabled, 36)
     SetupInput(sessions, { sessions = it; editing() }, posText(Res.string.pos_setup_maximum_concurrent_sessions_1_16_en, Res.string.pos_setup_maximum_concurrent_sessions_1_16_ar), enabled, 2)
     SetupInput(freeFailures, { freeFailures = it; editing() }, posText(Res.string.pos_setup_free_failed_attempts_0_5_en, Res.string.pos_setup_free_failed_attempts_0_5_ar), enabled, 1)
-    SetupInput(initialDelay, { initialDelay = it; editing() }, posText(Res.string.pos_setup_initial_delay_in_ms_1000_60000_en, Res.string.pos_setup_initial_delay_in_ms_1000_60000_ar), enabled, 19)
-    SetupInput(maximumDelay, { maximumDelay = it; editing() }, posText(Res.string.pos_setup_maximum_delay_in_ms_initial_delay_86_en, Res.string.pos_setup_maximum_delay_in_ms_initial_delay_86_ar), enabled, 19)
-    SetupInput(attemptTimeout, { attemptTimeout = it; editing() }, posText(Res.string.pos_setup_attempt_timeout_in_ms_1000_300000_en, Res.string.pos_setup_attempt_timeout_in_ms_1000_300000_ar), enabled, 19)
-    SetupInput(accessLifetime, { accessLifetime = it; editing() }, posText(Res.string.pos_setup_access_lifetime_in_ms_en, Res.string.pos_setup_access_lifetime_in_ms_ar), enabled, 19)
-    SetupInput(workLifetime, { workLifetime = it; editing() }, posText(Res.string.pos_setup_work_lifetime_in_ms_at_least_access_en, Res.string.pos_setup_work_lifetime_in_ms_at_least_access_ar), enabled, 19)
+    ExpandableDetailsSection(
+        title = posText(Res.string.pos_setup_sign_in_timing_limits_title_en, Res.string.pos_setup_sign_in_timing_limits_title_ar),
+        subtitle = posText(Res.string.pos_setup_sign_in_timing_limits_subtitle_en, Res.string.pos_setup_sign_in_timing_limits_subtitle_ar),
+        initiallyExpanded = true,
+    ) {
+        SetupInput(initialDelay, { initialDelay = it; editing() }, posText(Res.string.pos_setup_initial_delay_in_ms_1000_60000_en, Res.string.pos_setup_initial_delay_in_ms_1000_60000_ar), enabled, 19)
+        SetupInput(maximumDelay, { maximumDelay = it; editing() }, posText(Res.string.pos_setup_maximum_delay_in_ms_initial_delay_86_en, Res.string.pos_setup_maximum_delay_in_ms_initial_delay_86_ar), enabled, 19)
+        SetupInput(attemptTimeout, { attemptTimeout = it; editing() }, posText(Res.string.pos_setup_attempt_timeout_in_ms_1000_300000_en, Res.string.pos_setup_attempt_timeout_in_ms_1000_300000_ar), enabled, 19)
+        SetupInput(accessLifetime, { accessLifetime = it; editing() }, posText(Res.string.pos_setup_access_lifetime_in_ms_en, Res.string.pos_setup_access_lifetime_in_ms_ar), enabled, 19)
+        SetupInput(workLifetime, { workLifetime = it; editing() }, posText(Res.string.pos_setup_work_lifetime_in_ms_at_least_access_en, Res.string.pos_setup_work_lifetime_in_ms_at_least_access_ar), enabled, 19)
+    }
     Consent(posText(Res.string.pos_setup_include_an_explicit_manager_approval_en, Res.string.pos_setup_include_an_explicit_manager_approval_ar), approvalEnabled, enabled) {
         approvalEnabled = it; editing()
         if (!it) { approvalLifetime = ""; selfApprovals = "" }

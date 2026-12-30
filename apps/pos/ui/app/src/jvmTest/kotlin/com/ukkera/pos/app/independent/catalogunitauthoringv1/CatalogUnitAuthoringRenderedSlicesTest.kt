@@ -314,7 +314,7 @@ class CatalogUnitAuthoringRenderedSlicesTest {
         val retain get() = text("Retain exact proposal and review — NOT sign", "حفظ الاقتراح الدقيق ومراجعته — دون توقيع")
         val readSame get() = text("Read SAME original publication before continuing", "قراءة الإصدار الأصلي نفسه قبل المتابعة")
         val stage get() = text("Stage branch activation — no signing or stock", "حفظ تفعيل الفرع — دون توقيع أو مخزون")
-        val baseIdentity get() = text("Exact base-unit identity (lowercase UUID)", "معرف الوحدة الأساسية الدقيق — UUID صغير الأحرف")
+        val baseIdentity get() = text("Base unit reference ID", "معرّف مرجع الوحدة الأساسية")
         val baseCode get() = text("Exact base-unit code", "رمز الوحدة الأساسية الدقيق")
         val sourceCode get() = text("Exact source-unit code", "رمز وحدة المصدر الدقيق")
         val conversionIdentity get() = text("Exact conversion identity — new version 0", "معرف التحويل الدقيق — مراجعة جديدة 0")

@@ -115,7 +115,38 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                         }
                         selected.eventId?.let { ReviewField(posText(Res.string.pos_setup_recorded_original_activation_event_en, Res.string.pos_setup_recorded_original_activation_event_ar), it.value) }
                         if (selected.stage == LocalSetupEmployeePolicyStage.DEFINITION) {
-                            LocalSetupEmployeePolicyInputs(selected, enabled, controller::prepareEmployeePolicy, currency = currency)
+                            val knownEmployees = remember(view.employeePolicy, view.employeePolicies, view.employeeEnrollments) {
+                                buildList {
+                                    selected.suggestedTarget?.let { t ->
+                                        add(t.actorId to (t.login?.takeIf { it.isNotBlank() } ?: t.actorId.value.takeLast(8)))
+                                    }
+                                    view.employeePolicies?.suggestedTarget?.let { t ->
+                                        add(t.actorId to (t.login?.takeIf { it.isNotBlank() } ?: t.actorId.value.takeLast(8)))
+                                    }
+                                    view.employeePolicies?.originals.orEmpty().forEach { ref ->
+                                        add(ref.actorId to ref.actorId.value.takeLast(8))
+                                    }
+                                    view.employeeEnrollments?.originals.orEmpty().forEach { ref ->
+                                        add(ref.actorId to ref.actorId.value.takeLast(8))
+                                    }
+                                }.distinctBy { it.first }
+                            }
+                            val knownTargets = remember(knownEmployees, view.deviceAdmissions) {
+                                buildList {
+                                    addAll(knownEmployees)
+                                    view.deviceAdmissions?.originals.orEmpty().forEach { dev ->
+                                        add(dev.deviceId to dev.deviceId.value.takeLast(8))
+                                    }
+                                }.distinctBy { it.first }
+                            }
+                            LocalSetupEmployeePolicyInputs(
+                                review = selected,
+                                enabled = enabled,
+                                prepare = controller::prepareEmployeePolicy,
+                                currency = currency,
+                                employeeChoices = knownEmployees,
+                                targetChoices = knownTargets,
+                            )
                             OutlinedButton(onClick = { controller.finishEmployeePolicy(selected.reviewId) }, enabled = enabled,
                                 modifier = Modifier.touchTarget()) { Text(posText(Res.string.pos_setup_cancel_this_unsubmitted_editor_en, Res.string.pos_setup_cancel_this_unsubmitted_editor_ar)) }
                         }
