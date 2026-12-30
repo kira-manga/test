@@ -90,6 +90,12 @@
     - `platform` (`pos-targeted-ci.yml` — Android + Desktop): Run `52631286025` (`https://github.com/kira-manga/test/actions/runs/52631286025`), Attempt 1, **success** (9m 05s).
     - `component` (`pos-targeted-ci.yml` — **27/27 shards**: 20/20 `:core:database` + 7/7 `:adapters:app-gateway`): Run `52631285923` (`https://github.com/kira-manga/test/actions/runs/52631285923`), Attempt 2 (single rerun after transient Maven Central HTTP 429 on `:core:database [10/16]`), **success** (34m 11s).
     - `ios-compile` (`pos-apple-darwinkit.yml` — `ios_arm64` + `ios_simulator_arm64`): Run `52631285827` (`https://github.com/kira-manga/test/actions/runs/52631285827`), Attempt 1, **success** (7m 07s).
-- [ ] **4.3 Clean merge to `main` on both repos + fresh builds of ALL 5 platform apps:**
-  - Windows Service MSI + Windows Distributable/Test MSIX, macOS ARM64 (Hardened Runtime `0x10000` verified) + x64 DMG, Linux DEB, Android Fresh APK, iOS Release Device `.xcarchive`.
-  *(Evidence: merged `main` SHAs + all 5 platform artifact IDs/URLs + verification logs)*
+- [x] **4.3 Clean merge to `main` on both repos + fresh builds of ALL 5 platform apps:**
+  - Merged `main` (built artifact revision): `ukkera/kmp-apps` `main` @ `dc93a0ec46d35a5530d06c31a886aa03f2b59304` (`97` changed files, `0` outside `apps/pos/`) · `kira-manga/test` `main` @ `ed3bc4565b4e5713d5e1565aec15ac5bd15c13e8` (`diff -ruN` exit `0`).
+  - All 5 platform builds succeeded on Attempt 1 (`headSha = ed3bc4565b4e5713d5e1565aec15ac5bd15c13e8`, `source_revision = dc93a0ec46d35a5530d06c31a886aa03f2b59304`):
+    - **Windows Distributable + Test MSIX:** Run `52636956579` (`https://github.com/kira-manga/test/actions/runs/52636956579`) → `pos-windows-dist-x64-52636956579-1` (Artifact `18192384906`, `288.80 MiB`).
+    - **Windows Service MSI (WiX + Verified `NT AUTHORITY\LocalService` Probe):** Run `52639080785` (`https://github.com/kira-manga/test/actions/runs/52639080785`) → `pos-windows-fresh-service-test-msi-52639080785` (Artifact `18194233592`, `145.00 MiB`, `master_service: Running`, `install_exit: 0`, `remove_exit: 0`).
+    - **macOS ARM64 & x64 DMG (Verified Hardened Runtime `0x10000` / `CodeSignatureFlags(RUNTIME)` on `UkkeraPOS` + `libp2pkit_lan_socket.dylib`):** Run `52636956579` → `pos-mac-dmg-arm64-52636956579-1` (Artifact `18194356176`, `160.30 MiB`) & `pos-mac-dmg-x64-52636956579-1` (Artifact `18193298469`, `161.81 MiB`).
+    - **Linux DEB + Distributable:** Run `52636956579` → `pos-linux-deb-x64-52636956579-1` (Artifact `18193298550`, `289.56 MiB`).
+    - **Android Fresh APK:** Run `52636956919` (`https://github.com/kira-manga/test/actions/runs/52636956919`) → `pos-android-fresh-apk-52636956919` (Artifact `18194239578`, `37.66 MiB`).
+    - **iOS Release Device `.xcarchive` (`ios_arm64`):** Run `52636956623` (`https://github.com/kira-manga/test/actions/runs/52636956623`) → `pos-ios-release-xcarchive-52636956623-1` (Artifact `18195183626`, `46.72 MiB`).
