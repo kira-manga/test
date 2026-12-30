@@ -150,14 +150,24 @@ internal class DesktopPairedJournalOwner private constructor(private val file: D
     override fun toString(): String = "DesktopPairedJournalOwner([REDACTED])"
 
     companion object {
+        private fun failAcquire(kind: String, stage: String, failure: Throwable? = null): ClientJournalOutcome<DesktopPairedJournalOwner> {
+            com.ukkera.pos.diagnostics.PosDiag.warn(
+                component = "client.journal",
+                event = "acquire_failed",
+                fields = mapOf("kind" to kind, "stage" to stage),
+                error = failure,
+            )
+            return ClientJournalOutcome.Unavailable
+        }
+
         /** Second once-only pre-transfer claim: allocation metadata only; only ENROLL may create it. */
         suspend fun acquireAllocations(owner: Any, custody: PairedDeviceCredentialJournalCustody,
             storage: DesktopClientJournalStorage): ClientJournalOutcome<DesktopPairedJournalOwner> {
             currentCoroutineContext().ensureActive()
             if (!custody.belongsTo(owner) || !custody.isCurrent() ||
                 !custody.claimOriginalActorAllocationJournalOpen(owner) || !custody.originalActorAllocationOpenClaimed())
-                return ClientJournalOutcome.Unavailable
-            return acquireBound(storage, LocalClientDeviceIdentity(custody.scope, custody.deviceId), null,
+                return failAcquire("allocations", "claim_open_refused")
+            return acquireBound("allocations", storage, LocalClientDeviceIdentity(custody.scope, custody.deviceId), null,
                 pairedActorAllocationJournalId(custody, "journal"), pairedActorAllocationJournalId(custody, "key"),
                 custody.protection, DesktopPairedActorAllocationsBinding(custody), custody.action, custody)
         }
@@ -167,30 +177,31 @@ internal class DesktopPairedJournalOwner private constructor(private val file: D
             storage: DesktopClientJournalStorage): ClientJournalOutcome<DesktopPairedJournalOwner> {
             currentCoroutineContext().ensureActive()
             if (!custody.belongsTo(owner) || !custody.isCurrent() ||
-                !custody.claimOriginalJournalOpen(owner) || !custody.originalOpenClaimed()) return ClientJournalOutcome.Unavailable
+                !custody.claimOriginalJournalOpen(owner) || !custody.originalOpenClaimed())
+                return failAcquire("actor", "claim_open_refused")
             val identity = custody.identity
-            return acquireBound(storage, LocalClientDeviceIdentity(identity.scope, identity.deviceId), identity.actorId,
+            return acquireBound("actor", storage, LocalClientDeviceIdentity(identity.scope, identity.deviceId), identity.actorId,
                 custody.journalId, custody.keyId, custody.protection, DesktopPairedActorBinding(custody), custody.action, null)
         }
 
-        private suspend fun acquireBound(storage: DesktopClientJournalStorage, deviceOwner: LocalClientDeviceIdentity,
+        private suspend fun acquireBound(kind: String, storage: DesktopClientJournalStorage, deviceOwner: LocalClientDeviceIdentity,
             actorId: DomainId?, journalId: DomainId, keyId: DomainId, protection: SelfOwnedKeyProtectionV1,
             binding: ClientJournalBindingFacts, action: LocalPairedDeviceCredentialJournalAction,
             allocationCustody: PairedDeviceCredentialJournalCustody?): ClientJournalOutcome<DesktopPairedJournalOwner> {
             val ids = listOf(deviceOwner.scope.organizationId, deviceOwner.scope.companyId, deviceOwner.scope.branchId,
                 deviceOwner.deviceId, journalId, keyId) + listOfNotNull(actorId)
             if (ids.any { !CLIENT_JOURNAL_UUID_V1.matches(it.value) } || journalId == keyId || !binding.isCurrent())
-                return ClientJournalOutcome.Unavailable
-            val lease = ClientJournalProcessLease.acquire(journalId) ?: return ClientJournalOutcome.Unavailable
-            val work = try { ClientJournalWork(lease, JvmClientJournalProcess()) } catch (_: Throwable) {
-                lease.releaseUnused(); return ClientJournalOutcome.Unavailable
+                return failAcquire(kind, "invalid_ids_or_binding")
+            val lease = ClientJournalProcessLease.acquire(journalId) ?: return failAcquire(kind, "process_lease_busy")
+            val work = try { ClientJournalWork(lease, JvmClientJournalProcess()) } catch (failure: Throwable) {
+                lease.releaseUnused(); return failAcquire(kind, "work_init_failed", failure)
             }
             val file = try {
                 DesktopPairedJournalFile(deviceOwner, actorId, journalId, keyId, protection, work, binding,
                     DesktopClientJournalNative(storage.parent, work, storage.keys, storage.facts), allocationCustody)
-            } catch (_: Throwable) {
+            } catch (failure: Throwable) {
                 withContext(NonCancellable) { work.requestClose { /* no native open was attempted */ }.await() }
-                return ClientJournalOutcome.Unavailable
+                return failAcquire(kind, "file_init_failed", failure)
             }
             lease.retain(file, work) // Retain the partial real owner before any native IO.
             val enroll = action == LocalPairedDeviceCredentialJournalAction.ENROLL
@@ -212,6 +223,7 @@ internal class DesktopPairedJournalOwner private constructor(private val file: D
                     }
                 }
                 delivered = result is ClientJournalOutcome.Value
+                if (!delivered) failAcquire(kind, "open_native_unavailable")
                 return result
             } finally {
                 if (!delivered) withContext(NonCancellable) { work.requestClose { file.closeNative() }.await() }

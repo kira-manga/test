@@ -19,6 +19,7 @@ private val ARABIC_CURRENCY_LABELS_DESC: List<Pair<Currency, String>> = Currency
 private val TRAILING_PARENTHETICAL_REGEX: Regex = Regex("""\s*\([^)]*\)\s*$""")
 private val TRAILING_PER_UNIT_REGEX: Regex = Regex("""\s*/\s*[^\s]+$""")
 private val GROUPED_INTEGER_REGEX: Regex = Regex("""^\d{1,3}(,\d{3})+$""")
+private val TRAILING_PAREN_GROUP_REGEX: Regex = Regex("""^(.*?)(\s*\([^)]+\))$""")
 
 internal fun formatTenderInputForLocale(
     minor: Long,
@@ -308,7 +309,7 @@ internal fun formatUnitCalculationForLocale(
 internal fun formatAmountForLocale(raw: String, language: AppLanguage): String {
     val trimmed = raw.trim()
     if (trimmed.isEmpty() || trimmed == "—" || trimmed == "-") return trimmed
-    val suffixMatch = Regex("""^(.*?)(\s*\([^)]+\))$""").matchEntire(trimmed)
+    val suffixMatch = TRAILING_PAREN_GROUP_REGEX.matchEntire(trimmed)
     val base = (suffixMatch?.groupValues?.get(1) ?: trimmed).trim()
     val suffix = suffixMatch?.groupValues?.get(2).orEmpty()
     val normalizedBase = base.replace('\u00A0', ' ')

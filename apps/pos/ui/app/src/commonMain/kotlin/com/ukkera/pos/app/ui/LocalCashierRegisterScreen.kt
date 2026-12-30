@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -308,8 +309,9 @@ internal fun LocalCashierRegisterScreen(
             }
         }
     }
+    val currentFocusSearch by rememberUpdatedState(focusSearch)
     DisposableEffect(registerSearchShortcut) {
-        registerSearchShortcut(focusSearch)
+        registerSearchShortcut { currentFocusSearch() }
         onDispose { registerSearchShortcut(null) }
     }
 
@@ -622,7 +624,11 @@ internal fun LocalCashierRegisterScreen(
                                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                             ) {
-                                                items(skus, key = { it.reference.id.value }) { sku ->
+                                                items(
+                                                    skus,
+                                                    key = { it.reference.id.value },
+                                                    contentType = { "register-sku-tile" },
+                                                ) { sku ->
                                                     val inCart = cartQtyBySkuId[sku.reference.id]
                                                     RegisterProductTile(sku, inCart, enabled = !busy) { registerController.addSkuToCart(sku) }
                                                 }
@@ -727,7 +733,7 @@ internal fun LocalCashierRegisterScreen(
                                         verticalArrangement = Arrangement.spacedBy(10.dp),
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
-                                        item(key = "reg-search", span = { GridItemSpan(maxLineSpan) }) {
+                                        item(key = "reg-search", contentType = "search", span = { GridItemSpan(maxLineSpan) }) {
                                             RegisterSearchField(
                                                 query = state.search,
                                                 enabled = !busy,
@@ -739,7 +745,7 @@ internal fun LocalCashierRegisterScreen(
                                             )
                                         }
                                         if (skus.isEmpty()) {
-                                            item(key = "reg-empty", span = { GridItemSpan(maxLineSpan) }) {
+                                            item(key = "reg-empty", contentType = "empty", span = { GridItemSpan(maxLineSpan) }) {
                                                 RegisterCatalogEmptyOrUnavailableState(
                                                     readProblem = state.readProblem,
                                                     searchQuery = state.search,
@@ -754,12 +760,16 @@ internal fun LocalCashierRegisterScreen(
                                                 )
                                             }
                                         }
-                                        items(skus, key = { it.reference.id.value }) { sku ->
+                                        items(
+                                            skus,
+                                            key = { it.reference.id.value },
+                                            contentType = { "register-sku-tile" },
+                                        ) { sku ->
                                             val inCart = cartQtyBySkuId[sku.reference.id]
                                             RegisterProductTile(sku, inCart, enabled = !busy) { registerController.addSkuToCart(sku) }
                                         }
                                         if (page?.nextCursor != null) {
-                                            item(key = "reg-next", span = { GridItemSpan(maxLineSpan) }) {
+                                            item(key = "reg-next", contentType = "next-page", span = { GridItemSpan(maxLineSpan) }) {
                                                 OutlinedButton(
                                                     onClick = { controller.refresh(token, nextPage = true) },
                                                     enabled = !busy,
@@ -770,11 +780,13 @@ internal fun LocalCashierRegisterScreen(
                                             }
                                         }
                                     }
+                                    val compactItemCount = remember(cart) { registerCartUnitCount(cart) }
+                                    val compactSubtotalMinor = remember(cart, basketCurrency) {
+                                        computeProvisionalBasketMinor(cart, basketCurrency)
+                                    }
                                     CompactRegisterCheckoutBar(
-                                        itemCount = registerCartUnitCount(cart),
-                                        provisionalSubtotalMinor = remember(cart, basketCurrency) {
-                                            computeProvisionalBasketMinor(cart, basketCurrency)
-                                        },
+                                        itemCount = compactItemCount,
+                                        provisionalSubtotalMinor = compactSubtotalMinor,
                                         busy = busy,
                                         onReview = { registerController.setCompactTicketOpen(true) },
                                         currency = basketCurrency,
@@ -888,5 +900,9 @@ internal fun RegisterErrorNotice(err: RegisterErrorBanner, language: AppLanguage
             Notice(msg, error = true, modifier = liveMod, code = "POS-REG-035", screen = "cashier.register.screen")
         PosRegisterErrorReason.SALE_REVISION_CONFLICT ->
             Notice(msg, error = true, modifier = liveMod, code = "POS-REG-036", screen = "cashier.register.screen")
+        PosRegisterErrorReason.ORDER_INSUFFICIENT_STOCK ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-037", screen = "cashier.register.screen")
+        PosRegisterErrorReason.ORDER_MISSING_SALES_ROUTE ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-038", screen = "cashier.register.screen")
     }
 }

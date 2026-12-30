@@ -1,5 +1,6 @@
 package com.ukkera.pos.database
 
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.DomainId
 import kotlin.coroutines.cancellation.CancellationException
@@ -26,92 +27,172 @@ internal class RoomLocalAuthenticationService(
     private val slots = Semaphore(maximumConcurrentAuthentication)
     init { check(authorization.belongsTo(store)) }
 
+    private fun logSignInDenied(bucket: String, hasDevice: Boolean, signInMark: kotlin.time.TimeMark) {
+        PosDiag.warn(
+            component = "rpc.master.auth",
+            event = "sign_in_denied",
+            fields = mapOf(
+                "reason" to bucket,
+                "hasDevice" to hasDevice.toString(),
+                "elapsedMs" to signInMark.elapsedNow().inWholeMilliseconds.toString(),
+            ),
+        )
+    }
+
     override suspend fun signIn(connectionId: DomainId, login: LocalLoginIdentifier, password: CharArray,
-        explicitDeviceMove: Boolean): LocalAuthenticationResult = bounded(LocalAuthenticationResult.Unavailable, LocalAuthenticationResult.StorageUncertain, busy()) {
-        fun unavailableResult(): LocalAuthenticationResult {
-            reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.PRINCIPAL, IllegalStateException())
-            return LocalAuthenticationResult.Unavailable
+        explicitDeviceMove: Boolean): LocalAuthenticationResult {
+        val signInMark = TimeSource.Monotonic.markNow()
+        var hasDevice = false
+        var logged = false
+        fun recordDenied(bucket: String, result: LocalAuthenticationResult): LocalAuthenticationResult {
+            logged = true
+            logSignInDenied(bucket, hasDevice, signInMark)
+            return result
         }
-        if (password.size !in 4..1024) return@bounded refused()
-        val ownedPassword = password.copyOf()
-        var material: LocalAuthenticationTokenMaterial? = null
-        try {
-            val peer = capturePeer(connectionId) ?: return@bounded refused()
-            val attemptId = freshAuthenticationId(entropy)
-            val captured = writer {
-                val (configuration, throttle) = store.readOnlyTransaction { transaction ->
-                    transaction.withSettledAuthReads {
-                        val snapshot = transaction.resolveSignInDependencies(scope, peer.deviceId, login)
-                            ?: return@withSettledAuthReads null
-                        val device = snapshot.admission
-                        if (!device.admitted || !peer.matchesAdmission(device) || !peer.isCurrent()) {
-                            return@withSettledAuthReads null
+        val outcome = bounded(LocalAuthenticationResult.Unavailable, LocalAuthenticationResult.StorageUncertain, busy()) {
+            fun unavailableResult(bucket: String = "internal_unavailable"): LocalAuthenticationResult {
+                reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.PRINCIPAL, IllegalStateException())
+                return recordDenied(bucket, LocalAuthenticationResult.Unavailable)
+            }
+            if (password.size !in 4..1024) return@bounded recordDenied("password_length", refused())
+            val ownedPassword = password.copyOf()
+            var material: LocalAuthenticationTokenMaterial? = null
+            try {
+                val peer = capturePeer(connectionId)
+                if (peer == null) return@bounded recordDenied("peer_unavailable", refused())
+                hasDevice = true
+                val attemptId = freshAuthenticationId(entropy)
+                var preCaptureReason = "internal_unavailable"
+                val captured = writer {
+                    val (configuration, throttle) = store.readOnlyTransaction { transaction ->
+                        transaction.withSettledAuthReads {
+                            val resolution = transaction.resolveSignInDependenciesWithReason(scope, peer.deviceId, login)
+                            val snapshot = when (resolution) {
+                                is RoomLocalSecurityTransaction.SignInDependencyResolution.Found -> resolution.snapshot
+                                is RoomLocalSecurityTransaction.SignInDependencyResolution.Missing -> {
+                                    preCaptureReason = resolution.reason.bucket
+                                    return@withSettledAuthReads null
+                                }
+                            }
+                            val device = snapshot.admission
+                            if (!device.admitted) {
+                                preCaptureReason = "device_not_admitted"
+                                return@withSettledAuthReads null
+                            }
+                            if (!peer.matchesAdmission(device)) {
+                                preCaptureReason = "device_mismatch"
+                                return@withSettledAuthReads null
+                            }
+                            if (!peer.isCurrent()) {
+                                preCaptureReason = "peer_unavailable"
+                                return@withSettledAuthReads null
+                            }
+                            val config = snapshot.configuration
+                            if (config == null) {
+                                preCaptureReason = "login_not_found"
+                                return@withSettledAuthReads null
+                            }
+                            val throttleStore = RoomPersistentThrottleStore.captureFromSnapshot(
+                                store, transaction, snapshot, scope, config.actorId, peer.deviceId, attemptId, config,
+                            )
+                            if (throttleStore == null) {
+                                preCaptureReason = if (!snapshot.account.state.enabled || snapshot.account.credential == null) {
+                                    "account_inactive"
+                                } else {
+                                    "throttle_unavailable"
+                                }
+                                return@withSettledAuthReads null
+                            }
+                            config to throttleStore
                         }
-                        val config = snapshot.configuration ?: return@withSettledAuthReads null
-                        val throttleStore = RoomPersistentThrottleStore.captureFromSnapshot(
-                            store, transaction, snapshot, scope, config.actorId, peer.deviceId, attemptId, config,
-                        ) ?: return@withSettledAuthReads null
-                        config to throttleStore
-                    }
-                } ?: return@writer null
-                val reservation = throttle.reserve(observe().moment)
-                PasswordAttempt(configuration, throttle, reservation)
-            } ?: return@bounded refused()
-            val allowed = captured.reservation as? ThrottleReservation.Allowed
-                ?: return@bounded if ((captured.reservation as ThrottleReservation.Denied).reason in setOf(
-                    ThrottleDenial.DELAYED, ThrottleDenial.ATTEMPT_IN_PROGRESS)) {
-                    LocalAuthenticationResult.Denied(LocalAuthenticationDenial.THROTTLED)
-                } else unavailableResult()
-            val verified = captured.throttle.verifyPassword(passwords, ownedPassword)
-            if (verified !is PasswordVerificationResult.Match) {
-                val outcome = if (verified is PasswordVerificationResult.Mismatch) CredentialAttemptOutcome.MISMATCH
-                    else CredentialAttemptOutcome.VERIFIER_UNAVAILABLE
-                val completed = writer { captured.throttle.complete(allowed.permit, outcome, observe().moment) }
-                return@bounded if (completed is ThrottleCompletion.Persisted && outcome == CredentialAttemptOutcome.MISMATCH) refused()
-                    else if (completed is ThrottleCompletion.Persisted && verified is PasswordVerificationResult.Unavailable &&
-                        verified.reason == PasswordFailure.HASHER_BUSY) busy()
-                    else if (completed is ThrottleCompletion.Persisted && verified is PasswordVerificationResult.Unavailable &&
-                        verified.reason == PasswordFailure.INVALID_INPUT) refused()
-                    else unavailableResult()
-            }
-            val generated = LocalAuthenticationTokenMaterial(entropy)
-            material = generated
-            val eventId = freshAuthenticationId(entropy)
-            val committed = writer {
-                val completion = captured.throttle.completeAndApplyWithSnapshot(allowed.permit, observe().moment) { transaction, snapshot ->
-                    val admission = snapshot.admission
-                    if (!admission.admitted || !peer.matchesAdmission(admission) || !peer.isCurrent()) transaction.refuse()
-                    val policy = snapshot.policy
-                    val result = issue(transaction, captured.configuration, policy, admission, generated,
-                        explicitDeviceMove = explicitDeviceMove, previous = null, eventId = eventId,
-                        knownAccount = snapshot.account)
-                    if (result is AuthenticationCommit.Issued) {
-                        transaction.historyPurpose(RuntimeWritePurposeV2.SESSION_ISSUE,result.value.access.actorId,eventId)
-                        transaction.attachAuthenticationFrame(RoomLocalAuthenticationFrame.session(authorization,peer,currentCoroutineContext(),result.value))
-                        transaction.ensureAuthorizationHealthy()
-                        if (!peer.isCurrent()) transaction.refuse()
-                        val final = observe()
-                        if (!captured.throttle.attemptValidAt(final.moment) || !result.value.eligible(final)) transaction.refuse()
-                    }
-                    result
+                    } ?: return@writer null
+                    val reservation = throttle.reserve(observe().moment)
+                    PasswordAttempt(configuration, throttle, reservation)
+                } ?: return@bounded recordDenied(preCaptureReason, refused())
+                val allowed = captured.reservation as? ThrottleReservation.Allowed
+                    ?: return@bounded if ((captured.reservation as ThrottleReservation.Denied).reason in setOf(
+                        ThrottleDenial.DELAYED, ThrottleDenial.ATTEMPT_IN_PROGRESS)) {
+                        recordDenied("throttle_locked", LocalAuthenticationResult.Denied(LocalAuthenticationDenial.THROTTLED))
+                    } else unavailableResult("throttle_unavailable")
+                val verified = captured.throttle.verifyPassword(passwords, ownedPassword)
+                if (verified !is PasswordVerificationResult.Match) {
+                    val outcome = if (verified is PasswordVerificationResult.Mismatch) CredentialAttemptOutcome.MISMATCH
+                        else CredentialAttemptOutcome.VERIFIER_UNAVAILABLE
+                    val completed = writer { captured.throttle.complete(allowed.permit, outcome, observe().moment) }
+                    return@bounded if (completed is ThrottleCompletion.Persisted && outcome == CredentialAttemptOutcome.MISMATCH) {
+                        recordDenied("password_mismatch", refused())
+                    } else if (completed is ThrottleCompletion.Persisted && verified is PasswordVerificationResult.Unavailable &&
+                        verified.reason == PasswordFailure.HASHER_BUSY) {
+                        recordDenied("hasher_busy", busy())
+                    } else if (completed is ThrottleCompletion.Persisted && verified is PasswordVerificationResult.Unavailable &&
+                        verified.reason == PasswordFailure.INVALID_INPUT) {
+                        recordDenied("password_invalid_input", refused())
+                    } else unavailableResult("verifier_unavailable")
                 }
-                when (completion) {
-                    is RoomThrottleApplication.Applied -> {
-                        val value = completion.value
-                        if (value is AuthenticationCommit.Issued && !finish(peer, value.value)) null else value
+                val generated = LocalAuthenticationTokenMaterial(entropy)
+                material = generated
+                val eventId = freshAuthenticationId(entropy)
+                val committed = writer {
+                    val completion = captured.throttle.completeAndApplyWithSnapshot(allowed.permit, observe().moment) { transaction, snapshot ->
+                        val admission = snapshot.admission
+                        if (!admission.admitted || !peer.matchesAdmission(admission) || !peer.isCurrent()) transaction.refuse()
+                        val policy = snapshot.policy
+                        val result = issue(transaction, captured.configuration, policy, admission, generated,
+                            explicitDeviceMove = explicitDeviceMove, previous = null, eventId = eventId,
+                            knownAccount = snapshot.account)
+                        if (result is AuthenticationCommit.Issued) {
+                            transaction.historyPurpose(RuntimeWritePurposeV2.SESSION_ISSUE,result.value.access.actorId,eventId)
+                            transaction.attachAuthenticationFrame(RoomLocalAuthenticationFrame.session(authorization,peer,currentCoroutineContext(),result.value))
+                            transaction.ensureAuthorizationHealthy()
+                            if (!peer.isCurrent()) transaction.refuse()
+                            val final = observe()
+                            if (!captured.throttle.attemptValidAt(final.moment) || !result.value.eligible(final)) transaction.refuse()
+                        }
+                        result
                     }
-                    RoomThrottleApplication.Denied -> null
+                    when (completion) {
+                        is RoomThrottleApplication.Applied -> {
+                            val value = completion.value
+                            if (value is AuthenticationCommit.Issued && !finish(peer, value.value)) null else value
+                        }
+                        RoomThrottleApplication.Denied -> null
+                    }
                 }
+                when (committed) {
+                    is AuthenticationCommit.Issued -> publish(generated, committed.value)
+                    is AuthenticationCommit.Denied -> {
+                        val bucket = when (committed.reason) {
+                            LocalAuthenticationDenial.SESSION_LIMIT -> "session_limit"
+                            LocalAuthenticationDenial.EXPLICIT_DEVICE_MOVE_REQUIRED -> "device_move_required"
+                            LocalAuthenticationDenial.THROTTLED -> "throttle_locked"
+                            LocalAuthenticationDenial.SERVICE_BUSY -> "service_busy"
+                            LocalAuthenticationDenial.AUTHENTICATION_REFUSED -> "commit_refused"
+                        }
+                        recordDenied(bucket, LocalAuthenticationResult.Denied(committed.reason))
+                    }
+                    null -> unavailableResult("internal_unavailable")
+                }
+            } finally {
+                ownedPassword.fill('\u0000')
+                material?.close()
             }
-            when (committed) {
-                is AuthenticationCommit.Issued -> publish(generated, committed.value)
-                is AuthenticationCommit.Denied -> LocalAuthenticationResult.Denied(committed.reason)
-                null -> unavailableResult()
-            }
-        } finally {
-            ownedPassword.fill('\u0000')
-            material?.close()
         }
+        if (!logged && outcome !is LocalAuthenticationResult.Authenticated) {
+            val bucket = when (outcome) {
+                is LocalAuthenticationResult.Denied -> when (outcome.reason) {
+                    LocalAuthenticationDenial.SERVICE_BUSY -> "service_busy"
+                    LocalAuthenticationDenial.SESSION_LIMIT -> "session_limit"
+                    LocalAuthenticationDenial.EXPLICIT_DEVICE_MOVE_REQUIRED -> "device_move_required"
+                    LocalAuthenticationDenial.THROTTLED -> "throttle_locked"
+                    LocalAuthenticationDenial.AUTHENTICATION_REFUSED -> "authentication_refused"
+                }
+                LocalAuthenticationResult.StorageUncertain -> "storage_uncertain"
+                LocalAuthenticationResult.Unavailable -> "internal_unavailable"
+                is LocalAuthenticationResult.Authenticated -> "ok"
+            }
+            logSignInDenied(bucket, hasDevice, signInMark)
+        }
+        return outcome
     }
 
     override suspend fun refresh(credentials: LocalGatewayCredentials): LocalAuthenticationResult = bounded(LocalAuthenticationResult.Unavailable, LocalAuthenticationResult.StorageUncertain, busy()) {

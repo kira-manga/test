@@ -18,6 +18,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -82,7 +84,7 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
     val latestDenied by rememberUpdatedState(employeeAccessDenied)
     val latestStaged by rememberUpdatedState(activationStaged)
     var alive by remember(session, token.entryId, attachment, identity) { mutableStateOf(true) }
-    var generation by remember(session, token.entryId, attachment, identity) { mutableStateOf(0L) }
+    var generation by remember(session, token.entryId, attachment, identity) { mutableLongStateOf(0L) }
     var localWorking by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
     val working = localWorking || hostWorking
     var work by remember(session, token.entryId, attachment, identity) { mutableStateOf<Job?>(null) }
@@ -96,7 +98,7 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
     var headLogin by remember(session, token.entryId, attachment, identity) { mutableStateOf("") }
     var headSecret by remember(session, token.entryId, attachment, identity) { mutableStateOf("") }
     var exactApproved by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
-    var page by remember(session, token.entryId, attachment, identity) { mutableStateOf(0) }
+    var page by remember(session, token.entryId, attachment, identity) { mutableIntStateOf(0) }
     var refreshPending by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
     var editor by drafts.editor
     var original by drafts.retainedActionId
@@ -352,16 +354,19 @@ internal data class ReturnRightsRuleEditor(val category: String = "", val reason
     fun toRule(): LocalReturnRightsPublicationRule = LocalReturnRightsPublicationRule(category, reason, treatment,
         window.takeIf { it.isNotEmpty() }?.toIntStrict(), resolution.takeIf { it.isNotEmpty() }?.toIntStrict(), exception)
 }
+private val RETURN_RIGHTS_REVISION_REGEX = Regex("0|[1-9][0-9]*")
+private val RETURN_RIGHTS_POSITIVE_INT_REGEX = Regex("[1-9][0-9]*")
+
 internal data class ReturnRightsEditor(val publicationId: DomainId = DomainId.random(), val policy: String = "", val revision: String = "",
     val source: String = "", val accessDate: String = "", val english: String = "", val arabic: String = "",
     val rules: List<ReturnRightsRuleEditor> = listOf(ReturnRightsRuleEditor()), val frozen: Boolean = false) {
     fun toDraft(): LocalReturnRightsPublicationDraft {
-        require(revision.matches(Regex("0|[1-9][0-9]*")))
+        require(revision.matches(RETURN_RIGHTS_REVISION_REGEX))
         return LocalReturnRightsPublicationDraft(publicationId, DomainId(policy), Revision(revision.toLong()), "EG", source,
             accessDate, LocalText(english, arabic), rules.map { it.toRule() })
     }
 }
-private fun String.toIntStrict(): Int { require(matches(Regex("[1-9][0-9]*"))); return toInt() }
+private fun String.toIntStrict(): Int { require(matches(RETURN_RIGHTS_POSITIVE_INT_REGEX)); return toInt() }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

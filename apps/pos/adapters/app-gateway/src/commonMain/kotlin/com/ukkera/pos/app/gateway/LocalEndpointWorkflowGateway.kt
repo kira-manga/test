@@ -87,6 +87,7 @@ public class LocalWorkflowCredentialLease internal constructor(
     private val originalSession: LocalWorkflowSessionAssociation?,
     acquiredCurrent: AcquiredLocalWorkflowCurrent? = null,
     private val onInvalidateCachedView: () -> Unit = {},
+    private val trySilentRefreshOnDenied: (suspend () -> Boolean)? = null,
 ) {
     public constructor(credentials: LocalGatewayCredentials, currentLifetime: () -> Boolean) :
         this(credentials, currentLifetime, {}, null)
@@ -113,12 +114,26 @@ public class LocalWorkflowCredentialLease internal constructor(
     }
 
     /** Denial or conflicting session metadata ends only the original installed attachment.
-     * This negative signal precedes caller cancellation checks. Scoped operation refusals and
-     * policy-only changes never substitute for a session denial. */
+     * For remote clients using cached views, an expired access token triggers one serialized
+     * silent refresh before retiring the session; genuine Master revocation or work expiry
+     * still fails closed immediately. */
     internal suspend fun observeSession(endpoint: LocalAuthenticationService): LocalSessionViewResult {
         val observation = endpoint.current(credentials)
         val conflictingSession = observation is LocalSessionViewResult.Current &&
             originalSession?.matches(observation.view) == false
+        if (observation == LocalSessionViewResult.Denied && !conflictingSession && trySilentRefreshOnDenied != null) {
+            val refreshed = try {
+                trySilentRefreshOnDenied.invoke()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            }
+            if (refreshed) {
+                // Access token rotated cleanly into the successor attachment; do not end the session.
+                return observation
+            }
+        }
         if ((observation == LocalSessionViewResult.Denied || conflictingSession) &&
             terminalObserved.compareAndSet(false, true)) {
             try { retireOriginalSession() } catch (_: Exception) {
@@ -627,8 +642,9 @@ public class LocalEndpointWorkflowGateway(
         fun canPoll(): Boolean = pollingAllowed()
         if (query.workflow == LocalWorkflow.EXCEPTIONS) return@flow
         val views = readViews ?: return@flow
-        // Bounded adaptive repair polling: 1s while actively changing, gently backing off to 3s
-        // when idle so background tabs do not saturate Master locks (#901). Hints remain optional.
+        // Bounded adaptive repair polling: 1s while actively changing, exponentially backing off
+        // 1s -> 2s -> 4s -> 8s -> 15s when idle so background tabs do not saturate Master locks.
+        // Resets immediately to 1s whenever an update arrives or foreground actions resume polling.
         var pollDelayMs = 1_000L
         while (currentCoroutineContext().isActive) {
             delay(pollDelayMs)
@@ -664,7 +680,7 @@ public class LocalEndpointWorkflowGateway(
                 pollDelayMs = 1_000L
                 emit(update)
             } else {
-                pollDelayMs = (pollDelayMs + 1_000L).coerceAtMost(3_000L)
+                pollDelayMs = (pollDelayMs * 2L).coerceAtMost(15_000L)
             }
             if (update is LocalWorkflowReadUpdate.Unavailable &&
                 (update.problem == LocalServiceProblem.DENIED || update.problem == LocalServiceProblem.SESSION_ENDED)) {

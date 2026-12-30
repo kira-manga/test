@@ -21,6 +21,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -59,6 +60,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
+private val MULTI_HYPHEN_REGEX = Regex("-+")
+private val OPENING_QTY_REGEX = Regex("^([0-9]+)(?:\\.([0-9]+))?$")
+
 /**
  * Generates a clean, valid ASCII SKU code from product name when the user leaves SKU blank.
  * Guarantees only printable ASCII `[0x21..0x7e]` characters (required by [LocalCompanySkuDraft]).
@@ -67,7 +71,7 @@ internal fun suggestQuickSkuCode(englishName: String, arabicName: String, fallba
     val asciiSlug = englishName.trim().uppercase()
         .map { if (it in 'A'..'Z' || it in '0'..'9') it else '-' }
         .joinToString("")
-        .replace(Regex("-+"), "-")
+        .replace(MULTI_HYPHEN_REGEX, "-")
         .trim('-')
         .take(12)
     val suffix = fallbackId.value.filter { it.isLetterOrDigit() }.takeLast(4).uppercase()
@@ -213,7 +217,7 @@ internal fun normalizeQuickOpeningQty(raw: String, scale: Int): String? {
             }
         }
     }
-    val match = Regex("^([0-9]+)(?:\\.([0-9]+))?$").matchEntire(normalized) ?: return null
+    val match = OPENING_QTY_REGEX.matchEntire(normalized) ?: return null
     val intPart = match.groupValues[1].trimStart('0').ifEmpty { "0" }
     val fracPart = match.groupValues[2]
     if (fracPart.length > scale) return null
@@ -275,11 +279,13 @@ internal fun LocalQuickAddProductCard(
     var englishName by remember(session, attachmentKey) { mutableStateOf("") }
     var arabicName by remember(session, attachmentKey) { mutableStateOf("") }
     var priceEgp by remember(session, attachmentKey) { mutableStateOf("") }
+    var nameTouched by remember(session, attachmentKey) { mutableStateOf(false) }
+    var priceTouched by remember(session, attachmentKey) { mutableStateOf(false) }
     var skuCode by remember(session, attachmentKey) { mutableStateOf("") }
     var barcode by remember(session, attachmentKey) { mutableStateOf("") }
     var baseUnitCode by remember(session, attachmentKey) { mutableStateOf("EA") }
     var unitDimension by remember(session, attachmentKey) { mutableStateOf(UnitDimension.COUNT) }
-    var quantityScale by remember(session, attachmentKey) { mutableStateOf(0) }
+    var quantityScale by remember(session, attachmentKey) { mutableIntStateOf(0) }
     var taxCategory by remember(session, attachmentKey) { mutableStateOf("VAT_STANDARD") }
     var taxPercent by remember(session, attachmentKey) { mutableStateOf("14") }
     var taxInclusion by remember(session, attachmentKey) { mutableStateOf(LocalCompanyPriceTaxInclusion.INCLUDED) }
@@ -500,7 +506,7 @@ internal fun LocalQuickAddProductCard(
                     LocalScalarInput(LocalField.RECEIPT_ID, LocalScalarValue.Identifier(DomainId.random())),
                     LocalScalarInput(LocalField.BASIS_ID, LocalScalarValue.Identifier(basisId)),
                     LocalScalarInput(LocalField.EXPECTED_BASIS_REVISION, basisRev),
-                    LocalScalarInput(LocalField.REASON, LocalScalarValue.Text("Initial stock from Quick Add")),
+                    LocalScalarInput(LocalField.REASON, LocalScalarValue.Text("quick_add.opening_stock")),
                 ),
                 lineField = LocalField.LINES,
                 lines = listOf(LocalInputLine(DomainId.random(), openingLineValues)),
@@ -611,6 +617,8 @@ internal fun LocalQuickAddProductCard(
                             englishName = ""
                             arabicName = ""
                             priceEgp = ""
+                            nameTouched = false
+                            priceTouched = false
                             skuCode = ""
                             barcode = ""
                             initialStockQty = ""
@@ -620,21 +628,29 @@ internal fun LocalQuickAddProductCard(
                             recoveryHandoffActive = false
                             errorProblem = null
                             if (ackConfirmed) {
-                                errorNotice = null
-                                errorNoticeCode = null
-                                successNotice = when {
-                                    stockAttempted && stockOutcome == QuickOpeningStockOutcome.POSTED -> posLocalText(
-                                        Res.string.pos_workflow_quick_add_saved_with_stock_en,
-                                        Res.string.pos_workflow_quick_add_saved_with_stock_ar,
-                                    )
-                                    stockAttempted -> posLocalText(
-                                        Res.string.pos_workflow_quick_add_saved_stock_skipped_en,
-                                        Res.string.pos_workflow_quick_add_saved_stock_skipped_ar,
-                                    )
-                                    else -> posLocalText(
+                                if (stockAttempted && stockOutcome == QuickOpeningStockOutcome.SKIPPED) {
+                                    successNotice = posLocalText(
                                         Res.string.pos_workflow_quick_add_saved_live_en,
                                         Res.string.pos_workflow_quick_add_saved_live_ar,
                                     )
+                                    errorNotice = posLocalText(
+                                        Res.string.pos_workflow_quick_add_saved_stock_skipped_en,
+                                        Res.string.pos_workflow_quick_add_saved_stock_skipped_ar,
+                                    )
+                                    errorNoticeCode = PosUiNoticeCodes.CAT_INITIAL_STOCK_FAILED
+                                } else {
+                                    errorNotice = null
+                                    errorNoticeCode = null
+                                    successNotice = when {
+                                        stockAttempted && stockOutcome == QuickOpeningStockOutcome.POSTED -> posLocalText(
+                                            Res.string.pos_workflow_quick_add_saved_with_stock_en,
+                                            Res.string.pos_workflow_quick_add_saved_with_stock_ar,
+                                        )
+                                        else -> posLocalText(
+                                            Res.string.pos_workflow_quick_add_saved_live_en,
+                                            Res.string.pos_workflow_quick_add_saved_live_ar,
+                                        )
+                                    }
                                 }
                             } else {
                                 successNotice = null
@@ -1009,6 +1025,8 @@ internal fun LocalQuickAddProductCard(
                         Notice(msg, caution = true, code = "POS-CAT-023", screen = "catalog.quick_add", modifier = liveMod)
                     PosUiNoticeCodes.CAT_ACK_PENDING ->
                         Notice(msg, caution = true, code = "POS-CAT-024", screen = "catalog.quick_add", modifier = liveMod)
+                    PosUiNoticeCodes.CAT_INITIAL_STOCK_FAILED ->
+                        Notice(msg, caution = true, code = "POS-CAT-026", screen = "catalog.quick_add", modifier = liveMod)
                     else ->
                         Notice(msg, caution = true, code = "POS-CAT-025", screen = "catalog.quick_add", modifier = liveMod)
                 }
@@ -1113,7 +1131,7 @@ internal fun LocalQuickAddProductCard(
             } else {
                 OutlinedTextField(
                     value = englishName,
-                    onValueChange = { if (it.length <= 160) englishName = it },
+                    onValueChange = { if (it.length <= 160) { englishName = it; nameTouched = true } },
                     enabled = ready,
                     singleLine = true,
                     label = {
@@ -1128,7 +1146,7 @@ internal fun LocalQuickAddProductCard(
                 )
                 OutlinedTextField(
                     value = arabicName,
-                    onValueChange = { if (it.length <= 160) arabicName = it },
+                    onValueChange = { if (it.length <= 160) { arabicName = it; nameTouched = true } },
                     enabled = ready,
                     singleLine = true,
                     label = {
@@ -1143,7 +1161,7 @@ internal fun LocalQuickAddProductCard(
                 )
                 OutlinedTextField(
                     value = priceEgp,
-                    onValueChange = { if (it.length <= 32) priceEgp = it },
+                    onValueChange = { if (it.length <= 32) { priceEgp = it; priceTouched = true } },
                     enabled = ready,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -1396,11 +1414,11 @@ internal fun LocalQuickAddProductCard(
                             Res.string.pos_workflow_quick_add_invalid_sku_barcode_en,
                             Res.string.pos_workflow_quick_add_invalid_sku_barcode_ar,
                         )
-                        !hasName && (hasUnsavedInput || priceEgp.isNotBlank()) -> PosUiNoticeCodes.CAT_MISSING_NAME to posText(
+                        !hasName && (nameTouched || priceEgp.isNotBlank()) -> PosUiNoticeCodes.CAT_MISSING_NAME to posText(
                             Res.string.pos_workflow_quick_add_missing_name_en,
                             Res.string.pos_workflow_quick_add_missing_name_ar,
                         )
-                        hasName && !priceValid -> PosUiNoticeCodes.CAT_INVALID_PRICE to posText(
+                        (priceTouched || priceEgp.isNotBlank()) && !priceValid -> PosUiNoticeCodes.CAT_INVALID_PRICE to posText(
                             Res.string.pos_workflow_quick_add_invalid_price_en,
                             Res.string.pos_workflow_quick_add_invalid_price_ar,
                         )
@@ -1408,13 +1426,14 @@ internal fun LocalQuickAddProductCard(
                     }
                 } else null
 
-                val activeBlocker = systemBlocker ?: fieldBlocker
-                LaunchedEffect(activeBlocker?.first, canSubmit, hasUnsavedInput) {
-                    if (!canSubmit && activeBlocker != null && (systemBlocker != null || hasUnsavedInput)) {
+                // Only log genuine unexpected system blockers (never routine initial open,
+                // in-flight Save/loading, or incomplete typing before the user edits a field).
+                LaunchedEffect(systemBlocker?.first, loadingOnlyBlocker, canSubmit) {
+                    if (!canSubmit && systemBlocker != null && !loadingOnlyBlocker) {
                         PosUiNoticeCodes.logDisabledBlocker(
                             screen = "catalog.quick_add",
                             action = "save_product",
-                            codes = listOf(activeBlocker.first),
+                            codes = listOf(systemBlocker.first),
                             details = mapOf(
                                 "ready" to ready.toString(),
                                 "mayStartNew" to mayStartNew.toString(),

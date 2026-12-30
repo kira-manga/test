@@ -419,6 +419,8 @@ internal class SetupQuickStoreCoordinator(
                                 val cohostReopenMark = TimeSource.Monotonic.markNow()
                                 var reopenMasterMs = 0L
                                 var connectClientMs = 0L
+                                var policyUpgradeMs = 0L
+                                var defaultsProvisionMs = 0L
                                 if (master.mode.value == LocalMasterLifecycleMode.OPERATIONAL && continueWork()) {
                                     change { it.copy(quickStoreProgressStep = 3) }
                                     // Transition from the fresh-install target (`installedInThisLifetime = true`)
@@ -434,6 +436,7 @@ internal class SetupQuickStoreCoordinator(
                                         if (host.attachReopenedCohostClient()) {
                                             connectClientMs = connectMark.elapsedNow().inWholeMilliseconds
                                             if (continueWork()) {
+                                                val policyUpgradeMark = TimeSource.Monotonic.markNow()
                                                 val upgradeHeadCopy = activeHeadSecret.copyOf()
                                                 try {
                                                     host.activateInitialOwnerCreationConfiguration(
@@ -443,7 +446,9 @@ internal class SetupQuickStoreCoordinator(
                                                 } finally {
                                                     upgradeHeadCopy.fill('\u0000')
                                                 }
+                                                policyUpgradeMs = policyUpgradeMark.elapsedNow().inWholeMilliseconds
                                                 if (continueWork()) {
+                                                    val defaultsMark = TimeSource.Monotonic.markNow()
                                                     val defaultsPasswordCopy = ownedPassword.copyOf()
                                                     try {
                                                         host.provisionDefaultStoreDefaults(
@@ -454,6 +459,7 @@ internal class SetupQuickStoreCoordinator(
                                                     } finally {
                                                         defaultsPasswordCopy.fill('\u0000')
                                                     }
+                                                    defaultsProvisionMs = defaultsMark.elapsedNow().inWholeMilliseconds
                                                 }
                                             }
                                         }
@@ -471,6 +477,8 @@ internal class SetupQuickStoreCoordinator(
                                         "installOwnerMs" to installOwnerMs.toString(),
                                         "reopenMasterMs" to reopenMasterMs.toString(),
                                         "connectClientMs" to connectClientMs.toString(),
+                                        "policyUpgradeMs" to policyUpgradeMs.toString(),
+                                        "defaultsProvisionMs" to defaultsProvisionMs.toString(),
                                         "cohostReopenMs" to cohostReopenMs.toString(),
                                         "totalMs" to totalMark.elapsedNow().inWholeMilliseconds.toString(),
                                     ),

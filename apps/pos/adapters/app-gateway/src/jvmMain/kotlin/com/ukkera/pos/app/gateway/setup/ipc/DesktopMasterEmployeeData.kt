@@ -16,9 +16,24 @@ import java.util.Base64
  * Closed v1 desktop employee-console DATA grammar. Numeric tags have explicit constructors;
  * no class loading, object serialization, reflection, credential or native-owner decoding exists.
  * The IPC frame bounds bytes; this grammar additionally bounds depth, nodes, strings and lists.
- * Only the catalog/setup workflow subset is represented; unsupported optional business payloads
- * are refused instead of being silently truncated. All values remain untrusted input DATA.
+ * Existing tags preserve their exact legacy encoding when optional extension fields are null/default.
+ * All values remain untrusted input DATA.
  */
+internal data class RemoteRetailPhysicalPreparation(
+    val remoteCorrelation: DomainId,
+    override val operationId: OperationId,
+    override val kind: LocalRetailPhysicalKind,
+    override val title: LocalText,
+    override val summary: List<LocalRecordValue>,
+    override val subject: LocalPaymentSubject = LocalPaymentSubject.RETAIL,
+    override val financialKind: LocalRetailFinancialKind? = null,
+) : LocalRetailPhysicalPreparation
+
+internal data class RemoteRetailPhysicalInstructionHandle(
+    val remoteCorrelation: DomainId,
+    val display: LocalRetailInstructionDisplay,
+)
+
 internal object DesktopMasterEmployeeData {
     private const val MAX_NODES = 100_000
     private const val MAX_DEPTH = 48
@@ -52,7 +67,12 @@ internal object DesktopMasterEmployeeData {
             is com.ukkera.pos.app.LocalAcknowledgementResult.Acknowledged -> node(100, v.operationId)
             is com.ukkera.pos.app.LocalAcknowledgementResult.Unresolved -> node(101, v.operationId, v.problem)
             is com.ukkera.pos.app.LocalAction -> node(102, v.name)
-            is com.ukkera.pos.app.LocalActionForm -> { require(v.arrivalEvidence == null && v.openingAllocations == null); node(103 , v.action, v.version, v.title, v.fields, v.explanation, v.confirmation, v.reservedOperationId) }
+            is com.ukkera.pos.app.LocalActionForm -> if (v.openingAllocations == null && v.arrivalEvidence == null) {
+                node(103, v.action, v.version, v.title, v.fields, v.explanation, v.confirmation, v.reservedOperationId)
+            } else {
+                node(103, v.action, v.version, v.title, v.fields, v.explanation, v.confirmation, v.reservedOperationId,
+                    v.openingAllocations, v.arrivalEvidence)
+            }
             is com.ukkera.pos.app.LocalAdministrationPending -> node(104, v.command, v.phase, v.cancellationRequested, v.receipt)
             is com.ukkera.pos.app.LocalAdministrationPendingResult.Available -> node(105, v.operation)
             is com.ukkera.pos.app.LocalAdministrationPendingResult.Unavailable -> node(106, v.problem)
@@ -74,9 +94,17 @@ internal object DesktopMasterEmployeeData {
             is com.ukkera.pos.app.LocalCatalogReleasePublicationStatus -> node(122, v.references, v.source, v.mayPrepare, v.masterObservedAt)
             is com.ukkera.pos.app.LocalCatalogReleasePublicationStatusResult.Available -> node(123, v.status)
             is com.ukkera.pos.app.LocalCatalogReleasePublicationStatusResult.Unavailable -> node(124, v.problem, v.nativeReason)
-            is com.ukkera.pos.app.LocalChoice -> node(125, v.code, v.label)
+            is com.ukkera.pos.app.LocalChoice -> if (!v.requiresTerminal && !v.requiresReference) {
+                node(125, v.code, v.label)
+            } else {
+                node(125, v.code, v.label, v.requiresTerminal, v.requiresReference)
+            }
             is com.ukkera.pos.app.LocalClientCleanupStatus -> node(126, v.available, v.pendingRevocations, v.authenticationUnresolved)
-            is com.ukkera.pos.app.LocalCommandIntent -> { require(v.arrivalEvidence == null); node(127 , v.operationId, v.action, v.formVersion, v.reference, v.values, v.lineField, v.lines) }
+            is com.ukkera.pos.app.LocalCommandIntent -> if (v.arrivalEvidence == null) {
+                node(127, v.operationId, v.action, v.formVersion, v.reference, v.values, v.lineField, v.lines)
+            } else {
+                node(127, v.operationId, v.action, v.formVersion, v.reference, v.values, v.lineField, v.lines, v.arrivalEvidence)
+            }
             is com.ukkera.pos.app.LocalCompanyCatalogApprovalResult.Completed -> node(128, v.publication)
             is com.ukkera.pos.app.LocalCompanyCatalogApprovalResult.Unavailable -> node(129, v.problem, v.nativeReason)
             is com.ukkera.pos.app.LocalCompanyCatalogCompleted -> node(130, v.originalActionId, v.preview, v.rootFingerprint)
@@ -150,9 +178,18 @@ internal object DesktopMasterEmployeeData {
             is com.ukkera.pos.app.LocalInputLine -> node(189, v.lineId, v.values)
             is com.ukkera.pos.app.LocalInvoiceEntryKind -> node(190, v.name)
             is com.ukkera.pos.app.LocalOperationResult.Pending -> node(191, v.operation)
-            is com.ukkera.pos.app.LocalOperationResult.Recorded -> { require(v.foodCashFinancial == null && v.returnStock == null && v.food == null); node(192 , v.operationId, v.decision, v.message, v.result, v.replayed, v.originalAction) }
+            is com.ukkera.pos.app.LocalOperationResult.Recorded -> if (v.food == null && v.returnStock == null && v.foodCashFinancial == null) {
+                node(192, v.operationId, v.decision, v.message, v.result, v.replayed, v.originalAction)
+            } else {
+                node(192, v.operationId, v.decision, v.message, v.result, v.replayed, v.originalAction,
+                    v.food, v.returnStock, v.foodCashFinancial)
+            }
             is com.ukkera.pos.app.LocalOperationResult.Unresolved -> node(193, v.operationId, v.problem)
-            is com.ukkera.pos.app.LocalPendingOperation -> { require(v.actionApproval == null); node(194 , v.operationId, v.action, v.label, v.summary, v.submitAllowed, v.phase, v.recordedDecision) }
+            is com.ukkera.pos.app.LocalPendingOperation -> if (v.actionApproval == null) {
+                node(194, v.operationId, v.action, v.label, v.summary, v.submitAllowed, v.phase, v.recordedDecision)
+            } else {
+                node(194, v.operationId, v.action, v.label, v.summary, v.submitAllowed, v.phase, v.recordedDecision, v.actionApproval)
+            }
             is com.ukkera.pos.app.LocalPendingPhase -> node(195, v.name)
             is com.ukkera.pos.app.LocalPendingResult.Available -> node(196, v.operations, v.nextCursor)
             is com.ukkera.pos.app.LocalPendingResult.Unavailable -> node(197, v.problem)
@@ -169,7 +206,7 @@ internal object DesktopMasterEmployeeData {
             is com.ukkera.pos.app.LocalPricePreviewQuery -> node(208, v.skuId, v.channel, v.quantity)
             is com.ukkera.pos.app.LocalPriceReadControls -> node(209, v.skuId, v.unitId, v.quantityScale)
             is com.ukkera.pos.app.LocalReadResult.Available -> node(210, v.page)
-            is com.ukkera.pos.app.LocalReadResult.Unavailable -> { require(v.foodReason == null); node(211 , v.problem) }
+            is com.ukkera.pos.app.LocalReadResult.Unavailable -> node(211, v.problem)
             is com.ukkera.pos.app.LocalRecord -> node(212, v.reference, v.title, v.status, v.values, v.selectable, v.supplierId, v.invoiceEntryKind)
             is com.ukkera.pos.app.LocalRecordKind -> node(213, v.name)
             is com.ukkera.pos.app.LocalRecordReference -> node(214, v.kind, v.id, v.revision, v.parentId)
@@ -259,9 +296,23 @@ internal object DesktopMasterEmployeeData {
             is com.ukkera.pos.app.LocalStageResult.Uncertain -> node(298, v.operationId, v.accessProblem)
             is com.ukkera.pos.app.LocalText -> node(299, v.english, v.arabic)
             is com.ukkera.pos.app.LocalWorkflow -> node(300, v.name)
-            is com.ukkera.pos.app.LocalWorkflowPage -> { require(v.branchReport == null && v.managerQuoteDetails == null && v.food == null && v.openingAllocations == null); node(301 , v.workflow, v.records, v.forms, v.notice, v.nextCursor, v.priceControls, v.returnRights) }
-            is com.ukkera.pos.app.LocalWorkflowQuery -> { require(v.inventory == null && v.purchasing == null && v.food == null && v.openingAllocations == null && v.branchReport == null && v.cash == null && v.returns == null); node(302 , v.workflow, v.search, v.reference, v.cursor, v.pricePreview) }
-            is com.ukkera.pos.app.SessionDisplayContext -> node(303, v.actorId, v.companyId, v.branchId, v.actorName, v.companyName, v.branchName, v.allowedAreas, v.localDraftEpochs, v.workspaceMode)
+            is com.ukkera.pos.app.LocalWorkflowPage -> if (v.branchReport == null && v.food == null && v.openingAllocations == null && v.managerQuoteDetails == null) {
+                node(301, v.workflow, v.records, v.forms, v.notice, v.nextCursor, v.priceControls, v.returnRights)
+            } else {
+                node(301, v.workflow, v.records, v.forms, v.notice, v.nextCursor, v.priceControls, v.returnRights,
+                    v.branchReport, v.food, v.openingAllocations, v.managerQuoteDetails)
+            }
+            is com.ukkera.pos.app.LocalWorkflowQuery -> if (v.branchReport == null && v.food == null && v.purchasing == null && v.returns == null && v.cash == null && v.inventory == null && v.openingAllocations == null) {
+                node(302, v.workflow, v.search, v.reference, v.cursor, v.pricePreview)
+            } else {
+                node(302, v.workflow, v.search, v.reference, v.cursor, v.pricePreview,
+                    v.branchReport, v.food, v.purchasing, v.returns, v.cash, v.inventory, v.openingAllocations)
+            }
+            is com.ukkera.pos.app.SessionDisplayContext -> if (v.branchCurrency == Currency.EGP && v.uiHints == LocalSessionUiHints.ALL) {
+                node(303, v.actorId, v.companyId, v.branchId, v.actorName, v.companyName, v.branchName, v.allowedAreas, v.localDraftEpochs, v.workspaceMode)
+            } else {
+                node(303, v.actorId, v.companyId, v.branchId, v.actorName, v.companyName, v.branchName, v.allowedAreas, v.localDraftEpochs, v.workspaceMode, v.branchCurrency, v.uiHints)
+            }
             is com.ukkera.pos.app.SignInFailure -> node(304, v.name)
             is com.ukkera.pos.app.navigation.AppArea -> node(305, v.name)
             is com.ukkera.pos.catalog.CatalogAttribute -> node(306, v.key, v.value)
@@ -373,6 +424,222 @@ internal object DesktopMasterEmployeeData {
             is LocalEmployeeCreationRecoveryResult.NoLocalOriginal -> node(406)
             is LocalEmployeeCreationRecoveryResult.NotObserved -> node(407, v.requestId)
             is LocalEmployeeCreationRecoveryResult.Unresolved -> node(408, v.requestId, v.problem)
+            is Currency -> node(410, v.name)
+            is Money -> node(411, v.currency, v.minor)
+            is BusinessDate -> node(412, v.canonicalString())
+            is UnitPrice -> node(413, v.currency, v.amount)
+            is MonotonicMoment -> node(414, v.bootId, v.elapsedMillis)
+            is LocalSessionUiHints -> node(415, v.allowedWorkflows, v.canAuthorCatalog, v.canViewOrderIncomingHandoff,
+                v.canViewOrderManagerReview, v.canReassignOrder, v.canCorrectPayment, v.canRecordCustomerReceipt,
+                v.canViewCashClosedReview, v.canViewCashSafeAndTransfers, v.canViewInventoryCosts, v.canManageInventoryOpening,
+                v.canConfigureWarehouse, v.canViewPurchasingDocuments, v.canManageSupplierCash, v.canViewReturnCases,
+                v.canViewReturnReceipts, v.canOpenSetupClosure, v.canReceiveDelivery)
+            is LocalPurchasingSection -> node(420, v.name)
+            is LocalPurchasingUiQuery -> node(421, v.section, v.includeCosts)
+            is LocalInventorySection -> node(422, v.name)
+            is LocalOpeningAllocationQuery -> node(423, v.basisId, v.basisRevision, v.skuId, v.skuRevision)
+            is LocalOpeningAllocationRow -> node(424, v.record, v.initialLine)
+            is LocalOpeningAllocationPage -> node(425, v.query, v.allocationIds, v.offset, v.rows, v.nextCursor)
+            is LocalReturnSection -> node(426, v.name)
+            is LocalReturnUiQuery -> node(427, v.section)
+            is LocalCashSection -> node(428, v.name)
+            is LocalCashUiQuery -> node(429, v.section, v.closeToSafe, v.showCounts)
+            is LocalReturnStockOperationDetails -> node(430, v.operationId, v.saleId, v.caseId, v.returnId, v.restorationId, v.expectedDispositionRevision, v.dispositionRevision)
+            is LocalManagerQuoteComponent -> node(431, v.key, v.values)
+            is LocalManagerQuoteSection -> node(432, v.key, v.title, v.values)
+            is LocalManagerOriginalQuoteDetails -> node(433, v.values, v.sections)
+            is LocalManagerQuoteDetails -> node(434, v.orderId, v.revision, v.components, v.originalQuote)
+            is LocalBranchReportSection -> node(440, v.name)
+            is LocalBranchReportQuery -> node(441, v.section, v.after, v.expectedBranchRevision, v.selectedSaleId, v.periodFromInclusive, v.periodThroughExclusive)
+            is LocalBranchReportAmountGroup -> node(442, v.name)
+            is LocalBranchReportAmount -> node(443, v.label, v.amount, v.group)
+            is LocalBranchReportTenderClassification -> node(444, v.label, v.tenderId, v.policyRevision)
+            is LocalBranchReportPaymentCorrection -> node(445, v.paymentAttemptId, v.originalCloseOperationId, v.originalCollectorId, v.correctionActorId, v.previousClassification, v.correctedClassification, v.recordedAt)
+            is LocalBranchReportTenderBucket -> node(446, v.label, v.tenderId, v.amount)
+            is LocalBranchReportRetailTenderPayment -> node(447, v.paymentAttemptId, v.amount, v.originalClassification, v.reconciledClassification, v.latestCorrectionId, v.correctionCount, v.latestCorrectionRecordedAt)
+            is LocalBranchReportRetailTenderBreakdown -> node(448, v.originalCloseOperationId, v.originalCollectorId, v.payments, v.originalBuckets, v.reconciledBuckets)
+            is LocalBranchReportDocument -> node(449, v.id, v.revision, v.status, v.relatedDocumentId, v.cashSessionId, v.cashSessionBusinessDate, v.pendingCount, v.amounts, v.storageRevision, v.finalizedAt, v.originalPaidDocumentId, v.paymentCorrection, v.retailTenderBreakdown)
+            is LocalBranchWholePeriodSummary -> node(450, v.currency, v.wholePeriod, v.truncated, v.costAndMarginRedacted,
+                v.periodFromInclusive, v.periodThroughExclusive, v.paidSaleCount, v.paidSalesBeforeDiscount,
+                v.paidSalesAdvertisedDiscount, v.paidSalesTotal, v.paidSalesItemNet, v.paidSalesItemTax,
+                v.paidSalesChargeNet, v.paidSalesChargeTax, v.acceptedReturnCount, v.acceptedReturnAmount,
+                v.actualRefunds, v.refundDue, v.cashRefunds, v.externalRefunds, v.cashSessionCount,
+                v.openCashSessionCount, v.closedCashSessionCount, v.totalExpectedCash, v.totalClosingVariance,
+                v.totalSafeDrops, v.safeTransferCount, v.pendingSafeTransferCount, v.totalSafeTransferAmount,
+                v.containerDepositCount, v.containerDepositCollected, v.containerDepositRefunded,
+                v.containerDepositOutstanding, v.collectionCount, v.collectionsLockedPayable,
+                v.collectionsActualCollected, v.collectionsRemainingPayable, v.unresolvedCollectionAttempts)
+            is LocalBranchReportPage -> node(451, v.section, v.after, v.nextAfter, v.branchRevision, v.observedAt, v.actorId, v.companyId, v.branchId, v.documents, v.selectedSaleId, v.wholePeriodSummary)
+            is LocalFoodUiQuery.MyChecks -> node(460, v.after)
+            is LocalFoodUiQuery.Check -> node(461, v.orderId, v.afterPortionId)
+            is LocalFoodUiQuery.Menu -> node(462, v.after, v.orderId, v.expectedOrderStorageRevision)
+            is LocalFoodUiQuery.ConfiguredStations -> node(463, v.after)
+            is LocalFoodUiQuery.StationLabel -> node(464, v.stationId)
+            is LocalFoodUiQuery.StationTasks -> node(465, v.stationId, v.afterTaskId)
+            is LocalFoodUiQuery.Task -> node(466, v.stationId, v.taskId)
+            is LocalFoodUiQuery.Recipients -> node(467, v.orderId, v.expectedOrderStorageRevision, v.after)
+            is LocalFoodUiQuery.Incoming -> node(468, v.cursor)
+            is LocalFoodUiQuery.IncomingKnownOrder -> node(469, v.orderId, v.handoffId, v.expectedOrderStorageRevision)
+            is LocalFoodUiQuery.Collection -> node(470, v.collectionId)
+            is LocalFoodUiQuery.Receipt -> node(471, v.saleId)
+            is LocalFoodUiQuery.PaymentOriginal -> node(472, v.recordingOperationId)
+            is LocalFoodUiQuery.PaymentAttempt -> node(473, v.orderId, v.collectionId, v.sessionId, v.attemptId, v.intentOperationId)
+            is LocalFoodUiQuery.OwnPendingPayments -> node(474, v.after)
+            is LocalFoodUiQuery.Refund -> node(475, v.refundId)
+            is LocalFoodUiQuery.Claim -> node(476, v.claimId)
+            is LocalFoodUiQuery.OwnClaims -> node(477, v.after)
+            is LocalFoodUiQuery.TableAssignment -> node(478, v.orderId, v.expectedOrderStorageRevision)
+            is LocalFoodUiQuery.FloorDirectory -> node(479, v.after, v.assignment)
+            is LocalFoodUiQuery.FloorTables -> node(480, v.floorId, v.after, v.assignment)
+            is LocalFoodUiQuery.TableDefinition -> node(481, v.tableId, v.assignment)
+            is LocalFoodUiTableTarget -> node(482, v.orderId, v.expectedOrderStorageRevision, v.expectedAssignmentStorageRevision)
+            is LocalFoodUiHandoffCursor -> node(483, v.phase, v.after)
+            is LocalFoodUiRecipient -> node(484, v.actorId, v.label)
+            is LocalFoodUiIncomingOffer -> node(485, v.check, v.offeredAt, v.financial)
+            is LocalFoodPreparation -> node(486, v.name)
+            is LocalFoodFulfillment -> node(487, v.name)
+            is LocalFoodTaskState -> node(488, v.name)
+            is LocalFoodDeliveryMode -> node(489, v.name)
+            is LocalFoodUiCurrentUnpaidPayableProfile -> node(490, v.name)
+            is LocalFoodUiKitchenStatus -> node(491, v.name)
+            is LocalFoodUiKitchenObservation -> node(492, v.orderId, v.orderStorageRevision, v.unsentPortionCount, v.status)
+            is LocalFoodUiFinancial -> node(493, v.collectionId, v.collectionDomainRevision, v.status, v.collected, v.remaining, v.refundDue, v.pendingClaimCount, v.paymentUnresolved)
+            is LocalFoodUiService -> node(494, v.channel, v.reference, v.seatNote)
+            is LocalFoodUiDeliveryDetails -> node(495, v.recipient, v.contact, v.address)
+            is LocalFoodUiDeliveryObservation -> node(496, v.orderId, v.orderStorageRevision, v.details)
+            is LocalFoodUiCheck -> node(497, v.orderId, v.ownerId, v.orderStorageRevision, v.activity, v.service, v.portionCount, v.handoffId, v.recipientId, v.workClosed, v.collectionId)
+            is LocalFoodUiPortion -> node(498, v.portionId, v.description, v.quantity, v.itemNote, v.preparationDomainRevision, v.preparation, v.fulfillment, v.started, v.cancellationRequested, v.lineId, v.seatNote, v.course, v.held)
+            is LocalFoodUiTask -> node(499, v.orderId, v.orderStorageRevision, v.portionId, v.preparationDomainRevision, v.taskId, v.stationId, v.description, v.quantity, v.itemNote, v.serviceReference, v.taskState, v.preparation, v.deliveryMode, v.seatNote, v.course)
+            is LocalFoodUiChoice -> node(500, v.choiceId, v.names, v.modifierIds)
+            is LocalFoodUiRecipe -> node(501, v.recipeId, v.recipeRevision, v.outputSkuId, v.portionQuantity, v.active, v.choices)
+            is LocalFoodUiStation -> node(502, v.stationId, v.names, v.active, v.deliveryMode, v.configurationStorageRevision)
+            is LocalFoodFinancialGroup -> node(503, v.key, v.title, v.values)
+            is LocalFoodFinancialLink -> node(504, v.title, v.query)
+            is LocalFoodUiTableSeat -> node(505, v.seatNumber, v.guestLabel, v.portionIds)
+            is LocalFoodUiTableCheck -> node(506, v.orderId, v.currencyCode, v.portionIds, v.seats, v.paymentLocked, v.orderStorageRevision)
+            is LocalFoodUiTableState -> node(507, v.revision, v.occupancy, v.guestCount, v.checks)
+            is LocalFoodUiFloor -> node(508, v.id, v.storageRevision, v.names, v.layoutOrder, v.active)
+            is LocalFoodUiTable -> node(509, v.id, v.floorId, v.storageRevision, v.names, v.layoutOrder, v.active)
+            is LocalFoodUiBody.TableAssignment -> node(510, v.target, v.floorId, v.tableId, v.workClosed, v.handoffPending, v.assignmentAllowed)
+            is LocalFoodUiBody.Floors -> node(511, v.floors)
+            is LocalFoodUiBody.Tables -> node(512, v.floor, v.tables)
+            is LocalFoodUiBody.Table -> node(513, v.floor, v.table, v.tableState)
+            is LocalFoodUiBody.Financial -> node(514, v.query, v.groups, v.links, v.cashFinancialSource)
+            is LocalFoodUiBody.Checks -> node(515, v.checks)
+            is LocalFoodUiBody.Check -> node(516, v.check, v.portions, v.originalQuotedTotal, v.chargeResolutionRequired, v.financial, v.kitchen, v.delivery, v.currentUnpaidPayable, v.tableAssignmentAvailable, v.currentUnpaidPayableProfile)
+            is LocalFoodUiBody.Menu -> node(517, v.catalogRevision, v.recipes)
+            is LocalFoodUiBody.Stations -> node(518, v.stations)
+            is LocalFoodUiBody.Tasks -> node(519, v.tasks)
+            is LocalFoodUiBody.Recipients -> node(520, v.orderId, v.orderStorageRevision, v.recipients, v.financial)
+            is LocalFoodUiBody.Incoming -> node(521, v.offers, v.cursorExpired)
+            is LocalFoodUiBody.Handoff -> node(522, v.check, v.portions, v.originalQuotedTotal, v.chargeResolutionRequired, v.financial)
+            is LocalFoodUiPage -> node(523, v.query, v.companyId, v.branchId, v.actorId, v.branchRevision, v.observedAt, v.body, v.next)
+            is LocalFoodRecordedPortion -> node(524, v.portionId, v.preparationDomainRevision, v.preparation, v.originalIssueId)
+            is LocalFoodOperationDetails -> node(525, v.code, v.orderId, v.orderStorageRevision, v.portions, v.followUp)
+            is LocalFoodCashFinancialReadSource.Collection -> node(526, v.collectionId, v.orderId, v.collectionDomainRevision, v.orderStorageRevision)
+            is LocalFoodCashFinancialReadSource.Original -> node(527, v.recordingOperationId, v.orderId, v.collectionId, v.originalActorId, v.recordingActorId, v.amount, v.bodyDigest, v.applicationPending)
+            is LocalFoodCashFinancialReadSource.ReadOnly -> node(528, v.query)
+            is LocalFoodCashFinancialOriginal.BeginCollection -> node(529, v.orderId, v.expectedOrderStorageRevision, v.collectionId, v.sessionId, v.expectedSessionDomainRevision)
+            is LocalFoodCashFinancialOriginal.FinalizePaid -> node(530, v.collectionId, v.expectedCollectionDomainRevision, v.saleId)
+            is LocalFoodCashFinancialOriginal.ApplyOriginal -> node(531, v.recordingOperationId)
+            is LocalFoodCashFinancialApplication -> node(532, v.name)
+            is LocalFoodCashFinancialOperationDetails -> node(533, v.operationId, v.originalActorId, v.original, v.committed, v.code, v.collectionId, v.saleId, v.application, v.applicationOperationId, v.pendingReason, v.amount, v.followUp)
+            is LocalFoodPreviewInput -> node(534, v.action, v.formVersion, v.values, v.lines)
+            is LocalFoodPricePreviewLine -> node(535, v.lineId, v.quantity, v.unitPrice, v.payable, v.taxIncluded, v.net, v.tax)
+            is LocalFoodPricePreview -> node(536, v.input, v.lines, v.payable, v.beforeDiscount, v.discount, v.tax, v.charges, v.net)
+            is LocalFoodPricePreviewResult.Available -> node(537, v.preview)
+            is LocalFoodPricePreviewResult.Unavailable -> node(538, v.problem, v.field)
+            is LocalArrivalSourceCoordinateV2 -> node(540, v.kind, v.id, v.storageRevision, v.digest)
+            is LocalArrivalPolicyCoordinateV2 -> node(541, v.scope, v.policyId, v.publicationId, v.publicationRevision, v.activePointer, v.publication, v.validFrom, v.validUntil)
+            is LocalArrivalCatalogCoordinateV2 -> node(542, v.scope, v.catalogId, v.publicationId, v.revision, v.activePointer, v.publication)
+            is LocalArrivalRetentionCoordinateV2 -> node(543, v.classId, v.revision)
+            is LocalArrivalOriginalCoordinateV2 -> node(544, v.scope, v.supplierId, v.documentId, v.storageRevision, v.exactBytesDigest, v.byteLength, v.media, v.purpose, v.parentDocumentId, v.parentHead)
+            is PurchasingEvidenceMediaV1 -> node(545, v.name)
+            is PurchasingEvidencePurposeV1 -> node(546, v.name)
+            is LocalArrivalApprovalModeV2 -> node(547, v.name)
+            is LocalArrivalActorSelectionModeV2 -> node(548, v.name)
+            is LocalArrivalActorSelectionV2 -> node(549, v.mode, v.employeeIds)
+            is LocalArrivalApprovalRouteV2 -> node(550, v.mode, v.performers, v.requesters, v.approvers, v.namedEmployeeIds)
+            is LocalArrivalRuleOptionV2 -> node(551, v.ruleId, v.action, v.directOnly, v.minimumDocuments, v.maximumDocuments, v.media, v.purposes, v.retention, v.approvalRoute, v.ruleDetails)
+            is LocalArrivalEvidenceOptionsV2 -> node(552, v.policy, v.catalog, v.requesterPolicyRevision, v.rules, v.documents)
+            is LocalArrivalEvidenceInputV2 -> node(553, v.policy, v.catalog, v.requesterPolicyRevision, v.rule, v.retention, v.documents, v.formSourceDigest)
+            is LocalActionApprovalPhase -> node(554, v.name)
+            is LocalActionApprovalRefusal -> node(555, v.name)
+            is LocalActionApprovalRetirementNoAdmissionReason -> node(556, v.name)
+            is LocalActionApprovalRetirementAttempt -> node(557, v.attemptId, v.sequence, v.noAdmissionReason)
+            is SecurityAction -> node(558, v.name)
+            is PermissionVerb -> node(559, v.name)
+            is Permission -> node(560, v.action, v.verb)
+            is ActionBinding -> node(561, v.documentId, v.revision, v.payloadDigest, v.operationId, v.reasonCode)
+            is LimitUse.NotApplicable -> node(562)
+            is LimitUse.Monetary -> node(563, v.amount)
+            is LimitUse.Proportional -> node(564, v.amount, v.baseAmount)
+            is OwnerConstraint.Unrestricted -> node(565)
+            is OwnerConstraint.OwnerPrivate -> node(566, v.ownerId)
+            is AuthorizationRequirement -> node(567, v.permission, v.scope, v.binding, v.limitUse, v.owner)
+            is LocalActionApprovalReview -> node(568, v.operationId, v.action, v.requestorId, v.requestorPolicyRevision, v.requirement, v.confirmationDigest, v.rule, v.summary)
+            is LocalActionApprovalRetirement -> node(569, v.retirementId, v.originalApprovalDigest, v.retiredAt)
+            is LocalRetiredActionApproval -> node(570, v.approvalId, v.approverId, v.issuedAt, v.expiresAt, v.confirmationDigest, v.retirement, v.retirementAttempt, v.completedRetirementAttempts)
+            is LocalActionApprovalState -> node(571, v.phase, v.rule, v.approvalId, v.review, v.approverId, v.issuedAt, v.expiresAt, v.refusal, v.retirement, v.retiredApprovals, v.retirementAttempt, v.completedRetirementAttempts)
+            is LocalActionApprovalResult.Available -> node(572, v.operation)
+            is LocalActionApprovalResult.Unavailable -> node(573, v.operationId, v.problem)
+            is LocalRetailPhysicalKind -> node(580, v.name)
+            is LocalRetailObservationPhase -> node(581, v.name)
+            is LocalRetailFinancialKind -> node(582, v.name)
+            is LocalPaymentSubject -> node(583, v.name)
+            is LocalRetailPhysicalRequest.BeginCollection -> node(584, v.orderId)
+            is LocalRetailPhysicalRequest.Payment -> node(585, v.collectionId, v.amount, v.externalTenderId, v.expectedTenderRevision, v.subject)
+            is LocalRetailPhysicalRequest.Refund -> node(586, v.saleId, v.claimId, v.returnId, v.originalPaymentId)
+            is LocalRetailPhysicalRequest.FoodRefund -> node(587, v.refundId, v.originalPaymentId)
+            is LocalRetailPhysicalRequest.SupplierCash -> node(588, v.supplierId, v.invoiceId, v.amount, v.reason)
+            is LocalRetailPhysicalRequest.SupplierCashApply -> node(589, v.originalRecordingOperationId, v.phase)
+            is LocalRetailPhysicalRequest.SupplierCashResolve -> node(590, v.originalRecordingOperationId, v.observation)
+            is LocalRetailPhysicalRequest.FoodRefundApply -> node(591, v.factOperationId, v.phase)
+            is LocalRetailPhysicalRequest.FoodRefundResolve -> node(592, v.originalRecordingOperationId, v.observation)
+            is LocalRetailPhysicalRequest.FoodRefundSupervisorReview -> node(593, v.originalRecordingOperationId)
+            is LocalRetailPhysicalRequest.FoodRefundSupervisorApply -> node(594, v.reviewOperationId, v.phase)
+            is LocalRetailPhysicalRequest.FoodRefundSupervisorResolve -> node(595, v.reviewOperationId, v.observation)
+            is LocalRetailPhysicalRequest.SupplierSupervisorReview -> node(596, v.originalRecordingOperationId)
+            is LocalRetailPhysicalRequest.SupplierSupervisorApply -> node(597, v.reviewOperationId, v.phase)
+            is LocalRetailPhysicalRequest.SupplierSupervisorResolve -> node(598, v.reviewOperationId, v.observation)
+            is LocalRetailPhysicalRequest.Apply -> node(599, v.recordingOperationId, v.phase, v.subject)
+            is LocalRetailPhysicalRequest.SupervisorReview -> node(600, v.recordingOperationId, v.subject)
+            is LocalRetailPhysicalRequest.SupervisorApply -> node(601, v.reviewOperationId, v.phase, v.subject)
+            is LocalRetailPhysicalRequest.Resolve -> node(602, v.reviewOperationId, v.observation, v.subject)
+            is LocalRetailEvidence -> node(603, v.evidenceId, v.occurredAt)
+            is LocalSupplierObservedAmount -> node(604, v.currencyIdentifier, v.decimal)
+            is LocalRetailObservation.Unknown -> node(605, v.evidence)
+            is LocalRetailObservation.NotPaid -> node(606, v.evidence, v.reason)
+            is LocalRetailObservation.CashReceived -> node(607, v.evidence, v.received, v.change)
+            is LocalRetailObservation.CashPaid -> node(608, v.evidence, v.amount, v.literalSupplierAmount)
+            is LocalRetailObservation.ExternalAttested -> node(609, v.evidence, v.terminal, v.reference, v.amount, v.literalSupplierAmount)
+            is LocalRetailPhysicalPreparation -> node(610, reviewId(v), v.operationId, v.kind, v.title, v.summary, v.subject, v.financialKind)
+            is LocalRetailInstructionDisplay -> node(611, v.operationId, v.recordingOperationId, v.resolutionOperationId, v.kind, v.documentId, v.cashSessionId, v.amount, v.tender, v.requiresTerminal, v.requiresReference, v.subject)
+            is RemoteRetailPhysicalInstructionHandle -> node(612, v.remoteCorrelation, v.display)
+            is LocalRetailPhysicalCapture.CapturedInMemory -> node(613, v.recordingOperationId, v.bodyDigest)
+            is LocalRetailPhysicalCapture.Rejected -> node(614)
+            is LocalRetailPhysicalCapture.InvalidInput -> node(615)
+            is LocalRetailPhysicalCapture.Uncertain -> node(616)
+            is LocalRetailDurableState -> node(617, v.name)
+            is LocalRetailPhysicalProgress -> node(618, v.operationId, v.state, v.message, v.recordingOperationId, v.resolutionOperationId, v.phase, v.originalUnknown, v.collectionId, v.reviewDisplay, v.originalApplied, v.resolutionRecorded, v.originalActorId, v.recordingActorId, v.reviewValues, v.originalRecordingOperationId, v.subject, v.financialKind)
+            is LocalRetailSavedOperation -> node(619, v.operationId, v.label, v.dispatched, v.isPhysicalStart, v.recorded, v.summary, v.requiresNativeRetention, v.financialKind, v.subject)
+            is LocalRetailTenderChoice -> node(620, v.id, v.revision, v.label)
+            is LocalRetailPaymentContext -> node(621, v.collectionId, v.remaining, v.externalTenders, v.nextAfter, v.tenderProblem, v.subject)
+            is LocalRetailRefundDue -> node(622, v.saleId, v.claimId, v.returnId, v.originalPaymentId, v.amount, v.tender, v.unresolved)
+            is LocalRetailRefundRecovery -> node(623, v.saleId, v.claimId, v.returnId, v.attemptId, v.originalPaymentId, v.amount, v.tender, v.status, v.intentOperationId, v.cashSessionId, v.recordingOperationId, v.protocolVersion)
+            is LocalFoodRefundDue -> node(624, v.refundId, v.originalPaymentId, v.amount, v.tender, v.unresolved)
+            is LocalFoodRefundRecovery -> node(625, v.refundId, v.attemptId, v.originalPaymentId, v.amount, v.status, v.intentOperationId, v.cashSessionId, v.recordingOperationId, v.resolutionOperationId)
+            is LocalFoodRefundContext -> node(626, v.refundId, v.orderId, v.originalQuotedTotal, v.collected, v.refunded, v.due, v.dues, v.ownRecoveries)
+            is LocalFoodRefundOriginalSelection -> node(627, v.display, v.original, v.resolution)
+            is LocalRetailPhysicalReply.Prepared -> node(628, v.value)
+            is LocalRetailPhysicalReply.Staged -> node(629, v.value)
+            is LocalRetailPhysicalReply.Progress -> node(630, v.value)
+            is LocalRetailPhysicalReply.Saved -> node(631, v.values, v.facts, v.nextFactAfter)
+            is LocalRetailPhysicalReply.PaymentContext -> node(632, v.value)
+            is LocalRetailPhysicalReply.RefundDues -> node(633, v.values, v.nextAfter, v.recoveries)
+            is LocalRetailPhysicalReply.FoodRefundContext -> node(634, v.value)
+            is LocalRetailPhysicalReply.FoodRefundOriginal -> node(635, v.value)
+            is LocalRetailPhysicalReply.Unavailable -> node(636, v.problem, v.operationId)
                 else -> error("Unsupported desktop employee DATA")
             } } finally { depth-- }
         }
@@ -400,7 +667,23 @@ internal object DesktopMasterEmployeeData {
                 100 -> { require(a.size == 2); com.ukkera.pos.app.LocalAcknowledgementResult.Acknowledged(operationId = read(a[1]) as com.ukkera.pos.types.OperationId) }
                 101 -> { require(a.size == 3); com.ukkera.pos.app.LocalAcknowledgementResult.Unresolved(operationId = read(a[1]) as com.ukkera.pos.types.OperationId, problem = read(a[2]) as com.ukkera.pos.app.LocalServiceProblem) }
                 102 -> { require(a.size == 2); com.ukkera.pos.app.LocalAction.valueOf(string(a[1])) }
-                103 -> { require(a.size == 8); com.ukkera.pos.app.LocalActionForm(action = read(a[1]) as com.ukkera.pos.app.LocalAction, version = read(a[2]) as Int, title = read(a[3]) as com.ukkera.pos.app.LocalText, fields = read(a[4]) as List<com.ukkera.pos.app.LocalFormField>, explanation = read(a[5]) as com.ukkera.pos.app.LocalText?, confirmation = read(a[6]) as com.ukkera.pos.app.LocalText?, reservedOperationId = read(a[7]) as com.ukkera.pos.types.OperationId?) }
+                103 -> {
+                    require(a.size == 8 || a.size == 10)
+                    val opening = a.getOrNull(8)?.let { read(it) as LocalOpeningAllocationPage? }
+                    val arrival = a.getOrNull(9)?.let { read(it) as LocalArrivalEvidenceOptionsV2? }
+                    if (a.size == 10) require(opening != null || arrival != null)
+                    com.ukkera.pos.app.LocalActionForm(
+                        action = read(a[1]) as com.ukkera.pos.app.LocalAction,
+                        version = read(a[2]) as Int,
+                        title = read(a[3]) as com.ukkera.pos.app.LocalText,
+                        fields = read(a[4]) as List<com.ukkera.pos.app.LocalFormField>,
+                        explanation = read(a[5]) as com.ukkera.pos.app.LocalText?,
+                        confirmation = read(a[6]) as com.ukkera.pos.app.LocalText?,
+                        reservedOperationId = read(a[7]) as com.ukkera.pos.types.OperationId?,
+                        openingAllocations = opening,
+                        arrivalEvidence = arrival,
+                    )
+                }
                 104 -> { require(a.size == 5); com.ukkera.pos.app.LocalAdministrationPending(command = read(a[1]) as com.ukkera.pos.security.LocalAdministrationCommand, phase = read(a[2]) as com.ukkera.pos.app.LocalAdministrationPhase, cancellationRequested = read(a[3]) as Boolean, receipt = read(a[4]) as com.ukkera.pos.security.LocalAdministrationReceipt?) }
                 105 -> { require(a.size == 2); com.ukkera.pos.app.LocalAdministrationPendingResult.Available(operation = read(a[1]) as com.ukkera.pos.app.LocalAdministrationPending?) }
                 106 -> { require(a.size == 2); com.ukkera.pos.app.LocalAdministrationPendingResult.Unavailable(problem = read(a[1]) as com.ukkera.pos.app.LocalServiceProblem) }
@@ -422,9 +705,28 @@ internal object DesktopMasterEmployeeData {
                 122 -> { require(a.size == 5); com.ukkera.pos.app.LocalCatalogReleasePublicationStatus(references = read(a[1]) as List<com.ukkera.pos.security.CompanyBusinessPublicationReference>, source = read(a[2]) as com.ukkera.pos.app.LocalCatalogReleaseAuthoringSource?, mayPrepare = read(a[3]) as Boolean, masterObservedAt = read(a[4]) as com.ukkera.pos.types.UtcInstant) }
                 123 -> { require(a.size == 2); com.ukkera.pos.app.LocalCatalogReleasePublicationStatusResult.Available(status = read(a[1]) as com.ukkera.pos.app.LocalCatalogReleasePublicationStatus) }
                 124 -> { require(a.size == 3); com.ukkera.pos.app.LocalCatalogReleasePublicationStatusResult.Unavailable(problem = read(a[1]) as com.ukkera.pos.app.LocalServiceProblem, nativeReason = read(a[2]) as com.ukkera.pos.security.SelfOwnedInstallationFailureV1?) }
-                125 -> { require(a.size == 3); com.ukkera.pos.app.LocalChoice(code = read(a[1]) as String, label = read(a[2]) as com.ukkera.pos.app.LocalText) }
+                125 -> {
+                    require(a.size == 3 || a.size == 5)
+                    val reqTerm = if (a.size == 5) read(a[3]) as Boolean else false
+                    val reqRef = if (a.size == 5) read(a[4]) as Boolean else false
+                    if (a.size == 5) require(reqTerm || reqRef)
+                    com.ukkera.pos.app.LocalChoice(code = read(a[1]) as String, label = read(a[2]) as com.ukkera.pos.app.LocalText, requiresTerminal = reqTerm, requiresReference = reqRef)
+                }
                 126 -> { require(a.size == 4); com.ukkera.pos.app.LocalClientCleanupStatus(available = read(a[1]) as Boolean, pendingRevocations = read(a[2]) as Int, authenticationUnresolved = read(a[3]) as Boolean) }
-                127 -> { require(a.size == 8); com.ukkera.pos.app.LocalCommandIntent(operationId = read(a[1]) as com.ukkera.pos.types.OperationId, action = read(a[2]) as com.ukkera.pos.app.LocalAction, formVersion = read(a[3]) as Int, reference = read(a[4]) as com.ukkera.pos.app.LocalRecordReference?, values = read(a[5]) as List<com.ukkera.pos.app.LocalScalarInput>, lineField = read(a[6]) as com.ukkera.pos.app.LocalField?, lines = read(a[7]) as List<com.ukkera.pos.app.LocalInputLine>) }
+                127 -> {
+                    require(a.size == 8 || a.size == 9)
+                    val arrival = if (a.size == 9) { require(a[8] !== JsonNull); read(a[8]) as LocalArrivalEvidenceInputV2 } else null
+                    com.ukkera.pos.app.LocalCommandIntent(
+                        operationId = read(a[1]) as com.ukkera.pos.types.OperationId,
+                        action = read(a[2]) as com.ukkera.pos.app.LocalAction,
+                        formVersion = read(a[3]) as Int,
+                        reference = read(a[4]) as com.ukkera.pos.app.LocalRecordReference?,
+                        values = read(a[5]) as List<com.ukkera.pos.app.LocalScalarInput>,
+                        lineField = read(a[6]) as com.ukkera.pos.app.LocalField?,
+                        lines = read(a[7]) as List<com.ukkera.pos.app.LocalInputLine>,
+                        arrivalEvidence = arrival,
+                    )
+                }
                 128 -> { require(a.size == 2); com.ukkera.pos.app.LocalCompanyCatalogApprovalResult.Completed(publication = read(a[1]) as com.ukkera.pos.app.LocalCompanyCatalogCompleted) }
                 129 -> { require(a.size == 3); com.ukkera.pos.app.LocalCompanyCatalogApprovalResult.Unavailable(problem = read(a[1]) as com.ukkera.pos.app.LocalServiceProblem, nativeReason = read(a[2]) as com.ukkera.pos.security.SelfOwnedInstallationFailureV1?) }
                 130 -> { require(a.size == 4); com.ukkera.pos.app.LocalCompanyCatalogCompleted(originalActionId = read(a[1]) as com.ukkera.pos.types.DomainId, preview = read(a[2]) as com.ukkera.pos.app.LocalCompanySkuPreview, rootFingerprint = read(a[3]) as String) }
@@ -550,9 +852,39 @@ internal object DesktopMasterEmployeeData {
                 189 -> { require(a.size == 3); com.ukkera.pos.app.LocalInputLine(lineId = read(a[1]) as com.ukkera.pos.types.DomainId, values = read(a[2]) as List<com.ukkera.pos.app.LocalScalarInput>) }
                 190 -> { require(a.size == 2); com.ukkera.pos.app.LocalInvoiceEntryKind.valueOf(string(a[1])) }
                 191 -> { require(a.size == 2); com.ukkera.pos.app.LocalOperationResult.Pending(operation = read(a[1]) as com.ukkera.pos.app.LocalPendingOperation) }
-                192 -> { require(a.size == 7); com.ukkera.pos.app.LocalOperationResult.Recorded(operationId = read(a[1]) as com.ukkera.pos.types.OperationId, decision = read(a[2]) as com.ukkera.pos.app.LocalRecordedDecision, message = read(a[3]) as com.ukkera.pos.app.LocalText, result = read(a[4]) as com.ukkera.pos.app.LocalRecord?, replayed = read(a[5]) as Boolean, originalAction = read(a[6]) as com.ukkera.pos.app.LocalAction?) }
+                192 -> {
+                    require(a.size == 7 || a.size == 10)
+                    val food = a.getOrNull(7)?.let { read(it) as LocalFoodOperationDetails? }
+                    val returnStock = a.getOrNull(8)?.let { read(it) as LocalReturnStockOperationDetails? }
+                    val foodCash = a.getOrNull(9)?.let { read(it) as LocalFoodCashFinancialOperationDetails? }
+                    if (a.size == 10) require(food != null || returnStock != null || foodCash != null)
+                    com.ukkera.pos.app.LocalOperationResult.Recorded(
+                        operationId = read(a[1]) as com.ukkera.pos.types.OperationId,
+                        decision = read(a[2]) as com.ukkera.pos.app.LocalRecordedDecision,
+                        message = read(a[3]) as com.ukkera.pos.app.LocalText,
+                        result = read(a[4]) as com.ukkera.pos.app.LocalRecord?,
+                        replayed = read(a[5]) as Boolean,
+                        food = food,
+                        returnStock = returnStock,
+                        originalAction = read(a[6]) as com.ukkera.pos.app.LocalAction?,
+                        foodCashFinancial = foodCash,
+                    )
+                }
                 193 -> { require(a.size == 3); com.ukkera.pos.app.LocalOperationResult.Unresolved(operationId = read(a[1]) as com.ukkera.pos.types.OperationId, problem = read(a[2]) as com.ukkera.pos.app.LocalServiceProblem) }
-                194 -> { require(a.size == 8); com.ukkera.pos.app.LocalPendingOperation(operationId = read(a[1]) as com.ukkera.pos.types.OperationId, action = read(a[2]) as com.ukkera.pos.app.LocalAction, label = read(a[3]) as com.ukkera.pos.app.LocalText, summary = read(a[4]) as List<com.ukkera.pos.app.LocalRecordValue>, submitAllowed = read(a[5]) as Boolean, phase = read(a[6]) as com.ukkera.pos.app.LocalPendingPhase, recordedDecision = read(a[7]) as com.ukkera.pos.app.LocalRecordedDecision?) }
+                194 -> {
+                    require(a.size == 8 || a.size == 9)
+                    val approval = if (a.size == 9) { require(a[8] !== JsonNull); read(a[8]) as LocalActionApprovalState } else null
+                    com.ukkera.pos.app.LocalPendingOperation(
+                        operationId = read(a[1]) as com.ukkera.pos.types.OperationId,
+                        action = read(a[2]) as com.ukkera.pos.app.LocalAction,
+                        label = read(a[3]) as com.ukkera.pos.app.LocalText,
+                        summary = read(a[4]) as List<com.ukkera.pos.app.LocalRecordValue>,
+                        submitAllowed = read(a[5]) as Boolean,
+                        phase = read(a[6]) as com.ukkera.pos.app.LocalPendingPhase,
+                        recordedDecision = read(a[7]) as com.ukkera.pos.app.LocalRecordedDecision?,
+                        actionApproval = approval,
+                    )
+                }
                 195 -> { require(a.size == 2); com.ukkera.pos.app.LocalPendingPhase.valueOf(string(a[1])) }
                 196 -> { require(a.size == 3); com.ukkera.pos.app.LocalPendingResult.Available(operations = read(a[1]) as List<com.ukkera.pos.app.LocalPendingOperation>, nextCursor = read(a[2]) as String?) }
                 197 -> { require(a.size == 2); com.ukkera.pos.app.LocalPendingResult.Unavailable(problem = read(a[1]) as com.ukkera.pos.app.LocalServiceProblem) }
@@ -659,9 +991,71 @@ internal object DesktopMasterEmployeeData {
                 298 -> { require(a.size == 3); com.ukkera.pos.app.LocalStageResult.Uncertain(operationId = read(a[1]) as com.ukkera.pos.types.OperationId, accessProblem = read(a[2]) as com.ukkera.pos.app.LocalServiceProblem?) }
                 299 -> { require(a.size == 3); com.ukkera.pos.app.LocalText(english = read(a[1]) as String, arabic = read(a[2]) as String) }
                 300 -> { require(a.size == 2); com.ukkera.pos.app.LocalWorkflow.valueOf(string(a[1])) }
-                301 -> { require(a.size == 8); com.ukkera.pos.app.LocalWorkflowPage(workflow = read(a[1]) as com.ukkera.pos.app.LocalWorkflow, records = read(a[2]) as List<com.ukkera.pos.app.LocalRecord>, forms = read(a[3]) as List<com.ukkera.pos.app.LocalActionForm>, notice = read(a[4]) as com.ukkera.pos.app.LocalText?, nextCursor = read(a[5]) as String?, priceControls = read(a[6]) as com.ukkera.pos.app.LocalPriceReadControls?, returnRights = read(a[7]) as com.ukkera.pos.app.LocalReturnRightsUiPage?) }
-                302 -> { require(a.size == 6); com.ukkera.pos.app.LocalWorkflowQuery(workflow = read(a[1]) as com.ukkera.pos.app.LocalWorkflow, search = read(a[2]) as String, reference = read(a[3]) as com.ukkera.pos.app.LocalRecordReference?, cursor = read(a[4]) as String?, pricePreview = read(a[5]) as com.ukkera.pos.app.LocalPricePreviewQuery?) }
-                303 -> { require(a.size == 10); com.ukkera.pos.app.SessionDisplayContext(actorId = read(a[1]) as com.ukkera.pos.types.DomainId, companyId = read(a[2]) as com.ukkera.pos.types.DomainId, branchId = read(a[3]) as com.ukkera.pos.types.DomainId?, actorName = read(a[4]) as String, companyName = read(a[5]) as String, branchName = read(a[6]) as String?, allowedAreas = read(a[7]) as Set<com.ukkera.pos.app.navigation.AppArea>, localDraftEpochs = read(a[8]) as com.ukkera.pos.app.LocalSessionDraftEpochs?, workspaceMode = read(a[9]) as com.ukkera.pos.app.LocalSessionWorkspaceMode) }
+                301 -> {
+                    require(a.size == 8 || a.size == 12)
+                    val branchReport = a.getOrNull(8)?.let { read(it) as LocalBranchReportPage? }
+                    val food = a.getOrNull(9)?.let { read(it) as LocalFoodUiPage? }
+                    val openingAllocations = a.getOrNull(10)?.let { read(it) as LocalOpeningAllocationPage? }
+                    val managerQuoteDetails = a.getOrNull(11)?.let { read(it) as LocalManagerQuoteDetails? }
+                    if (a.size == 12) require(branchReport != null || food != null || openingAllocations != null || managerQuoteDetails != null)
+                    com.ukkera.pos.app.LocalWorkflowPage(
+                        workflow = read(a[1]) as com.ukkera.pos.app.LocalWorkflow,
+                        records = read(a[2]) as List<com.ukkera.pos.app.LocalRecord>,
+                        forms = read(a[3]) as List<com.ukkera.pos.app.LocalActionForm>,
+                        notice = read(a[4]) as com.ukkera.pos.app.LocalText?,
+                        nextCursor = read(a[5]) as String?,
+                        priceControls = read(a[6]) as com.ukkera.pos.app.LocalPriceReadControls?,
+                        branchReport = branchReport,
+                        food = food,
+                        openingAllocations = openingAllocations,
+                        managerQuoteDetails = managerQuoteDetails,
+                        returnRights = read(a[7]) as com.ukkera.pos.app.LocalReturnRightsUiPage?,
+                    )
+                }
+                302 -> {
+                    require(a.size == 6 || a.size == 13)
+                    val branchReport = a.getOrNull(6)?.let { read(it) as LocalBranchReportQuery? }
+                    val food = a.getOrNull(7)?.let { read(it) as LocalFoodUiQuery? }
+                    val purchasing = a.getOrNull(8)?.let { read(it) as LocalPurchasingUiQuery? }
+                    val returns = a.getOrNull(9)?.let { read(it) as LocalReturnUiQuery? }
+                    val cash = a.getOrNull(10)?.let { read(it) as LocalCashUiQuery? }
+                    val inventory = a.getOrNull(11)?.let { read(it) as LocalInventorySection? }
+                    val openingAllocations = a.getOrNull(12)?.let { read(it) as LocalOpeningAllocationQuery? }
+                    if (a.size == 13) require(branchReport != null || food != null || purchasing != null || returns != null || cash != null || inventory != null || openingAllocations != null)
+                    com.ukkera.pos.app.LocalWorkflowQuery(
+                        workflow = read(a[1]) as com.ukkera.pos.app.LocalWorkflow,
+                        search = read(a[2]) as String,
+                        reference = read(a[3]) as com.ukkera.pos.app.LocalRecordReference?,
+                        cursor = read(a[4]) as String?,
+                        pricePreview = read(a[5]) as com.ukkera.pos.app.LocalPricePreviewQuery?,
+                        branchReport = branchReport,
+                        food = food,
+                        purchasing = purchasing,
+                        returns = returns,
+                        cash = cash,
+                        inventory = inventory,
+                        openingAllocations = openingAllocations,
+                    )
+                }
+                303 -> {
+                    require(a.size == 10 || a.size == 12)
+                    val branchCurrency = if (a.size == 12) read(a[10]) as Currency else Currency.EGP
+                    val uiHints = if (a.size == 12) read(a[11]) as LocalSessionUiHints else LocalSessionUiHints.ALL
+                    if (a.size == 12) require(branchCurrency != Currency.EGP || uiHints != LocalSessionUiHints.ALL)
+                    com.ukkera.pos.app.SessionDisplayContext(
+                        actorId = read(a[1]) as com.ukkera.pos.types.DomainId,
+                        companyId = read(a[2]) as com.ukkera.pos.types.DomainId,
+                        branchId = read(a[3]) as com.ukkera.pos.types.DomainId?,
+                        actorName = read(a[4]) as String,
+                        companyName = read(a[5]) as String,
+                        branchName = read(a[6]) as String?,
+                        allowedAreas = read(a[7]) as Set<com.ukkera.pos.app.navigation.AppArea>,
+                        localDraftEpochs = read(a[8]) as com.ukkera.pos.app.LocalSessionDraftEpochs?,
+                        workspaceMode = read(a[9]) as com.ukkera.pos.app.LocalSessionWorkspaceMode,
+                        branchCurrency = branchCurrency,
+                        uiHints = uiHints,
+                    )
+                }
                 304 -> { require(a.size == 2); com.ukkera.pos.app.SignInFailure.valueOf(string(a[1])) }
                 305 -> { require(a.size == 2); com.ukkera.pos.app.navigation.AppArea.valueOf(string(a[1])) }
                 306 -> { require(a.size == 3); com.ukkera.pos.catalog.CatalogAttribute(key = read(a[1]) as com.ukkera.pos.types.Code, value = read(a[2]) as com.ukkera.pos.catalog.CatalogAttributeValue) }
@@ -779,6 +1173,209 @@ internal object DesktopMasterEmployeeData {
                 406 -> { require(a.size == 1); LocalEmployeeCreationRecoveryResult.NoLocalOriginal }
                 407 -> { require(a.size == 2); LocalEmployeeCreationRecoveryResult.NotObserved(read(a[1]) as DomainId) }
                 408 -> { require(a.size == 3); LocalEmployeeCreationRecoveryResult.Unresolved(read(a[1]) as DomainId, read(a[2]) as LocalServiceProblem) }
+                410 -> { require(a.size == 2); Currency.valueOf(string(a[1])) }
+                411 -> { require(a.size == 3); Money(read(a[1]) as Currency, long(a[2])) }
+                412 -> { require(a.size == 2); BusinessDate.parseCanonical(string(a[1])) }
+                413 -> { require(a.size == 3); UnitPrice(read(a[1]) as Currency, read(a[2]) as ExactDecimal) }
+                414 -> { require(a.size == 3); MonotonicMoment(read(a[1]) as DomainId, long(a[2])) }
+                415 -> { require(a.size == 19); LocalSessionUiHints(read(a[1]) as Set<LocalWorkflow>?, read(a[2]) as Boolean, read(a[3]) as Boolean, read(a[4]) as Boolean, read(a[5]) as Boolean, read(a[6]) as Boolean, read(a[7]) as Boolean, read(a[8]) as Boolean, read(a[9]) as Boolean, read(a[10]) as Boolean, read(a[11]) as Boolean, read(a[12]) as Boolean, read(a[13]) as Boolean, read(a[14]) as Boolean, read(a[15]) as Boolean, read(a[16]) as Boolean, read(a[17]) as Boolean, read(a[18]) as Boolean) }
+                420 -> { require(a.size == 2); LocalPurchasingSection.valueOf(string(a[1])) }
+                421 -> { require(a.size == 3); LocalPurchasingUiQuery(read(a[1]) as LocalPurchasingSection, read(a[2]) as Boolean) }
+                422 -> { require(a.size == 2); LocalInventorySection.valueOf(string(a[1])) }
+                423 -> { require(a.size == 5); LocalOpeningAllocationQuery(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as DomainId, read(a[4]) as Revision) }
+                424 -> { require(a.size == 3); LocalOpeningAllocationRow(read(a[1]) as LocalRecord, read(a[2]) as LocalInputLine) }
+                425 -> { require(a.size == 6); LocalOpeningAllocationPage(read(a[1]) as LocalOpeningAllocationQuery, read(a[2]) as List<DomainId>, read(a[3]) as Int, read(a[4]) as List<LocalOpeningAllocationRow>, read(a[5]) as String?) }
+                426 -> { require(a.size == 2); LocalReturnSection.valueOf(string(a[1])) }
+                427 -> { require(a.size == 2); LocalReturnUiQuery(read(a[1]) as LocalReturnSection) }
+                428 -> { require(a.size == 2); LocalCashSection.valueOf(string(a[1])) }
+                429 -> { require(a.size == 4); LocalCashUiQuery(read(a[1]) as LocalCashSection, read(a[2]) as Boolean, read(a[3]) as Boolean) }
+                430 -> { require(a.size == 8); LocalReturnStockOperationDetails(read(a[1]) as OperationId, read(a[2]) as DomainId, read(a[3]) as DomainId, read(a[4]) as DomainId, read(a[5]) as DomainId, read(a[6]) as Revision, read(a[7]) as Revision) }
+                431 -> { require(a.size == 3); LocalManagerQuoteComponent(string(a[1]), read(a[2]) as List<LocalRecordValue>) }
+                432 -> { require(a.size == 4); LocalManagerQuoteSection(string(a[1]), read(a[2]) as LocalText, read(a[3]) as List<LocalRecordValue>) }
+                433 -> { require(a.size == 3); LocalManagerOriginalQuoteDetails(read(a[1]) as List<LocalRecordValue>, read(a[2]) as List<LocalManagerQuoteSection>) }
+                434 -> { require(a.size == 5); LocalManagerQuoteDetails(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as List<LocalManagerQuoteComponent>, read(a[4]) as LocalManagerOriginalQuoteDetails?) }
+                440 -> { require(a.size == 2); LocalBranchReportSection.valueOf(string(a[1])) }
+                441 -> { require(a.size == 7); LocalBranchReportQuery(read(a[1]) as LocalBranchReportSection, read(a[2]) as DomainId?, read(a[3]) as Revision?, read(a[4]) as DomainId?, read(a[5]) as UtcInstant?, read(a[6]) as UtcInstant?) }
+                442 -> { require(a.size == 2); LocalBranchReportAmountGroup.valueOf(string(a[1])) }
+                443 -> { require(a.size == 4); LocalBranchReportAmount(read(a[1]) as LocalText, read(a[2]) as Money, read(a[3]) as LocalBranchReportAmountGroup?) }
+                444 -> { require(a.size == 4); LocalBranchReportTenderClassification(read(a[1]) as LocalText, read(a[2]) as DomainId?, read(a[3]) as Revision?) }
+                445 -> { require(a.size == 8); LocalBranchReportPaymentCorrection(read(a[1]) as DomainId, read(a[2]) as OperationId, read(a[3]) as DomainId, read(a[4]) as DomainId, read(a[5]) as LocalBranchReportTenderClassification, read(a[6]) as LocalBranchReportTenderClassification, read(a[7]) as UtcInstant) }
+                446 -> { require(a.size == 4); LocalBranchReportTenderBucket(read(a[1]) as LocalText, read(a[2]) as DomainId?, read(a[3]) as Money) }
+                447 -> { require(a.size == 8); LocalBranchReportRetailTenderPayment(read(a[1]) as DomainId, read(a[2]) as Money, read(a[3]) as LocalBranchReportTenderClassification, read(a[4]) as LocalBranchReportTenderClassification, read(a[5]) as DomainId?, long(a[6]), read(a[7]) as UtcInstant?) }
+                448 -> { require(a.size == 6); LocalBranchReportRetailTenderBreakdown(read(a[1]) as OperationId, read(a[2]) as DomainId, read(a[3]) as List<LocalBranchReportRetailTenderPayment>, read(a[4]) as List<LocalBranchReportTenderBucket>, read(a[5]) as List<LocalBranchReportTenderBucket>) }
+                449 -> { require(a.size == 14); LocalBranchReportDocument(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as LocalText, read(a[4]) as DomainId?, read(a[5]) as DomainId?, read(a[6]) as BusinessDate?, read(a[7]) as Int, read(a[8]) as List<LocalBranchReportAmount>, read(a[9]) as Revision?, read(a[10]) as UtcInstant?, read(a[11]) as DomainId?, read(a[12]) as LocalBranchReportPaymentCorrection?, read(a[13]) as LocalBranchReportRetailTenderBreakdown?) }
+                450 -> { require(a.size == 39); LocalBranchWholePeriodSummary(read(a[1]) as Currency, read(a[2]) as Boolean, read(a[3]) as Boolean, read(a[4]) as Boolean, read(a[5]) as UtcInstant?, read(a[6]) as UtcInstant?, read(a[7]) as Int, read(a[8]) as Money, read(a[9]) as Money, read(a[10]) as Money, read(a[11]) as Money, read(a[12]) as Money, read(a[13]) as Money, read(a[14]) as Money, read(a[15]) as Int, read(a[16]) as Money, read(a[17]) as Money, read(a[18]) as Money, read(a[19]) as Money, read(a[20]) as Money, read(a[21]) as Int, read(a[22]) as Int, read(a[23]) as Int, read(a[24]) as Money, read(a[25]) as Money, read(a[26]) as Money, read(a[27]) as Int, read(a[28]) as Int, read(a[29]) as Money, read(a[30]) as Int, read(a[31]) as Money, read(a[32]) as Money, read(a[33]) as Money, read(a[34]) as Int, read(a[35]) as Money, read(a[36]) as Money, read(a[37]) as Money, read(a[38]) as Int) }
+                451 -> { require(a.size == 12); LocalBranchReportPage(read(a[1]) as LocalBranchReportSection, read(a[2]) as DomainId?, read(a[3]) as DomainId?, read(a[4]) as Revision, read(a[5]) as UtcInstant, read(a[6]) as DomainId, read(a[7]) as DomainId, read(a[8]) as DomainId, read(a[9]) as List<LocalBranchReportDocument>, read(a[10]) as DomainId?, read(a[11]) as LocalBranchWholePeriodSummary?) }
+                460 -> { require(a.size == 2); LocalFoodUiQuery.MyChecks(read(a[1]) as DomainId?) }
+                461 -> { require(a.size == 3); LocalFoodUiQuery.Check(read(a[1]) as DomainId, read(a[2]) as DomainId?) }
+                462 -> { require(a.size == 4); LocalFoodUiQuery.Menu(read(a[1]) as DomainId?, read(a[2]) as DomainId?, read(a[3]) as Revision?) }
+                463 -> { require(a.size == 2); LocalFoodUiQuery.ConfiguredStations(read(a[1]) as DomainId?) }
+                464 -> { require(a.size == 2); LocalFoodUiQuery.StationLabel(read(a[1]) as DomainId) }
+                465 -> { require(a.size == 3); LocalFoodUiQuery.StationTasks(read(a[1]) as DomainId, read(a[2]) as DomainId?) }
+                466 -> { require(a.size == 3); LocalFoodUiQuery.Task(read(a[1]) as DomainId, read(a[2]) as DomainId) }
+                467 -> { require(a.size == 4); LocalFoodUiQuery.Recipients(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as DomainId?) }
+                468 -> { require(a.size == 2); LocalFoodUiQuery.Incoming(read(a[1]) as LocalFoodUiHandoffCursor?) }
+                469 -> { require(a.size == 4); LocalFoodUiQuery.IncomingKnownOrder(read(a[1]) as DomainId, read(a[2]) as DomainId?, read(a[3]) as Revision?) }
+                470 -> { require(a.size == 2); LocalFoodUiQuery.Collection(read(a[1]) as DomainId) }
+                471 -> { require(a.size == 2); LocalFoodUiQuery.Receipt(read(a[1]) as DomainId) }
+                472 -> { require(a.size == 2); LocalFoodUiQuery.PaymentOriginal(read(a[1]) as OperationId) }
+                473 -> { require(a.size == 6); LocalFoodUiQuery.PaymentAttempt(read(a[1]) as DomainId, read(a[2]) as DomainId, read(a[3]) as DomainId, read(a[4]) as DomainId, read(a[5]) as OperationId) }
+                474 -> { require(a.size == 2); LocalFoodUiQuery.OwnPendingPayments(read(a[1]) as DomainId?) }
+                475 -> { require(a.size == 2); LocalFoodUiQuery.Refund(read(a[1]) as DomainId) }
+                476 -> { require(a.size == 2); LocalFoodUiQuery.Claim(read(a[1]) as DomainId) }
+                477 -> { require(a.size == 2); LocalFoodUiQuery.OwnClaims(read(a[1]) as DomainId?) }
+                478 -> { require(a.size == 3); LocalFoodUiQuery.TableAssignment(read(a[1]) as DomainId, read(a[2]) as Revision) }
+                479 -> { require(a.size == 3); LocalFoodUiQuery.FloorDirectory(read(a[1]) as DomainId?, read(a[2]) as LocalFoodUiTableTarget?) }
+                480 -> { require(a.size == 4); LocalFoodUiQuery.FloorTables(read(a[1]) as DomainId, read(a[2]) as DomainId?, read(a[3]) as LocalFoodUiTableTarget?) }
+                481 -> { require(a.size == 3); LocalFoodUiQuery.TableDefinition(read(a[1]) as DomainId, read(a[2]) as LocalFoodUiTableTarget?) }
+                482 -> { require(a.size == 4); LocalFoodUiTableTarget(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as Revision?) }
+                483 -> { require(a.size == 3); LocalFoodUiHandoffCursor(string(a[1]), string(a[2])) }
+                484 -> { require(a.size == 3); LocalFoodUiRecipient(read(a[1]) as DomainId, string(a[2])) }
+                485 -> { require(a.size == 4); LocalFoodUiIncomingOffer(read(a[1]) as LocalFoodUiCheck, read(a[2]) as UtcInstant, read(a[3]) as LocalFoodUiFinancial?) }
+                486 -> { require(a.size == 2); LocalFoodPreparation.valueOf(string(a[1])) }
+                487 -> { require(a.size == 2); LocalFoodFulfillment.valueOf(string(a[1])) }
+                488 -> { require(a.size == 2); LocalFoodTaskState.valueOf(string(a[1])) }
+                489 -> { require(a.size == 2); LocalFoodDeliveryMode.valueOf(string(a[1])) }
+                490 -> { require(a.size == 2); LocalFoodUiCurrentUnpaidPayableProfile.valueOf(string(a[1])) }
+                491 -> { require(a.size == 2); LocalFoodUiKitchenStatus.valueOf(string(a[1])) }
+                492 -> { require(a.size == 5); LocalFoodUiKitchenObservation(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as Int, read(a[4]) as LocalFoodUiKitchenStatus) }
+                493 -> { require(a.size == 9); LocalFoodUiFinancial(read(a[1]) as DomainId, read(a[2]) as Revision, string(a[3]), read(a[4]) as Money, read(a[5]) as Money, read(a[6]) as Money?, read(a[7]) as Int, read(a[8]) as Boolean) }
+                494 -> { require(a.size == 4); LocalFoodUiService(string(a[1]), string(a[2]), string(a[3])) }
+                495 -> { require(a.size == 4); LocalFoodUiDeliveryDetails(string(a[1]), string(a[2]), string(a[3])) }
+                496 -> { require(a.size == 4); LocalFoodUiDeliveryObservation(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as LocalFoodUiDeliveryDetails) }
+                497 -> { require(a.size == 11); LocalFoodUiCheck(read(a[1]) as DomainId, read(a[2]) as DomainId, read(a[3]) as Revision, string(a[4]), read(a[5]) as LocalFoodUiService, read(a[6]) as Int, read(a[7]) as DomainId?, read(a[8]) as DomainId?, read(a[9]) as Boolean, read(a[10]) as DomainId?) }
+                498 -> { require(a.size == 14); LocalFoodUiPortion(read(a[1]) as DomainId, string(a[2]), read(a[3]) as Quantity, string(a[4]), read(a[5]) as Revision, read(a[6]) as LocalFoodPreparation, read(a[7]) as LocalFoodFulfillment, read(a[8]) as Boolean, read(a[9]) as Boolean, read(a[10]) as DomainId?, string(a[11]), read(a[12]) as Int?, read(a[13]) as Boolean) }
+                499 -> { require(a.size == 16); LocalFoodUiTask(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as DomainId, read(a[4]) as Revision, read(a[5]) as DomainId, read(a[6]) as DomainId, string(a[7]), read(a[8]) as Quantity, string(a[9]), string(a[10]), read(a[11]) as LocalFoodTaskState, read(a[12]) as LocalFoodPreparation, read(a[13]) as LocalFoodDeliveryMode, string(a[14]), read(a[15]) as Int?) }
+                500 -> { require(a.size == 4); LocalFoodUiChoice(read(a[1]) as DomainId, read(a[2]) as LocalText, read(a[3]) as List<DomainId>) }
+                501 -> { require(a.size == 7); LocalFoodUiRecipe(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as DomainId, read(a[4]) as Quantity, read(a[5]) as Boolean, read(a[6]) as List<LocalFoodUiChoice>) }
+                502 -> { require(a.size == 6); LocalFoodUiStation(read(a[1]) as DomainId, read(a[2]) as LocalText, read(a[3]) as Boolean, read(a[4]) as LocalFoodDeliveryMode, read(a[5]) as Revision) }
+                503 -> { require(a.size == 4); LocalFoodFinancialGroup(string(a[1]), read(a[2]) as LocalText, read(a[3]) as List<LocalRecordValue>) }
+                504 -> { require(a.size == 3); LocalFoodFinancialLink(read(a[1]) as LocalText, read(a[2]) as LocalFoodUiQuery) }
+                505 -> { require(a.size == 4); LocalFoodUiTableSeat(read(a[1]) as Int, string(a[2]), read(a[3]) as List<DomainId>) }
+                506 -> { require(a.size == 7); LocalFoodUiTableCheck(read(a[1]) as DomainId, string(a[2]), read(a[3]) as List<DomainId>, read(a[4]) as List<LocalFoodUiTableSeat>, read(a[5]) as Boolean, read(a[6]) as Revision?) }
+                507 -> { require(a.size == 5); LocalFoodUiTableState(read(a[1]) as Revision, string(a[2]), read(a[3]) as Int, read(a[4]) as List<LocalFoodUiTableCheck>) }
+                508 -> { require(a.size == 6); LocalFoodUiFloor(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as LocalText, read(a[4]) as Int, read(a[5]) as Boolean) }
+                509 -> { require(a.size == 7); LocalFoodUiTable(read(a[1]) as DomainId, read(a[2]) as DomainId, read(a[3]) as Revision, read(a[4]) as LocalText, read(a[5]) as Int, read(a[6]) as Boolean) }
+                510 -> { require(a.size == 7); LocalFoodUiBody.TableAssignment(read(a[1]) as LocalFoodUiTableTarget, read(a[2]) as DomainId?, read(a[3]) as DomainId?, read(a[4]) as Boolean, read(a[5]) as Boolean, read(a[6]) as Boolean) }
+                511 -> { require(a.size == 2); LocalFoodUiBody.Floors(read(a[1]) as List<LocalFoodUiFloor>) }
+                512 -> { require(a.size == 3); LocalFoodUiBody.Tables(read(a[1]) as LocalFoodUiFloor, read(a[2]) as List<LocalFoodUiTable>) }
+                513 -> { require(a.size == 4); LocalFoodUiBody.Table(read(a[1]) as LocalFoodUiFloor, read(a[2]) as LocalFoodUiTable, read(a[3]) as LocalFoodUiTableState?) }
+                514 -> { require(a.size == 5); LocalFoodUiBody.Financial(read(a[1]) as LocalFoodUiQuery, read(a[2]) as List<LocalFoodFinancialGroup>, read(a[3]) as List<LocalFoodFinancialLink>, read(a[4]) as LocalFoodCashFinancialReadSource?) }
+                515 -> { require(a.size == 2); LocalFoodUiBody.Checks(read(a[1]) as List<LocalFoodUiCheck>) }
+                516 -> { require(a.size == 11); LocalFoodUiBody.Check(read(a[1]) as LocalFoodUiCheck, read(a[2]) as List<LocalFoodUiPortion>, read(a[3]) as Money, read(a[4]) as Boolean, read(a[5]) as LocalFoodUiFinancial?, read(a[6]) as LocalFoodUiKitchenObservation?, read(a[7]) as LocalFoodUiDeliveryObservation?, read(a[8]) as Money?, read(a[9]) as Boolean, read(a[10]) as LocalFoodUiCurrentUnpaidPayableProfile) }
+                517 -> { require(a.size == 3); LocalFoodUiBody.Menu(read(a[1]) as Revision?, read(a[2]) as List<LocalFoodUiRecipe>) }
+                518 -> { require(a.size == 2); LocalFoodUiBody.Stations(read(a[1]) as List<LocalFoodUiStation>) }
+                519 -> { require(a.size == 2); LocalFoodUiBody.Tasks(read(a[1]) as List<LocalFoodUiTask>) }
+                520 -> { require(a.size == 5); LocalFoodUiBody.Recipients(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as List<LocalFoodUiRecipient>, read(a[4]) as LocalFoodUiFinancial?) }
+                521 -> { require(a.size == 3); LocalFoodUiBody.Incoming(read(a[1]) as List<LocalFoodUiIncomingOffer>, read(a[2]) as Boolean) }
+                522 -> { require(a.size == 6); LocalFoodUiBody.Handoff(read(a[1]) as LocalFoodUiCheck, read(a[2]) as List<LocalFoodUiPortion>, read(a[3]) as Money, read(a[4]) as Boolean, read(a[5]) as LocalFoodUiFinancial?) }
+                523 -> { require(a.size == 9); LocalFoodUiPage(read(a[1]) as LocalFoodUiQuery, read(a[2]) as DomainId, read(a[3]) as DomainId, read(a[4]) as DomainId, read(a[5]) as Revision, read(a[6]) as UtcInstant, read(a[7]) as LocalFoodUiBody, read(a[8]) as LocalFoodUiQuery?) }
+                524 -> { require(a.size == 5); LocalFoodRecordedPortion(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as LocalFoodPreparation, read(a[4]) as DomainId?) }
+                525 -> { require(a.size == 6); LocalFoodOperationDetails(string(a[1]), read(a[2]) as DomainId?, read(a[3]) as Revision?, read(a[4]) as List<LocalFoodRecordedPortion>, read(a[5]) as LocalFoodUiQuery?) }
+                526 -> { require(a.size == 5); LocalFoodCashFinancialReadSource.Collection(read(a[1]) as DomainId, read(a[2]) as DomainId, read(a[3]) as Revision, read(a[4]) as Revision) }
+                527 -> { require(a.size == 9); LocalFoodCashFinancialReadSource.Original(read(a[1]) as OperationId, read(a[2]) as DomainId, read(a[3]) as DomainId, read(a[4]) as DomainId, read(a[5]) as DomainId, read(a[6]) as Money, read(a[7]) as PayloadDigest, read(a[8]) as Boolean) }
+                528 -> { require(a.size == 2); LocalFoodCashFinancialReadSource.ReadOnly(read(a[1]) as LocalFoodUiQuery) }
+                529 -> { require(a.size == 6); LocalFoodCashFinancialOriginal.BeginCollection(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as DomainId, read(a[4]) as DomainId, read(a[5]) as Revision) }
+                530 -> { require(a.size == 4); LocalFoodCashFinancialOriginal.FinalizePaid(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as DomainId) }
+                531 -> { require(a.size == 2); LocalFoodCashFinancialOriginal.ApplyOriginal(read(a[1]) as OperationId) }
+                532 -> { require(a.size == 2); LocalFoodCashFinancialApplication.valueOf(string(a[1])) }
+                533 -> { require(a.size == 13); LocalFoodCashFinancialOperationDetails(read(a[1]) as OperationId, read(a[2]) as DomainId, read(a[3]) as LocalFoodCashFinancialOriginal, read(a[4]) as Boolean, string(a[5]), read(a[6]) as DomainId?, read(a[7]) as DomainId?, read(a[8]) as LocalFoodCashFinancialApplication?, read(a[9]) as OperationId?, read(a[10]) as String?, read(a[11]) as Money?, read(a[12]) as LocalFoodUiQuery?) }
+                534 -> { require(a.size == 5); LocalFoodPreviewInput(read(a[1]) as LocalAction, read(a[2]) as Int, read(a[3]) as List<LocalScalarInput>, read(a[4]) as List<LocalInputLine>) }
+                535 -> { require(a.size == 8); LocalFoodPricePreviewLine(read(a[1]) as DomainId, read(a[2]) as Quantity, read(a[3]) as UnitPrice, read(a[4]) as Money, read(a[5]) as Boolean, read(a[6]) as Money, read(a[7]) as Money) }
+                536 -> { require(a.size == 9); LocalFoodPricePreview(read(a[1]) as LocalFoodPreviewInput, read(a[2]) as List<LocalFoodPricePreviewLine>, read(a[3]) as Money, read(a[4]) as Money, read(a[5]) as Money, read(a[6]) as Money, read(a[7]) as Money, read(a[8]) as Money) }
+                537 -> { require(a.size == 2); LocalFoodPricePreviewResult.Available(read(a[1]) as LocalFoodPricePreview) }
+                538 -> { require(a.size == 3); LocalFoodPricePreviewResult.Unavailable(read(a[1]) as LocalServiceProblem, read(a[2]) as LocalField?) }
+                540 -> { require(a.size == 5); LocalArrivalSourceCoordinateV2(string(a[1]), read(a[2]) as DomainId, read(a[3]) as Revision, read(a[4]) as PayloadDigest) }
+                541 -> { require(a.size == 9); LocalArrivalPolicyCoordinateV2(read(a[1]) as BranchScope, read(a[2]) as DomainId, read(a[3]) as DomainId, read(a[4]) as Revision, read(a[5]) as LocalArrivalSourceCoordinateV2, read(a[6]) as LocalArrivalSourceCoordinateV2, read(a[7]) as UtcInstant, read(a[8]) as UtcInstant?) }
+                542 -> { require(a.size == 7); LocalArrivalCatalogCoordinateV2(read(a[1]) as BranchScope, read(a[2]) as DomainId, read(a[3]) as DomainId, read(a[4]) as Revision, read(a[5]) as LocalArrivalSourceCoordinateV2, read(a[6]) as LocalArrivalSourceCoordinateV2) }
+                543 -> { require(a.size == 3); LocalArrivalRetentionCoordinateV2(read(a[1]) as DomainId, read(a[2]) as Revision) }
+                544 -> { require(a.size == 11); LocalArrivalOriginalCoordinateV2(read(a[1]) as BranchScope, read(a[2]) as DomainId, read(a[3]) as DomainId, read(a[4]) as Revision, read(a[5]) as PayloadDigest, read(a[6]) as Int, read(a[7]) as PurchasingEvidenceMediaV1, read(a[8]) as PurchasingEvidencePurposeV1, read(a[9]) as DomainId?, read(a[10]) as LocalArrivalSourceCoordinateV2?) }
+                545 -> { require(a.size == 2); PurchasingEvidenceMediaV1.valueOf(string(a[1])) }
+                546 -> { require(a.size == 2); PurchasingEvidencePurposeV1.valueOf(string(a[1])) }
+                547 -> { require(a.size == 2); LocalArrivalApprovalModeV2.valueOf(string(a[1])) }
+                548 -> { require(a.size == 2); LocalArrivalActorSelectionModeV2.valueOf(string(a[1])) }
+                549 -> { require(a.size == 3); LocalArrivalActorSelectionV2(read(a[1]) as LocalArrivalActorSelectionModeV2, read(a[2]) as List<DomainId>) }
+                550 -> { require(a.size == 6); LocalArrivalApprovalRouteV2(read(a[1]) as LocalArrivalApprovalModeV2, read(a[2]) as LocalArrivalActorSelectionV2?, read(a[3]) as LocalArrivalActorSelectionV2?, read(a[4]) as LocalArrivalActorSelectionV2?, read(a[5]) as List<DomainId>) }
+                551 -> { require(a.size == 11); LocalArrivalRuleOptionV2(read(a[1]) as DomainId, read(a[2]) as LocalAction, read(a[3]) as Boolean, read(a[4]) as Int, read(a[5]) as Int, read(a[6]) as List<PurchasingEvidenceMediaV1>, read(a[7]) as List<PurchasingEvidencePurposeV1>, read(a[8]) as LocalArrivalRetentionCoordinateV2, read(a[9]) as LocalArrivalApprovalRouteV2?, read(a[10]) as String?) }
+                552 -> { require(a.size == 6); LocalArrivalEvidenceOptionsV2(read(a[1]) as LocalArrivalPolicyCoordinateV2, read(a[2]) as LocalArrivalCatalogCoordinateV2, read(a[3]) as Revision, read(a[4]) as List<LocalArrivalRuleOptionV2>, read(a[5]) as List<LocalArrivalOriginalCoordinateV2>) }
+                553 -> { require(a.size == 8); LocalArrivalEvidenceInputV2(read(a[1]) as LocalArrivalPolicyCoordinateV2, read(a[2]) as LocalArrivalCatalogCoordinateV2, read(a[3]) as Revision, read(a[4]) as LocalArrivalRuleOptionV2, read(a[5]) as LocalArrivalRetentionCoordinateV2, read(a[6]) as List<LocalArrivalOriginalCoordinateV2>, read(a[7]) as PayloadDigest) }
+                554 -> { require(a.size == 2); LocalActionApprovalPhase.valueOf(string(a[1])) }
+                555 -> { require(a.size == 2); LocalActionApprovalRefusal.valueOf(string(a[1])) }
+                556 -> { require(a.size == 2); LocalActionApprovalRetirementNoAdmissionReason.valueOf(string(a[1])) }
+                557 -> { require(a.size == 4); LocalActionApprovalRetirementAttempt(read(a[1]) as DomainId, long(a[2]), read(a[3]) as LocalActionApprovalRetirementNoAdmissionReason?) }
+                558 -> { require(a.size == 2); SecurityAction.valueOf(string(a[1])) }
+                559 -> { require(a.size == 2); PermissionVerb.valueOf(string(a[1])) }
+                560 -> { require(a.size == 3); Permission(read(a[1]) as SecurityAction, read(a[2]) as PermissionVerb) }
+                561 -> { require(a.size == 6); ActionBinding(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as PayloadDigest, read(a[4]) as OperationId?, string(a[5])) }
+                562 -> { require(a.size == 1); LimitUse.NotApplicable }
+                563 -> { require(a.size == 2); LimitUse.Monetary(read(a[1]) as Money) }
+                564 -> { require(a.size == 3); LimitUse.Proportional(read(a[1]) as Money, read(a[2]) as Money) }
+                565 -> { require(a.size == 1); OwnerConstraint.Unrestricted }
+                566 -> { require(a.size == 2); OwnerConstraint.OwnerPrivate(read(a[1]) as DomainId) }
+                567 -> { require(a.size == 6); AuthorizationRequirement(read(a[1]) as Permission, read(a[2]) as TenantScope, read(a[3]) as ActionBinding?, read(a[4]) as LimitUse, read(a[5]) as OwnerConstraint) }
+                568 -> { require(a.size == 9); LocalActionApprovalReview(read(a[1]) as OperationId, read(a[2]) as LocalAction, read(a[3]) as DomainId, read(a[4]) as Revision, read(a[5]) as AuthorizationRequirement, read(a[6]) as PayloadDigest, read(a[7]) as LocalArrivalRuleOptionV2, read(a[8]) as List<LocalRecordValue>) }
+                569 -> { require(a.size == 4); LocalActionApprovalRetirement(read(a[1]) as DomainId, read(a[2]) as PayloadDigest, read(a[3]) as MonotonicMoment) }
+                570 -> { require(a.size == 9); LocalRetiredActionApproval(read(a[1]) as DomainId, read(a[2]) as DomainId, read(a[3]) as MonotonicMoment, read(a[4]) as MonotonicMoment, read(a[5]) as PayloadDigest, read(a[6]) as LocalActionApprovalRetirement, read(a[7]) as LocalActionApprovalRetirementAttempt?, read(a[8]) as List<LocalActionApprovalRetirementAttempt>) }
+                571 -> { require(a.size == 13); LocalActionApprovalState(read(a[1]) as LocalActionApprovalPhase, read(a[2]) as LocalArrivalRuleOptionV2, read(a[3]) as DomainId?, read(a[4]) as LocalActionApprovalReview?, read(a[5]) as DomainId?, read(a[6]) as MonotonicMoment?, read(a[7]) as MonotonicMoment?, read(a[8]) as LocalActionApprovalRefusal?, read(a[9]) as LocalActionApprovalRetirement?, read(a[10]) as List<LocalRetiredActionApproval>, read(a[11]) as LocalActionApprovalRetirementAttempt?, read(a[12]) as List<LocalActionApprovalRetirementAttempt>) }
+                572 -> { require(a.size == 2); LocalActionApprovalResult.Available(read(a[1]) as LocalPendingOperation) }
+                573 -> { require(a.size == 3); LocalActionApprovalResult.Unavailable(read(a[1]) as OperationId, read(a[2]) as LocalServiceProblem) }
+                580 -> { require(a.size == 2); LocalRetailPhysicalKind.valueOf(string(a[1])) }
+                581 -> { require(a.size == 2); LocalRetailObservationPhase.valueOf(string(a[1])) }
+                582 -> { require(a.size == 2); LocalRetailFinancialKind.valueOf(string(a[1])) }
+                583 -> { require(a.size == 2); LocalPaymentSubject.valueOf(string(a[1])) }
+                584 -> { require(a.size == 2); LocalRetailPhysicalRequest.BeginCollection(read(a[1]) as DomainId) }
+                585 -> { require(a.size == 6); LocalRetailPhysicalRequest.Payment(read(a[1]) as DomainId, read(a[2]) as Money?, read(a[3]) as DomainId?, read(a[4]) as Revision?, read(a[5]) as LocalPaymentSubject) }
+                586 -> { require(a.size == 5); LocalRetailPhysicalRequest.Refund(read(a[1]) as DomainId, read(a[2]) as DomainId, read(a[3]) as DomainId, read(a[4]) as DomainId) }
+                587 -> { require(a.size == 3); LocalRetailPhysicalRequest.FoodRefund(read(a[1]) as DomainId, read(a[2]) as DomainId) }
+                588 -> { require(a.size == 5); LocalRetailPhysicalRequest.SupplierCash(read(a[1]) as DomainId, read(a[2]) as DomainId?, read(a[3]) as Money, string(a[4])) }
+                589 -> { require(a.size == 3); LocalRetailPhysicalRequest.SupplierCashApply(read(a[1]) as OperationId, read(a[2]) as LocalRetailObservationPhase) }
+                590 -> { require(a.size == 3); LocalRetailPhysicalRequest.SupplierCashResolve(read(a[1]) as OperationId, read(a[2]) as LocalRetailObservation) }
+                591 -> { require(a.size == 3); LocalRetailPhysicalRequest.FoodRefundApply(read(a[1]) as OperationId, read(a[2]) as LocalRetailObservationPhase) }
+                592 -> { require(a.size == 3); LocalRetailPhysicalRequest.FoodRefundResolve(read(a[1]) as OperationId, read(a[2]) as LocalRetailObservation) }
+                593 -> { require(a.size == 2); LocalRetailPhysicalRequest.FoodRefundSupervisorReview(read(a[1]) as OperationId) }
+                594 -> { require(a.size == 3); LocalRetailPhysicalRequest.FoodRefundSupervisorApply(read(a[1]) as OperationId, read(a[2]) as LocalRetailObservationPhase) }
+                595 -> { require(a.size == 3); LocalRetailPhysicalRequest.FoodRefundSupervisorResolve(read(a[1]) as OperationId, read(a[2]) as LocalRetailObservation) }
+                596 -> { require(a.size == 2); LocalRetailPhysicalRequest.SupplierSupervisorReview(read(a[1]) as OperationId) }
+                597 -> { require(a.size == 3); LocalRetailPhysicalRequest.SupplierSupervisorApply(read(a[1]) as OperationId, read(a[2]) as LocalRetailObservationPhase) }
+                598 -> { require(a.size == 3); LocalRetailPhysicalRequest.SupplierSupervisorResolve(read(a[1]) as OperationId, read(a[2]) as LocalRetailObservation) }
+                599 -> { require(a.size == 4); LocalRetailPhysicalRequest.Apply(read(a[1]) as OperationId, read(a[2]) as LocalRetailObservationPhase, read(a[3]) as LocalPaymentSubject) }
+                600 -> { require(a.size == 3); LocalRetailPhysicalRequest.SupervisorReview(read(a[1]) as OperationId, read(a[2]) as LocalPaymentSubject) }
+                601 -> { require(a.size == 4); LocalRetailPhysicalRequest.SupervisorApply(read(a[1]) as OperationId, read(a[2]) as LocalRetailObservationPhase, read(a[3]) as LocalPaymentSubject) }
+                602 -> { require(a.size == 4); LocalRetailPhysicalRequest.Resolve(read(a[1]) as OperationId, read(a[2]) as LocalRetailObservation, read(a[3]) as LocalPaymentSubject) }
+                603 -> { require(a.size == 3); LocalRetailEvidence(read(a[1]) as DomainId, read(a[2]) as UtcInstant) }
+                604 -> { require(a.size == 3); LocalSupplierObservedAmount(string(a[1]), string(a[2])) }
+                605 -> { require(a.size == 2); LocalRetailObservation.Unknown(read(a[1]) as LocalRetailEvidence) }
+                606 -> { require(a.size == 3); LocalRetailObservation.NotPaid(read(a[1]) as LocalRetailEvidence, string(a[2])) }
+                607 -> { require(a.size == 4); LocalRetailObservation.CashReceived(read(a[1]) as LocalRetailEvidence, read(a[2]) as Money, read(a[3]) as Money) }
+                608 -> { require(a.size == 4); LocalRetailObservation.CashPaid(read(a[1]) as LocalRetailEvidence, read(a[2]) as Money?, read(a[3]) as LocalSupplierObservedAmount?) }
+                609 -> { require(a.size == 6); LocalRetailObservation.ExternalAttested(read(a[1]) as LocalRetailEvidence, read(a[2]) as String?, read(a[3]) as String?, read(a[4]) as Money?, read(a[5]) as LocalSupplierObservedAmount?) }
+                610 -> { require(a.size == 8); RemoteRetailPhysicalPreparation(read(a[1]) as DomainId, read(a[2]) as OperationId, read(a[3]) as LocalRetailPhysicalKind, read(a[4]) as LocalText, read(a[5]) as List<LocalRecordValue>, read(a[6]) as LocalPaymentSubject, read(a[7]) as LocalRetailFinancialKind?) }
+                611 -> { require(a.size == 12); LocalRetailInstructionDisplay(read(a[1]) as OperationId, read(a[2]) as OperationId, read(a[3]) as OperationId, read(a[4]) as LocalRetailPhysicalKind, read(a[5]) as DomainId, read(a[6]) as DomainId, read(a[7]) as Money, string(a[8]), read(a[9]) as Boolean, read(a[10]) as Boolean, read(a[11]) as LocalPaymentSubject) }
+                612 -> { require(a.size == 3); RemoteRetailPhysicalInstructionHandle(read(a[1]) as DomainId, read(a[2]) as LocalRetailInstructionDisplay) }
+                613 -> { require(a.size == 3); LocalRetailPhysicalCapture.CapturedInMemory(read(a[1]) as OperationId, string(a[2])) }
+                614 -> { require(a.size == 1); LocalRetailPhysicalCapture.Rejected }
+                615 -> { require(a.size == 1); LocalRetailPhysicalCapture.InvalidInput }
+                616 -> { require(a.size == 1); LocalRetailPhysicalCapture.Uncertain }
+                617 -> { require(a.size == 2); LocalRetailDurableState.valueOf(string(a[1])) }
+                618 -> { require(a.size == 18); LocalRetailPhysicalProgress(read(a[1]) as OperationId, read(a[2]) as LocalRetailDurableState, read(a[3]) as LocalText, read(a[4]) as OperationId?, read(a[5]) as OperationId?, read(a[6]) as LocalRetailObservationPhase?, read(a[7]) as Boolean, read(a[8]) as DomainId?, read(a[9]) as LocalRetailInstructionDisplay?, read(a[10]) as Boolean, read(a[11]) as Boolean, read(a[12]) as DomainId?, read(a[13]) as DomainId?, read(a[14]) as List<LocalRecordValue>, read(a[15]) as OperationId?, read(a[16]) as LocalPaymentSubject, read(a[17]) as LocalRetailFinancialKind?) }
+                619 -> { require(a.size == 10); LocalRetailSavedOperation(read(a[1]) as OperationId, read(a[2]) as LocalText, read(a[3]) as Boolean, read(a[4]) as Boolean, read(a[5]) as Boolean, read(a[6]) as List<LocalRecordValue>, read(a[7]) as Boolean, read(a[8]) as LocalRetailFinancialKind?, read(a[9]) as LocalPaymentSubject) }
+                620 -> { require(a.size == 4); LocalRetailTenderChoice(read(a[1]) as DomainId, read(a[2]) as Revision, read(a[3]) as LocalText) }
+                621 -> { require(a.size == 7); LocalRetailPaymentContext(read(a[1]) as DomainId, read(a[2]) as Money, read(a[3]) as List<LocalRetailTenderChoice>, read(a[4]) as DomainId?, read(a[5]) as LocalServiceProblem?, read(a[6]) as LocalPaymentSubject) }
+                622 -> { require(a.size == 8); LocalRetailRefundDue(read(a[1]) as DomainId, read(a[2]) as DomainId, read(a[3]) as DomainId, read(a[4]) as DomainId, read(a[5]) as Money, string(a[6]), read(a[7]) as Boolean) }
+                623 -> { require(a.size == 13); LocalRetailRefundRecovery(read(a[1]) as DomainId, read(a[2]) as DomainId, read(a[3]) as DomainId, read(a[4]) as DomainId, read(a[5]) as DomainId, read(a[6]) as Money, string(a[7]), string(a[8]), read(a[9]) as OperationId, read(a[10]) as DomainId, read(a[11]) as OperationId?, read(a[12]) as Int?) }
+                624 -> { require(a.size == 6); LocalFoodRefundDue(read(a[1]) as DomainId, read(a[2]) as DomainId, read(a[3]) as Money, string(a[4]), read(a[5]) as Boolean) }
+                625 -> { require(a.size == 10); LocalFoodRefundRecovery(read(a[1]) as DomainId, read(a[2]) as DomainId, read(a[3]) as DomainId, read(a[4]) as Money, string(a[5]), read(a[6]) as OperationId, read(a[7]) as DomainId, read(a[8]) as OperationId, read(a[9]) as OperationId) }
+                626 -> { require(a.size == 9); LocalFoodRefundContext(read(a[1]) as DomainId, read(a[2]) as DomainId, read(a[3]) as Money, read(a[4]) as Money, read(a[5]) as Money, read(a[6]) as Money, read(a[7]) as List<LocalFoodRefundDue>, read(a[8]) as List<LocalFoodRefundRecovery>) }
+                627 -> { require(a.size == 4); LocalFoodRefundOriginalSelection(read(a[1]) as LocalRetailInstructionDisplay, read(a[2]) as LocalRetailPhysicalProgress, read(a[3]) as LocalRetailPhysicalProgress?) }
+                628 -> { require(a.size == 2); LocalRetailPhysicalReply.Prepared(read(a[1]) as RemoteRetailPhysicalPreparation) }
+                629 -> { require(a.size == 2); LocalRetailPhysicalReply.Staged(read(a[1]) as LocalRetailSavedOperation) }
+                630 -> { require(a.size == 2); LocalRetailPhysicalReply.Progress(read(a[1]) as LocalRetailPhysicalProgress) }
+                631 -> { require(a.size == 4); LocalRetailPhysicalReply.Saved(read(a[1]) as List<LocalRetailSavedOperation>, read(a[2]) as List<LocalRetailPhysicalProgress>, read(a[3]) as DomainId?) }
+                632 -> { require(a.size == 2); LocalRetailPhysicalReply.PaymentContext(read(a[1]) as LocalRetailPaymentContext) }
+                633 -> { require(a.size == 4); LocalRetailPhysicalReply.RefundDues(read(a[1]) as List<LocalRetailRefundDue>, read(a[2]) as DomainId?, read(a[3]) as List<LocalRetailRefundRecovery>) }
+                634 -> { require(a.size == 2); LocalRetailPhysicalReply.FoodRefundContext(read(a[1]) as LocalFoodRefundContext) }
+                635 -> { require(a.size == 2); LocalRetailPhysicalReply.FoodRefundOriginal(read(a[1]) as LocalFoodRefundOriginalSelection) }
+                636 -> { require(a.size == 3); LocalRetailPhysicalReply.Unavailable(read(a[1]) as LocalServiceProblem, read(a[2]) as OperationId?) }
                     else -> error("Unknown desktop employee DATA tag")
                 }
             } finally { depth-- }

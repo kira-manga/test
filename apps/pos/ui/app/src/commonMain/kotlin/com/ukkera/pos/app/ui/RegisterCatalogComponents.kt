@@ -10,13 +10,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -307,8 +304,10 @@ private fun extractSkuSellingPrice(sku: LocalRecord, language: AppLanguage): Str
     return formatAmountForLocale(raw, language)
 }
 
+private val WHITESPACE_REGEX = Regex("\\s+")
+
 private fun registerTileInitials(name: String, code: String): String {
-    val words = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val words = name.trim().split(WHITESPACE_REGEX).filter { it.isNotEmpty() }
     val firstWord = words.firstOrNull()
     if (firstWord != null) {
         val firstChar = firstWord.first()

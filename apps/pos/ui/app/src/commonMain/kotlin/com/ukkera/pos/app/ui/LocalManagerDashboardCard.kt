@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -54,6 +55,7 @@ internal data class ManagerDashboardContext(
     val onOpenExceptions: (() -> Unit)? = null,
 )
 
+@Immutable
 internal data class ManagerDashboardAccountsSnapshot(
     val activeStaffCount: Int,
     val totalStaffCount: Int,
@@ -61,6 +63,7 @@ internal data class ManagerDashboardAccountsSnapshot(
     val hasMore: Boolean,
 )
 
+@Immutable
 internal data class ManagerDashboardDevicesSnapshot(
     val pairedDeviceCount: Int,
     val hasMore: Boolean,
@@ -93,8 +96,8 @@ internal fun LocalManagerDashboardCard(
     }
     SideEffect {
         if (capabilityCurrent && summary != null) {
-            retainedSummary = summary
-        } else if (!capabilityCurrent) {
+            if (retainedSummary != summary) retainedSummary = summary
+        } else if (!capabilityCurrent && retainedSummary != null) {
             retainedSummary = null
         }
     }
@@ -211,8 +214,8 @@ internal fun LocalManagerDashboardCard(
                     caution = true,
                 )
                 isPeriodFiltered -> {
-                    val fromLabel = effectiveSummary?.periodFromInclusive?.canonicalString()?.take(10) ?: "…"
-                    val throughLabel = effectiveSummary?.periodThroughExclusive?.canonicalString()?.take(10) ?: "…"
+                    val fromLabel = effectiveSummary.periodFromInclusive?.canonicalString()?.take(10) ?: "…"
+                    val throughLabel = effectiveSummary.periodThroughExclusive?.canonicalString()?.take(10) ?: "…"
                     val rangeText = BilingualRtlFormatting.isolateCode("$fromLabel → $throughLabel")
                     StatusPill(
                         text = posText(Res.string.pos_dashboard_period_badge_en, Res.string.pos_dashboard_period_badge_ar, rangeText),

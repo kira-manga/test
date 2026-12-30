@@ -26,15 +26,30 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+@Composable
+private fun rememberSkeletonPulseAlpha(): State<Float> {
+    val transition = rememberInfiniteTransition(label = "pos-skeleton")
+    return transition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 0.90f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 850, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "pos-skeleton-alpha",
+    )
+}
 
 /**
  * Calm pulsing skeleton placeholder on warm stone tones used while initial workspace/catalog/report pages load.
@@ -45,22 +60,31 @@ public fun PosSkeletonBlock(
     height: Dp = 16.dp,
     shape: Shape = RoundedCornerShape(8.dp),
 ) {
-    val tokens = LocalUkkeraTokens.current
-    val transition = rememberInfiniteTransition(label = "pos-skeleton")
-    val alpha by transition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 0.90f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 850, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "pos-skeleton-alpha",
+    val alphaState = rememberSkeletonPulseAlpha()
+    PosSkeletonBlockInternal(
+        alphaState = alphaState,
+        modifier = modifier,
+        height = height,
+        shape = shape,
     )
+}
+
+@Composable
+private fun PosSkeletonBlockInternal(
+    alphaState: State<Float>,
+    modifier: Modifier = Modifier,
+    height: Dp = 16.dp,
+    shape: Shape = RoundedCornerShape(8.dp),
+) {
+    val tokens = LocalUkkeraTokens.current
+    // Defer the animated alpha read to the draw phase via graphicsLayer so 60fps pulsing
+    // invalidates only drawing and never triggers composition-phase recompositions.
     Box(
         modifier = modifier
             .height(height)
+            .graphicsLayer { alpha = alphaState.value }
             .clip(shape)
-            .background(tokens.surface.sunken.copy(alpha = alpha)),
+            .background(tokens.surface.sunken),
     )
 }
 
@@ -73,6 +97,7 @@ public fun PosSkeletonCardList(
     modifier: Modifier = Modifier,
 ) {
     val tokens = LocalUkkeraTokens.current
+    val pulseAlpha = rememberSkeletonPulseAlpha()
     Column(
         modifier = modifier.fillMaxWidth().testTag("pos_skeleton_card_list"),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -93,17 +118,20 @@ public fun PosSkeletonCardList(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        PosSkeletonBlock(
+                        PosSkeletonBlockInternal(
+                            alphaState = pulseAlpha,
                             modifier = Modifier.fillMaxWidth(if (idx % 2 == 0) 0.56f else 0.44f),
                             height = 16.dp,
                         )
-                        PosSkeletonBlock(
+                        PosSkeletonBlockInternal(
+                            alphaState = pulseAlpha,
                             modifier = Modifier.fillMaxWidth(if (idx % 2 == 0) 0.38f else 0.62f),
                             height = 12.dp,
                         )
                     }
                     Spacer(Modifier.width(16.dp))
-                    PosSkeletonBlock(
+                    PosSkeletonBlockInternal(
+                        alphaState = pulseAlpha,
                         modifier = Modifier.width(68.dp),
                         height = 24.dp,
                         shape = RoundedCornerShape(999.dp),
@@ -124,6 +152,7 @@ public fun PosSkeletonGrid(
     modifier: Modifier = Modifier,
 ) {
     val tokens = LocalUkkeraTokens.current
+    val pulseAlpha = rememberSkeletonPulseAlpha()
     val safeCols = columns.coerceIn(1, 4)
     Column(
         modifier = modifier.fillMaxWidth().testTag("pos_skeleton_grid"),
@@ -145,10 +174,19 @@ public fun PosSkeletonGrid(
                             modifier = Modifier.fillMaxWidth().padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            PosSkeletonBlock(modifier = Modifier.fillMaxWidth(0.75f), height = 16.dp)
-                            PosSkeletonBlock(modifier = Modifier.fillMaxWidth(0.45f), height = 12.dp)
+                            PosSkeletonBlockInternal(
+                                alphaState = pulseAlpha,
+                                modifier = Modifier.fillMaxWidth(0.75f),
+                                height = 16.dp,
+                            )
+                            PosSkeletonBlockInternal(
+                                alphaState = pulseAlpha,
+                                modifier = Modifier.fillMaxWidth(0.45f),
+                                height = 12.dp,
+                            )
                             Spacer(Modifier.height(4.dp))
-                            PosSkeletonBlock(
+                            PosSkeletonBlockInternal(
+                                alphaState = pulseAlpha,
                                 modifier = Modifier.width(72.dp),
                                 height = 22.dp,
                                 shape = RoundedCornerShape(8.dp),

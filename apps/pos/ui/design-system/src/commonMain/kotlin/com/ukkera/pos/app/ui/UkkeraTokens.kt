@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -17,6 +18,7 @@ import androidx.compose.ui.unit.dp
  * - Semantic Checkout & Ready Emerald (`#059669` / `#047857`) reserved for Charge/Pay CTAs, live
  *   ready status badges, and positive confirmations.
  */
+@Immutable
 public data class UkBrandTokens(
     val primary: Color,
     val primaryDark: Color,
@@ -30,6 +32,7 @@ public data class UkBrandTokens(
     val ink: Color,
 )
 
+@Immutable
 public data class UkSurfaceTokens(
     val page: Color,
     val card: Color,
@@ -41,6 +44,7 @@ public data class UkSurfaceTokens(
     val disabled: Color,
 )
 
+@Immutable
 public data class UkSidebarTokens(
     val background: Color = Color(0xFF14171C),
     val surface: Color = Color(0xFF1E232B),
@@ -51,6 +55,7 @@ public data class UkSidebarTokens(
     val muted: Color = Color(0xFF94A3B8),
 )
 
+@Immutable
 public data class UkTextTokens(
     val primary: Color,
     val secondary: Color,
@@ -61,6 +66,7 @@ public data class UkTextTokens(
     val inverse: Color,
 )
 
+@Immutable
 public data class UkBorderTokens(
     val subtle: Color,
     val default: Color,
@@ -69,6 +75,7 @@ public data class UkBorderTokens(
     val input: Color,
 )
 
+@Immutable
 public data class UkStatusTone(
     val main: Color,
     val action: Color,
@@ -78,6 +85,7 @@ public data class UkStatusTone(
     val border: Color,
 )
 
+@Immutable
 public data class UkStatusTokens(
     val success: UkStatusTone,
     val warning: UkStatusTone,
@@ -86,6 +94,7 @@ public data class UkStatusTokens(
     val neutral: UkStatusTone,
 )
 
+@Immutable
 public data class UkSpacingTokens(
     val space1: Dp = 4.dp,
     val space2: Dp = 8.dp,
@@ -97,6 +106,7 @@ public data class UkSpacingTokens(
     val page: Dp = 20.dp,
 )
 
+@Immutable
 public data class UkRadiusTokens(
     val sm: Dp = 6.dp,
     val md: Dp = 8.dp,
@@ -106,12 +116,14 @@ public data class UkRadiusTokens(
     val pill: Dp = 999.dp,
 )
 
+@Immutable
 public data class UkMotionTokens(
     val fastMs: Int = 120,
     val baseMs: Int = 200,
     val slowMs: Int = 320,
 )
 
+@Immutable
 public data class UkkeraTokens(
     val brand: UkBrandTokens,
     val surface: UkSurfaceTokens,

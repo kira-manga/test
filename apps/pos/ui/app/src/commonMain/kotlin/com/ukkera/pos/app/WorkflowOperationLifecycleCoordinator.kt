@@ -254,6 +254,71 @@ internal class WorkflowOperationLifecycleCoordinator(
         }
     }
 
+    /**
+     * 1-click confirmation for an already-terminal recorded pending operation shown in the
+     * pending blocker list. Never touches STAGED or DISPATCH_UNRESOLVED operations.
+     */
+    fun confirmRecordedPending(operationId: OperationId, token: NavigationToken) {
+        val state = context.state
+        if (state.managerOrderReview || !context.accepts(token) || state.working) return
+        val pendingOp = state.pending.firstOrNull { it.operationId == operationId }
+            ?: (state.operation as? LocalOperationResult.Pending)?.operation?.takeIf { it.operationId == operationId }
+            ?: return
+        if (pendingOp.phase != LocalPendingPhase.RECORDED_UNACKNOWLEDGED || pendingOp.recordedDecision == null) return
+        context.mutableState.update { it.copy(acknowledgementProblem = null) }
+        context.runWork(LocalWorkBusy.ACKNOWLEDGING, null) { ticket ->
+            val acknowledgement = context.gateway.acknowledgeRecorded(operationId)
+            currentCoroutineContext().ensureActive()
+            if (!context.isTicketCurrent(ticket)) return@runWork
+            when (acknowledgement) {
+                is LocalAcknowledgementResult.Acknowledged -> {
+                    if (acknowledgement.operationId != operationId) {
+                        acknowledgementUnavailable(LocalServiceProblem.UNAVAILABLE)
+                        return@runWork
+                    }
+                    context.mutableState.update { cur ->
+                        val clearedSelected = cur.operationId == operationId
+                        cur.copy(
+                            operationId = if (clearedSelected) null else cur.operationId,
+                            operation = if (clearedSelected) null else cur.operation,
+                            operationRead = if (clearedSelected) null else cur.operationRead,
+                            recordedAcknowledged = if (clearedSelected) false else cur.recordedAcknowledged,
+                            acknowledgementProblem = null,
+                            pending = emptyList(),
+                            pendingLoaded = false,
+                            pendingCursor = null,
+                            pendingPageIsFirst = true,
+                        )
+                    }
+                    val pending = try { context.gateway.pending() }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (failure: Exception) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn("workflow.lifecycle", "post_confirm_pending_failed", error = failure)
+                        LocalPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
+                    }
+                    currentCoroutineContext().ensureActive()
+                    if (!context.isTicketCurrent(ticket)) return@runWork
+                    applyPending(pending, null)
+                    if (!context.isTicketCurrent(ticket)) return@runWork
+                    val query = context.currentQuery(null)
+                    val read = try { context.gateway.read(query) }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (failure: Exception) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn("workflow.lifecycle", "post_confirm_read_failed", error = failure)
+                        LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
+                    }
+                    currentCoroutineContext().ensureActive()
+                    if (!context.isTicketCurrent(ticket)) return@runWork
+                    when (read) {
+                        is LocalReadResult.Available -> applyPage(query, read.page)
+                        is LocalReadResult.Unavailable -> context.readUnavailable(read.problem)
+                    }
+                }
+                is LocalAcknowledgementResult.Unresolved -> acknowledgementUnavailable(acknowledgement.problem)
+            }
+        }
+    }
+
     /** Explicit acknowledgement of the currently displayed result, never a financial mutation. */
     fun acknowledgeRecorded(operationId: OperationId, token: NavigationToken) {
         val state = context.state

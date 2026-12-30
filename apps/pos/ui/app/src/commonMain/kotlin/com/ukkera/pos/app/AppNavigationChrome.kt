@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -157,8 +158,8 @@ internal fun Header(
                 if (hasSideNav) {
                     PosTopBarIconButton(
                         glyph = Glyph.REFRESH,
-                        contentDescription = copy(Copy.RENEW_SESSION),
-                        onClick = { runtime.refreshLocalSession(token) },
+                        contentDescription = copy(Copy.REFRESH),
+                        onClick = { runtime.refreshActiveWorkspace(token) },
                         enabled = !presentation.refreshingSession,
                         tint = PrimaryEmerald,
                         modifier = Modifier.testTag("header-renew-session"),
@@ -220,7 +221,9 @@ internal fun Sidebar(
             rawActorName to null
         }
     }
-    val initial = actorPrimary.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "U"
+    val initial = remember(actorPrimary) {
+        actorPrimary.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "U"
+    }
 
     val tokens = LocalUkkeraTokens.current
     val sb = tokens.sidebar
@@ -489,8 +492,7 @@ internal fun CompactBottomBar(
     onOpenMore: () -> Unit,
 ) {
     val language = LocalAppLanguage.current
-    val allAreas = state.stacks.keys.toList()
-    val (primary, overflow) = remember(allAreas) { partitionCompactAreas(allAreas) }
+    val (primary, overflow) = remember(state.stacks.keys) { partitionCompactAreas(state.stacks.keys.toList()) }
     val selectedInOverflow = state.selectedArea in overflow
 
     val tokens = LocalUkkeraTokens.current
@@ -550,6 +552,7 @@ private fun BottomNavItem(
             .padding(horizontal = 3.dp, vertical = 3.dp)
             .touchTarget()
             .testTag(tag)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
             .padding(vertical = 4.dp, horizontal = 2.dp),
@@ -586,8 +589,7 @@ internal fun CompactMoreWorkspacesDialog(
     onSelect: (AppArea) -> Unit,
     onOpenStationHardware: (() -> Unit)? = null,
 ) {
-    val allAreas = state.stacks.keys.toList()
-    val (_, overflow) = remember(allAreas) { partitionCompactAreas(allAreas) }
+    val (_, overflow) = remember(state.stacks.keys) { partitionCompactAreas(state.stacks.keys.toList()) }
     val grouped = remember(overflow) {
         NavGroup.entries.mapNotNull { group ->
             val items = overflow.filter { navGroupFor(it) == group }
@@ -694,7 +696,7 @@ internal fun CompactMoreWorkspacesDialog(
                     }
                     OutlinedButton(
                         onClick = {
-                            runtime.refreshLocalSession(token)
+                            runtime.refreshActiveWorkspace(token)
                             onDismiss()
                         },
                         enabled = !presentation.refreshingSession,
@@ -703,7 +705,7 @@ internal fun CompactMoreWorkspacesDialog(
                     ) {
                         PosIcon(Glyph.REFRESH, tint = TextPrimary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(copy(Copy.RENEW_SESSION), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(copy(Copy.REFRESH), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

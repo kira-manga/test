@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalReferencePickerState
-import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.LocalWorkflowController
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.resources.*
@@ -37,9 +36,14 @@ internal fun LocalReferencePickerDialog(picker: LocalReferencePickerState, worki
     controller: LocalWorkflowController, token: NavigationToken, remoteMasterClient: Boolean = false) {
     val language = LocalAppLanguage.current
     var filter by remember(picker.field, picker.lineId, picker.requested) { mutableStateOf("") }
-    val choices = picker.page?.choices.orEmpty().filter { choice -> filter.isBlank() ||
-        choice.label.english.contains(filter, ignoreCase = true) || choice.label.arabic.contains(filter) ||
-        choice.reference.id.value.contains(filter, ignoreCase = true) }
+    val choices = remember(picker.page?.choices, filter) {
+        picker.page?.choices.orEmpty().filter { choice ->
+            filter.isBlank() ||
+                choice.label.english.contains(filter, ignoreCase = true) ||
+                choice.label.arabic.contains(filter) ||
+                choice.reference.id.value.contains(filter, ignoreCase = true)
+        }
+    }
     AlertDialog(onDismissRequest = { controller.closeReferencePicker(token) },
         title = { Text(language.text(picker.label)) },
         text = {
@@ -71,7 +75,7 @@ internal fun LocalReferencePickerDialog(picker: LocalReferencePickerState, worki
                     Text(posText(Res.string.pos_workflow_no_active_matching_records_on_this_p_en, Res.string.pos_workflow_no_active_matching_records_on_this_p_ar),
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
-                items(choices, key = { it.reference.id.value }) { choice ->
+                items(choices, key = { it.reference.id.value }, contentType = { "reference-picker-choice" }) { choice ->
                     OutlinedButton(onClick = { controller.chooseReference(choice, token) }, enabled = !working,
                         modifier = Modifier.fillMaxWidth().touchTarget()) {
                         Column {

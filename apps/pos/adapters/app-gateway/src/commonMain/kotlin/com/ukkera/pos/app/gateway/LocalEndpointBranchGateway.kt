@@ -535,14 +535,15 @@ public class LocalEndpointBranchGateway private constructor(
                         // Concurrent explicit refresh requests for one attachment coalesce. A
                         // queued request cannot rotate the successor merely by arriving later.
                         val forceRefresh = refreshRequestedFor != null && refreshRequestedFor == session.attachmentKey
-                        if (preferCachedView && !forceRefresh) {
+                        val proactiveRefresh = !forceRefresh && allowRefresh && session.proactiveRefreshDue(row)
+                        if (preferCachedView && !forceRefresh && !proactiveRefresh) {
                             val cached = session.freshCachedView(row)
                             if (cached != null) {
                                 return@snapshot lease(session, row, cached)
                             }
                         }
                         stage = LocalMasterRpcReadStage.CLIENT_CREDENTIAL_CURRENT
-                        when (val view = if (forceRefresh) LocalSessionViewResult.Denied else currentView(session.connection, row.access)) {
+                        when (val view = if (forceRefresh || proactiveRefresh) LocalSessionViewResult.Denied else currentView(session.connection, row.access)) {
                             is LocalSessionViewResult.Current -> {
                                 stage = LocalMasterRpcReadStage.CLIENT_CREDENTIAL_IDENTITY_POLICY
                                 if (!sameSession(row, view.view) || !session.acceptPolicy(view.view.policy)) {
@@ -625,7 +626,7 @@ public class LocalEndpointBranchGateway private constructor(
             when (val verified = currentView(session.connection, row.access)) {
                 is LocalSessionViewResult.Current -> if (sameSession(row, verified.view) &&
                     session.acceptPolicy(verified.view.policy, renewed = true)) {
-                    session.recordConfirmedView(verified.view)
+                    session.recordTokenRotated(verified.view)
                     return lease(session, row, verified.view)
                 }
                 else -> Unit
@@ -647,12 +648,23 @@ public class LocalEndpointBranchGateway private constructor(
             is LocalRemoteBusinessClientConnection -> connection.endpoint
             else -> null
         }
+        val workRemainsBeyondAccess = row.accessExpiresAt.bootId == row.workExpiresAt.bootId &&
+            row.accessExpiresAt.elapsedMillis < row.workExpiresAt.elapsedMillis
+        val trySilentRefresh: (suspend () -> Boolean)? = if (session.supportsSilentRefreshOnUnauthorized && workRemainsBeyondAccess) {
+            {
+                val refreshed = acquire(session, refreshRequestedFor = attachment, allowRefresh = true)
+                val succeeded = refreshed != null && session.isCurrent()
+                refreshed?.lease?.destroy()
+                succeeded
+            }
+        } else null
         val lease = LocalWorkflowCredentialLease(ownedCredential(session.connection, row.access),
             currentLifetime = { session.attachmentCurrent(attachment) && session.leaseFence.value === fence },
             retireOriginalSession = { session.retireOriginalAttachment(attachment) },
             originalSession = LocalWorkflowSessionAssociation(row),
             acquiredCurrent = observedEndpoint?.let { AcquiredLocalWorkflowCurrent(it, view) },
-            onInvalidateCachedView = { session.clearCachedView() })
+            onInvalidateCachedView = { session.clearCachedView() },
+            trySilentRefreshOnDenied = trySilentRefresh)
         return CheckedCredential(lease, session.display, attachment, view)
     }
 
@@ -780,6 +792,13 @@ public class LocalEndpointBranchGateway private constructor(
             connection.credentialBinding is LocalClientAuthenticationBinding.RemoteOriginalAttachment
 
     public companion object {
+        /**
+         * Elapsed local client time before proactively rotating an access token whose work lifetime
+         * still extends further (25 min keeps both 30-min short-shift and 60-min standard tokens
+         * continuously refreshed across a full 12-hour shift). Mutable internally for unit tests.
+         */
+        internal var proactiveRefreshThresholdMillis: Long = 25L * 60_000L
+
         /** Fixed LAN routes with genuine authenticated actor-journal acquisition on this Client. */
         public fun remoteBusiness(connections: StateFlow<LocalRemoteBusinessClientConnection?>,
             credentials: LocalClientCredentialJournal, intents: LocalAuthenticatedClientIntentJournalSource,
@@ -832,15 +851,31 @@ public class LocalEndpointBranchGateway private constructor(
         private val confirmedViewState = MutableStateFlow<ConfirmedViewSnapshot?>(
             ConfirmedViewSnapshot(initialView, kotlin.time.TimeSource.Monotonic.markNow()),
         )
+        private val tokenAcquiredMark = MutableStateFlow(kotlin.time.TimeSource.Monotonic.markNow())
         private val reuseConfirmedViewForRemoteBusiness: Boolean =
             composition == Composition.REMOTE_BUSINESS &&
                 connection.credentialBinding is LocalClientAuthenticationBinding.RemoteOriginalAttachment
+        val supportsSilentRefreshOnUnauthorized: Boolean get() = reuseConfirmedViewForRemoteBusiness
 
         fun recordConfirmedView(view: LocalSessionView) {
             confirmedViewState.value = ConfirmedViewSnapshot(view, kotlin.time.TimeSource.Monotonic.markNow())
         }
 
+        fun recordTokenRotated(view: LocalSessionView) {
+            tokenAcquiredMark.value = kotlin.time.TimeSource.Monotonic.markNow()
+            recordConfirmedView(view)
+        }
+
+        fun proactiveRefreshDue(row: StoredClientSessionV1): Boolean {
+            if (row.accessExpiresAt.bootId != row.workExpiresAt.bootId) return false
+            if (row.accessExpiresAt.elapsedMillis >= row.workExpiresAt.elapsedMillis) return false
+            val threshold = proactiveRefreshThresholdMillis
+            if (threshold <= 0L) return true
+            return tokenAcquiredMark.value.elapsedNow().inWholeMilliseconds >= threshold
+        }
+
         fun freshCachedView(row: StoredClientSessionV1): LocalSessionView? {
+            if (proactiveRefreshDue(row)) return null
             val snapshot = confirmedViewState.value ?: return null
             if (snapshot.mark.elapsedNow().inWholeMilliseconds > 15_000L) return null
             if (!sameSession(row, snapshot.view)) return null

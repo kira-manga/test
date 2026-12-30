@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -209,6 +210,12 @@ private fun WorkspaceChoices(
     }
 }
 
+internal val SIGN_IN_ACCOUNT_KEYBOARD_OPTIONS: KeyboardOptions = KeyboardOptions(
+    capitalization = KeyboardCapitalization.None,
+    autoCorrectEnabled = false,
+    imeAction = ImeAction.Next,
+)
+
 @Composable
 internal fun SignInScreen(
     runtime: UkkeraRuntime,
@@ -224,16 +231,17 @@ internal fun SignInScreen(
     val configured = if (company) runtime.dependencies.centralServicesEnabled && runtime.dependencies.centralGateway.configured
         else (reactiveBranchConfigured ?: true) && runtime.dependencies.branchGateway.configured
     val secretMaxLength = if (company) LOCAL_CREDENTIAL_SECRET_MAX_LENGTH else runtime.dependencies.branchGateway.signInSecretMaxLength
+    val tokens = LocalUkkeraTokens.current
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = PrimaryEmerald,
         unfocusedBorderColor = InputOutline,
         focusedLabelColor = PrimaryEmerald,
         unfocusedLabelColor = Muted,
-        disabledContainerColor = SurfaceSubtle,
-        disabledBorderColor = Color(0xFF94A3B8),
-        disabledLabelColor = Color(0xFF475569),
-        disabledTextColor = Color(0xFF334155),
-        disabledPlaceholderColor = Color(0xFF64748B),
+        disabledContainerColor = tokens.surface.sunken,
+        disabledBorderColor = tokens.border.strong,
+        disabledLabelColor = tokens.text.secondary,
+        disabledTextColor = tokens.text.primary.copy(alpha = 0.72f),
+        disabledPlaceholderColor = tokens.text.muted,
     )
     var account by remember { mutableStateOf("") }
     // Deliberately not rememberSaveable, not in a route or persistent ViewModel/SavedStateHandle.
@@ -287,7 +295,7 @@ internal fun SignInScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SIGN_IN_ACCOUNT_INPUT),
-                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
+                    keyboardOptions = SIGN_IN_ACCOUNT_KEYBOARD_OPTIONS,
                     keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
                 )
                 OutlinedTextField(
@@ -521,7 +529,7 @@ internal fun EnrollmentScreen(runtime: UkkeraRuntime, token: NavigationToken) {
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
+                        keyboardOptions = SIGN_IN_ACCOUNT_KEYBOARD_OPTIONS,
                         keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
                     )
                     // A capability change must not hide a nonempty draft that the user must clear.

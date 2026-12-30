@@ -187,7 +187,7 @@ internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation
                     }
                     if (state.notice) item(key = "notice") { CatalogNotice(state.quantityLimit) }
                     if (products.isEmpty()) item(key = "empty") { PosEmptyState(Glyph.SEARCH, copy(Copy.NO_PRODUCTS)) }
-                    items(products, key = { it.id.value }) { product -> ProductRow(product) { add(product) } }
+                    items(products, key = { it.id.value }, contentType = { "product-row" }) { product -> ProductRow(product) { add(product) } }
                 }
                 CompactBasketSummary(basket, review)
             }
@@ -214,7 +214,7 @@ internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                items(products, key = { it.id.value }) { product -> ProductTile(product) { add(product) } }
+                                items(products, key = { it.id.value }, contentType = { "product-tile" }) { product -> ProductTile(product) { add(product) } }
                             }
                         }
                     }
@@ -265,7 +265,7 @@ private fun CategoryChoices(selected: TrainingCategory?, change: (TrainingCatego
                 label = copy(Copy.ALL_PRODUCTS),
             )
         }
-        items(TrainingCategory.entries, key = { it.name }) { category ->
+        items(TrainingCategory.entries, key = { it.name }, contentType = { "category-chip" }) { category ->
             PosChip(
                 selected = selected == category,
                 onClick = { change(category) },
@@ -578,7 +578,7 @@ private fun BasketPanel(training: TrainingWorkspace, basket: TrainingBasket, mod
                 }
             } else {
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(basket.lines, key = { it.product.id.value }) { line ->
+                    items(basket.lines, key = { it.product.id.value }, contentType = { "basket-line" }) { line ->
                         BasketLine(line, { training.add(line.product.id) }, { training.removeOne(line.product.id) })
                     }
                 }
@@ -670,7 +670,7 @@ internal fun QuoteScreen(training: TrainingWorkspace, back: () -> Unit) {
         ) {
             item { SectionHeading(copy(Copy.QUOTE_TITLE), copy(Copy.QUOTE_NOT_RECEIPT)) }
             item { Notice(copy(Copy.QUOTE_HELP), info = true, screen = "training.quote") }
-            items(basket.lines, key = { it.product.id.value }) { line ->
+            items(basket.lines, key = { it.product.id.value }, contentType = { "quote-line" }) { line ->
                 PosCard(padding = PaddingValues(16.dp)) {
                     BasketLine(line, { training.add(line.product.id) }, { training.removeOne(line.product.id) })
                 }

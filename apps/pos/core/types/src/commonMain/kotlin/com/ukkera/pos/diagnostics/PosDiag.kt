@@ -30,6 +30,8 @@ public data class PosDiagEvent(
     public val fields: Map<String, String> = emptyMap(),
     public val error: String = "",
     public val stackTrace: String = "",
+    public val eventId: String = "",
+    public val retried: Boolean = false,
 )
 
 @Serializable
@@ -165,9 +167,16 @@ public object PosDiagDeliveryValidator {
  * Safe to invoke from any thread, coroutine, UI composable, or native custody callback.
  */
 public object PosDiag {
+    private const val MAX_BATCH_RETRIES: Int = 2
+
+    private data class BufferedEvent(
+        val event: PosDiagEvent,
+        val retryCount: Int = 0,
+    )
+
     private val json: Json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
     private val lock: PosDiagLock = PosDiagLock()
-    private val ring: ArrayDeque<PosDiagEvent> = ArrayDeque(256)
+    private val ring: ArrayDeque<BufferedEvent> = ArrayDeque(256)
 
     private var config: PosDiagConfig = defaultInitialConfig()
     private var transport: PosDiagTransport = PosDiagTransport { endpoint, token, payload ->
@@ -178,6 +187,7 @@ public object PosDiag {
     private var consecutiveFailures: Int = 0
     private var nextAllowedShipMs: Long = 0L
     private var droppedCount: Long = 0L
+    private var nextEventSeq: Long = 0L
 
     private fun defaultInitialConfig(): PosDiagConfig {
         val defaults = posDiagLoadDefaultConfig()
@@ -337,6 +347,7 @@ public object PosDiag {
 
         lock.withLock {
             val cur = config
+            val seq = ++nextEventSeq
             entry = PosDiagEvent(
                 tsMs = now,
                 level = level.name,
@@ -353,6 +364,8 @@ public object PosDiag {
                 fields = redactedFields,
                 error = errText,
                 stackTrace = stack,
+                eventId = "${cur.sessionId}-$seq",
+                retried = false,
             )
             localEmit = cur.localConsoleEnabled
             if (cur.remoteShippingEnabled) {
@@ -360,7 +373,7 @@ public object PosDiag {
                     ring.removeFirst()
                     droppedCount++
                 }
-                ring.addLast(entry)
+                ring.addLast(BufferedEvent(entry, retryCount = 0))
                 if (!schedulerStarted && cur.ingestToken.isNotBlank()) {
                     schedulerStarted = true
                     shouldStartScheduler = true
@@ -413,7 +426,7 @@ public object PosDiag {
     }
 
     private fun drainOneBatchSync(force: Boolean): Int {
-        var batch: List<PosDiagEvent> = emptyList()
+        var batch: List<BufferedEvent> = emptyList()
         var curConfig: PosDiagConfig? = null
         var curTransport: PosDiagTransport? = null
         val now = posDiagNowMillis()
@@ -431,7 +444,7 @@ public object PosDiag {
                 skip = true
             } else {
                 val count = ring.size.coerceAtMost(cur.maxBatchSize)
-                val list = ArrayList<PosDiagEvent>(count)
+                val list = ArrayList<BufferedEvent>(count)
                 repeat(count) { list.add(ring.removeFirst()) }
                 batch = list
                 curConfig = cur
@@ -453,7 +466,7 @@ public object PosDiag {
                 sessionId = cfg.sessionId,
                 appVersion = cfg.appVersion,
                 role = cfg.role,
-                events = batch,
+                events = batch.map { it.event },
             )
             val payload = json.encodeToString(envelope).encodeToByteArray()
             val status = tx.post(cfg.endpoint, cfg.ingestToken, payload)
@@ -475,14 +488,26 @@ public object PosDiag {
                     consecutiveFailures = (consecutiveFailures + 1).coerceAtMost(8)
                     val backoffMs = (2_000L shl (consecutiveFailures - 1)).coerceAtMost(60_000L)
                     nextAllowedShipMs = posDiagNowMillis() + backoffMs
-                    // Re-queue failed batch at front up to maxBufferSize so offline events survive transient drops.
+                    // Re-queue failed batch up to MAX_BATCH_RETRIES with the SAME eventId and
+                    // retried=true so downstream ingest can deduplicate cleanly without unbounded resend storms.
+                    val retryable = batch.mapNotNull { item ->
+                        if (item.retryCount < MAX_BATCH_RETRIES) {
+                            BufferedEvent(
+                                event = if (item.event.retried) item.event else item.event.copy(retried = true),
+                                retryCount = item.retryCount + 1,
+                            )
+                        } else {
+                            droppedCount++
+                            null
+                        }
+                    }
                     val space = (config.maxBufferSize - ring.size).coerceAtLeast(0)
-                    val keep = batch.takeLast(space)
+                    val keep = retryable.takeLast(space)
                     for (i in keep.indices.reversed()) {
                         ring.addFirst(keep[i])
                     }
-                    if (keep.size < batch.size) {
-                        droppedCount += (batch.size - keep.size)
+                    if (keep.size < retryable.size) {
+                        droppedCount += (retryable.size - keep.size)
                     }
                     if (consecutiveFailures == 1 || consecutiveFailures == 4 || consecutiveFailures == 8) {
                         warnFailureCount = consecutiveFailures
@@ -528,6 +553,7 @@ public object PosDiag {
             consecutiveFailures = 0
             nextAllowedShipMs = 0L
             droppedCount = 0L
+            nextEventSeq = 0L
         }
     }
 }

@@ -169,7 +169,11 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                         }
                     }
                 }
-                if (selected == null) items(view.employeeEnrollments?.originals.orEmpty(), key = { it.originalRequestId.value }) { original ->
+                if (selected == null) items(
+                    view.employeeEnrollments?.originals.orEmpty(),
+                    key = { it.originalRequestId.value },
+                    contentType = { "enrollment-original" },
+                ) { original ->
                     ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value)
                     ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), original.actorId.value)
                     OutlinedButton(onClick = { controller.inspectEmployeeEnrollment(original.originalRequestId) },

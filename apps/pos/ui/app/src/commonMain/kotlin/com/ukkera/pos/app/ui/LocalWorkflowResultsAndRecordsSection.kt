@@ -195,7 +195,22 @@ internal fun SavedOperationsBody(
         caution = true, code = "POS-OPS-036", screen = "workflow.results.and.records.section")
     if (state.pendingLoaded && state.pending.isEmpty() && state.pendingCursor == null && state.pendingPageIsFirst)
         Text(copy(Copy.NO_PENDING), style = MaterialTheme.typography.bodySmall, color = Muted)
+    val singleRecordedPending = state.pending.singleOrNull()
+        ?.takeIf { it.phase == com.ukkera.pos.app.LocalPendingPhase.RECORDED_UNACKNOWLEDGED && it.recordedDecision != null }
+    if (singleRecordedPending != null && state.operation == null) {
+        state.acknowledgementProblem?.let {
+            Notice(localProblem(it), caution = true, code = "POS-OPS-046", screen = "workflow.results.and.records.section")
+        }
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (singleRecordedPending != null && state.operation == null) {
+            PosPrimaryButton(
+                text = posText(Res.string.pos_workflow_confirm_and_clear_en, Res.string.pos_workflow_confirm_and_clear_ar),
+                onClick = { controller.confirmRecordedPending(singleRecordedPending.operationId, token) },
+                enabled = !localBusy && (state.form == null || state.formFrozen),
+                glyph = Glyph.CHECK,
+            )
+        }
         OutlinedButton(
             onClick = { controller.refreshPending(token) },
             enabled = !localBusy && (state.form == null || state.formFrozen),
@@ -250,9 +265,11 @@ internal fun LazyListScope.workflowSavedAndOperationItems(
             SavedOperationsBody(state, controller, token, invoiceOnly, localBusy)
         }
     }
+    val visiblePending = if (state.managerOrderReview) emptyList() else state.pending.filterNot { it.operationId == state.operationId }
     items(
-        state.pending.filterNot { state.managerOrderReview || it.operationId == state.operationId },
+        visiblePending,
         key = { "pending-${it.operationId.value}" },
+        contentType = { "pending-op" },
     ) { operation ->
         SavedOperationCard(
             operation,
@@ -261,6 +278,7 @@ internal fun LazyListScope.workflowSavedAndOperationItems(
             lookup = { controller.lookup(operation.operationId, token) },
             submit = { onReviewOperation(operation) },
             approve = { controller.reviewActionApproval(operation.operationId, token) },
+            confirmRecorded = { controller.confirmRecordedPending(operation.operationId, token) },
         )
     }
     state.operation?.takeUnless { state.managerOrderReview }?.let { result ->
@@ -274,6 +292,7 @@ internal fun LazyListScope.workflowSavedAndOperationItems(
                     lookup = { controller.lookup(result.operation.operationId, token) },
                     submit = { onReviewOperation(result.operation) },
                     approve = { controller.reviewActionApproval(result.operation.operationId, token) },
+                    confirmRecorded = { controller.confirmRecordedPending(result.operation.operationId, token) },
                 )
                 is LocalOperationResult.Unresolved -> PosCard(padding = PaddingValues(18.dp)) {
                     val read = state.operationRead?.takeIf { state.operationId == result.operationId }
@@ -372,7 +391,11 @@ internal fun LazyListScope.workflowPageRecordsItems(
                     Text(language.text(rights.continuingRights))
                 }
             }
-            items(rights.rules, key = { "rights-${it.categoryCode}-${it.reasonCode}" }) { rule ->
+            items(
+                rights.rules,
+                key = { "rights-${it.categoryCode}-${it.reasonCode}" },
+                contentType = { "rights-rule" },
+            ) { rule ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     RecordValues(rule.values)
                 }
@@ -416,10 +439,14 @@ internal fun LazyListScope.workflowPageRecordsItems(
                     )
                 }
             }
-            itemsIndexed(page.records, key = { index, it ->
-                if (state.workflow == LocalWorkflow.EXCEPTIONS) "exc-$index-${it.reference.kind}-${it.reference.id.value}"
-                else "record-${it.reference.kind}-${it.reference.id.value}"
-            }) { _, record ->
+            itemsIndexed(
+                page.records,
+                key = { index, it ->
+                    if (state.workflow == LocalWorkflow.EXCEPTIONS) "exc-$index-${it.reference.kind}-${it.reference.id.value}"
+                    else "record-${it.reference.kind}-${it.reference.id.value}"
+                },
+                contentType = { _, it -> "workflow-record-${it.reference.kind}" },
+            ) { _, record ->
                 val language = LocalAppLanguage.current
                 val isSelected = state.reference == record.reference
                 val actionHint = if (record.selectable) {
@@ -471,7 +498,7 @@ internal fun LazyListScope.workflowPageRecordsItems(
                                         record = record,
                                         enabled = !localBusy && !state.formFrozen,
                                         onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
-                                        uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL,
+                                        uiHints = runtimePresentation.display.uiHints,
                                         reprintLabel = label,
                                         onReprint = print,
                                     )
@@ -480,8 +507,8 @@ internal fun LazyListScope.workflowPageRecordsItems(
                                     // Keep the print job and its outcome alive when the menu closes.
                                     SaleReprintActionRow(
                                         record = record,
-                                        branchName = runtimePresentation.display?.branchName,
-                                        actorName = runtimePresentation.display?.actorName,
+                                        branchName = runtimePresentation.display.branchName,
+                                        actorName = runtimePresentation.display.actorName,
                                         peripherals = runtime.dependencies.peripherals,
                                     ) { label, ready, print -> actions(label, print.takeIf { ready }) }
                                 } else actions()
@@ -506,7 +533,11 @@ internal fun LazyListScope.workflowPageRecordsItems(
                             RecordValues(original.values)
                         }
                     }
-                    items(original.sections, key = { "manager-original-${it.key}" }) { section ->
+                    items(
+                        original.sections,
+                        key = { "manager-original-${it.key}" },
+                        contentType = { "manager-original-section" },
+                    ) { section ->
                         val language = LocalAppLanguage.current
                         PosCard(padding = PaddingValues(18.dp)) {
                             CardHeading(language.text(section.title))
@@ -527,7 +558,11 @@ internal fun LazyListScope.workflowPageRecordsItems(
                         )
                     }
                 }
-                items(details.components, key = { "manager-component-${it.key}" }) { component ->
+                items(
+                    details.components,
+                    key = { "manager-component-${it.key}" },
+                    contentType = { "manager-component" },
+                ) { component ->
                     // No clickable Surface, selectable target, form or operation is attached.
                     PosCard(padding = PaddingValues(18.dp)) {
                         RecordValues(component.values)

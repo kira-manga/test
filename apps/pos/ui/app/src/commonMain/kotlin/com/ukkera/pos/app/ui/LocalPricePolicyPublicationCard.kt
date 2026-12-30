@@ -17,6 +17,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,6 +59,9 @@ internal class LocalPricePolicyEntryDrafts {
     }
 }
 
+private val PRICE_POLICY_REVISION_REGEX = Regex("0|[1-9][0-9]*")
+private val PRICE_POLICY_SCALE_REGEX = Regex("[0-6]")
+
 /** Literal unsigned choices. Only the publication coordinate is generated, once per new draft. */
 internal data class PricePolicyEditor(
     val publicationId: DomainId = DomainId.random(),
@@ -73,8 +78,8 @@ internal data class PricePolicyEditor(
     val frozen: Boolean = false,
 ) {
     fun toDraft(): LocalPricePolicyPublicationDraft {
-        require(revision.matches(Regex("0|[1-9][0-9]*")))
-        require(referenceScale.matches(Regex("[0-6]")))
+        require(revision.matches(PRICE_POLICY_REVISION_REGEX))
+        require(referenceScale.matches(PRICE_POLICY_SCALE_REGEX))
         return LocalPricePolicyPublicationDraft(publicationId, DomainId(entryId), Revision(revision.toLong()),
             DomainId(skuId), DomainId(ruleId), branchOverridesEnabled,
             Quantity.parse(DomainId(referenceUnitId), referenceQuantity, referenceScale.toInt()),
@@ -154,7 +159,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
     val latestDenied by rememberUpdatedState(employeeAccessDenied)
     val latestStaged by rememberUpdatedState(receiptStaged)
     var alive by remember(session, token.entryId, attachment, identity) { mutableStateOf(true) }
-    var generation by remember(session, token.entryId, attachment, identity) { mutableStateOf(0L) }
+    var generation by remember(session, token.entryId, attachment, identity) { mutableLongStateOf(0L) }
     var localWorking by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
     var criticalWorking by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
     val working = localWorking || hostWorking
@@ -169,7 +174,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
     var headLogin by remember(session, token.entryId, attachment, identity) { mutableStateOf("") }
     var headSecret by remember(session, token.entryId, attachment, identity) { mutableStateOf("") }
     var exactApproved by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
-    var page by remember(session, token.entryId, attachment, identity) { mutableStateOf(0) }
+    var page by remember(session, token.entryId, attachment, identity) { mutableIntStateOf(0) }
     var refreshPending by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
     var editor by drafts.editor
     var original by drafts.retainedActionId

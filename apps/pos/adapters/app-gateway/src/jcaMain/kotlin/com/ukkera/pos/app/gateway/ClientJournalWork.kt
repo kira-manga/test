@@ -292,7 +292,12 @@ internal class ClientJournalWork(private val lease: ClientJournalProcessLease, p
                 requireActive()
                 if (synchronized(gate) { abandoned }) ClientJournalOutcome.Unavailable
                 else ClientJournalOutcome.Value(task.execute())
-            } catch (_: Throwable) {
+            } catch (failure: Throwable) {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "client.journal",
+                    event = "work_task_failed",
+                    error = failure,
+                )
                 retireAccess()
                 ClientJournalOutcome.Unavailable
             }

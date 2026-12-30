@@ -78,6 +78,16 @@ public object PosTestTags {
     public const val QUICK_ADD_PRODUCT_CARD: String = "quick-add-product-card"
     public const val QUICK_ADD_PRODUCT_SUBMIT_BUTTON: String = "quick-add-product-submit-button"
 
+    // Quick Stock In
+    public const val QUICK_STOCK_IN_OPEN_BUTTON: String = "quick-stock-in-open-button"
+    public const val QUICK_STOCK_IN_CARD: String = "quick-stock-in-card"
+    public const val QUICK_STOCK_IN_SUBMIT_BUTTON: String = "quick-stock-in-submit-button"
+    public const val QUICK_STOCK_IN_QTY_INPUT: String = "quick-stock-in-qty-input"
+    public const val QUICK_STOCK_IN_SEARCH_INPUT: String = "quick-stock-in-search-input"
+
+    // Saved Operations 1-Click Confirm
+    public const val SAVED_OP_CONFIRM_CLEAR_BUTTON: String = "saved-op-confirm-clear-button"
+
     // Pairing & Enrollment
     public const val PAIRING_SCREEN: String = "pairing-screen"
     public const val PAIRING_SUBMIT_BUTTON: String = "pairing-submit-button"

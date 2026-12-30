@@ -26,6 +26,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -105,12 +106,12 @@ internal fun LocalPeripheralsSettingsSection(
     var busyAction by remember { mutableStateOf(false) }
     var hardwareTestFeedback by remember { mutableStateOf<String?>(null) }
     var hardwareTestCaution by remember { mutableStateOf(false) }
-    var hardwareFeedbackSeq by remember { mutableStateOf(0) }
+    var hardwareFeedbackSeq by remember { mutableIntStateOf(0) }
 
     var scanTestInput by remember { mutableStateOf("") }
     var scanTestFeedback by remember { mutableStateOf<String?>(null) }
     var scanTestCaution by remember { mutableStateOf(false) }
-    var scanFeedbackSeq by remember { mutableStateOf(0) }
+    var scanFeedbackSeq by remember { mutableIntStateOf(0) }
     var scanTestEnterHeld by remember { mutableStateOf(false) }
     val hardwareFeedbackRequester = remember { BringIntoViewRequester() }
     val scanFeedbackRequester = remember { BringIntoViewRequester() }

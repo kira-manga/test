@@ -222,8 +222,10 @@ private fun ResultSection(state: LocalSetupClosureState, controller: LocalSetupC
             enabled = state.canMutate && ackConfirmed && state.acknowledgeOperation == null,
             modifier = Modifier.touchTarget(),
         ) { Text(posText(Res.string.pos_setup_acknowledge_saved_result_delivery_en, Res.string.pos_setup_acknowledge_saved_result_delivery_ar)) }
-        state.acknowledgeOperation?.let {
-            Notice(posText(Res.string.pos_setup_an_unresolved_acknowledgement_origin_en, Res.string.pos_setup_an_unresolved_acknowledgement_origin_ar, it.value), caution = true, code = "POS-SET-050", screen = "setup.closure.screen")
+        if (!state.busy) {
+            state.acknowledgeOperation?.let {
+                Notice(posText(Res.string.pos_setup_an_unresolved_acknowledgement_origin_en, Res.string.pos_setup_an_unresolved_acknowledgement_origin_ar, it.value), caution = true, code = "POS-SET-050", screen = "setup.closure.screen")
+            }
         }
     } else {
         Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
@@ -257,8 +259,10 @@ private fun ResultSection(state: LocalSetupClosureState, controller: LocalSetupC
             enabled = state.canMutate && prerequisitesReady && goLiveConfirmed && state.goLiveOperation == null,
             modifier = Modifier.touchTarget(),
         ) { Text(posText(Res.string.pos_setup_record_responsible_go_live_en, Res.string.pos_setup_record_responsible_go_live_ar)) }
-        state.goLiveOperation?.let {
-            Notice(posText(Res.string.pos_setup_an_unresolved_go_live_original_is_re_en, Res.string.pos_setup_an_unresolved_go_live_original_is_re_ar, it.value), caution = true, code = "POS-SET-048", screen = "setup.closure.screen")
+        if (!state.busy) {
+            state.goLiveOperation?.let {
+                Notice(posText(Res.string.pos_setup_an_unresolved_go_live_original_is_re_en, Res.string.pos_setup_an_unresolved_go_live_original_is_re_ar, it.value), caution = true, code = "POS-SET-048", screen = "setup.closure.screen")
+            }
         }
     } else {
         Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
@@ -600,9 +604,17 @@ private fun CatalogImportSection(runtime: UkkeraRuntime, checkpoints: LocalSetup
                     title = { Text(posText(Res.string.pos_setup_closure_pick_product_en, Res.string.pos_setup_closure_pick_product_ar)) },
                     text = {
                         LazyColumn(Modifier.heightIn(max = 380.dp)) {
-                            item { PosFixedProgressSlot(visible = skuChoices == null) }
-                            skuProblem?.let { p -> item { Notice(localProblem(p), caution = true, code = "POS-SET-056", screen = "setup.closure.picker") } }
-                            items(skuChoices.orEmpty()) { choice ->
+                            item(key = "closure-sku-progress", contentType = "progress") { PosFixedProgressSlot(visible = skuChoices == null) }
+                            skuProblem?.let { p ->
+                                item(key = "closure-sku-problem", contentType = "notice") {
+                                    Notice(localProblem(p), caution = true, code = "POS-SET-056", screen = "setup.closure.picker")
+                                }
+                            }
+                            items(
+                                skuChoices.orEmpty(),
+                                key = { "sku-choice-${it.reference.kind}-${it.reference.id.value}-${it.reference.revision?.value}" },
+                                contentType = { "sku-choice" },
+                            ) { choice ->
                                 TextButton(onClick = {
                                     skuId = choice.reference.id.value
                                     pickingSku = false

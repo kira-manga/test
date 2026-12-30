@@ -51,6 +51,7 @@ internal class LocalWorkflowController(
 ) {
     private val attachmentKey = session.attachmentKey
     private val gateway = session.workflows
+    internal val companyCatalogGateway: LocalCompanyCatalogGateway get() = session.companyCatalog
     private val modePolicy: WorkspaceModePolicy get() = session.display.workspaceMode.policy
     private val invoiceAction: LocalAction? get() = modePolicy.invoiceAction
     private val invoiceCaptureOnly: Boolean get() = session.display.workspaceMode == LocalSessionWorkspaceMode.INVOICE_CAPTURE_ONLY
@@ -651,6 +652,7 @@ internal class LocalWorkflowController(
     fun lookupOriginal(token: NavigationToken) = operations.lookupOriginal(token)
     fun lookup(operationId: OperationId, token: NavigationToken) = operations.lookup(operationId, token)
     fun acknowledgeRecorded(operationId: OperationId, token: NavigationToken) = operations.acknowledgeRecorded(operationId, token)
+    fun confirmRecordedPending(operationId: OperationId, token: NavigationToken) = operations.confirmRecordedPending(operationId, token)
 
     private fun readUnavailable(problem: LocalServiceProblem) {
         com.ukkera.pos.diagnostics.PosDiag.warn(

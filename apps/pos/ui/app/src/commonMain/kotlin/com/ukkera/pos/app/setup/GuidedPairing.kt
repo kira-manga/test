@@ -36,6 +36,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -76,7 +77,7 @@ internal class PairingJourney {
     var applied = false
     var observed by mutableStateOf(false)
     var stalled by mutableStateOf(false)
-    var busyAdmissionLookups by mutableStateOf(0)
+    var busyAdmissionLookups by mutableIntStateOf(0)
         private set
     /** Sticky 6-digit confirmation code retained across transient in-flight work frames so the badge never flickers. */
     var lastKnownMatchCode by mutableStateOf<String?>(null)

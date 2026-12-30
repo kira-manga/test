@@ -307,27 +307,52 @@ public class DesktopLocalSetupNativeServices(
             currentCoroutineContext().ensureActive()
             val pending = gate.withLock {
                 check(current()) { "Original Client attachment is retired" }
-                preparing ?: owned.async(start = CoroutineStart.LAZY) {
-                    val rpc = captured.await()
-                    settings.credentialAction?.let { action ->
-                        check(current())
-                        val native = withContext(Dispatchers.IO) {
-                            target.acquireCredentialJournalCustody(this@LanClient, originalPairingActionId, action)
+                preparing ?: run {
+                    lateinit var created: Deferred<LocalOriginalRpcClientOwner>
+                    created = owned.async(start = CoroutineStart.LAZY) {
+                        var partialCustody: PairedDeviceCredentialJournalCustody? = null
+                        var partialCredentials: DesktopPairedDeviceClientCredentials? = null
+                        try {
+                            val rpc = captured.await()
+                            settings.credentialAction?.let { action ->
+                                check(current())
+                                val native = withContext(Dispatchers.IO) {
+                                    target.acquireCredentialJournalCustody(this@LanClient, originalPairingActionId, action)
+                                }
+                                custody = native // Retain actual custody before further IO or currentness checks.
+                                partialCustody = native
+                                check(current() && native.isCurrent())
+                                val storage = withContext(Dispatchers.IO) { platform.journalStorage() }
+                                val acquired = if (settings.workflow != LocalSetupLanWorkflow.AUTHENTICATION_ONLY)
+                                    DesktopPairedDeviceClientCredentials.acquireForActorIntents(this@LanClient, native, storage,
+                                        checkNotNull(settings.actorIntentAction))
+                                else DesktopPairedDeviceClientCredentials.acquire(this@LanClient, native, storage)
+                                check(acquired is DesktopPairedDeviceClientCredentialsResult.Opened) { "Device credential journal is unavailable" }
+                                credentials = acquired.credentials
+                                partialCredentials = acquired.credentials
+                                check(current() && acquired.credentials.isCurrent())
+                            }
+                            check(current())
+                            rpc
+                        } catch (failure: Throwable) {
+                            // Clear failed initial preparation and close any partial handles so a
+                            // subsequent explicit user retry can cleanly re-run prepareOwned().
+                            withContext(NonCancellable) {
+                                gate.withLock {
+                                    if (preparing === created) preparing = null
+                                    if (partialCredentials != null && credentials === partialCredentials) credentials = null
+                                    if (partialCustody != null && custody === partialCustody) custody = null
+                                }
+                                runCatching { partialCredentials?.close() }
+                                runCatching { partialCustody?.close() }
+                            }
+                            throw failure
                         }
-                        custody = native // Retain actual custody before further IO or currentness checks.
-                        check(current() && native.isCurrent())
-                        val storage = withContext(Dispatchers.IO) { platform.journalStorage() }
-                        val acquired = if (settings.workflow != LocalSetupLanWorkflow.AUTHENTICATION_ONLY)
-                            DesktopPairedDeviceClientCredentials.acquireForActorIntents(this@LanClient, native, storage,
-                                checkNotNull(settings.actorIntentAction))
-                        else DesktopPairedDeviceClientCredentials.acquire(this@LanClient, native, storage)
-                        check(acquired is DesktopPairedDeviceClientCredentialsResult.Opened) { "Device credential journal is unavailable" }
-                        credentials = acquired.credentials
-                        check(current() && acquired.credentials.isCurrent())
                     }
-                    check(current())
-                    rpc
-                }.also { preparing = it; it.start() }
+                    preparing = created
+                    created.start()
+                    created
+                }
             }
             val rpc = pending.await()
             currentCoroutineContext().ensureActive()
@@ -341,11 +366,25 @@ public class DesktopLocalSetupNativeServices(
                 check(workCurrent() && recovering?.isCompleted != false && selectedEndpoint == null && selectedCandidateId == null) {
                     "Original Client discovery is unavailable"
                 }
-                discovering ?: owned.async(start = CoroutineStart.LAZY) {
-                    val rpc = prepareOwned()
-                    rpc.startDiscovery()
-                    check(current())
-                }.also { recovering = null; discovering = it; it.start() }
+                discovering ?: run {
+                    lateinit var created: Deferred<Unit>
+                    created = owned.async(start = CoroutineStart.LAZY) {
+                        val rpc = try {
+                            prepareOwned()
+                        } catch (failure: Throwable) {
+                            withContext(NonCancellable) {
+                                gate.withLock { if (discovering === created) discovering = null }
+                            }
+                            throw failure
+                        }
+                        rpc.startDiscovery()
+                        check(current())
+                    }
+                    recovering = null
+                    discovering = created
+                    created.start()
+                    created
+                }
             }
             pending.await()
             currentCoroutineContext().ensureActive()
@@ -369,17 +408,33 @@ public class DesktopLocalSetupNativeServices(
                 if (connecting != null) check(selectedEndpoint == endpoint && selectedCandidateId == candidateId) {
                     "Selected Master differs"
                 }
-                connecting ?: owned.async(start = CoroutineStart.LAZY) {
-                    val rpc = prepareOwned()
-                    if (endpoint != null) connectEndpointWithRecovery(rpc, activeSettings.validateEndpoint(endpoint))
-                    else rpc.connectDiscovered(checkNotNull(candidateId))
-                    publishAuthentication(rpc)
-                }.also {
+                connecting ?: run {
+                    lateinit var created: Deferred<Unit>
+                    created = owned.async(start = CoroutineStart.LAZY) {
+                        val rpc = try {
+                            prepareOwned()
+                        } catch (failure: Throwable) {
+                            withContext(NonCancellable) {
+                                gate.withLock {
+                                    if (connecting === created) {
+                                        connecting = null
+                                        selectedEndpoint = null
+                                        selectedCandidateId = null
+                                    }
+                                }
+                            }
+                            throw failure
+                        }
+                        if (endpoint != null) connectEndpointWithRecovery(rpc, activeSettings.validateEndpoint(endpoint))
+                        else rpc.connectDiscovered(checkNotNull(candidateId))
+                        publishAuthentication(rpc)
+                    }
                     selectedEndpoint = endpoint
                     selectedCandidateId = candidateId
                     recovering = null
-                    connecting = it
-                    it.start()
+                    connecting = created
+                    created.start()
+                    created
                 }
             }
             pending.await()

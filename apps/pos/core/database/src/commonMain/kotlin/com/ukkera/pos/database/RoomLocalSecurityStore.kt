@@ -1070,6 +1070,19 @@ internal class RoomLocalSecurityTransaction internal constructor(
         return configuration
     }
 
+    internal enum class SignInDependencyFailureBucket(val bucket: String) {
+        DEVICE_NOT_ADMITTED("device_not_admitted"),
+        LOGIN_NOT_FOUND("login_not_found"),
+        ACCOUNT_NOT_FOUND("account_not_found"),
+        POLICY_NOT_FOUND("policy_not_found"),
+        DEPENDENCY_MISSING("dependency_missing"),
+    }
+
+    internal sealed interface SignInDependencyResolution {
+        class Found(val snapshot: RoomThrottleDependenciesSnapshot) : SignInDependencyResolution
+        class Missing(val reason: SignInDependencyFailureBucket) : SignInDependencyResolution
+    }
+
     /**
      * Resolve login + admission + account + policy in a single protected batch for sign-in
      * capture. Preserves missing-row / admission refusal ordering by falling back when any
@@ -1079,26 +1092,37 @@ internal class RoomLocalSecurityTransaction internal constructor(
         scope: BranchScope,
         deviceId: DomainId,
         login: LocalLoginIdentifier,
-    ): RoomThrottleDependenciesSnapshot? {
+    ): RoomThrottleDependenciesSnapshot? =
+        (resolveSignInDependenciesWithReason(scope, deviceId, login) as? SignInDependencyResolution.Found)?.snapshot
+
+    internal suspend fun resolveSignInDependenciesWithReason(
+        scope: BranchScope,
+        deviceId: DomainId,
+        login: LocalLoginIdentifier,
+    ): SignInDependencyResolution {
         if (protection !is BatchedDeviceProtectedLocalStorage) {
-            val admission = readAdmission(scope, deviceId) ?: return null
-            if (!admission.admitted) return null
-            val configuration = resolveLogin(scope, login) ?: return null
-            val account = readProtectedAccount(scope, configuration.actorId) ?: return null
-            val policy = readPolicy(scope, configuration.actorId) ?: return null
-            return RoomThrottleDependenciesSnapshot(account, policy, admission, configuration)
+            val admission = readAdmission(scope, deviceId)
+                ?: return SignInDependencyResolution.Missing(SignInDependencyFailureBucket.DEVICE_NOT_ADMITTED)
+            if (!admission.admitted) return SignInDependencyResolution.Missing(SignInDependencyFailureBucket.DEVICE_NOT_ADMITTED)
+            val configuration = resolveLogin(scope, login)
+                ?: return SignInDependencyResolution.Missing(SignInDependencyFailureBucket.LOGIN_NOT_FOUND)
+            val account = readProtectedAccount(scope, configuration.actorId)
+                ?: return SignInDependencyResolution.Missing(SignInDependencyFailureBucket.ACCOUNT_NOT_FOUND)
+            val policy = readPolicy(scope, configuration.actorId)
+                ?: return SignInDependencyResolution.Missing(SignInDependencyFailureBucket.POLICY_NOT_FOUND)
+            return SignInDependencyResolution.Found(RoomThrottleDependenciesSnapshot(account, policy, admission, configuration))
         }
         val resolved = resolveLoginActor(scope, login)
         if (resolved == null) {
             readAdmission(scope, deviceId)
-            return null
+            return SignInDependencyResolution.Missing(SignInDependencyFailureBucket.LOGIN_NOT_FOUND)
         }
         val (actor, key) = resolved
         val snapshot = readThrottleDependencies(scope, actor, deviceId, includeConfiguration = true)
-            ?: return null
+            ?: return SignInDependencyResolution.Missing(SignInDependencyFailureBucket.DEPENDENCY_MISSING)
         val configuration = snapshot.configuration ?: refuse()
         if (configuration.login != login || configuration.loginKey != key) refuse()
-        return snapshot
+        return SignInDependencyResolution.Found(snapshot)
     }
 
     private suspend fun protectedMemberCount(scope: BranchScope, table: RuntimeHistoryTableV2, maximum: Int): Int? {

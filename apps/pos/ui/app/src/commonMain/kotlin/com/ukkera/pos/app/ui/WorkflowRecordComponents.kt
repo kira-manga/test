@@ -42,6 +42,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -116,8 +117,19 @@ internal fun PricePreviewControls(draft: LocalPricePreviewDraft, enabled: Boolea
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun SavedOperationCard(operation: LocalPendingOperation, canWork: Boolean, canReview: Boolean, lookup: () -> Unit, submit: () -> Unit, approve: () -> Unit) {
+internal fun SavedOperationCard(
+    operation: LocalPendingOperation,
+    canWork: Boolean,
+    canReview: Boolean,
+    lookup: () -> Unit,
+    submit: () -> Unit,
+    approve: () -> Unit,
+    confirmRecorded: (() -> Unit)? = null,
+) {
     val language = LocalAppLanguage.current
+    val canConfirmRecorded = operation.phase == LocalPendingPhase.RECORDED_UNACKNOWLEDGED &&
+        operation.recordedDecision != null &&
+        confirmRecorded != null
     PosCard(padding = PaddingValues(18.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -143,6 +155,15 @@ internal fun SavedOperationCard(operation: LocalPendingOperation, canWork: Boole
         if (!canReview && operation.phase != LocalPendingPhase.RECORDED_UNACKNOWLEDGED)
             Text(copy(Copy.SAVED_REVIEW_UNAVAILABLE), style = MaterialTheme.typography.bodySmall, color = Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (canConfirmRecorded) {
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_workflow_confirm_and_clear_en, Res.string.pos_workflow_confirm_and_clear_ar),
+                    onClick = confirmRecorded,
+                    enabled = canWork,
+                    glyph = Glyph.CHECK,
+                    modifier = Modifier.testTag(PosTestTags.SAVED_OP_CONFIRM_CLEAR_BUTTON),
+                )
+            }
             OutlinedButton(onClick = lookup, enabled = canWork, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(copy(Copy.CHECK_OUTCOME)) }
             if (operation.actionApproval != null && operation.phase != LocalPendingPhase.RECORDED_UNACKNOWLEDGED)
                 OutlinedButton(onClick = approve, enabled = canWork && operation.summary.isNotEmpty(), shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
@@ -202,7 +223,7 @@ internal fun RecordContents(record: LocalRecord, selected: Boolean = false, acti
                 color = TextPrimary,
                 modifier = Modifier.fillMaxWidth(),
             )
-            val (pillLabel, humanized) = statusPillData!!
+            val (pillLabel, humanized) = statusPillData
             StatusPill(
                 text = pillLabel,
                 caution = humanized.caution,
@@ -531,7 +552,11 @@ private fun ScalarSelectionDialog(field: LocalFormField.Scalar, input: LocalDraf
                 OutlinedTextField(value = search, onValueChange = { if (it.length <= 256) search = it }, singleLine = true,
                     label = { Text(copy(Copy.SELECTION_SEARCH)) }, modifier = Modifier.fillMaxWidth())
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(filteredChoices, key = { "choice-${it.code}" }) { choice ->
+                    items(
+                        filteredChoices,
+                        key = { "choice-${it.code}" },
+                        contentType = { "choice-chip" },
+                    ) { choice ->
                         val selected = when (val value = input.selected) {
                             is LocalScalarValue.Choice -> value.code == choice.code
                             is LocalScalarValue.Choices -> choice.code in value.codes
@@ -560,8 +585,11 @@ private fun ScalarSelectionDialog(field: LocalFormField.Scalar, input: LocalDraf
                             },
                         )
                     }
-                    items(filteredReferences,
-                        key = { "reference-${it.reference.kind}-${it.reference.id.value}-${it.reference.revision?.value}" }) { choice ->
+                    items(
+                        filteredReferences,
+                        key = { "reference-${it.reference.kind}-${it.reference.id.value}-${it.reference.revision?.value}" },
+                        contentType = { "reference-chip" },
+                    ) { choice ->
                         val selected = when (val value = input.selected) {
                             is LocalScalarValue.Reference -> value.value == choice.reference
                             is LocalScalarValue.References -> choice.reference in value.values

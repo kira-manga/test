@@ -623,6 +623,49 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         }
     }
 
+    /**
+     * Calm manual refresh triggered by the top-bar Refresh button on an active workspace.
+     * Verifies session health with `session.current()` and reloads the active screen's live data
+     * WITHOUT rotating credentials, denying physical terminals, or tripping `POS-OPS-042` on idle tabs.
+     */
+    internal fun refreshActiveWorkspace(token: NavigationToken) {
+        if (closed || !navigator.isCurrent(token) || presentation.value.refreshingSession) return
+        if (presentation.value.sessionReconnecting) {
+            retryConnection(token)
+            return
+        }
+        val session = branchSession ?: return
+        val requestedAttachment = session.attachmentKey
+        mutablePresentation.update { it.copy(refreshingSession = true) }
+        PosUiDiagnostics.emit(Event.REFRESH_REQUESTED, navigator.state.value.activeEntry.route)
+        cleanupScope.launch {
+            try {
+                if (!closed && session === branchSession && requestedAttachment == session.attachmentKey) {
+                    val result = session.current()
+                    acceptLocalSessionCheck(session, result)
+                    if (!closed &&
+                        branchSession === session &&
+                        requestedAttachment == session.attachmentKey &&
+                        !presentation.value.sessionReconnecting &&
+                        navigator.isCurrent(token)
+                    ) {
+                        rootScope.refreshActiveEntry(token)
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                PosDiag.warn("ui.session", "workspace_refresh_failed", error = failure)
+                acceptLocalSessionCheck(session, LocalSessionCheckResult.Unavailable(LocalServiceProblem.UNAVAILABLE, requestedAttachment))
+            } finally {
+                if (branchSession === session && !closed) {
+                    mutablePresentation.update { it.copy(refreshingSession = false) }
+                    PosUiDiagnostics.emit(Event.REFRESH_COMPLETED, navigator.state.value.activeEntry.route)
+                }
+            }
+        }
+    }
+
     internal fun refreshLocalSession(token: NavigationToken) {
         if (closed || !navigator.isCurrent(token) || presentation.value.refreshingSession) return
         val session = branchSession ?: return
@@ -760,8 +803,27 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                 check(documentFiles.retryCleanup()) { "Document output cleanup remains pending" }
                 otherCleanupNeedsAttention = false
             }
-            val status = if (retry) dependencies.branchGateway.retryCleanup() else dependencies.branchGateway.cleanupStatus()
+            var status = if (retry) dependencies.branchGateway.retryCleanup() else dependencies.branchGateway.cleanupStatus()
             currentCoroutineContext().ensureActive()
+            // After a normal session expiry (POS-AUTH-02), silently retry stale refresh-token
+            // cleanup once before surfacing POS-ENT-003 ("Previous sign-out is not finished").
+            if (!retry &&
+                !otherCleanupNeedsAttention &&
+                !documentFiles.needsAttention &&
+                presentation.value.sessionProblem == LocalServiceProblem.SESSION_ENDED &&
+                status.available &&
+                !status.clear
+            ) {
+                status = try {
+                    dependencies.branchGateway.retryCleanup()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    PosDiag.warn("ui.session", "session_expiry_auto_cleanup_failed", error = failure)
+                    status
+                }
+                currentCoroutineContext().ensureActive()
+            }
             if (!closed && navigator.isCurrent(token)) mutablePresentation.update {
                 it.copy(cleanupStatus = status, cleanupNeedsAttention = otherCleanupNeedsAttention || documentFiles.needsAttention || !status.clear)
             }
@@ -1183,6 +1245,9 @@ internal class UiRootScope(val koinScope: Scope, val session: UiRootSession) : V
         localEntries.filter { it.entryId == entryId }.forEach { entry -> cleanup.attempt { entry.pauseLocalEntry() } }
         cleanup.throwIfFailed()
     }
+    fun refreshActiveEntry(token: NavigationToken) {
+        localEntries.firstOrNull { it.entryId == token.entryId }?.refreshActive(token)
+    }
     fun close() {
         val cleanup = LocalSessionCleanup()
         // Nav3 may remove a store before child disposal fails. Close each known entry directly.
@@ -1358,6 +1423,26 @@ internal class EntryViewModel(val entryId: Long, val resources: EntryState, priv
         val cleanup = LocalSessionCleanup()
         cleanup.attempt { localController?.pauseForBackground() }
         cleanup.throwIfFailed()
+    }
+    /** Calmly reloads live data for the active screen without rotating the session attachment. */
+    fun refreshActive(token: NavigationToken) {
+        localController?.let { controller ->
+            val st = controller.state.value
+            if (!st.attachmentReviewRequired && !st.working && st.form == null && !st.formFrozen) {
+                controller.refresh(token)
+            }
+        }
+        administrationController?.let { controller ->
+            val st = controller.state.value
+            if (!st.working && !st.passwordEntryOpen && !st.creationOwnsInput) {
+                controller.refresh(token)
+            }
+        }
+        setupClosureController?.let { controller ->
+            if (!controller.state.value.busy) {
+                controller.refresh(token)
+            }
+        }
     }
     /** Called synchronously by the sole navigator on destructive departure (pop/root/exit). */
     fun clearLocalEntry() {

@@ -144,7 +144,7 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     var confirmed by remember(identity) { mutableStateOf(false) }
     var refreshPending by remember(identity) { mutableStateOf(false) }
     var notice by remember(identity) { mutableStateOf<LocalText?>(null) }
-    var page by remember(identity) { mutableStateOf(0) }
+    var page by remember(identity) { mutableIntStateOf(0) }
     var editor by drafts.editor
     var original by drafts.original
     var held by drafts.approvalHeld

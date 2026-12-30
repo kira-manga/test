@@ -1,8 +1,6 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,32 +12,27 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalInventorySection
 import com.ukkera.pos.app.LocalRecord
@@ -65,6 +58,7 @@ internal enum class CatalogPublicationStep {
     SERIAL_REGISTRATION,
 }
 
+@Immutable
 internal data class CatalogAvailableSections(
     val canAuthorCatalog: Boolean = true,
     val showDetailedForm: Boolean = true,
@@ -109,8 +103,6 @@ internal fun LocalCatalogQuickGuideCard(
                     Res.string.pos_workflow_catalog_counter_readonly_notice_ar,
                 ),
                 info = true,
-                code = PosUiNoticeCodes.CAT_PUBLISHING_UNAVAILABLE,
-                screen = "catalog",
             )
             return@PosCard
         }
@@ -201,21 +193,23 @@ internal fun LocalOrdersQuickControls(
         )
     }
 
-    val lookupTabs = buildList {
-        if (uiHints.canViewOrderIncomingHandoff) {
-            add(OrdersLookupMode.INCOMING_HANDOFF to posLocalText(Res.string.pos_workflow_incoming_handoff_en, Res.string.pos_workflow_incoming_handoff_ar))
-        }
-        if (uiHints.canViewOrderManagerReview) {
-            add(OrdersLookupMode.MANAGER_REVIEW to posLocalText(Res.string.pos_workflow_manager_review_en, Res.string.pos_workflow_manager_review_ar))
-        }
-        if (uiHints.canReassignOrder) {
-            add(OrdersLookupMode.REASSIGN_ORDER to posLocalText(Res.string.pos_workflow_reassign_order_en, Res.string.pos_workflow_reassign_order_ar))
-        }
-        if (uiHints.canCorrectPayment) {
-            add(OrdersLookupMode.PAYMENT_CORRECTION to posLocalText(Res.string.pos_workflow_payment_correction_en, Res.string.pos_workflow_payment_correction_ar))
-        }
-        if (uiHints.canRecordCustomerReceipt) {
-            add(OrdersLookupMode.GOODS_RECEIPT to posLocalText(Res.string.pos_workflow_goods_receipt_en, Res.string.pos_workflow_goods_receipt_ar))
+    val lookupTabs = remember(uiHints) {
+        buildList {
+            if (uiHints.canViewOrderIncomingHandoff) {
+                add(OrdersLookupMode.INCOMING_HANDOFF to posLocalText(Res.string.pos_workflow_incoming_handoff_en, Res.string.pos_workflow_incoming_handoff_ar))
+            }
+            if (uiHints.canViewOrderManagerReview) {
+                add(OrdersLookupMode.MANAGER_REVIEW to posLocalText(Res.string.pos_workflow_manager_review_en, Res.string.pos_workflow_manager_review_ar))
+            }
+            if (uiHints.canReassignOrder) {
+                add(OrdersLookupMode.REASSIGN_ORDER to posLocalText(Res.string.pos_workflow_reassign_order_en, Res.string.pos_workflow_reassign_order_ar))
+            }
+            if (uiHints.canCorrectPayment) {
+                add(OrdersLookupMode.PAYMENT_CORRECTION to posLocalText(Res.string.pos_workflow_payment_correction_en, Res.string.pos_workflow_payment_correction_ar))
+            }
+            if (uiHints.canRecordCustomerReceipt) {
+                add(OrdersLookupMode.GOODS_RECEIPT to posLocalText(Res.string.pos_workflow_goods_receipt_en, Res.string.pos_workflow_goods_receipt_ar))
+            }
         }
     }
     var showMoreOrderTools by remember(initialMode) { mutableStateOf(initialMode != OrdersLookupMode.MY_OPEN_ORDERS) }
@@ -494,9 +488,11 @@ internal fun LocalReceivingQuickControls(
                 picking?.let { kind ->
                     var cursor by remember(kind) { mutableStateOf<String?>(null) }
                     var page by remember(kind, cursor) { mutableStateOf<LocalWorkflowController.ReceivingChoices?>(null) }
-                    LaunchedEffect(kind, cursor) {
+                    val currentLoadChoices by rememberUpdatedState(loadChoices)
+                    val supplierId = choices(LocalRecordKind.SUPPLIER).singleOrNull()?.reference?.id
+                    LaunchedEffect(kind, cursor, supplierId) {
                         page = try {
-                            loadChoices(kind, cursor, choices(LocalRecordKind.SUPPLIER).singleOrNull()?.reference?.id)
+                            currentLoadChoices(kind, cursor, supplierId)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Exception) {
@@ -508,10 +504,20 @@ internal fun LocalReceivingQuickControls(
                         title = { Text(language.text(labels.first { it.first == kind }.second)) },
                         text = {
                             LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                                item { PosFixedProgressSlot(visible = page == null) }
-                                page?.problem?.let { problem -> item { Notice(localProblem(problem), caution = true, code = "POS-OPS-987", screen = "receiving.references") } }
-                                if (page?.problem == null && page?.choices?.isEmpty() == true) item { Text(copy(Copy.NO_RECORDS)) }
-                                items(page?.choices.orEmpty()) { choice ->
+                                item(key = "receiving-picker-progress", contentType = "progress") { PosFixedProgressSlot(visible = page == null) }
+                                page?.problem?.let { problem ->
+                                    item(key = "receiving-picker-problem", contentType = "notice") {
+                                        Notice(localProblem(problem), caution = true, code = "POS-OPS-987", screen = "receiving.references")
+                                    }
+                                }
+                                if (page?.problem == null && page?.choices?.isEmpty() == true) {
+                                    item(key = "receiving-picker-empty", contentType = "empty") { Text(copy(Copy.NO_RECORDS)) }
+                                }
+                                items(
+                                    page?.choices.orEmpty(),
+                                    key = { "receiving-choice-${it.reference.kind}-${it.reference.id.value}-${it.reference.revision?.value}" },
+                                    contentType = { "receiving-choice" },
+                                ) { choice ->
                                     TextButton(
                                         enabled = enabled && selected.none { it.reference.id == choice.reference.id && it.reference.kind == kind },
                                         onClick = {
@@ -600,18 +606,20 @@ internal fun LocalInventoryQuickControls(
     var lookupId by remember(currentSearch) {
         mutableStateOf(if (currentSearch.contains(':')) currentSearch.substringAfter(':') else "")
     }
-    val sections = if (stockTransfersOnly) {
-        buildList {
-            add(LocalInventorySection.QUANTITIES)
-            if (uiHints.canViewInventoryCosts) add(LocalInventorySection.COSTS)
-        }
-    } else {
-        LocalInventorySection.entries.filter { target ->
-            when (target) {
-                LocalInventorySection.COSTS -> uiHints.canViewInventoryCosts
-                LocalInventorySection.OPENING -> uiHints.canManageInventoryOpening
-                LocalInventorySection.SETUP -> uiHints.canConfigureWarehouse
-                else -> true
+    val sections = remember(stockTransfersOnly, uiHints) {
+        if (stockTransfersOnly) {
+            buildList {
+                add(LocalInventorySection.QUANTITIES)
+                if (uiHints.canViewInventoryCosts) add(LocalInventorySection.COSTS)
+            }
+        } else {
+            LocalInventorySection.entries.filter { target ->
+                when (target) {
+                    LocalInventorySection.COSTS -> uiHints.canViewInventoryCosts
+                    LocalInventorySection.OPENING -> uiHints.canManageInventoryOpening
+                    LocalInventorySection.SETUP -> uiHints.canConfigureWarehouse
+                    else -> true
+                }
             }
         }
     }

@@ -64,12 +64,16 @@ internal fun LazyListScope.workflowFormEditorItems(
         form.descriptor.explanation?.let { Text(language.text(it), Modifier.padding(top = 8.dp)) }
     }
     if (foodForm) item { FoodDraftDetails(scalars, form.values) }
-    items(scalars.filterNot { foodForm && it.readOnly }, key = { "field-${it.field.name}" }) { field ->
+    items(
+        scalars.filterNot { foodForm && it.readOnly },
+        key = { "field-${it.field.name}" },
+        contentType = { it.kind },
+    ) { field ->
         ScalarEditor(
             field,
             form.values[field.field] ?: LocalDraftValue(),
             !localBusy && !state.formFrozen,
-            isError = state.issue?.field == field.field && state.issue?.lineId == null,
+            isError = state.issue?.let { it.field == field.field && it.lineId == null } == true,
             chooseReference = { controller.openReferencePicker(field.field, token) },
             change = { controller.edit(field.field, it, token) },
         )
@@ -104,7 +108,11 @@ internal fun LazyListScope.workflowFormEditorItems(
             }
         }
         val sliceAllocationIds = form.lines.mapNotNull { it.values[LocalField.ALLOCATION_ID]?.text }.toSet()
-        items(openingSource.rows, key = { "opening-allocation-${it.allocationId.value}" }) { row ->
+        items(
+            openingSource.rows,
+            key = { "opening-allocation-${it.allocationId.value}" },
+            contentType = { "opening-allocation" },
+        ) { row ->
             val language = LocalAppLanguage.current
             val hasSlices = row.allocationId.value in sliceAllocationIds
             val zero = openingCounts?.zeroAllocations?.contains(row.allocationId) == true
@@ -142,7 +150,11 @@ internal fun LazyListScope.workflowFormEditorItems(
         }
         val lineOffset = if (openingSource != null) openingCounts?.lineOffset ?: 0 else 0
         val visibleLines = if (openingSource != null) form.lines.drop(lineOffset).take(LocalOpeningAllocationPage.PAGE_SIZE) else form.lines
-        itemsIndexed(visibleLines, key = { _, it -> "line-${it.lineId.value}" }) { index, line ->
+        itemsIndexed(
+            visibleLines,
+            key = { _, it -> "line-${it.lineId.value}" },
+            contentType = { _, _ -> "form-line" },
+        ) { index, line ->
             val language = LocalAppLanguage.current
             PosCard(padding = PaddingValues(18.dp)) {
                 val number = language.digits((lineOffset + index + 1).toString())
@@ -157,7 +169,7 @@ internal fun LazyListScope.workflowFormEditorItems(
                             field,
                             line.values[field.field] ?: LocalDraftValue(),
                             !localBusy && !state.formFrozen,
-                            isError = state.issue?.field == field.field && state.issue?.lineId == line.lineId,
+                            isError = state.issue?.let { it.field == field.field && it.lineId == line.lineId } == true,
                             chooseReference = { controller.openReferencePicker(field.field, token, line.lineId) },
                             change = { controller.edit(field.field, it, token, line.lineId) },
                         )

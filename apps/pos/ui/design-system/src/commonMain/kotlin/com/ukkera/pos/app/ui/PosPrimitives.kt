@@ -32,12 +32,15 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -113,6 +116,7 @@ public fun StatusPill(
     error: Boolean = false,
     info: Boolean = false,
     maxLines: Int = 1,
+    modifier: Modifier = Modifier,
 ) {
     val tokens = LocalUkkeraTokens.current
     val (bg, fg, border) = when {
@@ -123,6 +127,7 @@ public fun StatusPill(
     }
     val multiLine = maxLines > 1
     Surface(
+        modifier = modifier,
         color = bg,
         shape = RoundedCornerShape(if (multiLine) tokens.radius.lg else tokens.radius.pill),
         border = BorderStroke(1.dp, border),
@@ -172,7 +177,7 @@ public fun Notice(
         info -> Quad(tokens.status.info.surface, tokens.status.info.border, tokens.status.info.text, Glyph.INFO)
         else -> Quad(tokens.status.success.surface, tokens.status.success.border, tokens.status.success.text, Glyph.INFO)
     }
-    val inlineCode = extractInlinePosCode(text)
+    val inlineCode = remember(text) { extractInlinePosCode(text) }
     val resolvedCode = inlineCode ?: code
     if (error || caution) require(code != null && screen != null && PosProblemRegistry.valid(code, screen))
     val displayText = text
@@ -205,7 +210,7 @@ public fun Notice(
 /** Reports one displayed problem and its resolution. Never carries message text. */
 @Composable
 internal fun NoticeTelemetry(code: String?, severity: String, screen: String?, eventKey: Any? = null) {
-    androidx.compose.runtime.DisposableEffect(code, severity, screen, eventKey) {
+    DisposableEffect(code, severity, screen, eventKey) {
         PosNoticeTelemetry.onNoticeDisplayed?.invoke(code, severity, screen, "")
         onDispose { PosNoticeTelemetry.onNoticeDisplayed?.invoke(code, "RESOLVED", screen, "") }
     }
@@ -489,6 +494,54 @@ public fun PosChip(
     )
 }
 
+@Composable
+private fun PosActionButton(
+    text: String,
+    onClick: () -> Unit,
+    telemetryKind: String,
+    containerColor: Color,
+    contentColor: Color,
+    disabledContainerColor: Color,
+    disabledContentColor: Color,
+    iconTint: Color,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    glyph: Glyph? = null,
+    glyphSize: androidx.compose.ui.unit.Dp = 18.dp,
+    border: BorderStroke? = null,
+) {
+    val tokens = LocalUkkeraTokens.current
+    LaunchedEffect(enabled) {
+        if (!enabled) PosNoticeTelemetry.onControl?.invoke(telemetryKind, false)
+    }
+    Button(
+        onClick = { PosNoticeTelemetry.onControl?.invoke(telemetryKind, true); onClick() },
+        enabled = enabled,
+        shape = RoundedCornerShape(tokens.radius.xl),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+            disabledContainerColor = disabledContainerColor,
+            disabledContentColor = disabledContentColor,
+        ),
+        border = border,
+        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+        contentPadding = contentPadding,
+        modifier = modifier.touchTarget(),
+    ) {
+        if (glyph != null) {
+            PosIcon(
+                glyph,
+                tint = if (enabled) iconTint else disabledContentColor,
+                modifier = Modifier.size(glyphSize),
+            )
+            Spacer(Modifier.width(tokens.spacing.space2))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
 /** Primary Royal Cobalt CTA button. */
 @Composable
 public fun PosPrimaryButton(
@@ -499,33 +552,20 @@ public fun PosPrimaryButton(
     glyph: Glyph? = null,
 ) {
     val tokens = LocalUkkeraTokens.current
-    androidx.compose.runtime.LaunchedEffect(enabled) {
-        if (!enabled) PosNoticeTelemetry.onControl?.invoke("primary", false)
-    }
-    Button(
-        onClick = { PosNoticeTelemetry.onControl?.invoke("primary", true); onClick() },
-        enabled = enabled,
-        shape = RoundedCornerShape(tokens.radius.xl),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = tokens.brand.action,
-            contentColor = tokens.brand.actionOn,
-            disabledContainerColor = tokens.surface.disabled,
-            disabledContentColor = tokens.text.disabled,
-        ),
-        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+    PosActionButton(
+        text = text,
+        onClick = onClick,
+        telemetryKind = "primary",
+        containerColor = tokens.brand.action,
+        contentColor = tokens.brand.actionOn,
+        disabledContainerColor = tokens.surface.disabled,
+        disabledContentColor = tokens.text.disabled,
+        iconTint = tokens.brand.actionOn,
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = tokens.spacing.space3),
-        modifier = modifier.touchTarget(),
-    ) {
-        if (glyph != null) {
-            PosIcon(
-                glyph,
-                tint = if (enabled) tokens.brand.actionOn else tokens.text.disabled,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(tokens.spacing.space2))
-        }
-        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
+        modifier = modifier,
+        enabled = enabled,
+        glyph = glyph,
+    )
 }
 
 /** Semantic Checkout / Charge Emerald CTA button reserved for Pay & positive completion actions. */
@@ -538,33 +578,20 @@ public fun PosSuccessButton(
     glyph: Glyph? = null,
 ) {
     val tokens = LocalUkkeraTokens.current
-    androidx.compose.runtime.LaunchedEffect(enabled) {
-        if (!enabled) PosNoticeTelemetry.onControl?.invoke("primary", false)
-    }
-    Button(
-        onClick = { PosNoticeTelemetry.onControl?.invoke("primary", true); onClick() },
-        enabled = enabled,
-        shape = RoundedCornerShape(tokens.radius.xl),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = tokens.status.success.main,
-            contentColor = CheckoutInk,
-            disabledContainerColor = tokens.surface.disabled,
-            disabledContentColor = tokens.text.disabled,
-        ),
-        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+    PosActionButton(
+        text = text,
+        onClick = onClick,
+        telemetryKind = "primary",
+        containerColor = tokens.status.success.main,
+        contentColor = CheckoutInk,
+        disabledContainerColor = tokens.surface.disabled,
+        disabledContentColor = tokens.text.disabled,
+        iconTint = CheckoutInk,
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = tokens.spacing.space3),
-        modifier = modifier.touchTarget(),
-    ) {
-        if (glyph != null) {
-            PosIcon(
-                glyph,
-                tint = if (enabled) CheckoutInk else tokens.text.disabled,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(tokens.spacing.space2))
-        }
-        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
+        modifier = modifier,
+        enabled = enabled,
+        glyph = glyph,
+    )
 }
 
 /** Refined tonal secondary button with crisp warm hairline border and zero visual clutter. */
@@ -577,30 +604,22 @@ public fun PosSecondaryButton(
     glyph: Glyph? = null,
 ) {
     val tokens = LocalUkkeraTokens.current
-    androidx.compose.runtime.LaunchedEffect(enabled) {
-        if (!enabled) PosNoticeTelemetry.onControl?.invoke("secondary", false)
-    }
-    Button(
-        onClick = { PosNoticeTelemetry.onControl?.invoke("secondary", true); onClick() },
-        enabled = enabled,
-        shape = RoundedCornerShape(tokens.radius.xl),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = tokens.surface.card,
-            contentColor = tokens.text.primary,
-            disabledContainerColor = tokens.surface.sunken,
-            disabledContentColor = tokens.text.disabled,
-        ),
-        border = BorderStroke(1.dp, tokens.border.default),
-        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+    PosActionButton(
+        text = text,
+        onClick = onClick,
+        telemetryKind = "secondary",
+        containerColor = tokens.surface.card,
+        contentColor = tokens.text.primary,
+        disabledContainerColor = tokens.surface.sunken,
+        disabledContentColor = tokens.text.disabled,
+        iconTint = tokens.brand.action,
         contentPadding = PaddingValues(horizontal = tokens.spacing.space4, vertical = 11.dp),
-        modifier = modifier.touchTarget(),
-    ) {
-        if (glyph != null) {
-            PosIcon(glyph, tint = if (enabled) tokens.brand.action else tokens.text.disabled, modifier = Modifier.size(17.dp))
-            Spacer(Modifier.width(tokens.spacing.space2))
-        }
-        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
+        modifier = modifier,
+        enabled = enabled,
+        glyph = glyph,
+        glyphSize = 17.dp,
+        border = BorderStroke(1.dp, tokens.border.default),
+    )
 }
 
 @Composable
@@ -612,12 +631,17 @@ public fun PosScreen(title: String, modifier: Modifier = Modifier, content: @Com
 }
 
 @Composable
-public fun PosDestinationRow(title: String, enabled: Boolean = true, onClick: () -> Unit) {
+public fun PosDestinationRow(
+    title: String,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val tokens = LocalUkkeraTokens.current
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 54.dp),
         shape = RoundedCornerShape(14.dp),
         color = tokens.surface.card,
         border = BorderStroke(1.dp, tokens.border.default),

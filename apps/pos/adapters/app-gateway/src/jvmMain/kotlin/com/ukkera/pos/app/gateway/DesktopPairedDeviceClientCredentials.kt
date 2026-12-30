@@ -184,30 +184,39 @@ public class DesktopPairedDeviceClientCredentials private constructor(
         private suspend fun acquireActual(owner: Any, custody: PairedDeviceCredentialJournalCustody,
             storage: DesktopClientJournalStorage, actorIntentAction: LocalPairedDeviceCredentialJournalAction?):
             DesktopPairedDeviceClientCredentialsResult {
+            fun fail(stage: String, failure: Throwable? = null): DesktopPairedDeviceClientCredentialsResult {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "client.journal",
+                    event = "acquire_failed",
+                    fields = mapOf("kind" to "credentials", "stage" to stage),
+                    error = failure,
+                )
+                return DesktopPairedDeviceClientCredentialsResult.Unavailable
+            }
             currentCoroutineContext().ensureActive()
             var delivered = false
             var allocations: DesktopPairedJournalOwner? = null
             try {
-                if (!custody.belongsTo(owner) || !custody.isCurrent()) return DesktopPairedDeviceClientCredentialsResult.Unavailable
+                if (!custody.belongsTo(owner) || !custody.isCurrent()) return fail("custody_not_current")
                 if (!custody.claimOriginalJournalOpen(owner) || !custody.originalOpenClaimed())
-                    return DesktopPairedDeviceClientCredentialsResult.Unavailable
+                    return fail("claim_open_refused")
                 val deviceOwner = LocalClientDeviceIdentity(custody.scope, custody.deviceId)
                 val ids = listOf(deviceOwner.scope.organizationId, deviceOwner.scope.companyId, deviceOwner.scope.branchId,
                     deviceOwner.deviceId, custody.journalId, custody.keyId)
                 if (ids.any { !CLIENT_JOURNAL_UUID_V1.matches(it.value) } || custody.journalId == custody.keyId)
-                    return DesktopPairedDeviceClientCredentialsResult.Unavailable
+                    return fail("invalid_ids")
                 val enroll = custody.action == LocalPairedDeviceCredentialJournalAction.ENROLL
                 val recoverWrites = custody.action == LocalPairedDeviceCredentialJournalAction.RECOVER
-                val lease = ClientJournalProcessLease.acquire(custody.journalId) ?: return DesktopPairedDeviceClientCredentialsResult.Unavailable
-                val work = try { ClientJournalWork(lease, JvmClientJournalProcess()) } catch (_: Throwable) {
-                    lease.releaseUnused(); return DesktopPairedDeviceClientCredentialsResult.Unavailable
+                val lease = ClientJournalProcessLease.acquire(custody.journalId) ?: return fail("process_lease_busy")
+                val work = try { ClientJournalWork(lease, JvmClientJournalProcess()) } catch (failure: Throwable) {
+                    lease.releaseUnused(); return fail("work_init_failed", failure)
                 }
                 val file = try {
                     DesktopPairedDeviceCredentialFile(deviceOwner, custody.journalId, custody.keyId, custody.protection, work,
                         DesktopPairedDeviceBinding(custody), DesktopClientJournalNative(storage.parent, work, storage.keys, storage.facts))
-                } catch (_: Throwable) {
+                } catch (failure: Throwable) {
                     withContext(NonCancellable) { work.requestClose { }.await() }
-                    return DesktopPairedDeviceClientCredentialsResult.Unavailable
+                    return fail("file_init_failed", failure)
                 }
                 lease.retain(file, work) // Retain the partial real owner before any native IO.
                 var opened = false
@@ -226,19 +235,19 @@ public class DesktopPairedDeviceClientCredentials private constructor(
                             override fun clearInputs() = Unit
                         }
                     }
-                    if (result !is ClientJournalOutcome.Value) return DesktopPairedDeviceClientCredentialsResult.Unavailable
+                    if (result !is ClientJournalOutcome.Value) return fail("open_native_unavailable")
                     if (actorIntentAction != null) {
                         val ledger = DesktopPairedJournalOwner.acquireAllocations(owner, custody, storage)
-                        if (ledger !is ClientJournalOutcome.Value) return DesktopPairedDeviceClientCredentialsResult.Unavailable
+                        if (ledger !is ClientJournalOutcome.Value) return fail("allocations_unavailable")
                         allocations = ledger.value // Capture before the final native source recheck.
                         if (!ledger.value.isCurrent() || ledger.value.actorAllocationJournal?.isCurrent() != true)
-                            return DesktopPairedDeviceClientCredentialsResult.Unavailable
+                            return fail("allocations_not_current")
                     }
-                    if (!custody.finishNativeHandoff(owner)) return DesktopPairedDeviceClientCredentialsResult.Unavailable
+                    if (!custody.finishNativeHandoff(owner)) return fail("handoff_refused")
                     val credentials = DesktopPairedDeviceClientCredentials(owner, file, custody, storage, allocations, actorIntentAction)
                     allocations = null
                     opened = true
-                    if (!credentials.isCurrent()) { credentials.close(); return DesktopPairedDeviceClientCredentialsResult.Unavailable }
+                    if (!credentials.isCurrent()) { credentials.close(); return fail("credentials_not_current") }
                     delivered = true
                     return DesktopPairedDeviceClientCredentialsResult.Opened(credentials)
                 } finally {

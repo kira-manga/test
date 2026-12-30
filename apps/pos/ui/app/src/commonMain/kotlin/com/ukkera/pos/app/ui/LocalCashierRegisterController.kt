@@ -186,6 +186,8 @@ internal enum class PosRegisterErrorReason(val code: String) {
     SALE_FINALIZE_TRANSPORT_ERROR("POS-REG-034"),
     RECOVERY_RECORDED_REJECTION("POS-REG-035"),
     SALE_REVISION_CONFLICT("POS-REG-036"),
+    ORDER_INSUFFICIENT_STOCK("POS-REG-037"),
+    ORDER_MISSING_SALES_ROUTE("POS-REG-038"),
 }
 
 internal data class RegisterErrorBanner(
@@ -214,9 +216,14 @@ internal fun registerErrorBanner(
 
 internal fun classifyOrderRejectionReason(message: LocalText, defaultReason: PosRegisterErrorReason): PosRegisterErrorReason {
     val en = message.english.lowercase()
-    return if ("stock" in en || "route" in en || "warehouse" in en) {
-        PosRegisterErrorReason.ORDER_STOCK_OR_ROUTE_UNAVAILABLE
-    } else defaultReason
+    val hasStock = "stock" in en || "insufficient" in en
+    val hasRoute = "route" in en || "warehouse" in en
+    return when {
+        hasStock && hasRoute -> PosRegisterErrorReason.ORDER_STOCK_OR_ROUTE_UNAVAILABLE
+        hasStock -> PosRegisterErrorReason.ORDER_INSUFFICIENT_STOCK
+        hasRoute -> PosRegisterErrorReason.ORDER_MISSING_SALES_ROUTE
+        else -> defaultReason
+    }
 }
 
 internal fun classifySaleFinalizeRejectionReason(message: LocalText): PosRegisterErrorReason {
@@ -224,6 +231,112 @@ internal fun classifySaleFinalizeRejectionReason(message: LocalText): PosRegiste
     return if ("stock" in en || "route" in en || "warehouse" in en || "insufficient" in en) {
         PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK
     } else PosRegisterErrorReason.SALE_FINALIZE_REJECTED
+}
+
+/**
+ * Refines a generic stock-or-route rejection from the Master into a specific, plain-language
+ * reason (zero stock on hand vs missing warehouse/sales route) when diagnostic reads are available.
+ * Never grants authority or hides a genuine refusal; falls back cleanly when reads are unavailable.
+ */
+internal suspend fun diagnoseStockOrRouteRejection(
+    workflows: LocalWorkflowGateway,
+    activityCode: String,
+    channelCode: String,
+    cartSkuIds: List<DomainId>,
+    baseReason: PosRegisterErrorReason,
+    originalMessage: LocalText,
+): Pair<PosRegisterErrorReason, LocalText> {
+    if (baseReason !in setOf(
+            PosRegisterErrorReason.ORDER_STOCK_OR_ROUTE_UNAVAILABLE,
+            PosRegisterErrorReason.ORDER_INSUFFICIENT_STOCK,
+            PosRegisterErrorReason.ORDER_MISSING_SALES_ROUTE,
+            PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK,
+        )
+    ) {
+        return baseReason to originalMessage
+    }
+    if (baseReason == PosRegisterErrorReason.ORDER_INSUFFICIENT_STOCK) {
+        return PosRegisterErrorReason.ORDER_INSUFFICIENT_STOCK to posLocalText(
+            Res.string.pos_register_insufficient_stock_on_hand_en,
+            Res.string.pos_register_insufficient_stock_on_hand_ar,
+        )
+    }
+    if (baseReason == PosRegisterErrorReason.ORDER_MISSING_SALES_ROUTE) {
+        return PosRegisterErrorReason.ORDER_MISSING_SALES_ROUTE to posLocalText(
+            Res.string.pos_register_missing_sales_route_en,
+            Res.string.pos_register_missing_sales_route_ar,
+        )
+    }
+    // 1. Check active sales routes in Setup (when caller has read access).
+    val routeRead = runCatching {
+        workflows.read(LocalWorkflowQuery(LocalWorkflow.SETUP, cursor = "cfg|SALES_ROUTE|-"))
+    }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+    if (routeRead is LocalReadResult.Available) {
+        val activeRoutes = routeRead.page.records.filter {
+            it.reference.kind == LocalRecordKind.SALES_ROUTE &&
+                !it.status?.english.equals("Inactive", ignoreCase = true)
+        }
+        if (activeRoutes.isEmpty()) {
+            return PosRegisterErrorReason.ORDER_MISSING_SALES_ROUTE to posLocalText(
+                Res.string.pos_register_missing_sales_route_en,
+                Res.string.pos_register_missing_sales_route_ar,
+            )
+        }
+        fun recordMatchesRoute(record: LocalRecord): Boolean {
+            val hay = buildString {
+                append(record.title.english).append(' ')
+                record.values.forEach { append(it.value.english).append(' ') }
+            }
+            return hay.contains(activityCode, ignoreCase = true) && hay.contains(channelCode, ignoreCase = true)
+        }
+        var routeMatched = activeRoutes.any(::recordMatchesRoute)
+        if (!routeMatched && activeRoutes.size <= 8) {
+            for (route in activeRoutes) {
+                val detail = runCatching {
+                    workflows.read(LocalWorkflowQuery(LocalWorkflow.SETUP, reference = route.reference))
+                }.onFailure { if (it is CancellationException) throw it }.getOrNull() as? LocalReadResult.Available
+                if (detail != null && detail.page.records.any(::recordMatchesRoute)) {
+                    routeMatched = true
+                    break
+                }
+            }
+            if (!routeMatched) {
+                return PosRegisterErrorReason.ORDER_MISSING_SALES_ROUTE to posLocalText(
+                    Res.string.pos_register_missing_sales_route_en,
+                    Res.string.pos_register_missing_sales_route_ar,
+                )
+            }
+        }
+        if (routeMatched) {
+            val stockReason = if (baseReason == PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK) {
+                PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK
+            } else {
+                PosRegisterErrorReason.ORDER_INSUFFICIENT_STOCK
+            }
+            return stockReason to posLocalText(
+                Res.string.pos_register_insufficient_stock_on_hand_en,
+                Res.string.pos_register_insufficient_stock_on_hand_ar,
+            )
+        }
+    }
+    // 2. If Setup read wasn't permitted/available, check whether a cart SKU has zero stock record.
+    for (skuId in cartSkuIds.take(4)) {
+        val stockRead = runCatching {
+            workflows.read(LocalWorkflowQuery(LocalWorkflow.INVENTORY, reference = LocalRecordReference(LocalRecordKind.SKU, skuId)))
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+        if (stockRead is LocalReadResult.Available && stockRead.page.records.isEmpty()) {
+            val stockReason = if (baseReason == PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK) {
+                PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK
+            } else {
+                PosRegisterErrorReason.ORDER_INSUFFICIENT_STOCK
+            }
+            return stockReason to posLocalText(
+                Res.string.pos_register_insufficient_stock_on_hand_en,
+                Res.string.pos_register_insufficient_stock_on_hand_ar,
+            )
+        }
+    }
+    return baseReason to originalMessage
 }
 
 internal data class CashierRegisterUiState(
@@ -1423,8 +1536,16 @@ internal class LocalCashierRegisterController(
                                                 return@launch
                                             }
                                             if (submitted.decision != LocalRecordedDecision.APPLIED) {
-                                                val reason = classifyOrderRejectionReason(submitted.message, PosRegisterErrorReason.ORDER_REPLACE_REJECTED)
-                                                updateState { it.copy(errorBanner = registerErrorBanner(reason, submitted.message, detail = submitted.decision.name), phase = RegisterPhase.Building) }
+                                                val baseReason = classifyOrderRejectionReason(submitted.message, PosRegisterErrorReason.ORDER_REPLACE_REJECTED)
+                                                val (reason, bannerMsg) = diagnoseStockOrRouteRejection(
+                                                    workflows = session.workflows,
+                                                    activityCode = activityCode,
+                                                    channelCode = channelCode,
+                                                    cartSkuIds = snap.cart.map { it.skuRef.id },
+                                                    baseReason = baseReason,
+                                                    originalMessage = submitted.message,
+                                                )
+                                                updateState { it.copy(errorBanner = registerErrorBanner(reason, bannerMsg, detail = submitted.decision.name), phase = RegisterPhase.Building) }
                                                 return@launch
                                             }
                                             updateState {
@@ -1628,8 +1749,16 @@ internal class LocalCashierRegisterController(
                                     return@launch
                                 }
                                 if (submitted.decision != LocalRecordedDecision.APPLIED) {
-                                    val reason = classifyOrderRejectionReason(submitted.message, PosRegisterErrorReason.ORDER_CREATE_REJECTED)
-                                    updateState { it.copy(errorBanner = registerErrorBanner(reason, submitted.message, detail = submitted.decision.name), phase = RegisterPhase.Building) }
+                                    val baseReason = classifyOrderRejectionReason(submitted.message, PosRegisterErrorReason.ORDER_CREATE_REJECTED)
+                                    val (reason, bannerMsg) = diagnoseStockOrRouteRejection(
+                                        workflows = session.workflows,
+                                        activityCode = activityCode,
+                                        channelCode = channelCode,
+                                        cartSkuIds = snap.cart.map { it.skuRef.id },
+                                        baseReason = baseReason,
+                                        originalMessage = submitted.message,
+                                    )
+                                    updateState { it.copy(errorBanner = registerErrorBanner(reason, bannerMsg, detail = submitted.decision.name), phase = RegisterPhase.Building) }
                                     return@launch
                                 }
                                 val createdOrderId = submitted.result?.reference?.id ?: orderId
@@ -2076,8 +2205,17 @@ internal class LocalCashierRegisterController(
                                             ),
                                         )
                                     } else {
-                                        val reason = classifySaleFinalizeRejectionReason(submitted.message)
-                                        updateState { it.copy(errorBanner = registerErrorBanner(reason, submitted.message, detail = submitted.decision.name), phase = confirm) }
+                                        val baseReason = classifySaleFinalizeRejectionReason(submitted.message)
+                                        val currentSnap = mutableState.value
+                                        val (reason, bannerMsg) = diagnoseStockOrRouteRejection(
+                                            workflows = session.workflows,
+                                            activityCode = currentSnap.activeDraftOrder?.activity ?: currentSnap.selectedActivity.orEmpty(),
+                                            channelCode = currentSnap.activeDraftOrder?.channel ?: currentSnap.selectedChannel,
+                                            cartSkuIds = cartSnapshot.map { it.skuRef.id },
+                                            baseReason = baseReason,
+                                            originalMessage = submitted.message,
+                                        )
+                                        updateState { it.copy(errorBanner = registerErrorBanner(reason, bannerMsg, detail = submitted.decision.name), phase = confirm) }
                                     }
                                     return@launch
                                 }

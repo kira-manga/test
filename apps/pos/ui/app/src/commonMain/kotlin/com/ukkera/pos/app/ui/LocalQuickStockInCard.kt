@@ -1,0 +1,1114 @@
+package com.ukkera.pos.app.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.LocalAcknowledgementResult
+import com.ukkera.pos.app.LocalAction
+import com.ukkera.pos.app.LocalCommandIntent
+import com.ukkera.pos.app.LocalField
+import com.ukkera.pos.app.LocalFormField
+import com.ukkera.pos.app.LocalInputLine
+import com.ukkera.pos.app.LocalInventorySection
+import com.ukkera.pos.app.LocalOperationResult
+import com.ukkera.pos.app.LocalPurchasingSection
+import com.ukkera.pos.app.LocalPurchasingUiQuery
+import com.ukkera.pos.app.LocalReadResult
+import com.ukkera.pos.app.LocalRecord
+import com.ukkera.pos.app.LocalRecordKind
+import com.ukkera.pos.app.LocalRecordReference
+import com.ukkera.pos.app.LocalRecordedDecision
+import com.ukkera.pos.app.LocalReferenceQuery
+import com.ukkera.pos.app.LocalReferenceResult
+import com.ukkera.pos.app.LocalReferenceSource
+import com.ukkera.pos.app.LocalScalarInput
+import com.ukkera.pos.app.LocalScalarValue
+import com.ukkera.pos.app.LocalServiceProblem
+import com.ukkera.pos.app.LocalStageResult
+import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.LocalWorkflow
+import com.ukkera.pos.app.LocalWorkflowGateway
+import com.ukkera.pos.app.LocalWorkflowQuery
+import com.ukkera.pos.app.UkkeraRuntime
+import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.normalizeLocalNumber
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.OperationId
+import com.ukkera.pos.types.UtcInstant
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+
+private val QUICK_STOCK_DECIMAL_REGEX = Regex("""^(\d+)(?:\.(\d+))?$""")
+
+/**
+ * Normalizes a stock-in quantity entered in Western (`0-9`) or Arabic-Indic (`٠-٩`, `۰-۹`)
+ * digits, enforcing strict positivity and matching the item's decimal precision [scale].
+ */
+internal fun normalizeQuickStockQuantity(raw: String, scale: Int): String? {
+    val trimmed = normalizeLocalNumber(raw).trim()
+    if (trimmed.isEmpty()) return null
+    val match = QUICK_STOCK_DECIMAL_REGEX.matchEntire(trimmed) ?: return null
+    val whole = match.groupValues[1].trimStart('0').ifEmpty { "0" }
+    val frac = match.groupValues[2]
+    if (frac.length > scale) return null
+    val paddedFrac = frac.padEnd(scale, '0')
+    if (whole == "0" && paddedFrac.all { it == '0' }) return null
+    return if (scale == 0) whole else "$whole.$paddedFrac"
+}
+
+/**
+ * Normalizes an optional unit cost in EGP (supports Western and Arabic-Indic digits).
+ * Blank defaults to `"0.00"`; negative or malformed values return `null`.
+ */
+internal fun normalizeQuickStockUnitCost(raw: String): String? {
+    val trimmed = normalizeLocalNumber(raw).trim()
+    if (trimmed.isEmpty()) return "0.00"
+    val match = QUICK_STOCK_DECIMAL_REGEX.matchEntire(trimmed) ?: return null
+    val whole = match.groupValues[1].trimStart('0').ifEmpty { "0" }
+    val frac = match.groupValues[2]
+    if (frac.length > 2) return null
+    val paddedFrac = frac.padEnd(2, '0')
+    return "$whole.$paddedFrac"
+}
+
+/**
+ * Computes exact total owned value (`quantity * unitCost`) rounded half-up to 2 decimal places
+ * using integer scaled arithmetic (zero floating-point error).
+ */
+internal fun computeQuickStockTotalValue(normalizedQty: String, normalizedUnitCost: String): String {
+    val costParts = normalizedUnitCost.split('.')
+    val costMinor = (costParts[0].toLongOrNull() ?: return "0.00") * 100L +
+        (costParts.getOrNull(1)?.padEnd(2, '0')?.toLongOrNull() ?: 0L)
+    if (costMinor <= 0L) return "0.00"
+    val qtyParts = normalizedQty.split('.')
+    val qtyScale = qtyParts.getOrNull(1)?.length ?: 0
+    var scaleFactor = 1L
+    repeat(qtyScale) { scaleFactor *= 10L }
+    val qtyWhole = qtyParts[0].toLongOrNull() ?: return "0.00"
+    val qtyFrac = qtyParts.getOrNull(1)?.toLongOrNull() ?: 0L
+    if (qtyWhole > (Long.MAX_VALUE - qtyFrac) / scaleFactor) return "0.00"
+    val qtyScaled = qtyWhole * scaleFactor + qtyFrac
+    if (qtyScaled > (Long.MAX_VALUE - scaleFactor / 2L) / costMinor) return "0.00"
+    val product = (qtyScaled * costMinor + scaleFactor / 2L) / scaleFactor
+    val totalWhole = product / 100L
+    val totalMinor = (product % 100L).toString().padStart(2, '0')
+    return "$totalWhole.$totalMinor"
+}
+
+/**
+ * Converts an optional operator note into a valid stock reason code (`a-z`, `0-9`, `.`, `_`, `-`,
+ * max 96 chars) as required by the Master inventory contract, defaulting to `"quick_stock_in"`.
+ */
+internal fun sanitizeQuickStockReason(rawNote: String): String {
+    val cleaned = buildString {
+        var lastSep = false
+        for (ch in rawNote.trim().lowercase()) {
+            when {
+                ch in 'a'..'z' || ch in '0'..'9' || ch in "._-" -> {
+                    append(ch)
+                    lastSep = false
+                }
+                ch.isWhitespace() && isNotEmpty() && !lastSep -> {
+                    append('_')
+                    lastSep = true
+                }
+            }
+            if (length >= 96) break
+        }
+    }.trim('_', '.', '-')
+    return cleaned.ifEmpty { "quick_stock_in" }
+}
+
+/**
+ * Picks the default active warehouse: prefers `"Main Store"` (or Arabic equivalent), falling back
+ * to the first active warehouse in the authorized list.
+ */
+internal fun selectDefaultQuickStockWarehouse(warehouses: List<LocalRecord>): LocalRecord? {
+    val active = warehouses.filter {
+        it.reference.kind == LocalRecordKind.WAREHOUSE &&
+            !it.status?.english.equals("Inactive", ignoreCase = true)
+    }
+    if (active.isEmpty()) return null
+    return active.firstOrNull { record ->
+        record.title.english.trim().equals("Main Store", ignoreCase = true) ||
+            record.title.arabic.trim() == "المخزن الرئيسي"
+    } ?: active.first()
+}
+
+internal fun extractSkuCodeFromRecord(record: LocalRecord): String? =
+    record.values.firstOrNull {
+        it.label.english.equals("Code", ignoreCase = true) || it.label.arabic == "الرمز"
+    }?.value?.english?.trim()?.takeIf { it.isNotEmpty() }
+
+internal fun extractSkuQuantityScale(skuDetailPage: com.ukkera.pos.app.LocalWorkflowPage): Int {
+    val fromPriceControls = skuDetailPage.priceControls?.quantityScale
+    if (fromPriceControls != null) return fromPriceControls
+    val scaleRow = skuDetailPage.records.firstOrNull()?.values?.firstOrNull {
+        it.label.english.contains("precision", ignoreCase = true) ||
+            it.label.english.contains("scale", ignoreCase = true)
+    }
+    return scaleRow?.value?.english?.trim()?.toIntOrNull()?.coerceIn(0, 6) ?: 0
+}
+
+internal sealed interface QuickStockInOutcome {
+    data class Posted(val quantity: String, val path: QuickStockInPath) : QuickStockInOutcome
+    data class Rejected(val message: LocalText) : QuickStockInOutcome
+    data class Problem(val problem: LocalServiceProblem) : QuickStockInOutcome
+    data object SupplierRequired : QuickStockInOutcome
+    data object PendingRecovery : QuickStockInOutcome
+}
+
+internal enum class QuickStockInPath {
+    OPENING,
+    RECEIPT_POST,
+}
+
+/**
+ * Executes the genuine Master-enforced Quick Stock In pipeline (`RECEIVING_APPROVE ->
+ * STOCK_OPENING` for first-time items, or `RECEIVING_APPROVE(LOCAL_PURCHASE) -> RECEIPT_POST`
+ * for items that already have stock storage). Never fabricates stock or bypasses RBAC.
+ */
+internal suspend fun executeQuickStockIn(
+    workflows: LocalWorkflowGateway,
+    skuId: DomainId,
+    warehouseRef: LocalRecordReference,
+    rawQuantity: String,
+    normalizedUnitCost: String,
+    reasonCode: String,
+    now: UtcInstant = UtcInstant(Clock.System.now() - 1.minutes),
+): QuickStockInOutcome {
+    suspend fun stageSubmitAndAck(
+        stageLabel: String,
+        intent: LocalCommandIntent,
+    ): Pair<LocalOperationResult.Recorded?, QuickStockInOutcome?> {
+        when (val staged = workflows.stage(intent)) {
+            is LocalStageResult.Staged -> {
+                val submitted = workflows.submit(staged.operation.operationId)
+                currentCoroutineContext().ensureActive()
+                return when (submitted) {
+                    is LocalOperationResult.Recorded -> {
+                        when (val ack = workflows.acknowledgeRecorded(submitted.operationId)) {
+                            is LocalAcknowledgementResult.Acknowledged -> submitted to null
+                            is LocalAcknowledgementResult.Unresolved -> {
+                                com.ukkera.pos.diagnostics.PosDiag.warn(
+                                    component = "stock.quick_in",
+                                    event = "ack_unresolved",
+                                    fields = mapOf(
+                                        "stage" to stageLabel,
+                                        "problem" to ack.problem.name,
+                                        "code" to PosUiNoticeCodes.STK_PENDING_RECOVERY,
+                                    ),
+                                )
+                                null to QuickStockInOutcome.PendingRecovery
+                            }
+                        }
+                    }
+                    is LocalOperationResult.Pending,
+                    is LocalOperationResult.Unresolved,
+                    -> {
+                        com.ukkera.pos.diagnostics.PosDiag.warn(
+                            component = "stock.quick_in",
+                            event = "submit_pending_recovery",
+                            fields = mapOf("stage" to stageLabel, "code" to PosUiNoticeCodes.STK_PENDING_RECOVERY),
+                        )
+                        null to QuickStockInOutcome.PendingRecovery
+                    }
+                }
+            }
+            is LocalStageResult.NotStaged -> {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "stock.quick_in",
+                    event = "stage_rejected",
+                    fields = mapOf(
+                        "stage" to stageLabel,
+                        "problem" to staged.problem.name,
+                        "code" to PosUiNoticeCodes.STK_SERVICE_PROBLEM,
+                    ),
+                )
+                return null to QuickStockInOutcome.Problem(staged.problem)
+            }
+            is LocalStageResult.Uncertain -> {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "stock.quick_in",
+                    event = "stage_uncertain",
+                    fields = mapOf("stage" to stageLabel, "code" to PosUiNoticeCodes.STK_PENDING_RECOVERY),
+                )
+                return null to QuickStockInOutcome.PendingRecovery
+            }
+        }
+    }
+
+    // 1. Read authoritative SKU reference & quantity precision from Catalog.
+    val skuRead = workflows.read(
+        LocalWorkflowQuery(LocalWorkflow.CATALOG, reference = LocalRecordReference(LocalRecordKind.SKU, skuId)),
+    )
+    currentCoroutineContext().ensureActive()
+    val skuPage = when (skuRead) {
+        is LocalReadResult.Available -> skuRead.page
+        is LocalReadResult.Unavailable -> return QuickStockInOutcome.Problem(skuRead.problem)
+    }
+    val skuRef = skuPage.records.firstOrNull {
+        it.reference.kind == LocalRecordKind.SKU && it.reference.id == skuId
+    }?.reference ?: return QuickStockInOutcome.Problem(LocalServiceProblem.UNAVAILABLE)
+    val quantityScale = extractSkuQuantityScale(skuPage)
+    val normalizedQty = normalizeQuickStockQuantity(rawQuantity, quantityScale)
+        ?: return QuickStockInOutcome.Problem(LocalServiceProblem.INVALID_INPUT)
+    val totalOwnedValue = computeQuickStockTotalValue(normalizedQty, normalizedUnitCost)
+
+    // 2. Check whether this SKU already has stock storage on the Master.
+    val existingStockRead = workflows.read(
+        LocalWorkflowQuery(LocalWorkflow.INVENTORY, reference = LocalRecordReference(LocalRecordKind.SKU, skuId)),
+    )
+    currentCoroutineContext().ensureActive()
+    val hasExistingStock = when (existingStockRead) {
+        is LocalReadResult.Available -> existingStockRead.page.records.isNotEmpty()
+        is LocalReadResult.Unavailable -> return QuickStockInOutcome.Problem(existingStockRead.problem)
+    }
+
+    val basisId = DomainId.random()
+    val approveLine = LocalInputLine(
+        lineId = DomainId.random(),
+        values = listOf(
+            LocalScalarInput(LocalField.SKU_ID, LocalScalarValue.Reference(skuRef)),
+            LocalScalarInput(LocalField.WAREHOUSE_ID, LocalScalarValue.Reference(warehouseRef)),
+            LocalScalarInput(LocalField.MAXIMUM_QUANTITY, LocalScalarValue.Decimal(normalizedQty)),
+            LocalScalarInput(LocalField.MAXIMUM_OWNED_VALUE, LocalScalarValue.Decimal(totalOwnedValue)),
+            LocalScalarInput(LocalField.INSPECTION_REQUIRED, LocalScalarValue.Flag(false)),
+        ),
+    )
+
+    if (!hasExistingStock) {
+        // Path A: First-time opening stock (no supplier required).
+        val (approved, approveError) = stageSubmitAndAck(
+            "receiving_approve_opening",
+            LocalCommandIntent(
+                operationId = OperationId.random(),
+                action = LocalAction.RECEIVING_APPROVE,
+                formVersion = 1,
+                reference = null,
+                values = listOf(
+                    LocalScalarInput(LocalField.BASIS_ID, LocalScalarValue.Identifier(basisId)),
+                    LocalScalarInput(LocalField.MODE, LocalScalarValue.Choice("OPENING")),
+                    LocalScalarInput(LocalField.VALID_FROM, LocalScalarValue.Text(now.canonicalString())),
+                ),
+                lineField = LocalField.LINES,
+                lines = listOf(approveLine),
+            ),
+        )
+        if (approveError != null) return approveError
+        if (approved == null || approved.decision != LocalRecordedDecision.APPLIED) {
+            return QuickStockInOutcome.Rejected(
+                approved?.message ?: posLocalText(
+                    Res.string.pos_workflow_quick_stock_in_blocked_en,
+                    Res.string.pos_workflow_quick_stock_in_blocked_ar,
+                ),
+            )
+        }
+
+        val openingRead = workflows.read(
+            LocalWorkflowQuery(
+                LocalWorkflow.INVENTORY,
+                inventory = LocalInventorySection.OPENING,
+                reference = LocalRecordReference(LocalRecordKind.SKU, skuId, parentId = basisId),
+            ),
+        )
+        currentCoroutineContext().ensureActive()
+        val openingPage = when (openingRead) {
+            is LocalReadResult.Available -> openingRead.page
+            is LocalReadResult.Unavailable -> return QuickStockInOutcome.Problem(openingRead.problem)
+        }
+        val openingForm = openingPage.forms.firstOrNull { it.action == LocalAction.STOCK_OPENING }
+            ?: return QuickStockInOutcome.Problem(LocalServiceProblem.UNAVAILABLE)
+        val allocationTemplate = openingForm.openingAllocations?.rows?.firstOrNull()?.initialLine
+            ?: openingForm.fields.filterIsInstance<LocalFormField.Lines>().firstOrNull()?.initialLines?.firstOrNull()
+            ?: return QuickStockInOutcome.Problem(LocalServiceProblem.UNAVAILABLE)
+        val basisRev = openingForm.fields.filterIsInstance<LocalFormField.Scalar>()
+            .firstOrNull { it.field == LocalField.EXPECTED_BASIS_REVISION }?.initialValue as? LocalScalarValue.Integer
+            ?: return QuickStockInOutcome.Problem(LocalServiceProblem.UNAVAILABLE)
+        val openingLineValues = allocationTemplate.values
+            .filterNot {
+                it.field in setOf(
+                    LocalField.NEW_ITEM,
+                    LocalField.QUANTITY,
+                    LocalField.DISPOSITION,
+                    LocalField.ORIGINAL_OWNED_VALUE,
+                )
+            } + listOf(
+            LocalScalarInput(LocalField.NEW_ITEM, LocalScalarValue.Flag(true)),
+            LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal(normalizedQty)),
+            LocalScalarInput(LocalField.DISPOSITION, LocalScalarValue.Choice("RELEASED")),
+            LocalScalarInput(LocalField.ORIGINAL_OWNED_VALUE, LocalScalarValue.Decimal(totalOwnedValue)),
+        )
+        val (posted, postError) = stageSubmitAndAck(
+            "stock_opening",
+            LocalCommandIntent(
+                operationId = OperationId.random(),
+                action = LocalAction.STOCK_OPENING,
+                formVersion = openingForm.version,
+                reference = LocalRecordReference(LocalRecordKind.SKU, skuId, parentId = basisId),
+                values = listOf(
+                    LocalScalarInput(LocalField.RECEIPT_ID, LocalScalarValue.Identifier(DomainId.random())),
+                    LocalScalarInput(LocalField.BASIS_ID, LocalScalarValue.Identifier(basisId)),
+                    LocalScalarInput(LocalField.EXPECTED_BASIS_REVISION, basisRev),
+                    LocalScalarInput(LocalField.REASON, LocalScalarValue.Text(reasonCode)),
+                ),
+                lineField = LocalField.LINES,
+                lines = listOf(LocalInputLine(DomainId.random(), openingLineValues)),
+            ),
+        )
+        if (postError != null) return postError
+        return if (posted != null && posted.decision == LocalRecordedDecision.APPLIED) {
+            QuickStockInOutcome.Posted(normalizedQty, QuickStockInPath.OPENING)
+        } else {
+            QuickStockInOutcome.Rejected(
+                posted?.message ?: posLocalText(
+                    Res.string.pos_workflow_quick_stock_in_blocked_en,
+                    Res.string.pos_workflow_quick_stock_in_blocked_ar,
+                ),
+            )
+        }
+    }
+
+    // Path B: Item already has stock storage -> receive additional stock via LOCAL_PURCHASE + RECEIPT_POST.
+    val supplierRef = resolveFirstActiveSupplier(workflows) ?: return QuickStockInOutcome.SupplierRequired
+    val (approved, approveError) = stageSubmitAndAck(
+        "receiving_approve_purchase",
+        LocalCommandIntent(
+            operationId = OperationId.random(),
+            action = LocalAction.RECEIVING_APPROVE,
+            formVersion = 1,
+            reference = null,
+            values = listOf(
+                LocalScalarInput(LocalField.BASIS_ID, LocalScalarValue.Identifier(basisId)),
+                LocalScalarInput(LocalField.MODE, LocalScalarValue.Choice("LOCAL_PURCHASE")),
+                LocalScalarInput(LocalField.SUPPLIER_ID, LocalScalarValue.Reference(supplierRef)),
+                LocalScalarInput(LocalField.VALID_FROM, LocalScalarValue.Text(now.canonicalString())),
+            ),
+            lineField = LocalField.LINES,
+            lines = listOf(approveLine),
+        ),
+    )
+    if (approveError != null) return approveError
+    if (approved == null || approved.decision != LocalRecordedDecision.APPLIED) {
+        return QuickStockInOutcome.Rejected(
+            approved?.message ?: posLocalText(
+                Res.string.pos_workflow_quick_stock_in_blocked_en,
+                Res.string.pos_workflow_quick_stock_in_blocked_ar,
+            ),
+        )
+    }
+
+    val receiveRead = workflows.read(
+        LocalWorkflowQuery(
+            LocalWorkflow.RECEIVING,
+            reference = LocalRecordReference(LocalRecordKind.RECEIVING_BASIS, basisId),
+        ),
+    )
+    currentCoroutineContext().ensureActive()
+    val receivePage = when (receiveRead) {
+        is LocalReadResult.Available -> receiveRead.page
+        is LocalReadResult.Unavailable -> return QuickStockInOutcome.Problem(receiveRead.problem)
+    }
+    val receiveForm = receivePage.forms.firstOrNull { it.action == LocalAction.RECEIPT_POST }
+        ?: return QuickStockInOutcome.Problem(LocalServiceProblem.UNAVAILABLE)
+    val initialLine = receiveForm.fields.filterIsInstance<LocalFormField.Lines>()
+        .firstOrNull()?.initialLines?.firstOrNull()
+        ?: return QuickStockInOutcome.Problem(LocalServiceProblem.UNAVAILABLE)
+    val basisRev = receiveForm.fields.filterIsInstance<LocalFormField.Scalar>()
+        .firstOrNull { it.field == LocalField.EXPECTED_BASIS_REVISION }?.initialValue as? LocalScalarValue.Integer
+        ?: return QuickStockInOutcome.Problem(LocalServiceProblem.UNAVAILABLE)
+    val hasItemRevision = initialLine.values.any { it.field == LocalField.EXPECTED_ITEM_STORAGE_REVISION }
+    val receiveLineValues = initialLine.values
+        .filterNot {
+            it.field in setOf(
+                LocalField.NEW_ITEM,
+                LocalField.QUANTITY,
+                LocalField.DISPOSITION,
+                LocalField.ORIGINAL_OWNED_VALUE,
+            )
+        } + listOf(
+        LocalScalarInput(LocalField.NEW_ITEM, LocalScalarValue.Flag(!hasItemRevision)),
+        LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal(normalizedQty)),
+        LocalScalarInput(LocalField.DISPOSITION, LocalScalarValue.Choice("RELEASED")),
+        LocalScalarInput(LocalField.ORIGINAL_OWNED_VALUE, LocalScalarValue.Decimal(totalOwnedValue)),
+    )
+    val (posted, postError) = stageSubmitAndAck(
+        "receipt_post",
+        LocalCommandIntent(
+            operationId = OperationId.random(),
+            action = LocalAction.RECEIPT_POST,
+            formVersion = receiveForm.version,
+            reference = LocalRecordReference(LocalRecordKind.RECEIVING_BASIS, basisId),
+            values = listOf(
+                LocalScalarInput(LocalField.RECEIPT_ID, LocalScalarValue.Identifier(DomainId.random())),
+                LocalScalarInput(LocalField.BASIS_ID, LocalScalarValue.Identifier(basisId)),
+                LocalScalarInput(LocalField.EXPECTED_BASIS_REVISION, basisRev),
+                LocalScalarInput(LocalField.REASON, LocalScalarValue.Text(reasonCode)),
+            ),
+            lineField = LocalField.LINES,
+            lines = listOf(LocalInputLine(DomainId.random(), receiveLineValues)),
+        ),
+    )
+    if (postError != null) return postError
+    return if (posted != null && posted.decision == LocalRecordedDecision.APPLIED) {
+        QuickStockInOutcome.Posted(normalizedQty, QuickStockInPath.RECEIPT_POST)
+    } else {
+        QuickStockInOutcome.Rejected(
+            posted?.message ?: posLocalText(
+                Res.string.pos_workflow_quick_stock_in_blocked_en,
+                Res.string.pos_workflow_quick_stock_in_blocked_ar,
+            ),
+        )
+    }
+}
+
+private suspend fun resolveFirstActiveSupplier(workflows: LocalWorkflowGateway): LocalRecordReference? {
+    val refs = runCatching {
+        workflows.references(LocalReferenceQuery(LocalReferenceSource(LocalRecordKind.SUPPLIER)))
+    }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+    if (refs is LocalReferenceResult.Available && refs.page.choices.isNotEmpty()) {
+        return refs.page.choices.first().reference
+    }
+    val read = runCatching {
+        workflows.read(
+            LocalWorkflowQuery(
+                LocalWorkflow.PURCHASING,
+                purchasing = LocalPurchasingUiQuery(LocalPurchasingSection.SUPPLIERS),
+            ),
+        )
+    }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+    return (read as? LocalReadResult.Available)?.page?.records
+        ?.firstOrNull {
+            it.reference.kind == LocalRecordKind.SUPPLIER &&
+                !it.status?.english.equals("Inactive", ignoreCase = true)
+        }?.reference
+}
+
+@Composable
+internal fun LocalStockQuickActionBar(
+    enabled: Boolean,
+    onOpenQuickStockIn: () -> Unit,
+) {
+    PosCard(padding = PaddingValues(16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CardHeading(
+                title = posText(
+                    Res.string.pos_workflow_quick_stock_in_card_title_en,
+                    Res.string.pos_workflow_quick_stock_in_card_title_ar,
+                ),
+                subtitle = posText(
+                    Res.string.pos_workflow_quick_stock_in_header_subtitle_en,
+                    Res.string.pos_workflow_quick_stock_in_header_subtitle_ar,
+                ),
+                modifier = Modifier.weight(1f),
+            )
+            PosPrimaryButton(
+                text = posText(
+                    Res.string.pos_workflow_quick_stock_in_open_btn_en,
+                    Res.string.pos_workflow_quick_stock_in_open_btn_ar,
+                ),
+                onClick = onOpenQuickStockIn,
+                enabled = enabled,
+                glyph = Glyph.PLUS,
+                modifier = Modifier.testTag(PosTestTags.QUICK_STOCK_IN_OPEN_BUTTON),
+            )
+        }
+    }
+}
+
+private data class QuickStockNotice(
+    val code: String,
+    val message: LocalText,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun LocalQuickStockInCard(
+    runtime: UkkeraRuntime,
+    token: NavigationToken,
+    parentReady: Boolean,
+    mayStartNew: Boolean,
+    onStockPosted: () -> Unit,
+    onPendingRecovery: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val session = runtime.localSessionFor(token) ?: return
+    val presentation by runtime.presentation.collectAsState()
+    val attachmentKey = presentation.localAttachment
+    val language = LocalAppLanguage.current
+    val scope = rememberCoroutineScope()
+
+    var loadingSources by remember(session, attachmentKey) { mutableStateOf(true) }
+    var catalogLoadProblem by remember(session, attachmentKey) { mutableStateOf<LocalServiceProblem?>(null) }
+    var products by remember(session, attachmentKey) { mutableStateOf<List<LocalRecord>>(emptyList()) }
+    var warehouses by remember(session, attachmentKey) { mutableStateOf<List<LocalRecord>>(emptyList()) }
+
+    var productSearch by remember(session, attachmentKey) { mutableStateOf("") }
+    var selectedProduct by remember(session, attachmentKey) { mutableStateOf<LocalRecord?>(null) }
+    var selectedWarehouse by remember(session, attachmentKey) { mutableStateOf<LocalRecord?>(null) }
+    var quantityInput by remember(session, attachmentKey) { mutableStateOf("") }
+    var unitCostInput by remember(session, attachmentKey) { mutableStateOf("") }
+    var noteInput by remember(session, attachmentKey) { mutableStateOf("") }
+    var showOptionalDetails by remember(session, attachmentKey) { mutableStateOf(false) }
+
+    var saving by remember(session, attachmentKey) { mutableStateOf(false) }
+    var successBanner by remember(session, attachmentKey) { mutableStateOf<LocalText?>(null) }
+    var errorNotice by remember(session, attachmentKey) { mutableStateOf<QuickStockNotice?>(null) }
+
+    LaunchedEffect(session, attachmentKey) {
+        loadingSources = true
+        catalogLoadProblem = null
+        val loadedProducts = mutableListOf<LocalRecord>()
+        var cursor: String? = null
+        var pages = 0
+        while (pages < 4) {
+            val read = runCatching {
+                session.workflows.read(LocalWorkflowQuery(LocalWorkflow.CATALOG, cursor = cursor))
+            }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+            when (read) {
+                is LocalReadResult.Available -> {
+                    loadedProducts += read.page.records.filter {
+                        it.reference.kind == LocalRecordKind.SKU &&
+                            !it.status?.english.equals("Inactive", ignoreCase = true)
+                    }
+                    cursor = read.page.nextCursor
+                    if (cursor == null) break
+                }
+                is LocalReadResult.Unavailable -> {
+                    if (loadedProducts.isEmpty()) catalogLoadProblem = read.problem
+                    break
+                }
+                null -> {
+                    if (loadedProducts.isEmpty()) catalogLoadProblem = LocalServiceProblem.UNAVAILABLE
+                    break
+                }
+            }
+            pages++
+        }
+        products = loadedProducts.distinctBy { it.reference.id }
+        if (selectedProduct == null || products.none { it.reference.id == selectedProduct?.reference?.id }) {
+            selectedProduct = products.firstOrNull()
+        }
+
+        val whRead = runCatching {
+            session.workflows.read(LocalWorkflowQuery(LocalWorkflow.SETUP, cursor = "cfg|WAREHOUSE|-"))
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+        val activeWarehouses = (whRead as? LocalReadResult.Available)?.page?.records.orEmpty()
+            .filter {
+                it.reference.kind == LocalRecordKind.WAREHOUSE &&
+                    !it.status?.english.equals("Inactive", ignoreCase = true)
+            }
+        warehouses = activeWarehouses
+        if (selectedWarehouse == null || activeWarehouses.none { it.reference.id == selectedWarehouse?.reference?.id }) {
+            selectedWarehouse = selectDefaultQuickStockWarehouse(activeWarehouses)
+        }
+        loadingSources = false
+    }
+
+    val filteredProducts = remember(products, productSearch) {
+        val needle = productSearch.trim().lowercase()
+        if (needle.isEmpty()) products
+        else products.filter { record ->
+            record.title.english.lowercase().contains(needle) ||
+                record.title.arabic.lowercase().contains(needle) ||
+                (extractSkuCodeFromRecord(record)?.lowercase()?.contains(needle) == true)
+        }
+    }
+
+    val ready = parentReady && !saving && !loadingSources
+
+    fun submitQuickStockIn() {
+        if (!ready) return
+        if (!mayStartNew) {
+            errorNotice = QuickStockNotice(
+                PosUiNoticeCodes.STK_ACTION_BLOCKED,
+                posLocalText(
+                    Res.string.pos_workflow_quick_stock_in_blocked_en,
+                    Res.string.pos_workflow_quick_stock_in_blocked_ar,
+                ),
+            )
+            return
+        }
+        val product = selectedProduct ?: return
+        val warehouse = selectedWarehouse
+        if (warehouse == null) {
+            errorNotice = QuickStockNotice(
+                PosUiNoticeCodes.STK_NO_WAREHOUSE,
+                posLocalText(
+                    Res.string.pos_workflow_quick_stock_in_no_warehouse_en,
+                    Res.string.pos_workflow_quick_stock_in_no_warehouse_ar,
+                ),
+            )
+            return
+        }
+        // Client pre-check (accepts up to 6 decimals; exact SKU precision enforced in executeQuickStockIn)
+        if (normalizeQuickStockQuantity(quantityInput, 6) == null) {
+            errorNotice = QuickStockNotice(
+                PosUiNoticeCodes.STK_INVALID_QUANTITY,
+                posLocalText(
+                    Res.string.pos_workflow_quick_stock_in_invalid_qty_en,
+                    Res.string.pos_workflow_quick_stock_in_invalid_qty_ar,
+                ),
+            )
+            return
+        }
+        val normalizedCost = normalizeQuickStockUnitCost(unitCostInput)
+        if (normalizedCost == null) {
+            errorNotice = QuickStockNotice(
+                PosUiNoticeCodes.STK_INVALID_UNIT_COST,
+                posLocalText(
+                    Res.string.pos_workflow_quick_stock_in_invalid_cost_en,
+                    Res.string.pos_workflow_quick_stock_in_invalid_cost_ar,
+                ),
+            )
+            return
+        }
+        val reason = sanitizeQuickStockReason(noteInput)
+        saving = true
+        errorNotice = null
+        successBanner = null
+        scope.launch {
+            try {
+                when (
+                    val outcome = executeQuickStockIn(
+                        workflows = session.workflows,
+                        skuId = product.reference.id,
+                        warehouseRef = warehouse.reference,
+                        rawQuantity = quantityInput,
+                        normalizedUnitCost = normalizedCost,
+                        reasonCode = reason,
+                    )
+                ) {
+                    is QuickStockInOutcome.Posted -> {
+                        quantityInput = ""
+                        unitCostInput = ""
+                        noteInput = ""
+                        successBanner = LocalText(
+                            english = posResolvedText(
+                                AppLanguage.ENGLISH,
+                                Res.string.pos_workflow_quick_stock_in_success_en,
+                                Res.string.pos_workflow_quick_stock_in_success_ar,
+                                outcome.quantity,
+                                product.title.english,
+                                warehouse.title.english,
+                            ),
+                            arabic = posResolvedText(
+                                AppLanguage.ARABIC,
+                                Res.string.pos_workflow_quick_stock_in_success_en,
+                                Res.string.pos_workflow_quick_stock_in_success_ar,
+                                outcome.quantity,
+                                product.title.arabic.ifBlank { product.title.english },
+                                warehouse.title.arabic.ifBlank { warehouse.title.english },
+                            ),
+                        )
+                        onStockPosted()
+                    }
+                    is QuickStockInOutcome.Rejected -> {
+                        errorNotice = QuickStockNotice(PosUiNoticeCodes.STK_SUBMIT_REJECTED, outcome.message)
+                    }
+                    is QuickStockInOutcome.Problem -> {
+                        if (outcome.problem == LocalServiceProblem.SESSION_ENDED) {
+                            runtime.localSessionEnded(session)
+                        }
+                        val noticeCode = if (outcome.problem == LocalServiceProblem.INVALID_INPUT) {
+                            PosUiNoticeCodes.STK_INVALID_QUANTITY
+                        } else {
+                            PosUiNoticeCodes.STK_SERVICE_PROBLEM
+                        }
+                        errorNotice = QuickStockNotice(
+                            noticeCode,
+                            if (outcome.problem == LocalServiceProblem.INVALID_INPUT) {
+                                posLocalText(
+                                    Res.string.pos_workflow_quick_stock_in_invalid_qty_en,
+                                    Res.string.pos_workflow_quick_stock_in_invalid_qty_ar,
+                                )
+                            } else {
+                                LocalText(
+                                    english = posResolvedText(
+                                        AppLanguage.ENGLISH,
+                                        Res.string.pos_workflow_quick_stock_in_catalog_load_failed_en,
+                                        Res.string.pos_workflow_quick_stock_in_catalog_load_failed_ar,
+                                        outcome.problem.name.lowercase().replace('_', ' '),
+                                    ),
+                                    arabic = posResolvedText(
+                                        AppLanguage.ARABIC,
+                                        Res.string.pos_workflow_quick_stock_in_catalog_load_failed_en,
+                                        Res.string.pos_workflow_quick_stock_in_catalog_load_failed_ar,
+                                        outcome.problem.name.lowercase().replace('_', ' '),
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                    QuickStockInOutcome.SupplierRequired -> {
+                        errorNotice = QuickStockNotice(
+                            PosUiNoticeCodes.STK_SUPPLIER_REQUIRED,
+                            posLocalText(
+                                Res.string.pos_workflow_quick_stock_in_supplier_required_en,
+                                Res.string.pos_workflow_quick_stock_in_supplier_required_ar,
+                            ),
+                        )
+                    }
+                    QuickStockInOutcome.PendingRecovery -> {
+                        errorNotice = QuickStockNotice(
+                            PosUiNoticeCodes.STK_PENDING_RECOVERY,
+                            posLocalText(
+                                Res.string.pos_workflow_quick_stock_in_pending_recovery_en,
+                                Res.string.pos_workflow_quick_stock_in_pending_recovery_ar,
+                            ),
+                        )
+                        onPendingRecovery()
+                    }
+                }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("stock.quick_in", "unexpected_exception", error = failure)
+                errorNotice = QuickStockNotice(
+                    PosUiNoticeCodes.STK_SERVICE_PROBLEM,
+                    posLocalText(
+                        Res.string.pos_workflow_quick_stock_in_blocked_en,
+                        Res.string.pos_workflow_quick_stock_in_blocked_ar,
+                    ),
+                )
+            } finally {
+                saving = false
+            }
+        }
+    }
+
+    Surface(
+        modifier = Modifier.testTag(PosTestTags.QUICK_STOCK_IN_CARD),
+        shape = RoundedCornerShape(16.dp),
+        color = SurfaceWhite,
+        border = BorderStroke(1.dp, Outline),
+        shadowElevation = 1.dp,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CardHeading(
+                title = posText(
+                    Res.string.pos_workflow_quick_stock_in_card_title_en,
+                    Res.string.pos_workflow_quick_stock_in_card_title_ar,
+                ),
+                subtitle = posText(
+                    Res.string.pos_workflow_quick_stock_in_card_subtitle_en,
+                    Res.string.pos_workflow_quick_stock_in_card_subtitle_ar,
+                ),
+            )
+
+            PosFixedProgressSlot(visible = loadingSources || saving)
+            if (loadingSources) {
+                Text(
+                    posText(
+                        Res.string.pos_workflow_quick_stock_in_loading_products_en,
+                        Res.string.pos_workflow_quick_stock_in_loading_products_ar,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                )
+            } else if (saving) {
+                Text(
+                    posText(
+                        Res.string.pos_workflow_quick_stock_in_saving_en,
+                        Res.string.pos_workflow_quick_stock_in_saving_ar,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+
+            successBanner?.let {
+                Notice(
+                    language.text(it),
+                    info = true,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+
+            catalogLoadProblem?.let { problem ->
+                Notice(
+                    posText(
+                        Res.string.pos_workflow_quick_stock_in_catalog_load_failed_en,
+                        Res.string.pos_workflow_quick_stock_in_catalog_load_failed_ar,
+                        localProblem(problem),
+                    ),
+                    caution = true,
+                    code = "POS-STK-009",
+                    screen = "stock.quick_in",
+                )
+            }
+
+            if (!loadingSources && warehouses.isEmpty()) {
+                Notice(
+                    posText(
+                        Res.string.pos_workflow_quick_stock_in_no_warehouse_en,
+                        Res.string.pos_workflow_quick_stock_in_no_warehouse_ar,
+                    ),
+                    caution = true,
+                    code = "POS-STK-001",
+                    screen = "stock.quick_in",
+                )
+            }
+
+            errorNotice?.let { err ->
+                val msg = language.text(err.message)
+                val liveMod = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
+                when (err.code) {
+                    PosUiNoticeCodes.STK_INVALID_QUANTITY ->
+                        Notice(msg, caution = true, code = "POS-STK-002", screen = "stock.quick_in", modifier = liveMod)
+                    PosUiNoticeCodes.STK_INVALID_UNIT_COST ->
+                        Notice(msg, caution = true, code = "POS-STK-003", screen = "stock.quick_in", modifier = liveMod)
+                    PosUiNoticeCodes.STK_SERVICE_PROBLEM ->
+                        Notice(msg, caution = true, code = "POS-STK-004", screen = "stock.quick_in", modifier = liveMod)
+                    PosUiNoticeCodes.STK_SUBMIT_REJECTED ->
+                        Notice(msg, caution = true, code = "POS-STK-005", screen = "stock.quick_in", modifier = liveMod)
+                    PosUiNoticeCodes.STK_SUPPLIER_REQUIRED ->
+                        Notice(msg, caution = true, code = "POS-STK-006", screen = "stock.quick_in", modifier = liveMod)
+                    PosUiNoticeCodes.STK_PENDING_RECOVERY ->
+                        Notice(msg, caution = true, code = "POS-STK-007", screen = "stock.quick_in", modifier = liveMod)
+                    else ->
+                        Notice(msg, caution = true, code = "POS-STK-008", screen = "stock.quick_in", modifier = liveMod)
+                }
+            }
+
+            // 1. Product Picker
+            Text(
+                posText(
+                    Res.string.pos_workflow_quick_stock_in_select_product_en,
+                    Res.string.pos_workflow_quick_stock_in_select_product_ar,
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = TextPrimary,
+            )
+            OutlinedTextField(
+                value = productSearch,
+                onValueChange = { if (it.length <= 96) productSearch = it },
+                enabled = ready,
+                singleLine = true,
+                leadingIcon = { PosIcon(Glyph.SEARCH) },
+                label = {
+                    Text(
+                        posText(
+                            Res.string.pos_workflow_quick_stock_in_search_product_en,
+                            Res.string.pos_workflow_quick_stock_in_search_product_ar,
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                modifier = Modifier.fillMaxWidth().testTag(PosTestTags.QUICK_STOCK_IN_SEARCH_INPUT),
+            )
+            if (!loadingSources && filteredProducts.isEmpty()) {
+                Text(
+                    posText(
+                        Res.string.pos_workflow_quick_stock_in_no_products_en,
+                        Res.string.pos_workflow_quick_stock_in_no_products_ar,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                )
+            } else {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    filteredProducts.take(16).forEach { record ->
+                        val skuCode = extractSkuCodeFromRecord(record)
+                        val title = language.text(record.title)
+                        val label = if (skuCode != null) "$title · $skuCode" else title
+                        PosChip(
+                            selected = selectedProduct?.reference?.id == record.reference.id,
+                            enabled = ready,
+                            onClick = {
+                                selectedProduct = record
+                                errorNotice = null
+                            },
+                            label = label,
+                        )
+                    }
+                }
+            }
+
+            // 2. Warehouse Picker (auto-defaults to Main Store / first active warehouse)
+            if (warehouses.isNotEmpty()) {
+                Text(
+                    posText(
+                        Res.string.pos_workflow_quick_stock_in_warehouse_en,
+                        Res.string.pos_workflow_quick_stock_in_warehouse_ar,
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TextPrimary,
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    warehouses.forEach { wh ->
+                        PosChip(
+                            selected = selectedWarehouse?.reference?.id == wh.reference.id,
+                            enabled = ready,
+                            onClick = {
+                                selectedWarehouse = wh
+                                errorNotice = null
+                            },
+                            label = language.text(wh.title),
+                        )
+                    }
+                }
+            }
+
+            // 3. Quantity + quick chips (10, 50, 100)
+            OutlinedTextField(
+                value = quantityInput,
+                onValueChange = { if (it.length <= 24) { quantityInput = it; errorNotice = null } },
+                enabled = ready,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                label = {
+                    Text(
+                        posText(
+                            Res.string.pos_workflow_quick_stock_in_quantity_en,
+                            Res.string.pos_workflow_quick_stock_in_quantity_ar,
+                        ),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth().testTag(PosTestTags.QUICK_STOCK_IN_QTY_INPUT),
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                listOf("10", "50", "100").forEach { preset ->
+                    PosChip(
+                        selected = normalizeLocalNumber(quantityInput).trim() == preset,
+                        enabled = ready,
+                        onClick = {
+                            quantityInput = preset
+                            errorNotice = null
+                        },
+                        label = preset,
+                    )
+                }
+            }
+
+            // 4. Optional Unit Cost & Note (compact collapsible section)
+            PosChip(
+                selected = showOptionalDetails,
+                enabled = ready,
+                onClick = { showOptionalDetails = !showOptionalDetails },
+                label = posText(
+                    Res.string.pos_workflow_quick_stock_in_more_options_en,
+                    Res.string.pos_workflow_quick_stock_in_more_options_ar,
+                ),
+                leadingGlyph = if (showOptionalDetails) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
+            )
+            AnimatedVisibility(visible = showOptionalDetails) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = unitCostInput,
+                        onValueChange = { if (it.length <= 24) { unitCostInput = it; errorNotice = null } },
+                        enabled = ready,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        label = {
+                            Text(
+                                posText(
+                                    Res.string.pos_workflow_quick_stock_in_unit_cost_en,
+                                    Res.string.pos_workflow_quick_stock_in_unit_cost_ar,
+                                ),
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = noteInput,
+                        onValueChange = { if (it.length <= 96) noteInput = it },
+                        enabled = ready,
+                        singleLine = true,
+                        label = {
+                            Text(
+                                posText(
+                                    Res.string.pos_workflow_quick_stock_in_note_en,
+                                    Res.string.pos_workflow_quick_stock_in_note_ar,
+                                ),
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            // 5. Actions
+            val canSubmit = ready &&
+                mayStartNew &&
+                selectedProduct != null &&
+                selectedWarehouse != null &&
+                quantityInput.isNotBlank()
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PosPrimaryButton(
+                    text = posText(
+                        Res.string.pos_workflow_quick_stock_in_submit_btn_en,
+                        Res.string.pos_workflow_quick_stock_in_submit_btn_ar,
+                    ),
+                    glyph = Glyph.CHECK,
+                    onClick = ::submitQuickStockIn,
+                    enabled = canSubmit,
+                    modifier = Modifier.testTag(PosTestTags.QUICK_STOCK_IN_SUBMIT_BUTTON),
+                )
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar),
+                    onClick = onClose,
+                    enabled = !saving,
+                )
+            }
+        }
+    }
+}

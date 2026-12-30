@@ -4,13 +4,13 @@ import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.key
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -50,10 +50,10 @@ internal fun NavigationHost(
 ) {
     val rootScope = runtime.rootScope
     val token = runtime.navigator.token()
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    LaunchedEffect(Unit) {
         PosUiNoticeCodes.installNoticeTelemetry()
     }
-    androidx.compose.runtime.DisposableEffect(state.rootGeneration, state.activeEntry.id) {
+    DisposableEffect(state.rootGeneration, state.activeEntry.id) {
         PosUiDiagnostics.emit(PosUiDiagnostics.Event.SCREEN_OPEN, state.activeEntry.route)
         onDispose { PosUiDiagnostics.emit(PosUiDiagnostics.Event.SCREEN_CLOSE, state.activeEntry.route) }
     }
@@ -64,7 +64,7 @@ internal fun NavigationHost(
                 backStack = entries,
                 entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
-                    rememberViewModelStoreNavEntryDecorator(viewModelStoreOwner = rootScope, removeViewModelStoreOnPop = { true }),
+                    rememberViewModelStoreNavEntryDecorator(viewModelStoreOwner = rootScope),
                 ),
                 entryProvider = entryProvider<NavigationEntry> {
                     entry<NavigationEntry>(clazzContentKey = { "${state.rootGeneration}:${it.id}" }) { current ->

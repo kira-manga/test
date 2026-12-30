@@ -59,6 +59,18 @@ public object PosUiNoticeCodes {
     public const val CAT_START_BLOCKED: String = "POS-CAT-14"
     public const val CAT_INVALID_INITIAL_STOCK: String = "POS-CAT-016"
     public const val CAT_SUBMIT_REJECTED: String = "POS-CAT-025"
+    public const val CAT_INITIAL_STOCK_FAILED: String = "POS-CAT-026"
+
+    // Quick Stock In
+    public const val STK_NO_WAREHOUSE: String = "POS-STK-001"
+    public const val STK_INVALID_QUANTITY: String = "POS-STK-002"
+    public const val STK_INVALID_UNIT_COST: String = "POS-STK-003"
+    public const val STK_SERVICE_PROBLEM: String = "POS-STK-004"
+    public const val STK_SUBMIT_REJECTED: String = "POS-STK-005"
+    public const val STK_SUPPLIER_REQUIRED: String = "POS-STK-006"
+    public const val STK_PENDING_RECOVERY: String = "POS-STK-007"
+    public const val STK_ACTION_BLOCKED: String = "POS-STK-008"
+    public const val STK_CATALOG_LOAD_FAILED: String = "POS-STK-009"
 
     // Branch Setup & Go-Live
     public const val SET_SESSION_UNAVAILABLE: String = "POS-SET-01"
@@ -87,6 +99,7 @@ public object PosUiNoticeCodes {
     private val NOTICE_CODE = Regex("POS-[A-Z]{2,8}-[0-9]{2,3}")
     private val SCREEN_NAME = Regex("[a-zA-Z0-9_.-]{1,96}")
     private val EXISTING_CODE_REGEX = Regex("\\[(POS-[A-Z]{2,8}-\\d{2,3})\\]")
+    private val DETAIL_KEY_REGEX = Regex("[a-zA-Z]{1,40}")
 
     public fun codeFor(problem: LocalServiceProblem, remoteMasterClient: Boolean = false): String = when (problem) {
         LocalServiceProblem.NOT_CONFIGURED -> SYS_NOT_CONFIGURED
@@ -148,7 +161,7 @@ public object PosUiNoticeCodes {
                 put("screen", screen.takeIf { it.matches(SCREEN_NAME) } ?: "invalid")
                 put("action", action.takeIf { it.matches(SCREEN_NAME) } ?: "invalid")
                 put("codes", resolvedCodes.joinToString(","))
-                putAll(details.filter { (key, value) -> key.matches(Regex("[a-zA-Z]{1,40}")) && value in setOf("true", "false") })
+                putAll(details.filter { (key, value) -> key.matches(DETAIL_KEY_REGEX) && value in setOf("true", "false") })
             },
         )
     }

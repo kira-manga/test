@@ -28,6 +28,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -161,7 +162,7 @@ public fun LocalSetupScreen(
             controller.refreshExistingLocalRoleState()
         }
     }
-    var highWaterWizardStep by remember(controller, view.locked) { mutableStateOf(0) }
+    var highWaterWizardStep by remember(controller, view.locked) { mutableIntStateOf(0) }
     val destination = when {
         view.locked -> SetupDestination.Locked
         view.phase == LocalSetupPhase.EMPLOYEE_ENROLLMENT -> SetupDestination.EmployeeEnrollment

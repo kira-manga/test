@@ -326,6 +326,7 @@ public class LocalSetupCoordinator(
                         ownerPassword = ownerPassword,
                         businessType = businessType,
                         shouldContinue = ::continueWork,
+                        isFreshStore = true,
                     )
                 } finally {
                     ownerPassword.fill('\u0000')
@@ -910,7 +911,9 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
     ownerPassword: CharArray,
     businessType: com.ukkera.pos.app.setup.LocalBusinessType,
     shouldContinue: () -> Boolean = { true },
+    isFreshStore: Boolean = false,
 ) {
+    val signInMark = kotlin.time.TimeSource.Monotonic.markNow()
     val signedIn = try {
         gateway.signIn(ownerLogin, ownerPassword)
     } catch (cancelled: CancellationException) {
@@ -919,6 +922,7 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
         PosDiag.warn("setup.quick_store", "default_store_signin_failed", error = failure)
         return
     } as? SignInResult.Authenticated<BranchUiSession> ?: return
+    val signInMs = signInMark.elapsedNow().inWholeMilliseconds
     val session = signedIn.session
     try {
         suspend fun submitAndAck(intent: com.ukkera.pos.app.LocalCommandIntent): com.ukkera.pos.app.LocalOperationResult.Recorded? {
@@ -927,10 +931,15 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
             session.workflows.acknowledgeRecorded(result.operationId)
             return result
         }
-        val existingWarehouses = (session.workflows.read(
-            com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP, cursor = "cfg|WAREHOUSE|-"),
-        ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records.orEmpty()
-        var warehouseRef = existingWarehouses.firstOrNull()?.reference
+        val warehouseMark = kotlin.time.TimeSource.Monotonic.markNow()
+        var warehouseJustCreated = false
+        var warehouseRef = if (isFreshStore) {
+            null
+        } else {
+            (session.workflows.read(
+                com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP, cursor = "cfg|WAREHOUSE|-"),
+            ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records?.firstOrNull()?.reference
+        }
         if (warehouseRef == null) {
             val warehouseId = DomainId.random()
             val created = submitAndAck(
@@ -948,14 +957,26 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
                     ),
                 ),
             )
-            warehouseRef = created?.result?.reference ?: (session.workflows.read(
-                com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP, cursor = "cfg|WAREHOUSE|-"),
-            ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records?.firstOrNull()?.reference
+            warehouseJustCreated = created?.decision == com.ukkera.pos.app.LocalRecordedDecision.APPLIED
+            warehouseRef = created?.result?.reference
+                ?: if (warehouseJustCreated) {
+                    com.ukkera.pos.app.LocalRecordReference(com.ukkera.pos.app.LocalRecordKind.WAREHOUSE, warehouseId)
+                } else {
+                    (session.workflows.read(
+                        com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP, cursor = "cfg|WAREHOUSE|-"),
+                    ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records?.firstOrNull()?.reference
+                }
         }
+        val warehouseMs = warehouseMark.elapsedNow().inWholeMilliseconds
         val activeWarehouse = warehouseRef ?: return
-        val existingRoutes = (session.workflows.read(
-            com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP, cursor = "cfg|SALES_ROUTE|-"),
-        ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records.orEmpty()
+        val routesMark = kotlin.time.TimeSource.Monotonic.markNow()
+        val existingRoutes = if (isFreshStore || warehouseJustCreated) {
+            emptyList()
+        } else {
+            (session.workflows.read(
+                com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP, cursor = "cfg|SALES_ROUTE|-"),
+            ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records.orEmpty()
+        }
         var routesCreated = 0
         if (existingRoutes.isEmpty()) {
             val primaryActivity = when (businessType) {
@@ -1000,12 +1021,16 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
                 }
             }
         }
+        val routesMs = routesMark.elapsedNow().inWholeMilliseconds
         PosDiag.info(
             "setup.quick_store",
             "default_warehouse_and_routes_provisioned",
             fields = mapOf(
                 "warehouseId" to activeWarehouse.id.value,
                 "routesCreated" to routesCreated.toString(),
+                "signInMs" to signInMs.toString(),
+                "warehouseMs" to warehouseMs.toString(),
+                "routesMs" to routesMs.toString(),
             ),
         )
     } catch (cancelled: CancellationException) {
@@ -1013,7 +1038,6 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
     } catch (failure: Throwable) {
         PosDiag.warn("setup.quick_store", "default_store_defaults_failed", error = failure)
     } finally {
-        runCatching { session.close() }
         runCatching { session.logout() }
     }
 }

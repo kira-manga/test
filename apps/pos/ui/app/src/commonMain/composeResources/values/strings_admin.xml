@@ -1300,4 +1300,6 @@
     <string name="pos_admin_employee_or_device_reference_ar">مرجع الموظف أو الجهاز</string>
     <string name="pos_admin_check_reference_try_again_en">Check the reference and try again</string>
     <string name="pos_admin_check_reference_try_again_ar">تحقق من المرجع وحاول مجدداً</string>
+    <string name="pos_admin_remote_master_only_directory_en">Full employee and device directory management is available on the Master terminal. You can still add new employees here when permitted.</string>
+    <string name="pos_admin_remote_master_only_directory_ar">إدارة دليل الموظفين والأجهزة بالكامل متاحة من الجهاز الرئيسي فقط. يمكنك مع ذلك إضافة موظفين جدد من هنا عند توفر الصلاحية.</string>
 </resources>

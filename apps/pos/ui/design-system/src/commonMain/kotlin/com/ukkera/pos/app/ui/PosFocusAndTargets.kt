@@ -48,7 +48,7 @@ private class VisibleKeyboardFocusNode :
 
     override fun ContentDrawScope.draw() {
         drawContent()
-        if (focused) {
+        if (focused && size.minDimension > 0f) {
             val tokens = currentValueOf(LocalUkkeraTokens)
             // Two-tone WCAG 2.2 AA focus ring adapting dynamically to light and dark themes.
             val innerInset = 3.dp.toPx()

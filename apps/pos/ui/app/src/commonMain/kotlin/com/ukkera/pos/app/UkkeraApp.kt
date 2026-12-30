@@ -28,11 +28,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,7 +77,8 @@ fun UkkeraApp(
 ) {
     val navigation by runtime.navigator.state.collectAsState()
     val presentation by runtime.presentation.collectAsState()
-    androidx.compose.runtime.SideEffect { installPosNoticeTelemetry() }
+    SideEffect { installPosNoticeTelemetry() }
+    val currentOnPreferredInitialAreaConsumed by rememberUpdatedState(onPreferredInitialAreaConsumed)
     val token = runtime.navigator.token()
     val platformBack = rememberPlatformBack()
     val goBack: () -> Unit = {
@@ -104,7 +107,7 @@ fun UkkeraApp(
             if (target in navigation.stacks && navigation.selectedArea != target) {
                 runtime.navigate(NavigationAction.SelectArea(target), runtime.navigator.token())
             }
-            onPreferredInitialAreaConsumed()
+            currentOnPreferredInitialAreaConsumed()
         }
     }
     // Successful authentication removes its sign-in entry/coroutine scope. Authorization of

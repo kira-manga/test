@@ -129,9 +129,11 @@ private fun nameError(value: String, required: Boolean): String? = when {
     else -> null
 }
 
+private val SETUP_LOGIN_REGEX = Regex("[a-z][a-z0-9._-]{2,63}")
+
 @Composable
 private fun loginError(value: String, required: Boolean): String? =
-    if ((required || value.isNotEmpty()) && !Regex("[a-z][a-z0-9._-]{2,63}").matches(value))
+    if ((required || value.isNotEmpty()) && !SETUP_LOGIN_REGEX.matches(value))
         posText(Res.string.pos_setup_use_3_64_characters_a_z_0_9_starting_en, Res.string.pos_setup_use_3_64_characters_a_z_0_9_starting_ar)
     else null
 

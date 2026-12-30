@@ -21,8 +21,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -43,10 +45,11 @@ public fun PosTopAppBar(
     showBrandMark: Boolean = false,
     compact: Boolean = false,
     navigationIcon: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val tokens = LocalUkkeraTokens.current
-    Surface(color = tokens.surface.card, shadowElevation = 0.dp) {
+    Surface(modifier = modifier, color = tokens.surface.card, shadowElevation = 0.dp) {
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
             Row(
                 modifier = Modifier
@@ -158,6 +161,7 @@ public fun PosTopBarIconButton(
     Box(
         modifier = modifier
             .touchTarget()
+            .clip(RoundedCornerShape(10.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
@@ -187,9 +191,11 @@ public fun PosTopBarPillButton(
     contentDescriptionText: String? = null,
 ) {
     val tokens = LocalUkkeraTokens.current
+    val hasArabicScript = remember(text) { text.any { ch -> ch in '\u0600'..'\u06FF' } }
     Box(
         modifier = modifier
             .touchTarget()
+            .clip(RoundedCornerShape(tokens.radius.pill))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .let { base ->
                 if (contentDescriptionText != null) base.semantics { contentDescription = contentDescriptionText } else base
@@ -198,7 +204,7 @@ public fun PosTopBarPillButton(
     ) {
         Surface(
             color = tokens.surface.sunken,
-            shape = RoundedCornerShape(999.dp),
+            shape = RoundedCornerShape(tokens.radius.pill),
             border = BorderStroke(1.dp, tokens.border.default),
         ) {
             Row(
@@ -213,7 +219,6 @@ public fun PosTopBarPillButton(
                         modifier = Modifier.size(15.dp),
                     )
                 }
-                val hasArabicScript = text.any { ch -> ch in '\u0600'..'\u06FF' }
                 val arabicFont = if (hasArabicScript) LocalPosArabicFontFamily.current else null
                 Text(
                     text = text,
@@ -231,10 +236,10 @@ public fun PosTopBarPillButton(
 
 /** Subtle vertical hairline separator between Top App Bar action groups. */
 @Composable
-public fun PosTopBarDivider() {
+public fun PosTopBarDivider(modifier: Modifier = Modifier) {
     val tokens = LocalUkkeraTokens.current
     VerticalDivider(
-        modifier = Modifier.height(22.dp).padding(horizontal = 2.dp),
+        modifier = modifier.height(22.dp).padding(horizontal = 2.dp),
         thickness = 1.dp,
         color = tokens.border.default,
     )

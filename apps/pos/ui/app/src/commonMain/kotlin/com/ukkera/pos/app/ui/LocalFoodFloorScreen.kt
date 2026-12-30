@@ -80,10 +80,14 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                     subtitle = posText(Res.string.pos_food_no_floors_were_returned_on_this_page_en, Res.string.pos_food_no_floors_were_returned_on_this_page_ar),
                 )
             }
-            items(body.floors, key = { "food-floor-${it.id.value}" }) { floor ->
+            val floorCountsByLang = mapOf(
+                AppLanguage.ENGLISH to body.floors.groupingBy { AppLanguage.ENGLISH.text(it.names) }.eachCount(),
+                AppLanguage.ARABIC to body.floors.groupingBy { AppLanguage.ARABIC.text(it.names) }.eachCount(),
+            )
+            items(body.floors, key = { "food-floor-${it.id.value}" }, contentType = { "food-floor" }) { floor ->
                 val language = LocalAppLanguage.current
                 val rawName = language.text(floor.names)
-                val duplicateName = body.floors.count { language.text(it.names) == rawName } > 1
+                val duplicateName = (floorCountsByLang[language]?.get(rawName) ?: 0) > 1
                 val displayName = if (duplicateName) "$rawName (${floor.id.value.take(8)})" else rawName
                 PosCard(padding = PaddingValues(16.dp)) {
                     FloorDefinition(floor)
@@ -114,10 +118,14 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                     subtitle = posText(Res.string.pos_food_no_tables_were_returned_on_this_page_en, Res.string.pos_food_no_tables_were_returned_on_this_page_ar),
                 )
             }
-            items(body.tables, key = { "food-table-${it.id.value}" }) { table ->
+            val tableCountsByLang = mapOf(
+                AppLanguage.ENGLISH to body.tables.groupingBy { AppLanguage.ENGLISH.text(it.names) }.eachCount(),
+                AppLanguage.ARABIC to body.tables.groupingBy { AppLanguage.ARABIC.text(it.names) }.eachCount(),
+            )
+            items(body.tables, key = { "food-table-${it.id.value}" }, contentType = { "food-table" }) { table ->
                 val language = LocalAppLanguage.current
                 val rawName = language.text(table.names)
-                val duplicateName = body.tables.count { language.text(it.names) == rawName } > 1
+                val duplicateName = (tableCountsByLang[language]?.get(rawName) ?: 0) > 1
                 val displayName = if (duplicateName) "$rawName (${table.id.value.take(8)})" else rawName
                 PosCard(padding = PaddingValues(16.dp)) {
                     TableDefinition(table)

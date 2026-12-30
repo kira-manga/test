@@ -24,6 +24,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -111,7 +113,7 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
     val latestStaged by rememberUpdatedState(activationStaged)
     val latestEmployeeAccessDenied by rememberUpdatedState(employeeAccessDenied)
     var alive by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(true) }
-    var generation by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(0L) }
+    var generation by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableLongStateOf(0L) }
     var localWorking by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
     val working = localWorking || hostWorking
     var work by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf<Job?>(null) }
@@ -121,7 +123,7 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
     // busy/ready transitions must not create an automatic retry loop.
     var initialStatusRequested by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(drafts.lifetime.accessDenied) }
     var status by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf<LocalFoodConfigurationStatus?>(null) }
-    var retainedPage by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(0) }
+    var retainedPage by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableIntStateOf(0) }
     var recipeEditor by drafts.recipeEditor
     var stationEditor by drafts.stationEditor
     var routeEditor by drafts.routeEditor

@@ -21,7 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,7 +81,9 @@ internal fun LocalWorkflowScreen(
         return
     }
     val uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL
-    val workflows = localWorkflows(area, workspaceMode, uiHints.allowedWorkflows)
+    val workflows = remember(area, workspaceMode, uiHints.allowedWorkflows) {
+        localWorkflows(area, workspaceMode, uiHints.allowedWorkflows)
+    }
     val active = runtime.navigator.isActiveEntry(token)
     // Only destructive departure, attachment retirement and denial clear entry-owned drafts.
     val controller = model.localWorkflows(runtime, token, runtimePresentation.localAttachment)
@@ -100,15 +102,17 @@ internal fun LocalWorkflowScreen(
         state.purchasingDocuments.hasDraft || state.actionApproval != null
     val owner = remember(route) { WorkflowPresentationOwner(route) }
     val catalogStep = owner.catalogStep
-    val initialFood = when (route) {
-        AppRoute.Food -> LocalFoodUiQuery.MyChecks()
-        AppRoute.FoodFloorDirectory -> LocalFoodUiQuery.FloorDirectory()
-        is AppRoute.FoodFloorTables -> LocalFoodUiQuery.FloorTables(route.floorId)
-        is AppRoute.FoodTable -> LocalFoodUiQuery.TableDefinition(route.tableId)
-        is AppRoute.FoodOrder -> LocalFoodUiQuery.Check(route.orderId)
-        is AppRoute.FoodStation -> LocalFoodUiQuery.StationLabel(route.stationId)
-        is AppRoute.FoodHandoff -> LocalFoodUiQuery.IncomingKnownOrder(route.orderId)
-        else -> null
+    val initialFood = remember(route) {
+        when (route) {
+            AppRoute.Food -> LocalFoodUiQuery.MyChecks()
+            AppRoute.FoodFloorDirectory -> LocalFoodUiQuery.FloorDirectory()
+            is AppRoute.FoodFloorTables -> LocalFoodUiQuery.FloorTables(route.floorId)
+            is AppRoute.FoodTable -> LocalFoodUiQuery.TableDefinition(route.tableId)
+            is AppRoute.FoodOrder -> LocalFoodUiQuery.Check(route.orderId)
+            is AppRoute.FoodStation -> LocalFoodUiQuery.StationLabel(route.stationId)
+            is AppRoute.FoodHandoff -> LocalFoodUiQuery.IncomingKnownOrder(route.orderId)
+            else -> null
+        }
     }
     DisposableEffect(controller, active) {
         if (active) {
@@ -174,15 +178,21 @@ internal fun LocalWorkflowScreen(
             }
         }
     }
-    DisposableEffect(registerSearchShortcut, active, state.form == null, localBusy, state.workflow.usesFoodQueries, catalogDedicatedSubViewOpen, searchItemIndex) {
-        val enabled = active && state.form == null && !localBusy && !state.workflow.usesFoodQueries && !catalogDedicatedSubViewOpen
-        registerSearchShortcut(if (enabled) focusSearch else null)
+    val currentFocusSearch by rememberUpdatedState(focusSearch)
+    val searchShortcutEnabled = active && state.form == null && !localBusy && !state.workflow.usesFoodQueries && !catalogDedicatedSubViewOpen
+    DisposableEffect(registerSearchShortcut, searchShortcutEnabled) {
+        registerSearchShortcut(if (searchShortcutEnabled) ({ currentFocusSearch() }) else null)
         onDispose { registerSearchShortcut(null) }
     }
     val searchUiState = rememberWorkflowSearchUiState(runtime, controller, area, state)
+    var quickStockInOpen by remember(controller, area) { mutableStateOf(false) }
+    val showQuickStockInEntry = area == AppArea.STOCK &&
+        state.workflow == LocalWorkflow.INVENTORY &&
+        modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
+        state.form == null && !state.formFrozen && state.reference == null
     var discardForm by remember(controller, catalogGuards.presentationIdentityKey) { mutableStateOf(false) }
     var review by remember(controller, catalogGuards.presentationIdentityKey) { mutableStateOf<LocalPendingOperation?>(null) }
-    // Back closes what is open in this destination first: the form, then the selected record or food page.
+    // Back closes what is open in this destination first: quick stock-in, the form, then the selected record or food page.
     val formOpen = state.form != null && !state.formFrozen && !state.working
     val recordOpen = state.reference != null && route !is AppRoute.Order && !state.workflow.usesFoodQueries &&
         state.form == null && !state.formFrozen && (state.working || !localBusy) &&
@@ -191,8 +201,9 @@ internal fun LocalWorkflowScreen(
         (state.working || !localBusy) && workspaceMode in setOf(
             LocalSessionWorkspaceMode.POLICY_FILTERED, LocalSessionWorkspaceMode.KITCHEN_ONLY)
     ) state.foodQuery.backTarget(initialFood ?: state.workflow.defaultFoodQuery(), state.workflow) else null
-    WorkspaceBackHandler(runtime, enabled = formOpen || recordOpen || foodBack != null) {
+    WorkspaceBackHandler(runtime, enabled = quickStockInOpen || formOpen || recordOpen || foodBack != null) {
         when {
+            quickStockInOpen -> quickStockInOpen = false
             foodBack != null -> controller.selectFood(foodBack, token)
             formOpen && state.form?.dirty == true -> discardForm = true
             formOpen -> controller.discardForm(token)
@@ -241,13 +252,40 @@ internal fun LocalWorkflowScreen(
                     areaRoot = areaRoot,
                 )
                 catalogPublicationItems(
-                    runtime, model, controller, state, token, catalogGuards, otherBusy,
+                    runtime, runtimePresentation, model, controller, state, token, catalogGuards, otherBusy,
                     showCatalogPublicationCards, catalogStep, onSelectStep = { step ->
                         if (step != CatalogPublicationStep.NONE) runtime.navigate(NavigationAction.Push(owner.destination(step)), token)
                         else if (catalogDedicatedSubViewOpen) runtime.navigate(NavigationAction.Back, token)
                     },
                     employeeAccessDenied = ::employeeConfigurationAccessDenied,
                 )
+                if (showQuickStockInEntry) {
+                    if (!quickStockInOpen) {
+                        item(key = "stock-quick-in-action-bar") {
+                            LocalStockQuickActionBar(
+                                enabled = !localBusy && state.form == null && !state.formFrozen,
+                                onOpenQuickStockIn = { quickStockInOpen = true },
+                            )
+                        }
+                    } else {
+                        item(key = "stock-quick-in-card") {
+                            val mayStartStockIn = !state.managerOrderReview && !state.working &&
+                                state.actionApproval == null && !state.attachmentReviewRequired &&
+                                !state.recoveryRequired && state.form == null && state.formInput == null &&
+                                !state.purchasingDocuments.hasDraft
+                            LocalQuickStockInCard(
+                                runtime = runtime,
+                                token = token,
+                                parentReady = !state.attachmentReviewRequired && !otherBusy &&
+                                    state.form == null && !state.formFrozen,
+                                mayStartNew = mayStartStockIn,
+                                onStockPosted = { controller.refresh(runtime.navigator.token()) },
+                                onPendingRecovery = { controller.refreshPending(runtime.navigator.token()) },
+                                onClose = { quickStockInOpen = false },
+                            )
+                        }
+                    }
+                }
                 item { PosFixedProgressSlot(visible = state.working) }
                 if (state.working && state.busy in setOf(LocalWorkBusy.STAGING, LocalWorkBusy.SUBMITTING, LocalWorkBusy.ACKNOWLEDGING)) item(key = "local-workflow-loading") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {

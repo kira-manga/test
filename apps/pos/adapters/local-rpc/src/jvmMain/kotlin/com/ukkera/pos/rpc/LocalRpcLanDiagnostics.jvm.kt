@@ -21,6 +21,9 @@ internal actual fun ensureLocalRpcPlatformDiagnosticsStarted() {
     JvmLanDiag.enabled = true
     jvmLanDiagBridgeScope.launch {
         JvmLanDiag.events.collect { line ->
+            // [lan/slow-path] watchdog lines are already forwarded (and coalesced) by
+            // LocalRpcPosDiagP2pLogger under p2pkit.sdk; skip forwarding duplicates here.
+            if (isSlowPathWatchdogLine(line)) return@collect
             PosDiag.info(
                 component = "p2pkit.lan",
                 event = "trace",

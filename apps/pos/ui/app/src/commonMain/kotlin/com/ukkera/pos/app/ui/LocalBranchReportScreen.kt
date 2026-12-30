@@ -360,7 +360,11 @@ internal fun LocalBranchReportScreen(
                             )
                         }
                         // Retail and FOOD can genuinely share a UUID without sharing a document source.
-                        items(page.documents, key = { "${page.section.name}/${it.id.value}" }) { document ->
+                        items(
+                            page.documents,
+                            key = { "${page.section.name}/${it.id.value}" },
+                            contentType = { "report-document-${page.section.name}" },
+                        ) { document ->
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ReportDocumentCard(page.section, document)
                                 if (page.section == LocalBranchReportSection.PAID_SALES) {
@@ -611,7 +615,11 @@ internal fun LocalBranchReportScreen(
                                     )
                                 }
                             }
-                            items(history.records, key = { "export-${it.receipt.exportId.value}" }) { record ->
+                            items(
+                                history.records,
+                                key = { "export-${it.receipt.exportId.value}" },
+                                contentType = { "report-export-record" },
+                            ) { record ->
                                 ReportExportRecord(record, canRead && filesBound, recoverExport, detailed = false)
                             }
                             if (history.nextAfter != null) item {

@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -111,7 +112,7 @@ internal fun LazyListScope.localFoodContent(
             if (body.groups.isEmpty() && state.readProblem == null) item("food-empty") {
                 PosEmptyState(glyph = Glyph.WALLET, title = foodCopy(FoodCopy.EMPTY_PAGE))
             }
-            items(body.groups, key = { "food-financial-${it.key}" }) { group ->
+            items(body.groups, key = { "food-financial-${it.key}" }, contentType = { "food-financial" }) { group ->
                 val language = LocalAppLanguage.current
                 FoodPanel {
                     CardHeading(language.text(group.title))
@@ -282,7 +283,7 @@ internal fun LazyListScope.localFoodContent(
             val completeLines = if ((page.query as? LocalFoodUiQuery.Check)?.afterPortionId == null && page.next == null)
                 body.completeCommercialLines() else null
             val canSplitCommercialLine = forms.any { it.action == LocalAction.FOOD_SPLIT_COMMERCIAL_LINE }
-            if (completeLines != null) items(completeLines, key = { "food-commercial-${it.lineId.value}" }) { line ->
+            if (completeLines != null) items(completeLines, key = { "food-commercial-${it.lineId.value}" }, contentType = { "food-commercial" }) { line ->
                 FoodPanel {
                     val language = LocalAppLanguage.current
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -311,7 +312,7 @@ internal fun LazyListScope.localFoodContent(
             if (body.portions.isEmpty() && state.readProblem == null) item("food-empty") {
                 PosEmptyState(glyph = Glyph.ORDER, title = foodCopy(FoodCopy.EMPTY_PAGE))
             }
-            items(body.portions, key = { "food-portion-${it.portionId.value}" }) { portion -> FoodPanel {
+            items(body.portions, key = { "food-portion-${it.portionId.value}" }, contentType = { "food-portion" }) { portion -> FoodPanel {
                 Text(posText(Res.string.pos_food_preparation_member_en, Res.string.pos_food_preparation_member_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
                 FoodPortion(portion)
             } }
@@ -330,7 +331,7 @@ internal fun LazyListScope.localFoodContent(
             if (body.recipes.isEmpty() && state.readProblem == null) item("food-empty") {
                 PosEmptyState(glyph = Glyph.GRID, title = foodCopy(FoodCopy.EMPTY_PAGE))
             }
-            items(body.recipes, key = { "food-recipe-${it.recipeId.value}" }) { recipe ->
+            items(body.recipes, key = { "food-recipe-${it.recipeId.value}" }, contentType = { "food-recipe" }) { recipe ->
                 val remainingCapacity = (8 - (state.form?.takeIf { it.descriptor.action in foodSelectionActions }?.foodServingCount() ?: 0)).coerceAtLeast(0)
                 val canSelect = !state.working && !state.recoveryRequired && !state.formFrozen && recipe.active &&
                     forms.any { it.action in foodSelectionActions } &&
@@ -433,7 +434,7 @@ internal fun LazyListScope.localFoodContent(
                     }
                 }
             } else {
-                items(body.stations, key = { "food-station-${it.stationId.value}" }) { station ->
+                items(body.stations, key = { "food-station-${it.stationId.value}" }, contentType = { "food-station" }) { station ->
                     val language = LocalAppLanguage.current
                     FoodPanel {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -671,7 +672,7 @@ internal fun LazyListScope.localFoodContent(
                     }
                 }
             } else {
-                items(body.tasks, key = { "food-task-${it.taskId.value}" }) { task ->
+                items(body.tasks, key = { "food-task-${it.taskId.value}" }, contentType = { "food-task" }) { task ->
                     val language = LocalAppLanguage.current
                     FoodPanel {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -722,7 +723,7 @@ internal fun LazyListScope.localFoodContent(
             if (body.recipients.isEmpty() && state.readProblem == null) item("food-recipients-empty") {
                 PosEmptyState(glyph = Glyph.PERSON, title = foodCopy(FoodCopy.NO_RECIPIENTS))
             }
-            items(body.recipients, key = { "food-recipient-${it.actorId.value}" }) { recipient ->
+            items(body.recipients, key = { "food-recipient-${it.actorId.value}" }, contentType = { "food-recipient" }) { recipient ->
                 FoodPanel {
                     Text(recipient.label, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                     FoodDisclosure { FoodIdentifier(foodCopy(FoodCopy.RECIPIENT_ID), recipient.actorId.value) }
@@ -745,7 +746,7 @@ internal fun LazyListScope.localFoodContent(
                         style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
             }
-            items(body.offers, key = { "food-incoming-${it.check.orderId.value}-${it.check.handoffId?.value.orEmpty()}" }) { offer ->
+            items(body.offers, key = { "food-incoming-${it.check.orderId.value}-${it.check.handoffId?.value.orEmpty()}" }, contentType = { "food-incoming" }) { offer ->
                 val offeredAtIso = BilingualRtlFormatting.isolateCode(offer.offeredAt.canonicalString())
                 FoodPanel {
                     FoodCheckHeader(offer.check)
@@ -768,7 +769,7 @@ internal fun LazyListScope.localFoodContent(
                     body.financial?.let { FoodFinancialResponsibility(it) }
                 }
             }
-            items(body.portions, key = { "food-handoff-portion-${it.portionId.value}" }) { portion -> FoodPanel { FoodPortion(portion) } }
+            items(body.portions, key = { "food-handoff-portion-${it.portionId.value}" }, contentType = { "food-handoff-portion" }) { portion -> FoodPanel { FoodPortion(portion) } }
         }
     }
     if (page.next != null) item("food-next") {
@@ -837,7 +838,7 @@ private fun FoodMenuRecipeSelectorCard(
     val language = LocalAppLanguage.current
     var selectedChoiceId by remember(recipe.recipeId, recipe.choices) { mutableStateOf(recipe.choices.first().choiceId) }
     val selectedChoice = recipe.choices.firstOrNull { it.choiceId == selectedChoiceId } ?: recipe.choices.first()
-    var servingCount by remember(recipe.recipeId) { mutableStateOf(1) }
+    var servingCount by remember(recipe.recipeId) { mutableIntStateOf(1) }
     val clampedCount = servingCount.coerceIn(1, maxServings.coerceAtLeast(1))
     var selectedCourse by remember(recipe.recipeId) { mutableStateOf<Int?>(null) }
     var holdSelected by remember(recipe.recipeId) { mutableStateOf(false) }

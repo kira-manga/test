@@ -24,6 +24,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -117,7 +119,7 @@ internal fun LocalCompanyCatalogPublicationCard(
     val latestStaged by rememberUpdatedState(activationStaged)
     val latestEmployeeAccessDenied by rememberUpdatedState(employeeAccessDenied)
     var alive by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(true) }
-    var generation by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(0L) }
+    var generation by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableLongStateOf(0L) }
     var localWorking by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
     val working = localWorking || hostWorking
     var work by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf<Job?>(null) }
@@ -136,7 +138,7 @@ internal fun LocalCompanyCatalogPublicationCard(
     }
     var nativeProblem by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf<SelfOwnedInstallationFailureV1?>(null) }
     var notice by drafts.notice
-    var page by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(0) }
+    var page by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableIntStateOf(0) }
     // NEVER saveable, journaled, logged or submitted as a branch employee password.
     var headLogin by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf("") }
     var headSecret by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf("") }

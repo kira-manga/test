@@ -17,6 +17,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -128,7 +130,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
     val latestDenied by rememberUpdatedState(employeeAccessDenied)
     val latestStaged by rememberUpdatedState(activationStaged)
     var alive by remember(session, token.entryId, attachment, identity) { mutableStateOf(true) }
-    var generation by remember(session, token.entryId, attachment, identity) { mutableStateOf(0L) }
+    var generation by remember(session, token.entryId, attachment, identity) { mutableLongStateOf(0L) }
     var localWorking by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
     var criticalWorking by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
     val working = localWorking || hostWorking
@@ -143,8 +145,8 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
     var headLogin by remember(session, token.entryId, attachment, identity) { mutableStateOf("") }
     var headSecret by remember(session, token.entryId, attachment, identity) { mutableStateOf("") }
     var exactApproved by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
-    var page by remember(session, token.entryId, attachment, identity) { mutableStateOf(0) }
-    var memberPage by remember(session, token.entryId, attachment, identity) { mutableStateOf(0) }
+    var page by remember(session, token.entryId, attachment, identity) { mutableIntStateOf(0) }
+    var memberPage by remember(session, token.entryId, attachment, identity) { mutableIntStateOf(0) }
     var refreshPending by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
     var editor by drafts.editor
     var original by drafts.retainedActionId

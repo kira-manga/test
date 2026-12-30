@@ -11,13 +11,16 @@ import com.ukkera.pos.types.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 /** UI-only proxies; session/credential/native publication objects never leave the service. */
@@ -103,7 +106,8 @@ public class DesktopMasterEmployeeGateway internal constructor(
     }
 
     private inner class Session(private val correlation: String, data: List<*>) : BranchUiSession {
-        override val display: SessionDisplayContext = data[0] as SessionDisplayContext
+        @Volatile private var currentDisplay: SessionDisplayContext = data[0] as SessionDisplayContext
+        override val display: SessionDisplayContext get() = currentDisplay
         private val key = MutableStateFlow(data[1] as LocalSessionAttachmentKey?)
         private val state = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
         private val checkGate = Mutex()
@@ -175,6 +179,7 @@ public class DesktopMasterEmployeeGateway internal constructor(
                             false
                         } else {
                             key.value = next
+                            currentDisplay = result.display
                             true
                         }
                     }
@@ -184,11 +189,34 @@ public class DesktopMasterEmployeeGateway internal constructor(
                     }
                     com.ukkera.pos.diagnostics.PosDiag.info("desktop.ipc.gateway", "refresh_ok",
                         fields = mapOf("generation" to (next?.generation?.toString() ?: "none")))
-                } else if (result.attachmentKey != attempted) {
-                    com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "check_current_attachment_mismatch",
-                        fields = mapOf("method" to method))
-                    deny()
-                    return@withLock LocalSessionCheckResult.Unavailable(LocalServiceProblem.SESSION_ENDED, attempted)
+                } else {
+                    val next = result.attachmentKey
+                    val unchanged = next == attempted
+                    val validSilentRotation = attempted != null && next != null &&
+                        next.ownerId == attempted.ownerId && next.generation > attempted.generation
+                    if (!unchanged && !validSilentRotation) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "check_current_attachment_mismatch",
+                            fields = mapOf("method" to method))
+                        deny()
+                        return@withLock LocalSessionCheckResult.Unavailable(LocalServiceProblem.SESSION_ENDED, attempted)
+                    }
+                    val committed = synchronized(denyLock) {
+                        if (!isCurrent()) {
+                            false
+                        } else {
+                            if (validSilentRotation) key.value = next
+                            currentDisplay = result.display
+                            true
+                        }
+                    }
+                    if (!committed) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.gateway", "current_denied_concurrently")
+                        return@withLock LocalSessionCheckResult.Unavailable(LocalServiceProblem.SESSION_ENDED, null)
+                    }
+                    if (validSilentRotation) {
+                        com.ukkera.pos.diagnostics.PosDiag.info("desktop.ipc.gateway", "current_silent_refresh_ok",
+                            fields = mapOf("generation" to next.generation.toString()))
+                    }
                 }
                 result
             } catch (cancelled: CancellationException) { throw cancelled }
@@ -622,6 +650,32 @@ public class DesktopMasterEmployeeGateway internal constructor(
                 try { call("workflows.references", listOf(query)) as LocalReferenceResult }
                 catch (cancelled: CancellationException) { throw cancelled }
                 catch (_: Exception) { LocalReferenceResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+            override suspend fun previewFood(input: LocalFoodPreviewInput): LocalFoodPricePreviewResult =
+                try { call("workflows.previewFood", listOf(input)) as LocalFoodPricePreviewResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalFoodPricePreviewResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+            override suspend fun previewActionApproval(operationId: OperationId): LocalActionApprovalResult =
+                try { call("workflows.previewActionApproval", listOf(operationId)) as LocalActionApprovalResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalActionApprovalResult.Unavailable(operationId, LocalServiceProblem.UNAVAILABLE) }
+            override suspend fun issueActionApproval(operationId: OperationId, confirmationDigest: PayloadDigest,
+                approverLogin: String, approverPassword: CharArray): LocalActionApprovalResult =
+                try { call("workflows.issueActionApproval", listOf(operationId, confirmationDigest, approverLogin), approverPassword) as LocalActionApprovalResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalActionApprovalResult.Unavailable(operationId, LocalServiceProblem.UNAVAILABLE) }
+                finally { approverPassword.fill('\u0000') }
+            override suspend fun lookupActionApproval(operationId: OperationId): LocalActionApprovalResult =
+                try { call("workflows.lookupActionApproval", listOf(operationId)) as LocalActionApprovalResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalActionApprovalResult.Unavailable(operationId, LocalServiceProblem.UNAVAILABLE) }
+            override suspend fun retireActionApproval(operationId: OperationId): LocalActionApprovalResult =
+                try { call("workflows.retireActionApproval", listOf(operationId)) as LocalActionApprovalResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalActionApprovalResult.Unavailable(operationId, LocalServiceProblem.UNAVAILABLE) }
+            override suspend fun beginActionApprovalReplacement(operationId: OperationId): LocalActionApprovalResult =
+                try { call("workflows.beginActionApprovalReplacement", listOf(operationId)) as LocalActionApprovalResult }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalActionApprovalResult.Unavailable(operationId, LocalServiceProblem.UNAVAILABLE) }
             override suspend fun stage(intent: LocalCommandIntent): LocalStageResult =
                 try { call("workflows.stage", listOf(intent)) as LocalStageResult }
                 catch (cancelled: CancellationException) { throw cancelled }
@@ -643,9 +697,126 @@ public class DesktopMasterEmployeeGateway internal constructor(
                 catch (cancelled: CancellationException) { throw cancelled }
                 catch (_: Exception) { LocalAcknowledgementResult.Unresolved(operationId, LocalServiceProblem.UNAVAILABLE) }
         }
+        private val retailPhysicalPort: LocalRetailPhysicalGateway = object : LocalRetailPhysicalGateway {
+            private suspend fun rpCall(method: String, values: List<Any?>, opId: OperationId? = null): LocalRetailPhysicalReply =
+                try { call(method, values) as LocalRetailPhysicalReply }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalRetailPhysicalReply.Unavailable(LocalServiceProblem.UNAVAILABLE, opId) }
+            override suspend fun paymentContext(collectionId: DomainId, afterTender: DomainId?): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.paymentContext", listOf(collectionId, afterTender))
+            override suspend fun foodPaymentContext(collectionId: DomainId): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.foodPaymentContext", listOf(collectionId))
+            override suspend fun recoverFood(operationId: OperationId): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.recoverFood", listOf(operationId), operationId)
+            override suspend fun pendingFood(afterFact: DomainId?): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.pendingFood", listOf(afterFact))
+            override suspend fun pendingFoodResolutions(afterFact: DomainId?): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.pendingFoodResolutions", listOf(afterFact))
+            override suspend fun foodRefundContext(refundId: DomainId): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.foodRefundContext", listOf(refundId))
+            override suspend fun recoverFoodRefund(operationId: OperationId): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.recoverFoodRefund", listOf(operationId), operationId)
+            override suspend fun recoverFoodRefundAttempt(refundId: DomainId, attemptId: DomainId): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.recoverFoodRefundAttempt", listOf(refundId, attemptId))
+            override suspend fun foodRefundOriginal(recordingOperationId: OperationId): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.foodRefundOriginal", listOf(recordingOperationId), recordingOperationId)
+            override suspend fun pendingFoodRefunds(afterFact: DomainId?): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.pendingFoodRefunds", listOf(afterFact))
+            override suspend fun pendingFoodRefundResolutions(afterFact: DomainId?): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.pendingFoodRefundResolutions", listOf(afterFact))
+            override suspend fun recoverSupplierCash(operationId: OperationId): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.recoverSupplierCash", listOf(operationId), operationId)
+            override suspend fun pendingSupplierCash(afterFact: DomainId?): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.pendingSupplierCash", listOf(afterFact))
+            override suspend fun prepare(request: LocalRetailPhysicalRequest): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.prepare", listOf(request))
+            override suspend fun stage(preparation: LocalRetailPhysicalPreparation): LocalRetailPhysicalReply {
+                val remote = preparation as? RemoteRetailPhysicalPreparation
+                    ?: return LocalRetailPhysicalReply.Unavailable(LocalServiceProblem.UNAVAILABLE, preparation.operationId)
+                return rpCall("retailPhysical.stage", listOf(remote.remoteCorrelation), preparation.operationId)
+            }
+            override suspend fun start(operationId: OperationId, originalEntry: LocalRetailPhysicalLifetime): LocalRetailPhysicalReply {
+                if (originalEntry.denied || !isCurrent()) {
+                    runCatching { originalEntry.deny() }
+                    return LocalRetailPhysicalReply.Unavailable(LocalServiceProblem.UNAVAILABLE, operationId)
+                }
+                return try {
+                    when (val raw = call("retailPhysical.start", listOf(operationId))) {
+                        is RemoteRetailPhysicalInstructionHandle -> {
+                            val locallyDenied = AtomicBoolean(false)
+                            val sendDeny = {
+                                if (locallyDenied.compareAndSet(false, true)) {
+                                    scope.launch {
+                                        runCatching { request(correlation, "retailPhysical.instructionDeny", listOf(raw.remoteCorrelation)) }
+                                    }
+                                }
+                            }
+                            val proxy = object : LocalRetailPhysicalInstruction {
+                                override val display: LocalRetailInstructionDisplay = raw.display
+                                override fun deliverable(): Boolean = !locallyDenied.get() && !originalEntry.denied && isCurrent()
+                                override fun deny() { sendDeny() }
+                                override fun capture(observation: LocalRetailObservation): LocalRetailPhysicalCapture {
+                                    if (!deliverable()) return LocalRetailPhysicalCapture.Rejected
+                                    return try {
+                                        val captured = runBlocking(Dispatchers.IO) {
+                                            call("retailPhysical.instructionCapture", listOf(raw.remoteCorrelation, observation)) as LocalRetailPhysicalCapture
+                                        }
+                                        if (captured != LocalRetailPhysicalCapture.InvalidInput) {
+                                            locallyDenied.set(true)
+                                        }
+                                        captured
+                                    } catch (_: Exception) {
+                                        LocalRetailPhysicalCapture.Uncertain
+                                    }
+                                }
+                            }
+                            val attachment = originalEntry.attach(proxy)
+                            if (attachment == null || !isCurrent()) {
+                                proxy.deny()
+                                runCatching { originalEntry.deny() }
+                                LocalRetailPhysicalReply.Unavailable(LocalServiceProblem.UNAVAILABLE, operationId)
+                            } else {
+                                LocalRetailPhysicalReply.Instruction(proxy)
+                            }
+                        }
+                        is LocalRetailPhysicalReply -> {
+                            runCatching { originalEntry.deny() }
+                            raw
+                        }
+                        else -> {
+                            runCatching { originalEntry.deny() }
+                            LocalRetailPhysicalReply.Unavailable(LocalServiceProblem.UNAVAILABLE, operationId)
+                        }
+                    }
+                } catch (cancelled: CancellationException) {
+                    runCatching { originalEntry.deny() }
+                    throw cancelled
+                } catch (_: Exception) {
+                    runCatching { originalEntry.deny() }
+                    LocalRetailPhysicalReply.Unavailable(LocalServiceProblem.UNAVAILABLE, operationId)
+                }
+            }
+            override suspend fun continueSql(operationId: OperationId): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.continueSql", listOf(operationId), operationId)
+            override suspend fun recover(operationId: OperationId): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.recover", listOf(operationId), operationId)
+            override suspend fun pending(afterFact: DomainId?): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.pending", listOf(afterFact))
+            override suspend fun refundDues(after: DomainId?): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.refundDues", listOf(after))
+            override suspend fun acceptedRefundDues(caseId: DomainId, returnId: DomainId): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.acceptedRefundDues", listOf(caseId, returnId))
+            override suspend fun pendingRefunds(afterFact: DomainId?): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.pendingRefunds", listOf(afterFact))
+            override suspend fun recoverRefundOperation(operationId: OperationId): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.recoverRefundOperation", listOf(operationId), operationId)
+            override suspend fun recoverRefund(saleId: DomainId, claimId: DomainId, returnId: DomainId, attemptId: DomainId): LocalRetailPhysicalReply =
+                rpCall("retailPhysical.recoverRefund", listOf(saleId, claimId, returnId, attemptId))
+        }
         override val administration: LocalAdministrationUiGateway get() = administrationPort
         override val companyCatalog: LocalCompanyCatalogGateway get() = catalogPort
         override val setupClosure: LocalSetupClosureUiGateway get() = setupPort
         override val workflows: LocalWorkflowGateway get() = workflowsPort
+        override val retailPhysical: LocalRetailPhysicalGateway get() = retailPhysicalPort
     }
 }

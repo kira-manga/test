@@ -280,4 +280,8 @@
     <string name="pos_register_order_cancel_save_status_is_uncertain_ar">حالة حفظ إلغاء الطلب غير مؤكدة (%1$s). افحص العملية المحفوظة قبل إعادة المحاولة.</string>
     <string name="pos_register_connection_interrupted_after_cancel_en">The connection dropped while cancelling the order. Check the result before trying again.</string>
     <string name="pos_register_connection_interrupted_after_cancel_ar">انقطع الاتصال أثناء إلغاء الطلب. تحقق من النتيجة قبل المحاولة مجددًا.</string>
+    <string name="pos_register_insufficient_stock_on_hand_en">Not enough stock on hand for this item. Add stock from the Stock screen first.</string>
+    <string name="pos_register_insufficient_stock_on_hand_ar">لا يوجد مخزون كافٍ لهذا الصنف. أضف كمية من شاشة المخزون أولاً.</string>
+    <string name="pos_register_missing_sales_route_en">No active warehouse or sales route is set up for this channel. Open Setup to assign a warehouse.</string>
+    <string name="pos_register_missing_sales_route_ar">لا يوجد مخزن أو مسار بيع نشط لهذه القناة. افتح الإعدادات لتعيين مخزن.</string>
 </resources>

@@ -173,7 +173,11 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                         }
                     }
                 }
-                if (selected == null) items(view.employeePolicies?.originals.orEmpty(), key = { it.originalActionId.value }) { original ->
+                if (selected == null) items(
+                    view.employeePolicies?.originals.orEmpty(),
+                    key = { it.originalActionId.value },
+                    contentType = { "policy-original" },
+                ) { original ->
                     ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value)
                     ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), original.actorId.value)
                     ReviewField(posText(Res.string.pos_setup_original_phase_en, Res.string.pos_setup_original_phase_ar), policyNativePhaseText(original.phase), code = false)
@@ -183,6 +187,7 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                 itemsIndexed(
                     policy?.grants.orEmpty(),
                     key = { index, grant -> "grant-$index-${grant.hashCode()}" },
+                    contentType = { _, _ -> "policy-grant" },
                 ) { index, grant -> GrantDetails(index, grant) }
                 item {
                     if (policy != null) LocalSetupPolicyConfigurationReview(policy)

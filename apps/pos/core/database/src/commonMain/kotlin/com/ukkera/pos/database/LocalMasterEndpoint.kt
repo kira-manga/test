@@ -552,8 +552,16 @@ public class LocalMasterEndpoint internal constructor(
         explicitDeviceMove: Boolean,
     ): LocalAuthenticationResult {
         currentCoroutineContext().ensureActive()
-        if (password.size !in 4..1024) return LocalAuthenticationResult.Denied(
-            com.ukkera.pos.security.LocalAuthenticationDenial.AUTHENTICATION_REFUSED)
+        if (password.size !in 4..1024) {
+            com.ukkera.pos.diagnostics.PosDiag.warn(
+                component = "rpc.master.auth",
+                event = "sign_in_denied",
+                fields = mapOf("reason" to "password_length", "hasDevice" to "false", "elapsedMs" to "0"),
+            )
+            return LocalAuthenticationResult.Denied(
+                com.ukkera.pos.security.LocalAuthenticationDenial.AUTHENTICATION_REFUSED,
+            )
+        }
         return submit(LoginWork(connectionId, login, password.copyOf(), explicitDeviceMove))
     }
 

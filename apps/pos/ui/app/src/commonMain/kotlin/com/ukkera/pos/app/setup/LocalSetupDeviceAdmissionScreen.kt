@@ -146,7 +146,11 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                             shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_read_retained_originals_again_en, Res.string.pos_setup_read_retained_originals_again_ar)) }
                     }
                 }
-                items(originals, key = { "original-${it.originalActionId.value}" }) { original ->
+                items(
+                    originals,
+                    key = { "original-${it.originalActionId.value}" },
+                    contentType = { "admission-original" },
+                ) { original ->
                     val shortDevice = BilingualRtlFormatting.isolateCode(original.deviceId.value.takeLast(8))
                     PosCard {
                         Row(

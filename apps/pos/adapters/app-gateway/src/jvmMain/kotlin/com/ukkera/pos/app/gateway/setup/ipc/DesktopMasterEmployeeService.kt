@@ -20,7 +20,31 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
     private var correlation: DomainId? = null
     private val reviews = LinkedHashMap<DomainId, Any>()
     private val reviewIds = IdentityHashMap<Any, DomainId>()
+    private var retailPhysicalSessionLifetime = LocalRetailPhysicalLifetime()
     private val requests = Mutex()
+
+    private class RetainedRetailPhysicalInstruction(
+        val instruction: LocalRetailPhysicalInstruction,
+        val entryLifetime: LocalRetailPhysicalLifetime,
+        val attachment: LocalRetailPhysicalLifetime.Attachment?,
+    ) {
+        fun deny() {
+            runCatching { entryLifetime.deny() }
+            runCatching { instruction.deny() }
+            runCatching { attachment?.close() }
+        }
+    }
+
+    private fun clearEphemeralHandles() {
+        val currentReviews = reviews.values.toList()
+        reviews.clear()
+        reviewIds.clear()
+        for (item in currentReviews) {
+            if (item is RetainedRetailPhysicalInstruction) item.deny()
+        }
+        runCatching { retailPhysicalSessionLifetime.deny() }
+        retailPhysicalSessionLifetime = LocalRetailPhysicalLifetime()
+    }
     /** Cleanup handle only: never consulted by checked() or any interactive dispatch. */
     private class Retired(val correlation: DomainId, val session: BranchUiSession) {
         var result: LocalSessionEndResult? = null
@@ -121,9 +145,9 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
             close()
             error("Employee attachment is unavailable or replaced")
         }
+        val prev = originalAttachment
+        val next = checked.attachmentKey
         if (explicitRefresh) {
-            val prev = originalAttachment
-            val next = checked.attachmentKey
             val validRotation = s.attachmentKey == next &&
                 ((prev == null && next == null) ||
                     (prev != null && next != null && next.ownerId == prev.ownerId && next.generation >= prev.generation))
@@ -134,15 +158,25 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
             }
             if (next != prev) {
                 originalAttachment = next
-                reviews.clear()
-                reviewIds.clear()
+                clearEphemeralHandles()
             }
             com.ukkera.pos.diagnostics.PosDiag.info("desktop.ipc.service", "session_refresh_ok",
                 fields = mapOf("generation" to (next?.generation?.toString() ?: "none")))
-        } else if (s.attachmentKey != originalAttachment || checked.attachmentKey != originalAttachment) {
-            com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.service", "session_attachment_mismatch")
-            close()
-            error("Employee attachment is unavailable or replaced")
+        } else {
+            val unchanged = s.attachmentKey == prev && next == prev
+            val validSilentRotation = s.attachmentKey == next &&
+                prev != null && next != null && next.ownerId == prev.ownerId && next.generation > prev.generation
+            if (!unchanged && !validSilentRotation) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.service", "session_attachment_mismatch")
+                close()
+                error("Employee attachment is unavailable or replaced")
+            }
+            if (validSilentRotation) {
+                originalAttachment = next
+                clearEphemeralHandles()
+                com.ukkera.pos.diagnostics.PosDiag.info("desktop.ipc.service", "session_silent_refresh_ok",
+                    fields = mapOf("generation" to next.generation.toString()))
+            }
         }
         return s
     }
@@ -162,27 +196,6 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
     private inline fun <reified T : Any> retainedReview(id: DomainId): T =
         reviews[id] as? T
             ?: error("Review is stale or belongs to another session")
-    /** Only actual protected saved originals may be submitted through this administration surface. */
-    private suspend fun requireWorkflow(s: BranchUiSession, id: OperationId) {
-        var cursor: String? = null
-        val seen = HashSet<String?>()
-        repeat(64) {
-            check(seen.add(cursor))
-            val page = s.workflows.pending(cursor) as? LocalPendingResult.Available
-                ?: error("Original workflow is unavailable")
-            page.operations.firstOrNull { it.operationId == id }?.let {
-                require(it.action.workflow in WORKFLOWS)
-                return
-            }
-            cursor = page.nextCursor ?: error("Original workflow is not retained")
-        }
-        error("Pending traversal bound")
-    }
-    private fun filterPending(result: LocalPendingResult): LocalPendingResult = when (result) {
-        is LocalPendingResult.Available -> LocalPendingResult.Available(
-            result.operations.filter { it.action.workflow in WORKFLOWS }, result.nextCursor)
-        is LocalPendingResult.Unavailable -> result
-    }
 
     private suspend fun dispatch(s: BranchUiSession, method: String, data: List<*>, frame: DesktopSetupIpcWire.Frame): Any? =
         when (method) {
@@ -263,13 +276,94 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
             "setup.lookup" -> { require(data.size == 1 && frame.secrets.size == 0); s.setupClosure.lookup(data[0] as OperationId) }
             "setup.resume" -> { require(data.size == 1 && frame.secrets.size == 0); s.setupClosure.resume(data[0] as OperationId) }
             "setup.acknowledgeRecorded" -> { require(data.size == 1 && frame.secrets.size == 0); s.setupClosure.acknowledgeRecorded(data[0] as OperationId) }
-            "workflows.read" -> { require(data.size == 1 && frame.secrets.size == 0); require((data[0] as LocalWorkflowQuery).workflow in WORKFLOWS); s.workflows.read(data[0] as LocalWorkflowQuery) }
+            "workflows.read" -> { require(data.size == 1 && frame.secrets.size == 0); s.workflows.read(data[0] as LocalWorkflowQuery) }
             "workflows.references" -> { require(data.size == 1 && frame.secrets.size == 0); s.workflows.references(data[0] as LocalReferenceQuery) }
-            "workflows.stage" -> { require(data.size == 1 && frame.secrets.size == 0); require((data[0] as LocalCommandIntent).action.workflow in WORKFLOWS); s.workflows.stage(data[0] as LocalCommandIntent) }
-            "workflows.submit" -> { require(data.size == 1 && frame.secrets.size == 0); requireWorkflow(s, data[0] as OperationId); s.workflows.submit(data[0] as OperationId) }
-            "workflows.lookup" -> { require(data.size == 1 && frame.secrets.size == 0); requireWorkflow(s, data[0] as OperationId); s.workflows.lookup(data[0] as OperationId) }
-            "workflows.pending" -> { require(data.size == 1 && frame.secrets.size == 0); filterPending(s.workflows.pending(data[0] as String?)) }
-            "workflows.acknowledgeRecorded" -> { require(data.size == 1 && frame.secrets.size == 0); requireWorkflow(s, data[0] as OperationId); s.workflows.acknowledgeRecorded(data[0] as OperationId) }
+            "workflows.previewFood" -> { require(data.size == 1 && frame.secrets.size == 0); s.workflows.previewFood(data[0] as LocalFoodPreviewInput) }
+            "workflows.previewActionApproval" -> { require(data.size == 1 && frame.secrets.size == 0); s.workflows.previewActionApproval(data[0] as OperationId) }
+            "workflows.issueActionApproval" -> { require(data.size == 3 && frame.secrets.size == 1); s.workflows.issueActionApproval(data[0] as OperationId, data[1] as PayloadDigest, data[2] as String, frame.secret(0).copyOf()) }
+            "workflows.lookupActionApproval" -> { require(data.size == 1 && frame.secrets.size == 0); s.workflows.lookupActionApproval(data[0] as OperationId) }
+            "workflows.retireActionApproval" -> { require(data.size == 1 && frame.secrets.size == 0); s.workflows.retireActionApproval(data[0] as OperationId) }
+            "workflows.beginActionApprovalReplacement" -> { require(data.size == 1 && frame.secrets.size == 0); s.workflows.beginActionApprovalReplacement(data[0] as OperationId) }
+            "workflows.stage" -> { require(data.size == 1 && frame.secrets.size == 0); s.workflows.stage(data[0] as LocalCommandIntent) }
+            "workflows.submit" -> { require(data.size == 1 && frame.secrets.size == 0); s.workflows.submit(data[0] as OperationId) }
+            "workflows.lookup" -> { require(data.size == 1 && frame.secrets.size == 0); s.workflows.lookup(data[0] as OperationId) }
+            "workflows.pending" -> { require(data.size == 1 && frame.secrets.size == 0); s.workflows.pending(data[0] as String?) }
+            "workflows.acknowledgeRecorded" -> { require(data.size == 1 && frame.secrets.size == 0); s.workflows.acknowledgeRecorded(data[0] as OperationId) }
+            "retailPhysical.paymentContext" -> { require(data.size == 2 && frame.secrets.size == 0); s.retailPhysical.paymentContext(data[0] as DomainId, data[1] as DomainId?) }
+            "retailPhysical.foodPaymentContext" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.foodPaymentContext(data[0] as DomainId) }
+            "retailPhysical.recoverFood" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.recoverFood(data[0] as OperationId) }
+            "retailPhysical.pendingFood" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.pendingFood(data[0] as DomainId?) }
+            "retailPhysical.pendingFoodResolutions" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.pendingFoodResolutions(data[0] as DomainId?) }
+            "retailPhysical.foodRefundContext" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.foodRefundContext(data[0] as DomainId) }
+            "retailPhysical.recoverFoodRefund" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.recoverFoodRefund(data[0] as OperationId) }
+            "retailPhysical.recoverFoodRefundAttempt" -> { require(data.size == 2 && frame.secrets.size == 0); s.retailPhysical.recoverFoodRefundAttempt(data[0] as DomainId, data[1] as DomainId) }
+            "retailPhysical.foodRefundOriginal" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.foodRefundOriginal(data[0] as OperationId) }
+            "retailPhysical.pendingFoodRefunds" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.pendingFoodRefunds(data[0] as DomainId?) }
+            "retailPhysical.pendingFoodRefundResolutions" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.pendingFoodRefundResolutions(data[0] as DomainId?) }
+            "retailPhysical.recoverSupplierCash" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.recoverSupplierCash(data[0] as OperationId) }
+            "retailPhysical.pendingSupplierCash" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.pendingSupplierCash(data[0] as DomainId?) }
+            "retailPhysical.prepare" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.prepare(data[0] as LocalRetailPhysicalRequest) }
+            "retailPhysical.stage" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.stage(retainedReview<LocalRetailPhysicalPreparation>(data[0] as DomainId)) }
+            "retailPhysical.start" -> {
+                require(data.size == 1 && frame.secrets.size == 0)
+                val opId = data[0] as OperationId
+                val entryLifetime = LocalRetailPhysicalLifetime()
+                val attachment = retailPhysicalSessionLifetime.attach(entryLifetime)
+                if (attachment == null) {
+                    runCatching { entryLifetime.deny() }
+                    LocalRetailPhysicalReply.Unavailable(LocalServiceProblem.SESSION_ENDED, opId)
+                } else {
+                    val reply = s.retailPhysical.start(opId, entryLifetime)
+                    if (reply is LocalRetailPhysicalReply.Instruction) {
+                        val retained = RetainedRetailPhysicalInstruction(reply.value, entryLifetime, attachment)
+                        val handleId = retainReview(retained)
+                        RemoteRetailPhysicalInstructionHandle(handleId, reply.value.display)
+                    } else {
+                        runCatching { entryLifetime.deny() }
+                        runCatching { attachment.close() }
+                        reply
+                    }
+                }
+            }
+            "retailPhysical.instructionDeliverable" -> {
+                require(data.size == 1 && frame.secrets.size == 0)
+                val retained = reviews[data[0] as DomainId] as? RetainedRetailPhysicalInstruction
+                retained != null && !retained.entryLifetime.denied && retained.instruction.deliverable()
+            }
+            "retailPhysical.instructionCapture" -> {
+                require(data.size == 2 && frame.secrets.size == 0)
+                val id = data[0] as DomainId
+                val retained = reviews[id] as? RetainedRetailPhysicalInstruction
+                if (retained == null || retained.entryLifetime.denied) {
+                    LocalRetailPhysicalCapture.Rejected
+                } else {
+                    val captured = retained.instruction.capture(data[1] as LocalRetailObservation)
+                    if (captured != LocalRetailPhysicalCapture.InvalidInput) {
+                        reviews.remove(id)
+                        reviewIds.remove(retained)
+                        retained.deny()
+                    }
+                    captured
+                }
+            }
+            "retailPhysical.instructionDeny" -> {
+                require(data.size == 1 && frame.secrets.size == 0)
+                val id = data[0] as DomainId
+                val retained = reviews.remove(id) as? RetainedRetailPhysicalInstruction
+                if (retained != null) {
+                    reviewIds.remove(retained)
+                    retained.deny()
+                }
+                true
+            }
+            "retailPhysical.continueSql" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.continueSql(data[0] as OperationId) }
+            "retailPhysical.recover" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.recover(data[0] as OperationId) }
+            "retailPhysical.pending" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.pending(data[0] as DomainId?) }
+            "retailPhysical.refundDues" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.refundDues(data[0] as DomainId?) }
+            "retailPhysical.acceptedRefundDues" -> { require(data.size == 2 && frame.secrets.size == 0); s.retailPhysical.acceptedRefundDues(data[0] as DomainId, data[1] as DomainId) }
+            "retailPhysical.pendingRefunds" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.pendingRefunds(data[0] as DomainId?) }
+            "retailPhysical.recoverRefundOperation" -> { require(data.size == 1 && frame.secrets.size == 0); s.retailPhysical.recoverRefundOperation(data[0] as OperationId) }
+            "retailPhysical.recoverRefund" -> { require(data.size == 4 && frame.secrets.size == 0); s.retailPhysical.recoverRefund(data[0] as DomainId, data[1] as DomainId, data[2] as DomainId, data[3] as DomainId) }
             else -> error("Unknown employee-console method")
         }
 
@@ -297,13 +391,26 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
             close()
             return@withLock false
         }
-        if (checked !is LocalSessionCheckResult.Current || !s.isCurrent() ||
-            s.attachmentKey != originalAttachment || checked.attachmentKey != originalAttachment
-        ) {
+        if (checked !is LocalSessionCheckResult.Current || !s.isCurrent()) {
             com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.service", "custody_authority_denied",
                 fields = mapOf("area" to requiredArea.name, "result" to checked::class.simpleName.orEmpty()))
             close()
             return@withLock false
+        }
+        val prev = originalAttachment
+        val next = checked.attachmentKey
+        val unchanged = s.attachmentKey == prev && next == prev
+        val validSilentRotation = s.attachmentKey == next &&
+            prev != null && next != null && next.ownerId == prev.ownerId && next.generation > prev.generation
+        if (!unchanged && !validSilentRotation) {
+            com.ukkera.pos.diagnostics.PosDiag.warn("desktop.ipc.service", "custody_authority_denied",
+                fields = mapOf("area" to requiredArea.name, "result" to "attachment_mismatch"))
+            close()
+            return@withLock false
+        }
+        if (validSilentRotation) {
+            originalAttachment = next
+            clearEphemeralHandles()
         }
         requiredArea in checked.display.allowedAreas
     }
@@ -364,7 +471,7 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
         val s = employee
         val selected = correlation
         employee = null; originalAttachment = null; correlation = null
-        reviews.clear(); reviewIds.clear()
+        clearEphemeralHandles()
         if (s != null && selected != null) {
             // The root gateway, not this transport handle, owns durable credential/revocation
             // custody. Its logout contract remains callable after synchronous close().
@@ -388,10 +495,5 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
         // durable cleanupStatus/retryCleanup and next sign-in retain that original revocation.
     }
 
-    private fun project(display: SessionDisplayContext): SessionDisplayContext =
-        display.copy(allowedAreas = display.allowedAreas.intersect(AREAS))
-    private companion object {
-        val WORKFLOWS = setOf(LocalWorkflow.CATALOG, LocalWorkflow.SETUP)
-        val AREAS = setOf(AppArea.CATALOG, AppArea.SETUP, AppArea.PEOPLE, AppArea.DEVICES, AppArea.SESSION)
-    }
+    private fun project(display: SessionDisplayContext): SessionDisplayContext = display
 }

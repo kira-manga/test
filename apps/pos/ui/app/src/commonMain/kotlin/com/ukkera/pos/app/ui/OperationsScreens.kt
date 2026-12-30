@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -257,7 +258,7 @@ internal fun DrawerScreen(state: EntryPresentation, change: ((EntryPresentation)
 internal fun StockScreen(training: TrainingWorkspace, state: EntryPresentation, change: ((EntryPresentation) -> EntryPresentation) -> Unit) {
     val language = LocalAppLanguage.current
     val products = training.search(state.query, null)
-    val totalUnits = products.sumOf { it.available }
+    val totalUnits = remember(products) { products.sumOf { it.available } }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val pagePadding = if (maxWidth < 600.dp) 12.dp else 24.dp
         LazyColumn(
@@ -300,7 +301,7 @@ internal fun StockScreen(training: TrainingWorkspace, state: EntryPresentation, 
             if (products.isEmpty()) {
                 item { PosEmptyState(Glyph.BOX, copy(Copy.NO_PRODUCTS)) }
             }
-            items(products, key = { it.id.value }) { product ->
+            items(products, key = { it.id.value }, contentType = { "training-stock-product" }) { product ->
                 PosCard(padding = PaddingValues(16.dp)) {
                     Row(
                         Modifier.fillMaxWidth(),

@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryViewModel
 import com.ukkera.pos.app.LocalAdministrationBusy
+import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.AppArea
@@ -55,6 +56,30 @@ import com.ukkera.pos.security.LocalSetupCompositionMode
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+
+/**
+ * On a remote LAN client, the full employee/device directory is Master-only: directory reads
+ * return UNAVAILABLE / NOT_CONFIGURED even while the LAN link and employee-creation lane are
+ * healthy. Avoid showing a false "Disconnected from Master [POS-NET-02]" banner in that state.
+ */
+internal fun isRemoteMasterOnlyDirectoryUnavailable(
+    remoteMasterClient: Boolean,
+    readProblem: LocalServiceProblem?,
+    employeeCreationConfigured: Boolean,
+    creationLoaded: Boolean,
+    creationProblem: LocalServiceProblem?,
+    pendingLoaded: Boolean,
+    pendingProblem: LocalServiceProblem?,
+): Boolean {
+    if (!remoteMasterClient || readProblem == null) return false
+    if (readProblem == LocalServiceProblem.NOT_CONFIGURED || readProblem == LocalServiceProblem.NOT_IMPLEMENTED) {
+        return true
+    }
+    if (readProblem != LocalServiceProblem.UNAVAILABLE) return false
+    return pendingLoaded &&
+        pendingProblem == null &&
+        (!employeeCreationConfigured || (creationLoaded && creationProblem == null))
+}
 
 /** Real protected administration, deliberately separate from the generic business-command UI. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -154,8 +179,17 @@ internal fun LocalAdministrationScreen(
                                 posText(Res.string.pos_admin_configure_station_peripherals_and_ma_en, Res.string.pos_admin_configure_station_peripherals_and_ma_ar)
                             },
                         )
-                        LiveSyncStatusPill(
+                        val remoteMasterOnlyDirectory = isRemoteMasterOnlyDirectoryUnavailable(
+                            remoteMasterClient = runtimePresentation.remoteMasterClient,
                             readProblem = state.readProblem,
+                            employeeCreationConfigured = controller.employeeCreationConfigured,
+                            creationLoaded = state.creation.loaded,
+                            creationProblem = state.creation.problem,
+                            pendingLoaded = state.pendingLoaded,
+                            pendingProblem = state.pendingProblem,
+                        )
+                        LiveSyncStatusPill(
+                            readProblem = if (remoteMasterOnlyDirectory) null else state.readProblem,
                             sessionProblem = runtimePresentation.sessionProblem,
                             working = state.working,
                             onlineText = posText(Res.string.pos_admin_auto_syncing_en, Res.string.pos_admin_auto_syncing_ar),
@@ -201,16 +235,37 @@ internal fun LocalAdministrationScreen(
                 }
 
                 state.readProblem?.let { problem ->
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Notice(localReadProblem(problem, runtimePresentation.remoteMasterClient), caution = true, code = "POS-ADM-009", screen = "administration.screen")
-                            OutlinedButton(
-                                onClick = { controller.refresh(token) },
-                                enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.touchTarget().testTag(PosTestTags.ADMIN_REFRESH_BUTTON),
-                            ) {
-                                Text(posText(Res.string.pos_admin_retry_en, Res.string.pos_admin_retry_ar))
+                    val remoteMasterOnlyDirectory = isRemoteMasterOnlyDirectoryUnavailable(
+                        remoteMasterClient = runtimePresentation.remoteMasterClient,
+                        readProblem = problem,
+                        employeeCreationConfigured = controller.employeeCreationConfigured,
+                        creationLoaded = state.creation.loaded,
+                        creationProblem = state.creation.problem,
+                        pendingLoaded = state.pendingLoaded,
+                        pendingProblem = state.pendingProblem,
+                    )
+                    if (remoteMasterOnlyDirectory) {
+                        item(key = "remote-master-only-directory-info") {
+                            Notice(
+                                posText(
+                                    Res.string.pos_admin_remote_master_only_directory_en,
+                                    Res.string.pos_admin_remote_master_only_directory_ar,
+                                ),
+                                info = true,
+                            )
+                        }
+                    } else {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Notice(localReadProblem(problem, runtimePresentation.remoteMasterClient), caution = true, code = "POS-ADM-009", screen = "administration.screen")
+                                OutlinedButton(
+                                    onClick = { controller.refresh(token) },
+                                    enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.touchTarget().testTag(PosTestTags.ADMIN_REFRESH_BUTTON),
+                                ) {
+                                    Text(posText(Res.string.pos_admin_retry_en, Res.string.pos_admin_retry_ar))
+                                }
                             }
                         }
                     }
@@ -298,7 +353,11 @@ internal fun LocalAdministrationScreen(
                         }
                     }
 
-                    items(view.accounts, key = { "account/${it.actorId.value}" }) { account ->
+                    items(
+                        view.accounts,
+                        key = { "account/${it.actorId.value}" },
+                        contentType = { if (state.query.targetId == null) "account-row" else "account-detail" },
+                    ) { account ->
                         if (state.query.targetId == null) {
                             AccountDirectoryRow(
                                 account = account,
@@ -312,7 +371,11 @@ internal fun LocalAdministrationScreen(
                         }
                     }
 
-                    items(view.devices, key = { "device/${it.deviceId.value}" }) { device ->
+                    items(
+                        view.devices,
+                        key = { "device/${it.deviceId.value}" },
+                        contentType = { "device-card" },
+                    ) { device ->
                         PosCard {
                             DeviceSummary(device, selected = state.query.targetId != null)
                             if (state.query.targetId == null) {
@@ -468,7 +531,11 @@ internal fun LocalAdministrationScreen(
                         }
 
                         if (showGrants) {
-                            itemsIndexed(grants, key = { index, _ -> "grant/$index" }) { index, grant ->
+                            itemsIndexed(
+                                grants,
+                                key = { index, _ -> "grant/$index" },
+                                contentType = { _, _ -> "grant" },
+                            ) { index, grant ->
                                 GrantDetails(index, grant)
                             }
                         }
@@ -488,7 +555,11 @@ internal fun LocalAdministrationScreen(
                                 }
                             }
                         }
-                        items(detail.retainedSessions, key = { "session/${it.sessionId.value}" }) { session ->
+                        items(
+                            detail.retainedSessions,
+                            key = { "session/${it.sessionId.value}" },
+                            contentType = { "retained-session" },
+                        ) { session ->
                             RetainedSession(session, view, state, controller, token)
                         }
 

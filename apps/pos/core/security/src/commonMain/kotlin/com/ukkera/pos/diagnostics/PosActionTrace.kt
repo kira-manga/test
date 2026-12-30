@@ -52,6 +52,7 @@ public class PosActionTrace private constructor(
             val created = PosActionTrace(action, detail)
             val mark = TimeSource.Monotonic.markNow()
             var outcome = "ok"
+            var wasCancelled = false
             var originalCancellation: CancellationException? = null
             try {
                 return withContext(created) {
@@ -63,14 +64,15 @@ public class PosActionTrace private constructor(
                     }
                 }
             } catch (cancelled: CancellationException) {
-                outcome = cancelled::class.simpleName ?: "cancelled"
+                outcome = "cancelled"
+                wasCancelled = true
                 throw originalCancellation ?: cancelled
             } catch (failure: Throwable) {
                 outcome = failure::class.simpleName ?: "error"
                 throw failure
             } finally {
                 val totalMs = mark.elapsedNow().inWholeMilliseconds
-                created.emit(totalMs, outcome)
+                created.emit(totalMs, outcome, wasCancelled)
             }
         }
     }
@@ -95,7 +97,7 @@ public class PosActionTrace private constructor(
 
     public fun rpcOperations(): List<String> = rpcs.value.map { it.operation }
 
-    private fun emit(totalMs: Long, outcome: String) {
+    private fun emit(totalMs: Long, outcome: String, cancelled: Boolean = false) {
         val recordedRpcs = rpcs.value
         val recordedStages = stages.value
         val rpcTotalMs = recordedRpcs.sumOf { it.durationMs }
@@ -115,7 +117,8 @@ public class PosActionTrace private constructor(
         if (recordedStages.isNotEmpty()) {
             fields["stages"] = recordedStages.joinToString(",") { "${it.name}=${it.durationMs}ms" }
         }
-        val level = if (totalMs >= SLOW_ACTION_THRESHOLD_MS) PosDiagLevel.WARN else PosDiagLevel.INFO
+        // Routine coroutine cancellations (tab navigation, scope teardown) are never errors/warnings.
+        val level = if (!cancelled && totalMs >= SLOW_ACTION_THRESHOLD_MS) PosDiagLevel.WARN else PosDiagLevel.INFO
         PosDiag.record(
             level = level,
             component = "pos.perf",

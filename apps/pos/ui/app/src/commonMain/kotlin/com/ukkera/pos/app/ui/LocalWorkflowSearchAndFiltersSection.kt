@@ -210,9 +210,11 @@ internal fun LazyListScope.workflowHeaderItem(
             }
             // Links to the area's other screens, never tabs: the heading already names this one and
             // Back returns to the first. Restricted modes keep their in-place selection.
-            val destinations = when {
-                !policyFiltered -> if (workflows.size > 1) workflows else emptyList()
-                else -> workflows.filter { it != state.workflow && (areaRoot || it != workflows.first()) }
+            val destinations = remember(policyFiltered, workflows, state.workflow, areaRoot) {
+                when {
+                    !policyFiltered -> if (workflows.size > 1) workflows else emptyList()
+                    else -> workflows.filter { it != state.workflow && (areaRoot || it != workflows.first()) }
+                }
             }
             if (state.workflow == LocalWorkflow.ORDERS && policyFiltered) {
                 LocalOrdersQuickControls(
@@ -446,10 +448,12 @@ private fun WorkflowSearchAndFiltersSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (state.workflow == LocalWorkflow.CASH) {
-            val hasOpenCashSession = state.page?.records?.any {
-                it.reference.kind == LocalRecordKind.CASH_SESSION &&
-                    it.status?.english.equals("OPEN", ignoreCase = true)
-            } == true
+            val hasOpenCashSession = remember(state.page) {
+                state.page?.records?.any {
+                    it.reference.kind == LocalRecordKind.CASH_SESSION &&
+                        it.status?.english.equals("OPEN", ignoreCase = true)
+                } == true
+            }
             val uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL
             LocalCashControls(
                 query = state.cashQuery,
@@ -471,13 +475,15 @@ private fun WorkflowSearchAndFiltersSection(
         }
         if (state.workflow == LocalWorkflow.RETURNS) {
             val uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL
-            val returnSections = if (customerReceiptsOnly) {
-                listOf(LocalReturnSection.RECEIPTS)
-            } else {
-                buildList {
-                    if (uiHints.canViewReturnCases) add(LocalReturnSection.CASES)
-                    if (uiHints.canViewReturnReceipts) add(LocalReturnSection.RECEIPTS)
-                }.ifEmpty { listOf(state.returnQuery.section) }
+            val returnSections = remember(customerReceiptsOnly, uiHints, state.returnQuery.section) {
+                if (customerReceiptsOnly) {
+                    listOf(LocalReturnSection.RECEIPTS)
+                } else {
+                    buildList {
+                        if (uiHints.canViewReturnCases) add(LocalReturnSection.CASES)
+                        if (uiHints.canViewReturnReceipts) add(LocalReturnSection.RECEIPTS)
+                    }.ifEmpty { listOf(state.returnQuery.section) }
+                }
             }
             if (returnSections.size > 1 || customerReceiptsOnly) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 returnSections.forEach { section ->
@@ -552,29 +558,33 @@ private fun WorkflowSearchAndFiltersSection(
                     runtime.navigate(NavigationAction.Push(AppRoute.PurchaseSection(section, state.purchasingQuery.includeCosts)), token)
                 else controller.selectPurchasing(state.purchasingQuery.copy(section = section), token)
             }
-            val purchasingSections = when {
-                invoiceOnly -> invoiceUiSections
-                supplierOnly -> listOf(LocalPurchasingSection.SUPPLIERS)
-                else -> LocalPurchasingSection.entries.filter { section ->
-                    when (section) {
-                        LocalPurchasingSection.DOCUMENTS -> uiHints.canViewPurchasingDocuments
-                        else -> true
+            val purchasingSections = remember(invoiceOnly, supplierOnly, uiHints.canViewPurchasingDocuments) {
+                when {
+                    invoiceOnly -> invoiceUiSections
+                    supplierOnly -> listOf(LocalPurchasingSection.SUPPLIERS)
+                    else -> LocalPurchasingSection.entries.filter { section ->
+                        when (section) {
+                            LocalPurchasingSection.DOCUMENTS -> uiHints.canViewPurchasingDocuments
+                            else -> true
+                        }
                     }
                 }
             }
-            val primaryPurchasingBase = listOf(
-                LocalPurchasingSection.SUPPLIERS,
-                LocalPurchasingSection.ORDERS,
-                LocalPurchasingSection.INVOICES,
-                LocalPurchasingSection.PAYABLES,
-            )
-            val primaryPurchasingSections = buildList {
-                primaryPurchasingBase.forEach { if (it in purchasingSections) add(it) }
-                if (state.purchasingQuery.section in purchasingSections && state.purchasingQuery.section !in this) {
-                    add(state.purchasingQuery.section)
+            val (primaryPurchasingSections, secondaryPurchasingSections) = remember(purchasingSections, state.purchasingQuery.section) {
+                val primaryBase = listOf(
+                    LocalPurchasingSection.SUPPLIERS,
+                    LocalPurchasingSection.ORDERS,
+                    LocalPurchasingSection.INVOICES,
+                    LocalPurchasingSection.PAYABLES,
+                )
+                val primary = buildList {
+                    primaryBase.forEach { if (it in purchasingSections) add(it) }
+                    if (state.purchasingQuery.section in purchasingSections && state.purchasingQuery.section !in this) {
+                        add(state.purchasingQuery.section)
+                    }
                 }
+                primary to purchasingSections.filter { it !in primary }
             }
-            val secondaryPurchasingSections = purchasingSections.filter { it !in primaryPurchasingSections }
             val purchasingSectionLabel: @Composable (LocalPurchasingSection) -> String = { section ->
                 when {
                     section == LocalPurchasingSection.ORDERS && invoiceCaptureOnly ->

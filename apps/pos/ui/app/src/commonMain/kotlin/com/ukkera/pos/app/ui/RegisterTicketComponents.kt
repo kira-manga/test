@@ -913,17 +913,17 @@ internal fun RegisterTicketPanel(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                item(key = "ticket-header") { ticketHeader() }
+                item(key = "ticket-header", contentType = "ticket-header") { ticketHeader() }
                 if (channels.size > 1) {
-                    item(key = "ticket-channels") { ticketChannels() }
+                    item(key = "ticket-channels", contentType = "ticket-channels") { ticketChannels() }
                 }
-                item(key = "ticket-top-divider") { HorizontalDivider(color = Outline) }
+                item(key = "ticket-top-divider", contentType = "ticket-divider") { HorizontalDivider(color = Outline) }
                 if (cart.isEmpty()) {
-                    item(key = "ticket-empty") { ticketEmpty(Modifier) }
+                    item(key = "ticket-empty", contentType = "ticket-empty") { ticketEmpty(Modifier) }
                 } else {
-                    items(cart, key = { it.lineKey.value }) { item -> ticketItemCard(item) }
+                    items(cart, key = { it.lineKey.value }, contentType = { "ticket-line" }) { item -> ticketItemCard(item) }
                 }
-                item(key = "ticket-footer") { ticketFooter() }
+                item(key = "ticket-footer", contentType = "ticket-footer") { ticketFooter() }
             }
         } else {
             // Keep header pinned at top and compact totals/pay/discount trigger pinned at bottom;
@@ -937,14 +937,14 @@ internal fun RegisterTicketPanel(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     if (channels.size > 1) {
-                        item(key = "ticket-channels") { ticketChannels() }
+                        item(key = "ticket-channels", contentType = "ticket-channels") { ticketChannels() }
                     }
                     if (cart.isEmpty()) {
-                        item(key = "ticket-empty") {
+                        item(key = "ticket-empty", contentType = "ticket-empty") {
                             ticketEmpty(Modifier.fillMaxWidth().padding(vertical = 20.dp))
                         }
                     } else {
-                        items(cart, key = { it.lineKey.value }) { item -> ticketItemCard(item) }
+                        items(cart, key = { it.lineKey.value }, contentType = { "ticket-line" }) { item -> ticketItemCard(item) }
                     }
                 }
                 ticketFooter()

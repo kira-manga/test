@@ -124,6 +124,7 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                     original.verifiedMaster === verified)
                 LanClient(target, original, actionId, settings, endpoint, newLanScope()).also {
                     it.automaticResumeRequested = automatic
+                    it.observedNonEmptyLanNetworks = host.lanNetworks.isNotEmpty()
                     host.lanAttachment = it
                     target.lanTransferEntered = true
                     host.lanPairing.stopLanPairingCourierLocked()
@@ -145,6 +146,7 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                     attachment.value.startDiscovery()
                     withSetupLock(host.gate) {
                         if (!lanOwnerCurrentLocked(attachment)) return@withSetupLock
+                        attachment.preparedOnce = true
                         attachment.discoveryActive = true
                         if (automatic || attachment.original.verifiedMaster != null) startLanClientMonitorLocked(attachment)
                         host.view = host.view.copy(problem = null, nativeProblem = null)
@@ -155,6 +157,7 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                     withSetupLock(host.gate) { attachment.selectedEndpoint = endpoint; attachment.discoveryActive = false }
                     com.ukkera.pos.diagnostics.PosActionTrace.trace("PAIRING_CONNECT", detail = "direct") {
                         attachment.value.connect(endpoint)
+                        withSetupLock(host.gate) { if (lanOwnerCurrentLocked(attachment)) attachment.preparedOnce = true }
                         if (automatic && attachment.original.verifiedMaster != null) {
                             host.lanLaunchRecord?.retainClient(actionId, settings, endpoint)
                         }
@@ -257,6 +260,8 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
         attachment.discoveryObserver?.cancel(); attachment.discoveryObserver = null
         attachment.status = LocalSetupLanStatus.CONNECTED
         attachment.connectedOnce = true
+        attachment.preparedOnce = true
+        attachment.waitingForNetworkInterfaceLogged = false
         attachment.consecutiveDirectRecoveryFailures = 0
         startLanClientMonitorLocked(attachment)
         fetchRemoteBranchInfoLocked(attachment)
@@ -404,14 +409,22 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                 try {
                     val observed = runCatching { host.services.observeLanNetworks().take(64).toList() }
                         .onFailure { if (it is CancellationException) throw it }.getOrNull()
-                    withSetupLock(host.gate) {
+                    val allInterfacesDown = withSetupLock(host.gate) {
                         requireOriginal(lanClientRetainedLocked(attachment))
-                        if (observed != null) host.lanNetworks = observed
+                        if (observed != null) {
+                            host.lanNetworks = observed
+                            if (observed.isNotEmpty()) {
+                                attachment.observedNonEmptyLanNetworks = true
+                                attachment.waitingForNetworkInterfaceLogged = false
+                            }
+                        }
                         withdrawLanAuthenticationLocked(attachment)
                         requireOriginal(attachment.authenticationDenialFailure == null)
                         attachment.status = LocalSetupLanStatus.CONNECTING; attachment.endpoint = null
                         attachment.discoveryActive = false; attachment.discoveredMasters = emptyList()
                         host.publishLocked()
+                        replacementSettings == null && observed != null && observed.isEmpty() &&
+                            (attachment.observedNonEmptyLanNetworks || attachment.networkReselectionRequired)
                     }
                     val oldObserver = withSetupLock(host.gate) { attachment.discoveryObserver }
                     oldObserver?.cancelAndJoin()
@@ -421,14 +434,25 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                     }
                     val departedLocalNetwork = replacementSettings == null && observed != null && observed.isNotEmpty() &&
                         !attachment.settings.matchesObservedNetwork(observed)
-                    if (departedLocalNetwork) {
+                    if (departedLocalNetwork || allInterfacesDown) {
                         attachment.value.retireTransportForReselection()
-                        withSetupLock(host.gate) {
-                            if (host.retiring || host.lanAttachment !== attachment) return@withSetupLock
+                        val logWaiting = withSetupLock(host.gate) {
+                            if (host.retiring || host.lanAttachment !== attachment) return@withSetupLock false
                             attachment.authentication = null; attachment.selectedCandidateId = null; attachment.observedEndpoint = null
                             attachment.endpoint = null; attachment.discoveryActive = false; attachment.discoveredMasters = emptyList()
                             attachment.networkReselectionRequired = true; attachment.status = LocalSetupLanStatus.UNAVAILABLE
                             host.problemLocked(LocalSetupProblem.NATIVE_UNAVAILABLE)
+                            if (allInterfacesDown && !attachment.waitingForNetworkInterfaceLogged) {
+                                attachment.waitingForNetworkInterfaceLogged = true
+                                true
+                            } else false
+                        }
+                        if (logWaiting) {
+                            PosDiag.info(
+                                "setup.lan_client",
+                                "network_interface_down_waiting",
+                                fields = mapOf("automatic" to automatic.toString()),
+                            )
                         }
                         return@setupOperation
                     }
@@ -507,7 +531,12 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                         .onFailure { if (it is CancellationException) throw it }.getOrNull()
                     withSetupLock(host.gate) {
                         if (host.retiring || host.lanAttachment !== attachment) return@withSetupLock
-                        if (refreshed != null) host.lanNetworks = refreshed
+                        if (refreshed != null) {
+                            host.lanNetworks = refreshed
+                            if (refreshed.isNotEmpty()) attachment.observedNonEmptyLanNetworks = true
+                        }
+                        // Real platform rejected dead/missing interface: treat future empty interface scans as down.
+                        attachment.observedNonEmptyLanNetworks = true
                         withdrawLanAuthenticationLocked(attachment)
                         attachment.authentication = null; attachment.selectedCandidateId = null; attachment.observedEndpoint = null
                         attachment.endpoint = null; attachment.discoveryActive = false; attachment.discoveredMasters = emptyList()
@@ -567,8 +596,7 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                 val keepRunning = withSetupLock(host.gate) {
                     if (!lanClientRetainedLocked(attachment) || attachment.status == LocalSetupLanStatus.UNKNOWN) false
                     else {
-                        val canAutoRecover = attachment.connectedOnce || attachment.automaticResumeRequested ||
-                            (attachment.selectedEndpoint != null && attachment.original.verifiedMaster != null)
+                        val canAutoRecover = attachment.connectedOnce || attachment.preparedOnce || attachment.automaticResumeRequested
                         val canAutoSelectDiscovered = attachment.connectedOnce || attachment.automaticResumeRequested ||
                             attachment.consecutiveDirectRecoveryFailures > 0
                         if (!host.activeWork && canAutoRecover) {
@@ -601,32 +629,82 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
 
                 // Invoke recovery and discovery connection outside gate.
                 if (shouldRecover) {
-                    PosDiag.info("setup.lan_client", "monitor_auto_recover", fields = mapOf("retryDelayMs" to retryDelay.toString()))
-                    recoverLanClient(automatic = true, replacementInput = null)
-                    retryDelay = (retryDelay * 2).coerceAtMost(30_000L)
+                    val observed = runCatching { host.services.observeLanNetworks().take(64).toList() }
+                        .onFailure { if (it is CancellationException) throw it }.getOrNull()
+                    val deferWhileInterfacesDown = withSetupLock(host.gate) {
+                        if (!lanClientRetainedLocked(attachment)) return@withSetupLock false
+                        if (observed != null) {
+                            host.lanNetworks = observed
+                            if (observed.isNotEmpty()) {
+                                attachment.observedNonEmptyLanNetworks = true
+                                attachment.waitingForNetworkInterfaceLogged = false
+                                false
+                            } else if (attachment.observedNonEmptyLanNetworks) {
+                                attachment.networkReselectionRequired = true
+                                host.publishLocked()
+                                true
+                            } else false
+                        } else false
+                    }
+                    if (deferWhileInterfacesDown) {
+                        val shouldLog = withSetupLock(host.gate) {
+                            if (lanClientRetainedLocked(attachment) && !attachment.waitingForNetworkInterfaceLogged) {
+                                attachment.waitingForNetworkInterfaceLogged = true
+                                true
+                            } else false
+                        }
+                        if (shouldLog) {
+                            PosDiag.info("setup.lan_client", "network_interface_down_waiting",
+                                fields = mapOf("retryDelayMs" to retryDelay.toString()))
+                        }
+                        retryDelay = (retryDelay * 2).coerceAtMost(30_000L)
+                    } else {
+                        PosDiag.info("setup.lan_client", "monitor_auto_recover", fields = mapOf("retryDelayMs" to retryDelay.toString()))
+                        recoverLanClient(automatic = true, replacementInput = null)
+                        retryDelay = (retryDelay * 2).coerceAtMost(30_000L)
+                    }
                 } else if (shouldProbeReselection) {
                     val observed = runCatching { host.services.observeLanNetworks().take(64).toList() }
                         .onFailure { if (it is CancellationException) throw it }.getOrNull()
                     if (observed != null) {
-                        val replacement = withSetupLock(host.gate) {
-                            if (!lanClientRetainedLocked(attachment) || !attachment.networkReselectionRequired) null
-                            else {
-                                host.lanNetworks = observed; host.publishLocked()
-                                val currentSettings = attachment.settings
-                                if (currentSettings.matchesObservedNetwork(observed)) currentSettings.toLanInput()
+                        if (observed.isEmpty()) {
+                            val shouldLog = withSetupLock(host.gate) {
+                                if (!lanClientRetainedLocked(attachment)) false
                                 else {
-                                    val sameInterface = observed.firstOrNull {
-                                        it.interfaceName == currentSettings.lan.interfaceName && currentSettings.lan.allows(it.localAddress)
-                                    }
-                                    val matchingSubnet = sameInterface ?: observed.singleOrNull { currentSettings.lan.allows(it.localAddress) }
-                                    matchingSubnet?.let { net -> currentSettings.toLanInput(net.interfaceName, net.localAddress) }
+                                    host.lanNetworks = emptyList(); host.publishLocked()
+                                    if (!attachment.waitingForNetworkInterfaceLogged) {
+                                        attachment.waitingForNetworkInterfaceLogged = true
+                                        true
+                                    } else false
                                 }
                             }
-                        }
-                        if (replacement != null) {
-                            PosDiag.info("setup.lan_client", "monitor_network_reselection_auto_recover",
-                                fields = mapOf("interfaceName" to replacement.interfaceName, "localAddress" to replacement.localAddress))
-                            recoverLanClient(automatic = true, replacementInput = replacement)
+                            if (shouldLog) {
+                                PosDiag.info("setup.lan_client", "network_interface_down_waiting",
+                                    fields = mapOf("retryDelayMs" to retryDelay.toString()))
+                            }
+                        } else {
+                            val replacement = withSetupLock(host.gate) {
+                                if (!lanClientRetainedLocked(attachment) || !attachment.networkReselectionRequired) null
+                                else {
+                                    attachment.observedNonEmptyLanNetworks = true
+                                    attachment.waitingForNetworkInterfaceLogged = false
+                                    host.lanNetworks = observed; host.publishLocked()
+                                    val currentSettings = attachment.settings
+                                    if (currentSettings.matchesObservedNetwork(observed)) currentSettings.toLanInput()
+                                    else {
+                                        val sameInterface = observed.firstOrNull {
+                                            it.interfaceName == currentSettings.lan.interfaceName && currentSettings.lan.allows(it.localAddress)
+                                        }
+                                        val matchingSubnet = sameInterface ?: observed.singleOrNull { currentSettings.lan.allows(it.localAddress) }
+                                        matchingSubnet?.let { net -> currentSettings.toLanInput(net.interfaceName, net.localAddress) }
+                                    }
+                                }
+                            }
+                            if (replacement != null) {
+                                PosDiag.info("setup.lan_client", "monitor_network_reselection_auto_recover",
+                                    fields = mapOf("interfaceName" to replacement.interfaceName, "localAddress" to replacement.localAddress))
+                                recoverLanClient(automatic = true, replacementInput = replacement)
+                            }
                         }
                     }
                     retryDelay = (retryDelay * 2).coerceAtMost(30_000L)
@@ -728,7 +806,9 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
             attachment.observedEndpoint = endpoint; attachment.endpoint = endpoint
             attachment.status = if (attachment is LanHost) LocalSetupLanStatus.LISTENING else LocalSetupLanStatus.CONNECTED
             if (attachment is LanClient) {
-                attachment.connectedOnce = true; attachment.consecutiveDirectRecoveryFailures = 0
+                attachment.connectedOnce = true; attachment.preparedOnce = true
+                attachment.waitingForNetworkInterfaceLogged = false
+                attachment.consecutiveDirectRecoveryFailures = 0
                 startLanClientMonitorLocked(attachment); fetchRemoteBranchInfoLocked(attachment)
             }
             host.view = host.view.copy(problem = null, nativeProblem = null)

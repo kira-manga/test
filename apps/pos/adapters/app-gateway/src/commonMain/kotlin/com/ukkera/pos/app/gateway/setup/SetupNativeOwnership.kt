@@ -208,11 +208,14 @@ internal class LanClient(
     var discoveryObserver: Job? = null
     var connectionMonitor: Job? = null
     var connectedOnce: Boolean = false
+    var preparedOnce: Boolean = false
     var automaticResumeRequested: Boolean = false
     var authentication: LocalSetupLanAuthentication? = null
     var authenticationPublished: Boolean = false
     var authenticationDenialFailure: Throwable? = null
     var networkReselectionRequired: Boolean = false
+    var observedNonEmptyLanNetworks: Boolean = false
+    var waitingForNetworkInterfaceLogged: Boolean = false
     var consecutiveDirectRecoveryFailures: Int = 0
     override val captured: Boolean get() = acquired != null
     val value: LocalSetupLanClient get() = checkNotNull(acquired)

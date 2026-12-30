@@ -343,7 +343,33 @@ internal class LocalRpcMasterAuthenticationIngress(
                     ),
                 )
             }
-            if (!accepted) reportLocalMasterRpcAuthenticationStage(stage)
+            if (!accepted) {
+                reportLocalMasterRpcAuthenticationStage(stage)
+                if (request.action == LocalRpcAuthenticationAction.LOGIN) {
+                    val bucket = if (stage == LocalMasterRpcAuthenticationStage.REQUEST_SHAPE) {
+                        val loginValue = request.login
+                        val passwordValue = request.password
+                        when {
+                            loginValue == null -> "invalid_login_format"
+                            runCatching { LocalLoginIdentifier(loginValue).value == loginValue }.getOrDefault(false).not() ->
+                                "invalid_login_format"
+                            passwordValue == null || passwordValue.size !in 4..1024 -> "password_length"
+                            else -> "invalid_request_shape"
+                        }
+                    } else {
+                        "ingress_${stage.name.lowercase()}"
+                    }
+                    PosDiag.warn(
+                        component = "rpc.master.auth",
+                        event = "sign_in_denied",
+                        fields = mapOf(
+                            "reason" to bucket,
+                            "hasDevice" to (context.peer.fingerprint != null).toString(),
+                            "elapsedMs" to authMs.toString(),
+                        ),
+                    )
+                }
+            }
             withContext(NonCancellable) {
                 unretained?.let { session ->
                     try { registration.revokeApplicationSession(session) }

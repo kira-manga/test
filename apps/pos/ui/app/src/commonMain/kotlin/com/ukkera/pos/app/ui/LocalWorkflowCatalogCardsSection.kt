@@ -10,6 +10,7 @@ import com.ukkera.pos.app.ConfigurationCardKind
 import com.ukkera.pos.app.EntryViewModel
 import com.ukkera.pos.app.LocalWorkflowController
 import com.ukkera.pos.app.LocalWorkspaceState
+import com.ukkera.pos.app.RuntimePresentation
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.NavigationToken
@@ -148,6 +149,7 @@ internal fun rememberCatalogPublicationGuardState(
 
 internal fun LazyListScope.catalogPublicationItems(
     runtime: UkkeraRuntime,
+    runtimePresentation: RuntimePresentation,
     model: EntryViewModel,
     controller: LocalWorkflowController,
     state: LocalWorkspaceState,
@@ -165,17 +167,17 @@ internal fun LazyListScope.catalogPublicationItems(
             runtime.rootScope.pausedCatalogParent(runtime.navigator.state.value.activeStack)?.invalidateCatalogPage()
     }
     val baseParentReady = !state.attachmentReviewRequired && !otherBusy && state.form == null && !state.formFrozen
-    val catalogGw = runtime.localSessionFor(token)?.companyCatalog
-    val canAuthorCatalog = catalogGw?.configured == true &&
-        (runtime.presentation.value.display?.uiHints?.canAuthorCatalog ?: true)
+    val catalogGw = controller.companyCatalogGateway
+    val canAuthorCatalog = catalogGw.configured &&
+        (runtimePresentation.display?.uiHints?.canAuthorCatalog ?: true)
     val availableSections = CatalogAvailableSections(
         canAuthorCatalog = canAuthorCatalog,
         showDetailedForm = canAuthorCatalog,
-        showPricePolicy = canAuthorCatalog && catalogGw?.pricePolicies?.configured == true,
-        showFoodConfig = canAuthorCatalog && catalogGw?.foodConfiguration?.configured == true,
-        showReturnRights = canAuthorCatalog && catalogGw?.returnRights?.configured == true,
-        showCatalogRelease = canAuthorCatalog && catalogGw?.releases?.configured == true,
-        showSerialRegistration = canAuthorCatalog && catalogGw?.serialRegistrations?.configured == true,
+        showPricePolicy = canAuthorCatalog && catalogGw.pricePolicies.configured,
+        showFoodConfig = canAuthorCatalog && catalogGw.foodConfiguration.configured,
+        showReturnRights = canAuthorCatalog && catalogGw.returnRights.configured,
+        showCatalogRelease = canAuthorCatalog && catalogGw.releases.configured,
+        showSerialRegistration = canAuthorCatalog && catalogGw.serialRegistrations.configured,
     )
     // Quick Add reads the live catalog directly on the Master during prepare(); do not block
     // submission merely because the product list page has not finished rendering yet.
