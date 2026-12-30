@@ -1154,7 +1154,7 @@
     <string name="pos_admin_add_update_grant_ar">حفظ الصلاحية</string>
     <string name="pos_admin_template_grants_en">Role permissions (%1$s)</string>
     <string name="pos_admin_template_grants_ar">صلاحيات الدور (%2$s)</string>
-    <string name="pos_admin_no_ceiling_en">NO_CEILING(%1$s)</string>
+    <string name="pos_admin_no_ceiling_en">No limit (%1$s)</string>
     <string name="pos_admin_no_ceiling_ar">بدون سقف (%2$s)</string>
     <string name="pos_admin_max_sessions_must_be_between_1_and_1_en">Max sessions must be between 1 and 16.</string>
     <string name="pos_admin_max_sessions_must_be_between_1_and_1_ar">يجب أن يكون أقصى عدد جلسات بين ⁦1⁩ و⁦16⁩.</string>

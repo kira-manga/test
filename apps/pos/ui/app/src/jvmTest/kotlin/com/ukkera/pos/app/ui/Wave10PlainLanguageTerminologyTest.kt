@@ -58,13 +58,18 @@ class Wave10PlainLanguageTerminologyTest {
         val bannedEnglish = Regex(
             """(?:UUIDs?|P2P|X25519|P-256|digests?|fingerprints?|ledger|HMAC|\bRPC\b|KeyStore|keystore|DPAPI|\bCNG\b|""" +
                 """attestations?|attested|custody|tenant|compaction|immutable|durable|durably|audit(?:ed|ing|s)?|""" +
-                """\bv[12]\b|bounded batches|OS-isolated|\bin ms\b|\(ms\)|\bms\.|SHA-256|canonical|\bintents?\b|0700/0600|client journals?)""",
+                """\bv[12]\b|bounded batches|OS-isolated|\bin ms\b|\(ms\)|\bms\.|SHA-256|canonical|\bintents?\b|0700/0600|client journals?|""" +
+                """payment-correction:|customer-receipt:|customer-receipt-event:|arrival2|\bType\s+[a-z][a-z0-9-]*:)""",
             RegexOption.IGNORE_CASE,
         )
         val bannedArabic = Regex(
             """(?:UUID|P2P|X25519|P-256|SHA-256|HMAC|\bRPC\b|KeyStore|DPAPI|\bCNG\b|OS-isolated|0700/0600|\bv[12]\b|""" +
-                """مللي ثانية|سجل تدقيق|عهدة نقد|بصمة جذر الثقة)""",
+                """مللي ثانية|سجل تدقيق|عهدة نقد|بصمة جذر الثقة|""" +
+                """payment-correction:|customer-receipt:|customer-receipt-event:|arrival2|اكتب\s+[a-z][a-z0-9-]*:)""",
             RegexOption.IGNORE_CASE,
+        )
+        val bannedDeveloperSyntax = Regex(
+            """(?:\b[a-z]+-[a-z]+:|\b[A-Z]{2,}_[A-Z0-9_]{2,}\b)""",
         )
 
         val dbf = DocumentBuilderFactory.newInstance()
@@ -78,7 +83,10 @@ class Wave10PlainLanguageTerminologyTest {
                 if (name !in referenced) continue
                 val value = elem.textContent.orEmpty()
                 val regex = if (name.endsWith("_ar")) bannedArabic else bannedEnglish
-                val hits = regex.findAll(value).map { it.value }.distinct().toList()
+                val hits = (regex.findAll(value) + bannedDeveloperSyntax.findAll(value))
+                    .map { it.value }
+                    .distinct()
+                    .toList()
                 if (hits.isNotEmpty()) {
                     violations += "${xml.name}:$name -> banned=${hits.joinToString(", ")} | value=\"$value\""
                 }

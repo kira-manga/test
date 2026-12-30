@@ -164,8 +164,8 @@
     <string name="pos_food_arabic_name_ar">الاسم بالعربية</string>
     <string name="pos_food_existing_modes_retirement_require_dr_en">Existing modes/retirement require draining and reconciliation; this template only creates stations or changes existing names. PAPER does not qualify a printer or assert physical printing.</string>
     <string name="pos_food_existing_modes_retirement_require_dr_ar">يتطلب تغيير الوضع أو إيقاف محطة قائمة تفريغ العمل والمعالجة؛ ينشئ هذا القالب المحطات أو يغير أسماء القائمة فقط. PAPER لا يعتمد طابعة أو يؤكد طباعة فعلية.</string>
-    <string name="pos_food_i_confirm_this_station_name_mode_bra_en">I confirm this station name/mode; branch KITCHEN_TASK / ADMINISTER is rechecked.</string>
-    <string name="pos_food_i_confirm_this_station_name_mode_bra_ar">أؤكد اسم المحطة ووضعها؛ تُراجع صلاحية الفرع KITCHEN_TASK / ADMINISTER.</string>
+    <string name="pos_food_i_confirm_this_station_name_mode_bra_en">I confirm this station name and mode. Kitchen station access is rechecked.</string>
+    <string name="pos_food_i_confirm_this_station_name_mode_bra_ar">أؤكد اسم المحطة ووضعها. تُراجع صلاحية محطة المطبخ الحالية.</string>
     <string name="pos_food_complete_recipe_station_warehouse_ro_en">Complete recipe → station / warehouse routing</string>
     <string name="pos_food_complete_recipe_station_warehouse_ro_ar">توجيه كامل من الوصفة إلى المحطات والمخزن</string>
     <string name="pos_food_choose_actually_activated_current_re_en">Choose actually activated current recipe</string>
@@ -184,8 +184,8 @@
     <string name="pos_food_choose_actual_station_for_this_exact_ar">اختيار محطة فعلية لهذا المفتاح الدقيق</string>
     <string name="pos_food_every_route_key_is_required_at_most_en">Fill in every kitchen route (up to 8). Different routes in one choice need different stations.</string>
     <string name="pos_food_every_route_key_is_required_at_most_ar">أكمل كل مسارات المطبخ (حتى 8). تحتاج المسارات المختلفة في الخيار الواحد إلى محطات مختلفة.</string>
-    <string name="pos_food_i_confirm_all_selected_recipe_keys_s_en">I confirm ALL selected recipe keys, stations, warehouse and channel; current WAREHOUSE_CONFIGURE / ADMINISTER is rechecked.</string>
-    <string name="pos_food_i_confirm_all_selected_recipe_keys_s_ar">أؤكد كل مفاتيح الوصفة والمحطات والمخزن والقناة المختارة؛ تُراجع صلاحية WAREHOUSE_CONFIGURE / ADMINISTER الحالية.</string>
+    <string name="pos_food_i_confirm_all_selected_recipe_keys_s_en">I confirm all selected recipe items, stations, warehouse, and channel. Warehouse access is rechecked.</string>
+    <string name="pos_food_i_confirm_all_selected_recipe_keys_s_ar">أؤكد جميع عناصر الوصفة والمحطات والمخزن والقناة المختارة. تُراجع صلاحية المخازن الحالية.</string>
     <string name="pos_food_recipe_genuinely_signed_recipe_revis_en">Recipe / version</string>
     <string name="pos_food_recipe_genuinely_signed_recipe_revis_ar">الوصفة / الإصدار</string>
     <string name="pos_food_output_sku_genuinely_signed_sku_revi_en">Finished product / version</string>

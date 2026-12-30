@@ -142,8 +142,8 @@
     <string name="pos_workflow_this_connection_records_actual_count_ar">يسجل هذا الاتصال البضائع المسلّمة للعملاء عن مبيعات مدفوعة.</string>
     <string name="pos_workflow_this_connection_provides_sku_selecti_en">This connection is for preparing and editing orders. Payment is done elsewhere.</string>
     <string name="pos_workflow_this_connection_provides_sku_selecti_ar">هذا الاتصال لإعداد الطلبات وتعديلها. يتم الدفع في مكان آخر.</string>
-    <string name="pos_workflow_enter_payment_correction_sale_uuid_t_en">This connection corrects how a past payment was recorded. Type payment-correction: followed by the sale ID. The payment, receipt and closed shift do not change.</string>
-    <string name="pos_workflow_enter_payment_correction_sale_uuid_t_ar">يصحح هذا الاتصال طريقة تسجيل دفعة سابقة. اكتب payment-correction: ثم معرّف البيع. لا تتغير الدفعة أو الإيصال أو الوردية المقفلة.</string>
+    <string name="pos_workflow_enter_payment_correction_sale_uuid_t_en">This connection corrects how a past payment was recorded. Enter the sale reference and choose the payment to correct. The payment, receipt and closed shift do not change.</string>
+    <string name="pos_workflow_enter_payment_correction_sale_uuid_t_ar">يصحح هذا الاتصال طريقة تسجيل دفعة سابقة. أدخل مرجع البيع واختر الدفعة المراد تصحيحها. لا تتغير الدفعة أو الإيصال أو الوردية المقفلة.</string>
     <string name="pos_workflow_add_product_en">Add product</string>
     <string name="pos_workflow_add_product_ar">إضافة منتج</string>
     <string name="pos_workflow_food_kitchen_setup_en">Food / Kitchen setup</string>
@@ -170,8 +170,8 @@
     <string name="pos_workflow_paid_sale_id_ar">معرف البيع المدفوع</string>
     <string name="pos_workflow_order_id_en">Order ID</string>
     <string name="pos_workflow_order_id_ar">معرف الطلب</string>
-    <string name="pos_workflow_paste_or_tap_an_order_sale_id_below_en">Paste or tap an order/sale ID below — no command prefix needed.</string>
-    <string name="pos_workflow_paste_or_tap_an_order_sale_id_below_ar">الصق أو اختر معرف الطلب أو البيع أدناه — دون الحاجة لكتابة أوامر خاصة.</string>
+    <string name="pos_workflow_paste_or_tap_an_order_sale_id_below_en">Paste or tap an order or sale reference below.</string>
+    <string name="pos_workflow_paste_or_tap_an_order_sale_id_below_ar">الصق أو اختر مرجع الطلب أو البيع أدناه.</string>
     <string name="pos_workflow_open_selected_view_en">Open selected view</string>
     <string name="pos_workflow_open_selected_view_ar">فتح العرض المحدد</string>
     <string name="pos_workflow_reassign_en">Reassign</string>
@@ -278,8 +278,8 @@
     <string name="pos_workflow_look_up_the_original_sale_select_its_ar">ابحث عن البيع واختر دفعته واعرض أي تصحيحات.</string>
     <string name="pos_workflow_back_to_fast_register_en">Back to fast register</string>
     <string name="pos_workflow_back_to_fast_register_ar">العودة إلى الكاشير السريع</string>
-    <string name="pos_workflow_enter_payment_correction_sale_uuid_t_9c974c_en">Type payment-correction: followed by the sale ID, then choose the payment to correct. This only changes how it is recorded.</string>
-    <string name="pos_workflow_enter_payment_correction_sale_uuid_t_9c974c_ar">اكتب payment-correction: ثم معرّف البيع، واختر الدفعة المراد تصحيحها. يتغير تسجيلها فقط.</string>
+    <string name="pos_workflow_enter_payment_correction_sale_uuid_t_9c974c_en">Enter the sale reference, then choose the payment to correct. This only changes how it is recorded.</string>
+    <string name="pos_workflow_enter_payment_correction_sale_uuid_t_9c974c_ar">أدخل مرجع البيع، ثم اختر الدفعة المراد تصحيحها. يتغير تسجيلها فقط.</string>
     <string name="pos_workflow_supplier_directory_only_each_page_is_en">View and update suppliers. Other purchasing work is not available on this connection.</string>
     <string name="pos_workflow_supplier_directory_only_each_page_is_ar">عرض الموردين وتحديثهم. أعمال الشراء الأخرى غير متاحة على هذا الاتصال.</string>
     <string name="pos_workflow_capture_the_supplier_s_actual_goods_en">Enter the goods and amounts exactly as the supplier's invoice shows. This does not receive stock or approve payment.</string>
