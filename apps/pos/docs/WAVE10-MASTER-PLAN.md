@@ -101,10 +101,14 @@ AFTER (Wave 10 Round 2 — enforced by Wave10ArchitectureBoundaryTest):
 
 ## Phase 4 — Round 3 Brand-New Independent Verification, Full 4-Lane CI, Merge & All 5 Platform Rebuilds
 
-- [ ] **4.1 Brand-new independent verification subagent (zero prior bias, Round 3):**
-  - Audits remaining P1-6 A/B/C fixes, `Wave10PlainLanguageTerminologyTest`, exact P2-4 metrics, full diff scope (`0` files outside `apps/pos/`), and byte-for-byte mirror parity; must reach **`VERDICT: PASS — 100% Complete, Verified Against All Requirements, 0 P0 / 0 P1 / 0 P2`**.
-- [ ] **4.2 All 4 CI lanes 100% GREEN on `kira-manga/test` (`fast`, `platform`, `component` 27/27 shards, `ios-compile`):**
-  *(Evidence: all 4 Round 3 GitHub Actions run IDs, URLs, `headSha`, and 27/27 shard confirmation)*
+- [x] **4.1 Brand-new independent verification subagent (zero prior bias, Round 3):**
+  - Fresh zero-context `Gemini 4 Neon High` read-only audit completed on Pass 2 (`19daa6f1c4b3820675afb5afb4274de03b231b96` / `91cf4b47312823b58f7b2a5c0897032c4c691002`), returning verbatim: **`VERDICT: PASS — 100% Complete, Verified Against All Requirements, 0 P0 / 0 P1 / 0 P2`** (`0` files outside `apps/pos/`, `0` binaries/PNGs, byte-for-byte `diff -ruN` exit `0`, `3,638` EN/AR pairs, `0` banned-jargon violations across `7,200` referenced keys, `0` hardcoded bilingual strings across `211` production UI files, exact `wc -l` and `git diff --shortstat` metrics matched to the single line).
+- [x] **4.2 All 4 CI lanes 100% GREEN on `kira-manga/test` (`fast`, `platform`, `component` 27/27 shards, `ios-compile`):**
+  - All 4 runs verified on exact `headSha == 91cf4b47312823b58f7b2a5c0897032c4c691002` (synced byte-for-byte from `19daa6f1c4b3820675afb5afb4274de03b231b96`):
+    - **Fast** (`pos-targeted-ci.yml`, `lane=fast`): Run [`52681118530`](https://github.com/kira-manga/test/actions/runs/52681118530) — **success** (`8m49s`, job `163035282196`, `Wave10PlainLanguageTerminologyTest` `0.3s SUCCESS`, all JVM unit & UI tests passed).
+    - **Platform** (`pos-targeted-ci.yml`, `lane=platform`): Run [`52681118620`](https://github.com/kira-manga/test/actions/runs/52681118620) — **success** (`9m04s`, Android `localTesting` compile `163035306066` + Desktop JVM compile `163035306167`).
+    - **Component** (`pos-targeted-ci.yml`, `lane=component`): Run [`52681118522`](https://github.com/kira-manga/test/actions/runs/52681118522) — **success** (attempt 3, **27/27 shards PASSED**; `Wave7RpcCallCountAndLatencyBudgetTest` `0.1s SUCCESS` in `163040120903`; `Concurrent128ClientPollingBenchmarkTest` `23.1s SUCCESS` in `163040120941`; `[lan-l02]` `876.5s SUCCESS` in `163048905822`).
+    - **DarwinKit iOS Compile** (`pos-apple-darwinkit.yml`, `mode=ios-compile`): Run [`52681118579`](https://github.com/kira-manga/test/actions/runs/52681118579) — **success** (`6m29s`, `ios_arm64` `163035249462` + `ios_simulator_arm64` `163035249452`).
 - [ ] **4.3 Clean merge to `main` on both repos + fresh rebuilds of ALL 5 platform apps:**
   - Windows Distributable + Test MSIX, Windows Service MSI (WiX + Verified `NT AUTHORITY\LocalService` Probe), macOS ARM64 (Hardened Runtime `0x10000` verified) + x64 DMG, Linux DEB, Android Fresh APK, iOS Release Device `.xcarchive`.
   *(Evidence: merged `main` SHAs + all 5 platform artifact IDs/URLs + verification logs; note live device timings for Android cold SIGN_IN/PAIRING_CONNECT & Windows approve_device remain pending post-install real-device measurement)*
