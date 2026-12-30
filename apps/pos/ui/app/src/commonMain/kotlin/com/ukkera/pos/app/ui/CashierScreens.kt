@@ -310,10 +310,11 @@ private fun CatalogNotice(quantityLimit: Boolean) {
 @Composable
 private fun CompactBasketSummary(basket: TrainingBasket, review: () -> Unit) {
     val language = LocalAppLanguage.current
+    val tokens = LocalUkkeraTokens.current
     val countLabel = basketItemCount(basket.count)
     val hasItems = basket.lines.isNotEmpty()
     Surface(
-        color = if (hasItems) Forest else SurfaceWhite,
+        color = if (hasItems) tokens.brand.action else SurfaceWhite,
         shape = RoundedCornerShape(16.dp),
         border = if (hasItems) null else BorderStroke(1.dp, Outline),
         shadowElevation = if (hasItems) 4.dp else 1.dp,
@@ -328,7 +329,7 @@ private fun CompactBasketSummary(basket: TrainingBasket, review: () -> Unit) {
                     language.money(basket.total),
                     style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.Bold,
-                    color = if (hasItems) Color.White else TextPrimary,
+                    color = if (hasItems) tokens.brand.actionOn else TextPrimary,
                 )
                 Text(
                     countLabel,
@@ -344,7 +345,7 @@ private fun CompactBasketSummary(basket: TrainingBasket, review: () -> Unit) {
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PrimaryEmerald,
-                    contentColor = UkkeraLightTokens.brand.actionOn,
+                    contentColor = tokens.brand.actionOn,
                     disabledContainerColor = DisabledSurface,
                     disabledContentColor = DisabledText,
                 ),

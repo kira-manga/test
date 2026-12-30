@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -607,6 +608,7 @@ internal fun ParkedTicketsDialog(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     parkedTickets.forEach { ticket ->
+                        key(ticket.id) {
                         val ticketCurrency = remember(ticket.cart, defaultCurrency) {
                             deriveBasketCurrency(ticket.cart, defaultCurrency)
                         }
@@ -683,7 +685,7 @@ internal fun ParkedTicketsDialog(
                                         shape = RoundedCornerShape(10.dp),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = PrimaryEmerald,
-                                            contentColor = UkkeraLightTokens.brand.actionOn,
+                                            contentColor = LocalUkkeraTokens.current.brand.actionOn,
                                         ),
                                         modifier = Modifier.weight(1f).touchTarget(),
                                     ) {
@@ -699,6 +701,7 @@ internal fun ParkedTicketsDialog(
                                     }
                                 }
                             }
+                        }
                         }
                     }
                 }

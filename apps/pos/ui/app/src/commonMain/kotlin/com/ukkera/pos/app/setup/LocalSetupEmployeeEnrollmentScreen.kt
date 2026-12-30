@@ -47,6 +47,14 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posText
 
+private val ENROLLMENT_CAUTION_STAGES = setOf(
+    LocalSetupEmployeeEnrollmentStage.APPROVAL_UNRESOLVED,
+    LocalSetupEmployeeEnrollmentStage.ENROLLMENT_UNRESOLVED,
+    LocalSetupEmployeeEnrollmentStage.JOURNAL_UNRESOLVED,
+    LocalSetupEmployeeEnrollmentStage.ORIGINAL_UNRESOLVED,
+    LocalSetupEmployeeEnrollmentStage.REJECTED,
+)
+
 /** Real setup owner only. Secrets are visible unsaved input, then transferred as scrubbed arrays. */
 @Composable
 internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController, view: LocalSetupView,
@@ -118,15 +126,13 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                             ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), selected.originalRequestId.value)
                             selected.originalActionId?.let { ReviewField(posText(Res.string.pos_setup_original_head_approval_action_en, Res.string.pos_setup_original_head_approval_action_ar), it.value) }
                             ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), selected.actorId.value)
+                            val sortedAdmittedDevices = remember(selected.admittedDeviceIds) {
+                                selected.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value }
+                            }
                             ReviewField(posText(Res.string.pos_setup_employee_s_admitted_devices_en, Res.string.pos_setup_employee_s_admitted_devices_ar),
-                                selected.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value })
+                                sortedAdmittedDevices)
                         }
-                        Notice(employeeStageText(selected.stage), caution = selected.stage in setOf(
-                            LocalSetupEmployeeEnrollmentStage.APPROVAL_UNRESOLVED,
-                            LocalSetupEmployeeEnrollmentStage.ENROLLMENT_UNRESOLVED,
-                            LocalSetupEmployeeEnrollmentStage.JOURNAL_UNRESOLVED,
-                            LocalSetupEmployeeEnrollmentStage.ORIGINAL_UNRESOLVED,
-                            LocalSetupEmployeeEnrollmentStage.REJECTED), code = "POS-SET-014", screen = "setup.employee.enrollment.screen")
+                        Notice(employeeStageText(selected.stage), caution = selected.stage in ENROLLMENT_CAUTION_STAGES, code = "POS-SET-014", screen = "setup.employee.enrollment.screen")
                         selected.serviceProblem?.let { Notice(localProblem(it), caution = true, code = "POS-SET-013", screen = "setup.employee.enrollment.screen") }
                         if (selected.stage == LocalSetupEmployeeEnrollmentStage.DEFINITION) {
                             Notice(posText(Res.string.pos_setup_no_grants_are_preselected_choose_thi_en, Res.string.pos_setup_no_grants_are_preselected_choose_thi_ar))
@@ -187,13 +193,16 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                         LocalSetupAccountConfigurationReview(requested.definition)
                         SectionHeading(posText(Res.string.pos_setup_existing_device_admissions_in_this_d_en, Res.string.pos_setup_existing_device_admissions_in_this_d_ar))
                         requested.admissions.forEach { admission ->
+                            val sortedCapabilities = remember(admission.capabilities) {
+                                admission.capabilities.sorted().joinToString("\n")
+                            }
                             ScopeDetails(admission.scope)
                             ReviewField(posText(Res.string.pos_admin_device_en, Res.string.pos_admin_device_ar), admission.deviceId.value)
                             ReviewField(posText(Res.string.pos_admin_admission_revision_en, Res.string.pos_admin_admission_revision_ar), admission.revision.value.toString())
                             ReviewField(posText(Res.string.pos_admin_admitted_en, Res.string.pos_admin_admitted_ar), if (admission.admitted) posText(Res.string.pos_admin_yes_en, Res.string.pos_admin_yes_ar) else posText(Res.string.pos_admin_no_en, Res.string.pos_admin_no_ar), code = false)
                             ReviewField(posText(Res.string.pos_admin_public_key_identifier_en, Res.string.pos_admin_public_key_identifier_ar), admission.publicKeyIdentifier ?: posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar))
                             ReviewField(posText(Res.string.pos_admin_public_fingerprint_en, Res.string.pos_admin_public_fingerprint_ar), admission.publicFingerprint ?: posText(Res.string.pos_admin_absent_a50ad9_en, Res.string.pos_admin_absent_a50ad9_ar))
-                            ReviewField(posText(Res.string.pos_admin_declared_capability_codes_en, Res.string.pos_admin_declared_capability_codes_ar), admission.capabilities.sorted().joinToString("\n").ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) })
+                            ReviewField(posText(Res.string.pos_admin_declared_capability_codes_en, Res.string.pos_admin_declared_capability_codes_ar), sortedCapabilities.ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) })
                         }
                     }
                     if (selected != null) when (selected.stage) {

@@ -43,6 +43,7 @@ import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import com.ukkera.pos.app.ui.formatMoneyGrouped
 import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.LocalAppLanguage
+import com.ukkera.pos.app.ui.LocalUkkeraTokens
 import com.ukkera.pos.app.ui.Mint
 import com.ukkera.pos.app.ui.Notice
 import com.ukkera.pos.app.ui.OnMint
@@ -552,7 +553,7 @@ private fun NumberedCardHeading(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 if (completed) {
-                    PosIcon(Glyph.CHECK, tint = Color.White, modifier = Modifier.size(14.dp))
+                    PosIcon(Glyph.CHECK, tint = LocalUkkeraTokens.current.brand.actionOn, modifier = Modifier.size(14.dp))
                 } else {
                     Text(
                         language.digits(stepNumber.toString()),

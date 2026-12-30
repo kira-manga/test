@@ -18,11 +18,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -32,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalAdministrationController
 import com.ukkera.pos.app.LocalAdministrationWorkspace
 import com.ukkera.pos.app.LocalServiceProblem
-import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.BranchRoleGrantTemplateV1
@@ -51,6 +52,13 @@ import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.app.resources.*
+
+private val LOCAL_ROLE_ACTIONS = SecurityAction.entries.filter(BranchRolePolicyComposerV1::isLocalRealmAction)
+private val TARGET_BOUND_ROLE_ACTIONS = setOf(
+    SecurityAction.KITCHEN_TASK,
+    SecurityAction.RECOVERY_ACTIVATION,
+    SecurityAction.RECOVERY_RECONCILIATION,
+)
 
 /**
  * Branch-Manager-customizable role templates section (#730 / #715).
@@ -78,14 +86,6 @@ internal fun LocalRoleTemplatesSection(
     var draftValidationError by remember { mutableStateOf<String?>(null) }
 
     // Inline grant-adder fields
-    val localActions = remember { SecurityAction.entries.filter(BranchRolePolicyComposerV1::isLocalRealmAction) }
-    val targetBoundActions = remember {
-        setOf(
-            SecurityAction.KITCHEN_TASK,
-            SecurityAction.RECOVERY_ACTIVATION,
-            SecurityAction.RECOVERY_RECONCILIATION,
-        )
-    }
     var selectedAction by remember { mutableStateOf(SecurityAction.ORDER_CREATE) }
     var selectedVerb by remember { mutableStateOf(PermissionVerb.PERFORM) }
     var selectedEffect by remember { mutableStateOf(GrantEffect.ALLOW) }
@@ -183,6 +183,7 @@ internal fun LocalRoleTemplatesSection(
         }
 
         ws.templates.forEach { template ->
+            key(template.templateId.value) {
             PosCard(subtle = true, padding = PaddingValues(14.dp)) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -228,6 +229,7 @@ internal fun LocalRoleTemplatesSection(
                         ) { Text(posText(Res.string.pos_admin_archive_en, Res.string.pos_admin_archive_ar)) }
                     }
                 }
+            }
             }
         }
 
@@ -280,7 +282,7 @@ internal fun LocalRoleTemplatesSection(
                 PosCard(subtle = true, padding = PaddingValues(12.dp)) {
                     Text(posText(Res.string.pos_admin_action_en, Res.string.pos_admin_action_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        localActions.forEach { action ->
+                        LOCAL_ROLE_ACTIONS.forEach { action ->
                             PosChip(
                                 selected = selectedAction == action,
                                 enabled = enabled,
@@ -380,7 +382,7 @@ internal fun LocalRoleTemplatesSection(
                         }
                     }
 
-                    val requiresTargetIds = selectedEffect == GrantEffect.ALLOW && selectedAction in targetBoundActions
+                    val requiresTargetIds = selectedEffect == GrantEffect.ALLOW && selectedAction in TARGET_BOUND_ROLE_ACTIONS
                     if (requiresTargetIds) {
                         HorizontalDivider(color = Outline)
                         OutlinedTextField(
@@ -467,6 +469,7 @@ internal fun LocalRoleTemplatesSection(
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     draftGrants.forEach { grant ->
+                        key(grant.action, grant.verb) {
                         PosCard(subtle = true, padding = PaddingValues(12.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -496,6 +499,7 @@ internal fun LocalRoleTemplatesSection(
                                     modifier = Modifier.touchTarget(),
                                 ) { Text(posText(Res.string.pos_setup_remove_en, Res.string.pos_setup_remove_ar)) }
                             }
+                        }
                         }
                     }
                 }
@@ -665,17 +669,19 @@ internal fun LocalLiveEmployeePolicyEditorCard(
                         color = Muted,
                     )
                     allowGrants.forEachIndexed { idx, grant ->
-                        if (idx > 0) HorizontalDivider(color = Outline)
-                        val perm = Permission(grant.action, grant.verb)
-                        val allowed = perm !in revokedPermissions
-                        RoleCheckRow(
-                            label = humanRolePermissionLabel(grant.action, grant.verb),
-                            checked = allowed,
-                            enabled = enabled,
-                            onChange = { next ->
-                                revokedPermissions = if (next) revokedPermissions - perm else revokedPermissions + perm
-                            },
-                        )
+                        key(grant.action, grant.verb) {
+                            if (idx > 0) HorizontalDivider(color = Outline)
+                            val perm = Permission(grant.action, grant.verb)
+                            val allowed = perm !in revokedPermissions
+                            RoleCheckRow(
+                                label = humanRolePermissionLabel(grant.action, grant.verb),
+                                checked = allowed,
+                                enabled = enabled,
+                                onChange = { next ->
+                                    revokedPermissions = if (next) revokedPermissions - perm else revokedPermissions + perm
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -765,7 +771,7 @@ private fun humanRolePermissionLabel(action: SecurityAction, verb: PermissionVer
 @Composable
 private fun RoleCheckRow(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().touchTarget().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).touchTarget().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

@@ -39,6 +39,12 @@ import kotlinx.coroutines.delay
 import com.ukkera.pos.app.resources.*
 
 
+private val RETAIL_GOOD_DURABLE_STATES = setOf(
+    LocalRetailDurableState.FINANCIALLY_APPLIED,
+    LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED,
+    LocalRetailDurableState.COLLECTION_PREPARED,
+)
+
 /** Only rendered inside the already-active Nav3 entry, never an outgoing animation snapshot. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -163,7 +169,9 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                     }
                 }
             }
-            val operations = listOfNotNull(state.selected) + state.saved.filterNot { it.operationId == state.selected?.operationId }
+            val operations = remember(state.selected, state.saved) {
+                listOfNotNull(state.selected) + state.saved.filterNot { it.operationId == state.selected?.operationId }
+            }
             operations.forEach { saved -> key(saved.operationId.value) {
                 if (refundOnly && saved.financialKind == null) Notice(posText(Res.string.pos_workflow_saved_supervisor_review_its_financia_en, Res.string.pos_workflow_saved_supervisor_review_its_financia_ar))
                 RetailSavedCard(saved, ready, start = { controller.start(saved.operationId, token) },
@@ -263,8 +271,10 @@ internal fun LocalRetailPhysicalScreen(controller: LocalRetailPhysicalController
                 if (state.pendingLoaded && state.facts.isEmpty()) Text(posText(Res.string.pos_workflow_no_own_pending_sql_facts_in_this_pag_en, Res.string.pos_workflow_no_own_pending_sql_facts_in_this_pag_ar),
                     style = MaterialTheme.typography.bodySmall, color = Muted)
                 state.facts.forEach { fact ->
-                    RetailProgress(fact)
-                    RetailApplicationAction(fact, controller, token, ready)
+                    key(fact.operationId.value) {
+                        RetailProgress(fact)
+                        RetailApplicationAction(fact, controller, token, ready)
+                    }
                 }
                 HorizontalDivider(color = Outline)
                 CardHeading(posText(Res.string.pos_workflow_same_id_recovery_separately_audited_en, Res.string.pos_workflow_same_id_recovery_separately_audited_ar))
@@ -567,11 +577,7 @@ internal fun RetailValues(values: List<LocalRecordValue>) {
 @Composable
 internal fun RetailProgress(value: LocalRetailPhysicalProgress) {
     val language = LocalAppLanguage.current
-    val isGoodState = value.state in setOf(
-        LocalRetailDurableState.FINANCIALLY_APPLIED,
-        LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED,
-        LocalRetailDurableState.COLLECTION_PREPARED,
-    )
+    val isGoodState = value.state in RETAIL_GOOD_DURABLE_STATES
     PosCard(subtle = true, padding = PaddingValues(14.dp)) {
         StatusPill(
             text = when (value.state) {

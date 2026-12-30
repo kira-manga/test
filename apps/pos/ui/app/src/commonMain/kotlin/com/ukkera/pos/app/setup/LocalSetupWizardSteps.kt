@@ -161,7 +161,8 @@ internal fun CompanyReview(
         ReviewField(posText(Res.string.pos_setup_head_authority_en, Res.string.pos_setup_head_authority_ar), review.headAuthorityId.value)
         ReviewField(posText(Res.string.pos_setup_head_enrollment_en, Res.string.pos_setup_head_enrollment_ar), review.headEnrollmentId.value)
         Text(protectionText(review.protection))
-        review.purposes.sortedBy { it.name }.forEach {
+        val sortedPurposes = remember(review.purposes) { review.purposes.sortedBy { it.name } }
+        sortedPurposes.forEach {
             Text(when (it) {
                 LocalCompanyHeadPurposeV1.POLICY_PUBLISH -> posText(Res.string.pos_setup_head_purpose_publish_local_policy_en, Res.string.pos_setup_head_purpose_publish_local_policy_ar)
                 LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE ->

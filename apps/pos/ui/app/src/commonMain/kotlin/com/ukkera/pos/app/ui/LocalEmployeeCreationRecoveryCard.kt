@@ -46,7 +46,7 @@ internal fun LocalEmployeeCreationRecoveryCard(controller: LocalAdministrationCo
         }
         if (selected != null) {
             val original = selected.original
-            val requested = original.copyRequestedDefinition()
+            val requested = remember(original) { original.copyRequestedDefinition() }
             ScopeDetails(original.scope)
             ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.requestId.value)
             ReviewField(posText(Res.string.pos_admin_original_creator_en, Res.string.pos_admin_original_creator_ar), original.operatorId.value)
@@ -58,8 +58,11 @@ internal fun LocalEmployeeCreationRecoveryCard(controller: LocalAdministrationCo
                 if (selected.stopRequested) posText(Res.string.pos_admin_yes_en, Res.string.pos_admin_yes_ar) else posText(Res.string.pos_admin_no_en, Res.string.pos_admin_no_ar))
             if (selected.phase == LocalEmployeeCreationPhase.PREPARED) {
                 val definition = requested.definition
+                val sortedAdmittedDevices = remember(definition.admittedDeviceIds) {
+                    definition.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value }
+                }
                 ReviewField(posText(Res.string.pos_admin_all_admitted_employee_devices_en, Res.string.pos_admin_all_admitted_employee_devices_ar),
-                    definition.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value })
+                    sortedAdmittedDevices)
                 definition.policy.grants.forEachIndexed { index, grant -> GrantDetails(index, grant) }
                 if (definition.policy.grants.isEmpty()) Notice(posText(Res.string.pos_admin_no_business_grants_requested_en, Res.string.pos_admin_no_business_grants_requested_ar), info = true)
                 PolicyConfigurationDetails(definition.policy, definition.tokenPolicy)

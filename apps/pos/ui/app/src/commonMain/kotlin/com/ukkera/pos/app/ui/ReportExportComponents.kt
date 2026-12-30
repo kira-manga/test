@@ -6,8 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -37,8 +36,10 @@ internal fun ReportExportResult(result: LocalBranchReportExportResult, enabled: 
             )
             ReportScalar(posText(Res.string.pos_reports_original_export_id_en, Res.string.pos_reports_original_export_id_ar), result.exportId.value)
             result.originals.forEach { original ->
-                ReportScalar(posText(Res.string.pos_reports_recovered_original_operation_id_en, Res.string.pos_reports_recovered_original_operation_id_ar), original.operationId.value)
-                Text(reportAuditStage(original.acknowledgement.stage), style = MaterialTheme.typography.bodySmall, color = Muted)
+                key(original.operationId.value) {
+                    ReportScalar(posText(Res.string.pos_reports_recovered_original_operation_id_en, Res.string.pos_reports_recovered_original_operation_id_ar), original.operationId.value)
+                    Text(reportAuditStage(original.acknowledgement.stage), style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
             }
             Notice(localProblem(result.serviceProblem), caution = true, code = "POS-RPT-010", screen = "report.export.components")
         }

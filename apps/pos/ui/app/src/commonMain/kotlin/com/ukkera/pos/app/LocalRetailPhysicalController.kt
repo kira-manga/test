@@ -610,7 +610,6 @@ internal class LocalRetailPhysicalController(
             }
             LocalRetailObserved.EXTERNAL_ATTESTED -> LocalRetailObservation.ExternalAttested(evidence,
                 draft.terminal.takeIf { it.isNotEmpty() }, draft.reference.takeIf { it.isNotEmpty() })
-            null -> null
         }
     }
 

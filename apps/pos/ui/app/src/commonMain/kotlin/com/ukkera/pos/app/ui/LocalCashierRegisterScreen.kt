@@ -448,10 +448,14 @@ internal fun LocalCashierRegisterScreen(
                             modifier = Modifier.weight(1f),
                         )
                         if (!routineCheckOnly) {
+                            val tokens = LocalUkkeraTokens.current
                             Button(
                                 onClick = { registerController.openAdvancedWithRecovery(token, null, onOpenAdvanced) },
                                 shape = RoundedCornerShape(10.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Forest, contentColor = Color.White),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = tokens.brand.action,
+                                    contentColor = tokens.brand.actionOn,
+                                ),
                                 modifier = Modifier.touchTarget(),
                             ) {
                                 Text(posText(Res.string.pos_register_resolve_now_en, Res.string.pos_register_resolve_now_ar))

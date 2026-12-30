@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -117,60 +118,63 @@ internal fun MasterBackupSection(view: LocalSetupView, controller: LocalSetupCon
                 Notice(text + reasonSuffix, caution = failed, code = "POS-SET-004", screen = "setup.backup.and.storage.section")
             }
             if (backups.entries.isEmpty()) Notice(posText(Res.string.pos_setup_no_retained_backups_en, Res.string.pos_setup_no_retained_backups_ar))
-            backups.entries.sortedByDescending { it.sequence }.forEach { entry ->
-                val sequenceLabel = BilingualRtlFormatting.isolateCode("#${entry.sequence}")
-                val triggerLabel = if (entry.scheduled) {
-                    posText(Res.string.pos_setup_scheduled_en, Res.string.pos_setup_scheduled_ar)
-                } else {
-                    posText(Res.string.pos_setup_on_demand_en, Res.string.pos_setup_on_demand_ar)
-                }
-                val sizeLabel = formatStorageBytes(entry.snapshotBytes, language)
-                val formattedTimestamp = BilingualRtlFormatting.isolateCode(
-                    runCatching { UtcInstant(Instant.fromEpochMilliseconds(entry.createdAtEpochMillis)).canonicalString() }
-                        .getOrElse { entry.createdAtEpochMillis.toString() },
-                )
-                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = sequenceLabel,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextPrimary,
-                            maxLines = 1,
-                        )
-                        StatusPill(text = triggerLabel, info = entry.scheduled)
-                        Text(
-                            text = sizeLabel,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Muted,
-                            maxLines = 1,
-                        )
-                        Text(
-                            text = formattedTimestamp,
-                            style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
-                            color = Muted,
-                            maxLines = 1,
-                        )
+            val sortedEntries = remember(backups.entries) { backups.entries.sortedByDescending { it.sequence } }
+            sortedEntries.forEach { entry ->
+                key(entry.backupId) {
+                    val sequenceLabel = BilingualRtlFormatting.isolateCode("#${entry.sequence}")
+                    val triggerLabel = if (entry.scheduled) {
+                        posText(Res.string.pos_setup_scheduled_en, Res.string.pos_setup_scheduled_ar)
+                    } else {
+                        posText(Res.string.pos_setup_on_demand_en, Res.string.pos_setup_on_demand_ar)
                     }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { controller.verifyMasterBackup(entry.backupId) },
-                            enabled = enabled,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.touchTarget(),
-                        ) { Text(posText(Res.string.pos_setup_verify_en, Res.string.pos_setup_verify_ar)) }
-                        if (restore) {
-                            Button(
-                                onClick = { controller.restoreMasterBackup(entry.backupId) },
+                    val sizeLabel = formatStorageBytes(entry.snapshotBytes, language)
+                    val formattedTimestamp = BilingualRtlFormatting.isolateCode(
+                        runCatching { UtcInstant(Instant.fromEpochMilliseconds(entry.createdAtEpochMillis)).canonicalString() }
+                            .getOrElse { entry.createdAtEpochMillis.toString() },
+                    )
+                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = sequenceLabel,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextPrimary,
+                                maxLines = 1,
+                            )
+                            StatusPill(text = triggerLabel, info = entry.scheduled)
+                            Text(
+                                text = sizeLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Muted,
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = formattedTimestamp,
+                                style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
+                                color = Muted,
+                                maxLines = 1,
+                            )
+                        }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { controller.verifyMasterBackup(entry.backupId) },
                                 enabled = enabled,
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.touchTarget(),
-                            ) { Text(posText(Res.string.pos_setup_restore_to_held_candidate_en, Res.string.pos_setup_restore_to_held_candidate_ar)) }
+                            ) { Text(posText(Res.string.pos_setup_verify_en, Res.string.pos_setup_verify_ar)) }
+                            if (restore) {
+                                Button(
+                                    onClick = { controller.restoreMasterBackup(entry.backupId) },
+                                    enabled = enabled,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.touchTarget(),
+                                ) { Text(posText(Res.string.pos_setup_restore_to_held_candidate_en, Res.string.pos_setup_restore_to_held_candidate_ar)) }
+                            }
                         }
                     }
                 }
@@ -276,53 +280,53 @@ internal fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSe
                 }
                 val openCaption = openRecordsCaption(maintenance.openOperationalRecordCount)
 
+                val statusValue = if (needsAttention) {
+                    posText(Res.string.pos_setup_needs_attention_en, Res.string.pos_setup_needs_attention_ar)
+                } else {
+                    posText(Res.string.pos_setup_healthy_en, Res.string.pos_setup_healthy_ar)
+                }
+                val protectedValue = posText(
+                    Res.string.pos_setup_days_en,
+                    Res.string.pos_setup_days_ar,
+                    maintenance.retentionDays,
+                    BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString()),
+                )
+                val protectedCaption = posText(Res.string.pos_setup_min_tail_kept_en, Res.string.pos_setup_min_tail_kept_ar, protectedTailText)
+
+                @Composable
+                fun renderKpiTiles(tileModifier: Modifier) {
+                    KpiMetricTile(
+                        label = posText(Res.string.pos_setup_status_en, Res.string.pos_setup_status_ar),
+                        value = statusValue,
+                        caption = statusCaption,
+                        accent = !needsAttention,
+                        modifier = tileModifier,
+                    )
+                    KpiMetricTile(
+                        label = posText(Res.string.pos_setup_protected_history_en, Res.string.pos_setup_protected_history_ar),
+                        value = protectedValue,
+                        caption = protectedCaption,
+                        modifier = tileModifier,
+                    )
+                    KpiMetricTile(
+                        label = posText(Res.string.pos_setup_open_records_en, Res.string.pos_setup_open_records_ar),
+                        value = openValue,
+                        caption = openCaption,
+                        modifier = tileModifier,
+                    )
+                }
+
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     if (maxWidth >= 520.dp) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            KpiMetricTile(
-                                label = posText(Res.string.pos_setup_status_en, Res.string.pos_setup_status_ar),
-                                value = if (needsAttention) posText(Res.string.pos_setup_needs_attention_en, Res.string.pos_setup_needs_attention_ar) else posText(Res.string.pos_setup_healthy_en, Res.string.pos_setup_healthy_ar),
-                                caption = statusCaption,
-                                accent = !needsAttention,
-                                modifier = Modifier.weight(1f),
-                            )
-                            KpiMetricTile(
-                                label = posText(Res.string.pos_setup_protected_history_en, Res.string.pos_setup_protected_history_ar),
-                                value = posText(Res.string.pos_setup_days_en, Res.string.pos_setup_days_ar, maintenance.retentionDays, BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString())),
-                                caption = posText(Res.string.pos_setup_min_tail_kept_en, Res.string.pos_setup_min_tail_kept_ar, protectedTailText),
-                                modifier = Modifier.weight(1f),
-                            )
-                            KpiMetricTile(
-                                label = posText(Res.string.pos_setup_open_records_en, Res.string.pos_setup_open_records_ar),
-                                value = openValue,
-                                caption = openCaption,
-                                modifier = Modifier.weight(1f),
-                            )
+                            renderKpiTiles(Modifier.weight(1f))
                         }
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            KpiMetricTile(
-                                label = posText(Res.string.pos_setup_status_en, Res.string.pos_setup_status_ar),
-                                value = if (needsAttention) posText(Res.string.pos_setup_needs_attention_en, Res.string.pos_setup_needs_attention_ar) else posText(Res.string.pos_setup_healthy_en, Res.string.pos_setup_healthy_ar),
-                                caption = statusCaption,
-                                accent = !needsAttention,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            KpiMetricTile(
-                                label = posText(Res.string.pos_setup_protected_history_en, Res.string.pos_setup_protected_history_ar),
-                                value = posText(Res.string.pos_setup_days_en, Res.string.pos_setup_days_ar, maintenance.retentionDays, BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString())),
-                                caption = posText(Res.string.pos_setup_min_tail_kept_en, Res.string.pos_setup_min_tail_kept_ar, protectedTailText),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            KpiMetricTile(
-                                label = posText(Res.string.pos_setup_open_records_en, Res.string.pos_setup_open_records_ar),
-                                value = openValue,
-                                caption = openCaption,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                            renderKpiTiles(Modifier.fillMaxWidth())
                         }
                     }
                 }

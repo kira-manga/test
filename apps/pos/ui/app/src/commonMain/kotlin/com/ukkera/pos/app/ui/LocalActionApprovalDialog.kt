@@ -13,6 +13,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -90,12 +91,14 @@ internal fun LocalActionApprovalDialog(presentation: LocalActionApprovalPresenta
                         Text(posText(Res.string.pos_workflow_this_original_approval_is_permanentl_en, Res.string.pos_workflow_this_original_approval_is_permanentl_ar))
                     }
                     it.retiredApprovals.forEach { previous ->
-                        IdentifierText(posText(Res.string.pos_workflow_previous_retired_approval_actual_app_en, Res.string.pos_workflow_previous_retired_approval_actual_app_ar),
-                            "${previous.approvalId.value} / ${previous.approverId.value}")
-                        IdentifierText(posText(Res.string.pos_workflow_previous_retirement_id_en, Res.string.pos_workflow_previous_retirement_id_ar), previous.retirement.retirementId.value)
-                        previous.retirementAttempt?.let { attempt -> IdentifierText(
-                            posText(Res.string.pos_workflow_previous_retirement_invocation_seque_en, Res.string.pos_workflow_previous_retirement_invocation_seque_ar),
-                            "${attempt.attemptId.value} / ${attempt.sequence}") }
+                        key(previous.approvalId.value) {
+                            IdentifierText(posText(Res.string.pos_workflow_previous_retired_approval_actual_app_en, Res.string.pos_workflow_previous_retired_approval_actual_app_ar),
+                                "${previous.approvalId.value} / ${previous.approverId.value}")
+                            IdentifierText(posText(Res.string.pos_workflow_previous_retirement_id_en, Res.string.pos_workflow_previous_retirement_id_ar), previous.retirement.retirementId.value)
+                            previous.retirementAttempt?.let { attempt -> IdentifierText(
+                                posText(Res.string.pos_workflow_previous_retirement_invocation_seque_en, Res.string.pos_workflow_previous_retirement_invocation_seque_ar),
+                                "${attempt.attemptId.value} / ${attempt.sequence}") }
+                        }
                     }
                     if (it.phase == LocalActionApprovalPhase.RETIRED && it.retiredApprovals.size >= 16)
                         Notice(posText(Res.string.pos_workflow_the_16_previous_approval_limit_has_b_en, Res.string.pos_workflow_the_16_previous_approval_limit_has_b_ar), caution = true, code = "POS-OPS-002", screen = "action.approval.dialog")

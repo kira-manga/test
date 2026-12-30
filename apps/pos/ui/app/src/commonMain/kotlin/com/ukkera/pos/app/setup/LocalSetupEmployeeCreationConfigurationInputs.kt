@@ -9,6 +9,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,10 +44,12 @@ internal fun LocalSetupEmployeeCreationConfigurationInputs(
     Notice(posText(Res.string.pos_setup_only_the_complete_choices_added_here_en, Res.string.pos_setup_only_the_complete_choices_added_here_ar))
     ReviewField(posText(Res.string.pos_setup_added_choices_en, Res.string.pos_setup_added_choices_ar), profiles.size.toString())
     profiles.forEachIndexed { index, profile ->
-        CreationAuthenticationProfileDetails(index, profile)
-        OutlinedButton(onClick = { changed(profiles.filterIndexed { at, _ -> at != index }) },
-            enabled = enabled, modifier = Modifier.touchTarget()) {
-            Text(posText(Res.string.pos_setup_remove_creation_choice_en, Res.string.pos_setup_remove_creation_choice_ar) + " ${index + 1}")
+        key(profile) {
+            CreationAuthenticationProfileDetails(index, profile)
+            OutlinedButton(onClick = { changed(profiles.filterIndexed { at, _ -> at != index }) },
+                enabled = enabled, modifier = Modifier.touchTarget()) {
+                Text(posText(Res.string.pos_setup_remove_creation_choice_en, Res.string.pos_setup_remove_creation_choice_ar) + " ${index + 1}")
+            }
         }
     }
     if (profiles.isEmpty()) Notice(posText(Res.string.pos_setup_no_authentication_configuration_is_d_en, Res.string.pos_setup_no_authentication_configuration_is_d_ar))
@@ -141,7 +144,7 @@ private fun CreationAuthenticationChoiceInput(
     Button(onClick = {
         try {
             val named = if (recipient.isEmpty()) null else {
-                require(Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}").matches(recipient))
+                require(CREATION_RECIPIENT_UUID_REGEX.matches(recipient))
                 DomainId(recipient)
             }
             val approval = if (approvalEnabled) LocalApprovalPolicy(creationUnsigned(approvalLifetime), actionCodes(selfApprovals)) else null
@@ -155,6 +158,8 @@ private fun CreationAuthenticationChoiceInput(
         Text(posText(Res.string.pos_setup_add_this_complete_authentication_cho_en, Res.string.pos_setup_add_this_complete_authentication_cho_ar))
     }
 }
+
+private val CREATION_RECIPIENT_UUID_REGEX = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 private fun creationUnsigned(value: String): Long {
     require(value.isNotEmpty() && value.all { it in '0'..'9' })

@@ -187,7 +187,6 @@ internal fun LocalOperationResult.isFoodCashFinancialUiResult(action: LocalActio
                 details.saleId == null && reference(LocalRecordKind.FOOD_COLLECTION, original.collectionId) && details.followUp == LocalFoodUiQuery.Collection(original.collectionId)
             is LocalFoodCashFinancialOriginal.FinalizePaid -> details.code == "food.sale.finalized" && details.collectionId == original.collectionId &&
                 details.saleId == original.saleId && reference(LocalRecordKind.FOOD_SALE, original.saleId) && details.followUp == LocalFoodUiQuery.Receipt(original.saleId)
-            else -> false
         }
     }
     if (details.saleId != null || details.amount != null) return false

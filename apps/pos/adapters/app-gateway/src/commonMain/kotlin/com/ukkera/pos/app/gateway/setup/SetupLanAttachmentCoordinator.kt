@@ -572,7 +572,7 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
     /** Retained shared policy; native code supplies only actual SDK connection facts.
      * The first selection stays explicit. Recovery may select only a unique current
      * candidate matching the already approved original; a handshake still verifies it. */
-    private fun startLanClientMonitorLocked(attachment: LanClient) {
+    internal fun startLanClientMonitorLocked(attachment: LanClient) {
         if (attachment.connectionMonitor != null) return
         attachment.connectionMonitor = attachment.retainedScope.launch(start = CoroutineStart.LAZY) {
             var retryDelay = 1_000L

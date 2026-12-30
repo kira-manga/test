@@ -130,8 +130,9 @@ public class LocalWorkflowCredentialLease internal constructor(
                 false
             }
             if (refreshed) {
-                // Access token rotated cleanly into the successor attachment; do not end the session.
-                return observation
+                // Access token rotated cleanly into the successor attachment; return Busy
+                // (mapped to RETRY_LATER) so in-flight callers never emit a false SESSION_ENDED.
+                return LocalSessionViewResult.Busy
             }
         }
         if ((observation == LocalSessionViewResult.Denied || conflictingSession) &&
@@ -1201,6 +1202,7 @@ public class LocalEndpointWorkflowGateway(
                                 throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
                             }
                         }
+                        LocalSessionViewResult.Busy -> throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
                         else -> Unit
                     }
                 }

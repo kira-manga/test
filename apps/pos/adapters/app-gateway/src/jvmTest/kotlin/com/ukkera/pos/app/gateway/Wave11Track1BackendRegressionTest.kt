@@ -602,18 +602,38 @@ class Wave11Track1BackendRegressionTest {
             assertEquals(1L, session.attachmentKey?.generation)
 
             // 1. Access token expires while cached view is still warm -> workflow read gets Denied,
-            //    triggers silent refreshOwned() instead of retiring session -> session stays ACTIVE on gen 2!
+            //    triggers silent refreshOwned() instead of retiring session -> returns RETRY_LATER
+            //    (NEVER SESSION_ENDED!) and session stays ACTIVE on gen 2!
             accessExpired = true
-            session.workflows.read(LocalWorkflowQuery(LocalWorkflow.SETUP))
+            val afterExpiry = assertIs<LocalReadResult.Unavailable>(
+                session.workflows.read(LocalWorkflowQuery(LocalWorkflow.SETUP)),
+            )
+            assertEquals(
+                LocalServiceProblem.RETRY_LATER,
+                afterExpiry.problem,
+                "In-flight read during silent refresh-before-retire must return RETRY_LATER, never SESSION_ENDED",
+            )
             assertEquals(1, refreshCalls.get(), "Expired access token must trigger silent refresh before retiring")
             assertTrue(session.isCurrent(), "Session must remain ACTIVE after silent refresh")
             assertEquals(LocalSessionLifecycle.ACTIVE, session.lifecycle?.value)
             assertEquals(2L, session.attachmentKey?.generation)
 
-            // 2. Proactive refresh threshold elapsed -> session.current() rotates proactively to gen 3!
+            // Follow-up workflow read on the rotated gen 2 attachment must succeed cleanly!
+            val afterRotateRead = assertIs<LocalReadResult.Available>(
+                session.workflows.read(LocalWorkflowQuery(LocalWorkflow.SETUP)),
+            )
+            assertEquals(LocalWorkflow.SETUP, afterRotateRead.page.workflow)
+
+            // 2. Proactive refresh threshold elapsed -> workflow read on bound Attachment(key) must NOT
+            //    poison expectedAttachment with SESSION_ENDED; session.current() rotates proactively to gen 3!
             LocalEndpointBranchGateway.proactiveRefreshThresholdMillis = 0L
+            val readWhileProactiveDue = assertIs<LocalReadResult.Available>(
+                session.workflows.read(LocalWorkflowQuery(LocalWorkflow.SETUP)),
+            )
+            assertEquals(LocalWorkflow.SETUP, readWhileProactiveDue.page.workflow)
+            assertEquals(1, refreshCalls.get(), "Attachment-bound workflow read must not proactively rotate and fail expectedAttachment")
             val proactiveChecked = assertIs<LocalSessionCheckResult.Current>(session.current())
-            assertEquals(2, refreshCalls.get(), "Proactive refresh must rotate before expiry")
+            assertEquals(2, refreshCalls.get(), "Proactive refresh on session.current() must rotate before expiry")
             assertEquals(3L, proactiveChecked.attachmentKey?.generation)
             assertTrue(session.isCurrent())
 

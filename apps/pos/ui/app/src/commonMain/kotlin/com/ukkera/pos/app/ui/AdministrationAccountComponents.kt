@@ -19,13 +19,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalAdministrationController
 import com.ukkera.pos.app.LocalAdministrationWorkspace
-import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.security.LocalAccountSummary
 import com.ukkera.pos.security.LocalAdministrationAction
@@ -270,7 +270,8 @@ internal fun DeviceSummary(device: LocalDeviceAdmission, selected: Boolean) {
         ReviewField(posText(Res.string.pos_admin_admission_revision_en, Res.string.pos_admin_admission_revision_ar), device.revision.value.toString())
         ReviewField(posText(Res.string.pos_admin_public_key_identifier_en, Res.string.pos_admin_public_key_identifier_ar), device.publicKeyIdentifier ?: posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar))
         ReviewField(posText(Res.string.pos_admin_public_fingerprint_en, Res.string.pos_admin_public_fingerprint_ar), device.publicFingerprint ?: posText(Res.string.pos_admin_absent_a50ad9_en, Res.string.pos_admin_absent_a50ad9_ar))
-        ReviewField(posText(Res.string.pos_admin_declared_capability_codes_en, Res.string.pos_admin_declared_capability_codes_ar), device.capabilities.sorted().joinToString("\n").ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) })
+        val sortedCapabilities = remember(device.capabilities) { device.capabilities.sorted().joinToString("\n") }
+        ReviewField(posText(Res.string.pos_admin_declared_capability_codes_en, Res.string.pos_admin_declared_capability_codes_ar), sortedCapabilities.ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) })
         Notice(
             posText(Res.string.pos_admin_admission_and_declared_capabilities_en, Res.string.pos_admin_admission_and_declared_capabilities_ar),
             info = true,

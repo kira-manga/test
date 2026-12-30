@@ -387,7 +387,7 @@ internal fun RegisterProductTile(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = tokens.text.onBrand,
                             maxLines = 1,
                         )
                     }

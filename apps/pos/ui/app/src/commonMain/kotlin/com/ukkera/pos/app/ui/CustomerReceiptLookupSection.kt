@@ -2,11 +2,10 @@ package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,10 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.app.resources.*
 
+@Immutable
 internal data class CustomerReceiptLookupParse(
     val saleId: DomainId?,
     val operationId: DomainId?,
@@ -73,7 +72,7 @@ internal fun CustomerReceiptLookupFields(
             if (op != operationInput) operationInput = op
         }
     }
-    val parsed = parseCustomerReceiptLookup(saleInput, operationInput)
+    val parsed = remember(saleInput, operationInput) { parseCustomerReceiptLookup(saleInput, operationInput) }
     val invalidIdMessage = posText(Res.string.pos_register_enter_a_valid_uuid_for_example_00000_en, Res.string.pos_register_enter_a_valid_uuid_for_example_00000_ar)
     PosCard(padding = PaddingValues(16.dp)) {
         CardHeading(

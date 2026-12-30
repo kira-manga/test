@@ -301,9 +301,18 @@ internal class WorkflowActionApprovalCoordinator(
     fun workFailed(kind: LocalWorkBusy) {
         val completed = context.state.actionApproval?.approval?.phase in setOf(LocalActionApprovalPhase.CONSUMED,
             LocalActionApprovalPhase.RETIRED, LocalActionApprovalPhase.RETIRE_RETRY_REQUIRED)
-        context.mutableState.update { it.copy(actionApproval = it.actionApproval?.copy(
-            passwordEntry = false, confirmedDigest = null, problem = LocalServiceProblem.UNAVAILABLE,
-            lookupRequired = it.actionApproval?.lookupRequired == true || !completed &&
-                kind in setOf(LocalWorkBusy.ACTION_APPROVAL_ISSUE, LocalWorkBusy.ACTION_APPROVAL_RETIRE))) }
+        context.mutableState.update { state ->
+            state.copy(
+                actionApproval = state.actionApproval?.let { current ->
+                    current.copy(
+                        passwordEntry = false,
+                        confirmedDigest = null,
+                        problem = LocalServiceProblem.UNAVAILABLE,
+                        lookupRequired = current.lookupRequired || !completed &&
+                            kind in setOf(LocalWorkBusy.ACTION_APPROVAL_ISSUE, LocalWorkBusy.ACTION_APPROVAL_RETIRE),
+                    )
+                },
+            )
+        }
     }
 }

@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.setup
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import com.ukkera.pos.app.ui.PolicyConfigurationDetails
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.ScopeDetails
@@ -16,8 +17,10 @@ internal fun LocalSetupAccountIdentityReview(account: LocalAccountProvisioning) 
     val policy = account.policy
     ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), account.actorId.value)
     ReviewField(posText(Res.string.pos_setup_employee_login_en, Res.string.pos_setup_employee_login_ar), account.login.value)
-    ReviewField(posText(Res.string.pos_setup_admitted_employee_devices_en, Res.string.pos_setup_admitted_employee_devices_ar),
-        account.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value })
+    val admittedDevicesText = remember(account.admittedDeviceIds) {
+        account.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value }
+    }
+    ReviewField(posText(Res.string.pos_setup_admitted_employee_devices_en, Res.string.pos_setup_admitted_employee_devices_ar), admittedDevicesText)
     ReviewField(posText(Res.string.pos_setup_policy_actor_en, Res.string.pos_setup_policy_actor_ar), policy.actorId.value)
     ReviewField(posText(Res.string.pos_admin_policy_revision_en, Res.string.pos_admin_policy_revision_ar), policy.revision.value.toString())
     ScopeDetails(policy.scope)

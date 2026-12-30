@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -410,10 +407,12 @@ internal fun RegisterTicketPanel(
                 }
                 if (item.serialTracked && onSerialIdChange != null) {
                     val trimmedSerial = item.serialId.trim()
-                    val parsedSerial = if (trimmedSerial.isNotEmpty()) {
-                        runCatching { DomainId(trimmedSerial) }.getOrNull()
-                    } else {
-                        null
+                    val parsedSerial = remember(trimmedSerial) {
+                        if (trimmedSerial.isNotEmpty()) {
+                            runCatching { DomainId(trimmedSerial) }.getOrNull()
+                        } else {
+                            null
+                        }
                     }
                     val isBlankSerial = trimmedSerial.isEmpty()
                     val isInvalidSerial = trimmedSerial.isNotEmpty() && parsedSerial == null
@@ -641,7 +640,7 @@ internal fun RegisterTicketPanel(
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = PrimaryEmerald,
-                        contentColor = UkkeraLightTokens.brand.actionOn,
+                        contentColor = LocalUkkeraTokens.current.brand.actionOn,
                     ),
                     modifier = Modifier.touchTarget(),
                 ) {
@@ -653,16 +652,18 @@ internal fun RegisterTicketPanel(
 
     val ticketDiscountTrigger: @Composable () -> Unit = {
         if (onManualDiscountModeChange != null && onManualDiscountInputChange != null && onPromoCodeChange != null) {
-            val activeSummary = buildList {
-                val formattedDiscount = formatDiscountSummaryForLocale(
-                    mode = manualDiscountMode,
-                    rawInput = manualDiscountInput,
-                    currency = basketCurrency,
-                    language = language,
-                )
-                if (formattedDiscount.isNotEmpty()) add(formattedDiscount)
-                if (promoCode.isNotBlank()) add(BilingualRtlFormatting.isolateCode(promoCode.trim()))
-            }.joinToString(" · ")
+            val activeSummary = remember(manualDiscountMode, manualDiscountInput, basketCurrency, language, promoCode) {
+                buildList {
+                    val formattedDiscount = formatDiscountSummaryForLocale(
+                        mode = manualDiscountMode,
+                        rawInput = manualDiscountInput,
+                        currency = basketCurrency,
+                        language = language,
+                    )
+                    if (formattedDiscount.isNotEmpty()) add(formattedDiscount)
+                    if (promoCode.isNotBlank()) add(BilingualRtlFormatting.isolateCode(promoCode.trim()))
+                }.joinToString(" · ")
+            }
             TextButton(
                 onClick = { discountDialogOpen = true },
                 enabled = !busy,
@@ -1023,7 +1024,6 @@ internal const val CASHIER_HEADER_WIDE_BREAKPOINT_DP: Float = 640f
 internal fun cashierRegisterUsesWideHeader(availableWidthDp: Float, fontScale: Float): Boolean =
     availableWidthDp / fontScale.coerceAtLeast(1f) >= CASHIER_HEADER_WIDE_BREAKPOINT_DP
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CashierRegisterHeader(
     wideHeader: Boolean,
@@ -1050,6 +1050,43 @@ internal fun CashierRegisterHeader(
         posText(Res.string.pos_register_live_sync_en, Res.string.pos_register_live_sync_ar)
     }
     val parkedCountArg = language.digits(parkedCount.toString())
+    val headerActions: @Composable () -> Unit = {
+        if (onOpenParked != null && parkedCount > 0) {
+            PosTopBarPillButton(
+                text = posText(Res.string.pos_register_r2_parked_count_en, Res.string.pos_register_r2_parked_count_ar, parkedCountArg),
+                onClick = onOpenParked,
+                enabled = !busy,
+                modifier = Modifier.testTag(PosTestTags.REGISTER_PARKED_TICKETS_BUTTON),
+            )
+        }
+        LiveSyncStatusPill(
+            readProblem = readProblem,
+            sessionProblem = sessionProblem,
+            working = busy,
+            onlineText = syncLabel,
+            onlineInfo = busy,
+        )
+        PosTopBarIconButton(
+            glyph = Glyph.REFRESH,
+            contentDescription = posText(Res.string.pos_register_refresh_catalog_en, Res.string.pos_register_refresh_catalog_ar),
+            onClick = onRefresh,
+            enabled = !busy,
+        )
+        if (hasPendingRecovery) {
+            PosTopBarPillButton(
+                text = posText(Res.string.pos_register_resolve_now_en, Res.string.pos_register_resolve_now_ar),
+                glyph = Glyph.WARNING,
+                onClick = onOpenAdvanced,
+                enabled = !busy,
+            )
+        } else {
+            PosTopBarPillButton(
+                text = posText(Res.string.pos_register_split_multi_stage_en, Res.string.pos_register_split_multi_stage_ar),
+                onClick = onOpenAdvanced,
+                enabled = !busy,
+            )
+        }
+    }
     if (wideHeader) {
         Row(
             Modifier.fillMaxWidth(),
@@ -1073,41 +1110,7 @@ internal fun CashierRegisterHeader(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (onOpenParked != null && parkedCount > 0) {
-                PosTopBarPillButton(
-                    text = posText(Res.string.pos_register_r2_parked_count_en, Res.string.pos_register_r2_parked_count_ar, parkedCountArg),
-                    onClick = onOpenParked,
-                    enabled = !busy,
-                    modifier = Modifier.testTag(PosTestTags.REGISTER_PARKED_TICKETS_BUTTON),
-                )
-            }
-            LiveSyncStatusPill(
-                readProblem = readProblem,
-                sessionProblem = sessionProblem,
-                working = busy,
-                onlineText = syncLabel,
-                onlineInfo = busy,
-            )
-            PosTopBarIconButton(
-                glyph = Glyph.REFRESH,
-                contentDescription = posText(Res.string.pos_register_refresh_catalog_en, Res.string.pos_register_refresh_catalog_ar),
-                onClick = onRefresh,
-                enabled = !busy,
-            )
-            if (hasPendingRecovery) {
-                PosTopBarPillButton(
-                    text = posText(Res.string.pos_register_resolve_now_en, Res.string.pos_register_resolve_now_ar),
-                    glyph = Glyph.WARNING,
-                    onClick = onOpenAdvanced,
-                    enabled = !busy,
-                )
-            } else {
-                PosTopBarPillButton(
-                    text = posText(Res.string.pos_register_split_multi_stage_en, Res.string.pos_register_split_multi_stage_ar),
-                    onClick = onOpenAdvanced,
-                    enabled = !busy,
-                )
-            }
+            headerActions()
         }
     } else {
         Column(
@@ -1136,41 +1139,7 @@ internal fun CashierRegisterHeader(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (onOpenParked != null && parkedCount > 0) {
-                    PosTopBarPillButton(
-                        text = posText(Res.string.pos_register_r2_parked_count_en, Res.string.pos_register_r2_parked_count_ar, parkedCountArg),
-                        onClick = onOpenParked,
-                        enabled = !busy,
-                        modifier = Modifier.testTag(PosTestTags.REGISTER_PARKED_TICKETS_BUTTON),
-                    )
-                }
-                LiveSyncStatusPill(
-                    readProblem = readProblem,
-                    sessionProblem = sessionProblem,
-                    working = busy,
-                    onlineText = syncLabel,
-                    onlineInfo = busy,
-                )
-                PosTopBarIconButton(
-                    glyph = Glyph.REFRESH,
-                    contentDescription = posText(Res.string.pos_register_refresh_catalog_en, Res.string.pos_register_refresh_catalog_ar),
-                    onClick = onRefresh,
-                    enabled = !busy,
-                )
-                if (hasPendingRecovery) {
-                    PosTopBarPillButton(
-                        text = posText(Res.string.pos_register_resolve_now_en, Res.string.pos_register_resolve_now_ar),
-                        glyph = Glyph.WARNING,
-                        onClick = onOpenAdvanced,
-                        enabled = !busy,
-                    )
-                } else {
-                    PosTopBarPillButton(
-                        text = posText(Res.string.pos_register_split_multi_stage_en, Res.string.pos_register_split_multi_stage_ar),
-                        onClick = onOpenAdvanced,
-                        enabled = !busy,
-                    )
-                }
+                headerActions()
             }
         }
     }

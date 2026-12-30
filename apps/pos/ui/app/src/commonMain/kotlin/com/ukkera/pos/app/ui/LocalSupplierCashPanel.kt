@@ -40,7 +40,6 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
     val state by controller.state.collectAsState()
     if (state.reference != parent.reference || state.purchasingQuery != parent.purchasingQuery || !controller.displayCurrent(token)) return
     val language = LocalAppLanguage.current
-    val arabic = language == AppLanguage.ARABIC
     val parentReady = !parent.working && parent.form == null && !parent.formFrozen
     val ready = parentReady && state.canPrepare
     LaunchedEffect(controller, token, state.instruction?.operationId) {
@@ -201,7 +200,10 @@ internal fun LocalSupplierCashPanel(controller: LocalSupplierCashController, par
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
             )
-            state.saved.filterNot { it.operationId == state.selected?.operationId }.forEach { value -> key(value.operationId.value) {
+            val otherSaved = remember(state.saved, state.selected?.operationId) {
+                state.saved.filterNot { it.operationId == state.selected?.operationId }
+            }
+            otherSaved.forEach { value -> key(value.operationId.value) {
                 SupplierSavedCard(value, ready, start = { controller.start(value.operationId, token) },
                     sql = { controller.continueSql(value.operationId, token) }, recover = { controller.recover(value.operationId, token) })
             } }

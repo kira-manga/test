@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.LocalSessionWorkspaceMode
-import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.resources.*

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
@@ -26,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -239,6 +239,7 @@ internal fun FoodDisclosure(content: @Composable ColumnScope.() -> Unit) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
                     .touchTarget()
                     .semantics { stateDescription = stateLabel }
                     .clickable(role = Role.Button) { expanded = !expanded }
@@ -270,9 +271,10 @@ internal fun FoodDisclosure(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 internal fun FoodDraftDetails(fields: List<LocalFormField.Scalar>, values: Map<LocalField, LocalDraftValue>, servingId: DomainId? = null) {
     val language = LocalAppLanguage.current
+    val readOnlyFields = remember(fields) { fields.filter { it.readOnly } }
     FoodDisclosure {
         servingId?.let { FoodIdentifier(foodCopy(FoodCopy.PORTION_ID), it.value) }
-        fields.filter { it.readOnly }.forEach { field ->
+        readOnlyFields.forEach { field ->
             val draft = values[field.field] ?: LocalDraftValue()
             if (field.kind == LocalInputKind.IDENTIFIER || field.field == LocalField.MODIFIER_IDS)
                 FoodIdentifier(language.text(field.label), draft.text.ifEmpty { "—" })

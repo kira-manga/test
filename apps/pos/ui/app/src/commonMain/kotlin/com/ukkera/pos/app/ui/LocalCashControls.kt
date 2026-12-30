@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalCashSection
 import com.ukkera.pos.app.LocalCashUiQuery
-import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.LocalReceiptDispatchStatus
 import com.ukkera.pos.app.peripherals.LocalSaleReceiptPrinter
@@ -32,6 +31,23 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.ukkera.pos.app.resources.*
+
+private val CASH_ID_LOOKUP_SECTIONS = setOf(
+    LocalCashSection.OWN_SESSION,
+    LocalCashSection.TRANSFER,
+    LocalCashSection.SAFE_BALANCE,
+)
+
+private val CASH_COUNTS_TOGGLE_SECTIONS = setOf(
+    LocalCashSection.MY_CASH,
+    LocalCashSection.OWN_SESSION,
+    LocalCashSection.CLOSED_REVIEW,
+)
+
+private val CASH_SESSION_ACTION_SECTIONS = setOf(
+    LocalCashSection.MY_CASH,
+    LocalCashSection.OWN_SESSION,
+)
 
 /** Read controls stay under the entry controller's actor, pending-result and leave guards. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -54,23 +70,11 @@ internal fun LocalCashControls(
     var kicking by remember { mutableStateOf(false) }
     var drawerFeedback by remember { mutableStateOf<LocalReceiptDispatchStatus?>(null) }
 
-    val idLookupSections = setOf(
-        LocalCashSection.OWN_SESSION,
-        LocalCashSection.TRANSFER,
-        LocalCashSection.SAFE_BALANCE,
-    )
-    var showIdLookups by remember(query.section) { mutableStateOf(query.section in idLookupSections) }
+    var showIdLookups by remember(query.section) { mutableStateOf(query.section in CASH_ID_LOOKUP_SECTIONS) }
     var showCompactControls by remember(query.section) { mutableStateOf(false) }
 
-    val showCountsToggle = query.section in setOf(
-        LocalCashSection.MY_CASH,
-        LocalCashSection.OWN_SESSION,
-        LocalCashSection.CLOSED_REVIEW,
-    )
-    val showSessionActions = !query.showCounts && query.section in setOf(
-        LocalCashSection.MY_CASH,
-        LocalCashSection.OWN_SESSION,
-    )
+    val showCountsToggle = query.section in CASH_COUNTS_TOGGLE_SECTIONS
+    val showSessionActions = !query.showCounts && query.section in CASH_SESSION_ACTION_SECTIONS
     val drawerKickButton: @Composable (LocalPeripheralHardwareGateway) -> Unit = { gateway ->
         OutlinedButton(
             onClick = {
@@ -109,6 +113,63 @@ internal fun LocalCashControls(
         }
     }
 
+    val sectionAndFilterChips: @Composable (includeDrawerKick: Boolean, collapseCompactOnSelect: Boolean) -> Unit = { includeDrawerKick, collapseCompactOnSelect ->
+        if (showSections) PosChip(
+            selected = query.section == LocalCashSection.MY_CASH,
+            enabled = enabled,
+            onClick = {
+                if (collapseCompactOnSelect) showCompactControls = false
+                select(query.copy(section = LocalCashSection.MY_CASH, showCounts = false))
+            },
+            label = posText(Res.string.pos_workflow_my_cash_en, Res.string.pos_workflow_my_cash_ar),
+        )
+        if (showSections && canViewClosedReview) PosChip(
+            selected = query.section == LocalCashSection.CLOSED_REVIEW,
+            enabled = enabled,
+            onClick = {
+                if (collapseCompactOnSelect) showCompactControls = false
+                select(query.copy(section = LocalCashSection.CLOSED_REVIEW, showCounts = false))
+            },
+            label = posText(Res.string.pos_workflow_closed_review_en, Res.string.pos_workflow_closed_review_ar),
+        )
+        if (showCountsToggle) {
+            PosChip(
+                selected = query.showCounts,
+                enabled = enabled,
+                onClick = { select(query.copy(showCounts = !query.showCounts)) },
+                label = posText(Res.string.pos_workflow_count_history_en, Res.string.pos_workflow_count_history_ar),
+            )
+        }
+        if (showSessionActions) {
+            if (canViewSafeAndTransfers) {
+                PosChip(
+                    selected = query.closeToSafe,
+                    enabled = enabled,
+                    onClick = { select(query.copy(closeToSafe = !query.closeToSafe)) },
+                    label = posText(Res.string.pos_workflow_close_to_safe_en, Res.string.pos_workflow_close_to_safe_ar),
+                )
+                OutlinedButton(
+                    onClick = destinations,
+                    enabled = enabled,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.touchTarget(),
+                ) {
+                    Text(posText(Res.string.pos_workflow_safe_destinations_en, Res.string.pos_workflow_safe_destinations_ar))
+                }
+            }
+            if (includeDrawerKick && peripherals != null && canKickDrawer) {
+                drawerKickButton(peripherals)
+            }
+        }
+        if (showSections) PosChip(
+            selected = showIdLookups || query.section in CASH_ID_LOOKUP_SECTIONS,
+            enabled = enabled,
+            onClick = { showIdLookups = !showIdLookups },
+            label = posText(Res.string.pos_workflow_lookup_by_id_en, Res.string.pos_workflow_lookup_by_id_ar),
+            leadingGlyph = Glyph.SEARCH,
+        )
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)) {
         if (compact) {
             FlowRow(
@@ -141,55 +202,7 @@ internal fun LocalCashControls(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    if (showSections) PosChip(
-                        selected = query.section == LocalCashSection.MY_CASH,
-                        enabled = enabled,
-                        onClick = {
-                            showCompactControls = false
-                            select(query.copy(section = LocalCashSection.MY_CASH, showCounts = false))
-                        },
-                        label = posText(Res.string.pos_workflow_my_cash_en, Res.string.pos_workflow_my_cash_ar),
-                    )
-                    if (showSections && canViewClosedReview) PosChip(
-                        selected = query.section == LocalCashSection.CLOSED_REVIEW,
-                        enabled = enabled,
-                        onClick = {
-                            showCompactControls = false
-                            select(query.copy(section = LocalCashSection.CLOSED_REVIEW, showCounts = false))
-                        },
-                        label = posText(Res.string.pos_workflow_closed_review_en, Res.string.pos_workflow_closed_review_ar),
-                    )
-                    if (showCountsToggle) {
-                        PosChip(
-                            selected = query.showCounts,
-                            enabled = enabled,
-                            onClick = { select(query.copy(showCounts = !query.showCounts)) },
-                            label = posText(Res.string.pos_workflow_count_history_en, Res.string.pos_workflow_count_history_ar),
-                        )
-                    }
-                    if (showSessionActions && canViewSafeAndTransfers) {
-                        PosChip(
-                            selected = query.closeToSafe,
-                            enabled = enabled,
-                            onClick = { select(query.copy(closeToSafe = !query.closeToSafe)) },
-                            label = posText(Res.string.pos_workflow_close_to_safe_en, Res.string.pos_workflow_close_to_safe_ar),
-                        )
-                        OutlinedButton(
-                            onClick = destinations,
-                            enabled = enabled,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.touchTarget(),
-                        ) {
-                            Text(posText(Res.string.pos_workflow_safe_destinations_en, Res.string.pos_workflow_safe_destinations_ar))
-                        }
-                    }
-                    if (showSections) PosChip(
-                        selected = showIdLookups || query.section in idLookupSections,
-                        enabled = enabled,
-                        onClick = { showIdLookups = !showIdLookups },
-                        label = posText(Res.string.pos_workflow_lookup_by_id_en, Res.string.pos_workflow_lookup_by_id_ar),
-                        leadingGlyph = Glyph.SEARCH,
-                    )
+                    sectionAndFilterChips(false, true)
                 }
             }
         } else {
@@ -199,54 +212,7 @@ internal fun LocalCashControls(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                if (showSections) PosChip(
-                    selected = query.section == LocalCashSection.MY_CASH,
-                    enabled = enabled,
-                    onClick = { select(query.copy(section = LocalCashSection.MY_CASH, showCounts = false)) },
-                    label = posText(Res.string.pos_workflow_my_cash_en, Res.string.pos_workflow_my_cash_ar),
-                )
-                if (showSections && canViewClosedReview) PosChip(
-                    selected = query.section == LocalCashSection.CLOSED_REVIEW,
-                    enabled = enabled,
-                    onClick = { select(query.copy(section = LocalCashSection.CLOSED_REVIEW, showCounts = false)) },
-                    label = posText(Res.string.pos_workflow_closed_review_en, Res.string.pos_workflow_closed_review_ar),
-                )
-                if (showCountsToggle) {
-                    PosChip(
-                        selected = query.showCounts,
-                        enabled = enabled,
-                        onClick = { select(query.copy(showCounts = !query.showCounts)) },
-                        label = posText(Res.string.pos_workflow_count_history_en, Res.string.pos_workflow_count_history_ar),
-                    )
-                }
-                if (showSessionActions) {
-                    if (canViewSafeAndTransfers) {
-                        PosChip(
-                            selected = query.closeToSafe,
-                            enabled = enabled,
-                            onClick = { select(query.copy(closeToSafe = !query.closeToSafe)) },
-                            label = posText(Res.string.pos_workflow_close_to_safe_en, Res.string.pos_workflow_close_to_safe_ar),
-                        )
-                        OutlinedButton(
-                            onClick = destinations,
-                            enabled = enabled,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.touchTarget(),
-                        ) {
-                            Text(posText(Res.string.pos_workflow_safe_destinations_en, Res.string.pos_workflow_safe_destinations_ar))
-                        }
-                    }
-                    if (peripherals != null && canKickDrawer) {
-                        drawerKickButton(peripherals)
-                    }
-                }
-                if (showSections) PosChip(
-                    selected = showIdLookups || query.section in idLookupSections,
-                    enabled = enabled,
-                    onClick = { showIdLookups = !showIdLookups },
-                    label = posText(Res.string.pos_workflow_lookup_by_id_en, Res.string.pos_workflow_lookup_by_id_ar),
-                    leadingGlyph = Glyph.SEARCH,
-                )
+                sectionAndFilterChips(true, false)
             }
         }
 

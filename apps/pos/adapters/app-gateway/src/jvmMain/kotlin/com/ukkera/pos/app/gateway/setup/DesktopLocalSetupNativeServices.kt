@@ -307,51 +307,37 @@ public class DesktopLocalSetupNativeServices(
             currentCoroutineContext().ensureActive()
             val pending = gate.withLock {
                 check(current()) { "Original Client attachment is retired" }
-                preparing ?: run {
-                    lateinit var created: Deferred<LocalOriginalRpcClientOwner>
-                    created = owned.async(start = CoroutineStart.LAZY) {
-                        var partialCustody: PairedDeviceCredentialJournalCustody? = null
-                        var partialCredentials: DesktopPairedDeviceClientCredentials? = null
-                        try {
-                            val rpc = captured.await()
-                            settings.credentialAction?.let { action ->
-                                check(current())
-                                val native = withContext(Dispatchers.IO) {
-                                    target.acquireCredentialJournalCustody(this@LanClient, originalPairingActionId, action)
-                                }
-                                custody = native // Retain actual custody before further IO or currentness checks.
-                                partialCustody = native
-                                check(current() && native.isCurrent())
-                                val storage = withContext(Dispatchers.IO) { platform.journalStorage() }
-                                val acquired = if (settings.workflow != LocalSetupLanWorkflow.AUTHENTICATION_ONLY)
-                                    DesktopPairedDeviceClientCredentials.acquireForActorIntents(this@LanClient, native, storage,
-                                        checkNotNull(settings.actorIntentAction))
-                                else DesktopPairedDeviceClientCredentials.acquire(this@LanClient, native, storage)
-                                check(acquired is DesktopPairedDeviceClientCredentialsResult.Opened) { "Device credential journal is unavailable" }
-                                credentials = acquired.credentials
-                                partialCredentials = acquired.credentials
-                                check(current() && acquired.credentials.isCurrent())
-                            }
-                            check(current())
-                            rpc
-                        } catch (failure: Throwable) {
-                            // Clear failed initial preparation and close any partial handles so a
-                            // subsequent explicit user retry can cleanly re-run prepareOwned().
-                            withContext(NonCancellable) {
-                                gate.withLock {
-                                    if (preparing === created) preparing = null
-                                    if (partialCredentials != null && credentials === partialCredentials) credentials = null
-                                    if (partialCustody != null && custody === partialCustody) custody = null
-                                }
-                                runCatching { partialCredentials?.close() }
-                                runCatching { partialCustody?.close() }
-                            }
-                            throw failure
+                preparing ?: runSingleFlightPreparation(
+                    scope = owned,
+                    gate = gate,
+                    assignSlot = { preparing = it },
+                    clearSlotIfSame = { if (preparing === it) preparing = null },
+                    onCustodyAcquired = { custody = it },
+                    clearCustodyIfSame = { if (custody === it) custody = null },
+                    onCredentialsAcquired = { credentials = it },
+                    clearCredentialsIfSame = { if (credentials === it) credentials = null },
+                    closeCustody = { it.close() },
+                    closeCredentials = { it.close() },
+                ) { reportCustody, reportCredentials ->
+                    val rpc = captured.await()
+                    settings.credentialAction?.let { action ->
+                        check(current())
+                        val native = withContext(Dispatchers.IO) {
+                            target.acquireCredentialJournalCustody(this@LanClient, originalPairingActionId, action)
                         }
+                        reportCustody(native) // Retain actual custody before further IO or currentness checks.
+                        check(current() && native.isCurrent())
+                        val storage = withContext(Dispatchers.IO) { platform.journalStorage() }
+                        val acquired = if (settings.workflow != LocalSetupLanWorkflow.AUTHENTICATION_ONLY)
+                            DesktopPairedDeviceClientCredentials.acquireForActorIntents(this@LanClient, native, storage,
+                                checkNotNull(settings.actorIntentAction))
+                        else DesktopPairedDeviceClientCredentials.acquire(this@LanClient, native, storage)
+                        check(acquired is DesktopPairedDeviceClientCredentialsResult.Opened) { "Device credential journal is unavailable" }
+                        reportCredentials(acquired.credentials)
+                        check(current() && acquired.credentials.isCurrent())
                     }
-                    preparing = created
-                    created.start()
-                    created
+                    check(current())
+                    rpc
                 }
             }
             val rpc = pending.await()
@@ -781,4 +767,50 @@ public class DesktopLocalSetupNativeServices(
             ownedJob.cancelAndJoin()
         }
     }
+}
+
+/**
+ * Single-flight preparation helper for [DesktopLocalSetupNativeServices.LanClient.prepareOwned]:
+ * retains partial custody/credentials as they are acquired, and on any failure clears the
+ * failed [Deferred] slot plus partial references and closes those partial handles so a
+ * subsequent explicit user retry can cleanly re-run preparation instead of staying poisoned.
+ */
+internal fun <T, C : Any, R : Any> runSingleFlightPreparation(
+    scope: CoroutineScope,
+    gate: Mutex,
+    assignSlot: (Deferred<T>) -> Unit,
+    clearSlotIfSame: (Deferred<T>) -> Unit,
+    onCustodyAcquired: (C) -> Unit,
+    clearCustodyIfSame: (C) -> Unit,
+    onCredentialsAcquired: (R) -> Unit,
+    clearCredentialsIfSame: (R) -> Unit,
+    closeCustody: suspend (C) -> Unit,
+    closeCredentials: suspend (R) -> Unit,
+    body: suspend (reportCustody: (C) -> Unit, reportCredentials: (R) -> Unit) -> T,
+): Deferred<T> {
+    lateinit var created: Deferred<T>
+    created = scope.async(start = CoroutineStart.LAZY) {
+        var partialCustody: C? = null
+        var partialCredentials: R? = null
+        try {
+            body(
+                { native -> onCustodyAcquired(native); partialCustody = native },
+                { creds -> onCredentialsAcquired(creds); partialCredentials = creds },
+            )
+        } catch (failure: Throwable) {
+            withContext(NonCancellable) {
+                gate.withLock {
+                    clearSlotIfSame(created)
+                    partialCredentials?.let { clearCredentialsIfSame(it) }
+                    partialCustody?.let { clearCustodyIfSame(it) }
+                }
+                runCatching { partialCredentials?.let { closeCredentials(it) } }
+                runCatching { partialCustody?.let { closeCustody(it) } }
+            }
+            throw failure
+        }
+    }
+    assignSlot(created)
+    created.start()
+    return created
 }

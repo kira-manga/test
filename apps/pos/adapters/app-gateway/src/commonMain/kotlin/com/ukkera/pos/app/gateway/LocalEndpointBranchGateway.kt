@@ -535,7 +535,10 @@ public class LocalEndpointBranchGateway private constructor(
                         // Concurrent explicit refresh requests for one attachment coalesce. A
                         // queued request cannot rotate the successor merely by arriving later.
                         val forceRefresh = refreshRequestedFor != null && refreshRequestedFor == session.attachmentKey
-                        val proactiveRefresh = !forceRefresh && allowRefresh && session.proactiveRefreshDue(row)
+                        // Proactive rotation runs only on session.current() (expectedAttachment == null),
+                        // never mid-call on an Attachment(key)-bound adapter where rotating the attachment
+                        // would invalidate expectedAttachment and return null -> SESSION_ENDED.
+                        val proactiveRefresh = expectedAttachment == null && !forceRefresh && allowRefresh && session.proactiveRefreshDue(row)
                         if (preferCachedView && !forceRefresh && !proactiveRefresh) {
                             val cached = session.freshCachedView(row)
                             if (cached != null) {

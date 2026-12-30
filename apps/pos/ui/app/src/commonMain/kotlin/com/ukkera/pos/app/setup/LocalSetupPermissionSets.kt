@@ -2,9 +2,12 @@ package com.ukkera.pos.app.setup
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Switch
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import com.ukkera.pos.app.ui.GrantDetails
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -142,26 +146,37 @@ internal fun GrantSwitches(actor: DomainId, grants: List<PermissionGrant>, enabl
     // Preserve exact row order so toggling a switch off never shifts another switch under the user's cursor,
     // while keying strictly on full PermissionGrant identity so distinct ALLOW/DENY or scoped grants are preserved.
     var ordered by remember(actor) { mutableStateOf<List<PermissionGrant>>(emptyList()) }
-    val active = grants.distinct()
+    val active = remember(grants) { grants.distinct() }
+    val activeSet = remember(active) { active.toSet() }
     val merged = remember(ordered, active) {
-        ordered + active.filter { it !in ordered }
+        val orderedSet = ordered.toSet()
+        ordered + active.filter { it !in orderedSet }
     }
     LaunchedEffect(actor, active) {
         if (merged != ordered) ordered = merged
     }
     merged.forEach { grant ->
-        val checked = grant in active
-        val canChange = enabled && (checked || grants.size < 1024)
-        Row(Modifier.fillMaxWidth().touchTarget().toggleable(checked, canChange, Role.Switch) { value ->
-            if (value) {
-                update((grants + grant).distinct())
-            } else {
-                update(grants.filterNot { it == grant })
+        key(grant) {
+            val checked = grant in activeSet
+            val canChange = enabled && (checked || grants.size < 1024)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .touchTarget()
+                    .clip(RoundedCornerShape(10.dp))
+                    .toggleable(checked, canChange, Role.Switch) { value ->
+                        if (value) {
+                            update((grants + grant).distinct())
+                        } else {
+                            update(grants.filterNot { it == grant })
+                        }
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val effect = if (grant.effect == GrantEffect.DENY) posText(Res.string.pos_setup_deny_en, Res.string.pos_setup_deny_ar) else ""
+                Text(effect + permissionLabel(grant.permission.action), Modifier.weight(1f))
+                Switch(checked, onCheckedChange = null, enabled = canChange)
             }
-        }, verticalAlignment = Alignment.CenterVertically) {
-            val effect = if (grant.effect == GrantEffect.DENY) posText(Res.string.pos_setup_deny_en, Res.string.pos_setup_deny_ar) else ""
-            Text(effect + permissionLabel(grant.permission.action), Modifier.weight(1f))
-            Switch(checked, onCheckedChange = null, enabled = canChange)
         }
     }
     if (grants.isNotEmpty()) ExpandableDetailsSection(posText(Res.string.pos_setup_permission_limits_and_scope_en, Res.string.pos_setup_permission_limits_and_scope_ar)) {

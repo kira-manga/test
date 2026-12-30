@@ -9,6 +9,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -109,13 +110,16 @@ private fun EmployeeDefinitionInputs(
     var consent by remember(context) { mutableStateOf(false) }
     var invalid by remember(context) { mutableStateOf(false) }
     val profiles = remember(context) { context.authenticationChoices.copyProfiles() }
+    val sortedAdmittedDevices = remember(context.admittedDeviceIds) {
+        context.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value }
+    }
     ExpandableDetailsSection(posText(Res.string.pos_admin_account_details_en, Res.string.pos_admin_account_details_ar)) {
         ScopeDetails(context.scope)
         ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), context.target.requestId.value)
         ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), context.target.actorId.value)
         ReviewField(posText(Res.string.pos_admin_creator_policy_revision_at_read_en, Res.string.pos_admin_creator_policy_revision_at_read_ar), context.policyRevision.value.toString())
         ReviewField(posText(Res.string.pos_admin_current_admitted_devices_all_are_bou_en, Res.string.pos_admin_current_admitted_devices_all_are_bou_ar),
-            context.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value })
+            sortedAdmittedDevices)
     }
     val loginValid = remember(login) { runCatching { LocalLoginIdentifier(login.trim()) }.isSuccess }
     OutlinedTextField(login, { if (it.length <= 128) { login = it; consent = false; invalid = false } },
@@ -137,13 +141,15 @@ private fun EmployeeDefinitionInputs(
     if (grants.isEmpty()) Notice(posText(Res.string.pos_admin_no_grants_selected_this_employee_has_en, Res.string.pos_admin_no_grants_selected_this_employee_has_ar), info = true)
     SectionHeading(posText(Res.string.pos_admin_choose_one_complete_authentication_p_en, Res.string.pos_admin_choose_one_complete_authentication_p_ar))
     profiles.forEachIndexed { index, profile ->
-        CreationAuthenticationProfileDetails(index, profile)
-        if (profile.namedRecipientId == null || profile.namedRecipientId == context.target.actorId) {
-            Consent(posText(Res.string.pos_admin_use_this_complete_profile_for_this_e_en, Res.string.pos_admin_use_this_complete_profile_for_this_e_ar),
-                profileIndex == index, enabled) { checked -> profileIndex = if (checked) index else null; consent = false }
-        } else Text(posText(Res.string.pos_admin_this_profile_names_a_different_recip_en, Res.string.pos_admin_this_profile_names_a_different_recip_ar))
-        Consent(posText(Res.string.pos_admin_include_this_exact_choice_in_the_emp_en, Res.string.pos_admin_include_this_exact_choice_in_the_emp_ar),
-            index in onward, enabled) { checked -> onward = if (checked) onward + index else onward - index; consent = false }
+        key(index) {
+            CreationAuthenticationProfileDetails(index, profile)
+            if (profile.namedRecipientId == null || profile.namedRecipientId == context.target.actorId) {
+                Consent(posText(Res.string.pos_admin_use_this_complete_profile_for_this_e_en, Res.string.pos_admin_use_this_complete_profile_for_this_e_ar),
+                    profileIndex == index, enabled) { checked -> profileIndex = if (checked) index else null; consent = false }
+            } else Text(posText(Res.string.pos_admin_this_profile_names_a_different_recip_en, Res.string.pos_admin_this_profile_names_a_different_recip_ar))
+            Consent(posText(Res.string.pos_admin_include_this_exact_choice_in_the_emp_en, Res.string.pos_admin_include_this_exact_choice_in_the_emp_ar),
+                index in onward, enabled) { checked -> onward = if (checked) onward + index else onward - index; consent = false }
+        }
     }
     Consent(posText(Res.string.pos_admin_set_a_password_at_confirmation_en, Res.string.pos_admin_set_a_password_at_confirmation_ar),
         withPassword, enabled) { withPassword = it; consent = false }

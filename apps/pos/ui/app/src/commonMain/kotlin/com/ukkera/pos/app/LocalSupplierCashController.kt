@@ -402,7 +402,6 @@ internal class LocalSupplierCashController(
                 else if (draft.selected == LocalSupplierObserved.CASH_PAID) LocalRetailObservation.CashPaid(evidence, literalSupplierAmount = actual)
                 else LocalRetailObservation.ExternalAttested(evidence, null, draft.externalReference.takeIf { it.isNotEmpty() }, literalSupplierAmount = actual)
             }
-            null -> null
         }
     }
 

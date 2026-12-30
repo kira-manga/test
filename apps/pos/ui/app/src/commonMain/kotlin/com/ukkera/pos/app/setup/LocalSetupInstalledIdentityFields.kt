@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.setup
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.security.LocalDevicePairingSdkIdentityV2
 import com.ukkera.pos.security.SelfOwnedInstalledIdentityTargetV2
@@ -19,6 +20,7 @@ import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.posResolvedText
 
 /** Bilingual label/value pair for rendering native/installed application identity DATA. */
+@Immutable
 internal data class LocalSetupInstalledIdentityField(
     val englishLabel: String,
     val arabicLabel: String,

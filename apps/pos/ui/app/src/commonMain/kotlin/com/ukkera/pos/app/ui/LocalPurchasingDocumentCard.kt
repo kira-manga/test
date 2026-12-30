@@ -20,6 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -127,8 +128,16 @@ internal fun LocalPurchasingDocumentCard(
                     } }
                 }
             }
-            val shownIds = (sources as? LocalPurchasingDocumentSourcesResult.Available)?.sources?.map { it.documentId }.orEmpty().toSet()
-            documents.transfers.filterKeys { it !in shownIds }.values.forEach { DocumentaryTransferStatus(it) }
+            val orphanTransfers = remember(sources, documents.transfers) {
+                val shownIds = (sources as? LocalPurchasingDocumentSourcesResult.Available)
+                    ?.sources?.map { it.documentId }.orEmpty().toSet()
+                documents.transfers.filterKeys { it !in shownIds }.entries.toList()
+            }
+            orphanTransfers.forEach { (documentId, transfer) ->
+                key("orphan-transfer-${documentId.value}") {
+                    DocumentaryTransferStatus(transfer)
+                }
+            }
 
             SectionHeading(posText(Res.string.pos_workflow_download_a_captured_original_en, Res.string.pos_workflow_download_a_captured_original_ar))
             val targets = controller.purchasingDocumentDownloadTargets(token)

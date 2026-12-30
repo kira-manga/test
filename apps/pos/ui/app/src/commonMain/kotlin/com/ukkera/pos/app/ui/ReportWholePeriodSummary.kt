@@ -8,16 +8,18 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalBranchWholePeriodSummary
 import com.ukkera.pos.app.resources.*
 
+@Immutable
 private data class ReportKpiItem(
     val label: String,
     val value: String,
@@ -33,8 +35,9 @@ private fun ReportKpiGrid(items: List<ReportKpiItem>) {
             maxWidth >= 460.dp -> 2
             else -> 1
         }
+        val rows = remember(items, columns) { items.chunked(columns) }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items.chunked(columns).forEach { rowItems ->
+            rows.forEach { rowItems ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),

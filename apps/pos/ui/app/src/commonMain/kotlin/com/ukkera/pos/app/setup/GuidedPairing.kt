@@ -243,14 +243,15 @@ internal class PairingJourney {
                     ?.let { lan.privateNetworkForHost(it.hostAddress) }
                 val existingNet = directNet ?: lan.privateNetwork()
                 if (existingNet != null) {
-                    if (directNet != null && activeInvite != null) {
+                    if (directNet != null) {
+                        val endpointInvite = requireNotNull(activeInvite)
                         // Connect directly over mTLS to the Master's known LAN RPC endpoint on the
                         // matching subnet (full certificate pinning & cryptographic verification,
                         // eliminating 15-25s Android/Huawei mDNS discovery stalls).
                         once("connect_direct", id) {
                             controller.connectLanClient(
                                 directNet.newClientInput(),
-                                LocalSetupLanEndpoint(activeInvite.hostAddress, directRpcPort),
+                                LocalSetupLanEndpoint(endpointInvite.hostAddress, directRpcPort),
                             )
                         }
                     } else {
@@ -494,7 +495,7 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                                 view.lan.status == LocalSetupLanStatus.NOT_ATTACHED &&
                                                 selected?.verifiedMaster == null &&
                                                 view.problem != LocalSetupProblem.CLOSE_UNCONFIRMED
-                                            if (expired && selected?.stage == Stage.MASTER_IDENTITY_IMPORT && courier?.active == false) {
+                                            if (expired && selected.stage == Stage.MASTER_IDENTITY_IMPORT && !courier.active) {
                                                 SetupAction(posText(Res.string.pos_setup_start_new_pairing_en, Res.string.pos_setup_start_new_pairing_ar), idle) { journey.openMaster() }
                                             } else {
                                                 if (canRetryUnlinkedClient) {

@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -19,7 +20,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.GrantEffect
 import com.ukkera.pos.security.PermissionGrant
@@ -73,9 +73,12 @@ internal fun GrantDetails(index: Int, grant: PermissionGrant) {
                 posText(Res.string.pos_workflow_named_subject_en, Res.string.pos_workflow_named_subject_ar),
                 grant.namedSubjectId?.value ?: posText(Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar),
             )
+            val sortedTargetIds = remember(grant.targetIds) {
+                grant.targetIds?.sortedBy { it.value }?.joinToString("\n") { it.value }
+            }
             ReviewField(
                 posText(Res.string.pos_workflow_exact_target_ids_en, Res.string.pos_workflow_exact_target_ids_ar),
-                grant.targetIds?.sortedBy { it.value }?.joinToString("\n") { it.value }
+                sortedTargetIds
                     ?: posText(Res.string.pos_workflow_unspecified_en, Res.string.pos_workflow_unspecified_ar),
             )
             LimitsDetails(grant.limits)

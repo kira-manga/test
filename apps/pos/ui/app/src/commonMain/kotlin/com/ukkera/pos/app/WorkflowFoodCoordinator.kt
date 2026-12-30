@@ -276,7 +276,7 @@ internal class WorkflowFoodCoordinator(
         val menu = page.body as? LocalFoodUiBody.Menu ?: return
         val recipe = menu.recipes.singleOrNull { it.recipeId == recipeId && it.active } ?: return
         val choice = recipe.choices.singleOrNull { it.choiceId == choiceId } ?: return
-        val source = state.page?.forms?.singleOrNull { it.action in foodSelectionActions } ?: return
+        val source = state.page.forms.singleOrNull { it.action in foodSelectionActions } ?: return
         if (context.foodChecksOnly && !source.isFoodCheckUiForm(menuQuery)) return
         val existing = state.form
         val draft = if (existing == null) newFoodSelectionDraft(source, recipe, choice, menuQuery, servingCount, itemNote, seatNote, course, held) else {
@@ -358,7 +358,7 @@ internal class WorkflowFoodCoordinator(
         val body = page.body as? LocalFoodUiBody.Recipients ?: return
         if (query != state.foodQuery || body.orderId != query.orderId || body.orderStorageRevision != query.expectedOrderStorageRevision) return
         val recipient = body.recipients.singleOrNull { it.actorId == recipientId && it.actorId != page.actorId } ?: return
-        val source = state.page?.forms?.singleOrNull { it.action == LocalAction.FOOD_OFFER_HANDOFF } ?: return
+        val source = state.page.forms.singleOrNull { it.action == LocalAction.FOOD_OFFER_HANDOFF } ?: return
         val descriptor = foodRecipientForm(source, recipient) ?: return
         // Only this explicit selection allocates the offer identity; staging freezes the same
         // bytes and original operation ID through timeout, retry, expiry and durable recovery.
@@ -533,7 +533,7 @@ internal class WorkflowFoodCoordinator(
             originalAction in setOf(LocalAction.FOOD_STATION_START, LocalAction.FOOD_STATION_READY))
             state.kitchenBoardOrigin?.let { return it }
         if (!state.workflow.usesFoodQueries || originalAction?.workflow != LocalWorkflow.FOOD ||
-            originalAction?.canAppearIn(state.workflow) != true ||
+            !originalAction.canAppearIn(state.workflow) ||
             recorded.decision != LocalRecordedDecision.APPLIED) return null
         // Financial results carry the exact document selector, never a storage generation in
         // a domain-revision field. Each post-ACK read authorizes that document independently.

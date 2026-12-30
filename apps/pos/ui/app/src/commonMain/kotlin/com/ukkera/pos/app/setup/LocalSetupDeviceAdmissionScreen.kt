@@ -382,8 +382,9 @@ private fun DeviceAdmissionData(admission: LocalDeviceAdmission, title: String) 
             ReviewField(posText(Res.string.pos_admin_admission_revision_en, Res.string.pos_admin_admission_revision_ar), admission.revision.value.toString())
             ReviewField(posText(Res.string.pos_setup_native_public_key_identifier_en, Res.string.pos_setup_native_public_key_identifier_ar), admission.publicKeyIdentifier ?: posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar))
             ReviewField(posText(Res.string.pos_setup_native_public_fingerprint_en, Res.string.pos_setup_native_public_fingerprint_ar), admission.publicFingerprint ?: posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar))
+            val sortedCapabilities = remember(admission.capabilities) { admission.capabilities.sorted().joinToString("\n") }
             ReviewField(posText(Res.string.pos_setup_complete_capability_descriptions_not_en, Res.string.pos_setup_complete_capability_descriptions_not_ar),
-                admission.capabilities.sorted().joinToString("\n").ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) })
+                sortedCapabilities.ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) })
         }
     }
 }

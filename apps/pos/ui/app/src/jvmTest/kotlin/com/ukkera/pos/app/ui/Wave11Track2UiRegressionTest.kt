@@ -1,7 +1,12 @@
 package com.ukkera.pos.app.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -904,6 +909,194 @@ class Wave11Track2UiRegressionTest {
             waitUntil(timeoutMillis = 3_000) { postedCallbacks == 1 }
             assertEquals(mainWhRef.id, postedWarehouseId, "Must auto-select Main Store warehouse by default")
             onNode(hasText("Added 50 of Espresso Beans to Main Store.")).performScrollTo().assertIsDisplayed()
+        } finally {
+            runOnUiThread { runtime.close() }
+        }
+    }
+
+    @Test
+    fun f05LocalSessionEndedReconcilesInFlightAttachmentRotationAndLocksOutWhenNotCurrent() = runBlocking {
+        val ownerId = DomainId.random()
+        val gen1 = LocalSessionAttachmentKey(ownerId, 1L)
+        val gen2 = LocalSessionAttachmentKey(ownerId, 2L)
+        val attachmentFlow = MutableStateFlow<LocalSessionAttachmentKey?>(gen1)
+        val currentFlag = AtomicBoolean(true)
+        val currentCalls = AtomicInteger(0)
+        val display = SessionDisplayContext(
+            actorId = DomainId.random(),
+            companyId = DomainId.random(),
+            branchId = DomainId.random(),
+            actorName = "Cashier",
+            companyName = "Test Co",
+            branchName = "Main Branch",
+            allowedAreas = setOf(AppArea.CASHIER, AppArea.STOCK),
+        )
+        val session = object : BranchUiSession {
+            override val display = display
+            override val attachmentUpdates: StateFlow<LocalSessionAttachmentKey?> = attachmentFlow
+            override val attachmentKey: LocalSessionAttachmentKey? get() = attachmentFlow.value
+            override val lifecycle = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
+            override fun isCurrent(): Boolean = currentFlag.get()
+            override suspend fun current(): LocalSessionCheckResult {
+                currentCalls.incrementAndGet()
+                return if (currentFlag.get()) LocalSessionCheckResult.Current(display, attachmentFlow.value)
+                else LocalSessionCheckResult.Unavailable(LocalServiceProblem.SESSION_ENDED, attachmentFlow.value)
+            }
+            override suspend fun mayRestore(route: AppRoute): Boolean = true
+            override fun close() = Unit
+        }
+        val runtime = testSignedInRuntime(session)
+        try {
+            assertEquals(SecurityRoot.BRANCH_WORKSPACE, runtime.navigator.state.value.root)
+            // 1. Session rotates to gen 2 while an old gen 1 caller fires localSessionEnded(session)
+            attachmentFlow.value = gen2
+            runtime.localSessionEnded(session, LocalServiceProblem.SESSION_ENDED)
+            delay(150)
+            assertEquals(
+                SecurityRoot.BRANCH_WORKSPACE,
+                runtime.navigator.state.value.root,
+                "In-flight attachment rotation must reconcile cleanly without locking out live session",
+            )
+            assertFalse(runtime.presentation.value.locallyLocked)
+            assertTrue(currentCalls.get() >= 1)
+
+            // 2. When session is genuinely no longer current, localSessionEnded MUST fail closed immediately
+            currentFlag.set(false)
+            runtime.localSessionEnded(session, LocalServiceProblem.SESSION_ENDED)
+            assertEquals(SecurityRoot.BOOTSTRAP, runtime.navigator.state.value.root)
+            assertTrue(runtime.presentation.value.locallyLocked)
+        } finally {
+            runtime.close()
+        }
+    }
+
+    @Test
+    fun f21QuickStockInRendersLocalizedArabicDeniedCopyWarehouseRefFallbackAndNoWarehouseCode() = runComposeUiTest {
+        val skuRef = LocalRecordReference(LocalRecordKind.SKU, DomainId.random(), Revision(1))
+        val fallbackWhRef = LocalRecordReference(LocalRecordKind.WAREHOUSE, DomainId.random(), Revision(1))
+        var returnWarehouses = true
+        val workflows = object : LocalWorkflowGateway by UnavailableLocalWorkflows {
+            override suspend fun read(query: LocalWorkflowQuery): LocalReadResult = when {
+                query.workflow == LocalWorkflow.CATALOG -> LocalReadResult.Available(
+                    LocalWorkflowPage(
+                        LocalWorkflow.CATALOG,
+                        listOf(LocalRecord(skuRef, LocalText("Matcha Latte", "لاتيه ماتشا"), LocalText("Active", "نشط"))),
+                        emptyList(),
+                    ),
+                )
+                // Simulate employee without SETUP read permission: SETUP read is DENIED,
+                // so card must fall back to workflows.references(WAREHOUSE)!
+                query.workflow == LocalWorkflow.SETUP -> LocalReadResult.Unavailable(LocalServiceProblem.DENIED)
+                query.workflow == LocalWorkflow.INVENTORY -> LocalReadResult.Available(
+                    LocalWorkflowPage(LocalWorkflow.INVENTORY, emptyList(), emptyList()),
+                )
+                else -> LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
+            }
+            override suspend fun references(query: LocalReferenceQuery): LocalReferenceResult =
+                if (query.source.kind == LocalRecordKind.WAREHOUSE && returnWarehouses) {
+                    LocalReferenceResult.Available(
+                        LocalReferencePage(
+                            query,
+                            listOf(LocalReferenceChoice(fallbackWhRef, LocalText("Main Store", "المخزن الرئيسي"))),
+                        ),
+                    )
+                } else {
+                    LocalReferenceResult.Available(LocalReferencePage(query, emptyList()))
+                }
+            override suspend fun stage(intent: LocalCommandIntent): LocalStageResult =
+                LocalStageResult.NotStaged(LocalServiceProblem.DENIED)
+        }
+        val session = testBranchSession(workflows = workflows)
+        val runtime = runBlocking { testSignedInRuntime(session) }
+        try {
+            val token = runtime.navigator.token()
+            runOnUiThread { runtime.changeLanguage(AppLanguage.ARABIC) }
+            setContent {
+                PosTheme {
+                    CompositionLocalProvider(LocalAppLanguage provides AppLanguage.ARABIC) {
+                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                            LocalQuickStockInCard(
+                                runtime = runtime,
+                                token = token,
+                                parentReady = true,
+                                mayStartNew = true,
+                                onStockPosted = {},
+                                onPendingRecovery = {},
+                                onClose = {},
+                            )
+                        }
+                    }
+                }
+            }
+            // Wait for product + fallback warehouse reference to load
+            waitUntil(timeoutMillis = 3_000) {
+                onAllNodes(hasText("المخزن الرئيسي", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            }
+            // Submit with quantity -> stage returns DENIED -> must render localized Arabic permission text + POS-STK-004,
+            // NEVER "تعذر تحميل المنتجات" and NEVER raw English "denied"!
+            onNode(hasTestTag(PosTestTags.QUICK_STOCK_IN_QTY_INPUT)).performScrollTo().performTextInput("10")
+            waitForIdle()
+            onNode(hasTestTag(PosTestTags.QUICK_STOCK_IN_SUBMIT_BUTTON)).performScrollTo().performClick()
+            waitUntil(timeoutMillis = 3_000) {
+                onAllNodes(hasText("POS-STK-004", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            }
+            assertTrue(
+                onAllNodes(hasText("تعذر تحميل المنتجات", substring = true)).fetchSemanticsNodes().isEmpty(),
+                "Submit DENIED must never reuse catalog load failure copy",
+            )
+            assertTrue(
+                onAllNodes(hasText("denied", substring = true, ignoreCase = true)).fetchSemanticsNodes().isEmpty(),
+                "Arabic submit error must never interpolate raw English enum name",
+            )
+        } finally {
+            runOnUiThread { runtime.close() }
+        }
+    }
+
+    @Test
+    fun f21QuickStockInNoWarehousesShowsPosStk001NeverPosStk008() = runComposeUiTest {
+        val skuRef = LocalRecordReference(LocalRecordKind.SKU, DomainId.random(), Revision(1))
+        val workflows = object : LocalWorkflowGateway by UnavailableLocalWorkflows {
+            override suspend fun read(query: LocalWorkflowQuery): LocalReadResult = when (query.workflow) {
+                LocalWorkflow.CATALOG -> LocalReadResult.Available(
+                    LocalWorkflowPage(
+                        LocalWorkflow.CATALOG,
+                        listOf(LocalRecord(skuRef, LocalText("Water", "ماء"), LocalText("Active", "نشط"))),
+                        emptyList(),
+                    ),
+                )
+                LocalWorkflow.SETUP -> LocalReadResult.Available(LocalWorkflowPage(LocalWorkflow.SETUP, emptyList(), emptyList()))
+                else -> LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
+            }
+            override suspend fun references(query: LocalReferenceQuery): LocalReferenceResult =
+                LocalReferenceResult.Available(LocalReferencePage(query, emptyList()))
+        }
+        val session = testBranchSession(workflows = workflows)
+        val runtime = runBlocking { testSignedInRuntime(session) }
+        try {
+            val token = runtime.navigator.token()
+            setContent {
+                PosTheme {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        LocalQuickStockInCard(
+                            runtime = runtime,
+                            token = token,
+                            parentReady = true,
+                            mayStartNew = true,
+                            onStockPosted = {},
+                            onPendingRecovery = {},
+                            onClose = {},
+                        )
+                    }
+                }
+            }
+            waitUntil(timeoutMillis = 3_000) {
+                onAllNodes(hasText("POS-STK-001", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            }
+            assertTrue(
+                onAllNodes(hasText("POS-STK-008", substring = true)).fetchSemanticsNodes().isEmpty(),
+                "Missing warehouse must show POS-STK-001, never fall through to POS-STK-008",
+            )
         } finally {
             runOnUiThread { runtime.close() }
         }

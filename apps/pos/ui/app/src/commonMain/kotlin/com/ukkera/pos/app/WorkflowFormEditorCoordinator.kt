@@ -67,7 +67,7 @@ internal class WorkflowFormEditorCoordinator(
         if (state.managerOrderContext && !descriptor.matchesManagerReassignment(state.search)) return
         if (!state.managerOrderContext && action == LocalAction.ORDER_REASSIGN) return
         if (action == LocalAction.FOOD_OFFER_HANDOFF) {
-            val query = when (val body = state.page?.food?.body) {
+            val query = when (val body = state.page.food?.body) {
                 is LocalFoodUiBody.Check -> LocalFoodUiQuery.Recipients(body.check.orderId, body.check.orderStorageRevision)
                 is LocalFoodUiBody.Recipients -> LocalFoodUiQuery.Recipients(body.orderId, body.orderStorageRevision)
                 else -> return
@@ -491,5 +491,5 @@ internal fun countedOpeningProgress(form: LocalFormDraft?, counts: LocalOpeningC
         completed == ids && positiveSlices == draft.lines.size
     return LocalOpeningCountProgress(ids.size, zeros.count { it in ids }, positive.size,
         ids.count { it !in completed }, positiveSlices,
-        complete && counts?.sourceProblem == null && positiveSlices in 1..LocalOpeningAllocationPage.MAX_POSITIVE_LINES)
+        complete && counts.sourceProblem == null && positiveSlices in 1..LocalOpeningAllocationPage.MAX_POSITIVE_LINES)
 }

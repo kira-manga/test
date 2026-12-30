@@ -1028,6 +1028,21 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
 
     internal fun localSessionEnded(session: BranchUiSession, problem: LocalServiceProblem = LocalServiceProblem.SESSION_ENDED) {
         if (!closed && branchSession === session) {
+            val liveAttachment = runCatching { session.attachmentKey }.getOrNull()
+            val liveCurrent = runCatching { session.isCurrent() }.getOrDefault(false)
+            if (problem == LocalServiceProblem.SESSION_ENDED && liveCurrent && liveAttachment != null &&
+                liveAttachment != presentation.value.localAttachment
+            ) {
+                // A concurrent silent token rotation already advanced the session to a live successor
+                // attachment; reconcile asynchronously via session.current() instead of locking out.
+                cleanupScope.launch {
+                    val checked = try { session.current() }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (_: Exception) { LocalSessionCheckResult.Unavailable(LocalServiceProblem.UNAVAILABLE, liveAttachment) }
+                    acceptLocalSessionCheck(session, checked)
+                }
+                return
+            }
             val wasRemote = session.isRemoteMasterClient
             com.ukkera.pos.diagnostics.PosDiag.warn(
                 component = "ui.session",

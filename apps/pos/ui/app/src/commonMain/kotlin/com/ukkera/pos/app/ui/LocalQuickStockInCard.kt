@@ -557,7 +557,8 @@ internal fun LocalStockQuickActionBar(
 
 private data class QuickStockNotice(
     val code: String,
-    val message: LocalText,
+    val message: LocalText? = null,
+    val serviceProblem: LocalServiceProblem? = null,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -632,11 +633,27 @@ internal fun LocalQuickStockInCard(
         val whRead = runCatching {
             session.workflows.read(LocalWorkflowQuery(LocalWorkflow.SETUP, cursor = "cfg|WAREHOUSE|-"))
         }.onFailure { if (it is CancellationException) throw it }.getOrNull()
-        val activeWarehouses = (whRead as? LocalReadResult.Available)?.page?.records.orEmpty()
+        val setupWarehouses = (whRead as? LocalReadResult.Available)?.page?.records.orEmpty()
             .filter {
                 it.reference.kind == LocalRecordKind.WAREHOUSE &&
                     !it.status?.english.equals("Inactive", ignoreCase = true)
             }
+        val activeWarehouses = if (setupWarehouses.isNotEmpty()) {
+            setupWarehouses
+        } else {
+            val whRefs = runCatching {
+                session.workflows.references(LocalReferenceQuery(LocalReferenceSource(LocalRecordKind.WAREHOUSE)))
+            }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+            (whRefs as? LocalReferenceResult.Available)?.page?.choices.orEmpty()
+                .filter { it.reference.kind == LocalRecordKind.WAREHOUSE }
+                .map { choice ->
+                    LocalRecord(
+                        reference = choice.reference,
+                        title = choice.label,
+                        status = null,
+                    )
+                }
+        }
         warehouses = activeWarehouses
         if (selectedWarehouse == null || activeWarehouses.none { it.reference.id == selectedWarehouse?.reference?.id }) {
             selectedWarehouse = selectDefaultQuickStockWarehouse(activeWarehouses)
@@ -749,35 +766,20 @@ internal fun LocalQuickStockInCard(
                         if (outcome.problem == LocalServiceProblem.SESSION_ENDED) {
                             runtime.localSessionEnded(session)
                         }
-                        val noticeCode = if (outcome.problem == LocalServiceProblem.INVALID_INPUT) {
-                            PosUiNoticeCodes.STK_INVALID_QUANTITY
-                        } else {
-                            PosUiNoticeCodes.STK_SERVICE_PROBLEM
-                        }
-                        errorNotice = QuickStockNotice(
-                            noticeCode,
-                            if (outcome.problem == LocalServiceProblem.INVALID_INPUT) {
+                        if (outcome.problem == LocalServiceProblem.INVALID_INPUT) {
+                            errorNotice = QuickStockNotice(
+                                PosUiNoticeCodes.STK_INVALID_QUANTITY,
                                 posLocalText(
                                     Res.string.pos_workflow_quick_stock_in_invalid_qty_en,
                                     Res.string.pos_workflow_quick_stock_in_invalid_qty_ar,
-                                )
-                            } else {
-                                LocalText(
-                                    english = posResolvedText(
-                                        AppLanguage.ENGLISH,
-                                        Res.string.pos_workflow_quick_stock_in_catalog_load_failed_en,
-                                        Res.string.pos_workflow_quick_stock_in_catalog_load_failed_ar,
-                                        outcome.problem.name.lowercase().replace('_', ' '),
-                                    ),
-                                    arabic = posResolvedText(
-                                        AppLanguage.ARABIC,
-                                        Res.string.pos_workflow_quick_stock_in_catalog_load_failed_en,
-                                        Res.string.pos_workflow_quick_stock_in_catalog_load_failed_ar,
-                                        outcome.problem.name.lowercase().replace('_', ' '),
-                                    ),
-                                )
-                            },
-                        )
+                                ),
+                            )
+                        } else {
+                            errorNotice = QuickStockNotice(
+                                code = PosUiNoticeCodes.STK_SERVICE_PROBLEM,
+                                serviceProblem = outcome.problem,
+                            )
+                        }
                     }
                     QuickStockInOutcome.SupplierRequired -> {
                         errorNotice = QuickStockNotice(
@@ -881,7 +883,9 @@ internal fun LocalQuickStockInCard(
                 )
             }
 
-            if (!loadingSources && warehouses.isEmpty()) {
+            val showNoWarehouseBanner = (!loadingSources && warehouses.isEmpty()) ||
+                errorNotice?.code == PosUiNoticeCodes.STK_NO_WAREHOUSE
+            if (showNoWarehouseBanner) {
                 Notice(
                     posText(
                         Res.string.pos_workflow_quick_stock_in_no_warehouse_en,
@@ -893,8 +897,11 @@ internal fun LocalQuickStockInCard(
                 )
             }
 
-            errorNotice?.let { err ->
-                val msg = language.text(err.message)
+            errorNotice?.takeIf { it.code != PosUiNoticeCodes.STK_NO_WAREHOUSE }?.let { err ->
+                val msg = err.serviceProblem?.let { problem ->
+                    localReadProblemCopy(problem, session.isRemoteMasterClient)?.let { copy(it) }
+                        ?: localProblem(problem)
+                } ?: err.message?.let(language::text).orEmpty()
                 val liveMod = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
                 when (err.code) {
                     PosUiNoticeCodes.STK_INVALID_QUANTITY ->

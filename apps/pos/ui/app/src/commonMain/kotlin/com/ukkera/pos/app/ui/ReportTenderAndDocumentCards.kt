@@ -6,15 +6,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -30,7 +27,6 @@ import com.ukkera.pos.app.LocalBranchReportRetailTenderPayment
 import com.ukkera.pos.app.LocalBranchReportSection
 import com.ukkera.pos.app.LocalBranchReportTenderBucket
 import com.ukkera.pos.app.LocalBranchReportTenderClassification
-import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.resources.*
 
 @Composable
@@ -278,7 +274,11 @@ private fun ReportRetailTenderBreakdown(document: LocalBranchReportDocument) {
         style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.semantics { heading() },
     )
-    detail.payments.forEach { payment -> ReportRetailTenderPayment(payment) }
+    detail.payments.forEach { payment ->
+        key(payment.paymentAttemptId.value) {
+            ReportRetailTenderPayment(payment)
+        }
+    }
     if (detail.payments.isEmpty()) {
         Text(
             posText(Res.string.pos_reports_this_qualified_zero_amount_paid_sale_en, Res.string.pos_reports_this_qualified_zero_amount_paid_sale_ar),

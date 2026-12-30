@@ -730,18 +730,17 @@ private fun WorkflowSearchAndFiltersSection(
         // Automatic debounced search for free-text browsing workflows only; ID-lookup workflows
         // (RETURNS, non-MY_CASH CASH, EXCEPTIONS, prefixed selectors) wait for explicit submit/Refresh
         // so typing a UUID never flashes premature INVALID_INPUT errors.
-        LaunchedEffect(state.search, state.workflow, state.cashQuery.section, needsExplicitLookup, localBusy, state.formFrozen) {
+        val hasOpenForm = state.form != null
+        LaunchedEffect(state.search, state.workflow, state.cashQuery.section, needsExplicitLookup, localBusy, state.formFrozen, hasOpenForm) {
             if (state.search == searchUiState.lastWorkflowAutoSearch) return@LaunchedEffect
             if (needsExplicitLookup) {
                 searchUiState.lastWorkflowAutoSearch = state.search
                 return@LaunchedEffect
             }
-            if (localBusy || state.formFrozen || state.form != null) return@LaunchedEffect
+            if (localBusy || state.formFrozen || hasOpenForm) return@LaunchedEffect
             delay(350)
-            if (!localBusy && !state.formFrozen && state.form == null) {
-                searchUiState.lastWorkflowAutoSearch = state.search
-                controller.refresh(token)
-            }
+            searchUiState.lastWorkflowAutoSearch = state.search
+            controller.refresh(token)
         }
         Row(
             modifier = Modifier.fillMaxWidth(),

@@ -3,37 +3,24 @@ package com.ukkera.pos.app.setup
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.*
-import com.ukkera.pos.app.ui.PosFixedProgressSlot
 
 public enum class MasterDiagnosticSeverity {
     OK,
@@ -58,6 +45,7 @@ public enum class MasterDiagnosticFixKind {
     INSTALL_AND_START_SERVICE,
 }
 
+@Immutable
 public data class MasterDiagnosticCheck(
     val category: MasterDiagnosticCategory,
     val severity: MasterDiagnosticSeverity,
@@ -79,17 +67,17 @@ public data class LocalMasterStartupDiagnostics(
  * Built-in, human-readable Master startup self-diagnostics & 1-click guided repair card.
  * Shown automatically whenever a station cannot reach its local Master background service.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 public fun MasterStartupDiagnosticsCard(
     diagnostics: LocalMasterStartupDiagnostics,
     onRunAutoFix: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = SurfaceSubtle,
         border = BorderStroke(1.dp, Outline),
-        modifier = Modifier.fillMaxWidth().testTag("master-startup-diagnostics-card"),
+        modifier = modifier.fillMaxWidth().testTag("master-startup-diagnostics-card"),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -129,74 +117,76 @@ public fun MasterStartupDiagnosticsCard(
             }
 
             diagnostics.checks.forEach { check ->
-                val isOk = check.severity == MasterDiagnosticSeverity.OK
-                val isBlock = check.severity == MasterDiagnosticSeverity.BLOCKING
-                val problem = if (isOk) null else diagnosticProblem(check, diagnosticTitle(check.category))
-                problem?.let { PosProblemTelemetry(it) }
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = when {
-                        isBlock -> SurfaceWhite
-                        !isOk -> AmberSurface
-                        else -> SurfaceWhite
-                    },
-                    border = BorderStroke(
-                        1.dp,
-                        when {
-                            isBlock -> ErrorText
-                            !isOk -> AmberBorder
-                            else -> Outline
+                key(check.category) {
+                    val isOk = check.severity == MasterDiagnosticSeverity.OK
+                    val isBlock = check.severity == MasterDiagnosticSeverity.BLOCKING
+                    val problem = if (isOk) null else diagnosticProblem(check, diagnosticTitle(check.category))
+                    problem?.let { PosProblemTelemetry(it) }
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = when {
+                            isBlock -> SurfaceWhite
+                            !isOk -> AmberSurface
+                            else -> SurfaceWhite
                         },
-                    ),
-                    modifier = Modifier.fillMaxWidth().testTag("diag-check-${check.category.name}"),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        PosIcon(
-                            glyph = if (isOk) Glyph.CHECK else Glyph.WARNING,
-                            tint = when {
-                                isOk -> PrimaryEmerald
+                        border = BorderStroke(
+                            1.dp,
+                            when {
                                 isBlock -> ErrorText
-                                else -> AmberText
+                                !isOk -> AmberBorder
+                                else -> Outline
                             },
-                            modifier = Modifier.padding(top = 2.dp).size(18.dp),
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ),
+                        modifier = Modifier.fillMaxWidth().testTag("diag-check-${check.category.name}"),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.Top,
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = diagnosticTitle(check.category),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = TextPrimary,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                StatusPill(
-                                    text = when (check.severity) {
-                                        MasterDiagnosticSeverity.OK -> posText(Res.string.pos_diag_status_ok_en, Res.string.pos_diag_status_ok_ar)
-                                        MasterDiagnosticSeverity.WARNING -> posText(Res.string.pos_diag_status_warn_en, Res.string.pos_diag_status_warn_ar)
-                                        MasterDiagnosticSeverity.BLOCKING -> posText(Res.string.pos_diag_status_block_en, Res.string.pos_diag_status_block_ar)
-                                    },
-                                    error = isBlock,
-                                    caution = check.severity == MasterDiagnosticSeverity.WARNING,
-                                )
-                            }
-                            Text(
-                                text = diagnosticDetail(check.category),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Muted,
+                            PosIcon(
+                                glyph = if (isOk) Glyph.CHECK else Glyph.WARNING,
+                                tint = when {
+                                    isOk -> PrimaryEmerald
+                                    isBlock -> ErrorText
+                                    else -> AmberText
+                                },
+                                modifier = Modifier.padding(top = 2.dp).size(18.dp),
                             )
-                            problem?.let {
-                                Text("[${it.code}]", style = MaterialTheme.typography.labelSmall, color = Muted)
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = diagnosticTitle(check.category),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = TextPrimary,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    StatusPill(
+                                        text = when (check.severity) {
+                                            MasterDiagnosticSeverity.OK -> posText(Res.string.pos_diag_status_ok_en, Res.string.pos_diag_status_ok_ar)
+                                            MasterDiagnosticSeverity.WARNING -> posText(Res.string.pos_diag_status_warn_en, Res.string.pos_diag_status_warn_ar)
+                                            MasterDiagnosticSeverity.BLOCKING -> posText(Res.string.pos_diag_status_block_en, Res.string.pos_diag_status_block_ar)
+                                        },
+                                        error = isBlock,
+                                        caution = check.severity == MasterDiagnosticSeverity.WARNING,
+                                    )
+                                }
+                                Text(
+                                    text = diagnosticDetail(check.category),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Muted,
+                                )
+                                problem?.let {
+                                    Text("[${it.code}]", style = MaterialTheme.typography.labelSmall, color = Muted)
+                                }
                             }
                         }
                     }

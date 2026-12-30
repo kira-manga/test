@@ -16,6 +16,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
@@ -195,8 +196,14 @@ internal fun SetupSecret(
 
 @Composable
 internal fun Consent(label: String, checked: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().touchTarget().toggleable(value = checked, enabled = enabled,
-        role = Role.Checkbox, onValueChange = change), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .touchTarget()
+            .clip(RoundedCornerShape(10.dp))
+            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = change),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
         Text(label, modifier = Modifier.weight(1f).padding(top = 12.dp))
     }

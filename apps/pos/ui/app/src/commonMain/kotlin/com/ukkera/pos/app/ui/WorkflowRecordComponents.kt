@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -385,7 +386,7 @@ internal fun ConfirmRow(label: String, checked: Boolean, enabled: Boolean, chang
 @Composable
 internal fun ConfirmRow(label: String, checked: Boolean, enabled: Boolean, validationError: String?,
     change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().touchTarget().semantics { validationError?.let { error(it) } }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).touchTarget().semantics { validationError?.let { error(it) } }
         .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = change),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)

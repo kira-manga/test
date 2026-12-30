@@ -92,7 +92,7 @@ internal fun ReportsAreaWorkflowScreen(
     val display = runtimePresentation.display
     val dashboardContext = if (session != null && display != null) {
         ManagerDashboardContext(
-            branchName = display.branchName ?: display.companyName ?: "",
+            branchName = display.branchName ?: display.companyName,
             companyName = display.companyName,
             actorName = display.actorName,
             allowedAreas = runtime.navigator.state.value.stacks.keys.intersect(display.allowedAreas),

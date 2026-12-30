@@ -338,6 +338,7 @@ internal fun SignInScreen(
                         explicitDeviceMove = it
                     }
                 }
+                val tokens = LocalUkkeraTokens.current
                 Button(
                     onClick = ::submit,
                     enabled = configured && !presentation.signingIn && localSignInInputSupported(account, secret.length, secretMaxLength),
@@ -345,7 +346,7 @@ internal fun SignInScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = PrimaryEmerald,
-                        contentColor = UkkeraLightTokens.brand.actionOn,
+                        contentColor = tokens.brand.actionOn,
                         disabledContainerColor = DisabledSurface,
                         disabledContentColor = DisabledText,
                     ),
@@ -354,7 +355,7 @@ internal fun SignInScreen(
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
-                            color = Color.White,
+                            color = tokens.brand.actionOn,
                         )
                         Spacer(Modifier.width(10.dp))
                     }

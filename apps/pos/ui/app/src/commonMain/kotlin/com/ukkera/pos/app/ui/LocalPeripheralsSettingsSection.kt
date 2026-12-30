@@ -34,6 +34,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -50,7 +51,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
-import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.peripherals.EscPosReceiptBuilderV1
 import com.ukkera.pos.app.peripherals.LocalDecodedScanV1
@@ -67,11 +67,28 @@ import com.ukkera.pos.catalog.ScannerLineTerminatorV1
 import com.ukkera.pos.catalog.ScannerProtocolV1
 import com.ukkera.pos.catalog.StandardEan13ScaleLabelRulesV1
 import com.ukkera.pos.diagnostics.PosDiag
-import com.ukkera.pos.types.UtcInstant
-import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.ukkera.pos.app.resources.*
+
+private val PERIPHERAL_PAPER_WIDTH_COLUMNS = listOf(32, 42, 48)
+private val PERIPHERAL_TCP_PROTOCOLS = setOf(
+    LocalPrinterTransportProtocol.ESC_POS_TCP_9100,
+    LocalPrinterTransportProtocol.LAN_KITCHEN_KDS,
+)
+private val PERIPHERAL_ENDPOINT_PROTOCOLS = setOf(
+    LocalPrinterTransportProtocol.ESC_POS_USB,
+    LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH,
+)
+private val PERIPHERAL_EAN13_SCALE_PROTOCOLS = setOf(
+    ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL,
+    ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL,
+)
+private val PERIPHERAL_SERIAL_SCALE_PROTOCOLS = setOf(
+    ScaleProtocolV1.SERIAL_CAS_CONTINUOUS,
+    ScaleProtocolV1.SERIAL_TOLEDO_SICS,
+)
+private val PERIPHERAL_VALID_SCALE_BAUD_RATES = setOf(1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200)
 
 /**
  * Bilingual English + Arabic RTL Station Peripherals Settings & Hardware Test section (#731).
@@ -182,17 +199,17 @@ internal fun LocalPeripheralsSettingsSection(
         )
         fun localizedValidationError(cfg: com.ukkera.pos.app.peripherals.LocalPeripheralStationConfig): String? = when {
             cfg.printerPort !in 1..65_535 -> posResolvedText(language, Res.string.pos_platform_val_printer_port_range_en, Res.string.pos_platform_val_printer_port_range_ar)
-            cfg.printerEnabled && cfg.printerProtocol in setOf(LocalPrinterTransportProtocol.ESC_POS_TCP_9100, LocalPrinterTransportProtocol.LAN_KITCHEN_KDS) &&
+            cfg.printerEnabled && cfg.printerProtocol in PERIPHERAL_TCP_PROTOCOLS &&
                 (cfg.printerHost.isEmpty() || cfg.printerHost.length > 253) -> posResolvedText(language, Res.string.pos_platform_val_printer_host_required_en, Res.string.pos_platform_val_printer_host_required_ar)
-            cfg.printerEnabled && cfg.printerProtocol in setOf(LocalPrinterTransportProtocol.ESC_POS_USB, LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH) &&
+            cfg.printerEnabled && cfg.printerProtocol in PERIPHERAL_ENDPOINT_PROTOCOLS &&
                 (cfg.printerDeviceEndpoint.isEmpty() || cfg.printerDeviceEndpoint.length > 160) -> posResolvedText(language, Res.string.pos_platform_val_printer_endpoint_required_en, Res.string.pos_platform_val_printer_endpoint_required_ar)
             cfg.drawerEnabled && (!cfg.printerEnabled || cfg.printerProtocol == LocalPrinterTransportProtocol.LAN_KITCHEN_KDS) -> posResolvedText(language, Res.string.pos_platform_val_drawer_requires_printer_en, Res.string.pos_platform_val_drawer_requires_printer_ar)
             cfg.scannerEnabled && cfg.scannerProtocol == ScannerProtocolV1.SERIAL_ASCII_CDC && cfg.scannerSerialDevice.isEmpty() -> posResolvedText(language, Res.string.pos_platform_val_scanner_serial_required_en, Res.string.pos_platform_val_scanner_serial_required_ar)
-            cfg.scaleEnabled && cfg.scaleProtocol in setOf(ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL, ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL) &&
+            cfg.scaleEnabled && cfg.scaleProtocol in PERIPHERAL_EAN13_SCALE_PROTOCOLS &&
                 cfg.scaleLabelPrefix !in StandardEan13ScaleLabelRulesV1.STANDARD_PREFIXES -> posResolvedText(language, Res.string.pos_platform_val_scale_prefix_range_en, Res.string.pos_platform_val_scale_prefix_range_ar)
-            cfg.scaleEnabled && cfg.scaleProtocol in setOf(ScaleProtocolV1.SERIAL_CAS_CONTINUOUS, ScaleProtocolV1.SERIAL_TOLEDO_SICS) &&
+            cfg.scaleEnabled && cfg.scaleProtocol in PERIPHERAL_SERIAL_SCALE_PROTOCOLS &&
                 cfg.scaleSerialDevice.isEmpty() -> posResolvedText(language, Res.string.pos_platform_val_scale_serial_required_en, Res.string.pos_platform_val_scale_serial_required_ar)
-            cfg.scaleBaudRate !in setOf(1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200) -> posResolvedText(language, Res.string.pos_platform_val_scale_baud_range_en, Res.string.pos_platform_val_scale_baud_range_ar)
+            cfg.scaleBaudRate !in PERIPHERAL_VALID_SCALE_BAUD_RATES -> posResolvedText(language, Res.string.pos_platform_val_scale_baud_range_en, Res.string.pos_platform_val_scale_baud_range_ar)
             else -> null
         }
         val result = gateway.updateConfig(candidate)
@@ -480,7 +497,7 @@ internal fun LocalPeripheralsSettingsSection(
                     color = Muted,
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(32, 42, 48).forEach { cols ->
+                    PERIPHERAL_PAPER_WIDTH_COLUMNS.forEach { cols ->
                         val label = when (cols) {
                             32 -> posResolvedText(language, Res.string.pos_platform_s_58_mm_32_cols_en, Res.string.pos_platform_s_58_mm_32_cols_ar)
                             42 -> posResolvedText(language, Res.string.pos_platform_s_80_mm_42_cols_en, Res.string.pos_platform_s_80_mm_42_cols_ar)
@@ -999,6 +1016,7 @@ private fun PeripheralCheckRow(
 ) {
     Row(
         modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
             .touchTarget()
             .toggleable(
                 value = checked,

@@ -51,6 +51,13 @@ import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.resources.*
 
+private val FOOD_TABLE_UNAVAILABLE_PROBLEMS = setOf(
+    LocalServiceProblem.UNAVAILABLE,
+    LocalServiceProblem.FOOD_TARGET_UNAVAILABLE,
+)
+
+private val FOOD_COURSE_OPTIONS: List<Int?> = listOf(null, 1, 2, 3, 4)
+
 /** Content in the existing recovery/form LazyColumn; no gateway, mutation or second lifecycle. */
 @OptIn(ExperimentalLayoutApi::class)
 internal fun LazyListScope.localFoodContent(
@@ -65,10 +72,10 @@ internal fun LazyListScope.localFoodContent(
         }
     }
     if (controller.foodTableAssignmentsOnly && state.foodQuery is LocalFoodUiQuery.Check &&
-        state.readProblem in setOf(LocalServiceProblem.UNAVAILABLE, LocalServiceProblem.FOOD_TARGET_UNAVAILABLE))
+        state.readProblem in FOOD_TABLE_UNAVAILABLE_PROBLEMS)
         item("food-table-check-unavailable") { Notice(posText(Res.string.pos_food_this_check_s_detail_is_unavailable_t_en, Res.string.pos_food_this_check_s_detail_is_unavailable_t_ar), caution = true, code = "POS-FOD-020", screen = "food.workflow.screen") }
     val page = state.page?.food ?: return
-    val forms = state.page?.forms.orEmpty()
+    val forms = state.page.forms
     val browse = !state.working && state.form == null && !state.formFrozen
     val isKitchen = state.workflow == LocalWorkflow.KITCHEN
     when (val body = page.body) {
@@ -150,8 +157,9 @@ internal fun LazyListScope.localFoodContent(
                 val language = LocalAppLanguage.current
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val columns = if (maxWidth >= 720.dp) 2 else 1
+                    val checkRows = remember(body.checks, columns) { body.checks.chunked(columns) }
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        body.checks.chunked(columns).forEach { rowChecks ->
+                        checkRows.forEach { rowChecks ->
                             Row(
                                 Modifier.fillMaxWidth().height(IntrinsicSize.Max),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -357,10 +365,12 @@ internal fun LazyListScope.localFoodContent(
                     val updatedTime = formatFoodObservedTime(page.observedAt)
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val columns = if (maxWidth >= 600.dp) 2 else 1
+                        val stationRows = remember(body.stations, columns) { body.stations.chunked(columns) }
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            body.stations.chunked(columns).forEach { rowStations ->
+                            stationRows.forEach { rowStations ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     rowStations.forEach { station ->
+                                        key("kitchen-station-${station.stationId.value}") {
                                         val stationName = language.text(station.names).ifBlank {
                                             if (language == AppLanguage.ARABIC) station.names.english else station.names.arabic
                                         }
@@ -426,6 +436,7 @@ internal fun LazyListScope.localFoodContent(
                                                 }
                                             }
                                         }
+                                        }
                                     }
                                     repeat(columns - rowStations.size) { Spacer(Modifier.weight(1f)) }
                                 }
@@ -481,13 +492,15 @@ internal fun LazyListScope.localFoodContent(
                             maxWidth >= 560.dp -> 2
                             else -> 1
                         }
+                        val taskRows = remember(body.tasks, columns) { body.tasks.chunked(columns) }
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            body.tasks.chunked(columns).forEach { rowTasks ->
+                            taskRows.forEach { rowTasks ->
                                 Row(
                                     Modifier.fillMaxWidth().height(IntrinsicSize.Max),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     rowTasks.forEach { task ->
+                                        key("kitchen-task-${task.taskId.value}") {
                                         val isQueued = task.taskState == LocalFoodTaskState.QUEUED
                                         val isPreparing = task.taskState == LocalFoodTaskState.STARTED
                                         val isReady = task.taskState == LocalFoodTaskState.READY
@@ -663,6 +676,7 @@ internal fun LazyListScope.localFoodContent(
                                                     }
                                                 }
                                             }
+                                        }
                                         }
                                     }
                                     repeat(columns - rowTasks.size) { Spacer(Modifier.weight(1f)) }
@@ -910,7 +924,7 @@ private fun FoodMenuRecipeSelectorCard(
         }
         Text(posResolvedText(language, Res.string.pos_r2_food_course_selector_en, Res.string.pos_r2_food_course_selector_ar), style = MaterialTheme.typography.labelLarge, color = Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(null, 1, 2, 3, 4).forEach { courseOption ->
+            FOOD_COURSE_OPTIONS.forEach { courseOption ->
                 FilterChip(
                     selected = selectedCourse == courseOption,
                     onClick = { selectedCourse = courseOption },

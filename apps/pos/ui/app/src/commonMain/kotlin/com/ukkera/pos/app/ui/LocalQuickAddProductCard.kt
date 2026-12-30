@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -438,7 +439,6 @@ internal fun LocalQuickAddProductCard(
                     needsPendingRecovery = true
                     null
                 }
-                else -> null
             }
         }
         val skuPage = (session.workflows.read(
@@ -1356,6 +1356,8 @@ internal fun LocalQuickAddProductCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .touchTarget()
                         .toggleable(
                             value = canPurchase,
                             enabled = ready,

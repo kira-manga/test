@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.LocalTokenPolicy
 import com.ukkera.pos.security.LocalSessionPolicy
@@ -19,8 +20,9 @@ internal fun PolicyConfigurationDetails(policy: ActivatedLocalPolicy, tokenPolic
         ReviewField(posText(Res.string.pos_admin_delegated_employee_creation_en, Res.string.pos_admin_delegated_employee_creation_ar),
             posText(Res.string.pos_admin_no_authentication_configurations_del_en, Res.string.pos_admin_no_authentication_configurations_del_ar), code = false)
     } else {
+        val profiles = remember(catalogue) { catalogue.copyProfiles() }
         SectionHeading(posText(Res.string.pos_admin_delegated_employee_authentication_co_en, Res.string.pos_admin_delegated_employee_authentication_co_ar))
-        catalogue.copyProfiles().forEachIndexed { index, profile -> CreationAuthenticationProfileDetails(index, profile) }
+        profiles.forEachIndexed { index, profile -> CreationAuthenticationProfileDetails(index, profile) }
     }
 }
 
@@ -46,9 +48,12 @@ private fun AuthenticationConfigurationDetails(sessionPolicy: LocalSessionPolicy
     ReviewField(posText(Res.string.pos_admin_attempt_timeout_ms_en, Res.string.pos_admin_attempt_timeout_ms_ar), throttlePolicy.attemptTimeoutMillis.toString())
     if (approval == null) ReviewField(posText(Res.string.pos_setup_manager_approval_policy_en, Res.string.pos_setup_manager_approval_policy_ar), posText(Res.string.pos_admin_absent_a50ad9_en, Res.string.pos_admin_absent_a50ad9_ar), code = false)
     else {
+        val sortedSelfApprovalActions = remember(approval.namedSelfApprovalActions) {
+            approval.namedSelfApprovalActions.sortedBy { it.name }.joinToString("\n") { it.name }
+        }
         ReviewField(posText(Res.string.pos_admin_approval_validity_ms_en, Res.string.pos_admin_approval_validity_ms_ar), approval.validForMillis.toString())
         ReviewField(posText(Res.string.pos_admin_named_self_approval_actions_en, Res.string.pos_admin_named_self_approval_actions_ar),
-            approval.namedSelfApprovalActions.sortedBy { it.name }.joinToString("\n") { it.name }.ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) })
+            sortedSelfApprovalActions.ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) })
     }
 }
 

@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -271,49 +272,51 @@ internal fun MasterPendingEmployeeApprovalsCard(
     onApprove: (DomainId, Set<SecurityAction>) -> Unit,
     onReject: (DomainId) -> Unit,
 ) {
-    val activePending = pending.filter { it.status == LocalSelfRegistrationStatus.PENDING }
+    val activePending = remember(pending) { pending.filter { it.status == LocalSelfRegistrationStatus.PENDING } }
     if (activePending.isEmpty()) return
     PosCard {
         SectionHeading(
             title = posText(Res.string.pos_setup_pending_staff_approvals_en, Res.string.pos_setup_pending_staff_approvals_ar),
         )
         activePending.forEach { item ->
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+            key(item.requestId) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "${item.displayName} (${item.login})",
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        StatusPill(rolePresetLabel(item.requestedRole), info = true)
+                    }
                     Text(
-                        text = "${item.displayName} (${item.login})",
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+                        text = item.sourceDeviceName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
                     )
-                    StatusPill(rolePresetLabel(item.requestedRole), info = true)
-                }
-                Text(
-                    text = item.sourceDeviceName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    PosPrimaryButton(
-                        text = posText(Res.string.pos_setup_approve_1click_en, Res.string.pos_setup_approve_1click_ar),
-                        onClick = { onApprove(item.requestId, item.requestedActions) },
-                        modifier = Modifier.weight(1f),
-                        enabled = enabled,
-                    )
-                    PosSecondaryButton(
-                        text = posText(Res.string.pos_setup_reject_btn_en, Res.string.pos_setup_reject_btn_ar),
-                        onClick = { onReject(item.requestId) },
-                        modifier = Modifier.weight(1f),
-                        enabled = enabled,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        PosPrimaryButton(
+                            text = posText(Res.string.pos_setup_approve_1click_en, Res.string.pos_setup_approve_1click_ar),
+                            onClick = { onApprove(item.requestId, item.requestedActions) },
+                            modifier = Modifier.weight(1f),
+                            enabled = enabled,
+                        )
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_setup_reject_btn_en, Res.string.pos_setup_reject_btn_ar),
+                            onClick = { onReject(item.requestId) },
+                            modifier = Modifier.weight(1f),
+                            enabled = enabled,
+                        )
+                    }
                 }
             }
         }
