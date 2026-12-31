@@ -207,5 +207,15 @@ internal class LocalRpcProfileDescriptor(
 
         fun forProfile(profile: LocalMasterRpcWorkflowProfile): LocalRpcProfileDescriptor =
             byProfile.getValue(profile)
+
+        fun isKnownRestrictedQuery(query: ReadKey): Boolean =
+            all.any { it.queryPredicate?.invoke(query) == true }
+
+        fun rejectedChangesQueryFailure(query: ReadKey): com.ukkera.pos.database.LocalMasterChangesFailureV1 =
+            if (isKnownRestrictedQuery(query)) {
+                com.ukkera.pos.database.LocalMasterChangesFailureV1.AUTHORIZATION_DENIED
+            } else {
+                com.ukkera.pos.database.LocalMasterChangesFailureV1.UNKNOWN_QUERY
+            }
     }
 }

@@ -228,41 +228,64 @@ class LocalRpcHardeningUnitTest {
                 profile = LocalMasterRpcWorkflowProfile.REPORTS,
             )
             val credentials = LocalGatewayCredentials(authService.connectionId, bearer)
-            val foreignRequest = ReadRequest(ReadKey("unknown.foreign.query", 1), StoredBytes(ByteArray(0)))
+            val unknownRequest = ReadRequest(ReadKey("unknown.foreign.query", 1), StoredBytes(ByteArray(0)))
+            val otherProfileRequest = ReadRequest(
+                ReadKey("sales.food.read", 1),
+                StoredBytes(ByteArray(0)),
+            )
 
-            val snapshotReply = reportsClient.snapshot(
+            val unknownSnapshot = reportsClient.snapshot(
                 credentials = credentials,
                 profile = LocalMasterRpcWorkflowProfile.REPORTS,
-                selection = foreignRequest,
+                selection = unknownRequest,
                 expectedCut = null,
             )
-            assertTrue(snapshotReply is LocalMasterChangesReplyV1.Unavailable)
-            assertEquals(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED, snapshotReply.reason)
+            assertTrue(unknownSnapshot is LocalMasterChangesReplyV1.Unavailable)
+            assertEquals(LocalMasterChangesFailureV1.UNKNOWN_QUERY, unknownSnapshot.reason)
 
-            val zeroDigest = PayloadDigest("0".repeat(64))
-            val pullReply = reportsClient.pull(
+            val deniedSnapshot = reportsClient.snapshot(
                 credentials = credentials,
                 profile = LocalMasterRpcWorkflowProfile.REPORTS,
-                selection = foreignRequest,
-                cursor = LocalMasterChangeCursorV1(
-                    scope = BranchScope(DomainId.random(), DomainId.random(), DomainId.random()),
-                    authority = AuthorityIdentity(DomainId.random(), DomainId.random(), Revision(1)),
-                    branchRevision = Revision(1),
-                    sequence = JournalSequence(1),
-                    journalHash = zeroDigest,
-                    actorId = DomainId.random(),
-                    deviceId = DomainId.random(),
-                    sessionId = DomainId.random(),
-                    sessionGeneration = SessionGeneration(1),
-                    admissionRevision = Revision(1),
-                    policyRevision = Revision(1),
-                    profile = LocalMasterRpcWorkflowProfile.REPORTS,
-                    selectorDigest = zeroDigest,
-                    projectionDigest = zeroDigest,
-                ),
+                selection = otherProfileRequest,
+                expectedCut = null,
             )
-            assertTrue(pullReply is LocalMasterChangesReplyV1.Unavailable)
-            assertEquals(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED, pullReply.reason)
+            assertTrue(deniedSnapshot is LocalMasterChangesReplyV1.Unavailable)
+            assertEquals(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED, deniedSnapshot.reason)
+
+            val zeroDigest = PayloadDigest("0".repeat(64))
+            val cursor = LocalMasterChangeCursorV1(
+                scope = BranchScope(DomainId.random(), DomainId.random(), DomainId.random()),
+                authority = AuthorityIdentity(DomainId.random(), DomainId.random(), Revision(1)),
+                branchRevision = Revision(1),
+                sequence = JournalSequence(1),
+                journalHash = zeroDigest,
+                actorId = DomainId.random(),
+                deviceId = DomainId.random(),
+                sessionId = DomainId.random(),
+                sessionGeneration = SessionGeneration(1),
+                admissionRevision = Revision(1),
+                policyRevision = Revision(1),
+                profile = LocalMasterRpcWorkflowProfile.REPORTS,
+                selectorDigest = zeroDigest,
+                projectionDigest = zeroDigest,
+            )
+            val unknownPull = reportsClient.pull(
+                credentials = credentials,
+                profile = LocalMasterRpcWorkflowProfile.REPORTS,
+                selection = unknownRequest,
+                cursor = cursor,
+            )
+            assertTrue(unknownPull is LocalMasterChangesReplyV1.Unavailable)
+            assertEquals(LocalMasterChangesFailureV1.UNKNOWN_QUERY, unknownPull.reason)
+
+            val deniedPull = reportsClient.pull(
+                credentials = credentials,
+                profile = LocalMasterRpcWorkflowProfile.REPORTS,
+                selection = otherProfileRequest,
+                cursor = cursor,
+            )
+            assertTrue(deniedPull is LocalMasterChangesReplyV1.Unavailable)
+            assertEquals(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED, deniedPull.reason)
         } finally {
             bearer.destroy()
             owner.close()
