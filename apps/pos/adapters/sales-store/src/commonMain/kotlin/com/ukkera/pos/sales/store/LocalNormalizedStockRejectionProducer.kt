@@ -289,16 +289,6 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
                 }
             }
         }
-        is LocalCollectionStockRequestV2.CancelOrder -> {
-            val rule = try {
-                Orders.cancelledOrder(command.actorId, command.operationId, cut.order.value, request.expectedOrderRevision)
-                return false
-            } catch (violation: SalesRuleViolation) {
-                violation.rule
-            }
-            ProposedOutcome.Reject("sales.stock.rule_rejected",
-                LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
-        }
         is LocalCollectionStockRequestV2.AtomicCounterCheckout -> {
             if (!historicalCashSessionPresent(command, request.sessionId)) {
                 ProposedOutcome.Reject("sales.stock.unavailable",

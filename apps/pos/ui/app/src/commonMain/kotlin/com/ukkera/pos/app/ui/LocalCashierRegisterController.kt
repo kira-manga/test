@@ -675,6 +675,24 @@ internal class LocalCashierRegisterController(
                         readOrderAndEnterPayment(session, needs.orderId, needs.preferredMethod)
                     }
                     is CashShiftReadiness.ReadyToOpen -> {
+                        val probedOpeningFloatMinor = parseMoneyMinor(needs.openingFloatInput, currentReadiness.currency)
+                        if (probedOpeningFloatMinor == null || probedOpeningFloatMinor < 0L) {
+                            updateState { current ->
+                                val cur = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
+                                current.copy(
+                                    phase = cur.copy(
+                                        readiness = currentReadiness,
+                                        currency = currentReadiness.currency,
+                                        busy = false,
+                                        inlineError = posLocalText(
+                                            Res.string.pos_w15_reg_invalid_opening_float_en,
+                                            Res.string.pos_w15_reg_invalid_opening_float_ar,
+                                        ),
+                                    ),
+                                )
+                            }
+                            return@launch
+                        }
                         val chosenDrawer = currentReadiness.drawers.firstOrNull { it.reference.id == needs.selectedDrawerId }
                             ?: currentReadiness.defaultDrawer
                         when (
@@ -682,7 +700,7 @@ internal class LocalCashierRegisterController(
                                 workflows = session.workflows,
                                 openForm = currentReadiness.openForm,
                                 drawer = chosenDrawer,
-                                openingFloatMinor = openingFloatMinor,
+                                openingFloatMinor = probedOpeningFloatMinor,
                                 currency = currentReadiness.currency,
                                 clock = clock,
                             )

@@ -290,12 +290,20 @@ internal fun LocalCashQuickOpenShiftCard(
                                     }
                                     when (val probed = probeCashShiftReadiness(session.workflows, effectiveCurrency)) {
                                         is CashShiftReadiness.ReadyToOpen -> {
+                                            val probedMinor = parseMoneyMinor(openingFloatInput, probed.currency)
+                                            if (probedMinor == null || probedMinor < 0L) {
+                                                errorMessage = posLocalText(
+                                                    Res.string.pos_w15_reg_invalid_opening_float_en,
+                                                    Res.string.pos_w15_reg_invalid_opening_float_ar,
+                                                )
+                                                return@launch
+                                            }
                                             when (
                                                 val opened = executeQuickOpenCashShift(
                                                     workflows = session.workflows,
                                                     openForm = probed.openForm,
                                                     drawer = probed.defaultDrawer,
-                                                    openingFloatMinor = minor,
+                                                    openingFloatMinor = probedMinor,
                                                     currency = probed.currency,
                                                 )
                                             ) {
