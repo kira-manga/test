@@ -596,8 +596,22 @@ public class LocalConfigurableKitReadHandler : MasterReadHandler {
             is ConfigurableKitStoredBodyV1.Order -> LocalConfigurableKitReadResultV1.Order(found.view)
         }
         val binding = ActionBinding(query.recordId, Revision(0), context.semanticDigest, null, "kit.record.read")
-        val action = if (found is ConfigurableKitStoredBodyV1.Order) SecurityAction.ORDER_READ else SecurityAction.CATALOG_READ
-        val required = listOf(AuthorizationRequirement(Permission(action, PermissionVerb.PERFORM), context.scope, binding))
+        val required = listOf(
+            if (found is ConfigurableKitStoredBodyV1.Order) {
+                AuthorizationRequirement(
+                    Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM),
+                    context.scope,
+                    binding,
+                    owner = OwnerConstraint.OwnerPrivate(context.actorId),
+                )
+            } else {
+                AuthorizationRequirement(
+                    Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM),
+                    context.scope,
+                    binding,
+                )
+            },
+        )
         return object : PreparedRead() {
             override val requirements: List<AuthorizationRequirement> = required
             override fun project(authorizations: List<AuthorizedAction>, observedAt: UtcInstant): StoredBytes {

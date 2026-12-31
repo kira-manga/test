@@ -74,7 +74,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
         currentCoroutineContext().ensureActive()
         if (profile != this.profile) return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         if (!descriptor.acceptsQuery(selection.query))
-            return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.UNKNOWN_QUERY)
+            return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         return owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Read(selection, profile),
             { LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN) },
             { LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.SERVICE_BUSY) }) { bridge, actual, actor ->
@@ -87,7 +87,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
         currentCoroutineContext().ensureActive()
         if (profile != this.profile) return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         if (!descriptor.acceptsQuery(selection.query))
-            return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.UNKNOWN_QUERY)
+            return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         return owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Read(selection, profile),
             { LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN) },
             { LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.SERVICE_BUSY) }) { bridge, actual, actor ->
@@ -109,7 +109,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
         if (captured.sumOf { it.payload.size.toLong() } > 65_536)
             return LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
         if (captured.any { !descriptor.acceptsQuery(it.query) })
-            return LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.UNKNOWN_QUERY)
+            return LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         return owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Read(captured.first(), profile),
             { LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN) },
             { LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.SERVICE_BUSY) }) { bridge, actual, actor ->

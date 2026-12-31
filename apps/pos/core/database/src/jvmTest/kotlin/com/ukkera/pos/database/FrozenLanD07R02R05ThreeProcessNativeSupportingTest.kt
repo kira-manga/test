@@ -1117,7 +1117,7 @@ class FrozenLanD07R02R05ThreeProcessNativeSupportingTest {
             // === Variants 2 & 3: Interrupted SEALED handover & RETIRED predecessor across cold Master restarts ===
             val branchId = c.master.coordinates.scope.branchId
             val recordId = id()
-            val delegateId = id()
+            val delegateId = c.master.coordinates.firstActorId
             val oldMaster = AuthorityIdentity(assignmentId = id(), deviceId = c.master.coordinates.deviceId, epoch = Revision(1))
             val successor = AuthorityIdentity(assignmentId = id(), deviceId = id(), epoch = Revision(2))
             val runtimeOld = id(); val runtimeNew = id()

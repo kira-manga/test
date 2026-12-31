@@ -350,7 +350,7 @@ class PeripheralOutputJobsAndUncertainHandlingNativeSupportingTest {
 
             // 5. Cash drawer hardware audit strictly separate from cash custody (open, repeat open, jam, wrong custodian).
             val drawerId = id()
-            val custodianId = id()
+            val custodianId = f.actor
             applied(
                 f.execute(
                     LocalPeripheralOutputCodec.command(

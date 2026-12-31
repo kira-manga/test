@@ -719,6 +719,7 @@ public class LocalPeripheralOutputReadHandler : MasterReadHandler {
                     Permission(SecurityAction.CASH_READ, PermissionVerb.PERFORM),
                     context.scope,
                     binding,
+                    owner = OwnerConstraint.OwnerPrivate(found.view.assignedCustodianId),
                 )
                 is PeripheralOutputStoredBodyV1.Job -> AuthorizationRequirement(
                     Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM),

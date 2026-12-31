@@ -81,7 +81,7 @@ internal actual fun deleteDurableFile(
         throw IOException("Refusing to delete non-regular durable target: ${target.name}")
     }
     try {
-        Os.unlink(target.path)
+        Os.remove(target.path)
     } catch (failure: ErrnoException) {
         throw IOException("Unable to delete durable target: ${target.name}", failure)
     }

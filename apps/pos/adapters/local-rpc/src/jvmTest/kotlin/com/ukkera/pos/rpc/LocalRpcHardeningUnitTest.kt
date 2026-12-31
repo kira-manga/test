@@ -237,7 +237,7 @@ class LocalRpcHardeningUnitTest {
                 expectedCut = null,
             )
             assertTrue(snapshotReply is LocalMasterChangesReplyV1.Unavailable)
-            assertEquals(LocalMasterChangesFailureV1.UNKNOWN_QUERY, snapshotReply.reason)
+            assertEquals(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED, snapshotReply.reason)
 
             val zeroDigest = PayloadDigest("0".repeat(64))
             val pullReply = reportsClient.pull(
@@ -262,7 +262,7 @@ class LocalRpcHardeningUnitTest {
                 ),
             )
             assertTrue(pullReply is LocalMasterChangesReplyV1.Unavailable)
-            assertEquals(LocalMasterChangesFailureV1.UNKNOWN_QUERY, pullReply.reason)
+            assertEquals(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED, pullReply.reason)
         } finally {
             bearer.destroy()
             owner.close()
